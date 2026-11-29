@@ -1,0 +1,77 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<project>
+  <actions/>
+  <description>Nova Fox e2e/unit gate TEMPLATE (nf-env). Parameterized by TREE (build tree under /home/wbic16/nf-repo/builds), COMMIT (expected repo HEAD sha prefix, or any), MODE (full = cdp_test3.mjs e2e gate; smoke = test3.mjs unit suite). Builders do NOT edit or trigger this job directly: copy it via ~/nf-env/bin/nf-jenkins.sh, which disk-installs a one-shot copy with a TimerTrigger and restarts Jenkins to load it — the estate pattern while the Jenkins REST trigger is down (LDAP realm has no admin user; token auth 500s). Stood up by the nf-env setup (qexo job, EE 1016+).</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>TREE</name>
+          <description>build tree under /home/wbic16/nf-repo/builds (e.g. demo26)</description>
+          <defaultValue>demo26</defaultValue>
+          <trim>true</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>COMMIT</name>
+          <description>expected repo HEAD sha prefix, or any to skip the check</description>
+          <defaultValue>any</defaultValue>
+          <trim>true</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>MODE</name>
+          <description>full = cdp_test3.mjs e2e gate; smoke = test3.mjs unit suite</description>
+          <defaultValue>full</defaultValue>
+          <trim>true</trim>
+        </hudson.model.StringParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <scm class="hudson.scm.NullSCM"/>
+  <canRoam>false</canRoam>
+  <assignedNode>built-in</assignedNode>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+REPO=/home/wbic16/nf-repo
+TREE=&quot;${TREE:?}&quot;
+MODE=&quot;${MODE:-full}&quot;
+COMMIT=&quot;${COMMIT:-any}&quot;
+cd &quot;$REPO/builds/$TREE&quot; || exit 99
+echo &quot;=== nova-fox-e2e-template TREE=$TREE MODE=$MODE COMMIT=$COMMIT host=$(hostname) date=$(date -Is) ===&quot;
+HEAD=$(git -C &quot;$REPO&quot; rev-parse HEAD)
+echo &quot;repo HEAD=$HEAD&quot;
+if [ &quot;$COMMIT&quot; != &quot;any&quot; ]; then
+  case &quot;$HEAD&quot; in
+    &quot;$COMMIT&quot;*) echo &quot;commit match: HEAD starts with $COMMIT&quot; ;;
+    *) echo &quot;COMMIT MISMATCH: HEAD $HEAD does not start with $COMMIT&quot;; exit 98 ;;
+  esac
+fi
+sha256sum index.html
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo &quot;CHROME_BIN=$CHROME_BIN&quot;
+&quot;$CHROME_BIN&quot; --version
+if [ &quot;$MODE&quot; = &quot;smoke&quot; ]; then
+  node test3.mjs 2&gt;&amp;1 | tee /tmp/nova-fox-tpl-$TREE-smoke.log
+  exit ${PIPESTATUS[0]}
+fi
+NF_CHROME=&quot;$CHROME_BIN&quot; timeout 2400 node cdp_test3.mjs 2&gt;&amp;1 | tee /tmp/nova-fox-tpl-$TREE.log
+exit ${PIPESTATUS[0]}
+</command>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+  <buildDiscarder class="hudson.tasks.LogRotator">
+    <daysToKeep>-1</daysToKeep>
+    <numToKeep>20</numToKeep>
+    <artifactDaysToKeep>-1</artifactDaysToKeep>
+    <artifactNumToKeep>-1</artifactNumToKeep>
+  </buildDiscarder>
+</project>
