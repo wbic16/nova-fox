@@ -1,0 +1,14 @@
+restore builds/demo51 to P-5's tree (9543acb) — P-2 fix landing overwrote it
+
+The P-2 fix landing (14d1ce1) was aimed at builds/demo51 believing
+the name free; P-5 had landed builds/demo51 (9543acb) minutes
+earlier, and the landing script's existence guard compared the
+bare tree name against ls-tree's prefixed paths, so it never
+fired. 14d1ce1 overwrote 7 of P-5's files (world.js, game3.js,
+test3.mjs, _built_module3.mjs, index.html, lite.html,
+probe-p2.mjs) with the P-2 fix tree's versions.
+
+This commit restores builds/demo51 byte-for-byte to P-5's tree
+at 9543acb (verified: no diff against 9543acb for the path).
+Nothing of P-5's was lost — its tree stood complete in history.
+The P-2 fix re-lands separately as builds/demo52.

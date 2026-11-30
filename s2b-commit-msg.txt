@@ -1,0 +1,40 @@
+demo50: S-2b — the console gate at the leg level (producer follow-up to S-2)
+
+Seeded from exo 5d278f5 (demo49). S-2 gated the rift-straight
+command in the console runner and flagged the rest itself:
+rift-veer/rift-slope ungated, and runall reaching the straight
+leg internally, bypassing the command gate. Under the EE 1088
+judgement grant the legs are now gated at the LEG level: a new
+nfLegGate(name) checks the same login token that gates gateway
+writes, and each traversal leg — nfLegStraight, nfLegVeer,
+nfLegSlope — refuses in itself as its first act, before its
+header, its rift, or any step, returning "notrun" so runall
+counts it honestly. The command layer keeps the early refusal:
+veer/slope gain gated:true beside straight's, and the runner's
+refusal names the command actually run. runall itself carries
+no gate — its diagnostics (geometry, bridge) run signed out;
+its legs refuse in themselves. Diagnostics behavior unchanged.
+
+cdp_test3.mjs accommodates the gate the way S-2's did,
+extended: the console section stands the token for each
+traversal leg it runs (veer, slope, runall; straight already
+had it) and removes it immediately after each. test3.mjs
+amends the two S-2 pins that pinned the old shape and adds 6
+S-2b source pins. probe-s2b.mjs is new: the scoped console
+probe.
+
+Gates: unit 617/0 (611 stack baseline + 6 pins). Dedicated
+probe nova-fox-e2e-s2bgate-probe #1: 23/0 — signed out, all
+three legs refuse by name via their commands AND inside
+runall (counted notrun, diagnostics still ran), the fox
+unmoved with no rift standing after every refusal; with the
+operator token standing, all three legs admitted and runall
+clean; token removed, the gate refuses again; zero page
+exceptions. Full suite nova-fox-e2e-s2bgate #1: 83 passed /
+8 failed — the lineage baseline named set exactly, no new
+failure names (the harness page-exception abort still ends
+the run before the console section on this lineage, as on
+the seed tree; the console behavior is probe-proven above).
+Lite 1,734,410 B on disk, under the 1.9 MB cap;
+NF_SHIP_EE:1081 stands exactly once. Not a ship: no stamp,
+nothing staged, webroot and Gumroad untouched.
