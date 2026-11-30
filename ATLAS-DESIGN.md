@@ -353,3 +353,218 @@ player's Atlas never stands in another's sky.
   chemistry, Appendix L §10 — so this question's premise is
   live. It is carried at D-AT-7's flagged note: whether the
   idiom changes is Will's to say; the idiom is unchanged.)
+- Book 6 (EE 1708, §9): D-AT-18 … D-AT-20 and D-B6-1 …
+  D-B6-5 — opened by Will's book 6 ruling and its
+  EE ~1711 refinement, each flagged, none enacted;
+  D-AT-20 stands CORRECTED there (the sky is global
+  state, not per-place). The zoom ladder stands at five
+  rests.
+
+## 9. Book 6 — the sky's own book (EE 1708)
+
+RULING (Will, EE ~1710, verbatim, the complete message):
+
+> "the stars and galaxies above render from the world
+> geometry below, allocate book 6 for them"
+
+- **The allocation.** Book 6 of the world phext holds the
+  stars and galaxies — a sixth book beside geometry
+  (book 2), rifts (book 3), chemistry trace recollection
+  (book 4), and the player's Atlas (book 5). Where books 4
+  and 5 were allocated to a record and a reader, book 6 is
+  allocated to the sky itself.
+- **The rendering law.** The stars and galaxies above
+  render from the world geometry below: the sky is derived
+  from the world's own geometry — book 2's record, read
+  upward. The resonance already in this chapter is cited
+  as record, not extended: the Atlas draws its cartography
+  in address space from book 2 — a realm's 9D rift
+  coordinate places its constellation, a book-2 region is
+  a star within it, a crossed rift a route between stars
+  (D-AT-2) — and unexplored space is absent from that
+  drawing (D-AT-4). Will's sentence names what that
+  drawing always implied: the sky is not decoration laid
+  over the world; it is the world's geometry, rendered.
+  Book 6 is where that rendering lives.
+
+REFINEMENT (Will, EE ~1711, verbatim, three consecutive
+sentences — recorded with the allocation as one sequence
+of four):
+
+> "the sky is global state reflected back to the player,
+> a map, but twisted and warped by internal chemistry"
+> "the player sees subspace"
+> "the sky shows reality"
+
+- **The pair, held together.** The EE ~1710 sentence
+  (the stars render from the world geometry below) and
+  the EE ~1711 refinement stand together, neither
+  replacing the other: the reflection's source is the
+  world's geometry held as **global state**, and what
+  reaches the player is that state **reflected back** —
+  a map of the whole, not a picture of the ground beneath
+  one place. (This is what corrects D-AT-20 below.)
+- **The warp.** The reflection is **twisted and warped
+  by internal chemistry**: chemistry is the lens between
+  the global state and the player's sky. The sky a player
+  sees is the world's state passed through the world's
+  chemistry — never the state bare. Whose chemistry does
+  the warping is D-B6-3, flagged below.
+- **Subspace (ruling term).** "The player sees
+  subspace": what reaches the player is a **subspace** —
+  a projection or selection of the global state — not the
+  whole space. The term stands in the record as Will
+  used it; its relation to book 6 and to the earned-map
+  law is D-B6-4, flagged below.
+- **The sky shows reality.** The sequence's close, and
+  the record's reading of its force: the warp is **not a
+  falsification**. The reflected, chemistry-warped,
+  subspace view the player receives still **shows
+  reality** — the sky can be trusted and read as a true
+  map of the world's state. What that obliges downstream
+  is D-B6-5, flagged below; nothing is built from it
+  here.
+
+What the ruling implies for this chapter is flagged
+below, and NOT enacted: the Atlas's reading sources, its
+zoom ladder, and its earning rule all stand exactly as
+designed in §2 to §8 until Will speaks to them.
+
+- **D-AT-18 — the Atlas's sources, after book 6
+  (flagged).** D-AT-1 and D-AT-17 settled the Atlas's
+  reading: it reads books 2, 3, and 4, and book 5 holds
+  only the player's own. Book 6 now stands as the sky's
+  own book. Whether the Atlas reads book 6 directly — the
+  sky as the world has rendered it — or reads the geometry
+  as it always has and leaves book 6 as the world's own
+  rendering of that geometry, a book the game itself reads
+  (the sky over a fox in the world, not only the Atlas's
+  sky at 168), is unstated. The two readings differ in who
+  book 6 is *for*: the Atlas's source, or the world's sky
+  wherever a sky is shown. Not chosen.
+- **D-AT-19 — galaxies enter the scale (flagged).** The
+  zoom ladder (§4, D-AT-6) rests at sky → constellation →
+  region → block field → block, with a realm standing as a
+  constellation and a region as a star. Will's sentence
+  names galaxies beside the stars: a galaxy sits above
+  constellations in any sky's scale. What a galaxy groups
+  here — realms into clusters of the multiverse, or some
+  grouping the geometry itself suggests — is unstated, and
+  the ladder is NOT extended: no sixth rest is designed
+  above the sky until he speaks. The word stands in the
+  ruling and in book 6's allocation, unbuilt.
+- **D-AT-20 — whose geometry (flagged).** His sentence
+  says "the world geometry below" — the reading nearest
+  the words is per-place: the sky above a place renders
+  from the geometry below that place, so the sky over
+  Arrival is Arrival's ground read upward, and another
+  realm's sky is that realm's. The wider reading — every
+  sky rendering from all geometry everywhere, one sky for
+  the whole multiverse — stands beside it. The per-place
+  reading is flagged as a reading, not held as a ruling;
+  D-AT-2's address-space sky (a realm's coordinate places
+  its constellation) is the record the question is asked
+  against, and it answers for the Atlas's drawing, not
+  yet for book 6's.
+
+  **Correction (EE 1708; Will EE ~1711) — the per-place
+  reading is CORRECTED, in place.** Will's refinement
+  answers this derivation against the reading above:
+  "the sky is global state reflected back to the player,
+  a map, but twisted and warped by internal chemistry."
+  The sky is **global state reflected back to the
+  player** — a map of the whole — not the geometry
+  beneath the place the player stands. The per-place
+  reading stands in the text above as the record of what
+  was derived at EE 1708 and is retired by this
+  correction, never silently rewritten. The EE ~1710
+  ruling stands with the refinement as a pair: the stars
+  render from the world geometry below *because* the
+  reflection's source is the world's geometry held as
+  global state. What remains open inside the corrected
+  reading is the warp's seat (D-B6-3) and the subspace
+  relation (D-B6-4), not the global extent.
+
+Book 6's own derivations, in this allocation entry:
+
+- **D-B6-1 — the write rule (flagged).** Book 5's law
+  (D-AT-17) names exactly two hands: the world writes
+  exploration, the player writes waypoints; predictions
+  are computed, never stored. For book 6 no hand is
+  named, and the ruling's own verb — the stars *render*
+  from geometry — cuts both ways. Book 6 may be
+  **inscribed**: a stored rendering, written as the
+  geometry beneath it is written, standing in the phext
+  like any other book. Or book 6 may be **the standing
+  derivation itself**: nothing stored, the sky recomputed
+  from book 2 wherever it is read, the way a prediction is
+  computed and never stored — a book that is a function,
+  not a record. Both shapes are noted; neither is chosen.
+  The choice matters downstream — an inscribed sky can
+  drift from its geometry; a derived sky cannot, and
+  costs its reading every time — and it is Will's.
+- **D-B6-2 — the sky's extent (flagged).** Unexplored
+  space is absent from the Atlas: the map is earned
+  (D-AT-3, D-AT-4). That law governs the player's reading
+  surface. Whether it governs book 6 itself is a separate
+  question the ruling does not answer: book 6 may hold
+  **all stars** — the world's whole sky, standing whether
+  or not any player has earned any of it — with the
+  earning applied where it has always applied, at the
+  Atlas reading surface; or book 6 may hold only what has
+  been rendered somewhere by someone, the sky accreting
+  as the world is explored. Noted, not chosen. The first
+  shape keeps the world's sky independent of its players,
+  as the geometry is; the second makes the sky itself an
+  earned thing. Will's sentence allocates the book; it
+  does not say which sky the book holds. (The EE ~1711
+  refinement bears directly on this entry — the player
+  sees subspace; see D-B6-4.)
+
+The refinement's own derivations (EE 1708; Will EE
+~1711):
+
+- **D-B6-3 — warped by whose chemistry (flagged).** The
+  reflection is twisted and warped by internal chemistry,
+  but the ruling does not say whose. Three seats stand
+  open: the chemistry of **the place the player stands**
+  (the sky warps by where you look from); the chemistry
+  of **the field around them** (the radius-10 holographic
+  field of D-CH-11, the chemistry the design already
+  reads locally); or **the world's chemistry as a whole**
+  (one warp for the whole sky, the global state's own
+  composition bending its reflection). The seats differ
+  in what two foxes in different places would see
+  overhead — the same sky warped once, or a sky warped
+  per standpoint. Not chosen; no mechanism is built.
+- **D-B6-4 — subspace and book 6, subspace and the
+  earned map (flagged).** "The player sees subspace."
+  Two relations stand open. To book 6: the book may hold
+  the **global sky** — the whole reflected state — while
+  the player's view is a **subspace of it**, the part of
+  the whole that reaches this player; or book 6 may hold
+  only what players see, subspaces all the way down, with
+  no whole-sky record anywhere. To the earned-map law:
+  unexplored space is absent from the Atlas (D-AT-3,
+  D-AT-4) and D-B6-2 asks whether book 6 itself is
+  earned — the subspace sentence may read those
+  differently: the player sees a subspace, and
+  **exploration may be what widens or clarifies it** —
+  the earned map restated as an earned widening of the
+  subspace rather than an earning of the sky itself.
+  Flagged, not decided; D-AT-3, D-AT-4, and D-B6-2 all
+  stand as written until Will speaks.
+- **D-B6-5 — what "shows reality" obliges (flagged).**
+  The sky shows reality: the warped, reflected, subspace
+  view is a true map. The obligation this lays downstream
+  is noted, not built: a player may **navigate and read
+  the world's state from the sky** — the sky is an
+  instrument, not a backdrop — and the Atlas's stellar
+  cartography is then a reading **of reality, not of a
+  picture**: its stars are the world's geometry as it is,
+  passed through chemistry, and a reading that disagrees
+  with the world is a defect in the reading, never a
+  licence to call the sky decorative. How far the
+  obligation runs (navigation by sky? state read at a
+  glance? the whole of telemetry's questions asked of the
+  sky instead?) is unstated. Noted only.
