@@ -23,6 +23,8 @@ Will's words (verbatim):
 > "the flux capacitor enables time travel, obviously.
 > add book 7 for snapshots, which are produced
 > automatically before major events." (EE ~1780)
+> "deaths in book 7 and hardcore full snapshots in
+> book 8" (EE ~1796)
 
 ---
 
@@ -321,11 +323,26 @@ RULING (Will, EE ~1780, verbatim, the complete message):
   (book 6). The book scheme now reads: 2 geometry ·
   3 portals · 4 chemistry traces · 5 the Atlas (the
   player's own) · 6 the stars and galaxies ·
-  7 snapshots.
+  7 snapshots. (EE 1797: the scheme has since gained
+  book 8 — full snapshots, Hardcore's — and this book
+  has gained the death record; see the deaths bullet
+  below and §9. The scheme now reads: 2 geometry ·
+  3 portals · 4 chemistry traces · 5 the Atlas (the
+  player's own) · 6 the stars and galaxies ·
+  7 snapshots (incl. deaths) · 8 full snapshots —
+  Hardcore.)
 - **The production law.** Snapshots are produced
   **automatically before major events**. No player act
   makes one, and none is made by hand; the world
   produces them ahead of the events that matter.
+- **Deaths — RULED into this book (Will, EE ~1796,
+  verbatim): "deaths in book 7 and hardcore full
+  snapshots in book 8."** The death record — the cause
+  and coordinate of each death, the content Penny
+  proposed (EE ~1795) — is ruled content of book 7:
+  deaths are kept here, beside the snapshots the
+  production law makes. The ruling's second half
+  allocates book 8 (§9).
 - **The capacitor's standing.** The flux capacitor —
   crafted at this room's tables (§7) — **enables time
   travel**. Book 7 is where the snapshots time travel
@@ -340,10 +357,13 @@ RULING (Will, EE ~1780, verbatim, the complete message):
   in the design, kept in the Workshop's viewports in
   the broken state. Book 7's snapshots are produced
   before major events, and death is the event the
-  record already treats as major — but the two records
-  stand **unmerged**: whether book 7 is where the
-  golden viewport's moment lives is D-B7-5, flagged
-  below, not decided here.
+  record already treats as major. The death record's
+  home is now ruled — it lives in this book (EE ~1796,
+  the deaths bullet above) — but the two records as
+  surfaces still stand **unmerged**: whether the
+  golden viewport reads from book 7 is D-B7-5, flagged
+  below, its scope narrowed by the ruling, not decided
+  here.
 
 Book 7's derivations, each flagged in Will's name,
 none decided, no mechanism invented:
@@ -362,7 +382,14 @@ none decided, no mechanism invented:
   shapes differ in what travel could restore or show,
   and in whose book the snapshot is — the world's, or
   segmented by the player's number the way book 5 is.
-  Not chosen.
+  Not chosen. **Narrowed (EE 1797)** by the two
+  rulings standing together: the pointers-versus-full
+  question now has a ruled shape — book 7 carries the
+  **light record** (the snapshots and the death
+  records, as ruled), and **full snapshots are book
+  8's, and Hardcore's alone** (§9). What stands
+  flagged is the remainder: world state, player state,
+  or both, within book 7's own snapshots.
 - **D-B7-3 — how time travel uses a snapshot
   (flagged).** The ruling names the enabler and the
   book; it does not say what travel does with a
@@ -380,11 +407,76 @@ none decided, no mechanism invented:
   The item is crafted; nothing about its custody or
   its price in use is ruled.
 - **D-B7-5 — the golden viewport's relation
-  (flagged).** The golden viewport holds the moment of
-  death (EE ~1434) — a snapshot in everything but its
-  book. Whether that moment **lives in book 7** — the
-  viewport a reading surface over a book 7 snapshot,
-  the way the Atlas is a reading surface over books
-  2 to 4 — or stands apart as its own record, is
-  unstated. The resonance is noted; the records are
-  not merged.
+  (flagged; scope narrowed EE 1797).** The golden
+  viewport holds the moment of death (EE ~1434) — a
+  snapshot in everything but its book. The death
+  **record** now lives in book 7 by ruling (Will,
+  EE ~1796 — the deaths bullet above): that half of
+  this derivation is answered. What stands flagged is
+  the viewport's **source**: whether the viewport
+  **reads from book 7** — a reading surface over book
+  7's death record, the way the Atlas is a reading
+  surface over books 2 to 4 — or keeps a record of its
+  own apart from the book, is unstated. The resonance
+  is noted; the surfaces are not merged.
+
+## 9. Book 8 — full snapshots, Hardcore's (EE 1797)
+
+RULING (Will, EE ~1796, verbatim, the complete message):
+
+> "deaths in book 7 and hardcore full snapshots in
+> book 8"
+
+- **The allocation.** Book 8 of the world phext holds
+  full snapshots, and they are Hardcore's — an eighth
+  book beside geometry (book 2), portals (book 3),
+  chemistry traces (book 4), the player's Atlas
+  (book 5), the stars and galaxies (book 6), and
+  snapshots with their death records (book 7). The
+  book scheme now reads: 2 geometry · 3 portals ·
+  4 chemistry traces · 5 the Atlas (the player's own)
+  · 6 the stars and galaxies · 7 snapshots (incl.
+  deaths) · 8 full snapshots — Hardcore.
+- **The ruled content, exactly.** Full snapshots exist
+  for Hardcore and live in book 8. That is the whole
+  of the ruling's second half; nothing past it is
+  ruled, and the rest is flagged below. The ruling's
+  first half — deaths in book 7 — is recorded at §8,
+  where it belongs.
+
+Book 8's derivations, each flagged in Will's name,
+none decided, no mechanism invented:
+
+- **D-B8-1 — what "full" holds (flagged).** Whether a
+  full snapshot holds **everything needed to restore a
+  run exactly** — the world's state and the fox's,
+  whole — or some lesser completeness the word "full"
+  is measured against (fuller than book 7's light
+  record, short of a restore) is unstated. The word
+  stands as Will used it; its measure is his to give.
+- **D-B8-2 — when book 8 snapshots are taken
+  (flagged).** Book 7's production law — automatically
+  before major events — was ruled for book 7. Whether
+  book 8's full snapshots are taken on the **same
+  law**, or on a **Hardcore-specific trigger** (the
+  mode's own events — a death under the burn rule, a
+  coordinate choice, the rescue), is unstated. The
+  law is not carried across books by this record.
+- **D-B8-3 — the normal-mode reading (flagged).** The
+  ruling gives full snapshots to Hardcore and says
+  nothing of normal-mode play. The **plain reading** —
+  normal-mode play has **no full snapshots anywhere**:
+  book 7's light record is all any mode shares, and
+  the full snapshot is Hardcore's alone — is recorded
+  here **as a reading, flagged for correction**, not
+  as a second ruling. If Will speaks, the reading
+  yields.
+- **D-B8-4 — book 8 and the capacitor's travel
+  (flagged).** Time travel answers to book 7's
+  snapshots by the EE ~1780 ruling (§8). Whether
+  travel in Hardcore reaches book 8's full snapshots
+  as well — or instead of book 7's — and what travel
+  could do with a full snapshot that it cannot do
+  with the light record, is unstated. The two books
+  stand side by side; no road between them is drawn
+  here.

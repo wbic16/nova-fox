@@ -378,7 +378,16 @@ RULING (Will, EE ~1710, verbatim, the complete message):
   travel. Appendix M §8; graph chapter 20. The scheme now
   reads: 2 geometry · 3 portals · 4 chemistry traces ·
   5 the Atlas (the player's own) · 6 the stars and
-  galaxies · 7 snapshots.)
+  galaxies · 7 snapshots.) (EE 1797: the scheme has
+  since gained book 8 — full snapshots, Hardcore's —
+  and deaths are ruled into book 7 by the same ruling:
+  "deaths in book 7 and hardcore full snapshots in
+  book 8" (Will, EE ~1796). Appendix M §§8–9; graph
+  chapters 20 and 21. The scheme now reads: 2 geometry ·
+  3 portals · 4 chemistry traces · 5 the Atlas (the
+  player's own) · 6 the stars and galaxies ·
+  7 snapshots (incl. deaths) · 8 full snapshots —
+  Hardcore.)
 - **The rendering law.** The stars and galaxies above
   render from the world geometry below: the sky is derived
   from the world's own geometry — book 2's record, read
@@ -586,3 +595,15 @@ chapter's (Appendix M §8, derivations D-B7-1..5;
 graph chapter 20), cross-referenced from Appendix E
 §12. Whether the Atlas ever reads book 7 is unstated —
 no reading is designed here.
+
+**Book 8 note (EE 1797).** The scheme now runs to
+eight books: 2 geometry · 3 portals · 4 chemistry
+traces · 5 the Atlas (the player's own) · 6 the stars
+and galaxies · 7 snapshots (incl. deaths) · 8 full
+snapshots — Hardcore. Book 8 (Will, EE ~1796) holds
+full snapshots for Hardcore; the same ruling settles
+the death record into book 7. Its full entry is the
+Workshop chapter's (Appendix M §9, derivations
+D-B8-1..4; graph chapter 21), cross-referenced from
+Appendix E §13. Whether the Atlas ever reads book 8
+is unstated — no reading is designed here.
