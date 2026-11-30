@@ -372,7 +372,13 @@ RULING (Will, EE ~1710, verbatim, the complete message):
   (book 2), rifts (book 3), chemistry trace recollection
   (book 4), and the player's Atlas (book 5). Where books 4
   and 5 were allocated to a record and a reader, book 6 is
-  allocated to the sky itself.
+  allocated to the sky itself. (EE 1781: the scheme has
+  since gained book 7 — snapshots, produced automatically
+  before major events; the flux capacitor enables time
+  travel. Appendix M §8; graph chapter 20. The scheme now
+  reads: 2 geometry · 3 portals · 4 chemistry traces ·
+  5 the Atlas (the player's own) · 6 the stars and
+  galaxies · 7 snapshots.)
 - **The rendering law.** The stars and galaxies above
   render from the world geometry below: the sky is derived
   from the world's own geometry — book 2's record, read
@@ -568,3 +574,15 @@ The refinement's own derivations (EE 1708; Will EE
   obligation runs (navigation by sky? state read at a
   glance? the whole of telemetry's questions asked of the
   sky instead?) is unstated. Noted only.
+
+**Book 7 note (EE 1781).** The book scheme this section
+enumerates now runs to seven books: 2 geometry ·
+3 portals · 4 chemistry traces · 5 the Atlas (the
+player's own) · 6 the stars and galaxies · 7 snapshots.
+Book 7 (Will, EE ~1780) holds snapshots, produced
+automatically before major events; the flux capacitor
+enables time travel. Its full entry is the Workshop
+chapter's (Appendix M §8, derivations D-B7-1..5;
+graph chapter 20), cross-referenced from Appendix E
+§12. Whether the Atlas ever reads book 7 is unstated —
+no reading is designed here.
