@@ -1,0 +1,25 @@
+<?xml version="1.1" encoding="UTF-8"?><project>
+  <actions/>
+  <description>Diagnostic for the P-2 fix probe: where a fresh profile pack comes from and whether it survives a relaunch (runs diag-p2pack.mjs in the p2fix area).</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>cp /home/wbic16/diag-p2pack.mjs /home/wbic16/nf-env/areas/p2fix/builds/demo50/diag-p2pack.mjs
+cd /home/wbic16/nf-env/areas/p2fix/builds/demo50
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -path '*chrome-linux64/chrome' -type f | sort | tail -1)
+NF_TOKEN_FILE=/home/wbic16/msg-probe/token.txt NF_CHROME="$CHROME_BIN" NF_PORT=9427 timeout 600 node diag-p2pack.mjs</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

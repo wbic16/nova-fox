@@ -1,0 +1,30 @@
+<?xml version="1.1" encoding="UTF-8"?><project>
+  <actions/>
+  <description>Nova Fox EE 1088 P-3 (monsters, second pass) full e2e suite (cdp_test3.mjs) in the nf-env p3 AREA (demo42 lineage + P-3). Judge against the lineage baseline named set (79 passed / 8 failed: 7 portal-crossing legs + the harness page-exception abort, per the EE 1081 consumer record) — any NEW failure name is a blocker charged to P-3.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-env/areas/p3/engine/integration || exit 99
+echo "=== nova-fox-e2e-p3 host=$(hostname) date=$(date -Is) ==="
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo "chrome: $CHROME_BIN"
+NF_CHROME="$CHROME_BIN" NF_PORT=9473 timeout 2400 node cdp_test3.mjs 2&gt;&amp;1 | tee /tmp/nova-fox-e2e-p3.log
+exit ${PIPESTATUS[0]}
+</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

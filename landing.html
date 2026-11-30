@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nova Fox — rescue a world, one piece of its heart at a time</title>
+<style>
+  :root{
+    --bg:#070b18; --bg2:#0b1230; --panel:#0e1738; --panel2:#111d47;
+    --ink:#eaf0ff; --muted:#a7b4dd; --line:#26336b;
+    --accent:#ffb347; --accent2:#57d7ff; --accent-ink:#1a1002;
+    --good:#7dffb0; --radius:18px; --maxw:1080px;
+    --shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f2f5ff; --bg2:#e6ecff; --panel:#ffffff; --panel2:#eef2ff;
+      --ink:#101736; --muted:#44507c; --line:#c3cdf2;
+      --accent:#e07f00; --accent2:#0077b6; --accent-ink:#ffffff;
+      --shadow:0 18px 40px rgba(30,45,110,.16);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(87,215,255,.16), transparent 60%),
+      radial-gradient(900px 480px at -10% 20%, rgba(255,179,71,.12), transparent 55%),
+      linear-gradient(180deg,var(--bg) 0%,var(--bg2) 100%);
+    line-height:1.55;
+  }
+  a{color:var(--accent2)}
+  a:focus-visible, button:focus-visible, input:focus-visible{outline:3px solid var(--accent2); outline-offset:2px}
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 20px}
+  header.hero{padding:44px 0 10px; text-align:center}
+  .kicker{letter-spacing:.22em; text-transform:uppercase; font-size:.78rem; color:var(--accent2); font-weight:700}
+  h1{font-size:clamp(2.6rem,7vw,4.6rem); line-height:1.02; margin:.18em 0 .12em; font-weight:900}
+  h1 .fox{color:var(--accent)}
+  .tagline{font-size:clamp(1.05rem,2.6vw,1.35rem); color:var(--muted); max-width:46ch; margin:0 auto}
+  .cover{
+    margin:30px auto 0; max-width:880px; border-radius:var(--radius); overflow:hidden;
+    border:1px solid var(--line); box-shadow:var(--shadow); background:var(--panel);
+  }
+  .cover img{display:block; width:100%; height:auto}
+  .buybox{
+    margin:26px auto 0; max-width:880px; background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:20px 22px; display:flex; gap:18px; align-items:center;
+    justify-content:space-between; flex-wrap:wrap; box-shadow:var(--shadow);
+  }
+  .price{font-size:2rem; font-weight:900}
+  .price small{display:block; font-size:.85rem; font-weight:600; color:var(--muted)}
+  .buy{
+    appearance:none; border:0; cursor:pointer; text-decoration:none; display:inline-block;
+    background:linear-gradient(180deg,var(--accent),#ff9435); color:var(--accent-ink);
+    font-weight:900; font-size:1.12rem; padding:15px 30px; border-radius:999px;
+    box-shadow:0 10px 26px rgba(255,150,50,.35); transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .buy:hover{transform:translateY(-2px); box-shadow:0 14px 30px rgba(255,150,50,.45)}
+  .buy:active{transform:translateY(0)}
+  .buy.secondary{
+    background:transparent; color:var(--ink); border:2px solid var(--line); box-shadow:none; font-size:1rem; padding:13px 24px;
+  }
+  .assure{width:100%; color:var(--muted); font-size:.92rem; margin:2px 0 0}
+  .assure b{color:var(--good); font-weight:700}
+  main{padding:26px 0 40px}
+  section{margin:44px 0}
+  h2{font-size:clamp(1.6rem,4vw,2.3rem); margin:0 0 .35em; line-height:1.15}
+  h2 .hl{color:var(--accent)}
+  .lede{color:var(--muted); max-width:62ch; font-size:1.05rem}
+  .grid{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); margin-top:18px}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:20px;
+  }
+  .card h3{margin:.1em 0 .35em; font-size:1.12rem}
+  .card p{margin:0; color:var(--muted)}
+  .card .ico{font-size:1.5rem; line-height:1}
+  .story{
+    background:linear-gradient(160deg,var(--panel2),var(--panel)); border:1px solid var(--line);
+    border-radius:var(--radius); padding:28px; box-shadow:var(--shadow);
+  }
+  .story blockquote{
+    margin:18px 0 0; padding:16px 18px; border-left:4px solid var(--accent);
+    background:rgba(127,150,255,.08); border-radius:0 12px 12px 0; font-size:1.05rem;
+  }
+  .story blockquote footer{color:var(--muted); font-size:.9rem; margin-top:6px}
+  ul.checks{list-style:none; padding:0; margin:16px 0 0; display:grid; gap:10px}
+  ul.checks li{padding-left:30px; position:relative}
+  ul.checks li::before{content:"✦"; position:absolute; left:4px; color:var(--accent)}
+  .duo{display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); margin-top:18px}
+  .duo .card .tag{
+    display:inline-block; font-size:.75rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--accent2); border:1px solid var(--line); padding:3px 9px; border-radius:999px; margin-bottom:8px;
+  }
+  .rating{color:var(--muted); font-size:.95rem; margin-top:10px}
+  .waitlist{
+    background:var(--panel); border:1px dashed var(--accent2); border-radius:var(--radius); padding:22px; margin-top:22px;
+  }
+  .waitlist form{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+  .waitlist input[type=email]{
+    flex:1 1 240px; padding:13px 16px; border-radius:999px; border:1px solid var(--line);
+    background:var(--bg); color:var(--ink); font-size:1rem;
+  }
+  .waitlist button{
+    border:0; cursor:pointer; border-radius:999px; padding:13px 22px; font-weight:800; font-size:1rem;
+    background:var(--accent2); color:#04222e;
+  }
+  html[data-gumroad-launched] form[data-gumroad-waitlist]{display:none}
+  html[data-gumroad-launched] .waitlist{display:none}
+  .stickybar{
+    position:sticky; bottom:0; z-index:5; backdrop-filter:blur(8px);
+    background:color-mix(in srgb, var(--panel) 88%, transparent);
+    border-top:1px solid var(--line); padding:12px 0;
+  }
+  .stickybar .wrap{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap}
+  .stickybar .p{font-weight:900; font-size:1.25rem}
+  .stickybar .p small{display:block; font-weight:600; font-size:.8rem; color:var(--muted)}
+  footer.site{padding:30px 0 46px; color:var(--muted); font-size:.92rem; text-align:center}
+  .reveal{opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease}
+  .reveal.in{opacity:1; transform:none}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1; transform:none; transition:none}
+    .buy{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">A world is broken. You are the fox.</p>
+    <h1><span data-gumroad-field="name">Nova Fox</span></h1>
+    <p class="tagline">Ten realms, torn open by rifts, held by portals, charted through subspace. One payment — written in purchase order, for life.</p>
+    <figure class="cover" style="margin-left:auto;margin-right:auto">
+      <img src="https://public-files.gumroad.com/pao0sdbeibcmywty04fzyoxqi5ji" alt="Nova Fox cover art — a fox beneath a shattered, glowing world" width="880" height="495" />
+    </figure>
+
+    <div class="buybox" role="group" aria-label="Buy Nova Fox">
+      <div>
+        <span class="price"><span data-gumroad-field="price">$6</span><small>once — yours forever, no subscription</small></span>
+        <p class="rating"><span data-gumroad-field="rating">Be the first to review</span> · <span data-gumroad-field="review-count">no reviews yet</span></p>
+      </div>
+      <div>
+        <a class="buy" data-gumroad-action="buy" role="button" aria-label="Buy Nova Fox now">I want this!</a>
+        <a class="buy secondary" href="https://fox.phext.io" target="_blank" rel="noopener">Play free first</a>
+      </div>
+      <p class="assure"><b>One key, both doors.</b> Your purchase unlocks the hosted game at fox.phext.io <i>and</i> the downloadable build — including every future update, forever. Your license key arrives by email.</p>
+    </div>
+
+    <div class="waitlist" role="group" aria-label="Join the launch waitlist">
+      <strong>Launching soon.</strong> Leave your email and Gumroad will tell you the moment Nova Fox goes on sale.
+      <form data-gumroad-waitlist>
+        <label class="sr-only" for="wl-email" style="position:absolute;left:-9999px">Email address</label>
+        <input id="wl-email" type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
+        <button type="submit">Notify me</button>
+        <p data-gumroad-waitlist-message role="status"></p>
+      </form>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="story reveal" aria-labelledby="story-h">
+    <h2 id="story-h">Nova Prime's heart is <span class="hl">shattered</span></h2>
+    <p class="lede">Nova Fox is the story of a rescue: an entire world, broken, its heart strewn in pieces across the multiverse. You are the fox who gathers them. Every hall you clear returns a piece to Home Base. Every piece unlocks a Bundle. And Nova Prime rewards every recovery.</p>
+    <blockquote>
+      “Wake up, Fox! The rifts have opened. I'm Joy, your aperture shift. Ten realms have appeared, each one unexpected. Let's go exploring!”
+      <footer>— Joy, your guide, the moment you arrive</footer>
+    </blockquote>
+  </section>
+
+  <section class="reveal" aria-labelledby="play-h">
+    <h2 id="play-h">How it <span class="hl">plays</span></h2>
+    <div class="grid">
+      <article class="card"><p class="ico" aria-hidden="true">🎵</p><h3>Tunes are places</h3><p>See the numbers along the top? They're an inky. Press three in a row and together they make a tune — and a tune is a place. Play it, and a portal opens.</p></article>
+      <article class="card"><p class="ico" aria-hidden="true">🌀</p><h3>Walk the rift</h3><p>Rifts are wormholes you walk through — a curving cylinder of fun-house mirrors, like strolling through an underground aquarium — and come out somewhere else entirely.</p></article>
+      <article class="card"><p class="ico" aria-hidden="true">⬇️</p><h3>Gravity is a suggestion</h3><p>Press G and down becomes up. Each realm's gravity can be swapped once a day, shared by every fox in subspace — and the world stays playable, whichever way is down.</p></article>
+      <article class="card"><p class="ico" aria-hidden="true">🌑</p><h3>Face the Shadow</h3><p>East of Home Base rises the Unexpected Hall. Deep inside, a guardian waits in the dark. Fox Vision shows you what hides there. Strike at the Heart.</p></article>
+      <article class="card"><p class="ico" aria-hidden="true">🌈</p><h3>Ten realms, ten colors</h3><p>Every realm wears its own color scheme, ROYGBIV-coded across the spectrum — no two worlds alike, each one charted through subspace.</p></article>
+      <article class="card"><p class="ico" aria-hidden="true">🦊</p><h3>Joy is with you</h3><p>Your aperture shift is present in the world, not just a voice — guiding, teasing, and remembering the foxes who came before you.</p></article>
+    </div>
+  </section>
+
+  <section class="reveal" aria-labelledby="get-h">
+    <h2 id="get-h">What the key <span class="hl">unlocks</span></h2>
+    <ul class="checks">
+      <li><strong>Every current and future feature, forever</strong> — one payment, no subscription, perpetual access to all Nova Fox updates under this one key.</li>
+      <li><strong>New features two weeks early</strong> — paid players step through the door first.</li>
+      <li><strong>A place on the global leaderboard</strong>, ordered by purchase number — early foxes stand early, permanently.</li>
+      <li><strong>The credit generation skill</strong> — the first of many paid ways to shape the world.</li>
+      <li><strong>Membership in Wavefront 3</strong>, included with your key.</li>
+      <li><strong>Free players get the full launch game.</strong> This unlock is for the people who want to be first, be ranked, and help build what comes next.</li>
+    </ul>
+  </section>
+
+  <section class="reveal" aria-labelledby="carry-h">
+    <h2 id="carry-h">Two ways to <span class="hl">carry it</span></h2>
+    <div class="duo">
+      <article class="card"><span class="tag">Full</span><h3>Everything embedded</h3><p>The complete game in a single self-contained file — every realm, every sound, Joy's whole voice — baked in. Download it once and it plays anywhere, offline, forever. Super portable: it's yours.</p></article>
+      <article class="card"><span class="tag">Lite</span><h3>Nimble by design</h3><p>A small, fast core that boots straight into the world and downloads what it needs, when it needs it. This is the version hosted at fox.phext.io — click, and you're playing.</p></article>
+    </div>
+    <p class="lede" style="margin-top:16px">Same key opens both. Play Lite in the browser on your phone, keep Full on your machine — your purchase order, your leaderboard place, and your progress belong to you either way.</p>
+  </section>
+
+  <section class="reveal" aria-labelledby="about-h">
+    <h2 id="about-h">From the <span class="hl">product page</span></h2>
+    <div data-gumroad-field="description"><p>Nova Fox — lifetime unlock. One key, both doors: this purchase unlocks the hosted game at fox.phext.io and the downloadable single-file build, including LAN multiplayer with your friends.</p></div>
+  </section>
+
+</main>
+
+<div class="stickybar">
+  <div class="wrap">
+    <span class="p"><span data-gumroad-field="price">$6</span><small>once — for life</small></span>
+    <a class="buy" data-gumroad-action="buy" role="button" aria-label="Buy Nova Fox now">I want this!</a>
+  </div>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Nova Fox is built by Phext, Inc. — a tiny studio with a very large exocortex. See you in subspace, traveler.</p>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var els = document.querySelectorAll(".reveal");
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      els.forEach(function(e){ e.classList.add("in"); });
+      return;
+    }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    els.forEach(function(e){ io.observe(e); });
+  })();
+</script>
+</body>
+</html>
