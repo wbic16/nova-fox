@@ -493,3 +493,7 @@ nova-phox-world, untouched.
   entry gains the realm and region of the meeting from the gateway
   record. Display work stays the book slice's own; annotated, not
   absorbed.
+
+10. BOOK 4 — CROSS-REFERENCE (EE 1655)
+
+Will (EE ~1660): "allocate book 4 for trace recollection of chemistry." The scheme of section 1 gains a fourth book: book 4 holds traces of chemistry events, addressed exactly as this chapter addresses geometry — chapter = the realm number (section 1.1's table), section = the z-layer band of the worked voxel, scroll = the layer's trace record (derived as scroll 2, the written-record position book 2 already uses for its inscription record; scroll 1 stays the unwritten address plane). Book 4 changes nothing in books 2 and 3: no geometry, no inscriptions, no rift records live there — traces only, written over the section 6 gateway path's sibling lane. The full design — the trace record and its field digest, the write budget, the recollection readers, and the flagged question of whether recollection ever feeds back into chemistry — is the chemistry chapter's: design.6duml Appendix L section 9, derivations D-CH-18 to D-CH-22, graph nodes 1.2.15/11.1 to 1.2.15/13.1. It is cross-referenced here, not folded, so the book scheme reads whole in one place.

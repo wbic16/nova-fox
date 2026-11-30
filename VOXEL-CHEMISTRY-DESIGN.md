@@ -15,6 +15,15 @@ Will's doctrine (EE ~1654, verbatim, in sequence):
 > "blocks interact in strange and new mysterious ways when shaped"
 > "based upon their internal chemistry"
 
+**Correction (EE 1655).** Will (EE ~1659, verbatim): "chemistry
+works holographically, it's based upon all of the neighboring
+blocks and monsters and players. nonlocal effects within a 10
+block radius" — D-CH-7 (pairwise) is **corrected and superseded
+in place** by the holographic field read (D-CH-11); D-CH-12 …
+D-CH-17 derive what changes downstream; VC-S1 is revisited as
+VC-S1R. Full text: §8. Everything else in the EE 1654 pass
+stands uncorrected so far (§8.3).
+
 ---
 
 ## 1. The standing ground, re-read
@@ -209,6 +218,12 @@ separately. No number in this section is Will's.
   *nearness* — two voxels whose vectors are close, wherever they
   stand — has play meaning is D-2 wearing new clothes, and stays
   open exactly as D-2 does.)
+  **CORRECTED (EE 1655) — superseded in place by D-CH-11
+  (§8).** Will (EE ~1659, verbatim): "chemistry works
+  holographically, it's based upon all of the neighboring
+  blocks and monsters and players. nonlocal effects within
+  a 10 block radius." The text above stands as the
+  historical derivation; do not build from it.
 - **D-CH-8 — thresholds make phases.** A pair's read is compared
   against a threshold: below it, nothing — the shaping proceeds
   exactly as shipped. Above it, the outcome is a **third state**
@@ -310,6 +325,11 @@ ways; one interaction; one tell. It uses only shipped machinery
   read from it (D-CH-10). It waits on XS-3's verb *and* on
   Will's correction of D-CH-9/10, in that order.
 
+**Revisited (EE 1655):** VC-S1 does not survive the
+correction unchanged — its proof claimed the pairwise read.
+The revised proposal is **VC-S1R**, the field-read resonant
+melt (§8.2).
+
 **This pass inscribes no fixture and dispatches no build.**
 VC-S1's threshold, its tell mapping, and its pair-read are
 slice-level derivations that get written — and flagged — only
@@ -318,6 +338,9 @@ after Will corrects the D-CH list above.
 ## 7. Open, by name
 
 - D-CH-1 … D-CH-10 — Will's corrections, each severable.
+- D-CH-11 … D-CH-17 (EE 1655) — the holographic correction's
+  derivations; D-CH-7 superseded by D-CH-11 on Will's word
+  (EE ~1659).
 - D-1 — superseded *if* D-CH-1 is confirmed; the §0.5 text stays
   as the historical reading either way.
 - D-2 — re-opened in internal dress (internal nearness as play
@@ -329,3 +352,313 @@ after Will corrects the D-CH list above.
 - Whether chemistry extends past sand to every material, and in
   what order — his sentence says blocks; the slices say sand
   first; the rest is his.
+
+## 8. Book 4 — trace recollection of chemistry (EE 1655)
+
+Canonical text: design.6duml Appendix L §9 (this working copy's
+§8 is that section's mirror; Appendix L §8, the holographic
+correction, is recorded in the 6DUML and its graph chapter —
+this copy gains the book 4 section ahead of a full
+regeneration).
+
+Will (EE ~1660, verbatim): "allocate book 4 for trace
+recollection of chemistry." The allocation is his; the
+particulars below are derivations **D-CH-18 … D-CH-22**, held
+for his correction. DESIGN ONLY — no fixture, no build.
+
+- **D-CH-18 — the allocation and the scroll reading.** Book 4
+  of the world phext is reserved for chemistry traces — the
+  world's own memory of its chemistry. Addressing mirrors
+  books 2/3: chapter = realm, section = the worked voxel's
+  z-layer band. The scroll is *derived* from the scheme:
+  book 2 gives each layer two scrolls — scroll 1, the
+  plane's address, never written (D-WG-1), and scroll 2, the
+  layer's inscription record (Appendix E §6). Book 4's layer
+  carries one record of the same kind, so the trace record
+  is **scroll 2** of its (chapter, section); segments key by
+  region triplet in event order, as book 2's inscriptions
+  do. Book 4 holds no geometry and no rifts — traces only.
+- **D-CH-19 — the trace record; the field as a digest.** One
+  trace per chemistry event, holding: (i) the event — verb,
+  the worked voxel's full identity (book 2 address +
+  standing material), the shaper (a player's permanent
+  number and home coordinate; a monster's kind and address
+  where a monster ever shapes — flagged, no such verb
+  exists); (ii) the field as read, **in digest form** — the
+  radius-10 field runs ≈1.6–9.3 × 10³ blocks, and a full
+  dump per event would make the trace book outweigh the
+  world: the digest records the composition summary and
+  aggregate the event's own read computed (D-CH-17), every
+  monster and player in the radius named in full, and the
+  **deciding blocks** (threshold crossers, landing
+  candidates, the landing) with address and vector. The
+  trade-off is flagged: deciding content recovers exactly,
+  undeciding bulk only in aggregate — and any field can be
+  re-derived from addresses (D-CH-3) plus book 2's
+  inscriptions, so nothing recollection needs is lost;
+  (iii) the readings that decided it, near-misses included;
+  (iv) the outcome at its addresses, nonlocal landings
+  first-class, cross-referenced to the book 2 inscription
+  carrying the change; (v) the stamp — event EE, build EE,
+  radius metric in force (D-CH-15).
+- **D-CH-20 — write path and budget.** The client writes
+  over the gateway's login-token write path to the
+  SQ-hosted world phext — book 2 inscriptions' sibling lane,
+  one shared ~115/min budget (inscriptions win a crowd —
+  flagged). Two readings of *when*, flagged for Will: (a)
+  every shaping event, null traces included; (b) **chemistry
+  events only** — the field read and it mattered, with
+  read-and-fell-short events flushed as near-miss traces.
+  The design proceeds on (b). Flush at region unload or 32
+  pending segments (book 2 §6's constant, reused); scrolls
+  roll to the next number when full, never delete; **a lost
+  trace never blocks play** — records lead, sync follows.
+- **D-CH-21 — recollection, and the boundary with
+  telemetry.** Three readers: the **experiment analysis**
+  (field → reading → outcome compared across traces), the
+  **guide naming an interaction after the fact** from the
+  player's own trace (§5's law), and the **telemetry
+  cross-check** (ch. 12's detectors flag from the
+  operational stream; book 4 is the second witness). The
+  boundary, named: book 4 is the world's own memory —
+  in-world, addressed, permanent; telemetry is operational
+  detection — out-of-world, per-build, sampled, allowed to
+  forget. Telemetry asks *did something go wrong*; book 4
+  asks *what happened here, and what was the world made of
+  when it happened*. Neither substitutes for the other.
+- **D-CH-22 — feedback into chemistry: FLAGGED, NOT
+  ASSUMED.** Whether a field read ever reads book 4 — ground
+  answering differently because it remembers being worked —
+  is not derived and not built on. The pull (D-CH-9's glass
+  already carries its pool's past) and the cost (feedback
+  breaks *same field, same act, same outcome* unless the
+  traces are part of the agreed field — a synchrony problem
+  before a chemistry one) are both recorded. The design
+  proceeds as if the answer is no, until Will rules:
+  chemistry reads the world as it stands; book 4 remembers
+  it; the remembering does not yet reach back.
+- **The experiment hook.** Will (EE ~1660): "we'll
+  experiment a bit." The experiment build writes its traces
+  to book 4 **from its first run**, in its sandbox world
+  phext, under this addressing and record shape — so the
+  playground's evidence is the same record live play will
+  produce, and no experiment-only trace format exists.
+
+## 8. Correction (EE 1655) — chemistry is holographic
+
+Will (EE ~1659, verbatim):
+
+> "chemistry works holographically, it's based upon all of the neighboring blocks and monsters and players. nonlocal effects within a 10 block radius"
+
+This correction lands on the model at exactly one joint and
+re-derives everything downstream of it. It is recorded here,
+appended; the EE 1654 text above is not rewritten, and D-CH-7
+is corrected in place in §4's list by a marker, its original
+text standing.
+
+### 8.1 D-CH-7 — CORRECTED, superseded in place
+
+D-CH-7 as written (EE 1654): "**D-CH-7 — pairwise at the
+event; no fields, no cascades.** At a shaping event, the
+worked voxel's vector is read against each spatial
+neighbour's vector — pairwise, at that moment, nowhere else.
+No diffusion, no field, no chain: a reaction never triggers a
+second reaction in the same event."
+
+**Status: CORRECTED by Will's words (EE ~1659).** The pairwise
+read is superseded. Chemistry is not a sum of pair-reads and
+does not travel by adjacency. The replacement is D-CH-11
+below. Two halves of the old derivation his sentence does not
+reach — the read stays a single moment's read at the event
+(no per-tick field simulation; D-CH-6 stands), and no
+reaction triggers a second reaction inside the same event
+(the no-cascade half) — are carried into D-CH-11 as standing
+constraints, named as carried, not as re-derived. His
+sentence rules the field's *shape*; it does not speak to
+tick-simulation or chaining, and the design does not pretend
+it does.
+
+### The corrected model — derivations D-CH-11 … D-CH-17
+
+Every item below is a derivation from the correction, flagged
+for Will's next correction, severable like the first list. No
+number below is Will's except the radius: **10 blocks is
+his.**
+
+- **D-CH-11 — the field read (replaces D-CH-7).** At a
+  shaping event, the chemistry reads the **whole
+  neighbourhood within a 10-block radius** of the worked
+  voxel: every block's internal vector in that volume, plus
+  every monster in it, plus every player in it. The read is
+  **holographic**: the field is the input as a whole — the
+  outcome is a function of the field's total composition,
+  not a sum of pairwise terms, and not reducible to them.
+  Effects are **nonlocal within the radius**: a shaping
+  outcome may land on a block that does not touch the worked
+  voxel, anywhere inside the 10. Carried from D-CH-7,
+  uncorrected by the sentence: the read happens at the event
+  only, and a reaction never triggers a second reaction in
+  the same event.
+- **D-CH-12 — what monsters contribute (open).** His sentence
+  puts monsters in the field; it does not say what they
+  contribute. Two readings, flagged, not chosen:
+  (a) *kind and state* — the monster's kind, and live state
+  the game already carries (the guardian's phase, aggro,
+  health), read the way a material is read: coarse facts the
+  field knows.
+  (b) *their own internal vectors* — monsters as 9D beings
+  in the same sense as voxels: a per-monster internal six,
+  derived from the monster's identity the way I(v) is
+  derived from a voxel's, so two monsters of one kind can
+  differ chemically as two sand voxels do.
+  The design notes that (b) is the reading consistent with
+  the doctrine's grain — his sentence gives monsters the
+  same standing in the field as blocks, and blocks
+  contribute vectors — but consistency is the design's
+  argument, not his words; the choice is his. Under either
+  reading, a monster's contribution is read at the event
+  from state every client already agrees on, or the field
+  read cannot be deterministic (D-CH-16).
+- **D-CH-13 — what players contribute (open).** Two readings:
+  (a) *presence alone* — a player in the radius is a fact of
+  the field, the same for every player: a fox-shaped weight.
+  (b) *identity* — under the identity system every player
+  carries a 9D home coordinate and a permanent number; the
+  reading is that this is the player's chemical signature —
+  the player enters the field the way a voxel does, by
+  *what they are*, not merely *that* they are. Reading (b)
+  makes a shaping outcome depend on *who stands nearby*,
+  which is the stranger and more social chemistry — and the
+  one that makes the greeter pattern (§5) chemical as well
+  as social: who you shape beside changes what shaping does.
+  Flagged, not chosen. Under (b) the signature is the public
+  identity (home coordinate, number) — data every client
+  already holds for every fox it can see — never account
+  data.
+- **D-CH-14 — falloff (open; two readings, no invention).**
+  His sentence bounds the field at 10 blocks and says
+  nothing about weight inside it. (a) *Uniform within 10*:
+  the field is the field; a block at distance 9 counts as a
+  block at distance 1, and distance 11 is silence — the
+  holographic reading in its purest form, the whole as input,
+  not a gradient. (b) *Graded*: contribution falls with
+  distance inside the radius (the falloff curve itself a
+  further derivation, unset). One recorded consequence of
+  each, for his correction: under (a), moving one block can
+  flip a field across a threshold wholesale — strangeness
+  arrives in steps; under (b), outcomes shade continuously
+  and thresholds are crossed by degrees. Not chosen.
+- **D-CH-15 — radius shape (open).** "10 block radius" names
+  a distance, not a metric. Three candidate metrics,
+  flagged: sphere (Euclidean distance ≤ 10 — the plain
+  reading of "radius"), cube (Chebyshev — the block-world
+  reading: every cell whose coordinates each differ by
+  ≤ 10), cell-distance (Manhattan — the pathing reading).
+  The volume differs nearly sixfold between the smallest
+  (Manhattan, ≈ 1.6 × 10³ cells) and the largest (cube,
+  21³ = 9,261 cells); the sphere stands between
+  (≈ 4.2 × 10³). The choice is a cost fact (D-CH-17) as
+  much as a feel fact. Not chosen.
+- **D-CH-16 — nonlocal effects, bounded for legibility.**
+  His sentence licenses an effect to land anywhere in the
+  radius; the dopamine acceptance shape (§5) bounds *how*,
+  as derivations: (i) the landing is a deterministic
+  function of the field — same field, same act, same
+  landing, every client, every run; an experiment repeats
+  or it is not an experiment. (ii) The landing set is small
+  and named per reaction at slice time — a slice proposes
+  *which* blocks an effect may land on (e.g. blocks whose
+  own vector crosses the reaction's threshold), never
+  "anywhere the field reaches". (iii) The tell must cover
+  the landing, not just the worked voxel: a player must be
+  able to read, before the act, that *those* blocks are
+  implicated — the glint channel already marks special
+  cells at any distance the eye can see, which is what
+  makes a nonlocal tell possible at all. (iv) No cascade
+  (carried): a landed effect is a shaping *outcome*, not a
+  new shaping *event*; it wakes no second read. What
+  nonlocality may never do, under any reading: act outside
+  the 10, act on unshaped standing ground between events,
+  or depend on anything not in the agreed field.
+- **D-CH-17 — cost shape.** The field read is the expensive
+  sentence in the doctrine, and the micro-opt discipline
+  (design.6duml ch. 13) prices it: the volume is
+  ≈ 1.6–9.3 × 10³ cells depending on D-CH-15, each cell's
+  vector a hash evaluation — the grains bench measured
+  aggregate derivation at ≈ 0.9 µs per face, so a full
+  field read lands in single-digit milliseconds at event
+  time. A shaping event is a player-paced act, not a
+  per-tick cost, and the budget holds. Rules carried from
+  the grains and melt discipline: evaluated **at the event
+  only**, never per tick; the field summary is computed
+  once per event and shared by every outcome of that event;
+  block vectors are pure functions (D-CH-3), so no storage
+  grows; monsters and players are the few live entries,
+  read from agreed state. One honest consequence: a shaping
+  event's cost now depends on where it happens — the read
+  is over the world as generated, and ground not yet
+  generated contributes nothing. Whether the field should
+  force-generate its volume is a worldgen question, flagged
+  here, not assumed.
+
+### 8.2 VC-S1 revisited under the corrected model
+
+**VC-S1 as proposed does not survive unchanged.** Its bar was
+"proves the pairwise event read" — and there is no pairwise
+read anymore. A slice whose proof demonstrates pairs would
+prove a model Will has corrected away. What survives is its
+material, its verb, and its tell; what changes is the claim:
+
+**VC-S1R (revised proposal): the resonant melt, field-read.**
+One melt press; the field within 10 is read whole (D-CH-11);
+when the field's composition crosses the slice's threshold,
+the melt takes **one additional cell inside the radius** —
+not necessarily adjacent: the nonlocal landing (D-CH-16),
+chosen by the slice's named rule (proposal: the in-radius
+sand cell whose own vector stands highest in the read the
+glint byte carries — the same tell channel, so the landing
+is readable before the press). Exactly one extra cell, no
+cascade, slump/cost/teaching as shipped.
+
+- **Why this is the smallest honest slice now:** it is the
+  least behaviour that cannot be explained by the old model.
+  An adjacent extra melt could still be a pair effect
+  wearing field clothes; a melt landing three cells away,
+  across untouched sand, with the field's composition as
+  its only cause, is the holographic claim in one replay —
+  falsifiable the same way: same field, press, two cells
+  go; change the field (a fox steps out of the radius, a
+  monster wanders off), press the twin spot, one cell goes.
+- **What it proves:** the field read exists (D-CH-11), the
+  landing is nonlocal and bounded (D-CH-16), the threshold
+  still makes a phase (D-CH-8), and the tell covers distance
+  (§5). It deliberately does **not** prove D-CH-12/13: the
+  slice's threshold is set on block composition alone, so
+  the slice stands whichever way monsters and players are
+  ruled — their contribution is the *next* slice's
+  question, and VC-S1R's replay protocol includes the
+  field-change test above precisely so a later slice can
+  turn those terms on and watch the same press change its
+  answer.
+- VC-S2 is unchanged in its holding pattern: behind XS-3's
+  verb and Will's correction of D-CH-9/10, in that order.
+
+### 8.3 What stands uncorrected
+
+The correction touches D-CH-7 and its downstream only. These
+stand as written at EE 1654, uncorrected so far, and this
+appendix does not amend them: **D-CH-1** (the 3 + 6 split
+and the two nines), **D-CH-2** (grains as the projection —
+one derivation, two readers), **D-CH-3** (derivation, not
+storage), **D-CH-4** (two triplets of nature, unnamed),
+**D-CH-5** (material the coarse read; chemistry varies
+within it), **D-CH-6** (unshaped adjacency inert; chemistry
+wakes only at a shaping event), **D-CH-8** (thresholds make
+phases), **D-CH-9** (set glass inherits the mean internal
+vector), **D-CH-10** (powerup kinds read from chemistry),
+and §5's legibility law entire. §7's open list gains
+D-CH-11 … D-CH-17. The D-2 note that rode inside the old
+D-CH-7 is retired with it: the holographic field is a
+spatial field read internally, and internal *nearness*
+without spatial nearness remains exactly as open, and
+exactly as unruled, as D-2 always was.
