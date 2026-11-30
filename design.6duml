@@ -66,6 +66,7 @@ word claims 1.3.1/1.3
 word devloop 1.3.1/1.1
 word worldgen 1.2.8/1.1
 word greeter 1.2.9/1.1
+word audiofeedback 1.2.10/1.1
 
 # --- Book 1: Feedback (Requirements lane content, projected at Design) ---
 node feedback "Feedback corpus root: every playtest batch and verdict, EE 153 to EE 1658" @ Requirements
@@ -142,6 +143,13 @@ node 1.2.9/5.1 "The dance: v1 movement — hop, hop, a turning circle walked, ho
 node 1.2.9/6.1 "Conduct and endings: one guide per joiner; defend, never farm or block; guidance ends on arrival, part, death, or the wave-off derivation — sustained separation read twice after a wait" @ Design
 node 1.2.9/7.1 "Slices GG-S1 behaviour pack and v1 joint-session proof, GG-S2 the dance emote build, GG-S3 per-realm route tables and the rift hand-off; derivations D-GR-1 to D-GR-6 held for Will correction" @ Design
 
+# --- Book 2, chapter 10: Audio feedback (added EE 1641, Appendix G) ---
+node audiofeedback "AUDIO-FEEDBACK-DESIGN (Appendix G): Will EE 1660 — audio feedback is the main go-live improvement; hops and interactions feel genuine; the sentence is also the go for the character-audio wiring F-GAME-34..39" @ Design
+node 1.2.10/2.1 "The model: Joy hum discipline (F-GAME-87) — procedural per instance, derived from the action own parameters, bounded, quiet; audiofx.js pure profiles for hop, step, swing, hit" @ Design
+node 1.2.10/3.1 "Coverage audit at demo142: silent by name — pulse send, Homecoming meeting, telling door, board, realms panel, sign-in card, all 18 character sounds; fixed-formula — hop liftoff, landing gated at impact over 9 so ordinary hops land mute, steps, strikes" @ Design
+node 1.2.10/4.1 "Character set wired: 18 OGG plus MANIFEST into audio/character, build-verified sha256 fail-closed, CHAR_AUDIO_MANIFEST baked, motifs loop on their surfaces, hurts augment the synth voices, joy-call on speaking start, keeper-call on roar and Heart-Bared" @ Design
+node 1.2.10/5.1 "New fixtures F-GAME-106 hops genuine, F-GAME-107 pulse sounds on send, F-GAME-108 panels and sign-in card answer, F-GAME-109 a meeting sounds; glass set has no verb yet (XS-3 XS-5 unbuilt) and gets no sound until it exists" @ Design
+
 # --- Book 3: Registers (excluded from folding; cross-reference only) ---
 node devloop "DEV-LOOP-LOG and DEV-LOOP: living register, excluded from fold; design rulings inside it are cross-referenced from appendices" @ Meta
 node fixtures "ACCEPTANCE-FIXTURES: living register, excluded from fold; every feedback item disposition lives here" @ Meta
@@ -196,6 +204,11 @@ edge story -> greeter : traces "the guide chain N-01 to N-09 geography is the fi
 edge portals -> 1.2.9/4.1 : refines "Road 1 crosses the 1-4-9 bridge rift; arrival truth is F-GAME-52 slice 1"
 edge hall -> 1.2.9/4.1 : depends "Road 2 walks the Hall approach to the Deep Stone"
 edge fixtures -> 1.2.9/7.1 : proves "F-GAME-105"
+edge 1.1.6/3.2 -> audiofeedback : traces "Will direction EE 1660: audio feedback is our main improvement for go-live"
+edge music -> audiofeedback : refines "the character set and the sfx bus discipline"
+edge greeter -> 1.2.10/3.1 : traces "the pulse send was silent under the welcome"
+edge dopamine -> audiofeedback : depends "feedback loops the player can hear"
+edge fixtures -> 1.2.10/5.1 : proves "F-GAME-106 to F-GAME-109, and F-GAME-34..39 the wiring bars"
 
 # ===== APPENDIX A — FEEDBACK FILES CORPUS (Extractor 1) =====
 #
@@ -3146,3 +3159,56 @@ edge fixtures -> 1.2.9/7.1 : proves "F-GAME-105"
 #   the guide WAITS at the waypoint while the joiner walks the
 #   last cells in — chasing the guide's remote position leaves
 #   the joiner short of the mark (run 1: 5.74 cells short).
+#
+# ===== APPENDIX G — AUDIO-FEEDBACK-DESIGN (EE 1641) =====
+#
+# Will (EE ~1660, verbatim): "audio feedback is our main
+# improvement for go-live - hops and interactions feel genuine"
+# This sentence is also the go the character-audio wiring leg
+# (F-GAME-34..39) had been waiting for since EE 1354.
+# Working copy: ~/workspace/nova-fox/AUDIO-FEEDBACK-DESIGN.md
+# Ground: audit read from the code at new-repo exo c443d5c,
+# tree builds/demo142, EE 1640-1641.
+#
+# ## 1. The model — Joy's hum (F-GAME-87, shipped)
+# Procedural per instance; derived from the action's own
+# parameters (phrase timing from inter-action deltas, pitch on
+# a root-D pentatonic); bounded (episode/session caps, Esc
+# hush); quiet (peak 0.06). Every verb is brought to this
+# discipline. Sampled assets ride the same per-instance
+# variation (playback rate from stride/surface).
+#
+# ## 2. Audit headlines (full table in the working copy)
+# SILENT: pulse send (mpPulse has no sfx call, though its
+# comment claims the ring sounds) - Homecoming meeting
+# (collectMeet, toast only) - telling door - board - realms
+# panel - sign-in card - all 18 character sounds (the set
+# exists only hub-side; zero repo references).
+# FIXED-FORMULA: hop liftoff (one 300 Hz slide) - landing (one
+# 220 Hz burst, fired only when |prevVy| > 9, so ordinary hops
+# land mutely) - steps (500/380 alternation only) - strike
+# swing/hit (fixed 2000/1400 Hz).
+# SOUNDING: item pickup, portal tune/open/cross, monster hurt
+# synth voices per kind, monster death, player hurt, quest
+# beats (narration), Deep Stone fanfare, sand melt/shape,
+# realm music. Glass set: no verb exists yet (XS-3/XS-5).
+#
+# ## 3. The build
+# audiofx.js (pure): surfaceClass, hopLiftProfile,
+# hopLandProfile (every landing; surface-priced; dance
+# landings x0.55 on the pentatonic step), stepProfile,
+# swingProfile, hitProfile. Deterministic from parameters +
+# sequence; no Math.random in profiles.
+# Character set: 18 OGG + MANIFEST.md into audio/character/;
+# build3.py verifies sha256 against the manifest and fails
+# closed, copies to assets/<EE>/character/, bakes
+# CHAR_AUDIO_MANIFEST (the music leg's pattern). Playback on
+# the sfx bus via a character gain; motifs/idles duck under
+# narration; triggers per CHARACTER-AUDIO-DESIGN section 4.
+# Silent verbs: pulse send beat inside its cooldown gate;
+# meeting two-note lift pitched from the met id; panel tick
+# pair (open above close); sign-in card confirm/refusal in
+# card. Fixtures F-GAME-106..109 inscribed before the build.
+# Glass set sound is designed in advance (a cooling
+# tick-and-settle from the glass landing family) and NOT
+# built: the verb does not exist yet.
