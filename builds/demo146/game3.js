@@ -6432,7 +6432,8 @@ function updatePlayer(dt) {
   if (landedY) {
     if (!wasGround) {
       const surf = afxSurfaceHere();
-      const pr = hopLandProfile({ impact: Math.abs(prevVy), surface: surf, dance: performance.now() < afxDanceUntil, seq: afxDanceBeats });
+      const inDance = performance.now() < afxDanceUntil;
+      const pr = hopLandProfile({ impact: Math.abs(prevVy), surface: surf, dance: inDance, seq: inDance ? afxDanceBeats : ++afxLandSeq });
       afxState.lands++; afxState.lastLandHz = pr.thumpHz; afxState.lastLandSurface = surf;
       afxState.landHzLog.push(Math.round(pr.thumpHz)); if (afxState.landHzLog.length > 12) afxState.landHzLog.shift();
       sfx.land(pr);
@@ -12268,7 +12269,7 @@ function classifyStroke(pts) {
 // audiofx.js profiles, sequenced per verb. afxState is the probe's
 // read of what actually sounded (NOVA_FOX3.audioFxState) — the
 // played verification reads its evidence here, not from intent.
-let afxHopSeq = 0, afxStepSeq = 0, afxSwingSeq = 0, afxHitSeq = 0;
+let afxHopSeq = 0, afxLandSeq = 0, afxStepSeq = 0, afxSwingSeq = 0, afxHitSeq = 0;
 let afxDanceUntil = 0, afxDanceBeats = 0;
 const afxState = { lifts: 0, lands: 0, steps: 0, lastLiftHz: 0, lastLandHz: 0, lastLandSurface: "", landHzLog: [] };
 function afxSurfaceHere() {

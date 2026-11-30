@@ -13886,6 +13886,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     check("afx: a meeting profile is the same for the same traveler on every return",
       m1.semiA === m2.semiA && m1.semiB === m2.semiB && m1.first === true);
     const gsrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    check("afx wiring: landings sequence by their own counter, not the dance beat count (F-GAME-106)",
+      gsrc.includes("seq: inDance ? afxDanceBeats : ++afxLandSeq") && gsrc.includes("let afxHopSeq = 0, afxLandSeq = 0"));
     check("afx wiring: landings sound through the profile — the impact-9 gate is gone (F-GAME-106)",
       gsrc.includes("hopLandProfile({ impact:") && !gsrc.includes("Math.abs(prevVy) > 9) sfx.land()"));
     check("afx wiring: liftoff and steps ride their profiles (F-GAME-106)",
