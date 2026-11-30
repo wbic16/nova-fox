@@ -120,7 +120,7 @@ by build EE, and runs five detectors over each build's events:
 
 - ENTITY-ANOMALY: ≥1 anomaly event → flag: etype/kind counts, first
   coordinates, sessions involved.
-- DEATH-CLUSTER: deaths grouped by (realm, 6-cell grid): ≥3 deaths
+- DEATH-CLUSTER: deaths grouped by (realm, 12-cell grid): ≥3 deaths
   in one cell across ≥2 sessions → flag: realm, centre, radius 6,
   count, sessions. (The shaft signature.)
 - ERROR-SPIKE: error rate per session-hour > 2× the previous build
@@ -154,5 +154,10 @@ killing foxes in one cell will flag itself.
   + schema + size. Alternative (login-only) blinds first-run play.
 - D-TEL-2: budgets — 600 events/session, 300 batches/hour/IP.
   Tuned to a real session's shape (~30 batches), not to a policy.
-- D-TEL-3: cluster geometry — 6-cell grid, ≥3 deaths, ≥2 sessions.
+- D-TEL-3: cluster geometry — 12-cell grid, ≥3 deaths, ≥2 sessions.
+  (Filed at 6 cells; corrected at EE 1657 on proof evidence: the
+  Beat 1 lethal ground is a line at z=23.7 spanning x 38–49 — five
+  driven deaths, one hazard — and a 6-cell grid split it across two
+  cells so the cluster could never fire. A detector that cannot
+  fire on the known hazard is wrong; 12 cells is one room.)
 - D-TEL-4: num==1 → WILL-PLAYED tagging (his root-node ruling).
