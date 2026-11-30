@@ -22,9 +22,15 @@
 
 - Before: **2279 passed, 0 failed** (base demo142, built + run in
   ~/nf-cadence-wt this pass, EE 1642).
-- After: **2300 passed, 0 failed** (`python3 build3.py --lite` exit 0;
-  `node test3.mjs`, builds/demo146, hub-side) — +21 pins, all
+- After: **2301 passed, 0 failed** (`python3 build3.py --lite` exit 0;
+  `node test3.mjs`, builds/demo146, hub-side) — +22 pins, all
   `afx:`/`char wiring:`/`char build:`.
+- Second commit (EE 1642): the played verification caught the
+  landing profile sequenced by `afxDanceBeats` — 0 outside a dance,
+  so every ordinary landing stamped the same 142 Hz. Landings now
+  sequence by their own counter (`++afxLandSeq`); the dance leg
+  keeps the beat count. Pin added; played re-verification shows
+  varied landings (see the pass RESULT.md).
 - Re-pins (4, each named): the F-GAME-87 seam pin (step/jump seams
   now call the profiled voices; humNoteFoxAction still fires at both
   seams verbatim) · the mp parts pin and MW-1 pin (PART_NAMES and the
