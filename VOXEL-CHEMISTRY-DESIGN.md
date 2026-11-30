@@ -741,3 +741,60 @@ this section adds names, and one open derivation.
   mismatch is data, not an error: it is the shape of what
   Will has said so far, and it stays open at exactly this
   size until he speaks to it. §7's open list gains D-CH-23.
+
+  **Status: ANSWERED by Will's words (EE ~1709, recorded
+  EE 1708).** Will, in full: "six dimensions, the sixth
+  part is synthesis, the holographic union of the other 5,
+  separate from each individually, together balanced."
+  Chemistry has SIX parts. The roster is complete: the
+  five named above — Earth, Air, Wind, Water, Heart — and
+  the sixth part, **Synthesis**: the holographic union of
+  the other 5, separate from each individually, the five
+  together balanced in it. The count mismatch this
+  derivation carried is closed by completion, not by
+  mapping: six parts now stand against six internal
+  dimensions because there are six parts, not because any
+  part was seated on any dimension. The candidate shapes
+  above (structure and read, distribution, two views)
+  are retired as answers to the count question; what they
+  were reaching for — how parts and dimensions stand to
+  each other — reopens at exactly its own size as D-CH-24
+  and D-CH-25 below.
+
+- **D-CH-24 — six parts, six dimensions: the seating
+  (OPEN, flagged, not chosen).** Will's sentence (EE
+  ~1709) counts the parts and the dimensions together —
+  six and six — but does not seat them: it does not say
+  which dimension, if any, belongs to which part. The
+  seating this design does not choose: (a) *1:1* — a
+  dimension per part, the sixth dimension carrying
+  Synthesis, the two phext triplets of D-CH-4 reading as
+  the parts' own seats. (b) *unseated* — parts and
+  dimensions are parallel counts of one nature, related
+  as wholes, with no per-dimension assignment at all:
+  Synthesis seated nowhere because it is the union of the
+  rest, not a sixth coordinate. (c) *partial* — some parts
+  seated, some spanning, as the arithmetic readings of
+  Appendix O §4 once sketched for five. The counts match;
+  the seating is data Will has not yet given, and it
+  stays open at exactly this size until he speaks to it.
+
+- **D-CH-25 — Synthesis and the field (OPEN, flagged
+  resonance, not a mechanism).** D-CH-11 already reads a
+  shaping event's outcome as the whole field's total
+  composition within 10 blocks — a holographic read, the
+  field taken as one thing, not a sum of pair-reads.
+  Will's word for the sixth part is *the holographic union
+  of the other 5*. The resonance is flagged, not built:
+  is Synthesis the part a shaping event actually reads
+  and writes — the field's union, the five composing it,
+  outcomes landing where the union says — with the five
+  parts read individually only where the design already
+  reads them (grains, tells, the Atlas)? Or is Synthesis
+  a part like the others, present in a block's own
+  vector, and the field's union a separate fact that
+  merely rhymes with it? No mechanism is derived here;
+  VC-S1R and every other derivation in this appendix
+  stand exactly as written, unbuilt on this question.
+
+§7's open list gains D-CH-24, D-CH-25.

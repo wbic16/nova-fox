@@ -177,6 +177,18 @@ there would do — *before* doing it.
   Until he does, the idiom stands exactly as designed
   above: six stars, two triads, no numbers, no names
   drawn.
+
+  **Completion addendum (EE 1708).** The roster behind
+  this idiom is now complete at six: Will (EE ~1709)
+  named the sixth part — Synthesis, the holographic union
+  of the other 5 (Appendix L §10). Six named parts stand
+  behind the six stars, where five stood when the note
+  above was written, and D-CH-23 is answered. Whether the
+  stars gain names in the reading — each star read as a
+  part, Synthesis's star read as the union it is — is
+  still Will's to say, and the seating the names would
+  imply is itself open (D-CH-24). The idiom is unchanged:
+  six stars, two triads, no numbers, no names drawn.
 - **D-AT-8 — what a prediction shows.** At rest 5, with a
   shaping verb chosen (melt press, set, shape strike, chisel —
   the D-CH-6 event set): the field as the event would read it

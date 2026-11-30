@@ -29,6 +29,20 @@ record already holds or a flagged derivation (D-EL-n). Nothing
 here assigns the names to mechanics, and nothing here names
 anything else.
 
+**Completion note (EE 1708).** This chapter's subject is
+now the first five of six parts. Will (EE ~1702) ruled
+the Five are the parts of chemistry, and Will (EE ~1709)
+completed the roster: "six dimensions, the sixth part is
+synthesis, the holographic union of the other 5, separate
+from each individually, together balanced." The Five
+stand as parts 1–5; the sixth part, Synthesis, is
+recorded in the chemistry chapter where it belongs
+(Appendix L §10), not here — this chapter is not renamed
+and its fragment is not rewritten. What the completion
+opens — the seating of six parts against six dimensions,
+and Synthesis's standing against the holographic field
+read — is D-CH-24 and D-CH-25 (Appendix L §10).
+
 ## 2. The grounded resonances — what the record already gives each name
 
 ### Earth
@@ -212,6 +226,14 @@ Named, not smoothed:
   as two of the candidate shapes inside D-CH-23 (Appendix L
   §10), unchosen among the others. The tension is carried,
   not closed.
+  **Completion (EE 1708):** Will has since spoken again
+  (EE ~1709): chemistry has a sixth part — Synthesis, the
+  holographic union of the other 5 — so the count itself
+  is closed: six parts, six dimensions. D-CH-23 stands
+  ANSWERED at Appendix L §10. What remains of this
+  tension is the seating, and it is carried forward as
+  D-CH-24: the counts match, and no part is seated on any
+  dimension by anything Will has said.
 
 ## 5. Open, by name
 
@@ -226,3 +248,7 @@ Named, not smoothed:
   the wind's own open items, unchanged.
 - Whether any player surface ever names the Five — held: the
   wiki waits until the design settles.
+- The roster's completion (EE 1708): the Five are parts
+  1–5 of six; the sixth part is Synthesis (Appendix L
+  §10). The seating (D-CH-24) and Synthesis and the field
+  (D-CH-25) stand open in the chemistry chapter.
