@@ -127,6 +127,19 @@ players ever *see* the internal six directly; §5 holds they must
 not — a readout panel would end the mystery and break the dopamine
 rule that discovery happens in the world, not in menus.
 
+**Supersession note (EE 1701):** the sentence above is true of
+the EE ~1654 doctrine statement, and it stood as this design's
+holding — the internal six unnamed, naming reserved as Will's
+act — until Will acted. At EE ~1702 he named them: "the 5
+parts of chemistry" (Earth, Air, Wind, Water, Heart; the Five
+of ch. 18, Appendix O). The unnamed holding is superseded in
+place wherever it stood (§4 D-CH-4, §8.3, node 1.2.15/2.1);
+the ruling and the relation it leaves open are recorded at
+§10. What the naming does not touch: the doctrine itself —
+six of the nine are internal structure that leads to
+chemistry — and §5's law, which bars a readout of a block's
+values, not the names of chemistry's parts.
+
 ## 3. Where grains sit: the surface expression (D-CH-2)
 
 The grains model and the doctrine describe the same voxel from two
@@ -187,6 +200,13 @@ separately. No number in this section is Will's.
   components. Naming them — if they are ever named — is Will's
   act, the way the letter table and the portal codes were his;
   the design will not invent an element table under his doctrine.
+  **Status: the unnamed holding SUPERSEDED by Will's ruling
+  (EE ~1702, recorded EE 1701).** Will named the parts of
+  chemistry: Earth, Air, Wind, Water, Heart (§10). The two
+  triplets stand as structure — this derivation's claim was
+  the triplet shape, not the silence — and the design still
+  invents no table: the names are his, their relation to the
+  six dimensions is D-CH-23, open.
 - **D-CH-5 — material is the coarse read; chemistry varies
   within it.** The standing type (MATERIAL_DEFS, judged by
   `chiselYield`) stays the coarse fact: sand is sand, stone is
@@ -662,3 +682,62 @@ D-CH-7 is retired with it: the holographic field is a
 spatial field read internally, and internal *nearness*
 without spatial nearness remains exactly as open, and
 exactly as unruled, as D-2 always was.
+
+**Postscript (EE 1701):** one word in this section's list is
+superseded since it was written — D-CH-4's "(two triplets
+of nature, unnamed)". At EE ~1702 Will named the parts of
+chemistry (Earth, Air, Wind, Water, Heart; §10), and the
+unnamed holding is retired in place at D-CH-4 itself. The
+triplet structure stands uncorrected; the rest of this
+section stands as written.
+
+## 10. The parts of chemistry are named (EE 1701)
+
+Will (EE ~1701, verbatim, the complete message): "Earth,
+Air, Wind, Water, Heart" — recorded as ch. 18 and Appendix
+O, where derivation D-EL-4 held the naming question open:
+are the Five that naming, or a separate order?
+
+Will (EE ~1702, verbatim, the complete message): "the 5
+parts of chemistry."
+
+**The ruling:** the Five are the parts of chemistry —
+Earth, Air, Wind, Water, Heart. The naming this appendix
+reserved as Will's act (§2, D-CH-4) has happened, from him.
+The unnamed holding is superseded in place wherever it
+stood: §2's closing account, D-CH-4, §8.3's list, and node
+1.2.15/2.1 — each marked, none rewritten. Appendix O's
+D-EL-4 is CORRECTED in place (§3 of that appendix), and
+its §4 tension updated to the post-correction state.
+
+**What the ruling does not alter:** the voxel doctrine
+itself. Will's earlier statement stands exactly as given
+(EE ~1654): 6D of the 9D voxels are internal structure
+that leads to chemistry. The split (D-CH-1), the triplets
+(D-CH-4 as structure), the field read (D-CH-11), and every
+other derivation in this appendix stand as they stood;
+this section adds names, and one open derivation.
+
+- **D-CH-23 — five parts, six dimensions: the relation
+  (OPEN, flagged, not chosen).** Both counts are Will's:
+  six internal dimensions (EE ~1654) and five parts of
+  chemistry (EE ~1702). His sentences do not state how
+  they stand to each other, and this design does not
+  choose. The candidate shapes, listed neutrally:
+  (a) *structure and read* — the six dimensions are the
+  structure; the five parts are what the structure reads
+  as: a block's chemistry is its six, spoken in the five's
+  terms, the way grains are the same vector in the
+  render's light (D-CH-2). (b) *distribution* — the parts
+  are distributed across the dimensions: a part may span
+  or weight several dimensions, one dimension may stand
+  outside the parts, or one part may hold two dimensions
+  (the arithmetic readings of Appendix O §4 live here).
+  No 1:1 seating is implied by the counts. (c) *two views
+  of one thing* — parts and dimensions are two true views
+  of a single underlying nature, neither reducible to the
+  other, the way the realm's nine and the voxel's nine
+  are both real (D-CH-1's standing question). The
+  mismatch is data, not an error: it is the shape of what
+  Will has said so far, and it stays open at exactly this
+  size until he speaks to it. §7's open list gains D-CH-23.

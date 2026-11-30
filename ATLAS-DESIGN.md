@@ -162,6 +162,21 @@ there would do — *before* doing it.
   the same vector in the world's light; the Atlas
   constellation is the same vector in the sky's light. One
   derivation, now three readers: render, chemistry, Atlas.
+
+  **Flagged note (EE 1701) — chemistry is named now; the
+  idiom is NOT changed.** This derivation was designed
+  while chemistry's parts were deliberately unnamed. At
+  EE ~1702 Will named them: the 5 parts of chemistry —
+  Earth, Air, Wind, Water, Heart (Appendix L §10). Five
+  named parts now stand against this idiom's six stars in
+  two triads, and the relation between five parts and six
+  dimensions is itself open (D-CH-23). Whether the Atlas's
+  reading idiom changes — the parts shown as parts, five
+  figures instead of six stars, or the triads kept as
+  structure under the parts' names — is Will's to say.
+  Until he does, the idiom stands exactly as designed
+  above: six stars, two triads, no numbers, no names
+  drawn.
 - **D-AT-8 — what a prediction shows.** At rest 5, with a
   shaping verb chosen (melt press, set, shape strike, chisel —
   the D-CH-6 event set): the field as the event would read it
@@ -322,3 +337,7 @@ player's Atlas never stands in another's sky.
   (D-AT-7), may be *named* in the Atlas if Will ever names
   them in the world — the Atlas would carry the names as
   constellation names, which is his act either way.
+  (EE 1701: the naming has happened — the 5 parts of
+  chemistry, Appendix L §10 — so this question's premise is
+  live. It is carried at D-AT-7's flagged note: whether the
+  idiom changes is Will's to say; the idiom is unchanged.)

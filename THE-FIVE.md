@@ -165,6 +165,20 @@ canon's home in this file is the storyboard fold.)
   Until Will speaks, the six stay unnamed and the Five stay
   unmapped.
 
+  **Status: CORRECTED by Will's words (EE ~1702, recorded
+  EE 1701).** Will, in full: "the 5 parts of chemistry."
+  The fragment IS that naming: Earth, Air, Wind, Water,
+  Heart are the parts of chemistry. The separate-order
+  reading this derivation held open is retired; the parts
+  are chemistry's, recorded as Will's ruling at Appendix L
+  §10. What his sentence does not state — and this
+  correction does not pretend it does — is the relation
+  between the five parts and the six internal dimensions:
+  both are his (the 3 + 6 doctrine, EE ~1654; the five
+  parts, EE ~1702), and their relation is carried forward
+  as D-CH-23 (Appendix L §10), flagged, unchosen. The
+  count difference is data, not an error.
+
 ## 4. Named tensions — where the record and the fragment pull
 
 Named, not smoothed:
@@ -189,10 +203,22 @@ Named, not smoothed:
   internal six (D-EL-4). If the Five were the six's names, one
   dimension would stand unnamed — or one name would hold two.
   The record resolves neither.
+  **Post-correction state (EE 1701):** Will has answered the
+  naming half — the Five ARE the parts of chemistry (his
+  words, EE ~1702) — so this tension is no longer "are they
+  the names" but "how do five parts stand against six
+  dimensions." The arithmetic readings above (one dimension
+  outside the parts; one part holding two dimensions) stand
+  as two of the candidate shapes inside D-CH-23 (Appendix L
+  §10), unchosen among the others. The tension is carried,
+  not closed.
 
 ## 5. Open, by name
 
 - D-EL-1 … D-EL-4 — Will's corrections, each severable.
+  (D-EL-4 answered EE 1701 by Will's EE ~1702 correction;
+  the open relation it carried moves to D-CH-23, Appendix L
+  §10. D-EL-1 … D-EL-3 stand open.)
 - The Heart's standing unruled items, inherited from node
   heart and untouched by this chapter: the piece count, the
   assembled Heart's effect, the Bundle of N-09.
