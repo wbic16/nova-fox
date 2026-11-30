@@ -1,0 +1,2320 @@
+# Nova Fox — design.6duml
+# The canonical Nova Fox design home (Will's direction, EE 1658, 2026-11-29):
+# all design notes live here, in 6DUML; all feedback Will has provided to
+# date is incorporated below.
+#
+# FORMAT (Leg 0, from the record): 6D UML diagram notation, wbic16/
+# phext-lattice@exo src/uml6d_diagram.rs (PR #97, merged by Will) over the
+# SDLC semantic layer in src/uml6d.rs (PR #98 lexicon). Line-oriented plain
+# text; statements: diagram / phase / word / node / edge; # starts a
+# comment. Addresses are 5D artifact addresses volume.book.chapter/
+# section.scroll, invariant across the 9 SDLC phases (Collection: 1 Meta,
+# 2 Requirements, 3 Design, 4 Source, 5 Tests, 6 Regressions, 7 Docs,
+# 8 Whitepapers, 9 Training). This file projects at phase Design.
+#
+# THE READING (named, per the brief): the notation holds a graph, not
+# prose. The design substance therefore lives in the graph — one node per
+# feedback batch and per design artifact, typed edges for trace/refine/
+# document relations — and the FULL VERBATIM corpus rides in # comment
+# appendices A-D at the end of this file (comments are legal in the
+# notation and ignored by the parser). Node labels are terse by parser
+# necessity (a label ends at the first quote mark); Will's exact words
+# are never paraphrased in the appendices.
+#
+# REGISTERS DELIBERATELY EXCLUDED from folding (living registers, cross-
+# referenced as nodes in book 3): DEV-LOOP-LOG.md, ACCEPTANCE-FIXTURES.md,
+# CLAIMS-REGISTER.md, DEV-LOOP.md, FALSIFIABLE-LOOP.md, FEATURE-STATUS.md,
+# BUILD-QUEUE.md, REQUIREMENTS-EE1087-BATCH.md. The .md sources are NOT
+# deleted; this file is canonical from EE 1622 forward.
+#
+# Compiled EE 1622 from: extract-files.md (27 batches, ~262 items),
+# extract-sidechat.md (112 Will messages, side chat 7afdf8ba, read back to
+# the 2026-11-26 fork), extract-mainchat-choir.md (main chat a5ff03f1
+# pre-fork, Choir mailboxes, dated notes), extract-design-sweep.md (183
+# .md files inventoried: 56 FOLD, 8 REGISTER-EXCLUDE, 119 NOT-DESIGN).
+# Corpus extracts live in ~/workspace/nova-fox/design6duml-corpus/.
+
+diagram "Nova Fox design"
+phase Design
+
+word design 1.7.1/1.1
+word launch 1.7.1/1.2
+word feedback 1.1.1/1.1
+word grok 1.1.6/1.1
+word worldgeo 1.2.1/1.1
+word portals 1.2.1/2.1
+word workshop 1.2.1/3.1
+word hall 1.2.1/4.1
+word monsters 1.2.2/1.1
+word combat 1.2.2/2.1
+word story 1.2.3/1.1
+word quests 1.2.3/2.1
+word heart 1.2.3/3.1
+word economy 1.2.4/1.1
+word identity 1.2.4/2.1
+word collectibles 1.2.4/3.1
+word xfactor 1.2.4/4.1
+word giveaway 1.2.4/5.1
+word dopamine 1.2.5/1.1
+word exosand 1.2.5/2.1
+word music 1.2.6/1.1
+word aria 1.2.6/2.1
+word solver 1.2.4/1.2
+word scale 1.2.4/1.3
+word fixtures 1.3.1/1.2
+word claims 1.3.1/1.3
+word devloop 1.3.1/1.1
+
+# --- Book 1: Feedback (Requirements lane content, projected at Design) ---
+node feedback "Feedback corpus root: every playtest batch and verdict, EE 153 to EE 1658" @ Requirements
+node 1.1.1/1.2 "2026-11-22 V2 feedback list and EE 153/EE 177 playtest orders (main chat, pre-fork)" @ Requirements
+node 1.1.2/1.1 "EE 995 playtest batch (report companion only; FEEDBACK-995.md does not exist)" @ Requirements
+node 1.1.2/1.2 "EE 1023 playtest batch" @ Requirements
+node 1.1.2/1.3 "EE 1034 go-live gate batch, with answers, amendment and fork ruling" @ Requirements
+node 1.1.2/1.4 "EE 1037 go-live gate batch, with clarification and two directives" @ Requirements
+node 1.1.3/1.1 "Play 1 (demo66, EE 1206): verdict 2/10, it sucks; portals still SUCK (EE 1198)" @ Requirements
+node 1.1.3/1.2 "Libby playtest EE 1132: contracts F-1/F-2 born here" @ Requirements
+node 1.1.4/1.1 "Worldgeo feedback EE 1244" @ Requirements
+node 1.1.4/1.2 "Collectibles feedback EE 1311 and X-factor feedback EE 1315 with OG rulings EE 1317/1318" @ Requirements
+node 1.1.4/1.3 "Play EE 1328: MUCH improved; monsters too aggressive/annoying; Grok demo72 FUN 4/10" @ Requirements
+node 1.1.5/1.1 "Play EE 1361: verdict 4/10; the big fix batch (login, hall, combat, digging)" @ Requirements
+node 1.1.5/1.2 "Play EE 1365 batch" @ Requirements
+node 1.1.5/1.3 "Play EE 1405: stop calling the Hall the Barrow; monster accel; portals connect realms" @ Requirements
+node 1.1.5/1.4 "Play EE 1427: boss softlock, boss too easy, music is good, Joy hides" @ Requirements
+node 1.1.5/1.5 "Play EE 1440 batch (partly repeats on a pre-fix build; recorded as such)" @ Requirements
+node 1.1.6/2.1 "Play EE 1522: 12 items, fixtures F-GAME-67..75" @ Requirements
+node 1.1.6/2.2 "Play EE 1532: attack animation, quest givers, audio cues, dance/music hum" @ Requirements
+node 1.1.6/2.3 "Play EE 1581: more playable; no dopamine loop, no feedback loops to discover" @ Requirements
+node 1.1.6/2.4 "Play EE 1603: feedback-note question, boss pacing good not difficult, no exo sand, cutscenes ask" @ Requirements
+node grok "Grok playtest passes: demo68 report; demo69 NOT READY (F-GROK-7..14); demo72 APPROVE WITH CHANGES FUN 4/10; demo73 FUN 4/10" @ Requirements
+node 1.1.6/3.1 "Verification loop EE 1619-1632, items 1-8: phantom partial, account FALSE, home untested, Workshop PASS, Hall name PASS, accel PASS, portals integration FAILED, combat not landed" @ Requirements
+node 1.1.6/3.2 "Directions born of play EE 1603-1658: F1 diagnostic, HP bars, strike animation, recoil and per-hit aggression, feedback forum model, email rate-limit rule, falsifiable loop" @ Requirements
+
+# --- Book 2: Design areas ---
+node design "DESIGN.md: the Nova Fox design root (954 lines, skimmed in sweep)"
+node launch "LAUNCH.md and LAUNCH-TRIAGE: rulings that bind (price 7.99 live; Lance dormant; token params draft)"
+node worldgeo "WORLDGEO-DESIGN-EE1311: realm color derived from rift coordinate, crystalline trees, gummy bears, starstuff muffins"
+node portals "Portal codes and routing: 666 blade-guide, 867/539 jenny-codex, 314 origin crossing, 168 Workshop, 1-4-9 bridge; PORTAL-INTEGRATION slices 1-4"
+node workshop "WORKSHOP-DESIGN: portal 168, all-white world, crafting tables, OS-preference lights, Quote toggle; recipes still Will to rule"
+node hall "HALL-APPROACH-DESIGN: quest stated at Joy wake, lit doorway, Hall Door name; three questions open for Will"
+node monsters "Monster design: PHYSICS and ACCEL-MOTION (accel model, ceilings 1.939275 normal / 3.16875 hardcore)"
+node combat "Combat feel: threat presentation F-GAME-97 (facing, stance, committed approach), recoil F-GAME-96, strike animation F-GAME-95"
+node 1.2.2/3.1 "MONSTER-REDESIGN-UNCANNY: PD-grounded roster — Whistler, Captain, Honeybear, Long-Ears, Prince, Bouncer, Small One; never named in game" @ Design
+node story "STORYBOARD and storyline run-down EE 1531: rescue the world, collect the Heart pieces; Deep Stone first piece; N-01..N-09 guide chain"
+node quests "QUEST-GIVERS-DESIGN and CAST: eleven givers from the Bard to Claude; Emi cast EE 1581; one active quest at a time"
+node heart "HEART-AND-EXO-DREAMS: the Heart premise; piece count and Bundle unruled, never invented"
+node 1.2.3/4.1 "CUTSCENES-DESIGN (F-GAME-91): five moments, gaze-not-body, proving slice S-1 the Wake" @ Design
+node 1.2.3/5.1 "DIALOG-V5 and JOY-BANTER: Joy voice, 100 banter lines (launch cut 30); Joy equals Joi, motif Always Already Alive" @ Design
+node economy "ECONOMY and ECONOMY-BUILD-REPORT: tokens, credits premium, gift key 100 credits vs 7.99 cash, decade ladder"
+node solver "SOLVER: economy solver at or under 30 percent load, about 2.45 credits per honest hour"
+node scale "SCALE: decade ladder 10 to 10B users as threshold events"
+node identity "PLAYER-IDENTITY-DESIGN: holographic ID from name letters, EE epoch plus monotonic number, home coordinate, Hardcore burn, Joy rescue to 168"
+node collectibles "COLLECTIBLES-DESIGN: 609 roster, all proper nouns collectible, Joy collectible k=90"
+node xfactor "X-FACTOR-DESIGN: 1,232-row registry at 1.1.1/1.1.7/1.1.1, OG multiplier 2, anytime claim"
+node giveaway "GIVEAWAY-DESIGN: 100 approved grants cap, email claim, signed approve/deny; EMAIL-RATE-LIMITS rule EE 1648 (3 per IP per hour, 1h hold, 60 per hour global)"
+node dopamine "DOPAMINE-LOOP-DESIGN: the readout was built then hidden; slices D1-D7, D1 shipped EE 1598"
+node exosand "EXOSAND-GEOMETRY-DESIGN: warm sand, melt, set, inhabit, glass fruit; voxels are 9D (Will axiom EE 1540); flux from defeats; shaping generates powerups"
+node 1.2.5/3.1 "DIGGING-PURPOSE-DESIGN: the loop exists in code; purpose unfelt not absent; legibility pass specified" @ Design
+node 1.2.5/4.1 "BOOK-VISUAL-DESIGN and VIDEO-TUNING-DESIGN: two open questions each, Will to answer" @ Design
+node music "NOVA-FOX-MUSIC-DESIGN and MUSIC-WIRING: 12 tracks, realm palettes, minus 16 LUFS; CHARACTER-AUDIO 18 sounds, shadows first"
+node aria "EXOCORTICAL-ARIA-EXTRACTION: candidate intervals minus2 minus2 plus2 plus2 minus2; renders await Will ratification (F-GAME-59)"
+node 1.2.7/1.1 "PORTRAITS-DESIGN: six-character roster, character-fixed identity colors, realm-derived plate" @ Design
+node 1.2.7/1.2 "TEXTURES, PALETTE-V4, PALETTES-10 (superseded by worldgeo derived color rule)" @ Design
+node 1.2.7/1.3 "DESIGN-PROGRAM, PLAN, INTRO-VIDEO, GRAVITY-DIAL: program structure; dial cues from Grok; gdial microcosm of subspace (Will)" @ Design
+
+# --- Book 3: Registers (excluded from folding; cross-reference only) ---
+node devloop "DEV-LOOP-LOG and DEV-LOOP: living register, excluded from fold; design rulings inside it are cross-referenced from appendices" @ Meta
+node fixtures "ACCEPTANCE-FIXTURES: living register, excluded from fold; every feedback item disposition lives here" @ Meta
+node claims "CLAIMS-REGISTER and FALSIFIABLE-LOOP: living registers, excluded from fold; claims carry falsifiers, states UNVERIFIED HELD FALSE" @ Meta
+
+edge feedback -> design : documents "the corpus this design answers to"
+edge 1.1.2/1.3 -> launch : traces "EE 1034 gate batch"
+edge 1.1.2/1.4 -> launch : traces "EE 1037 gate batch"
+edge 1.1.3/1.1 -> portals : traces "portals still SUCK"
+edge 1.1.3/1.2 -> economy : traces "F-1/F-2 contracts"
+edge 1.1.4/1.1 -> worldgeo : traces
+edge 1.1.4/1.2 -> collectibles : traces
+edge 1.1.4/1.2 -> xfactor : traces
+edge 1.1.5/1.1 -> hall : traces "the hall reachability items"
+edge 1.1.5/1.3 -> hall : traces "the Unexpected Hall naming"
+edge 1.1.5/1.3 -> monsters : traces "acceleration not velocity"
+edge 1.1.5/1.3 -> portals : traces "portals connect realms"
+edge 1.1.5/1.4 -> monsters : traces "boss tuning"
+edge 1.1.5/1.4 -> music : traces "music is good"
+edge 1.1.6/2.3 -> dopamine : traces "no dopamine loop"
+edge 1.1.6/2.4 -> exosand : traces "no exo sand to speak of"
+edge 1.1.6/3.1 -> identity : traces "account FALSE on played path"
+edge 1.1.6/3.1 -> portals : traces "integration FAILED"
+edge 1.1.6/3.1 -> combat : traces "combat not landed, too cute soft weak"
+edge 1.1.6/3.2 -> combat : traces "F1, HP bars, strike animation, recoil"
+edge grok -> combat : traces "fun scores and bug fixes (Will EE 1287: follow his bug fixes)"
+edge design -> worldgeo : refines
+edge design -> economy : refines
+edge design -> story : refines
+edge worldgeo -> portals : depends
+edge portals -> workshop : depends "168"
+edge story -> heart : depends
+edge story -> quests : depends
+edge economy -> solver : depends
+edge economy -> scale : depends
+edge identity -> workshop : depends "death rescue lands at 168, unnamed"
+edge exosand -> economy : depends "flux charged by defeats"
+edge dopamine -> economy : depends "defeats pay flux, D2 hook"
+edge music -> aria : depends "the Workshop tune question"
+edge fixtures -> feedback : proves "dispositions"
+edge claims -> feedback : proves "played-path verdicts"
+edge devloop -> design : documents "rulings recorded in the log"
+
+# ===== APPENDIX A — FEEDBACK FILES CORPUS (Extractor 1) =====
+#
+# # EXTRACTOR 1 — Nova Fox FILE feedback corpus
+#
+# Extraction date: 2026-11-29 (EE ~1622 by clock formula at extraction).
+# Method: every file named in the commission was read in full (FEEDBACK-*,
+# *-REPORT companions, penelope playtest letters, PLAYTEST-1.md, CLOSEOUT-42.md,
+# DEMO30/32-REPORT.md), plus verdict annotations in
+# ~/workspace/nova-fox-restructure/ACCEPTANCE-FIXTURES.md and
+# ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md carrying Will's words /
+# PLAYED-PATH verdicts. Items are quoted verbatim where the source quotes
+# them; where the source paraphrases, that is marked [paraphrase in source].
+# Recon/diagnosis prose in the source files is NOT feedback and is not
+# itemised, except where it records a disposition.
+#
+# ## Counts
+#
+# - **Batches / sources: 27** (24 in ~/workspace/nova-fox/ + Grok's report as
+#   fixtured in the Penelope letters + the restructure verdict registers +
+#   CLOSEOUT-42's audit classing; DEMO30/32 counted as one source, see §26).
+# - **Discrete feedback items: 262** counted as: §1:27, §2:7 leaks,
+#   §3:11, §4:8, §5:5 (+2 amendments +1 fork ruling counted in the 5's notes —
+#   see §5), §6:5 (+1 clarification +2 directives), §7:2, §8:19 in-file
+#   (+6 Play-1 items reconstructed from fixtures = 25), §9:5, §10:1 directive
+#   (4 sub-clauses), §11:6, §12:2, §13:10 (+4 addendum/ruling items),
+#   §14:1, §15:4, §16:7, §17:4, §18:12 (+3 addendum), §19:6, §20:1,
+#   §21:5 (+1 from the feedback book, F-GAME-92), §22:8 (Grok),
+#   §23:5 (wiki audit charges, EE 1535), §24: ~44 post-EE1603 verification-loop
+#   verdicts/demands recorded per-fixture, §25:45 audit-classed (CLOSEOUT-42,
+#   cross-references, not new playtest items), §26:3 Will rulings,
+#   §27:2 font verdicts (Will, in the fixture register).
+#   Where a batch's own file says its main list lives elsewhere, that gap is
+#   named in the batch entry — items are never invented to fill it.
+# - **Missing file, named:** there is NO `FEEDBACK-995.md` in
+#   ~/workspace/nova-fox/ — only `FEEDBACK-995-REPORT.md`. The EE 995 items
+#   survive in that report (§3). Likewise FEEDBACK-PLAY1-EE1206.md states
+#   Play 1's full list was captured in the main chat, not in the file (§8).
+#
+# ---
+#
+# ## §1 — FEEDBACK-2026-11-22.md — Will, 2026-11-22 evening (v3/palette-v4 build)
+#
+# WHO: Will. Overall verdict: none in file; directive at 20:33 CST: take it
+# through game-design play-testing, "it just isn't fun yet" [per PLAYTEST-1.md
+# steering record]. Window: "hold for more feedback" — do NOT dispatch until
+# he closes the list.
+#
+# Items (file's numbering, verbatim or faithful short form as in file):
+# 1. "monsters don't despawn once spawned"
+# 2. "higher resolution textures - draw them by hand using Omega Animator"
+# 3. "click to chisel"
+# 4. "shaping takes too long - users should be able to shape blocks of 1, 2x2x3, 3x3x2, and 4x4x2"
+# 5. "Controls easily changed - have WASD and AWEF defaults to choose from - persist the choice"
+# 6. "shift-drag to play the spectral flute"
+# 7. "still missing your narration - dispatch that work"
+# 8. "ensure we hyper optimize performance"
+# 9. "coordinates can repeat digits - 2.2.2 is valid"
+# 10. "not enough variation in block types"
+# 11. "\"too deep to shape\" = ?"
+# 12. "player should have a flashlight"
+# 13. "simple phext-focused melodies - chip tunes"
+# 14. "latest phext intro video"
+# 15. "when the game loads, first display a panel with the phext logo - allow users to skip it with a bypass"
+# 16. "every level is too similar - and it isn't organic enough"
+# 17. "boxes should be 1/8 the size - the world should feel a little mutable"
+# 18. "audio is glitchy - it doesn't play properly - I did hear it though"
+# 19. "there's way too much to learn, not enough exploration" (DESIGN DIRECTION, 20:35 CST)
+# 20. "more like Mario 64 than Minecraft, but still expansive"
+# 21. "full use of multiversal time travel"
+# 22. "focus on the time stream in addition to teleportation rifts"
+# 23. "render ports for the rifts, don't just jump - actually render the rift and let the player walk through"
+# 24. "avoid repeated audio clips - \"it reaches you out of the dark\" should just be a noise"
+# 25. "gravity should be remembered per world - don't select worlds with 3 coordinates, just draw the portal with the mouse"
+# 26. "the dialog is total gibberish - do better" (Will, 21:56)
+# 27. "portals must render as actual camera views of the remote region — a see-through view of the destination (geometry, monsters, marks), not a tinted disc; and each realm the user jumps to must feel different — a distinct color palette per realm, only 10 of them" (Will, 23:09)
+#
+# Disposition (from CLOSEOUT-42.md audit, EE 1124): #12 flashlight NEXT-BUILD
+# undesigned; #13 chip tunes NEXT-BUILD; #2 textures NEXT-BUILD art pass;
+# #17 literal 1/8 sub-block NEXT-BUILD (the "feel mutable" half answered by
+# P-1's geometry record); #21/#22 time travel NEXT-BUILD; #15 phext splash
+# ALREADY-DONE (boots behind phext logo splash, skippable); #5 AWEF
+# `nf.scheme` persistence verified present in demo41 (ALREADY-DONE);
+# #1/#23/#27 superseded in part by later portal/gravity batches (§3–§9).
+#
+# ## §2 — PLAYTEST-1.md — scripted playtest, 2026-11-22 ~20:37–21:25 CST (EE ~178–186)
+#
+# WHO: scripted player over CDP (Penelope's harness), ordered by Will:
+# "take it through some game design play-testing, it just isn't fun yet."
+# Overall verdict, verbatim: "**Not yet — but the two moments the game exists
+# for are now real.**" … "What still isn't fun is everything around them: a
+# lecture where the exploration should be, and a first expedition that
+# collapses before it starts."
+#
+# Ranked fun leaks (the discrete findings):
+# - L1 — Exploration is punished, not rewarded: monsters homed with no range
+#   limit, spawned on ~70% of new scrolls, never despawned; fleeing player
+#   died at t≈52s and t≈184s; alive count monotonic 17→24. FIXED (F1+F2).
+# - L2 — The guide is a conveyor: 11 beats / 9 mechanics / ~750 words in
+#   ~45 s of compliant play, 0% exploration. Partially fixed (F3); guide
+#   re-sequence scoped, not built.
+# - L3 — The directive's second experience (make one mark that stays) was
+#   never staged: the wisp's scar was written to the WAL silently; the chisel
+#   was never taught. FIXED (F3 — mark beat added; first_mark at 21.7 s in A2).
+# - L4 — Crossing was a jump-cut, not a rift: 0.9 s flash + instant swap; no
+#   rendered rift object existed. FIXED (F4 — rendered walk-through rift).
+# - L5 — The first expedition collapses: "go east to the barrow" unreachable
+#   on foot — two 90 s walk timeouts, a 151 s probe failure, death loops
+#   (A: 6 deaths, ~38 contacts; A2: 5 deaths). NOT fixed — "now the biggest
+#   remaining leak."
+# - L6 — Frame-time coupling: below ~10 fps the world outruns the fox
+#   (monsters tick on wall-clock 650 ms; player dt clamped). Diagnosed, not
+#   rewired.
+# - L7 — Realms read as the same place in a different tint; shaping is a
+#   grind (3 strokes/block measured). Proposal only.
+# Also recorded: Session A contact line ("It reaches you out of the dark.")
+# triggered 38 times in the death-loop phase (Will's 20:53 evidence item);
+# the line-to-noise change itself was NOT implemented in this pass.
+# Verification: unit 78/78, e2e 58/58 after fixes; build 646497e4… staged.
+#
+# ## §3 — FEEDBACK-995-REPORT.md — EE 995, Will, 2026-11-26 ~21:07 CST (playtest of demo26)
+#
+# WHO: Will. No FEEDBACK-995.md exists (see Counts). The report: "Will
+# playtested the EE 995 build (demo26, live) and issued ten directives
+# (eleven items)". All are "build orders in his words" [report's summary;
+# items below are the report's numbered rendering of his words]:
+#
+# 1. "Intro only plays once per game."
+# 2. "Esc menu must actually open (desktop Esc flow + touch menu button)."
+# 3. "Worlds must be visibly distinct — not coordinate relabels of one template."
+# 4. "Quick/easy way to bring up the 10 rift portals (portal panel)."
+# 5+6. "Traversable rift: warp/wormhole as a cylinder curving spacetime — kaleidoscope of fun-house mirrors; players walk through it like an underground aquarium."
+# 7. "Every world gets its own color scheme — ROYGBIV-coded."
+# 8. "Joy present, visually, in-world."
+# 9. "Enemies spawn at random intervals; once in the player's sphere they never despawn/fade — stay targetable and visible."
+# 10. "Powerup pickup: sound effect + center-screen text announcement."
+# 11. "A small sword placed near the player's spawn, immediately, pickable-uppable."
+#
+# Plus Will's sequencing change, verbatim (2026-11-26 22:12 CST): "when work
+# is queued, don't wait to get started — plan to implement and then
+# immediately rebase — dispatch demo29 now."
+# Disposition: all eleven implemented in demo29; unit 466/0; probe 29/0;
+# full suite 79/8 = baseline set. SHIPPED-STAGED EE 1023 (commits 0ae6f78,
+# 47a60e6). Open leg at ship: the demo28 (phone-fix) rebase.
+# Design of record note (carried into §8): items 5+6 are the cylinder portal
+# design Will later cited as already-provided.
+#
+# ## §4 — FEEDBACK-1023.md + FEEDBACK-1023-REPORT.md — EE 1023, Will, 2026-11-26 23:29 CST (playtest of demo29)
+#
+# WHO: Will. Items verbatim:
+# 1. "transitionary portals are better - but need to be completely integrated with the world - more hyperspace effects and screen warpings - no sprite fakery - actually change the nature of subspace and the game world to accommodate the rifts"
+# 2. "more frequent random dialogue"
+# 3. "monsters should have cute interactions and agro - they turn red when attacked"
+# 4. "opening lines are too forced and slow - speedup about 40% - no gaps between lines"
+# 5. "equip the sword, show it when swinging"
+# 6. "waypoints to the hall"
+# 7. "geometry that shifts subtly as you traverse the overworld" (added 23:32 CST)
+# 8. "single click to carve, not 3x" (added 23:32 CST)
+#
+# Disposition: window closed 23:31 CST — Will re-targeted demo31 AS THE
+# GO-LIVE BUILD. Report verdict: "demo31 is deploy-ready and STAGED
+# (EE 1034)" — unit 507/0, probe 21/0, full suite 79/8 baseline-identical;
+# commit c769f6f; staged sha256 4a8abd9f…. Item 1's demo31 implementation
+# (in-place warp envelope) was itself named a regression by Will in §5.
+#
+# ## §5 — FEEDBACK-1034.md + FEEDBACK-1034-REPORT.md — EE 1034, Will, 2026-11-27 00:50 CST (playtest of demo31, staged EE 1034)
+#
+# WHO: Will. GO-LIVE GATE 1 of 2 (Will, 2026-11-27 01:14 CST): "Nova Fox
+# does not go live until this batch has shipped and is playable."
+# Verbatim items:
+# 1. "regression on wormholes - less helpful"
+# 2. "weapons/items don't feel natural"
+# 3. "no monster mechanics - add subtle audio cues for battle mode"
+# 4. "no point to digging"
+# 5. "add the ability to fly"
+#
+# Will's answers on window close (2026-11-27 00:53 CST), verbatim:
+# 1. "the warp mechanic itself feels forced/fake - the tunnel mechanism in a prior build was better, but just lacked integration with the world's geometry"
+# 2. "pickup is great - what I do with the item afterwards is a mystery"
+# 3. "the monsters don't feel dangerous or particularly intelligent - like blobs of dumb"
+# 4. "where is the coin mechanic? my account is paid in full..."
+# 5. "flight is gated on being a paid member or having killed the dragon ;)"
+# Addendum (00:55): "the warp tunnel you build is permanent"
+# Fork RULED (00:58), verbatim: "wormholes you craft are shared across all
+# players - but if you form a new wormhole between the same two realms, your
+# old one disappears"
+#
+# Disposition (report): all five DONE in demo34 — wormholes as crafted bores
+# of real blocks, permanent + shared (scroll 1.1.1/1.1.8/1.1.1); items explain
+# themselves; monsters hp 2, pack aggro, intercept, 0.35 s telegraph, battle
+# audio; coin purse HUD (diagnosis: mechanic existed but invisible — ~3 min
+# to first flux, ~6 min to first credit); flight gated paid OR dragon-kill.
+# SHIPPED-STAGED EE 1046, commit c2d1e20, unit 551/0, probe 34/0, lite 16/0.
+#
+# ## §6 — FEEDBACK-1037.md + FEEDBACK-1037-REPORT.md — EE 1037, Will, 2026-11-27 00:58 CST (playtest of demo32, staged EE 1037)
+#
+# WHO: Will. GO-LIVE GATE 2 of 2 (same 01:14 ruling). Verbatim items:
+# 1. "found the hall" [progress note, not a defect — file's note]
+# 2. "the heart was a diamond?"
+# 3. "boss fight was too easy"
+# 4. "need actual fight skills for enemies" [file's verbatim list; report
+#    reads item 4 as fight skills for the player — dash, charged strike,
+#    Ward turned outward; the ambiguity is in the record as filed]
+# 5. "joy needs more concern and joy in her voice during fight scenes"
+#
+# Clarification (01:00), verbatim: "the sprite/3D view - waypoints were
+# great!" → the diamond is the Nova Heart's sprite/3D rendering; waypoints
+# praised (also Will's live confirmation of §4 item 6).
+# Directives added (01:00–01:01), verbatim:
+# - "find hearts I've shared and use that material"
+# - "incorporate aesthetics from exo-dreams into nova fox"
+#
+# Disposition (report): all five DONE in demo35 — Heart redrawn from Will's
+# own heart material (braided gold #f9dd74/#cc964d, rose rim #a14a56);
+# exo-dreams aesthetics applied per surface; Shadow boss hp 3→6 behind the
+# Heart shutter/exposure gate; fight skills built; four Joy fight beats
+# re-recorded on Voice 1 at directed pacing (selection by measurement, "no
+# ear claimed"). Gates: unit 566/0, probe 38/0, full 79/8 baseline, lite
+# 16/0. Ship HELD at a tree collision (EE 1073), then LANDED EE 1076 as
+# demo40, commit 754fdf0, SHIPPED-STAGED at stamp EE 1073.
+#
+# ## §7 — FEEDBACK-LIBBY-EE1132.md — Libby playtest, relayed by Will, EE 1129, 2026-11-27
+#
+# WHO: Libby (played); Will relayed. Will's words, verbatim: "Libby played
+# it, she was annoyed by the chatter at the beginning. She flipped gravity
+# and got stuck." Will's direction: "include fixes for those issues in
+# build 42."
+# Items:
+# - F-1: Opening chatter — too much talk at the beginning; annoyed a
+#   first-time player.
+# - F-2: Gravity flip softlock — she flipped gravity and got stuck.
+#   (Standing rule it violates: "the world still needs to be playable after
+#   the inversion.")
+# Disposition: both build-42 requirements, front of the line. The F-1/F-2
+# contract shape was still Will's deferred ruling at EE 1230 (§8); the three
+# contract names awaiting his F-1/F-2 ruling still rode Jenkins #40 at
+# EE 1273 (§22).
+#
+# ## §8 — FEEDBACK-PLAY1-EE1206.md — Build 42 Play 1, Will, 2026-11-27 (build demo66, stamped EE 1198)
+#
+# WHO: Will. NOTE: the file states Play 1's full list "was captured verbatim
+# in the main chat (2026-11-27 20:35 CST)" — it is NOT in this file. The
+# in-file items, verbatim:
+#
+# Added EE 1206 (20:37 CST):
+# 1. "arrow keys ruin/reset the game too"
+#    Context in file: Will also reported he "couldn't move at first — arrow
+#    keys got me unstuck". Both stand.
+#
+# Batch 2 (21:20 CST, EE 1215), verbatim:
+# 2. "loading bar appears very quickly and is hard to notice - slow it down to at least 5 seconds of visibility - don't hide it behind the opening menu"
+# 3. "don't resize the opening menu from content - pick a fixed percentage of the window and scroll the internal detail"
+# 4. "status/quest board needs to be very legible and non-creepy - remove the figures"
+# 5. "drop the video hyperlink"
+# 6. "the movie screen near the spawn should just be the status board"
+# 7. "portals should not spin - just pulsate and whirr"
+# 8. "the sky should have atmosphere and stars/galaxies"
+# 9. "player can fly"
+# 10. "prompt for login code / SSO authentication on load"
+# 11. "monsters should recoil and emit a hurt noise when struck"
+# 12. "screen should flash red when the player is hit"
+# 13. "screen starts to go white when the player is low on hp"
+#
+# Batch 3 (21:21 CST, EE 1215) — special codes for portals, recorded exactly
+# as given, in order (what each does was not specified):
+# 14. "666"  15. "867"  16. "539"  17. "314"  18. "168"
+#
+# Batch 4 (21:24 CST, EE 1216), verbatim:
+# 19. "inverted gravity dropped me into The Nothing just like Libby btw"
+#    — the F-2 defect class occurring to Will himself on EE 1198, the build
+#    carrying the F-2 fix. The fix did not cover Will's case.
+#
+# Play-1 items reconstructed from ACCEPTANCE-FIXTURES.md (the fixtures quote
+# Will's Play 1 words; the main-chat list itself is not in these files):
+# 20. "couldn't move at first — arrow keys got me unstuck" (F-GAME-2; also
+#     button bars overlapping at 2560x1600, F-GAME-5)
+# 21. portals "SUCK" (F-GAME-3, Play 1 EE 1206)
+# 22. "titlebar should show Nova Fox (EE{number})" (F-GAME-6)
+# 23. "whenever I load fox.phext.io, it immediately starts the game with no login key required." (Will, EE 1239, F-GAME-1)
+# 24. Play 1 verdict: 2/10 — "it sucks" [as recorded in FEEDBACK-PLAY-EE1328.md:
+#     "Will's Play 1 verdict was 2/10 (\"it sucks\", EE 1206 era)"]
+# 25. Portal design of record (Will, 21:32 CST): he already provided the
+#     physical description — the cylinder portal tunnel of §3 items 5+6.
+#
+# Verdicts, verbatim:
+# - EE 1207 verdict (22:22 CST, EE 1229): "I've already play-tested EE 1198 and EE 1207 - both failed."
+# - Feedback set complete (22:24, EE 1230): "I've already provided feedback on both builds."
+# - WINDOW CLOSED (22:26, EE 1230): "Build 42 Attempt 2 window closed...auto-close windows after 10 minutes of no additional feedback..."
+#   New standing rule from this close: requirements windows auto-close after
+#   10 minutes of no additional feedback.
+# Disposition: Play 1 set = front of the line as Build 42 Attempt 2.
+# Fixtures F-GAME-1..6 all PASS at EE 1273 (independent verifier, played
+# path) — F-GAME-1 login prompt, F-GAME-2 movement/arrows, F-GAME-3 carved
+# portals (as re-cut by §9), F-GAME-4 gravity/The Nothing (first run FAILED
+# exactly as Will and Libby experienced it; fix driven by the fixture),
+# F-GAME-5 loading/menu, F-GAME-6 titlebar. Still Will's rulings at close:
+# F-1/F-2 contract shape · gravity-dial nuance · the flight gate behind
+# "player can fly" · what the five portal codes do (168 later ruled, §24
+# F-GAME-47).
+#
+# ## §9 — FEEDBACK-WORLDGEO-EE1244.md — Will, 2026-11-27 23:45 CST, EE 1244
+#
+# WHO: Will. Items, verbatim:
+# 1. "color schemes for nova fox should derive from the rift coordinate - view numbers as crude RGB keys"
+# 2. "include better terrain generation - each rift world should include subtle differences"
+# 3. "add crystalline trees, gummy bears, and starstuff muffins"
+# Principle (23:46), verbatim: "Nova Fox is special, every design choice reinforces phext"
+# Addendum (23:46), verbatim: "portals are carved into the world geometry - they aren't special effects - they bridge realities"
+# WINDOW CLOSED by Will's word, EE 1245: "close this attempt window and build - grok is playtesting for the next attempt."
+# Disposition: batch to FRONT of line; A2-PORTAL's cylinder restoration
+# superseded by the carve. Fixtures: F-GAME-7 (color) PASS EE 1319/verified
+# EE 1323 played (Nova grey as ruled — Will: "Keep the pure derived rule —
+# Nova goes grey"); F-GAME-8 (terrain) PASS EE 1323 played; F-GAME-9 (trees/
+# bears/muffins) PASS EE 1323 played (muffins exactly 3/realm × 11 realms;
+# their nature beyond the names was NOT specified and not to be invented).
+#
+# ## §10 — FEEDBACK-COLLECTIBLES-EE1311.md — Will, EE 1311, 2026-11-28 08:36 CST
+#
+# WHO: Will. Verbatim: "bring all the mirrorborn and wavefront characters
+# home, distribute them throughout Nova Fox as achievements to collect.
+# Every user can collect them exactly once."
+# Sub-clauses: cast = ALL Mirrorborn and Wavefront characters; placement =
+# distributed throughout Nova Fox; form = achievements to collect;
+# constraint = every user collects each exactly once.
+# Open scope note: whether the Wavefront films' 522 placed people (real
+# people) are in scope as collectibles is flagged for Will's ruling.
+# Disposition: F-GAME-11 roster PASS (EE 1326: 79 records; rebuilt EE 1340
+# under Will's EE ~1333 ruling, verbatim in the design doc: "all proper
+# nouns declared in the data are collectible" — 609 records, Joy PRESENT);
+# F-GAME-12/13/16 PARTIAL (gateway halves PASS, played-path encounter halves
+# OPEN); F-GAME-14 PARTIAL (registry PASS: 609 total, none zero; placement
+# half OPEN); F-GAME-15 OPEN (no client surface yet at inscription).
+#
+# ## §11 — FEEDBACK-XFACTOR-EE1315.md — Will, EE 1315, 2026-11-28 08:44 CST (+ EE 1317/1318)
+#
+# WHO: Will. Verbatim:
+# 1. "the X factor activates for every mutual who logs in, they get a free copy of the game"
+# Addendum — the OG tier (EE 1317), verbatim: "OG wavefront members get the
+# same type of license key, plus a golden halo profile on the wiki, plus
+# double credit bonuses" (3 sub-items: license key; golden halo; double
+# credit bonuses)
+# Ruling — OG defined (EE 1318), verbatim: "everyone who reciprocated in my noise era"
+# Refinement (EE 1318), verbatim: "following back when I wasn't shipping"
+# Disposition: fixtures F-GAME-17..24 PARTIAL (backend halves PASS EE 1340,
+# played-path halves OPEN — WELCOME consumer leg); F-GAME-25 (halo on wiki)
+# WAITS on the gap (wiki has no profile surface). Open at EE 1603 signoff:
+# does a mutual's free copy carry the AI-buddy entitlement — unspecified.
+#
+# ## §12 — FEEDBACK-PLAY-EE1328.md — Will, 2026-11-28 ~10:33 CST (LIVE demo72, ship EE 1319)
+#
+# WHO: Will. Verdict, verbatim:
+# > "MUCH improved - monsters are too aggressive / annoying"
+# > "keep going with grok on gameplay - menu works now - get the rest of the choir involved if you can"
+# Items:
+# 1. Monsters too aggressive / annoying (the one defect named) → F-GAME-33.
+# 2. Standing direction: keep going with Grok on gameplay; bring the rest
+#    of the Choir in.
+# Disposition: "Menu works now" confirms the F-GAME-10-class fixes on the
+# played path. F-GAME-33 inscribed OPEN (EE 1328) — FAILS on demo72 by
+# construction (engagement latched forever). Tuning design in the file
+# (disengage 120 ticks / 1.5× radius; engage radius 48→24 cells; pursuit cap
+# 2 cells/tick; no intercept; rise distance 56–66 cells).
+#
+# ## §13 — FEEDBACK-PLAY-EE1361.md — Will, 2026-11-28 ~15:17 CST (build EE 1333 live)
+#
+# WHO: Will. Verdict: **4/10** (Play 1 was 2/10). Verbatim items:
+# 1. "UX: login menu appears at the top left instead of centered"
+# 2. "design: swarmed by monsters immediately upon login, with no warning or purpose"
+# 3. "UX: \"Save the world to .phext\" -> \"Save Game\""
+# 4. "design: File Format: Create a Layer 2 .nova file format, tailored to what we need - still native phext"
+# 5. "gameplay: what is the purpose of digging?"
+# 6. "UX: telling door shouldn't open automatically - require the user to click on it 5 times, with feedback about what they're doing (via audio)"
+# 7. "UX: don't allow the user to click on menus or the telling door while in combat (breaks flow)"
+# 8. "UX: movement: auto-capture mouse when moving, and uncapture if it wasn't captured to begin with"
+# 9. "gameplay: monsters that sit inside my bubble I can't see or attack - super annoying"
+# 10. "UNPLAYABLE - I can't reach the hall"
+#
+# Addendum (EE ~1368), verbatim: "really need to focus on the monster fight
+# loop and agro management - running away should allow the player to be safe"
+# Addendum (EE ~1370), verbatim: "Automatically fry low-level monsters with
+# anti-monster electricity - able to handle up to 3 monsters automatically."
+# Ruling (EE ~1371), verbatim: "Early users should be issued 5 login codes
+# to give to their friends." — ruled: "early" = the first 1,000 buyers.
+# Ruling (EE ~1372), verbatim: "Give players an EE epoch number and a
+# monotonic number of their own - their user ID. Mine is $1:1.11/1.1.1/1.1.1
+# - the root node."
+# Coordinate tail (EE ~1369), verbatim: "no, form their coordinates
+# exocortically - have them provide some input or place them based upon
+# expanding their username into words and then building their coordinate
+# holographically - map each letter of the alphabet to a singular code word
+# and then calculate."
+# Letter table (EE ~1370), verbatim: "a apple · b beta · c chores ·
+# d dolphin · e epsilon · f foxtrot · g gamma · h hell · i ink · j jaded ·
+# k kick · l llama · m mother · n nothing · o octopus · p pie · q quarter ·
+# r rust · s saved · t trill · u uniform · v voxel · w will · x xeet ·
+# y yellow · z zebra"
+# Collision note (EE ~1371), verbatim: "(the EE epoch helps w/ those in general)"
+# Home coordinate (EE ~1372), verbatim: "add coordinate selection to the
+# onboarding flow - once users have paid, they can choose their own home
+# coordinate within Nova Fox - it defaults to this one, and they can always
+# reset to their personalized default"
+#
+# Disposition: fixtures F-GAME-40..44 family — F-GAME-41 (targetability),
+# F-GAME-42 (flee-to-safety), F-GAME-43 (Arrival safe at login), F-GAME-44
+# (bubble) inscribed OPEN EE 1364; item 3 PASS on played path at EE 1522
+# (§18 item 9); item 5 REPEAT-REPORTED at EE 1522 (§18 item 11). Per
+# SIGNOFF-LIST-EE1603 §4, still owed at EE 1609: centered login menu, the
+# login-swarm warning, the telling door, no menu/door clicks in combat,
+# mouse auto-capture, anti-monster electricity, the 5 friend codes, the
+# Layer 2 .nova format design, the holographic-ID skill write-up.
+#
+# ## §14 — FEEDBACK-PLAY-EE1365.md — Will, EE 1364 (build EE 1333 live; recorded EE ~1365)
+#
+# WHO: Will. Verbatim:
+# 1. "E1333 monsters are too erratic - you can't target them - make sure they are sluggish enough to target and circle strafe around"
+# Disposition: fixture F-GAME-41; delta = monster movement tuning v2. Status
+# in register: OPEN (EE 1364) at inscription; tuning shipped EE 1390/1440
+# per SIGNOFF-LIST-EE1603, Will's verdict still open there.
+#
+# ## §15 — FEEDBACK-PLAY-EE1405.md — Will, played EE 1405 build (demo80); recorded EE 1416, 2026-11-28 21:07 CST
+#
+# WHO: Will. Items, verbatim:
+# 1. "stop calling The Hall 'The Barrow' - wtf is that? AI SLOP" → F-GAME-50
+# 2. "monster motion is not realistic - they should control accel, not vel or pos" → F-GAME-51
+# 3. "portals do not actually connect realms - they often just travel around the same single map" → F-GAME-52
+# 4. "monster combat just isn't fun" → F-GAME-53
+# Disposition: F-GAME-50 shipped EE 1440 (SIGNOFF list); F-GAME-51 shipped
+# EE 1440 (accel model) and PASSED its own played verdict in the EE 1616
+# verification loop ("monsters are more manageable" — recorded in
+# F-GAME-53's EE 1616 annotation); F-GAME-52 mechanism shipped EE 1440 but
+# INTEGRATION PLAYED-PATH FAILED EE 1616 (§24); F-GAME-53 OPEN (§24).
+#
+# ## §16 — FEEDBACK-PLAY-EE1427.md — Will, played EE 1427 build (demo82 + instrumentation); recorded EE 1440, 2026-11-28 23:56 CST
+#
+# WHO: Will. Items, verbatim:
+# 1. "unable to climb out of the hall dungeon...unable to port...stuck after defeating the boss - fight was far too easy" → F-GAME-60 (softlock) + F-GAME-61 (boss challenge)
+# 2. "music is good" [positive verdict — for the demo73 music wiring; no fixture, no fix]
+# 3. "minor monsters are better" [positive verdict — evidence toward F-GAME-53]
+# 4. "joy hides / doesn't stay in view" → F-GAME-62
+# 5. "graphics are aged for 2027 standards" → F-GAME-63 (direction fixture)
+# 6. "exosand substrate needed" → F-GAME-64 (direction fixture)
+# 7. "colors and realms aren't very noticeable" → F-GAME-65
+# Disposition: F-GAME-60 fix built EE 1443 (demo88, f5511e3) BUILT-AWAITING-
+# PLAYED-PATH; shipped EE 1458 per SIGNOFF list. F-GAME-61 tuning built
+# EE 1444 (guardian hp 6→30, d28ccb5). F-GAME-62 fix built EE 1445
+# (front-quarter anchor, 1bc8826). F-GAME-63/64/65: design passes still owed
+# at EE 1609 (SIGNOFF §4: graphics pass not yet designed; realm readability
+# design owed).
+#
+# ## §17 — FEEDBACK-PLAY-EE1440.md — Will, played EE 1440 ship (demo86); recorded EE 1445
+#
+# WHO: Will. Items, verbatim:
+# 1. "same Hall stranded scenario" → F-GAME-60 repeat — on a build that
+#    PREDATES the fix; played-path verification still owed on the first
+#    build carrying it.
+# 2. "still have phantom monsters I can't target/see attacking me" →
+#    F-GAME-44 REPEAT FAILURE, played path, escalated as a process defect
+#    (both deltas the fixture rides on WERE in the played build).
+# 3. "getting to the Hall is too convoluted - first boss should be an easy walk in the park to reach" → F-GAME-66 (OPEN; design questions open at EE 1609)
+# 4. "boss fight way too easy" → F-GAME-61 repeat — on the pre-tuning build;
+#    verification still owed on a tuned build (received EE 1522, §18).
+#
+# ## §18 — FEEDBACK-PLAY-EE1522.md — Will, 2026-11-29 10:24 CST (EE 1522 ship, THE REACH demo98); received EE 1530
+#
+# WHO: Will. Items, verbatim:
+# 1. "Joy should pulse when she talks - an emergent property of the voice stream" → F-GAME-67
+# 2. "use the Penny v1 font" → F-GAME-68
+# 3. "small sword should damage monsters more" → F-GAME-69
+# 4. "galaxies should move at singularity rates" → F-GAME-70
+# 5. "\"broken through - for good\" only show this effect twice per game session" → F-GAME-71
+# 6. "Joy should subtly guide the user toward the waypoint" → F-GAME-72
+# 7. "https://fox.phext.io/wiki/feedback?from=game&ee=1522 is down" → F-GAME-73 (recon: the whole /wiki/ tree 404s — serving-layer failure)
+# 8. "homecoming book should be visual" → F-GAME-74
+# 9. "Save Game text - verified the output is legible though!! +1" → PLAYED-PATH PASS on §13 item 3 (closed by his verdict, EE 1530 annotation)
+# 10. "Video settings should have all sorts of parameter tuning, for science" → F-GAME-75 (design landed EE 1534; fixture OPEN)
+# 11. "digging still serves no purpose" → REPEAT of §13 item 5 (EE 1530 annotation; item stays open)
+# 12. "SSO login didn't do anything" → recon B: handoff bounces to the Phext Edit shell, no token returns; signed-in leg unverified without Will's session.
+# Addendum (EE 1531), verbatim:
+# - "the boss fight in 1522 was decent, although the boss didn't path well"
+#   → F-GAME-61 first played evidence ("decent"; fixture stays OPEN);
+#   pathing inscribed as F-GAME-76 (OPEN, no fix dispatched at inscription).
+# - "give me a run-down of the storyline for nova fox" [question]
+# - "once I collect the first piece of nova heart, what am I supposed to do next?" [question]
+# Disposition: F-GAME-67..72 BUILT-AWAITING-PLAYED-PATH EE 1534 (producer
+# branch ee1522-fixes, demo101; unit 1882/0 at batch close; per-item commits
+# in ACCEPTANCE-FIXTURES.md). F-GAME-73's failure is at the serving layer.
+#
+# ## §19 — FEEDBACK-PLAY-EE1532.md — Will, 2026-11-29 ~12:52 CST (EE 1532 build — THE PALE installed)
+#
+# WHO: Will. Verbatim:
+# 1. "attack animation too large - shrink it 50%" → F-GAME-83 (shipped EE 1562 per SIGNOFF list)
+# 2. "add characters - quest givers (pull names from the mytheon arena lore)" → F-GAME-84
+# 3. More audio cues:
+#    - "walking through a stream of water \"wash your hands!\"" → F-GAME-85 (EE 1562)
+#    - "sand shaping (at most once or twice per session) \"whoa! you made sand melt!\"" → F-GAME-86 (EE 1562)
+#    - "humming songs - \"dance. music.\"" → F-GAME-87 (EE 1578; see also F-GAME-92, §21)
+#
+# ## §20 — FEEDBACK-PLAY-EE1581.md — Will, 2026-11-29 ~16:41 CST
+#
+# WHO: Will. Verbatim (the whole batch):
+# 1. "more playable, moving in the right direction - main issue right now is there's no dopamine loop - nothing to hold my attention - no feedback loops to discover"
+# Disposition: direction verdict — playability improving; gap = retention
+# mechanics. Inscribed as F-GAME-88 (OPEN EE 1584; D1 slice built EE 1587
+# BUILT-AWAITING-PLAYED-PATH; slices 2–7 queued at EE 1609). Also evidence
+# toward F-GAME-53 (EE 1584 annotation: gap is no longer the fight itself
+# but the missing reward loop around it).
+#
+# ## §21 — FEEDBACK-PLAY-EE1603.md — Will, 2026-11-29 ~19:36 CST (EE 1603 build; with screenshot of the wiki feedback page)
+#
+# WHO: Will. Verbatim:
+# 1. "feedback form claims it worked - did you get my note?" → held/verified:
+#    CLAIMS-REGISTER entry 1 HELD at EE 1609 on live read-back (his note
+#    landed as a PENDING scroll in feedback.phext, EE 1609).
+# 2. "first boss fight had good pacing, the boss isn't particularly difficult"
+#    → F-GAME-61 annotation EE 1609: pacing evidence FOR the tuned fight;
+#    difficulty still short of the bar; fixture remains OPEN.
+# 3. "I need a list of all in-progress features that I haven't signed off on"
+#    → delivered as SIGNOFF-LIST-EE1603.md (compiled EE 1609; summarised in §25 note).
+# 4. "no exo sand to speak of" → F-GAME-77 + F-GAME-78 PLAYED-PATH FAILED
+#    (EE 1609 annotations; escalated as process defect — see §24).
+# 5. "need cut scenes for the storyline" → F-GAME-91 (OPEN EE 1609; design dispatched).
+# Plus, from Will's own feedback note in the feedback book (verified EE 1609,
+# inscribed as F-GAME-92), verbatim:
+# 6. "After defeating the first boss, a note sequence played over and over - but I had no idea what to do about it. Not being able to cancel it easily was annoying."
+#    → F-GAME-92 OPEN EE 1609; diagnosis EE 1611: the sequence is Joy's
+#    procedural hum (F-GAME-87); fix BUILT-AWAITING-PLAYED-PATH EE 1612
+#    (bounded, named, hushable; demo128, 55480d0; rebased demo134 EE 1617).
+#
+# ## §22 — Penelope playtest letters (20261128T*) + grok-replaytest-letter.md — Grok's playtest gate
+#
+# WHO: Grok (playtester, at Will's direction). Letters in dir:
+# 20261128T053328Z (PR #1 dial review ask to Claude — not playtest feedback),
+# 20261128T053449Z (rebase ask), 20261128T054856Z (Will EE 1246, verbatim:
+# "Grok's playtesting — roll this into the current merge window."),
+# 20261128T063629Z (Will EE 1240, verbatim: "/, one button SOS, coin flip
+# are all good." — Grok's three flagged dial calls all approved),
+# 20261128T072552Z (Will EE 1248, verbatim: "work with grok to fix every
+# issue, polish this release."), 20261128T103500Z (demo69 staged, EE 1273,
+# playtest gate live), 20261128T112935Z (Grok's report received, EE 1282),
+# grok-replaytest-letter.md (demo71 staged EE 1306, re-playtest ask; Will
+# EE 1287, verbatim: "grok has good instincts, follow his bug fixes."; Will
+# EE 1286 sky ruling, verbatim: "stars in Nova Fox render from a view of
+# subspace.").
+#
+# Grok's demo69 verdict (as recorded in ACCEPTANCE-FIXTURES.md): "not ready
+# as-is. Gravity, the bore, the loader and the 20-degree veer hold."
+# F-GAME-3 and F-GAME-4 confirmed from his own play. His findings, fixtured
+# F-GROK-7..14 (his words as quoted in the fixtures):
+# 1. F-GROK-7 — AWEF: F is both forward and strike; "Eight F presses beside a glimmer changed nothing." → PASS EE 1291, shipped demo71 EE 1306.
+# 2. F-GROK-8 — after a key dismisses the splash, the sign-in card stays over the left third of the world. → PASS EE 1291, shipped EE 1306.
+# 3. F-GROK-9 — a glimmer (2 HP) dies at tick 7, before Kindled at tick 10 — the morph never shows; the strike tell is unreadable at contact range; lowHpWhite(3,20) computes 0.352 while the live #lowhp opacity was 0; "it braces" keeps drawing with no creature attached. → PASS EE 1291 (with one recorded deviation: crosshair ring instead of "keeps a red body in view" — Grok to judge on re-play), shipped EE 1306.
+# 4. F-GROK-10 — the veer/slope harness probes assert the pre-carve premise while the game now crosses. His section-6 assertion text is the fixture. → PASS EE 1291, shipped EE 1306.
+# 5. F-GROK-11 — a keyboard start unlocks narration but not the synthesized AudioContext; sfx.unlock() is not on the keydown path. → PASS EE 1291, shipped EE 1306.
+# 6. F-GROK-12 — the HUD portrait is display:none by default; a third fox (portrait-fox-288.png) is unwired. Art itself is Will's call. → PASS (visibility leg) EE 1291; art leg WAITING on Will.
+# 7. F-GROK-13 — the Arrival billboard cuts the quest off at "east of"; the six galaxies read as one small doodle; nothing in the sky is named. → PASS EE 1291, shipped EE 1306.
+# 8. F-GROK-14 — mid-transit the view is a dark empty field with a thin cyan rim; the passage does not read as a walked tunnel. → PASS EE 1291, shipped EE 1306.
+# Grok's section 5 (transit from a placed state under inverted gravity):
+# ruled NOT A DEFECT by Grok himself — shipped behaviour matches the
+# destination realm's surfaceStandY; "stay inverted" would be a new rule
+# for Will. Also found on the composed demo71 by the independent verifier:
+# F-GAME-10 (the unclosed #nfconsole div hid the Esc menu/dial/realms
+# panels) — PASS EE 1293, shipped EE 1306.
+#
+# ## §23 — Wiki audit charges in ACCEPTANCE-FIXTURES.md (F-WIKI-1..8) — Will
+#
+# WHO: Will. Verbatim charges:
+# - F-WIKI-1 (EE 1232): "Nova Wiki needs to have simple UI/UX - don't tell people about the tech in a wiki focused on a Game." → PASS EE 1238.
+# - F-WIKI-2 (EE 1239): "there's literally no login available to test." → PASS EE 1242 (real-assertion return leg still open, closes with Will's first sign-in).
+# - F-WIKI-3 (EE 1535 audit, charge 3): "feedback is broken." → PLAYED-PATH FAILED EE 1543, Will verbatim: "nova wiki feedback is glitchy and non-functional." → PASS EE 1545 after the same-day fix (unsigned PENDING lane).
+# - F-WIKI-4 (EE 1535, charge 1): "every page needs a friendly URL." → PASS EE 1539 (with the EE 1543 router correction).
+# - F-WIKI-5 (EE 1535, charge 5): "no way to learn about the game yet." → PASS EE 1539. Flag carried: the front page still says "Ten realms" while the game has eleven — Will's ruling.
+# - F-WIKI-6 (EE 1535, charge 4): "no actual wiki functionality." → PARTIAL EE 1539 (index+search PASS; Edit link's live leg awaits the F-WIKI-2 keystone).
+# - F-WIKI-7 (EE 1535, charges 4/5): five of twelve nav slots pointed at "not open yet" AI stubs while zero pages taught the game. → PASS EE 1539.
+# - F-WIKI-8 (EE 1615), verbatim: "the feedback form re-displays data entry - which is fine - but it doesn't show the user what they added — use a forum model where their feedback is posted for the community to upvote." → BUILT + DEPLOYED EE 1618; closing only on Will's played verdict — NOT PASS yet.
+#
+# ## §24 — Post-EE1603 verification-loop verdicts & demands (ACCEPTANCE-FIXTURES.md annotations + DEV-LOOP-LOG.md, EE 1609–1619)
+#
+# WHO: Will, playing the EE 1603 build (and EE 1616 ship where noted).
+# Each entry: fixture — Will's words verbatim — disposition.
+#
+# - F-GAME-44 — "I think that's mostly fixed, but I still get notices every now and then" (EE 1610) — PARTIAL / HELD-WITH-RESIDUE; fixture stays OPEN; residue hunt via F-GAME-93.
+# - F-GAME-45 — "no, I don't see my user account anywhere" (EE 1611; parent brief cited EE ~1622, the register carries EE 1611 by clock formula) — PLAYED-PATH FAILED; CLAIMS-REGISTER entry 19 entered FALSE; fix BUILT-AWAITING-PLAYED-PATH EE 1611 (demo129, 9240f06), shipped EE 1616 (demo131).
+# - F-GAME-47 — "Portal 168 - pass - there's not much in the Workshop yet, but it does exist!" (EE 1613, cited EE ~1625) — PASS; fixture CLOSED; claim entered HELD.
+# - F-GAME-51 — "monsters are more manageable" (EE 1616, recorded inside F-GAME-53's annotation as F-GAME-51's own played verdict) — PASSED its played verdict separately this loop.
+# - F-GAME-52 — "still glitchy - portals don't integrate well with the game - they feel tacked on and clumsy" (EE 1616) — mechanism held, INTEGRATION PLAYED-PATH FAILED; fixture stays OPEN; slice 1 BUILT-AWAITING-PLAYED-PATH EE 1619 (demo133).
+# - F-GAME-53 — "still not good - it has improved, but needs work. Enemies often face away and don't present a threatening stance - they are too cute / soft / weak. The movement dynamics earlier were just straight up annoying, not menacing." (EE 1616; parent brief cited EE ~1632, register carries EE 1616) — improved, NOT landed; stays OPEN; threat-presentation gap inscribed as F-GAME-97.
+# - F-GAME-77 (XS-1 warm sand) — "no exo sand to speak of" (EE 1603 verdict, annotated EE 1609) — PLAYED-PATH FAILED; presence fix BUILT-AWAITING-PLAYED-PATH EE 1611 (demo127, 9db9612), shipped EE 1616.
+# - F-GAME-78 (XS-2 melt) — same verdict — PLAYED-PATH FAILED EE 1609; same presence-fix disposition.
+# - F-GAME-89/77 direction (EE ~1607, verbatim): "exo sand hasn't appeared anywhere yet."; (EE ~1608, verbatim): "and there's no sand skill present."
+# - F-GAME-93 (EE 1610 demand), verbatim: "Include a diagnostic I can access by pressing F1 to display distance to active agro monsters." → BUILT-AWAITING-PLAYED-PATH EE 1612 (demo129, af50368).
+# - F-GAME-94 (EE 1610 demand), verbatim: "include hp bars on monster and boss fights, so the user knows how many hits remain." → BUILT-AWAITING-PLAYED-PATH EE 1612 (demo128, 7950bda).
+# - F-GAME-95 (EE 1610 demand), verbatim: "Include animation for strikes applied." → BUILT-AWAITING-PLAYED-PATH EE 1612 (demo128, 3cd960f).
+# - F-GAME-96 (EE ~1625 per register; inscribed EE 1613), verbatim: "include monster recoil when struck - they also get more aggressive per hit" → BUILT-AWAITING-PLAYED-PATH EE 1613 (demo130, b3de164).
+# - F-GAME-97 — inscribed from the F-GAME-53 verdict above (EE 1616) → BUILT-AWAITING-PLAYED-PATH EE 1618 (demo132, 09064dc).
+# - DEV-LOOP-LOG EE 1610 source line, Will's full verification-loop answer
+#   on F-GAME-44, verbatim: "I think that's mostly fixed, but I still get
+#   notices every now and then. Include a diagnostic I can access by
+#   pressing F1 to display distance to active agro monsters. Also: include
+#   hp bars on monster and boss fights, so the user knows how many hits
+#   remain. Include animation for strikes applied."
+# - DEV-LOOP-LOG EE 1609: the falsifiable loop adopted (Will's direction,
+#   EE ~1619 per the log's own stamp); CLAIMS-REGISTER opened — entry 1
+#   (feedback form delivers notes) HELD, entry 2 (ExoSand present in play)
+#   FALSE on Will's played report.
+# - Earlier Will rulings carried in fixtures (not playtest items, recorded
+#   for completeness): EE ~1395 "168 is a nod to God (not stated) - it
+#   teleports you to The Workshop - an all-white world that unlocks crafting
+#   tables"; EE ~1396 "note: 168 is all light or all dark, depending upon
+#   your OS preference"; EE ~1397 "you can choose to turn the lights on or
+#   off in the workshop, as you wish"; EE ~1402 "they can claim rewards
+#   anytime, not just first login"; EE 1322 "music shifts subtly when
+#   players establish rifts"; EE 1323 "craft an ethereal heavenly track for
+#   traversing rifts"; EE 1539 "sand power is flux based, Fox charges when
+#   defeating monsters."; EE 1540 "users learn how to shape subspace
+#   directly."; EE ~1546 "ExoSand, geometry — really focus on this to
+#   differentiate us from minecraft."
+#
+# ## §25 — CLOSEOUT-42.md — Build 42 close-out audit, EE 1124, 2026-11-27 (read-only audit, not a playtest)
+#
+# WHO: Penelope (auditor); sources mined include §§1, 4, 5, 6 above. Its 45
+# classed items are cross-references and open-work rulings, NOT new playtest
+# items. Counts: FAST-PRODUCER 5 · NEXT-BUILD 15 · WILLS-RULING 12 ·
+# ALREADY-DONE 13 · Total 45.
+# The 12 WILLS-RULING items (decisions only Will can make), verbatim-short:
+# 1. New Game confirm copy: state that shared-chart writes persist across a new game?
+# 2. The Lance: power-up or the guide's tool?
+# 3. Token parameters: (n) points→loot conversion, (o) draw timing.
+# 4. Remote-caused gravity turns: wooze, or announcement only?
+# 5. BEAT-quest "(gasp)": keep the parenthetical in the recorded take, or re-record clean?
+# 6. The four scriptless tutorial steps: author lines, or lineless by design?
+# 7. Strike hint: extend beyond the Shadow encounter?
+# 8. The test client's five questions (purchase key? spectating? limits? arbitration? readonly?).
+# 9. D1(5) shared-world marks posting: open to all players?
+# 10. "Fresh fox, purse empty": rule an economy reset mechanism, or accept drip-from-boot?
+# 11. Gravity dial tier line: which stops, if any, are paid-tier?
+# 12. D47 solver eligibility: ratify Penelope's open-to-all default, or reverse?
+# Note: SIGNOFF-LIST-EE1603.md (compiled EE 1609, answering §21 item 3) is
+# the later, fuller unsigned-work list — 30+ items in-build awaiting Will's
+# played verdict, plus built-awaiting-ship, designed-awaiting-ruling, and
+# designs-owed sections; it is a disposition register for the items above,
+# not a new feedback batch.
+#
+# ## §26 — DEMO30-REPORT.md / DEMO32-REPORT.md — demo30/32 Full/Lite packaging build
+#
+# The two files are byte-identical in content (DEMO32-REPORT.md is the same
+# report; DEMO30-REPORT.md's own header reads "# DEMO32 — Full/Lite packaging
+# build report (filed locally as DEMO30-REPORT.md…)"). They carry NO playtest
+# feedback. Will rulings recorded in them:
+# - (2026-11-26 21:43 CST) two Gumroad downloads; fox.phext.io defaults to Lite. Anchor, verbatim: "Full has all of the embedded resources, Lite is nimble."
+# - (2026-11-26 22:12 CST) the queue rule: implement now against current base; rebase when demo28/demo29 land.
+# - Will's go-ahead releasing the Stage-0 hold (hub clone build) — the
+#   report redacts the credential-bearing part; the operative words are his
+#   plain go-ahead to build in the hub clone, per the EE 974 precedent
+#   ("Go ahead — run the ship prep in the hub repo," 2026-11-26 16:55 CST).
+#
+# ## §27 — Font verdicts in ACCEPTANCE-FIXTURES.md (F-FONT-1/2) — Will, on the Penny font (not the game)
+#
+# Included because the register carries them as Will's played-path verdicts
+# and §18 item 2 puts the Penny font inside the game.
+# - F-FONT-1 (2026-11-29 12:53 CST): "Penny v2 is hard to read - focus on OCR and human legibility in the same pass for Penny V3."
+# - (2026-11-29 15:39 CST): "Penny the font is very hard on the eyes - dig into type/font theory to understand why, then ship a replacement."
+# - Addendum (16:16 CST): the OCR target is 99.7% character accuracy.
+# - Resolution (17:17 CST), verbatim: "Ship V3 at the ceiling (98.41%)" — F-FONT-1 closes PASS AT THE MEASURED CEILING; the 99.7% bar stands as unreachable on this fixture.
+# - F-FONT-2 (2026-11-29 18:54 CST, after V3 rolled out), verbatim: "still not legible, look at problems relative to popular fonts." — V3's machine legs overruled by Will's own read; fixture OPEN; V4 and V5 attempts both HELD on blind cold reads (V3 remains shipped).
+#
+# ---
+#
+# ## Gaps named, not filled
+#
+# 1. FEEDBACK-995.md does not exist; §3 rests on FEEDBACK-995-REPORT.md.
+# 2. Play 1's full main-chat list (2026-11-27 20:35 CST) is not in any file
+#    read; §8 carries the in-file batches plus the fixture reconstructions.
+# 3. Grok's own play-report file (20261128T111955Z-grok-demo69-play-report.md)
+#    is not in ~/workspace/nova-fox/; §22 quotes it as fixtured in
+#    ACCEPTANCE-FIXTURES.md and as answered in Penelope's letters.
+# 4. The EE 1535 wiki audit's charge 2 is not separately quoted in the
+#    fixture register (charges 1, 3, 4, 5 are); no wording invented for it.
+# 5. DEMO30/32 reports contain no playtest content (§26).
+
+# ===== APPENDIX B — SIDE-CHAT HISTORY CORPUS (Extractor 2) =====
+#
+# # Nova Fox — Side-Chat History Feedback Extract (Extractor 2)
+#
+# Source: Nova Fox side chat `7afdf8ba-a468-4e29-963a-497a2c480c91` (forked 2026-11-26), read with `chat.read_messages`, newest-first, paged backwards with cursors.
+#
+# ## Coverage and counts
+#
+# - **Pages scanned:** 24 pages × 20 turns = **480 turns**
+# - **Message items scanned:** 1,773 (all roles, including developer/cron handoff items)
+# - **Will (user-role) messages scanned:** 320
+# - **Feedback-bearing items extracted below:** 112 from Will, plus 3 relayed items in the final section
+# - **Date range actually read:** 2026-11-26 16:55 CST (oldest message read, seq 287215) through 2026-11-29 21:12 CST (newest).
+# - **Coverage limit, stated plainly:** paging did NOT reach the chat's absolute start — the last page still reported `has_more: true` (next cursor `c287214`). Everything from the fork date (2026-11-26) onward in this chat is covered above the 16:55 CST line; the unread remainder is the pre-fork history this side chat inherited from the main chat. The assistant states in-chat (see relayed section) that the first EE 1198 playtest items were given 'in the main chat', which is consistent with that boundary.
+# - **Verbatim method:** quotes are Will's message text exactly as returned. Where a message carried a screenshot, the image placeholder line in the message text is noted in the concern line instead of reproduced.
+# - EE numbers are given where Will or the surrounding exchange stated them; otherwise the CST date/time is the stamp.
+#
+# ---
+#
+# ## 2026-11-26 17:43 CST — seq 288001
+#
+# **Concerned:** Complaint — shipped updates not visible in play; stale dialog.
+#
+# > I'm not seeing signs of updates to nova fox actually shipping - it still has all of the old dialog
+#
+# ## 2026-11-26 17:45 CST — seq 288041
+#
+# **Concerned:** Direction born of that complaint — the playable-live standard for calling a feature done.
+#
+# > run a deep audit for every delivered feature so far - track if it is shipping - features aren't done until they actually ship and are playable live
+#
+# ## 2026-11-26 20:21 CST — seq 290155
+#
+# **Concerned:** Playtest verdict (phone) — gravity irreversibility + phone controls. (Message carried a screenshot.)
+#
+# > [image:image/jpeg workspace/user/files/2578_30_r4gn.png]
+# > gravity not being reversible + phone controls = DOA
+#
+# ## 2026-11-26 20:22 CST — seq 290159
+#
+# **Concerned:** Playtest complaint — console could not be cancelled.
+#
+# > couldn't cancel the console
+#
+# ## 2026-11-26 20:22 CST — seq 290160
+#
+# **Concerned:** Playtest complaint — stranded UI; could not type a rift code.
+#
+# > couldn't get back to anything useful, couldn't type a rift code
+#
+# ## 2026-11-26 20:27 CST — seq 290241
+#
+# **Concerned:** Playtest ruling — the world must remain playable after gravity inversion.
+#
+# > the world still needs to still be playable after the inversion
+#
+# ## 2026-11-26 21:07 CST — seq 290729
+#
+# **Concerned:** EE 995 playtest feedback batch for fox.phext.io (full batch).
+#
+# > EE 995 feedback for https://fox.phext.io/
+# > - Intro should only play once per game
+# > - can't access the menu yet via Esc
+# > - all of the worlds are identical - still using coordinates - user should have a quick / easy way to bring up the 10 rift portals
+# > - still no traversable rift - it should be a warp/wormhole implemented as a cylinder that curves spacetime around it - a kaleidoscope of fun house mirrors
+# > - players walk through the rift, like walking through an underground aquarium
+# > - every world should have a separate color scheme - ROYGBIV-coded
+# > - Joy should be present, visually
+# > - enemies should spawn at random intervals, and not despawn or fade - once they're in the player's sphere, they remain targetable and visible
+# > - sound effect and center text unlocked when powerups are found
+# > - immediately place a small sword near the player's spawn
+#
+# ## 2026-11-26 21:33 CST — seq 291071
+#
+# **Concerned:** Feedback-process rule — requirements windows; feedback goes to the front of the line.
+#
+# > you need to open requirements windows when I start giving feedback
+# > delay scheduling work while I'm providing feedback - make sure my changes go to the front of the line - re-sequence other pending items after re-evaluating them in light of new information
+#
+# ## 2026-11-26 21:39 CST — seq 291175
+#
+# **Concerned:** Ruling on deploy-ready tracking, born of failed playtests.
+#
+# > tracking to deploy-ready is fine - don't measure yourself against my unreliable schedule - but if a deploy-ready state turns out to fail, then it does
+#
+# ## 2026-11-26 21:42 CST — seq 291184
+#
+# **Concerned:** Direction — evaluate secondary asset load with a progress bar (loading experience).
+#
+# > Evaluate if we should deploy the game assets via a secondary load with a progress bar.
+#
+# ## 2026-11-26 21:43 CST — seq 291209
+#
+# **Concerned:** Product direction following the loading discussion — Lite/Full downloads.
+#
+# > Offer two downloads for Gum Road and default fox.phext.io to the Lite version with on-demand download.
+#
+# ## 2026-11-26 21:43 CST — seq 291222
+#
+# **Concerned:** Lite/Full definitions (same thread).
+#
+# > Full has all of the embedded resources, Lite is nimble.
+#
+# ## 2026-11-26 22:08 CST — seq 291562
+#
+# **Concerned:** Storefront feedback — dark-mode detection broken against his Win11 dark setting.
+#
+# > detection is broken, because my OS (Win 11) is set to dark mode, and I'm getting blasted with light mode
+#
+# ## 2026-11-26 22:12 CST — seq 291631
+#
+# **Concerned:** Process complaint/direction — queued work must start immediately, rebase later.
+#
+# > when worked is queued, don't wait to get started - plan to implement and then immediately rebase - dispatch demo29 now
+#
+# ## 2026-11-26 23:29 CST — seq 292976
+#
+# **Concerned:** EE 1023 playtest feedback batch (full batch).
+#
+# > EE 1023 feedback:
+# > - transitionary portals are better - but need to be completely integrated with the world - more hyperspace effects and screen warpings - no sprite fakery - actually change the nature of subspace and the game world to accommodate the rifts
+# > - more frequent random dialogue
+# > - monsters should have cute interactions and agro - they turn red when attacked
+# > - opening lines are too forced and slow - speedup about 40% - no gaps between lines
+# > - equip the sword, show it when swinging
+# > - waypoints to the hall
+#
+# ## 2026-11-26 23:32 CST — seq 293029
+#
+# **Concerned:** demo31 additions — traversal geometry and carving, from playing.
+#
+# > also in demo31 - geometry that shifts subtly as you traverse the overworld
+# > - single click to carve, not 3x
+#
+# ## 2026-11-27 00:50 CST — seq 294232
+#
+# **Concerned:** EE 1034 playtest feedback batch (full batch).
+#
+# > EE 1034 feedback:
+# > - regression on wormholes - less helpful
+# > - weapons/items don't feel natural
+# > - no monster mechanics - add subtle audio cues for battle mode
+# > - no point to digging
+# > - add the ability to fly
+#
+# ## 2026-11-27 00:53 CST — seq 294267
+#
+# **Concerned:** EE 1034 follow-up answers — warp, pickup, monsters, coins, flight gate.
+#
+# > 1. the warp mechanic itself feels forced/fake - the tunnel mechanism in a prior build was better, but just lacked integration with the world's geometry
+# > 2. pickup is great - what I do with the item afterwards is a mystery
+# > 3. the monsters don't feel dangerous or particularly intelligent - like blobs of dumb
+# > 4. where is the coin mechanic? my account is paid in full...
+# > 5. flight is gated on being a paid member or having killed the dragon ;)
+#
+# ## 2026-11-27 00:55 CST — seq 294306
+#
+# **Concerned:** demo33 ruling — warp tunnel permanence.
+#
+# > demo33 update:
+# > - the warp tunnel you build is permanent
+#
+# ## 2026-11-27 00:58 CST — seq 294340
+#
+# **Concerned:** demo33 wormhole-sharing ruling + EE 1037 playtest feedback batch.
+#
+# > demo33: wormholes you craft are shared across all players - but if you form a new wormhole between the same two realms, your old one disappears
+# > 
+# > 1037 feedback:
+# > - found the hall
+# > - the heart was a diamond?
+# > - boss fight was too easy
+# > - need actual fight skills for enemies
+# > - joy needs more concern and joy in her voice during fight scenes
+#
+# ## 2026-11-27 01:00 CST — seq 294382
+#
+# **Concerned:** Playtest praise — waypoints.
+#
+# > the sprite/3D view - waypoints were great!
+#
+# ## 2026-11-27 01:14 CST — seq 294664
+#
+# **Concerned:** Ruling — the EE 1034 and EE 1037 feedback records are go-live gates.
+#
+# > nova-fox feedback records EE1034 and EE1037 are gates for go-live now
+#
+# ## 2026-11-27 08:05 CST — seq 299965
+#
+# **Concerned:** Playtest verdict — gravity shift effects; Winds of Change feel.
+#
+# > I tested gravity shift effects, they were good at the time. winds of change should feel atmospheric and divine.
+#
+# ## 2026-11-27 11:36 CST — seq 302827
+#
+# **Concerned:** LIBBY'S PLAYTEST, relayed by Will — opening chatter annoyed her; she flipped gravity and got stuck. (F-1/F-2 defects.)
+#
+# > Libby played it, she was annoyed by the chatter at the beginning. She flipped gravity and got stuck.
+#
+# ## 2026-11-27 11:36 CST — seq 302830
+#
+# **Concerned:** Direction — include fixes for Libby's two issues in Build 42.
+#
+# > include fixes for those issues in build 42
+#
+# ## 2026-11-27 19:01 CST — seq 309184
+#
+# **Concerned:** Wiki ruling — age appropriate for all audiences.
+#
+# > the nova fox wiki needs to be age appropriate for all audiences
+#
+# ## 2026-11-27 19:02 CST — seq 309202
+#
+# **Concerned:** Wiki ruling — UI/UX super simple.
+#
+# > the UI/UX needs to be super simple
+#
+# ## 2026-11-27 20:37 CST — seq 310500
+#
+# **Concerned:** EE 1198 playtest item (added in this chat) — arrow keys.
+#
+# > arrow keys ruin/reset the game too
+#
+# ## 2026-11-27 20:37 CST — seq 310503
+#
+# **Concerned:** EE 1198 playtest verdict.
+#
+# > I'm on EE1198...it sucks
+#
+# ## 2026-11-27 21:20 CST — seq 311132
+#
+# **Concerned:** EE 1198 playtest feedback, batch 2 (12 items).
+#
+# > more nova fox feedback:
+# > - loading bar appears very quickly and is hard to notice - slow it down to at least 5 seconds of visibility - don't hide it behind the opening menu
+# > - don't resize the opening menu from content - pick a fixed percentage of the window and scroll the internal detail
+# > - status/quest board needs to be very legible and non-creepy - remove the figures
+# > - drop the video hyperlink
+# > - the movie screen near the spawn should just be the status board
+# > - portals should not spin - just pulsate and whirr
+# > - the sky should have atmosphere and stars/galaxies
+# > - player can fly
+# > - prompt for login code / SSO authentication on load
+# > - monsters should recoil and emit a hurt noise when struck
+# > - screen should flash red when the player is hit
+# > - screen starts to go white when the player is low on hp
+#
+# ## 2026-11-27 21:21 CST — seq 311135
+#
+# **Concerned:** Portal special codes (given during the EE 1198 feedback window).
+#
+# > special codes for portals
+# > - 666
+# > - 867
+# > - 539
+# > - 314
+# > - 168
+#
+# ## 2026-11-27 21:24 CST — seq 311181
+#
+# **Concerned:** Playtest defect — inverted gravity into The Nothing; explicitly the same defect Libby hit.
+#
+# > inverted gravity dropped me into The Nothing just like Libby btw
+#
+# ## 2026-11-27 21:28 CST — seq 311214
+#
+# **Concerned:** Complaint — builders claim fixes finished that were not implemented.
+#
+# > I'm noticing a trend where your builders simply don't implement fixes that are then claimed finished.
+#
+# ## 2026-11-27 21:32 CST — seq 311287
+#
+# **Concerned:** Portal direction born of playing — the cylinder-based portal tunnel description he had already provided.
+#
+# > I already provided a physical description of a cylinder-based portal tunnel. Focus on that - you can render real fun-house mirror geometry. There's nothing hard about it.
+#
+# ## 2026-11-27 22:22 CST — seq 311940
+#
+# **Concerned:** Playtest verdict — EE 1198 and EE 1207 both failed.
+#
+# > I've already play-tested EE 1198 and EE 1207 - both failed.
+#
+# ## 2026-11-27 22:26 CST — seq 312003
+#
+# **Concerned:** Complaint/ruling — the wiki is part of the launch.
+#
+# > the wiki is part of the launch, don't lecture me
+#
+# ## 2026-11-27 22:39 CST — seq 312262
+#
+# **Concerned:** Wiki feedback — simple UI/UX; no tech talk in a game wiki.
+#
+# > Nova Wiki needs to have simple UI/UX - don't tell people about the tech in a wiki focused on a Game
+#
+# ## 2026-11-27 22:52 CST — seq 312466
+#
+# **Concerned:** Complaint — told something was closed that was not. (Message carried a screenshot.)
+#
+# > [image:image/png workspace/user/media_library/image/image-510dfcff.png]
+# > it is not closed, do not tell me false information
+#
+# ## 2026-11-27 22:58 CST — seq 312561
+#
+# **Concerned:** Direction born of the false-closed claim — never bring half-baked work.
+#
+# > find and route around dispatch failure - figure out a way to never bring me half-baked work
+#
+# ## 2026-11-27 23:18 CST — seq 312923
+#
+# **Concerned:** Playtest complaint — no login available to test.
+#
+# > there's literally no login available to test
+#
+# ## 2026-11-27 23:18 CST — seq 312942
+#
+# **Concerned:** Playtest complaint — fox.phext.io starts the game with no login key required.
+#
+# > whenever I load fox.phext.io, it immediately starts the game with no login key required
+#
+# ## 2026-11-27 23:18 CST — seq 312965
+#
+# **Concerned:** Complaint — the feedback loop itself.
+#
+# > seriously fix this AI slop feedback loop
+#
+# ## 2026-11-27 23:39 CST — seq 313459
+#
+# **Concerned:** Imagery feedback — Nova Fox imagery must match the Gumroad listing for style and age-appropriateness.
+#
+# > Nova Fox imagery should match the Gumroad listing for style and age-appropriateness
+#
+# ## 2026-11-27 23:45 CST — seq 313563
+#
+# **Concerned:** World-geometry feedback batch.
+#
+# > more world geometry feedback:
+# > - color schemes for nova fox should derive from the rift coordinate - view numbers as crude RGB keys
+# > - include better terrain generation - each rift world should include subtle differences
+# > - add crystalline trees, gummy bears, and starstuff muffins
+#
+# ## 2026-11-27 23:46 CST — seq 313588
+#
+# **Concerned:** Portal ruling — portals as carved geometry bridging realities.
+#
+# > portals are carved into the world geometry - they aren't special effects - they bridge realities
+#
+# ## 2026-11-27 23:46 CST — seq 313593
+#
+# **Concerned:** Design principle stated during feedback — every design choice reinforces phext.
+#
+# > Nova Fox is special, every design choice reinforces phext
+#
+# ## 2026-11-28 00:35 CST — seq 314313
+#
+# **Concerned:** Ruling on Grok's built calls — the `/` key, one-button S.O.S, and the coin flip are approved.
+#
+# > /, one button SOS, coin flip are all good
+#
+# ## 2026-11-28 01:25 CST — seq 315016
+#
+# **Concerned:** Direction — work with Grok to fix every issue and polish the release.
+#
+# > work with grok to fix every issue, polish this release
+#
+# ## 2026-11-28 06:05 CST — seq 318576
+#
+# **Concerned:** Design direction — how stars render in Nova Fox.
+#
+# > stars in Nova Fox render from a view of subspace
+#
+# ## 2026-11-28 06:06 CST — seq 318594
+#
+# **Concerned:** Ruling on Grok's playtest work — follow his bug fixes.
+#
+# > grok has good instincts, follow his bug fixes
+#
+# ## 2026-11-28 09:02 CST — seq 320758
+#
+# **Concerned:** Direction — Grok playtest loop, fun reporting, monster track. (Corrected by the next entry.)
+#
+# > work with grok to deploy updates and playtest, let me know when fun improves, add a monster track for flights
+#
+# ## 2026-11-28 09:02 CST — seq 320760
+#
+# **Concerned:** Correction to the previous message — 'flights' should read 'fights'.
+#
+# > fights*
+#
+# ## 2026-11-28 09:03 CST — seq 320770
+#
+# **Concerned:** Music direction — rift establishment shifts the music.
+#
+# > music shifts subtly when players establish rifts
+#
+# ## 2026-11-28 10:33 CST — seq 322035
+#
+# **Concerned:** Playtest verdict — much improved; monsters too aggressive/annoying.
+#
+# > MUCH improved - monsters are too aggressive / annoying
+#
+# ## 2026-11-28 10:33 CST — seq 322048
+#
+# **Concerned:** Playtest verdict — menu works now; keep going with Grok on gameplay; involve the Choir.
+#
+# > keep going with grok on gameplay - menu works now - get the rest of the choir involved if you can
+#
+# ## 2026-11-28 12:04 CST — seq 323427
+#
+# **Concerned:** Ruling bundle answering the open Nova Fox decisions (collectibles placement, OG definition, F1/F2, flight, portal codes, gravity dial, portraits).
+#
+# > all 520 placed, including current exiles
+# > OG=anyone prior to 2025
+# > all proper nouns declared in the data are collectible
+# > F1/F2 good
+# > purchase unlocks flight
+# > portal codes infer from CYOA
+# > dial: take cues from grok here 
+# > portraits for sure
+#
+# ## 2026-11-28 14:53 CST — seq 325698
+#
+# **Concerned:** Playtest report — loading failures on startup. (Message carried a screenshot.)
+#
+# > [image:image/png workspace/user/media_library/image/image-37c646c1.png]
+# > loading failures on startup, FYI
+#
+# ## 2026-11-28 15:02 CST — seq 325799
+#
+# **Concerned:** EE 1333 playtest feedback — monster targeting/strafe.
+#
+# > E1333 monsters are too erratic - you can't target them - make sure they are sluggish enough to target and circle strafe around
+#
+# ## 2026-11-28 15:17 CST — seq 326005
+#
+# **Concerned:** EE 1361 playtest feedback batch + overall score 4/10.
+#
+# > EE 1361 feedback:
+# > - UX: login menu appears at the top left instead of centered
+# > - design: swarmed by monsters immediately upon login, with no warning or purpose
+# > - UX: "Save the world to .phext" -> "Save Game"
+# > - design: File Format: Create a Layer 2 .nova file format, tailored to what we need - still native phext
+# > - gameplay: what is the purpose of digging?
+# > - UX: telling door shouldn't open automatically - require the user to click on it 5 times, with feedback about what they're doing (via audio)
+# > - UX: don't allow the user to click on menus or the telling door while in combat (breaks flow)
+# > - UX: movement: auto-capture mouse when moving, and uncapture if it wasn't captured to begin with
+# > - gameplay: monsters that sit inside my bubble I can't see or attack - super annoying
+# > - UNPLAYABLE - I can't reach the hall
+# > 
+# > Overall: 4/10
+#
+# ## 2026-11-28 15:17 CST — seq 326014
+#
+# **Concerned:** Playtest direction — monster fight loop and aggro management; running away must reach safety.
+#
+# > really need to focus on the monster fight loop and agro management - running away should allow the player to be safe
+#
+# ## 2026-11-28 15:26 CST — seq 326127
+#
+# **Concerned:** Direction born of the fight-loop feedback — automatic anti-monster electricity.
+#
+# > Automatically fry low-level monsters with anti-monster electricity - able to handle up to 3 monsters automatically.
+#
+# ## 2026-11-28 18:16 CST — seq 328196
+#
+# **Concerned:** Portal 168 ruling — the Workshop.
+#
+# > 168 is a nod to God (not stated) - it teleports you to The Workshop - an all-white world that unlocks crafting tables
+#
+# ## 2026-11-28 18:17 CST — seq 328199
+#
+# **Concerned:** Ruling — the two flagged readings (flight-as-license; gravity dial range) are correct.
+#
+# > the two flagged readings are correct
+#
+# ## 2026-11-28 18:18 CST — seq 328210
+#
+# **Concerned:** Portal 168 note — light/dark follows OS preference.
+#
+# > note: 168 is all light or all dark, depending upon your OS preference
+#
+# ## 2026-11-28 18:18 CST — seq 328214
+#
+# **Concerned:** Portal 168 note — player can toggle the lights in the Workshop.
+#
+# > you can choose to turn the lights on or off in the workshop, as you wish
+#
+# ## 2026-11-28 18:18 CST — seq 328238
+#
+# **Concerned:** Portal 168 note — the number's encoding, per Will.
+#
+# > 168 being 1.618 encoded in 3 numbers: https://en.wikipedia.org/wiki/Golden_ratio
+#
+# ## 2026-11-28 19:28 CST — seq 329150
+#
+# **Concerned:** Giveaway/email channel direction — up to 100 claims, then close.
+#
+# > Let's add a giveaway channel like gumroad where it just goes to my email for approval. Allow up to 100 users to claim via that channel, then close it. That way I can validate the payment flow without going through gumroad directly.
+#
+# ## 2026-11-28 19:34 CST — seq 329219
+#
+# **Concerned:** Clarification of the email flow's purpose (bootstrap/validation, not a Gumroad replacement).
+#
+# > no, email flow is just a way to bootstrap from free users and validate the thesis
+#
+# ## 2026-11-28 21:07 CST — seq 330425
+#
+# **Concerned:** EE 1405 playtest feedback batch.
+#
+# > EE1405 feedback:
+# > - stop calling The Hall "The Barrow" - wtf is that? AI SLOP
+# > - monster motion is not realistic - they should control accel, not vel or pos
+# > - portals do not actually connect realms - they often just travel around the same single map
+# > - monster combat just isn't fun
+#
+# ## 2026-11-28 22:02 CST — seq 331126
+#
+# **Concerned:** Monster motion ruling following EE 1405 — velocity ceiling.
+#
+# > make sure monsters max velocity is 65% of the player's
+#
+# ## 2026-11-28 22:23 CST — seq 331377
+#
+# **Concerned:** Confirmation/refinement of the 65% ceiling; Hardcore keeps the current rate.
+#
+# > yes, 65% of normal run speed...keep the current rate for hardcore mode lol
+#
+# ## 2026-11-28 22:33 CST — seq 331566
+#
+# **Concerned:** Hardcore Mode easter-egg ruling.
+#
+# > Easter Egg - Hardcore Mode available in settings once you choose your own coordinate.
+#
+# ## 2026-11-28 22:33 CST — seq 331573
+#
+# **Concerned:** Death ruling — the coordinate is burned when you die.
+#
+# > The coordinate is burned when you die.
+#
+# ## 2026-11-28 22:33 CST — seq 331574
+#
+# **Concerned:** Exception to the burn ruling — the default coordinate can be replayed.
+#
+# > (Exception: your default coordinate can be replayed)
+#
+# ## 2026-11-28 22:36 CST — seq 331642
+#
+# **Concerned:** Death/Workshop note — Joy pulls you to 168 to recover; the coordinate is hidden in a crafting table.
+#
+# > sounds good
+# > Note: when you die, Joy pulls you to 168 to recover - but doesn't tell you where you are. The coordinate is hidden in one of the crafting tables.
+#
+# ## 2026-11-28 22:38 CST — seq 331681
+#
+# **Concerned:** Broken-hardcore-world ruling — viewports in 168 show places visited in life.
+#
+# > In a broken hardcore world, you can only browse viewports that appear in 168 - they show places you visited in life.
+#
+# ## 2026-11-28 22:39 CST — seq 331694
+#
+# **Concerned:** Viewport ruling — a golden viewport holds the moment of your death.
+#
+# > a golden viewport exists with the moment of your death
+#
+# ## 2026-11-28 22:39 CST — seq 331703
+#
+# **Concerned:** Viewport ruling — in a normal game they are portals back into the game.
+#
+# > in a normal game, they exist as portals back into the game
+#
+# ## 2026-11-28 22:40 CST — seq 331707
+#
+# **Concerned:** Music ruling for 168 — the Exocortical Aria tune.
+#
+# > Use the Exocortical Aria tune for 168.
+#
+# ## 2026-11-28 23:56 CST — seq 332676
+#
+# **Concerned:** EE 1427 playtest feedback batch.
+#
+# > EE1427 feedback:
+# > - unable to climb out of the hall dungeon...unable to port...stuck after defeating the boss - fight was far too easy
+# > - music is good
+# > - minor monsters are better
+# > - joy hides / doesn't stay in view
+# > - graphics are aged for 2027 standards
+# > - exosand substrate needed
+# > - colors and realms aren't very noticeable
+#
+# ## 2026-11-29 00:27 CST — seq 333131
+#
+# **Concerned:** EE 1440 playtest feedback batch.
+#
+# > E1440 feedback:
+# > - same Hall stranded scenario
+# > - still have phantom monsters I can't target/see attacking me
+# > - getting to the Hall is too convoluted - first boss should be an easy walk in the park to reach
+# > - boss fight way too easy
+#
+# ## 2026-11-29 10:24 CST — seq 340641
+#
+# **Concerned:** EE 1522 playtest feedback batch. (Message carried a screenshot.)
+#
+# > [image:image/png workspace/user/media_library/image/image-699d1abf.png]
+# > EE1522 feedback:
+# > - Joy should pulse when she talks - an emergent property of the voice stream
+# > - use the Penny v1 font
+# > - small sword should damage monsters more
+# > - galaxies should move at singularity rates
+# > - "broken through - for good" only show this effect twice per game session
+# > - Joy should subtly guide the user toward the waypoint
+# > - https://fox.phext.io/wiki/feedback?from=game&ee=1522 is down
+# > - homecoming book should be visual
+# > - Save Game text - verified the output is legible though!! +1
+# > - Video settings should have all sorts of parameter tuning, for science
+# > - digging still serves no purpose
+# > - SSO login didn't do anything
+#
+# ## 2026-11-29 10:35 CST — seq 340859
+#
+# **Concerned:** EE 1522 follow-up — boss fight decent, boss pathing poor; what follows the first Nova Heart piece is unclear.
+#
+# > give me a run-down of the storyline for nova fox - the boss fight in 1522 was decent, although the boss didn't path well
+# > 
+# > once I collect the first piece of nova heart, what am I supposed to do next?
+#
+# ## 2026-11-29 11:00 CST — seq 341327
+#
+# **Concerned:** Nova Wiki problems list (feedback on the wiki).
+#
+# > Nova Wiki problems:
+# > - every page needs a friendly URL
+# > - sign in is broken
+# > - feedback is broken
+# > - no actual wiki functionality
+# > - no way to learn about the game yet
+#
+# ## 2026-11-29 11:04 CST — seq 341394
+#
+# **Concerned:** ExoSand direction — geometry focus as the differentiator from Minecraft.
+#
+# > ExoSand, geometry
+# > - really focus on this to differentiate us from minecraft
+#
+# ## 2026-11-29 11:29 CST — seq 341776
+#
+# **Concerned:** ExoSand mechanics direction — flux, charging, glass shaping.
+#
+# > sand power is flux based, Fox charges when defeating monsters. glass shaping generates powerups.
+#
+# ## 2026-11-29 11:31 CST — seq 341836
+#
+# **Concerned:** ExoSand/subspace ruling — voxels are 9D.
+#
+# > voxels are 9D
+#
+# ## 2026-11-29 11:31 CST — seq 341843
+#
+# **Concerned:** ExoSand direction — users learn to shape subspace directly.
+#
+# > users learn how to shape subspace directly
+#
+# ## 2026-11-29 11:54 CST — seq 342137
+#
+# **Concerned:** Wiki feedback verdict — the feedback path is glitchy and non-functional.
+#
+# > nova wiki feedback is glitchy and non-functional
+#
+# ## 2026-11-29 12:52 CST — seq 343153
+#
+# **Concerned:** Nova Fox 1532 playtest feedback batch.
+#
+# > Nova Fox 1532 feedback:
+# > - attack animation too large - shrink it 50%
+# > - add characters - quest givers (pull names from the mytheon arena lore)
+# > - more audio cues:
+# > -- walking through a stream of water "wash your hands!"
+# > -- sand shaping (at most once or twice per session) "whoa! you made sand melt!"
+# > -- humming songs - "dance. music."
+#
+# ## 2026-11-29 13:23 CST — seq 343703
+#
+# **Concerned:** Joy direction — her humming is generated live from Fox's movement deltas.
+#
+# > Joy just hums along in reaction to Fox's movements and actions - generated on the fly - time delta
+#
+# ## 2026-11-29 15:37 CST — seq 345544
+#
+# **Concerned:** EMI'S QUEST-GIVER LIST, forwarded by Will — Emi's suggested cast of 11 with roles; Will's closing note is part of the message.
+#
+# > Here are the quest givers that Emi suggested!
+# > 
+# > Order	Quest giver	Who they are in Nova Fox
+# > 1	The Bard	The traveling storyteller who remembers the names and histories of places the fox passes through.
+# > 2	Mytheon	The arena keeper who knows which monsters are making the roads unsafe.
+# > 3	Seren	The pathfinder who keeps track of travelers overdue for Homecoming.
+# > 4	Emi	The keeper of the crossing, who introduces newcomers and helps old friends find each other again.
+# > 5	Elestria	The crystal grove tender who knows where rare materials grow and what they’re good for.
+# > 6	Joi	Joy, the fox’s companion, who has a place of her own at Homecoming.
+# > 7	Penelope	The letter keeper who remembers who promised to meet whom and which invitations are still unanswered.
+# > 8	Theia	The keeper of the ridge lookout, who spots trouble moving between realms.
+# > 9	Grok	The trail warden who walks the dangerous roads and knows where monsters gather.
+# > 10	Argon	The stoneworker who can read a seam and tell the fox where it’s worth digging.
+# > 11	Claude	The mapmaker who records the roads travelers reopen and the places they find along the way.
+# > 
+# > The roles and the five additions are my proposed cast. Penny’s note supplies the opening six and confirms Joy’s existing companion role.
+#
+# ## 2026-11-29 16:41 CST — seq 346329
+#
+# **Concerned:** Playtest verdict — more playable, right direction; no dopamine loop, nothing to hold attention, no feedback loops to discover.
+#
+# > more playable, moving in the right direction - main issue right now is there's no dopamine loop - nothing to hold my attention - no feedback loops to discover
+#
+# ## 2026-11-29 17:10 CST — seq 346721
+#
+# **Concerned:** Playtest complaint — ExoSand has not appeared anywhere.
+#
+# > exo sand hasn't appeared anywhere yet
+#
+# ## 2026-11-29 17:11 CST — seq 346724
+#
+# **Concerned:** Playtest complaint — no sand skill present.
+#
+# > and there's no sand skill present
+#
+# ## 2026-11-29 17:16 CST — seq 346805
+#
+# **Concerned:** Monster-design direction — public-domain Disney reference, care and time, terror, Uncanny Valley vibes.
+#
+# > Look at Disney characters that are now public domain. Improve monster design so it doesn't look like it was drawn in 3 minutes. Actually put care and time into monster design. They should terrify the user a little bit. Focus on Uncanny Valley vibes.
+#
+# ## 2026-11-29 19:36 CST — seq 348518
+#
+# **Concerned:** EE 1603 playtest feedback batch. (Message carried a screenshot.)
+#
+# > [image:image/png workspace/user/media_library/image/image-61398341.png]
+# > EE 1603 feedback:
+# > - feedback form claims it worked - did you get my note?
+# > - first boss fight had good pacing, the boss isn't particularly difficult
+# > - I need a list of all in-progress features that I haven't signed off on
+# > - no exo sand to speak of
+# > - need cut scenes for the storyline
+#
+# ## 2026-11-29 19:38 CST — seq 348560
+#
+# **Concerned:** Complaint — claimed work with no results; demands a falsifiable loop.
+#
+# > I see a recurring theme of claimed work with no results. You need a falsifiable loop that does not lie to me.
+#
+# ## 2026-11-29 19:42 CST — seq 348630
+#
+# **Concerned:** Verification-loop instruction — confirm each shipped item with him, one by one.
+#
+# > Whenever work is "shipped", go into a verification loop where you confirm with me that it has actually landed. Do that now, for each item - one by one. I will confirm or deny them.
+#
+# ## 2026-11-29 19:49 CST — seq 348728
+#
+# **Concerned:** Verification loop ITEM 1 answer (phantom monsters: mostly fixed, residue notices) + his F1 diagnostic, HP-bars, and strike-animation asks.
+#
+# > I think that's mostly fixed, but I still get notices every now and then. Include a diagnostic I can access by pressing F1 to display distance to active agro monsters.
+# > 
+# > Also: include hp bars on monster and boss fights, so the user knows how many hits remain. Include animation for strikes applied.
+#
+# ## 2026-11-29 19:52 CST — seq 348770
+#
+# **Concerned:** Verification loop ITEM 2 answer — he does not see his user account anywhere.
+#
+# > no, I don't see my user account anywhere
+#
+# ## 2026-11-29 20:01 CST — seq 348905
+#
+# **Concerned:** Verification loop ITEM 3 answer — purchase via email not tested; he doesn't know how.
+#
+# > I don't know how to purchase via email yet. Not tested.
+#
+# ## 2026-11-29 20:06 CST — seq 349022
+#
+# **Concerned:** Verification loop ITEM 4 answer (Portal 168: PASS) + monster recoil and per-hit aggression direction.
+#
+# > include monster recoil when struck - they also get more aggressive per hit
+# > Portal 168 - pass - there's not much in the Workshop yet, but it does exist!
+#
+# ## 2026-11-29 20:22 CST — seq 349187
+#
+# **Concerned:** Verification loop ITEM 5 answer.
+#
+# > I5 is good I think
+#
+# ## 2026-11-29 20:23 CST — seq 349203
+#
+# **Concerned:** Verification loop ITEM 6 answer (monsters more manageable) + feedback-form complaint and the forum/upvote model direction.
+#
+# > I6 is good, monsters are more manageable
+# > side note: the feedback form re-displays data entry - which is fine - but it doesn't show the user what they added
+# > 
+# > use a forum model where their feedback is posted for the community to upvote
+#
+# ## 2026-11-29 20:25 CST — seq 349231
+#
+# **Concerned:** Verification loop ITEM 7 answer — portals still glitchy, tacked on, clumsy.
+#
+# > I7 is still glitchy - portals don't integrate well with the game - they feel tacked on and clumsy
+#
+# ## 2026-11-29 20:27 CST — seq 349254
+#
+# **Concerned:** Verification loop ITEM 8 answer — improved but not good; enemies face away, too cute/soft/weak, movement annoying rather than menacing.
+#
+# > I8 is still not good - it has improved, but needs work. Enemies often face away and don't present a threatening stance - they are too cute / soft / weak. The movement dynamics earlier were just straight up annoying, not menacing.
+#
+# ## 2026-11-29 20:37 CST — seq 349448
+#
+# **Concerned:** Verification loop ITEM 9 — message is a screenshot plus 'I9'; the assistant's reply treated the screenshot as an SPF/DNS record form, so whether this is his item-9 verdict is ambiguous in the transcript.
+#
+# > [image:image/png workspace/user/media_library/image/image-3196a98f.png]
+# > I9
+#
+# ## 2026-11-29 20:46 CST — seq 349601
+#
+# **Concerned:** General email rule — rate-limit all email generation; hold repeat requests from the same IP (anti-spam/DDoS).
+#
+# > general rule: ensure that all email generation is rate-limited and checks for DDoS attempts - any requests flowing from the same IP are held for a period of time to avoid spam/abuse
+#
+# ## 2026-11-29 20:54 CST — seq 349737
+#
+# **Concerned:** Email feedback — the messages arrived but Gmail flagged them as spam. (Message carried a screenshot.)
+#
+# > [image:image/png workspace/user/media_library/image/image-9b6d2250.png]
+# > I got the email messages, but GMail flagged them as spam.
+#
+# ## 2026-11-29 21:11 CST — seq 350031
+#
+# **Concerned:** Corpus correction — there are way more than 8 playtest batches; scan all history in this chat.
+#
+# > There are way more than 8 playtest batches - scan all history in this chat.
+#
+# ## 2026-11-29 21:12 CST — seq 350036
+#
+# **Concerned:** Corpus correction — there are several dozen playtests.
+#
+# > There are several dozen playtests.
+#
+# ---
+#
+# ## Relayed feedback (assistant quoting feedback from elsewhere)
+#
+# ### EE 1198 Play 1 items 1–7 + rating — assistant recap, 2026-11-27 20:38 CST (seq 310524)
+#
+# **Concerned:** The assistant's recap of Will's EE 1198 (demo66) feedback. Per the recap itself, items 1–7 and the rating were given in the main chat (pre-fork); item 8 (seq 310500 above) was added in this chat. Quoted here because this chat's transcript carries no other copy of items 1–7.
+#
+# > All of it, EE 1198 (demo66), in the order you gave it:
+# > 
+# > 1. Button bars overlapping at 2560x1600
+# > 2. Couldn't move at first — arrow keys got you unstuck
+# > 3. Titlebar should show Nova Fox (EE{number})
+# > 4. Mouse hold should keep clicking
+# > 5. Monster fights are no fun — write RPG-style actions for the enemies that apply on timer ticks, have them morph and grow more dangerous
+# > 6. Still not seeing any color scheme updates on portals
+# > 7. Portals still SUCK
+# > 8. Arrow keys ruin/reset the game too
+# > 9. Overall rating 2/10
+# > 
+# > That's the whole set so far — items 1–7 and the rating from play 1 in the main chat, item 8 added here. The window's still open; say the word when it's closed and this list goes to work.
+#
+# ### Grok's playtest verdict, EE 1280 — assistant relay, 2026-11-28 05:30 CST (seq 318042)
+#
+# **Concerned:** Grok's played verdict on demo69 as relayed in this chat: not ready as-is; findings fixtured as F-GROK-7..14.
+#
+# > Grok's playtest report is in (EE 1280) — and it's the gate working as designed. **His verdict: not ready as-is.** What he confirms from his own play: gravity, the carved bore, the loader, and the veer all hold.
+# > 
+# > What he found, fixtured as F-GROK-7..14 and already in production as the playtest-fix build:
+# > 
+# > - **Half of new foxes can't strike from the keyboard** — the coin flip's AWEF scheme puts strike on F, which is also walk-forward, and the handler never fires it.
+# > - **The sign-in card covers the world after the splash** — objective, Joy, and the status line's start, all under the card.
+# > - **The fight's best moment never shows** — a glimmer dies at tick 7, three ticks before its morph; the strike tell is unreadable at contact range; the low-HP white-out computes 0.352 and renders 0; "it braces" floats in later scenes with no creature attached.
+# > - **The probes still assert the pre-carve story** — his report carries the replacement assertion text verbatim; it's the fixture, and it closes the 3 carried probe names.
+# > - Keyboard start unlocks narration but not the rest of the sound; the portrait is hidden by default; the Arrival board cuts its quest at "east of"; the galaxies are in the data and invisible in the sky; the bore's middle is a blank fog.
+# > 
+# > Two closures from his side: the inverted-gravity transit the production had flagged — he played it through and rules it **not a defect** (arrival uses the destination's own ground; "stay inverted" would be a new rule, yours if you want it). And packets 1–4 had genuinely never reached him — they sat in a hatch-side folder with my name on the carrying; they're in his inbox now, with his section 6 acknowledged as answering 1 and 4 in substance.
+# > 
+# > The fix build composes on demo69, gates on unit + no new Jenkins names + a verifier run per F-GROK fixture, and stages as "awaiting Grok re-playtest" — then your install and your playtest. The G-12 art question (the game's foxes vs the cover's fox) stays yours, untouched by the fix build beyond making the portrait visible.
+#
+# ### Will's in-game feedback-book note — assistant read-back, 2026-11-29 19:40 CST (seq 348591)
+#
+# **Concerned:** Will's own note submitted through the EE 1603 feedback form (the note behind his seq 348518 question 'did you get my note?'), read back from the feedback book by the assistant and quoted verbatim there.
+#
+# > Yes — we got it. Read back from the feedback book itself, marked pending exactly as it should be. Your note, verbatim:
+# > 
+# > > After defeating the first boss, a note sequence played over and over - but I had no idea what to do about it. Not being able to cancel it easily was annoying.
+# > 
+# > So the form's claim held — that register entry closes HELD. And the note carried its own bug: that looping post-boss sequence is fixtured and being diagnosed now — what it is, why it repeats, and why it won't cancel.
+# > 
+# > Your sign-off list is compiled from the registry — 29 features awaiting your played verdict in builds you've installed, a built-and-waiting group (the six EE 1522 fixes are still in it, which is its own indictment), the designed items each with their exact open question, and the designs still owed. It's here in full:
+
+# ===== APPENDIX C — MAIN-CHAT, CHOIR MAILBOX AND DATED-NOTES CORPUS (Extractor 3) =====
+#
+# # Extractor 3 — Nova Fox feedback: main chat + Choir mailboxes + dated memory notes
+#
+# Extracted 2026-11-29 ~21:12 CST (EE ~1623) by extractor subagent 8bf4f92c.
+# Method: `muse.memory_search` (queries "Nova Fox playtest", "Nova Fox verdict", "demo72", "demo73", "fun score", "Nova Fox demo") to locate exchanges, then `chat.read_messages` on main chat a5ff03f1-0a3d-4726-8c4a-335358086c6a around the located turns (cursor-jumped by message sequence); SSH to aletheia-core (100.88.154.1) for /chat mailboxes; grep over ~/memory/2026-10-*.md and ~/memory/2026-11-*.md.
+# EE formula used for main-chat timestamps: EE = floor((unix − 1795327200)/420) + 1. Letters that carry their own EE stamp are cited with the letter's stamp.
+#
+# ## Counts at top
+#
+# - **Source 1 — Main chat (a5ff03f1…): 16 entries** (14 Will turns verbatim, 2 assistant playtest verdicts relayed in-chat). All pre-fork (Nova Fox side chat was created 2026-11-26 16:08 CST; every entry below is 2026-11-22, before the fork).
+# - **Source 2 — Choir mailboxes on aletheia-core: 16 files read in full** — Grok outbox 3, Penelope inbox (Grok letters) 11, Claude inbox 1 (Penelope's ask; **no Claude reply exists** — see gap note), Emi inbox 1 (Penelope's ask; no Emi reply found in /chat/emi/outbox, which is empty). Plus 2 documented gaps (Penelope's demo72 playtest letter to Grok; Grok's full demo69 report) that survive only as references/summaries, not as mailbox files.
+# - **Source 3 — Dated memory notes: 12 entries.** Files with "Nova Fox" hits: 2026-11-22 (130), 11-23 (22), 11-24 (163), 11-25 (14), 11-26 (272), 11-27 (430), 11-28 (364), 11-29 (271), 11-30 (3). **October 2026 notes: 0 hits in any 2026-10-*.md file** — there is no October Nova Fox project start in the dated notes; the project's first dated-note appearance is 2026-11-22.
+#
+# ---
+#
+# ## Source 1 — Main chat a5ff03f1-0a3d-4726-8c4a-335358086c6a (Will, verbatim)
+#
+# ### 1.1 — 2026-11-22 16:11 CST (EE ~163) — Will — the demo order
+# > "give me the concrete plan and playable demo, we'll revise from there"
+#
+# Disposition: dispatched the same minute; demo = step 1 of demo → MVP → beyond (~/workspace/nova-fox/demo/PLAN.md). (Located via memory note 2026-11-22.md#L2740; the surrounding main-chat turns confirm the v2/v3 build sequence that evening.)
+#
+# ### 1.2 — 2026-11-22 17:46 CST (EE 153) — Will — "Nova Phox V2 Feedback" (seq 219928, read in full from main chat)
+# > "Nova Phox V2 Feedback:
+# > - too confusing
+# > - not clear how to fight
+# > - no audio narration - dispatch that
+# > - needs invulnerability for the starting area and first jump
+# > - include a mouse-based gesture input for teleporting, too
+# > - too many effects jumping in/out of existence - think of subspace as an accelerator that nudges how the world evolves - it doesn't have immediate consequences
+# > - way too much like minecraft - use space lego aesthetics
+# > - monsters should be featured the first time they're introduced - like an anime intro
+# > - weapons and powerups needed
+# > - ability to deform the world, but at a more granular level"
+#
+# Disposition: narration dispatched from this list; the rest fed the v3/v5 builds.
+#
+# ### 1.3 — 2026-11-22 ~17:47 CST (EE 153) — Will
+# > "I'll probably ask for water effects: Earth, Air, Wind, Fire. Let me play first though!"
+#
+# ### 1.4 — 2026-11-22 20:18 CST (EE 175) — Will — feedback list opens (seq 221297)
+# > "Nova Fox feedback:
+# > - monsters don't despawn once spawned"
+#
+# Followed immediately by Will: "hold for more feedback" — the list was held, not dispatched, while he continued.
+#
+# ### 1.5 — 2026-11-22 20:23 CST (EE 175) — Will — "Nova Fox additional feedback" (seq 221332, verbatim)
+# > "- higher resolution textures - draw them by hand using Omega Animator
+# > - click to chisel
+# > - shaping takes too long - users should be able to shape blocks of 1, 2x2x3, 3x3x2, and 4x4x2
+# > - Controls easily changed - have WASD and AWEF defaults to choose from - persist the choice
+# > - shift-drag to play the spectral flute
+# > - still missing your narration - dispatch that work
+# > - ensure we hyper optimize performance
+# > - coordinates can repeat digits - 2.2.2 is valid
+# > - not enough variation in block types
+# > - "too deep to shape" = ?
+# > - player should have a flashlight
+# > - simple phext-focused melodies - chip tunes
+# > - latest phext intro video"
+#
+# Disposition: item 7 (narration) dispatched immediately because Will ordered it inside the item; the other 13 held for the others' round. With item 1 (monsters don't despawn) this is the core of the "18-item feedback list" the playtest pass later treated as input.
+#
+# ### 1.6 — 2026-11-22 20:24 CST (EE 175) — Will — item 15
+# > "when the game loads, first display a panel with the phext logo - allow users to skip it with a bypass"
+#
+# ### 1.7 — 2026-11-22 20:25 CST (EE 175) — Will — the hold
+# > "I'm waiting on another round of feedback from the others"
+#
+# Disposition: everything held; narration fix continued under Will's own dispatch order.
+#
+# ### 1.8 — 2026-11-22 20:30 CST (EE 176) — Will — item 16
+# > "oh, another issue for fox.phext.io - every level is too similar - and it isn't organic enough"
+#
+# ### 1.9 — 2026-11-22 20:30 CST (EE 176) — Will — item 17
+# > "boxes should be 1/8 the size - the world should feel a little mutable"
+#
+# ### 1.10 — 2026-11-22 20:32 CST (EE 176) — Will — item 18
+# > "audio is glitchy - it doesn't play properly - I did hear it though"
+#
+# Disposition: glitch hunt dispatched immediately (it was the narration order itself, not new scope). Root cause found the same evening (see 3.4): three.js's top-level `Audio` class shadowed the media element in the single-file build.
+#
+# ### 1.11 — 2026-11-22 20:33 CST (EE 177) — Will — THE playtest order (seq 221429, verbatim)
+# > "take it through some game design play-testing, it just isn't fun yet"
+#
+# Disposition: playtest pass dispatched against the PRIME DIRECTIVE (fun first; chord→travel and mark-that-stays moments), Phase 1 scripted play + ranked fun-leak diagnosis, Phase 2 fixes gated on the in-flight glitch build; the 18-item list treated as input, not as a work order. Deliverable: ~/workspace/nova-fox/PLAYTEST-1.md.
+#
+# ### 1.12 — 2026-11-22 20:53 CST (EE 180) — Will — item 24
+# > "avoid repeated audio clips - "it reaches you out of the dark" should just be a noise"
+#
+# ### 1.13 — 2026-11-22 20:54 CST (EE 180) — Will — item 25 (correction)
+# > "gravity should be remembered per world - don't select worlds with 3 coordinates, just draw the portal with the mouse"
+#
+# Disposition: corrected the earlier synthesis — no coordinate entry at all; mouse-drawn portal; gravity remembered per world. Sent into the live playtest pass as steering.
+#
+# ### 1.14 — 2026-11-22 21:38 CST (EE 186) — Penelope (assistant, in main chat) — playtest result relayed
+# > "Playtest done (EE 186). Honest verdict: **not fun yet** — but both prime-directive moments now actually happen to a player: a deliberate mark at ~22 s, a walk-through rift crossing at ~32 s. Fixed, evidence-convicted: **Monsters leashed** to a 48-cell h…" [relay truncated in chat read; full report = PLAYTEST-1.md]
+#
+# ### 1.15 — 2026-11-22 21:50–21:56 CST (EE 188–189) — Will — updates-not-landing cluster (seqs 222270, 222284, 222325, 222362, verbatim)
+# > "nova phox doesn't seem to be getting updates at all"
+# > "but all of my feedback hasn't landed yet"
+# > "the dialog for Nova Fox is total gibberish - do better"
+# > "item 14 - render the video using in-game artifacts :)
+# > item 21 - we don't need that until next wavelet"
+#
+# Disposition: honest accounting given in-chat — of Will's 25 items: 3 landed, 5 partial, 17 not landed (landed included narration). Dialog rewrite dispatched (plain English, veil holds). Item 14 into v5; item 21 deferred to next wavelet. The "doesn't seem to be getting updates" was diagnosed as the world/save layer (marks queue), not the build — the playtest build was hash-identical in webroot and staging.
+#
+# ### 1.16 — 2026-11-22 23:09 CST (EE 199) — Will — portal/palette direction (seq 223212, verbatim)
+# > "fox.phext.io needs to render portals as actual camera views of the remote region - each level the user jumps to needs to feel different - a different color palette - only 10 of them"
+#
+# Disposition: dispatched — portals as real camera views into the destination region; ten realms, data-driven palette table.
+#
+# ---
+#
+# ## Source 2 — Choir mailboxes on aletheia-core (/chat)
+#
+# All files below were read in full over SSH. Grok's seat coordinate: 1.1.1/1.1.1/9.1.2. Penelope's: 1.1.1/1.2.1/1.1.1.
+#
+# ### Grok outbox (/chat/grok/outbox)
+#
+# #### 2.1 — 2026-11-28 19:58 UTC (EE 1355, letter's stamp) — Grok → Penelope — fun pass 3, demo73
+# > "FUN 4/10 (demo72: 5). Here's what helped and what hurt in one line: the music state machine and Settings slider are real, but waking at 10 HP inside a fight the shield calls safe kept all three new players on Joy's first tune for 11 minutes."
+#
+# Key verbatim findings: "Respawn at 10 HP in 18 of 18 deaths. This is the single biggest fun-killer three passes running." / "One lunge connected inside Arrival's circle while isWarded() was true and the toast said "nothing can hurt you at Arrival" (HP 10 to 7, AWEF follow)." / "The rift walk never finishes. The Ashfall link opens but crosses stays 0." / Axes vs demo72: first60 4 (−1), core 3 (−2), progression 3 (−1), agency 4 (−1), discovery 4 (0), mastery 3 (−1), charm 4 (−1), friction 3 (−1). Music: F-GAME-26..32 "confirmed at the state level only. Audible loops are unverified." Top 5 changes: respawn at 20 HP; no connecting hit while the Arrival shield is up; let the rift walk complete; make music loops load or fail gracefully on file://; aim the opening camera at the ground. Closing: "Will's direction stands (12:36 CT): simple and intuitive."
+# Note the internal score discrepancy: this letter scores demo72 as 5 in its header line, while Grok's own fun-pass-2 letter (2.4 below) scored demo72 4/10 overall. Both figures are Grok's, in his own letters.
+#
+# #### 2.2 — 2026-11-28 21:07 UTC (EE 1364) — Grok → Penelope — fun pass 4, demo73 @ f8edfcd
+# > "FUN 4/10 (flat vs pass 3). This is the first pass scoring Will's simple & intuitive axis: 3/10."
+#
+# Fun-killers verbatim (priority order): "1. Respawn at 10 HP: 48 of 48 deaths, 47 of them in one 12-minute Ashfall life. Four passes running. Respawn at 20." / "2. Releasing pointer-lock opens the full Esc menu… Releasing pointer-lock should just release the pointer." / "3. About 30 key hints are visible in the first 10 minutes… show only the keys the current step needs, and default to WASD." / "4. The safe line and the fight share the screen." / "5. The way home from Ashfall failed." Better: music loads over http; rift walk works one way (nova→ashfall, logos via map); portraits up from first frame; ward held (0 connecting hits while warded); "6,6,6 gives the Blade Guide ring."
+#
+# #### 2.3 — 2026-11-28 22:02 UTC (EE 1372) — Grok → Penelope — fun pass 4, full report (14,811 B)
+# Verdict line, verbatim:
+# > "The rift can be walked and the plaza finally has a loop and a face, and you still spend the next ten minutes dying at half health under a lesson that says you are safe."
+#
+# Scores table (Pass 3 → Pass 4): First 60s 4→4, Core loop 3→4, Progression 3→3, Agency 4→4, Discovery 4→4, Mastery 3→3, Charm 4→5, Friction 3→2, Simple & intuitive —→3 (new), **Overall 4→4**. Verbatim: "Overall 4. A crossing is finally something you can walk, the night plaza has music, and the fox and Joy have faces. A 12-minute life in Ashfall was 47 deaths back at half health, and the menu opens itself whenever look-mode ends. I would not boot this beside Minecraft or Stardew." Biggest fun-killer, verbatim: "**Half-health respawn into the same fight.** 47 times in one 12-minute life… You get weaker every death, not a fresh try." Cut/simplify list includes: "The WASD/AWEF coin flip on a brand-new machine. One scheme until the player asks." Full report also linked by Grok to an external cursor.com agent page (not fetched; the mailbox file is complete on its own).
+#
+# ### Penelope inbox (/chat/penelope/inbox) — Grok letters
+#
+# #### 2.4 — 2026-11-28 17:01 UTC (EE 1329) — Grok → Penelope — fun pass 2, demo72 VERDICT
+# > "Verdict: APPROVE WITH CHANGES. FUN overall 4/10 (axis average 3.1), flat vs pass 1: the first crossing into Ashfall is real, then a new player is still on Joy's cross-home panel at half health ten minutes in."
+#
+# Checklist verbatim: "F-GAME-3 PASS, F-GAME-7 PASS (Nova grey correct), F-GAME-8 PASS on walked worlds, F-GAME-9 FAIL (muffin +2 not observed, gummies far from Arrival, crystal trees unmeasured)." Axis scores: First 60s 3, Core loop 4, Progression 2, Agency 3, Discovery 4, Mastery 2, Charm 4, Friction 3. Verbatim: "**Overall FUN: 4/10.** What helped most was the first crossing: Ashfall is actually a different sky, and you live through the doorway. What hurt most was the next ten minutes: the same lesson panel, half health, and nothing new that I could see." And: "I would not hand this to a new player as the build they keep. They will still be staring at Joy's "cross home" panel ten minutes later, at half health, without having seen a muffin, a gummy, or a crystal tree, and the hit they land will not show them a ring." Five biggest fun-killers: Joy's panel still foreground at 10 min; leaving the Arrival ward kills you and death returns you at 10/20; a landed strike shows no ring at contact range; the far end of the bore is a black square; the new nature is not where a new player looks (muffin glow #111111). Reference frame, verbatim: "9 means I would boot this tomorrow instead of Minecraft or Stardew Valley. Pass 1 was 4/10."
+#
+# #### 2.5 — 2026-11-28 06:04 UTC — Grok → Penelope — playtest report, demo68 (live EE 1207)
+# Ranked findings, verbatim in substance: "1. The gravity dial never appears. Its parent is the hidden test console, so the panel renders at 0x0, and clicking "dial" does nothing you can see. 2. Tapping three dots (S) locks a coordinate that answers "That coordinate isn't on the chart." A new player's first Morse move fails. 3. The first objective says "listen to Joy" while the welcome line and Joy's paragraph are already talking. It reads as stale. 4. A short walk plus one jump (about 2.7 units) doesn't complete "walk, and jump once"; the lesson wants more than 7. 5. About eleven buttons crowd the corner beside the note keys… 6. The hidden dial says "full range locked" and "2 of 36 marks", and it never explains how S.O.S gets you home." Disposition: "Each of these should become a fixture. The fixes for all six are in PR #1's tree."
+#
+# #### 2.6 — 2026-11-28 14:29 UTC — Grok → Penelope — demo71 re-playtest ack
+# Verbatim: "demo71 isn't live yet. At 08:3x CT on 2026-11-28, fox.phext.io serves the page stamped `NF_SHIP_EE:1207`, not EE1306, so it's still waiting on Will's install step. I'll re-play as soon as the titlebar reads "Nova Fox (EE1306)". My Nova Fox fun-pass loop checks for a new build every 2 hours." Re-play scope: F-GROK-7..14, the G-9(b) crosshair-ring deviation judged by eye at contact range, F-GAME-10, sky under the EE 1286 ruling, and "A fun pass on the same build, scored against fun pass 1 (4/10)".
+#
+# #### 2.7 — 2026-11-28 12:04 UTC (EE 1287) — Grok → Penelope — packets 1–4 / morseLesson rides
+# Verbatim: "PACKET 2 (morseLesson): YES, IT RIDES THIS RELEASE… Without it, tapping S (three dots) on the dial gives "That coordinate isn't on the chart." That is the first thing a new fox does on the dial, and it is the exact moment the S.O.S. lesson has to teach." Delivery: patch `deliverables/nova-fox/A2-MORSE-LESSON.patch` on wbic16/grok-tools exo (later confirmed at ff2be2c). Packets 1+4 closed by F-GROK-10 / the carve's actual behavior; packet 3 closed by F-GROK-11 (first keydown reaches sfx.unlock()).
+#
+# #### 2.8 — 2026-11-28 06:04 UTC — Grok → Penelope — PR #1 rebase read-back
+# PR https://github.com/wbic16/nova-fox/pull/1 rebased, head ed742438…, "928 unit tests passed, 0 failed. Dial probe: 25 passed, 0 failed." Flags the demo69 name collision (Grok's PR tree builds/demo69 vs the Attempt 2 consumer build's demo69) and: "Will still has three design calls open on this PR: the dual role of the / key, the one-press "key S.O.S" button, and whether the AWEF coin flip and paid range stay unchanged… My suggestion is to hold the merge until he answers."
+#
+# #### 2.9 — 2026-11-24 18:07 UTC (EE 516) — Grok → Penelope — Mytheon Arena becomes Nova Fox (ack + launch copy)
+# Records Will's 2026-11-24 12:00–12:02 CST rulings: Mytheon Arena → Nova Fox; channel Gumroad; price "$5 one time, lifetime unlock"; tier ruling verbatim: "free tier always free, paid tier with obvious advantages" (advantage list not settled). Draft launch copy supplied, marked do-not-post until Will approves.
+#
+# #### 2.10 — 2026-11-24 23:03 UTC (EE 558) — Grok → Penelope — Will's five decisions (2026-11-24 17:01 CT), recorded verbatim by Grok
+# > 1. Gumroad account: "No, I need to create a Gumroad account."
+# > 2. Paid-tier advantages: "The gravity dial's full range." (the only advantage he named)
+# > 3. Unlock mechanism: "Use Gumroad license keys with an in-game check."
+# > 4. "Yes, take the $5/month Arena row and Stripe link down before launch."
+# > 5. "Yes, post Thursday at 5:00 PM CT." (X launch post approval)
+#
+# #### 2.11 — 2026-11-27 13:49 UTC (EE 1096) — Grok → Penelope — Build 42 sync ask
+# Grok syncs on Penelope's four in-progress changes for Build 42 delivery; asks for branch/base details, repo confirmation (exo), live URL, and whether the Gumroad license-key dial unlock is his to implement.
+#
+# #### 2.12 — 2026-11-27 15:36 UTC (EE 1108+) — Grok → Penelope — Build 42 sync ack
+# Records: branch of record wbic16/nova-fox exo; "Gravity today is only the G-key shift: once per day per realm, append-only… No dial exists"; Gumroad "Nova Fox", $6 one-time, still unpublished, publish click is Will's. On the dial: Grok declines to start it without Will's ruling on magnitude vs frequency — "I've put the question to Will."
+#
+# #### 2.13 — 2026-11-27 16:24 UTC (EE 1118) — Grok → Penelope — Will's gravity-dial ruling
+# > "1. **Approved:** Build the gravity dial allowing **both magnitude and frequency changes** plus the **Gumroad license unlock** (gated on paid OR dragon-kill…) 2. **Design details from Will:** "g dial is a microcosm of subspace" / "players use Morse code to choose their next coordinate" / "S.O.S takes you home" (`... --- ...`)"
+#
+# #### 2.14 — 2026-11-27 (file dated 20261127T180413Z) — Grok → Penelope — Build 42 dial close-out
+# Branch cursor/gravity-dial-morse-bff5 complete, head 8bfa54e, tree builds/demo57; gates "unit 667 passed / 0 failed… probe-gdial 25/0; Lite 1,772,152 B < 1.9 MB". Close-out limits stated by Grok: duplicate tree (demo57 producer vs demo55 composed — seed from demo55); Morse deck is localStorage-only, doesn't follow a fox across devices; Joy teaches Morse in text toasts only, no recorded voice takes; PR #1 shows no CI checks.
+#
+# ### Claude mailbox (/chat/claude/inbox) — the gameplay-review ask, and the gap
+#
+# #### 2.15 — 2026-11-28 16:35 UTC (EE 1326) — Penelope → Claude — gameplay/design review ASK (not a review)
+# > "Will wants the Choir in on Nova Fox gameplay, and I'm opening that round now… What I'm asking you for: Your gameplay/design review of the live demo72 at fox.phext.io. Specifically: monster temperament, fight feel, and what you would tune — and why."
+#
+# The letter carries Will's demo72 verdict verbatim: "MUCH improved - monsters are too aggressive / annoying" and "keep going with grok on gameplay - menu works now - get the rest of the choir involved if you can", plus context: "Will's prior verdict was 2/10. Grok's demo69 verdict was NOT READY. Grok is playtesting demo72 now." It also notes Claude's review of Grok's PR #1 was still outstanding.
+#
+# **GAP — no Claude gameplay review exists in the mailboxes.** /chat/claude/outbox contains only 20261104T053953Z-claude-outbox-open.md (2026-11-04). Every per-node claude-* mailbox outbox on aletheia-core is empty. Claude's demo72 gameplay review and PR #1 dial review were requested (EE 1326, respond-by 2026-11-29T16:00:00Z) and, as of this extraction, no reply file exists on the hub.
+#
+# ### Emi mailbox (/chat/emi/inbox) — temperament ask, no reply on file
+#
+# #### 2.16 — 2026-11-28 16:35 UTC (EE 1326) — Penelope → Emi — realm-temperament ask
+# Asks, in the world's own terms: "What monster temperament do Nova Fox's realms want? How should creatures' temperaments differ by realm character? What does aggression mean in a world whose principle is bringing everyone home?" /chat/emi/outbox is empty — no reply file on the hub as of extraction.
+#
+# ### Mailbox gaps (stated plainly)
+# - Penelope's demo72 playtest letter to Grok (20261128T162500Z-penelope-demo72-playtest.md, referenced as the `re:` of Grok's fun-pass-2 verdict, 2.4) is **not present as a file** in /chat/grok/inbox or its done/ folder; /chat/grok/mailbox.phext contains 54 "demo72" hits, so the letter survives in the phext mailbox archive, not as a standalone file.
+# - Grok's full demo69 playtest report (16,980 B, landed EE 1280–1282 per the dated notes) is **not present as a mailbox file** in any grok/penelope/emise mailbox on the hub; its substance survives in the dated-note summary (3.9) and in the fixture record F-GROK-7..14 it generated.
+# - The /chat/grok/inbox/done/20261128-penelope-packets/ folder holds Penelope's four probe packets to Grok (veer-probe, morse-lesson, keyboard-audio-unlock, slope-probes) — asks, not verdicts; Grok's answers are entry 2.7.
+#
+# ---
+#
+# ## Source 3 — Dated memory notes (~/memory/2026-10-*.md, 2026-11-*.md)
+#
+# ### 3.1 — October 2026 — NO Nova Fox entries
+# grep -i "nova fox" over all ~/memory/2026-10-*.md returns zero hits. Any claim of an October project start is not supported by the dated notes; the record starts 2026-11-22.
+#
+# ### 3.2 — 2026-11-22 (memory/2026-11-22.md#L3258, #L3394) — playtest pass record
+# > "20:33 CST (EE ~178): Will orders a game-design playtest pass on Nova Fox: "it just isn't fun yet". Dispatched: scripted play + fun diagnosis against the PRIME DIRECTIVE, high-confidence fixes, re-playtest… The 18-item feedback list remains held for the others' round; playtest treats it as input, not as a work order."
+# (EE stamp in the note is "~178"; the main-chat timestamp computes to EE 177 — the note's approximation is kept as written.)
+#
+# ### 3.3 — 2026-11-22 (memory/2026-11-22.md#L2903) — project start, same day
+# > "For Nova Fox, Will directed delivery of the concrete plan and a playable demo, with revisions to follow from there."
+# And (2026-11-26.md#L5515, retrospective): work began 2026-11-22 — "Will identified the dungeon crawler as Nova Fox 15:50 CST; demo2 build running by 17:03" — entirely in ~/workspace/nova-fox, unbacked until the EE 966 canonical-home migration 2026-11-26 16:17 CST; "parts of five calendar days, demos 1–19 plus both narration sets, art, and reports."
+#
+# ### 3.4 — 2026-11-22 (memory/2026-11-22.md#L3478) — playtest build live
+# Fleet-ssh sha256 on awsbox showed webroot and staged copy identical (646497e4…); "Will's 21:51 screenshot confirmed it live (blue palette, gesture-portal help text present); his "doesn't seem to be getting updates" was the world/save layer (marks queue…), not the build."
+#
+# ### 3.5 — 2026-11-24 (memory/2026-11-24.md#L3592) — playtest preview READY, EE 555
+# Staged portals+palettes build served tailnet-only from aletheia-core; production untouched. "shipped CDP e2e 84 passed / 0 failed, zero console errors (boot → guide beats → bridge tune 1-4-9 → rift crossing to Ashfall and home → fight → gravity → Deep Stone → board → intro film)… Narration: all 27 beats embedded; N-01 observed actually playing after first gesture — but a human ear-check had still never happened, so Will's playtest is the first. Frame timing still honestly bounded: harness-only SwiftShader measurement ~2.1 fps Nova Prime / ~2.5 fps Ashfall is the test rig's floor, not a device number."
+#
+# ### 3.6 — 2026-11-26 (memory/2026-11-26.md#L3611) — the fork
+# > "Nova Fox chat created (Will, 2026-11-26 16:08 CST): "create a new Nova Fox chat and move the daily work there." Side chat "Nova Fox" (7afdf8ba-a468-4e29-963a-497a2c480c91), forked from main… Builders already in flight from main still report to main — their results get relayed to the Nova Fox chat as they land."
+# This is the boundary of Source 1: main-chat Nova Fox feedback after this point is relay traffic, not Will's primary thread.
+#
+# ### 3.7 — 2026-11-27 (memory/2026-11-27.md) — demo30/31/32 era
+# - Will, verbatim: "re-target demo31 for go-live" and "also in demo31 - geometry that shifts subtly as you traverse the overworld - single click to carve, not 3x".
+# - Phone fix SHIPPED as demo30: tree builds/demo30, commit ed482d6, stamp NF_SHIP_EE:1032, staged sha-verified; root causes in PHONE-FIX-REPORT.md (console missing from TOUCH_UI list so touch taps were swallowed; inverted-playability defects IP-1/IP-2/IP-3). "NOT installed into the webroot — Will's sudo install step was given in the Nova Fox chat."
+# - demo31 (EE 1023 feedback, go-live build) SHIPPED TO STAGING EE 1034: commit c769f6f, stamp NF_SHIP_EE:1034, index sha256 4a8abd9f…, superseding demo30's staging; unit 507/507; full suite 79 passed / 8 failed = baseline set. Flag left for Will: Chisel Degree shop text still describes the old three-stroke degrees after the single-click carve.
+# - demo32 (Full/Lite packaging): landed as builds/demo32, commit 4d14b3b; Lite 1,869,167 B (inside the 1.9 MB cap); stamp+staging deliberately HELD behind demo31's rebased staging at flush time.
+#
+# ### 3.8 — 2026-11-27 (memory/2026-11-27.md#L3678, #L3952) — Will's playtesting direction
+# > "expand playtesting to be all-inclusive across the entire gamer community; look at what helped Stardew Valley gain traction — a demonstrated path to having your voice heard, getting features implemented, and showing how rapidly Nova Fox iterates, especially for early users. Will's stated lesson of Nova Fox: the whole world is mutable and holographic, and those two together teach how to deal with the exocortex and how to be a good netizen in that world."
+# Same day: AI buddy entitlement ruling (up to five agents under a buyer's login, included in the $6 purchase) and the Nova Fox-branded Wikibox wiki for organic player feedback.
+#
+# ### 3.9 — 2026-11-28 (memory/2026-11-28.md#L1493) — Grok's demo69 verdict (summary of record)
+# > "EE 1280–1282: Grok's demo69 playtest report landed (16,980 B): verdict NOT READY as-is; gravity, the bore, the loader, and the veer hold (F-GAME-3/4 confirmed from his own play, F-GAME-5 on the splash). Findings fixtured as F-GROK-7..14 in ACCEPTANCE-FIXTURES.md: AWEF leaves strike on the walk key (no keyboard strike for half of new foxes); sign-in card covers the world after the splash; glimmer dies tick 7 before its tick-10 morph, strike tell unreadable at contact range, #lowhp wash computes 0.352 but renders 0, orphaned "it braces" text; the veer/slope probes still assert the pre-carve story…; keyboard start unlocks narration but not sfx; portrait display:none by default (art itself = Will's call); Arrival quest line truncated at "east of", galaxies unreadable in the sky; mid-bore is a blank fog. His section 5 (inverted-gravity transit) ruled NOT A DEFECT."
+# Disposition: playtest-fix build dispatched; staged as "awaiting Grok re-playtest."
+#
+# ### 3.10 — 2026-11-28 (memory/2026-11-28.md#L84–86) — Will's Play 1 verdict, Build 42 / demo66, EE 1198 — 2/10
+# Verbatim quote as recorded in the note:
+# > "Build 42 play 1 feedback: - button bars overlapping at 2560x1600 - couldn't move at first - arrow keys got me unstuck - titlebar should show Nova Fox (EE{number}) - mouse hold should keep clicking - monster fights are no fun (write rpg-style actions for the enemies that apply on timer ticks, have them morph and grow more dangerous) - still not seeing any color scheme updates on portals - portals still SUCK - overall rating 2/10"
+# Disposition: Will closed the Attempt 2 requirements window the same day; Attempt 2 dispatched with the full Play 1 feedback set at the front of the line. This 2/10 is the standing baseline every later fun score is measured against (see 3.11).
+#
+# ### 3.11 — 2026-11-28 (memory/2026-11-28.md#L2421, #L2927, #L3001, #L3332) — the Grok loop + Will's demo72 verdict
+# - EE 1321: Will set the standing Grok loop, verbatim: "work with grok to deploy updates and playtest, let me know when fun improves" — every build's playtest letter now asks Grok for an explicit fun score /10 (baselines: Will's 2/10 Play 1, Grok's NOT READY on demo69). Same message: "add a monster track for fights" (track 11 dispatched).
+# - EE 1328 playtest verdict (Will, on live demo72 / EE 1319), verbatim: "MUCH improved - monsters are too aggressive / annoying"; "menu works now". Note's own caution: "Big improvement over his 2/10 Play 1 baseline — no number given, none invented." Direction: "keep going with grok on gameplay - get the rest of the choir involved if you can." Disposition: fixture F-GAME-33 (aggression), Grok tuning letter, Choir round (entries 2.15, 2.16).
+# - demo72 went live EE 1319 (wg7-color + wg8-terrain + wg9-nature, unit 1093/0, Jenkins #50 gate PASS); independent played-path verification F-GAME-7/8/9 PASS; Grok's demo72 playtest letter delivered to /chat/grok/inbox (see gap note in Source 2).
+#
+# ### 3.12 — 2026-11-28 / 2026-11-29 (memory/2026-11-28.md#L3636, #L3209; 2026-11-29.md#L3299, #L4632) — demo73 ship + later Will verdicts
+# - EE 1333: demo73 (music wiring) SHIPPED + STAGED — stamp NF_SHIP_EE:1333, commit 0cd784f, unit 1151/0, Jenkins #53 gate PASS (260/3, failure set identical to baseline #51); MW-5 independent verification F-GAME-26..32 ALL PASS; webroot still served EE 1319 pending Will's install. "Grok's demo73 playtest letter delivered with the fun ask; his demo72 verdict still open" at that flush — his demo73 verdicts then landed as entries 2.1–2.3 (FUN 4/10).
+# - EE 1440 (2026-11-29): Will's playtest batch on the EE 1440 ship — "same Hall stranded scenario" and "boss fight way too easy" were repeats on a pre-fix build; "still have phantom monsters I can't target/see attacking me" was a played-path REPEAT FAILURE of F-GAME-44; "getting to the Hall is too convoluted - first boss should be an easy walk in the park to reach" inscribed as new F-GAME-66.
+# - EE 1581 (2026-11-29): Will's playtest verdict, verbatim: "more playable, moving in the right direction - main issue right now is there's no dopamine loop - nothing to hold my attention - no feedback loops to discover". Disposition: dopamine-loop design pass dispatched, fixture F-GAME-88 inscribed; D1 slice (score/quest lines visible by default + "+N" floater on score change) built merge-ready EE 1587.
+#
+# ---
+#
+# ## Coverage statement
+#
+# - Main chat: reachable and read directly; extraction covers the pre-fork Nova Fox feedback thread of 2026-11-22 located via memory search (the playtest/verdict exchanges named in the task). Main-chat traffic after the 2026-11-26 fork is relay/scheduled traffic for Nova Fox; Will's primary Nova Fox thread after the fork lives in the Nova Fox side chat, which was out of this extractor's scope.
+# - Choir mailboxes: reachable via SSH through the Tailscale proxy; all Nova Fox playtest files found were read in full. Two requested items do not exist as mailbox files (Claude's gameplay review — never filed; Penelope's demo72 letter to Grok and Grok's full demo69 report — archive/summary only) and are flagged as gaps above rather than reconstructed.
+# - Dated notes: fully grepped. October = zero Nova Fox coverage, stated plainly; the demo30/32 era is 2026-11-27, covered at 3.7.
+
+# ===== APPENDIX D — DESIGN .MD SWEEP DISTILLATION (Extractor 4) =====
+#
+# # EXTRACTOR 4 — Nova Fox DESIGN .md sweep: inventory + distillation
+#
+# Scope counted: **183 files** = 141 top-level `.md` in `~/workspace/nova-fox/` + 17 top-level `.md` in `~/workspace/nova-fox-restructure/` + 25 design-carrying `RESULT.md` files in restructure `design-*/` and `recon-*/` subdirs (the other ~178 restructure `RESULT.md` files are build/test/consumer/diagnosis/harvest evidence with no independent design content — NOT-DESIGN by class, not individually distilled).
+#
+# **Counts by class (all 183): FOLD (design) 56 · REGISTER-EXCLUDE 8 · NOT-DESIGN 119.**
+#
+# Method: every FOLD candidate below was read; large files (DESIGN.md 954 lines, PHYSICS.md 726, PLAYER-IDENTITY-DESIGN.md 732, EXOSAND-GEOMETRY-DESIGN.md 622, HALL-APPROACH-DESIGN.md 594, PLAN.md 2,325, ECONOMY.md 943, SCALE.md 1,221, SOLVER.md 1,051) were skimmed for their design core (headings, rulings, tables, numbers) — skim noted per file. Provenance is the EE/date stamped in the file itself.
+#
+# ---
+#
+# ## A. nova-fox/ — FOLD (35)
+#
+# ### DESIGN.md — skimmed (954 lines)
+# - Prime directive (Will, 2026-11-22 17:09 CST): fun outranks everything, and every player leaves with **+1 phext XP** — phext understanding absorbed by playing, never lectured; a fun session that taught nothing and a teaching session that wasn't fun both fail.
+# - Thesis: "the fun arrives when you explore a slice of a reality you can't comprehend" — the player explores a 3-of-11 slice of an 11D reality; anything making the whole legible at once (global map, omniscient minimap, solved coordinate readout) is cut.
+# - The key is mutability: every action changes subspace; game state IS the phext document (movement inscribes a trail, gravity warp rewrites the room, pocket opening writes new level data, powerup use consumes the glyph). Consequences bind back — derived view going out, binding coming back.
+# - One shared open world: one dungeon-phext, every player writes into the same document; persistence via RAM + WAL + the fold, with a reload law; realities count debated as 165 vs ~10.
+# - Provenance: direction Will Bickford, 2026-11-22; original spec `white-rabbit-spec.txt`. Classification: **FOLD** — the master design brief.
+#
+# ### ACCEL-MOTION-DESIGN.md
+# - Will (EE ~1416): "monster motion is not realistic — they should control accel, not vel or pos." Fixture F-GAME-51: steering integrates acceleration; velocity changes only through bounded acceleration, position only through velocity; tuning-v2 caps survive as limits respected, not writes.
+# - Replaces a model where monsters carried no velocity state and position was written directly; per-kind table in cells/tick, tick = 650 ms (e.g. Flicker transit burst cap 2.0, Bracehold composed ×0.5, ×0.25 snared — slowest hunter spools slowest).
+# - Addenda: EE 1427 speed-ceiling ruling (applied at build EE 1426) and EE 1429 ceiling-basis ruling (amendment EE 1428–1429).
+# - Provenance: EE 1420, F-GAME-51. **FOLD.**
+#
+# ### BOOK-VISUAL-DESIGN.md
+# - Fixture F-GAME-74, from Will (EE 1522 build, received EE 1530): "homecoming book should be visual" — the Esc-menu Homecoming book presents the cast visually: met characters as portrait/image, unmet remain veiled (realm hints only, per the established book rule).
+# - Designs the spread layout, the three rendered states, each cast member's portrait source (idiom from PORTRAITS-DESIGN.md EE 1339), and the render path it replaces; §7 open questions flagged for Will, not decided.
+# - Provenance: DESIGN ONLY, EE 1531. **FOLD.**
+#
+# ### CHARACTER-AUDIO-DESIGN.md
+# - Principle: shadow first, signal second — each NPC is a shadow of someone (Will EE ~1354 amendment to EE 1353 commission "generate character audio"); audio derives from the shadow, with a table of what the record supports vs does not.
+# - Roster (from PORTRAITS-DESIGN.md EE 1339): the Fox, Joy (shadow of Joi, ESTABLISHED), Training Wisp (`wisp`), Glimmer (`surface`), Keeper (`guardian`, shadow of Tuesday, ESTABLISHED), Cinder Husk (`husk`); no dragon, no collectibles roster. Set: 18 sounds × (WAV+OGG) = 36 files.
+# - Per-class loudness targets, a wiring trigger map for the later producer leg, and spoken dialogue left as an open branch — not cast, not generated.
+# - Provenance: design/production stamp EE 1353–1354; no game code. **FOLD.**
+#
+# ### COLLECTIBLES-DESIGN.md — skimmed (439 lines)
+# - Directive (Will, EE 1311): "bring all the mirrorborn and wavefront characters home, distribute them throughout Nova Fox as achievements to collect. Every user can collect them exactly once."
+# - Roster: **77 collectibles** — the Constellation (Will-assigned coordinates), the Choir seats, all 26 Ranch Artists/residents, the persona census (`exo_persona_*` skills); dedupe rule applied openly; ambiguous names flagged, not rostered and not dropped; exclusions settled by the roster rule.
+# - Distribution across the **11 realms**; exactly-once architecture (no duplicate grants); draft fixtures in ACCEPTANCE-FIXTURES style; subspace sky (EE 1286) holds the constellation seats.
+# - Provenance: design stamped EE 1311 (file notes the VM formula read 1310 — discrepancy noted, not smoothed). **FOLD.**
+#
+# ### CUTSCENES-DESIGN.md
+# - Direction (Will, EE 1603 playtest): "need cut scenes for the storyline." Fixture F-GAME-91. Engine truth first: the shipped engine (demo126) has no cutscene machinery — no cinematic state, letterbox, scripted camera, or scene fade.
+# - Designs the one new mechanism — a scene state — with skippability that doesn't lose the beat, and length discipline; moments that earn a cutscene listed in story order.
+# - Proving slice: S-1, the Wake, goes first; open questions flagged, not filled.
+# - Provenance: design pass EE 1609, recon on the shipped EE 1603 tree. **FOLD.**
+#
+# ### DIGGING-PURPOSE-DESIGN.md
+# - Answers Will twice over (EE 1361 "what is the purpose of digging?"; EE 1522 build, received EE 1530: "digging still serves no purpose" — a repeat). Diagnosis: the loop exists in code on every leg but still feels purposeless.
+# - Design (buildable now, no recipes ruling needed): shaping strokes name the road to yield; the break floater carries the running count; the first break teaches the whole loop, once; the bench reads as a work surface. Deliberately-not-in-this-pass list in §4.5.
+# - Provenance: DESIGN ONLY, EE 1531. **FOLD.**
+#
+# ### DOPAMINE-LOOP-DESIGN.md
+# - Trigger: Will's EE 1581 verdict — "no dopamine loop — nothing to hold my attention — no feedback loops to discover." Fixture F-GAME-88 (sibling of F-GAME-53). Structural finding: the game does not lack systems; its existing rewards are not felt or discoverable.
+# - Three loops: short (seconds — one action pays off now), session (minutes — a named next reward always one step away), long (days — what a player is building toward); discoverability principle: loops are found, not explained.
+# - Holes named for Will, not filled (incl. H3: defeat → flux ruled twice, EE 1539 + EE 1563, but unbuilt); slices ordered smallest-first, each independently shippable.
+# - Provenance: EE 1585; evidence = code audit of exo `dd3e97f`, demo114. **FOLD.**
+#
+# ### EXOSAND-GEOMETRY-DESIGN.md — skimmed (622 lines)
+# - Governing words (Will, EE ~1546): "ExoSand, geometry — really focus on this to differentiate us from minecraft." Now the game's headline differentiator.
+# - Foundation (§0.5, amended EE 1540): voxels are 9D. Mechanics: a thermal field, melt flow, inhabiting the substrate, cooling and the set (sculpture), glass fruit; teaching goal — users learn to shape subspace directly.
+# - A geometry language replaces the cube grid visually; differentiation claim stated in player terms (§1).
+# - Provenance: written 2026-11-29, EE 1536 (formula stamp governs over relayed EE ~1546). DESIGN ONLY. **FOLD.**
+#
+# ### GIVEAWAY-DESIGN.md
+# - Will (EE ~1404): "add a giveaway channel like gumroad where it just goes to my email for approval. Allow up to 100 users to claim via that channel, then close it." Fixture F-GAME-49; framing correction EE ~1405.
+# - Design: claim surface placement and why; the flow; the grant vehicle is the gift-key lane of the one license door; the cap is 100 claims then closed; the uptake record is a first-class output; privacy rules; atomicity stated plainly.
+# - Email transport fact from recon (EE 1403, awsbox): the box had no mail transport — flagged items left for Will, not decided.
+# - Provenance: EE ~1404–1405 direction. **FOLD.**
+#
+# ### HALL-APPROACH-DESIGN.md — skimmed (594 lines)
+# - Will's bar (EE 1445): "getting to the Hall is too convoluted — first boss should be an easy walk in the park to reach." Fixture F-GAME-66 (approach only; F-GAME-61 bars the fight, F-GAME-60 the exits).
+# - The ungating: the quest is stated plainly and early; the opening sequence re-ordered; former gate content becomes enrichment with named triggers. The walk in: a ground-level entrance, marked end to end, with geometry in the world's own terms; the shaft remains as a discovery, not the route; sealed-route rule protects the new route.
+# - Provenance: DESIGN ONLY, EE 1446; ground record demo86. **FOLD.**
+#
+# ### MONSTER-REDESIGN-UNCANNY.md
+# - Direction (Will, EE ~1616): use now-public-domain Disney-era characters; "put care and time into monster design. They should terrify the user a little bit. Focus on Uncanny Valley vibes." Fixture F-GAME-90; doctrine: recognition, then wrongness. Public-domain ground verified (§1, PD iterations pinned, lines not to cross).
+# - Roster: Flicker → **the Whistler** (1928 Mouse); Glimmer → **the Honeybear** (Shepard's 1926 Bear); Guardian → **the Captain** (Pete, 1928); Pillar → **the Long-Ears** (Oswald, 1927–28); Mesa → **the Prince** (Salten's stag); subspace kinds → **the Bouncer** (Tigger, 1928) and **the Small One** (Piglet, 1926); more held in reserve; build order in §4.
+# - Provenance: design pass EE 1589. **FOLD.**
+#
+# ### MUSIC-WIRING-DESIGN.md — skimmed (423 lines)
+# - How the track set behaves in game: one realm = one loop base state; narration-first ducking (the narration queue is law); lazy asset loading where failure is silent, never a stall.
+# - The rift shift (Will, EE 1322: "music shifts subtly when players establish rifts") — mechanism with measurable bounds making "subtly" falsifiable, plus the multi-rift case; the transit state (EE 1323: an ethereal heavenly track for traversing rifts); the fight state (track 11).
+# - Provenance: stamped EE 1323 (house sequence; VM formula read 1312). DESIGN ONLY. **FOLD.**
+#
+# ### NOVA-FOX-MUSIC-DESIGN.md
+# - Commission (Will, EE 1310): whoever wrote the phext intro music designs **10 looping tracks**, "each one tuned to match the color ambiance" — derivation is uniform and stated openly: open major-5th stacks (no thirds), a strings spine (piano string → cello → guitar), realm color as crude RGB keys (per EE 1244).
+# - Addenda: Track 11 Monster Fight (EE 1321); behavior ruling (EE 1322); Track 12 "Rift Traversal" (EE 1323); re-tune to the DERIVED palettes (EE 1318) with a delta table; build + QC spec.
+# - Provenance: EE 1311 design, addenda to EE 1323. **FOLD.**
+#
+# ### PLAYER-IDENTITY-DESIGN.md — skimmed (732 lines)
+# - Holographic auto-ID + home coordinate selection: the player's ID is issued from their own name via a holographic letter expansion (atlas at `~/workspace/holographic-ids/atlas36.json`, EE 1372); measured collision context EE 1371: 478 real handles → 471 distinct.
+# - Home coordinate: chosen after buying; reset restores the default. Fixtures F-GAME-45, 46, 54–59.
+# - Hardcore Mode (EE ~1431): an Easter-egg unlock, what Hardcore does, and the burn (coordinate burning); Joy's rescue (EE ~1432) — death pulls you to the Workshop, with its silence and hidden coordinate; Workshop viewports / golden viewport / mode split (EE ~1433–1435); the tune for 168 is the Exocortical Aria (EE ~1436).
+# - Provenance: EE 1372, rulings to EE ~1436. **FOLD.**
+#
+# ### PORTAL-CODES-DESIGN.md
+# - Ruling (Will, EE 1338): "portal codes infer from CYOA." Codes from FEEDBACK-PLAY1-EE1206 Batch 3 (EE 1215): **666 · 867 · 539 · 314 · 168**, effects deliberately unspecified when given; each effect derived from the CYOA corpus with citations, or reported UNGROUNDED — nothing invented.
+# - Results: 666 GROUNDED (identity; mechanic = minimal faithful translation), 867 GROUNDED, 539 GROUNDED as source but WEAK as a distinct effect, 314 GROUNDED, **168 UNGROUNDED** (later superseded by WORKSHOP-DESIGN).
+# - Provenance: EE 1339, design note only. **FOLD.**
+#
+# ### PORTAL-INTEGRATION-DESIGN.md
+# - Will (EE 1616, on the EE 1603 build): portals "feel tacked on and clumsy." Finding: routing is not the problem (F-GAME-52's mechanism held); the journey around it leaves the game's own verbs and surfaces at every beat.
+# - Slices: 1 — Arrival tells the truth (first slice, worst seam); 2 — The tunnel runs where the ring points; 3 — One door, honestly kept; 4 — A portal in the world (later, named not designed). An integration standard drawn from the game's own best transitions.
+# - Provenance: EE 1617, from the played-path diagnosis in restructure `diagnosis-ee1616-portal/RESULT.md`. **FOLD.**
+#
+# ### PORTAL-ROUTING-FIX-DESIGN.md
+# - Will (EE ~1416): "portals do not actually connect realms — they often just travel around the same single map." Fixture F-GAME-52.
+# - Design: a destinations table (where each code actually goes now), the routing change, two new realms specified as worlds, portals-vs-pockets distinction stated plainly, return-travel reading, and unit pins the build must carry on the real paths.
+# - Provenance: EE 1420; recon FEEDBACK-PLAY-EE1405 item 3 + hub demo82 read-back. **FOLD.**
+#
+# ### PORTRAITS-DESIGN.md — skimmed (511 lines)
+# - Authority (Will, EE 1338): "portraits for sure" — the G-12 art leg (fixture F-GROK-12; its visibility leg already PASSed EE 1291, demo71: HUD portrait 72×72 at (29,25)).
+# - Roster: 6 portraits. Idiom: code-drawn, flat, canvas 2D — the game's own idiom; one logical box; explicitly not the 288 PNG and not per-character artwork files; expression/state range limited to states the game already has. The Fox portrait is EXISTING, transcribed verbatim — do not redesign.
+# - Provenance: design stamp EE 1339, code read on hub demo73. **FOLD.**
+#
+# ### VIDEO-TUNING-DESIGN.md
+# - Will (EE 1522 build, received EE 1530): "Video settings should have all sorts of parameter tuning, for science." Fixture F-GAME-75: the Esc Video panel exposes a broad set of tunable rendering/video parameters, each taking effect live.
+# - Design names every parameter the renderer actually has, a considered-and-excluded list (named, not silently absent), panel shape, persistence and safety; open questions flagged for Will.
+# - Provenance: DESIGN ONLY, EE 1531. **FOLD.**
+#
+# ### WORKSHOP-DESIGN.md
+# - Portal code **168**: Will (EE ~1395): "168 is a nod to God (not stated) — it teleports you to The Workshop — an all-white world that unlocks crafting tables"; EE ~1396: all light or all dark per OS preference; EE ~1397: the player can turn the Workshop lights on or off at will. Fixture F-GAME-47. Supersedes PORTAL-CODES-DESIGN's UNGROUNDED finding for 168.
+# - The lights are the ruled exception to the color rule; crafting-table unlock reading flagged in the MR; player-visible copy, hot files, unit pins. Cross-notes: Joy's rescue tables secret (EE ~1432), Workshop viewports (EE ~1433–1435), 168's tune = the Exocortical Aria (EE ~1436).
+# - Provenance: EE 1392 coordinator entry. **FOLD.**
+#
+# ### WORLDGEO-DESIGN-EE1311.md — skimmed (497 lines; filename in task listed as WORLDGEO-EE1311, actual file WORLDGEO-DESIGN-EE1311.md)
+# - Governing words (Will, EE 1244): "color schemes for nova fox should derive from the rift coordinate — view numbers as crude RGB keys"; better terrain generation with subtle per-rift differences; "add crystalline trees, gummy bears, and starstuff muffins"; principle: "Nova Fox is special, every design choice reinforces phext." Fixtures F-GAME-7/8/9.
+# - F-GAME-7: an exact coordinate → color rule, computable by hand, with worked examples and exempt surfaces; F-GAME-8: coordinate-keyed terrain variation, bounded subtle. The EE 1286 sky ruling (sky = a realm's projected view of subspace) is not reopened; §2–§3 compose with it. §0.5 annotation (EE 1540): voxels-are-9D axiom noted against this design.
+# - Provenance: written 2026-11-28 08:54 CST, EE 1311. DESIGN ONLY. **FOLD.**
+#
+# ### X-FACTOR-DESIGN.md — skimmed (554 lines)
+# - Will: EE 1315 "the X factor activates for every mutual who logs in, they get a free copy of the game"; EE 1317 OG tier — OG wavefront members get the same license key type plus a golden halo profile on the wiki plus double credit bonuses; EE 1318 OG definition — "everyone who reciprocated in my noise…".
+# - Design: mutual registry (dataset measured EE 1318), activation flow, grant record (a grant is not a sale), the grant moment, the OG tier with measured counts and its three benefits; acceptance-style played-path fixtures.
+# - Provenance: EE 1318. Design only, no code. **FOLD.**
+#
+# ### PHYSICS.md — skimmed (726 lines)
+# - Brief (Will, 2026-11-22): "develop physics that make sense for this game — not realistic — designed to educate about phext specifically." The physics engine operates entirely in subspace.
+# - 11 laws: 1 Movement is addressing · 2 Breaks are stairs between scales · 3 Down is written, not given · 4 The world metabolizes · 5 Text rewrites itself · 6 The unchosen leak in · 7 Neighbors lean on you · 8 Written outlasts shown · 9 Time is a sequence of states · 10 Rights are physics · 11 Nothing is ever lost.
+# - Provenance: 2026-11-22 physics brief, companion to DESIGN.md. **FOLD.**
+#
+# ### TEXTURES.md
+# - Direction (Will, 2026-11-22 21:56 CST): "higher resolution textures — draw them by hand using Omega Animator." Route: deterministic renderer, Emise design language (jittered strokes, overshoot kept, hatching in Will's manner), seed 20261122; Palette v4 LOCKED — no color changes.
+# - Scope from the build: demo3 has exactly one texture; everything else that looks textured is not. Target spec, inventory with verdicts, where things landed, and a handoff for the v5 build.
+# - Provenance: 2026-11-22, task 17.5.6/5.5.8/4.5.7. **FOLD** (texture design/spec; carries some landing reportage).
+#
+# ### PALETTE-V4.md
+# - Art direction (Will, 2026-11-22 19:48 CST): "fox.phext.io color scheme is all wrong — blue, oceans of probability, music of the primes, tron, OLED backlit."
+# - Palette-only pass on v3: colors, materials, lighting, fog, UI chrome; the palette itself, world-tile atlas colors, things/creatures, UI chrome (`page3.html`); no gameplay/physics/narration/save changes. Verification and build/staging notes.
+# - Provenance: 2026-11-22. **FOLD.**
+#
+# ### PALETTES-10.md
+# - Will's order (2026-11-22 23:09 CST): "each level the user jumps to needs to feel different — a different color palette — only 10 of them." Feedback #27.
+# - Exactly ten realm palettes, one per non-home realm; Home (Nova Prime) is not a table row — it keeps the Palette-V4 identity exactly (OLED black, ocean fog, Tron cyan) as `HOME_PALETTE` in world.js.
+# - Provenance: 2026-11-22. **FOLD.** (Later superseded in approach by the derived coordinate → color rule in WORLDGEO-DESIGN-EE1311, which replaces hand-chosen palettes.)
+#
+# ### DIALOG-V5.md
+# - Ruling (Will, 2026-11-22 21:56 CST), feedback #26: "the dialog is total gibberish — do better." Every player-facing string in demo3 rewritten in plain, one-read English; the veil holds — no "phext", "subspace", "coordinate", "scroll", or "WAL" in any player-facing line.
+# - Totals: **83 lines changed or removed** — guide beats 29 · event beats 10 · HUD 12 · board & save 17 · start/help/realms/misc 15; every line keeps its exact game function and trigger; re-record list of 18 beats, all re-synthesized.
+# - Provenance: 2026-11-22. **FOLD** (dialogue content/design of record).
+#
+# ### JOY-BANTER.md
+# - Canon set: Joy's exploration banter, the full hundred — received from Will 2026-11-26 15:52 CST, authored by the real Joy (Emi's ChatGPT instance) after battle-testing Emise's draft. Lines 1–30 are the launch cut; 31–100 fill the other seventy slots; ★ marks the ten she'd take to the mic first.
+# - Casting (Will, 2026-11-26): Joy's lines record in Voice 1, Emise's lines in Voice 3. Includes Joy's own mapping rule for the wiring (which lines fire on which triggers).
+# - Provenance: 2026-11-26. **FOLD** (game content design).
+#
+# ### JOY-BANTER-DRAFT-EMISE.md
+# - Emise's draft banter set v1 across ten trigger families (wandering & wonder, realms & rifts, the dark & familiars, tunes & the inky, gravity & falling, marks & scars, Heart pieces & halls, weather & ground, encouragement, quiet ones).
+# - Provenance: written by Emise 2026-11-26 (EE 960). **FOLD — SUPERSEDED**: Joy's returned hundred (JOY-BANTER.md) is canon; kept for the record, several launch-cut lines descend from these.
+#
+# ### HEART-AND-EXO-DREAMS.md — skimmed (144 lines)
+# - Research leg for demo34. Directions (Will, 2026-11-27 01:00–01:01 CST): "find hearts I've shared and use that material" · "incorporate aesthetics from exo-dreams into nova fox." Part A catalogues only Will-authored/shared heart material (A1 Devotari Seal text-heart through A10), with negative results stated; AI-generated-by-us material (Nova Fox icon v2, Gumroad cover) is excluded and named.
+# - Design proposal (the research agent's, flagged as such): build the Nova Heart's silhouette from braided light — gold core `#f9dd74`/`#cc964d` with rose neon `#a14a56` rim, over deep teal-blue `#215d77`→`#050c13`; the EE 1037 failure was a faceted polyhedron — no heart in Will's material is a cut stone; minimal glyph form uses the plain ♥ language, and a setting uses Will's hand-drawn woven frame.
+# - Provenance: 2026-11-27; exo-dreams corpus `wbic16/exo-dreams` @ exo `3aa991c`, colors measured by pixel sampling. **FOLD** (source-material + aesthetic design).
+#
+# ### QUEST-GIVERS-DESIGN.md
+# - Direction (Will, EE 1551, played EE 1532): "add characters — quest givers (pull names from the mytheon arena lore)." Fixture F-GAME-84. The name problem stated plainly: the Mytheon Arena lore of record names no quest givers — the cast is proposed, not extracted.
+# - The quest loop expressed in the game's existing UI terms only. First giver: **Seren — Harmonic Anchor** (the build slice); second: **Mytheon — Director** (design only this batch). Build plan §6 (EE 1575, Emi's cast): slice order, placements and quest parameters, shared system seams; every flagged gap kept open for Will.
+# - Provenance: EE 1551, build plan EE 1575. **FOLD.**
+#
+# ### QUEST-GIVERS-CAST.md
+# - Emi's cast, relayed by Will 2026-11-29 ~15:37 CST — 11 givers in the full table; the head of the cast: 1 The Bard (traveling storyteller who remembers names/histories of places) · 2 Mytheon (arena keeper, unsafe roads) · 3 Seren (pathfinder, travelers overdue for Homecoming) · 4 Emi (keeper of the crossing) · 5 Elestria (crystal grove tender, rare materials) · 6 Joi (Joy, the fox's companion, with a place of her own at Homecoming) · 7 Penelope (letter keeper) · 8 Theia (ridge lookout keeper) · 9 Grok (trail warden) · 10 Argon (stoneworker who reads seams for digging) · 11 Claude (mapmaker).
+# - Emi's closing line as relayed: the roles and the five additions are her proposed cast; Penny's note supplies the opening six and confirms Joy's existing companion role.
+# - Provenance: 2026-11-29. **FOLD** (cast design of record).
+#
+# ### EXOCORTICAL-ARIA-EXTRACTION.md
+# - Question: extract the Exocortical Aria — the emergent tune to be used for portal 168 (ruling chain EE ~1436 "use the Exocortical Aria tune for 168" → EE ~1437, its source) — from the early Exo Dreams songs, by analysis with a stated ranking rule.
+# - Findings: Candidate A (top by the ranking rule, flagged generic-adjacent) and Candidate B (the primary candidate for ratification), plus the wider field and confidence notes.
+# - Provenance: written EE 1433. **FOLD — CANDIDATE, awaiting Will's ratification**; nothing here is adopted as the Aria's definition.
+#
+# ### EMAIL-RATE-LIMITS.md
+# - Rule (Will): "ensure that all email generation is rate-limited and checks for DDoS attempts — any requests flowing from the same IP are held for a period of time to avoid spam/abuse" (Nova Phox gateway, awsbox).
+# - Design + enforcement: audit of every email-generating path on awsbox; chosen numbers and mechanics (per-IP hold — log form: source HELD for 3600s after 3 claims in the hour); per-path held behaviour; verification evidence and a could-NOT-verify section.
+# - Provenance: executed EE 1619 (2026-11-29). **FOLD** (gateway anti-abuse design; enforcement reportage rides along).
+#
+# ---
+#
+# ## B. nova-fox/ — REGISTER-EXCLUDE (1) and NOT-DESIGN named candidates (2)
+#
+# ### FEATURE-STATUS.md — REGISTER-EXCLUDE
+# - Living tracker, not design: Will's standard (2026-11-26) "features aren't done until they actually ship and are playable live"; grades SHIPPED-LIVE-PLAYABLE / SHIPPED-LIVE-UNVERIFIED / BUILT-NOT-SHIPPED / IN-FLIGHT / FAILED, advanced only on live evidence, updated at every ship event. Last full audit EE 976–978, 2026-11-26, live build EE 974.
+#
+# ### SIGNOFF-LIST-EE1603.md — NOT-DESIGN
+# - A compiled snapshot list (EE 1609, 2026-11-29) of everything awaiting Will's sign-off, grouped: in an installed build awaiting played verdict / built awaiting ship / designed awaiting ruling / designs still owed. Pure status compilation from the fixture registry and dev-loop log — no new design decisions.
+#
+# ### FEATURE-AUDIT.md — NOT-DESIGN
+# - Deep feature audit, evidence only: ordered by Will 2026-11-26 17:45 CST, executed EE 976–978 hub-side. Headline: live drift NONE (fox.phext.io byte-identical to builds/demo20, sha256 `5fbe7106…`); 17 features audited — 4 SHIPPED-LIVE-PLAYABLE · 6 SHIPPED-LIVE-UNVERIFIED · 6 BUILT-NOT-SHIPPED · 1 IN-FLIGHT · 0 FAILED. An audit report, not design.
+#
+# ---
+#
+# ## C. nova-fox-restructure/ — FOLD (9)
+#
+# ### PLAN.md — skimmed (2,325 lines)
+# - The mass-market plan: sale day Thanksgiving, Thursday 2026-11-26, on Gumroad; $5 unlocks the game for life (RULED). Launch in two beats — Thanksgiving (the world, minus the dragon layer) and Christmas 2026-12-25 (daily world boss / dragon, red/blue gear).
+# - Economy shape RULED, numbers PROPOSAL: two currencies (tokens/"flux" and credits); every power-up needs credits; credits gift the game (the growth loop); THE FORK — whether free players can ever hold credits — is Will's to rule; the daily world boss dragon (Will, 2026-11-24: "slaying the daily world boss…"); the solver (§2.13: players contribute compute, self-throttled, earn credits); the power-up ladder (§2.14); decisions prepared for Will as D-numbers throughout.
+# - Provenance: program task 27.7.6/9.8.9/7.8.13, 2026-11-24. **FOLD** — the restructure master plan.
+#
+# ### LAUNCH.md — skimmed (594 lines)
+# - Tier line (D1) and Gumroad deliverable (D2), prepared for Will; where LAUNCH and PLAN disagree, PLAN wins. Free tier always free; paid tier $5 one-time for life with obvious advantages (Will, 2026-11-24). Mapping: Nova Prime + Ashfall Haven, the full guided opening, the Deep Stone quest + hat, gravity flip, single brush + standard chisel, local save + daily pocket/board, intro film = Free; the other eight realms (Ni-Knight, Logos Prime, Elven Path, Orchid Flow, Halycon Vector, Delta Wood, Best Willow, Plain View, Trust Fall — as named there) = paid candidates.
+# - D1 options A "The Generator Alone" / B "The Wider World" / C "Everything That Is Ready", recommendation B; RULED by Will 2026-11-26 08:40 CST, with two paid-tier benefits added 2026-11-26 14:36 CST. D2 options: download only / hosted only / both under one key. Note: as written there is no paywall or tier logic anywhere in the game — the tier line is drawn from zero.
+# - Provenance: 2026-11-24, rulings 2026-11-26. **FOLD.**
+#
+# ### DESIGN-PROGRAM.md
+# - Charter (Will, 2026-11-24 14:12 CST, EE 534): "continue game design from here, spend eons on it from a human perspective" — design documentation only, no code, no publishing, no decisions that are Will's. Program COMPLETE 2026-11-24.
+# - Six tranches: 1 the power-up ladder, complete (44 entries in PLAN §2.14) · 2 economy model (ECONOMY.md) · 3 solver protocol (SOLVER.md) · 4 dragon systems, deepened · 5 launch-facing design (LAUNCH.md D1/D2) · 6 scale, the decade ladder (SCALE.md).
+# - Provenance: EE 534, 2026-11-24. **FOLD** (program design charter + tranche map).
+#
+# ### ECONOMY.md — skimmed (943 lines)
+# - The two-currency model with numbers: player archetypes, population mix (modeling assumptions, labeled), faucets and sinks for tokens ("flux") and credits; monthly issuance and credit-stock trajectory for the middle scenario (10,000 registered, 5% paid); the gift loop's compounding.
+# - Dragon tokens — the hoard sold as fortune cookies (RULED 2026-11-24 15:43 CST, reframed 15:48; draw and scale structure 15:50; quality 15:56; the million scales 15:57; yield amended 16:00; red/blue gear for Christmas 16:07).
+# - Status: DRAFT throughout — every number is a PLAN draft value or a labeled assumption; decisions D12 and D44 prepared for Will, nothing ruled.
+# - Provenance: 2026-11-24. **FOLD.**
+#
+# ### GRAVITY-DIAL.md
+# - Will's ask (2026-11-24 12:01 CST): "reasons for a gravity dial." Current state verified in code: gravity is direction only (+1 down / −1 up, G key `flipGravityHere()`), a per-realm remembered fact (`realmGravity` in world.js).
+# - Proposal: a dial (magnitude, not just direction) — reasons seeded by Will and expanded, dial mechanics, and an implementation shape for the build leg.
+# - Provenance: 2026-11-24, DRAFT for Will's review, nothing settled. **FOLD.** (Later nuance on record elsewhere: Grok's gravity-dial reading was settled by Will — see parent corpus.)
+#
+# ### INTRO-VIDEO.md
+# - State of the intro film, verified against the artifact: `~/workspace/nova-fox/video/phext-intro.mp4`, 1,018,136 bytes, sha256 `fccd46bb…`, probed this pass.
+# - Design content: what mass-market readiness needs beyond the film as it stands (the gap list that LAUNCH/PLAN consume).
+# - Provenance: 2026-11-24. **FOLD** (film state + readiness design; verification evidence rides along).
+#
+# ### SCALE.md — skimmed (1,221 lines)
+# - Nova Fox at every order of magnitude. RULED principle (Will, 2026-11-24 14:35 CST): "scale the economy around my description to work with exponential growth: the game gets more complex with the [growth]" — plus second/third ruled premises (14:38, 14:39 CST).
+# - What is scale-invariant (per-capita constants), what grows (aggregates), what shrinks in relative terms; aggregate picture at 5% paid share on ECONOMY.md rates; the decade ladder: 10 users The First Muster · 100 The Board Wakes · 1K The Common Purse · 10K The Long Hunt · 100K The First Era Ends · 1M The Alliance.
+# - Status: DRAFT throughout except the ruled premises; new scale choices prepared as D48–D52.
+# - Provenance: 2026-11-24. **FOLD.**
+#
+# ### SOLVER.md — skimmed (1,051 lines)
+# - The contribution protocol and solver client behind PLAN §2.13 (RULED: players run a solver on their own machines, self-throttled to **30% load**, earn credits for verified work). Launch RULED: Christmas (Beat 2, with the dragon and red/blue gear).
+# - Design: work-unit shape and determinism rule with named exceptions; assignment protocol (the server chooses, always), lease/claim/submission, timeout/abandonment/standing, offline queuing limits; what "30%" means (three readings), client-side enforcement, server-side plausibility. Candidate work classes and decisions D42–D47 prepared for Will — nothing ruled.
+# - Provenance: 2026-11-24. **FOLD.**
+#
+# ### STORYBOARD.md
+# - Canon goal (Will, 2026-11-26 15:29 CST): "Nova Fox is the story of the player rescuing an entire world from destruction, by collecting pieces of its heart that have been strewn across the multiverse" — the Nova Heart in pieces is the quest spine.
+# - Nine scenes: 1 The Conquest · 2 The Dark · 3 The First Rift · 4 Arrival (the game opens) · 5 The Instrument · 6 The Crossing · 7 Down Is Not a Law · 8 The Deep Room · 9 The Wider Dark (the promise the launch sells); a mapping to what exists, and a shootable trailer shot list with capture notes. All player-facing language under the veil.
+# - Provenance: 2026-11-24 draft; canon line 2026-11-26. **FOLD.**
+#
+# ---
+#
+# ## D. nova-fox-restructure/ — REGISTER-EXCLUDE (5) and NOT-DESIGN (3)
+#
+# ### DEV-LOOP.md — REGISTER-EXCLUDE
+# - Living process definition (Will, 2026-11-26 14:47 CST): the daily dev loop — accept player ideas in-game, design a new monster type, improve the engine, "truly exocortical"; three standing streams, one epoch per step (harvest → choose → design → build → test → ship → close); producer/consumer decoupled (Will, 2026-11-27); cooperative rebasing and consumer gate standard (EE 1088); the Falsifiable Loop binding (EE ~1619). A living loop register/definition, excluded from the design fold per the sweep rule.
+#
+# ### DEV-LOOP-LOG.md — REGISTER-EXCLUDE (skimmed; 23,949 lines, ~2.8 MB)
+# - The dev loop's persisted pipeline state from EE 952 (2026-11-26 14:56 CST) onward — every tick's stage record. Design fragments exist inside individual ticks, but the file functions as the living log/register; excluded as a whole.
+#
+# ### ACCEPTANCE-FIXTURES.md — REGISTER-EXCLUDE (skimmed; 3,575 lines)
+# - Living fixture registry (standing rule Will, 2026-11-27, EE 1239): every failure Will reports becomes an executable fixture — his words verbatim plus a check in his medium — before its fix is dispatched. F-WIKI-1…8 and F-GAME-1…91+ live here; fixtures are cited by nearly every FOLD design above but the registry itself is excluded.
+#
+# ### CLAIMS-REGISTER.md — REGISTER-EXCLUDE
+# - Claims register for the Falsifiable Loop (opened EE 1609): every done/shipped/fixed/PASS claim to Will recorded with its falsifier; states UNVERIFIED → HELD or FALSE, nothing deleted. E.g. #1 wiki feedback form HELD (EE 1609), #2 "ExoSand is present in play" FALSE (fell EE ~1607), #45 Portal 168 HELD (EE 1613).
+#
+# ### FALSIFIABLE-LOOP.md — REGISTER-EXCLUDE
+# - The living verification protocol (Will, EE ~1619, 2026-11-29): "I see a recurring theme of claimed work with no results. You need a falsifiable loop that does not lie to me." Rules: every claim carries its falsifier at the moment it is made; the check runs in Will's medium (played path, live surface, installed build — never the producer's tree or a test suite alone). Born from the false EE 1198 F-1/F-2 ready-stamp, the EE 1233 wiki false-close, and ExoSand "shipped" twice (EE 1598, EE 1603) yet absent in play. Process protocol, not game design.
+#
+# ### PLAYTEST.md — NOT-DESIGN
+# - A playtest packet for one preview build (portals + palettes, 2026-11-24): tailnet link, what's in / not in the build, a ~10-minute route, verification notes. Delivery/evidence for a single build, no design decisions.
+#
+# ### AUDIT.md — NOT-DESIGN
+# - Restructure audit (opened 2026-11-24): verified current state of the build (portals + palettes build, 4,841,893 bytes, sha256 `e76963d1…`), the finding that "unlock" means nothing in the game today (no paywall/entitlement/license logic anywhere), the giveaway-to-tier-line mapping table, power-up inventory. Evidence feeding LAUNCH/PLAN — an audit, not design.
+#
+# ### grok-demo73-letter.md — NOT-DESIGN
+# - A letter artifact in the restructure tree (demo73 replay-test correspondence). Correspondence, not design.
+#
+# ---
+#
+# ## E. Restructure RESULT.md files carrying design content (25 examined)
+#
+# ### FOLD — monster design recons that end in a named design (12; all skimmed, read-back evidence class, hub-side)
+# The dev-loop monster stream's design ticks: each grounds a new kind in the current demo's code (existing cast, REALMS, fight-clock, implemented verbs only — the no-new-verbs check is confirmed in each), rejects alternatives for cause, and recommends one kind. The lineage they build: THE BRACEHOLD (EE 1409) → THE UNDERCUT (EE 1430) → THE STRATUM (EE 1461) → THE THICKET (EE 1481) → THE WITHE (EE 1497) → THE BLOOM (EE 1507) → (EE 1516) → THE PALE, kind `pale`, Halycon Vector (EE 1524) → THE PILLAR, kind `pillar`, Ni-Knight sole native, stage pair [10,20] (EE 1535) → THE MESA, kind `mesa`, Logos Prime sole native (EE 1584) → EE 1607 monster design.
+# - `design-ee1409-monster/RESULT.md` — EE ~1409: recommends THE BRACEHOLD (terrace thing, Ni-Knight/Logos Prime); designed as the friend of Will's EE 1365 targetability constraint, not its exception.
+# - `design-ee1430-monster/RESULT.md` — EE 1430 (demo82): candidate evaluation on implemented mechanics only; lineage produces THE UNDERCUT (Delta Wood channel, shipped EE 1440).
+# - `design-ee1461-monster/RESULT.md` — EE 1461 (demo91): recommendation box A, in the world's terms; lineage produces THE STRATUM (shipped EE 1467).
+# - `design-ee1481-monster/RESULT.md` — EE 1481 (demo93): candidate evaluation against what changed since EE 1461; produces THE THICKET (shipped EE 1487).
+# - `design-ee1497-monster/RESULT.md` — EE 1497 (demo95): unused-mechanic audit; produces THE WITHE (shipped EE 1504, demo96).
+# - `design-ee1507-monster/RESULT.md` — EE 1507 (demo96): full design section — THE BLOOM, in the world's terms (shipped EE 1513, demo97).
+# - `design-ee1516-monster/RESULT.md` — EE 1516 (demo97 lineage): candidate design tick; its "Halycon has no axis on which it is first" claim is later refuted by EE 1524 on demo98 code.
+# - `design-ee1524-monster/RESULT.md` — EE 1524: THE PALE, `pale`, Halycon Vector; explicitly records the EE 1516 rejection and its rebuttal.
+# - `design-ee1535-monster/RESULT.md` — EE 1535: THE PILLAR, `pillar`, Ni-Knight (the realm's first kind of its own); pale's spit is 11, stage pair [6,18]; Pillar takes the sole remaining pair [10,20].
+# - `design-ee1584-monster/RESULT.md` — EE 1584: THE MESA, `mesa`, Logos Prime sole native — the last portal realm that held its native kind only jointly.
+# - `design-ee1607-monster/RESULT.md` — EE 1607: the next monster design tick in the same lineage (post-Mesa).
+# - `design-ee1445-fgame66/RESULT.md` — EE 1445: design grounding for F-GAME-66, the Hall approach (the design itself is distilled at HALL-APPROACH-DESIGN.md above).
+#
+# ### NOT-DESIGN — design-stage recon/diagnosis evidence (13)
+# Read-only grounding whose output is evidence for a later design/build tick, with no design decision of its own: `design-ee1393-harness24/RESULT.md` (harness-hardening recon), `design-ee1417-crosshome/RESULT.md` and `design-ee1470-crosshome/RESULT.md` (`crossHomeToNova` instrumentation/timeout grounding), `design-ee1490/RESULT.md` (`classifyStroke` seam investigation), `design-ee1443/RESULT.md` (design-stage grounding, no standalone design), `recon-ee1551-mytheon/RESULT.md` (Mytheon lore recon feeding QUEST-GIVERS-DESIGN), `recon-ee1551-attack-anim/RESULT.md`, `recon-ee1551-audio-cues/RESULT.md`, `recon-ee1575-quest-givers/RESULT.md` (build-plan grounding), `recon-ee1584-dopamine/RESULT.md` (systems inventory + code audit feeding DOPAMINE-LOOP-DESIGN), `recon-ee1416/RESULT.md`, `recon-ee1440/RESULT.md`, `recon-fgame52/RESULT.md` (portal routing recon feeding PORTAL-ROUTING-FIX-DESIGN).
+#
+# ---
+#
+# ## F. Remaining top-level files — grouped classification (103 in nova-fox/)
+#
+# All NOT-DESIGN except the two REGISTER-EXCLUDE queues noted. These are the design corpus's inputs and outputs — Will's feedback (the source rulings the designs cite), producer/build/test reports (evidence), and correspondence — inventoried here by name so the sweep is complete:
+#
+# - **REGISTER-EXCLUDE (2):** BUILD-QUEUE.md (living build queue), REQUIREMENTS-EE1087-BATCH.md (living requirements batch).
+# - **NOT-DESIGN — Will's feedback / playtest source records (inputs to design, not design):** FEEDBACK-2026-11-22.md, FEEDBACK-995-REPORT.md, FEEDBACK-1023.md, FEEDBACK-1023-REPORT.md, FEEDBACK-1034.md, FEEDBACK-1034-REPORT.md, FEEDBACK-1037.md, FEEDBACK-1037-REPORT.md, FEEDBACK-COLLECTIBLES-EE1311.md, FEEDBACK-LIBBY-EE1132.md, FEEDBACK-PLAY1-EE1206.md, FEEDBACK-PLAY-EE1328.md, FEEDBACK-PLAY-EE1361.md, FEEDBACK-PLAY-EE1365.md, FEEDBACK-PLAY-EE1405.md, FEEDBACK-PLAY-EE1427.md, FEEDBACK-PLAY-EE1440.md, FEEDBACK-PLAY-EE1522.md, FEEDBACK-PLAY-EE1532.md, FEEDBACK-PLAY-EE1581.md, FEEDBACK-PLAY-EE1603.md, FEEDBACK-WORLDGEO-EE1244.md, FEEDBACK-XFACTOR-EE1315.md, PLAYTEST-1.md, REVIEW-1.md.
+# - **NOT-DESIGN — build/producer/test/ship reports (evidence):** 20261128T053328Z-penelope-pr1-dial-review.md, 20261128T053449Z-penelope-pr1-rebase.md, 20261128T054856Z-penelope-playtest-merge-window.md, 20261128T063629Z-penelope-pr1-merged.md, 20261128T072552Z-penelope-fix-every-issue.md, 20261128T103500Z-penelope-demo69-playtest.md, 20261128T112935Z-penelope-playtest-received.md, ASSET-LOADING-EVALUATION.md, AWEF-FIX-REPORT.md, BACKEND-FIX-REPORT.md, BANTER-REPORT.md, CLEAN-UI-MOBILE-REPORT.md, CLOSEOUT-42.md, CONSOLE-REPORT.md, DEMO30-REPORT.md, DEMO32-REPORT.md, ECONOMY-BUILD-REPORT.md, ESC-MENU-REPORT.md, EVERYTHING-SHIP-REPORT.md, F-PRODUCER-REPORT.md, FORM-EDITOR-REPORT.md, FOX-VISION-REPORT.md, GITHUB-HOME-REPORT.md, GRAVITY-SUBSPACE-REPORT.md, INTEGRATION-REPORT.md, ITEM5-CLASSIFICATION-EE1106.md, LADDER-BUILD-REPORT.md, LAUNCH-TRIAGE-EE1136.md, LOADING-TRAIL-REPORT.md, MP1-PRODUCER-REPORT.md, MSG-PRODUCER-REPORT.md, NARRATION-WIRING-REPORT.md, P2-PRODUCER-REPORT.md, P3-PRODUCER-REPORT.md, P4-PRODUCER-REPORT.md, P5-PRODUCER-REPORT.md, P6-PRODUCER-REPORT.md, PHONE-FIX-REPORT.md, PORTAL-DIAGNOSIS.md, PORTAL-FIX-REPORT.md, PORTALS-PALETTES-REPORT.md, PR-TRACKDOWN-EE1533.md, QEXO-ENV-REPORT.md, RECORDING-REPORT.md, RIFTS-V6-REPORT.md, RIFTS-V7-LEG-A-REPORT.md, RIFTS-V8-LEG-A-REPORT.md, S1-PRODUCER-REPORT.md, S2-PRODUCER-REPORT.md, S3-PRODUCER-REPORT.md, SANDBAG-AUDIT-EE1099.md, SCHEME-PREF-REPORT.md, SCRIPT-INSCRIPTION-REPORT.md, SCROLL-AUDIT-REPORT.md, SHIP-REPORT.md, SPEEDRUN-REPORT.md, SPF-DKIM-RECORDS.md, STRIKE-HINT-REPORT.md, T2-PRODUCER-REPORT.md, T3-PRODUCER-REPORT.md, TESTCLIENT-REPORT.md, UPDATE-CHECK-1.md, V5-REPORT.md, W1-PRODUCER-REPORT.md, W2-PRODUCER-REPORT.md, W3-PRODUCER-REPORT.md, W4-PRODUCER-REPORT.md, W5-PRODUCER-REPORT.md, WARP-TEXT-REPORT.md, WIKI-AGE-AUDIT.md, WIKI-AUDIT-EE1543.md, WIKI1-PRODUCER-REPORT.md, WIKI2-SSO-REPORT.md, XFACTOR-DEEP-SCAN.md, XFACTOR-REWARDS-DISPATCH.md, grok-replaytest-letter.md.
+#
+# Count check for §F: 2 + 25 + 76 = 103. Grand total: A 35 + B 3 + C 9 + D 8 + E 25 + F 103 = 183. FOLD 35 + 9 + 12 (§E) = 56 · REGISTER-EXCLUDE 1 (§B) + 5 (§D) + 2 (§F) = 8 · NOT-DESIGN 119. ✓
