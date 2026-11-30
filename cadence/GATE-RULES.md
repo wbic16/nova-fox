@@ -59,3 +59,17 @@ committed copies of the game phext (1.56 GB) and 9.6 GB of per-epoch
 assets sat at exo HEAD, re-added under new filenames by every demo
 commit. Will's directive: consolidate the checkins and stop shipping
 duplicate content to different filenames.
+
+## Rule 7 — Checkout bloat without .git growth is very suspect (EE 1634)
+
+Any process that bloats checkouts without corresponding .git growth
+is very suspect. (Will, on firing the ion cannon: "make a new rule -
+any process that bloats checkouts without corresponding .git growth
+is very suspect.") Born of the snapshot pattern: per-epoch asset
+copies grew the working tree to 11.44 GB while the object store held
+only ~197 MB of unique blobs — the bloat was invisible to anyone
+watching .git size alone, and the meter counted 168M duplicated lines
+in a day. A build, copy, or commit pattern whose working-tree growth
+outruns its object-store growth is presumed slop until proven
+otherwise; when it is found, the pattern is fixed at the mechanism
+(rule 6), not pruned by hand.
