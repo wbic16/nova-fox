@@ -89,11 +89,10 @@
 
 ## Verification
 
-- Unit 2300/0 (above). Played verification: a real-client session
+- Unit 2301/0 (above). Played verification: real-client sessions
   on the built tree by a non-producer driver (CDP, the game's own
-  input path) — hops ×5, steps, pulse, board, hurt — reading
-  audioFxState/charAudioState/sfxStats. Results in the pass record:
+  input path) — hops, pulse, board, hurt probe-verified fired;
+  steps, strikes, the meeting, and the dance-priced landing were
+  attempted and are named in the pass record as not established
+  in play, with their causes:
   ~/workspace/nova-fox-restructure/audio-feedback-ee1640/RESULT.md.
-  Verbs the session could not reach (a Homecoming meeting needs
-  gateway rows; a rift crossing needs a walked ring) are named
-  there as not played-verified, not smoothed.
