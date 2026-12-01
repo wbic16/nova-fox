@@ -1,0 +1,165 @@
+HEAD=88d9e9cd7478dcd3885f00f9b10d4a583cafd072
+ M builds/demo72/world.js
+--- diff stat vs 88d9e9c ---
+ builds/demo72/world.js | 104 +++++++++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 101 insertions(+), 3 deletions(-)
+--- diff names ---
+builds/demo72/world.js
+--- wg8 tests in test3 ---
+--- world wg8 lines 700-810 ---
+  const dx = bx - ax, dz = bz - az;
+  const t = Math.max(0, Math.min(1,
+    ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  const px = ax + t * dx, pz = az + t * dz;
+  return Math.hypot(x - px, z - pz) <= 1.6;
+}
+// Delta Wood's river: the same noise read by heightAt (which carves
+// the channel) and baseBlockAt (which dresses its bed).
+export function deltaRiver(realmId, x, z) {
+  if (realmId !== "delta") return 0;
+  const v = vnoise(`${realmById(realmId).seed}|river`, x, z, 26);
+  if (v <= 0.60 || v >= 0.68) return 0;
+  return Math.sin(((v - 0.60) / 0.08) * Math.PI); // 0 at the banks, 1 mid-stream
+}
+export function baseHeightAt(realmId, x, z) {
+  const r = realmById(realmId);
+  const t = terrainFor(realmId);
+  const n1 = vnoise(`${r.seed}|h1`, x, z, t.s1);
+  const n2 = vnoise(`${r.seed}|h2`, x, z, t.s2);
+  let h;
+  if (t.mode === "ridge") {
+    // Sharper, more rugged: ridged noise.
+    const ridge = 1 - Math.abs(2 * n1 - 1);
+    h = Math.max(4, Math.floor(t.base + ridge * ridge * t.amp + n2 * t.amp2));
+    // Ashfall's historical formula returned here — the Deep Stone
+    // barrow below never raised Ashfall's ground. (Trust Fall,
+    // the other ridge realm, is new: the barrow rule is the
+    // generic one, as it is for every other realm.)
+    if (realmId === "ashfall") return h;
+  } else if (t.mode === "terrace") {
+    h = t.base + Math.floor((n1 * t.amp + n2 * t.amp2) / t.step) * t.step;
+  } else if (t.mode === "channel") {
+    h = Math.floor(t.base + n1 * t.amp + n2 * t.amp2) -
+      Math.round(3 * deltaRiver(realmId, x, z));
+  } else {
+    h = Math.floor(t.base + n1 * t.amp + n2 * t.amp2);
+  }
+  // The Deep Stone barrow: a raised hill over the dungeon footprint,
+  // so the hall always has rock above its ceiling.
+  if (x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
+      z >= DUNGEON.z0 - 2 && z <= DUNGEON.z1 + 2) {
+    h += 7;
+  }
+  return h;
+}
+
+// ---------- wg8: the coordinate-keyed terrain layer (F-GAME-8) -------------
+// WORLDGEO-DESIGN-EE1311 §3: REALM_GEN and the historical height
+// formula above (now baseHeightAt) are NOT replaced — Nova's and
+// Ashfall's formulas are pinned history. wg8 adds a layer derived
+// purely from the realm's rift coordinate c = realmCoord(id), the
+// same source wg7's palettes and the EE 1286 sky read:
+//   coordSeed = "coord|" + c.join(".")
+//   ampDelta(c)  = (c0+c1+c2) mod 3            in {0,1,2} blocks
+//   cellDelta(c) = 22 + 4*((c6+c7+c8) mod 4)   in {22,26,30,34}
+//   deltaH = round(ampDelta * (2*vnoise(coordSeed, x, z, cellDelta) - 1))
+//   heightAt = baseHeightAt + deltaH
+// Subtlety bound, by construction: |deltaH| <= 2 everywhere
+// (ampDelta <= 2, |2*vnoise-1| <= 1); ampDelta is 0 for Nova,
+// Ashfall, Trust, Elven and Orchid, so those realms' ground does
+// not move at all; cellDelta >= 22 keeps the adjacent-column
+// deltaH step <= 1. heightAt stays a pure function of
+// (realmId, x, z): same state in, same blocks out.
+// Exclusion zones — deltaH = 0 identically where:
+//   (a) the Arrival pad, |x-8| <= 3 and |z-8| <= 3 (all realms);
+//   (b) the Deep Stone dungeon footprint + 2 (the barrow zone);
+//   (c) ITEM_SPOTS +-1 (the spot's own realm);
+//   (d) standing tunnel/carve footprints and the transit pocket:
+//       these are not visible to a pure (realmId, x, z) function,
+//       and by construction they never read the unlayered value —
+//       a tunnel end's floorY is recorded at craft time from the
+//       stand paths, which read heightAt (the layered value), and
+//       genChunk stamps the bore from that stored floorY; the
+//       transit pocket scroll generates as the vault corridor
+//       alone and never consults heightAt at all. So no bore
+//       mouth's anchoring can disagree with the ground under it.
+export function terrainAmpDelta(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return (c[0] + c[1] + c[2]) % 3;
+}
+export function terrainCellDelta(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 22 + 4 * ((c[6] + c[7] + c[8]) % 4);
+}
+function deltaExcluded(realmId, x, z) {
+  const a = ARRIVAL[realmId] || ARRIVAL.nova;
+  if (Math.abs(x - a.x) <= 3 && Math.abs(z - a.z) <= 3) return true;
+  if (x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
+      z >= DUNGEON.z0 - 2 && z <= DUNGEON.z1 + 2) return true;
+  for (const s of Object.values(ITEM_SPOTS)) {
+    if (s.realmId === realmId &&
+        Math.abs(s.bx - x) <= 1 && Math.abs(s.bz - z) <= 1) return true;
+  }
+  return false;
+}
+export function deltaH(realmId, x, z) {
+  const amp = terrainAmpDelta(realmId);
+  if (amp === 0 || deltaExcluded(realmId, x, z)) return 0;
+  const c = realmCoord(realmId) || realmCoord("nova");
+  const v = vnoise("coord|" + c.join("."), x, z, terrainCellDelta(realmId));
+  return Math.round(amp * (2 * v - 1));
+}
+// The layered surface height: every consumer of heightAt — chunk
+// generation, baseBlockAt's default, the stand paths, carve floor
+// anchoring, monster/item placement — reads THIS value; the
+// unlayered baseHeightAt remains only as the layer's input and
+// the re-pin reference for the historical formulas.
+export function heightAt(realmId, x, z) {
+  return baseHeightAt(realmId, x, z) + deltaH(realmId, x, z);
+}
+// Feature-parameter derivations (genChunk dressing only, §3.2):
+// the boulder cluster gate and the grove noise cell, keyed to the
+// coordinate. Density, trunk, canopy, mode, step and strataPeriod
+// stay REALM_GEN's — the named differences stay named.
+export function boulderClusterGate(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 0.42 + 0.02 * ((c[5] % 5) - 2);
+}
+export function groveCell(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 20 + (c[3] % 5);
+}
+// The terrain fingerprint (§3.5): heightAt sampled over the fixed
+// grid x,z in [320, 384), so an independent verifier can recompute
+// the rule and compare against the live world's sampled heights.
+export function terrainFingerprint(realmId) {
+  let min = Infinity, max = -Infinity, sum = 0;
+  const seen = new Set();
+  for (let z = 320; z < 384; z++) {
+    for (let x = 320; x < 384; x++) {
+      const h = heightAt(realmId, x, z);
+      if (h < min) min = h;
+      if (h > max) max = h;
+      sum += h;
+      seen.add(h);
+    }
+  }
+  return {
+    mode: realmGenParams(realmId).mode,
+    min, max, mean: sum / (64 * 64), distinct: seen.size,
+    ampDelta: terrainAmpDelta(realmId), cellDelta: terrainCellDelta(realmId),
+  };
+}
+
+// ---------- scroll coordinates -------------------------------------------
+// Blocks -> scrolls -> Life cells, all in "global" per-realm coords.
+
+export function scrollOfBlock(b) {
+  return Math.floor(b / SCROLL);
+}
+export function cellOfBlock(b) {
+  return Math.floor(b / 2);
+}
+function scrollKey(realmId, sx, sy) {
+  return `${realmId}|${sx},${sy}`;
+}

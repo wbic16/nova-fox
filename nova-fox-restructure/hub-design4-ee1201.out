@@ -1,0 +1,99 @@
+/home/wbic16/nf-ship66/builds/demo66/world.js:983:      // P-4: the flute snare counts down in ticks, beside the
+/home/wbic16/nf-ship66/builds/demo66/world.js:984:      // aggro grudge; `snared` is this tick's truth, read before
+/home/wbic16/nf-ship66/builds/demo66/world.js:985:      // the count falls so a fresh snare slows its first tick.
+/home/wbic16/nf-ship66/builds/demo66/world.js:986:      const snared = (m.snareTicks || 0) > 0;
+/home/wbic16/nf-ship66/builds/demo66/world.js:987:      if (snared) m.snareTicks--;
+/home/wbic16/nf-ship66/builds/demo66/world.js:1026:        // P-4: a snared thing takes only its split share of the
+/home/wbic16/nf-ship66/builds/demo66/world.js:1030:        // field: the snare sits in the shared step computation,
+/home/wbic16/nf-ship66/builds/demo66/world.js:1032:        if (snared) steps = snaredSteps(m, steps);
+/home/wbic16/nf-ship66/builds/demo66/world.js:1041:        this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
+/home/wbic16/nf-ship66/builds/demo66/world.js:1043:        const homeSteps = snared ? snaredSteps(m, speed) : speed;
+/home/wbic16/nf-ship66/builds/demo66/world.js:2030:// read-only by construction, the snare is a field on the monster,
+/home/wbic16/nf-ship66/builds/demo66/world.js:2073:// The flute snare: a thing of the dark that hears the spectral
+/home/wbic16/nf-ship66/builds/demo66/world.js:2077:// halving is an accumulator carried on the monster: snaredSteps
+/home/wbic16/nf-ship66/builds/demo66/world.js:2083:export function snareStepSplit(acc, steps) {
+/home/wbic16/nf-ship66/builds/demo66/world.js:2088:export function snaredSteps(m, steps) {
+/home/wbic16/nf-ship66/builds/demo66/world.js:2089:  const [whole, acc] = snareStepSplit(m._snareAcc, steps);
+/home/wbic16/nf-ship66/builds/demo66/world.js:2090:  m._snareAcc = acc;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4375://     sounds, things of the dark in earshot are snared in
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4376://     subspace (m.snareTicks; the tick's shared step computation
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4377://     halves their steps). The Shadow is not snared — its fight
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4458:// the fox is snared for SNARE_TICKS from this note; the drag's
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4461:// where it was set — neither is snared.
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4470:    m.snareTicks = SNARE_TICKS;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4552:  // the snare's price — the hand that would strike is holding
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6466:  const snare = sub.monsters.some((m) => m.alive && m.realmId === state.realm &&
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6467:    (m.snareTicks || 0) > 0) ? "snared — the flute holds them" : null;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6468:  const txt = [dash, charge, ward, feint, shape, snare].filter(Boolean).join(" · ");
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6653:    ["Flute snare", "play the spectral flute (shift, and drag) near things of the dark — the tune slows them for a few seconds. While you play, your strike waits: your hands are on the flute. The Shadow does not hear it."],
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10182:  snareState: () => sub.monsters
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10183:    .filter((m) => m.alive && m.realmId === state.realm && (m.snareTicks || 0) > 0)
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10184:    .map((m) => ({ id: m.id, kind: m.kind, snareTicks: m.snareTicks })),
+  spawnMonster(realmId, gx, gy, kind) {
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: latched forever once it enters the fox's sphere
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. The Lance (damage 2) still fells it in
+      // one; the sword and the bare paw take two landed strikes.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      hp: kind === "guardian" ? 6 : kind === "wisp" ? 2 : 2,
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. Only 'surface' monsters are
+  // carriable — wisps wait where they were set, and the guardian
+  // keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+    if (m.kind === "wisp" || m.kind === "guardian") return false;
+    const nativeId = m.nativeRealmId ?? m.realmId;
+    m.realmId = toRealmId;
+    m.gx = gx;
+    m.gy = gy;
+    m.hx = gx;
+    m.hy = gy;
+    m.restTicks = 0;
+    m.mode = null; // EE 1088 (P-3): carried through a rift, the trail is cold
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+    return true;
+  }
+  monsterVisible(m) {
+    if (!m.alive) return false;
+    if (m.kind === "wisp") return true; // the training thing stays in the light
+    if (m.engaged) return true; // EE 995: engaged things do not fade
+    return m.phase === 0;
+  }
+  // A strike that lands: the thing is edited out of the world, and
+  // the place keeps the scar — an override the generator will honor
+  // on every future derivation of that chunk.
+  strikeMonster(m) {
+    if (!m.alive) return false;

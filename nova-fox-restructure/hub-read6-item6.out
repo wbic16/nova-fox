@@ -1,0 +1,219 @@
+=== test snare/pack sections ===
+21:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps,
+27:  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+223:      // Still-life blocks (2x2, stable forever under Life) packed
+2819:  check("the first strike wounds, wakes it, and calls the pack",
+2871:// Behavior only: the pack paths over the world AS EDITED, remembers
+2872:// the fox's last known place and searches it, and the realm's spawns
+2875:  console.log("\n== EE 1088 (P-3): monsters — edited ground, pack memory, hygiene ==");
+2970:      check("P-3: a placed bridge admits the pack again",
+2991:  // Pack memory: contact is shared; losing the fox starts a search.
+2997:    // every packmate has its own contact), so the hunter's contact
+2999:    // The fox is 80 cells west; the packmate stands 7 cells behind
+3000:    // the hunter's post-step position — inside the pack radius,
+3010:    check("P-3: the pack is told — a packmate beyond the sphere shares the place",
+3016:    check("P-3: a lost pack searches the last known place",
+3017:      m1.mode === "search" && m2.mode === "search" &&
+3018:      s.wal.some((w) => w.op === "search"),
+3021:    check("P-3: the search gives up — memory clears, the dispersal is written",
+3240:  check("P-2: heldMaterials reads the pack in def order",
+3260:  // Persistence: the pack rides with the purse's state, sanitised.
+3263:  check("P-2: the pack survives the purse's save/load round-trip",
+3267:  check("P-2: a loaded pack drops unknown types and bad counts",
+3309:  // Record and pack agree after a carve-back: the replayed record
+3310:  // stands AIR at the cell, and the pack holds exactly the placed
+3322:  check("P-2: after a carve-back the record stands AIR and the pack holds the placed type",
+3331:// Shadow is never snared; the strike writes through P-1's path) are
+3375:      const [, a] = snareStepSplit(acc, 2); acc = a;
+3390:    const snareBody = game.match(/function fluteSnare\(\) \{[\s\S]*?\n\}/);
+3391:    check("P-4: the flute never snares the Shadow — the skip stands in the snare's body",
+3392:      !!snareBody && snareBody[0].includes('m.kind === "guardian"'));
+3395:  // --- the snare's split: exact halves, no rounding debt -------------
+3397:  for (let i = 0; i < 4; i++) { const [w, a] = snareStepSplit(acc, 1); seq.push(w); acc = a; }
+3398:  check("P-4: snared, speed 1 alternates 0,1,0,1 — half rate, nothing lost to rounding",
+3401:  for (let i = 0; i < 3; i++) { const [w, a] = snareStepSplit(acc, 2); seq2.push(w); acc = a; }
+3402:  check("P-4: snared, speed 2 takes one step every tick", seq2.join(",") === "1,1,1", seq2.join(","));
+3404:  for (let i = 0; i < 20; i++) { const [w, a] = snareStepSplit(acc, 3); total += w; acc = a; }
+3405:  check("P-4: snared, speed 3 averages exactly half over twenty ticks", total === 30, `${total}`);
+3406:  check("P-4: the snare lasts a few seconds of ticks, no more",
+3409:  // --- the snare in the tick: a hunted fox is reached later ----------
+3410:  const stage = (snareTicks) => {
+3417:    if (snareTicks) m.snareTicks = snareTicks;
+3421:  check("P-4: an unsnared hunter closes twelve cells in twelve ticks",
+3423:  check("P-4: a held snare halves the closing — six cells in twelve ticks",
+3425:  check("P-4: the snare lifts — six slowed ticks, then full speed (nine in twelve)",
+4220:// ---------- T-3: Lite is a loader + a .phext.gz package ----------
+4235:  check("T-3: the package is gzip (magic bytes) and matches the manifest",
+4239:  check("T-3: gunzip(package) is the phext, byte for byte",
+4262:    Object.keys(man.package.scrolls).length === scrolls.size &&
+4263:    pkgMap.modules.length === man.package.modules.length);
+4266:    sha(Buffer.from(module, "utf8")) === man.package.moduleSha256);
+4328:  // The Lite boot: the package's shiplog scroll carries the same
+4357:  check("shiplog: the Lite package's log is the source's log, row for row",
+4444:  // Built bytes: the Full artifact and the Lite package both carry
+4453:  check("W-4: the Lite package carries all five tier markers",
+4616:  // source pins: the door, the chips, the key, the package
+4634:  check("mp: build3 carries the mp part in the parts and the package names",
+4641:  check("mp: the Lite package carries the mp scroll by name",
+=== summary tail ===
+    vHouse.ok === true && vHouse.heal === MP_PULSE_HEAL, JSON.stringify(vHouse));
+  const vFar = mpPulseJudge("me", [0, 0, 0],
+    { t: "pulse", id: "stranger", name: "S", p: [900, 0, 900] }, new Map(), 10000, H);
+  check("mp-house: a stranger's far pulse is still refused",
+    vFar.ok === false && vFar.reason === "too-far", JSON.stringify(vFar));
+  const vCool = mpPulseJudge("me", [0, 0, 0],
+    { t: "pulse", id: "kin", name: "Kin", p: [900, 0, 900] },
+    new Map([["kin", 9500]]), 10000, H);
+  check("mp-house: the household does not beat the cooldown",
+    vCool.ok === false && vCool.reason === "cooldown", JSON.stringify(vCool));
+  check("mp-house: a malformed house frame is judged null",
+    mpDecode('{"t":"house","roster":"kin"}') === null &&
+    (mpDecode('{"t":"house","roster":[{"id":"kin"}]}') || {}).t === "house");
+  const gSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const mSrc = readFileSync(new URL("./_built_module3.mjs", import.meta.url), "utf8");
+  check("mp-house: the built game carries the household law",
+    mSrc.includes("mpHouseApply") &&
+    gSrc.includes("mpTogether(mp.roster, mp.house") &&
+    gSrc.includes("house: [...mp.house.values()]"));
+}
+
+
+
+// ---------- MP-1 roster law: a state seats nobody --
+{
+  const R2 = mpNewRoster();
+  mpRosterApply(R2, { t: "s", id: "elsewhere", seq: 1,
+    p: [1, 2, 3], h: 0, a: "" }, "me", 1000);
+  check("mp: a state from a fox outside the room does not seat it",
+    R2.size === 0);
+  mpRosterApply(R2, { t: "join", id: "roommate", name: "R" }, "me", 1100);
+  mpRosterApply(R2, { t: "s", id: "roommate", seq: 1,
+    p: [4, 5, 6], h: 0, a: "" }, "me", 1200);
+  check("mp: a roommate's state still lands on its seat",
+    R2.size === 1 && R2.get("roommate").samples.length === 1);
+}
+
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== build3.py head ===
+#!/usr/bin/env python3
+"""Assemble demo22/index.html — the self-contained playable build.
+
+Narration (demo22): the build carries JOY's recorded voice — the
+final script (NARRATION.md, Will's review 2026-11-26) read by
+Voice 1 — embedded base64 as NARRATION_AUDIO (beat ID -> data URI)
+with NARRATION_MANIFEST parsed from the set's MANIFEST.md, so the
+single file still opens from file:// with no network. The Joy set
+lives in the repo at audio/narration-audio-joy/; its files are
+named in lowercase (n-01.mp3, beat-arrival.mp3) and N-03 exists in
+both control-scheme variants (n-03-wasd.mp3 / n-03-awef.mp3), so
+filenames are mapped to beat IDs below. The ten banter takes ride
+in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+not in this lineage, so they are not embedded. (~2.5 MB of MP3 ->
+~3.3 MB embedded.)
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# demo30: --lite emits, in the same run, the Full artifact (index.html,
+# exactly the construction below) AND lite.html + assets/<EE>/ — the
+# nimble core with media as raw files (see ASSET-LOADING-EVALUATION.md).
+LITE = "--lite" in sys.argv
+
+HERE = Path(__file__).resolve().parent
+# Repo layout: this tree is builds/demo22, the audio sets live at
+# the repo root under audio/, the film under media/.
+AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+
+
+def read(p):
+    return (HERE / p).read_text(encoding="utf-8")
+
+
+three = read("assets/three.module.js")
+m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
+assert m, "three export block not found"
+entries = []
+for item in m.group(1).split(","):
+    item = item.strip()
+    if not item:
+        continue
+    if " as " in item:
+        local, alias = [s.strip() for s in item.split(" as ")]
+        entries.append(f"{alias}: {local}")
+    else:
+        entries.append(item)
+three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+
+world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
+speedrun = re.sub(r"^export ", "", read("speedrun.js"), flags=re.M)
+banter = re.sub(r"^export ", "", read("banter.js"), flags=re.M)
+scheme = re.sub(r"^export ", "", read("scheme.js"), flags=re.M)
+
+# Narration audio: embed every script beat, keyed by beat ID.
+# Joy filenames -> beat IDs: n-01.mp3 -> N-01, n-03-wasd.mp3 ->
+# N-03-WASD, beat-arrival.mp3 -> BEAT-arrival. Anything else in the
+# set (the banter takes) is carried in the repo set but NOT hooked
+# into this build — demo17's audio hook is not in this lineage.
+def beat_id_for(stem):
+    if stem.startswith("n-"):
+        return "N-" + stem[2:].upper()
+    if stem.startswith("beat-"):
+        return "BEAT-" + stem[5:]
+    if stem.startswith("banter-"):
+        # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+        # the audio hook merged in the everything ship (EE 985+).
+        return "JOY-" + stem[7:].zfill(3)
+    return None
+
+
+EXPECTED_BEATS = [
+    "N-01", "N-02", "N-03-WASD", "N-03-AWEF", "N-04", "N-05", "N-06",
+    "N-07", "N-08", "N-09",
+    "BEAT-arrival", "BEAT-cross-ashfall", "BEAT-cross-nova",
+    "BEAT-pocket", "BEAT-stay", "BEAT-flip-up", "BEAT-flip-down",
+    "BEAT-border-up", "BEAT-barrow", "BEAT-quest",
+    "BEAT-guardian-contact", "BEAT-strike-kill", "BEAT-guardian-kill",
+    "BEAT-death", "BEAT-fall",
+]
+audio = {}
+raw = {}
+manifest = {}
+carried = []
+if AUDIO_DIR.is_dir():
+    man = (AUDIO_DIR / "MANIFEST.md").read_text(encoding="utf-8")
+    for row in re.finditer(r"\| (BEAT-[\w-]+|N-\d+(?:-WASD|-AWEF)?) \| ([\w.-]+\.mp3) \| ([\d.]+) s \|", man):
+        manifest[row.group(1)] = {"file": row.group(2), "seconds": float(row.group(3))}
+    for mp3 in sorted(AUDIO_DIR.glob("*.mp3")):
+        beat = beat_id_for(mp3.stem)
+        if beat is None:
+            carried.append(mp3.name)  # unrecognized stem: carried, unhooked
+            continue
+        data = mp3.read_bytes()
+        audio[beat] = "data:audio/mpeg;base64," + base64.b64encode(data).decode()
+        raw[beat] = {"file": mp3.name, "bytes": len(data),
+                     "sha256": hashlib.sha256(data).hexdigest()}
+    missing = [b for b in manifest if b not in audio]
+    assert not missing, f"manifest beats without audio files: {missing}"
+    assert sorted(k for k in audio if not k.startswith("JOY-")) == sorted(EXPECTED_BEATS), \
+        f"embedded beats differ from the script's 25: {sorted(audio)}"
+narration_js = (
+    "const NARRATION_AUDIO = " + json.dumps(audio) + ";\n"
+    "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+)
+
+# The ship log (W-5): SHIPLOG.md is the source of record for the
+# start screen's "Recent builds" panel — parsed fail-closed like
+# the narration manifest above, and baked in as the SHIP_LOG block,
+# so the log players see is the log that shipped them. The top row
+# is the build being made: its EE reads "this" in the source and

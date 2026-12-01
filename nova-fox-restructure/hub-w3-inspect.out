@@ -1,0 +1,75 @@
+token_present=yes
+=== JOB api/json ===
+Expecting value: line 1 column 1 (char 0)
+=== JOB config.xml (grep relevant) ===
+config_bytes=2940
+  <description>Nova Fox W-3 gate: license key path end to end — hub gateway instance over a real SQ + the real Gumroad door + the game in Chrome (probe-w3 contexts A/B/C), Lite legs (lite_e2e), full cdp_test3 named-set evidence. Jenkins only (Will, 2026-11-26). Area tree builds/demo57 in nf-env w3keys. TEST identities only.</description>
+      <command>#!/bin/bash
+cd /home/wbic16/nf-env/areas/w3keys/builds/demo57 || exit 99
+echo &quot;--- prep check: W-3 gateway + stand-in + fixtures (services run as wbic16; fresh world + fixtures are stood up by w3-job-prep.sh before the trigger) ---&quot;
+[ -s /tmp/w3-setup.json ] || RC=1
+echo &quot;--- probe-w3 (license-session contexts A/B/C) ---&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9437 NF_GW=http://127.0.0.1:18952 NF_W3_SETUP=/tmp/w3-setup.json NF_MAP_IP=127.0.0.11 timeout 600 node probe-w3.mjs 2&gt;&amp;1 | tee /tmp/w3-probe.log
+(python3 -m http.server 8493 --bind 127.0.0.1 &gt;/tmp/w3-http.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/w3-http.pid)
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9438 NF_LITE_URL=http://127.0.0.1:8493/lite.html NF_FULL_URL=http://127.0.0.1:8493/index.html timeout 600 node lite_e2e.mjs 2&gt;&amp;1 | tee /tmp/w3-lite.log
+kill $(cat /tmp/w3-http.pid) 2&gt;/dev/null
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9439 timeout 1500 node cdp_test3.mjs &gt; /tmp/w3-full.log 2&gt;&amp;1
+tail -3 /tmp/w3-full.log
+grep &quot;^FAIL&quot; /tmp/w3-full.log || echo &quot;(none)&quot;
+</command>
+=== BUILD 1 api/json ===
+number 1 result FAILURE building False duration_ms 225376 url http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/1/
+causes: ['Started by user Nova Fox Builders']
+=== BUILD 1 console tail ===
+bytes=3078
+    at file:///home/wbic16/nf-env/areas/w3keys/builds/demo57/probe-w3.mjs:36:26
+  ok  A: Lite boots to the NOVA_FOX3 handle
+  .. Lite time-to-handle: 3204 ms
+  ok  T: Full boots on the same server
+  .. time-to-handle: Lite 3204 ms vs Full 3538 ms (same local server; parse+transfer bound)
+  ok  B: Lite still boots with all asset fetches failing
+  ok  B: failed voices mark themselves down (ready('N-01') false)
+lite e2e: 16 passed, 0 failed
+--- full suite (cdp_test3 on Full, named-set evidence) ---
+80 passed, 7 failed
+FAIL  walking through the drawn rift crosses the realm nova
+FAIL  crossing through the standing door reaches Ashfall nova
+FAIL  the door still stands on the far side — the same link 
+FAIL  one link, two crossings 
+FAIL  portal regression: the veer leg's rift opens 
+FAIL  portal regression: a ~20° veer through the disc crosses (defect 1) nova
+FAIL  harness error: page exception: TypeError: Cannot read properties of null (reading 'x')
+W3_RC=1
+Finished: FAILURE
+=== prep script ===
+-rw-rw---- 1 wbic16 wbic16 875 Nov 27 13:34 /home/wbic16/w3-job-prep.sh
+-rw-rw---- 1 wbic16 wbic16 875 Nov 27 13:34 /home/wbic16/w3-job-prep.sh
+--- prep head ---
+#!/bin/bash
+# W-3 Jenkins prep: a FRESH world for the hub SQ, the W-3 gateway
+# instance restarted onto it, TEST fixtures issued (w3-setup.py),
+# and the fox.phext.io stand-in serving the w3keys tree.
+set -e
+pkill -f "sq host 18951" 2>/dev/null; sleep 1
+rm -rf ~/w3-gw/world; mkdir -p ~/w3-gw/world; printf '' > ~/w3-gw/world/nova-phox-world.phext
+export PATH="$HOME/.cargo/bin:$PATH"
+cd ~/w3-gw/world && nohup sq host 18951 > ~/w3-gw/sq.log 2>&1 &
+sleep 3
+bash /tmp/w3-gw-start.sh
+python3 ~/w3-setup.py
+sudo -n pkill -f w3-serve.py 2>/dev/null; sleep 1
+sudo -n setsid nohup python3 /home/wbic16/w3-serve.py > /home/wbic16/w3-serve.log 2>&1 < /dev/null &
+sleep 2
+curl -sk --resolve fox.phext.io:443:127.0.0.11 https://fox.phext.io/index.html -o /dev/null -w "stand-in: %{http_code} %{size_download} bytes\n"
+curl -s http://127.0.0.1:18952/api/v2/health
+echo
+echo "prep done"
+=== hub repo demo64 ===
+aec6479 demo59: F-1/F-2 landing repair - built module carries the fixes; drop patch backups
+aec647901dfaec57ef8187fea1904160c54287f4
+ls: cannot access 'builds/demo64/index.html': No such file or directory
+sha256sum: builds/demo64/index.html: No such file or directory
+grep: builds/demo64/probe-w3.mjs: No such file or directory
+grep: builds/demo64/probe-w3.mjs: No such file or directory
+=== queue ===
+items 0

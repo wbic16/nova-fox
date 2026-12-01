@@ -1,0 +1,215 @@
+=== game3 snare apply 4430-4500 ===
+    }
+    const r = sub.chiselBlock(state.realm, bx, by, bz);
+    if (!r.ok) {
+      if (r.reason === "bedrock") damagePopup("the floor of the world — it will not shape", "#93a7cc");
+      else if (r.reason === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+      else if (r.reason === "gone") damagePopup("already broken through", "#93a7cc");
+      return;
+    }
+    if (r.broke) {
+      queueEcoLine(BACKEND.geoCoord,
+        geometryLine(state.realm, bx, by, bz, BLOCK.AIR, playerName, Date.now()));
+      reconcileGeometry();
+      sfx.noise({ peak: 0.16, decay: 0.09, freq: 500 });
+      damagePopup("shaping strike — broken through", "#ff9d5c");
+    } else {
+      damagePopup(`shaped · ${r.level} of 3`, "#d8f4ff");
+    }
+    const cx = Math.floor(bx / CHUNK), cz = Math.floor(bz / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    syncReadout();
+    syncHud();
+    return;
+  }
+}
+// The flute, heard: every living thing of the dark in earshot of
+// the fox is snared for SNARE_TICKS from this note; the drag's
+// next note refreshes it. The Shadow keeps its own counsel (its
+// fight is a state machine, not the hunt), and the wisp waits
+// where it was set — neither is snared.
+const SNARE_RADIUS_BLOCKS = 18;
+function fluteSnare() {
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    if (m.kind === "guardian" || m.kind === "wisp") continue;
+    const p = monsterWorldPos(m);
+    const dx = p.x - state.pos.x, dy = p.y - state.pos.y, dz = p.z - state.pos.z;
+    if (dx * dx + dy * dy + dz * dz > SNARE_RADIUS_BLOCKS * SNARE_RADIUS_BLOCKS) continue;
+    m.snareTicks = SNARE_TICKS;
+  }
+}
+// A landed blow's whole consequence — the same flow tryStrike ends
+// in (kill word, beats, banter, the scarred chunk), factored so the
+// dash's ward-strike lands with the same weight as a held strike.
+function applyStrikeHit(m, landed) {
+  let killed = false;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m);
+  monsterHitAt.set(m.id, performance.now());
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(m.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(m);
+    const cx = Math.floor(p.x / CHUNK), cz = Math.floor(p.z / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    if (m.kind === "wisp") {
+      state.wispKills++;
+      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+    } else {
+      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+    }
+    guideNotify("strike");
+  } else {
+=== game3 sync fade 3315-3435 ===
+  if (dFox < 9 && h >= 30 && h < 42) mesh.rotation.y += dt * 1.6;
+}
+
+function syncMonsterMeshes(dt) {
+  const seen = new Set();
+  const now = performance.now();
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    seen.add(m.id);
+    // Banter glimpse tracking: a dark thing's phase turning visible
+    // is a glimpse; its ending is one too. The wisp stays in the
+    // light and is never a familiar.
+    if (m.kind !== "wisp") {
+      const vis = sub.monsterVisible(m);
+      const was = banterVis.get(m.id) || false;
+      if (vis && !was) {
+        banterVis.set(m.id, true);
+        banterVisSince.set(m.id, performance.now());
+        const p = monsterWorldPos(m);
+        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+        const dist = Math.hypot(dx, dz);
+        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+        const bearing = Math.acos(Math.max(-1, Math.min(1,
+          (dx * fx + dz * fz) / (dist || 1)))) * 180 / Math.PI;
+        let second = false;
+        for (const m2 of sub.monsters) {
+          if (m2 !== m && m2.alive && m2.realmId === state.realm &&
+              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+        }
+        const bNow = performance.now();
+        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+          dist, bearingDeg: bearing, secondVisible: second,
+          afterStillMs: bNow - banterLastMoveAt,
+          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+          turnedRecently: bNow - banterLastTurnAt < 1500,
+          longDarkMs: bNow - banterLastGlimpseAt });
+        banterLastGlimpseAt = bNow;
+      } else if (!vis && was) {
+        banterVis.set(m.id, false);
+        banterFire({ type: "glimpseEnd", monsterId: m.id,
+          durationMs: performance.now() - (banterVisSince.get(m.id) || performance.now()),
+          struck: banterStruck.has(m.id) });
+        banterStruck.delete(m.id);
+      }
+    }
+    let mesh = monsterMeshes.get(m.id);
+    if (!mesh) {
+      mesh = buildMonsterMesh(m.kind);
+      monsterMeshes.set(m.id, mesh);
+      scene.add(mesh);
+      const p = monsterWorldPos(m);
+      mesh.position.set(p.x, p.y, p.z);
+    }
+    // Fades, never pops (feedback #6): the glimpse cycle becomes an
+    // opacity ramp. The Bright Charm stretches the glimpse — a
+    // phase-1 thing shows as a faint shape (0.22) instead of nothing.
+    // Fox Vision (Will, 2026-11-26): inside the Hall, a revealed
+    // familiar stands at full presence in EVERY phase — the fox
+    // sees it, lit, instead of catching its glimpses.
+    const revealed = visionReveals(m);
+    let target = 0;
+    if (m.kind === "wisp") target = 1;
+    else if (sub.monsterVisible(m) || revealed) target = 1;
+    else if (state.charms.bright && m.phase === 1) target = 0.22;
+    const cur = mesh.userData.opacity || 0;
+    const next = cur + (target - cur) * Math.min(1, dt * 5);
+    mesh.userData.opacity = next;
+    mesh.userData.visionLit = revealed;
+    for (const mt of mesh.userData.mats) {
+      mt.opacity = next;
+      // Lit: a revealed familiar burns brighter in every material,
+      // so it reads through the Hall's dark instead of merely
+      // fading in. The boost scales the material's own emissive —
+      // nothing new is painted on the thing.
+      mt.emissiveIntensity = (mt.userData.baseEI ?? 1) * (revealed ? 2.4 : 1);
+    }
+    // EE 1023 (item 3): red when attacked — a struck thing burns
+    // hot for a breath; an aggroed one keeps an ember until its
+    // grudge cools in subspace.
+    const hitAge = now - (monsterHitAt.get(m.id) ?? -Infinity);
+    const heat = Math.max(hitAge < 700 ? 1 - hitAge / 700 : 0, m.aggro ? 0.38 : 0);
+    for (const mt of mesh.userData.mats) {
+      if (!mt.userData.baseColor) continue;
+      if (heat > 0) {
+        mt.color.copy(mt.userData.baseColor).lerp(RED_HOT, heat * 0.55);
+        mt.emissive.copy(mt.userData.baseEmissive).lerp(RED_HOT, heat * 0.85);
+      } else {
+        mt.color.copy(mt.userData.baseColor);
+        mt.emissive.copy(mt.userData.baseEmissive);
+      }
+    }
+    mesh.visible = next > 0.03;
+    if (mesh.visible) {
+      const p = monsterWorldPos(m);
+      const target3 = new THREE.Vector3(p.x, p.y, p.z);
+      mesh.position.lerp(target3, 1 - Math.pow(0.001, dt));
+      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+      mesh.position.y += bob;
+      const s = (m.kind === "guardian" ? 1.7 : 1) * (1 + Math.sin(now / 260) * 0.05);
+      mesh.scale.setScalar(s);
+      if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+      mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+      cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong
+      // Featured introduction, once per kind (feedback #8).
+      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+        const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
+        if (d < 30) startIntro(m.kind);
+      }
+    }
+  }
+  for (const [id, mesh] of monsterMeshes) {
+    if (!seen.has(id)) {
+      scene.remove(mesh);
+      monsterMeshes.delete(id);
+    }
+  }
+}
+
+// ---------- placed things in the view: the Lance and the charms --------------
+
+const itemMeshes = new Map(); // item id -> THREE.Group
+=== carryMonster callers ===
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4969:// (Subspace.carryMonster, world.js).
+/home/wbic16/nf-ship66/builds/demo66/game3.js:5261:function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+/home/wbic16/nf-ship66/builds/demo66/game3.js:5271:  sub.carryMonster(m, other.realmId,
+/home/wbic16/nf-ship66/builds/demo66/game3.js:5320:  for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+/home/wbic16/nf-ship66/builds/demo66/game3.js:5524:      carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+/home/wbic16/nf-ship66/builds/demo66/world.js:1318:  carryMonster(m, toRealmId, gx, gy) {
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:550:    s.carryMonster(m, "ashfall", 40, 41) === true);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:560:    s.carryMonster(w, "ashfall", 40, 41) === false && w.realmId === "nova");
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:563:    s.carryMonster(g, "ashfall", 40, 41) === false && g.realmId === "nova");
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:567:    s.carryMonster(d, "ashfall", 40, 41) === false && d.realmId === "nova");
+=== _noteSeen callers ===
+/home/wbic16/nf-ship66/builds/demo66/world.js:732:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+/home/wbic16/nf-ship66/builds/demo66/world.js:1036:        if (m.kind === "surface") this._noteSeen(m, pcx, pcy);
+/home/wbic16/nf-ship66/builds/demo66/world.js:1073:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+/home/wbic16/nf-ship66/builds/demo66/world.js:1213:  _realmSurfaceCount(realmId) {
+/home/wbic16/nf-ship66/builds/demo66/world.js:1226:  _noteSeen(m, pcx, pcy) {
+=== game3 monster kind filters ===
+3226:  return kind === "guardian" || kind === "wisp" ? kind : "surface";
+5287:    if (!m.alive || m.kind !== "surface" || m.realmId !== state.realm) continue;
+5519:    if (!m.alive || m.kind !== "surface" || m.realmId !== state.realm) continue;

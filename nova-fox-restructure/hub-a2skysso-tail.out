@@ -1,0 +1,171 @@
+=== merged test3 from SKYSSO marker to EOF ===
+
+
+||||||| /tmp/sky3/base
+=======
+
+// ---------- A2-SKYSSO: the sky has atmosphere, stars, galaxies ----------
+{
+  const stars = starField();
+  check("sky: starfield is built at the pinned count", stars.length === SKY_STAR_COUNT && SKY_STAR_COUNT >= 800, String(stars.length));
+  check("sky: starfield is deterministic", JSON.stringify(starField()) === JSON.stringify(stars));
+  check("sky: every star sits on the dome", stars.every((s) => Math.abs(Math.hypot(s.x, s.y, s.z) - SKY_DOME_RADIUS) < 0.01));
+  check("sky: stars cover the upper sky in normal view", stars.filter((s) => s.y > 0).length > stars.length * 0.4);
+  check("sky: galaxies are named and several", SKY_GALAXIES.length >= 5 && SKY_GALAXIES.every((g) => g.name && g.radius > 0 && g.arms >= 2));
+  const gp = allGalaxyPoints();
+  check("sky: galaxy points are built", gp.length === SKY_GALAXIES.length * 140, String(gp.length));
+  check("sky: galaxy points stay near their galaxy centre", SKY_GALAXIES.every((g) => {
+    const c = galaxyCenter(g);
+    return galaxyPoints(g).every((pt) => Math.hypot(pt.x - c.x, pt.y - c.y, pt.z - c.z) <= g.radius * 1.05);
+  }));
+  const homeStops = skyStopsFor(HOME_PALETTE);
+  check("sky: atmosphere gradient has depth (4 stops, horizon != zenith)", homeStops.length === 4 && homeStops[0].color !== homeStops[3].color);
+  check("sky: horizon is the realm fog (haze agrees with world fog)", homeStops[0].color === HOME_PALETTE.fog);
+  check("sky: gradient colour at horizon/zenith matches stops", skyColorAt(HOME_PALETTE, 0) === homeStops[0].color && skyColorAt(HOME_PALETTE, 1) === homeStops[3].color);
+  check("sky: atmosphere is per-realm", skyStopsFor(REALM_PALETTES.ashfall)[0].color === REALM_PALETTES.ashfall.fog
+    && skyStopsFor(REALM_PALETTES.ashfall)[1].color !== skyStopsFor(REALM_PALETTES.halycon)[1].color);
+  check("sky: atmosphere record carries haze + tints", (() => { const a = atmosphereFor(REALM_PALETTES.elven); return a && a.hazeColor === REALM_PALETTES.elven.fog && a.hazeFar === REALM_PALETTES.elven.fogFar && a.starTint !== a.galaxyTint; })());
+  check("sky: mixHex blends endpoints", mixHex(0x000000, 0xffffff, 0) === 0 && mixHex(0x000000, 0xffffff, 1) === 0xffffff);
+}
+// ---------- A2-SKYSSO: prompt for login code / SSO on load ----------
+{
+  check("auth: no session on load -> prompt shows", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: false, online: true }) === true);
+  check("auth: prompt shows even when the gateway is unreachable (never a gate)", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: false, online: false }) === true
+    && authPromptDecision({ hasToken: false, hasKey: false, dismissed: false, online: false }).reason === "no-session-offline");
+  check("auth: session token present -> no prompt", shouldShowAuthPrompt({ hasToken: true, hasKey: false, dismissed: false, online: true }) === false
+    && authPromptDecision({ hasToken: true }).reason === "session-token");
+  check("auth: license key already held -> no prompt (W-3 presents it)", shouldShowAuthPrompt({ hasToken: false, hasKey: true, dismissed: false, online: true }) === false);
+  check("auth: dismiss path suppresses the prompt for this load", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: true, online: true }) === false
+    && authPromptDecision({ dismissed: true }).reason === "dismissed");
+  check("auth: SSO handoff is the existing phext.tech game-login path", ssoLoginUrl("https://phext.tech") === "https://phext.tech/api/game-login?back=" + encodeURIComponent(GAME_HOME_URL)
+    && SSO_GAME_LOGIN_PATH === "/api/game-login");
+  check("auth: login code goes to the existing W-3 license-session endpoint", licenseSessionUrl("https://phext.tech") === "https://phext.tech/api/v2/license-session" && LICENSE_SESSION_PATH === "/api/v2/license-session");
+  check("auth: login code normalisation matches the gift door", normalizeLoginCode("  nfg-ab12  ") === "NFG-AB12" && loginCodeKind("nfg-ab12") === "gift"
+    && loginCodeKind("  some-gumroad-key ") === "license" && loginCodeKind("   ") === "empty");
+}
+
+{
+  const skyGameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const skyPageSrc = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  check("sky/auth view-source: game builds the sky and shows the prompt panel",
+    skyGameSrc.includes("buildSky") && skyGameSrc.includes("starField") && skyGameSrc.includes("allGalaxyPoints")
+    && skyGameSrc.includes("maybeShowAuthPrompt") && skyGameSrc.includes("ssoLoginUrl(BACKEND.base)")
+    && skyGameSrc.includes("/api/v2/license-session") && skyPageSrc.includes('id="authprompt"')
+    && skyPageSrc.includes('id="btn-auth-sso"') && skyPageSrc.includes('id="btn-auth-dismiss"'));
+}
+
+>>>>>>> /tmp/sky3/theirs
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== EOF marker ===
+5317 /home/wbic16/nf-a2-skysso/builds/demo69/test3.mjs
+=== build3 lines 400-510 (demo68) ===
+        if extra.exists():
+            data = extra.read_bytes()
+            shutil.copyfile(extra, adir / extra.name)
+            man_files[extra.name] = {"bytes": len(data),
+                                     "sha256": hashlib.sha256(data).hexdigest()}
+    # ---- T-3: assemble the phext, gzip it, emit the loader ----
+    import gzip as _gzip
+    PHEXT_LEVEL_BYTES = [0x01, 0x1F, 0x1E, 0x1D, 0x1C, 0x1A, 0x19, 0x18, 0x17]
+
+    def _coord_key(c):
+        return tuple(int(x) for x in c.replace("/", ".").split("."))
+
+    def phext_implode(scrolls):
+        state = [1] * 9
+        out = []
+        for coord in sorted(scrolls, key=_coord_key):
+            target = _coord_key(coord)
+            for lvl in range(9):
+                while state[lvl] < target[lvl]:
+                    out.append(chr(PHEXT_LEVEL_BYTES[lvl]))
+                    state[lvl] += 1
+                    for j in range(lvl + 1, 9):
+                        state[j] = 1
+            out.append(scrolls[coord])
+        return "".join(out)
+
+    def phext_explode(data):
+        levels = {b: i for i, b in enumerate(PHEXT_LEVEL_BYTES)}
+        coord = [1] * 9
+        scrolls = {}
+        start = 0
+
+        def key():
+            return (f"{coord[0]}.{coord[1]}.{coord[2]}/{coord[3]}.{coord[4]}.{coord[5]}"
+                    f"/{coord[6]}.{coord[7]}.{coord[8]}")
+        for i, b in enumerate(data):
+            if b in levels:
+                scrolls[key()] = data[start:i].decode("utf-8")
+                lvl = levels[b]
+                coord[lvl] += 1
+                for j in range(lvl + 1, 9):
+                    coord[j] = 1
+                start = i + 1
+        scrolls[key()] = data[start:].decode("utf-8")
+        return scrolls
+
+    SHELL_COORD = "1.1.1/1.1.2/1.1.1"
+    ASSETS_COORD = "1.1.1/1.1.3/1.1.1"
+    pkg_map = {"shell": SHELL_COORD, "modules": module_coords,
+               "assets": ASSETS_COORD, "moduleNames": module_names}
+    scrolls = {}
+    for _c, _t in zip(module_coords, stripped_parts):
+        scrolls[_c] = stamp(_t)
+    scrolls[SHELL_COORD] = shell_text
+    scrolls[ASSETS_COORD] = json.dumps({"files": man_files}, indent=1) + "\n"
+    scrolls["1.1.1/1.1.1/1.1.1"] = "\n".join([
+        "# Nova Fox \u2014 the Lite package",
+        "",
+        "One phext, gzipped: the whole nimble game, scroll by scroll.",
+        "The shell scroll is the game page with its module mark; the",
+        "module scrolls, joined with newlines in the map's order, are",
+        "the exact module the monolithic Lite carried. The assets",
+        "scroll carries the voice/film manifest; those files ride",
+        "beside the package, fetched on demand as they always were.",
+        "",
+        "NF-MAP " + json.dumps(pkg_map),
+        "",
+    ])
+    _stamp_count = sum(t.count("NF_SHIP_EE:") for t in scrolls.values())
+    assert _stamp_count == 1, f"package carries NF_SHIP_EE x{_stamp_count}, expected exactly 1"
+    phext_bytes = phext_implode(scrolls).encode("utf-8")
+    assert phext_explode(phext_bytes) == scrolls, "phext round-trip mismatch"
+    gz_bytes = _gzip.compress(phext_bytes, compresslevel=9, mtime=0)
+    (adir / "nova-fox.phext").write_bytes(phext_bytes)
+    (adir / "nova-fox.phext.gz").write_bytes(gz_bytes)
+    phext_sha = hashlib.sha256(phext_bytes).hexdigest()
+    man_files["nova-fox.phext"] = {"bytes": len(phext_bytes), "sha256": phext_sha}
+    man_files["nova-fox.phext.gz"] = {"bytes": len(gz_bytes),
+                                      "sha256": hashlib.sha256(gz_bytes).hexdigest()}
+    print(f"package: phext {len(phext_bytes)} B -> gz {len(gz_bytes)} B "
+          f"({len(gz_bytes) / len(phext_bytes):.3f}), {len(scrolls)} scrolls")
+
+    loader_cfg = {"ee": EE, "packageUrl": f"assets/{EE}/nova-fox.phext.gz",
+                  "packageBytes": len(gz_bytes), "phextBytes": len(phext_bytes),
+                  "phextSha256": phext_sha, "scrollCount": len(scrolls),
+                  "fullUrl": "index.html"}
+    _flavor_m = re.search(r"TRAIL_FLAVOR = \[(.*?)\]", world, re.S)
+    flavor = re.findall(r'"([^"]+)"', _flavor_m.group(1)) if _flavor_m else []
+    loader = read("loader3.html")
+    loader = loader.replace("/*__LOADER_CONFIG__*/", json.dumps(loader_cfg))
+    loader = loader.replace("/*__TRAIL_FLAVOR__*/", json.dumps(flavor))
+    loader = stamp(loader)
+    assert loader.count("NF_SHIP_EE:") == 1, "loader must carry the ship stamp exactly once"
+    assert len(loader) < 100_000, f"loader page too big: {len(loader)}"
+    (HERE / "lite.html").write_text(loader, encoding="utf-8")
+    print(f"lite.html (Lite loader): {len(loader)} bytes")
+
+    man_doc = {"ee": EE, "files": man_files,
+               "package": {"phextBytes": len(phext_bytes), "phextSha256": phext_sha,
+                           "gzBytes": len(gz_bytes),
+                           "ratio": round(len(gz_bytes) / len(phext_bytes), 4),
+                           "moduleSha256": hashlib.sha256(lite_module.encode("utf-8")).hexdigest(),
+                           "shell": SHELL_COORD, "modules": module_coords,
+                           "moduleNames": module_names,
+                           "scrolls": {c: {"bytes": len(t.encode("utf-8")),
+                                           "sha256": hashlib.sha256(t.encode("utf-8")).hexdigest()}
+                                       for c, t in sorted(scrolls.items())}}}
+    (adir / "manifest.json").write_text(json.dumps(man_doc, indent=1) + "\n", encoding="utf-8")
+    print(f"assets/{EE}/: {len(man_files)} files + manifest.json")

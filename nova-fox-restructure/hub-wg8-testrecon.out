@@ -1,0 +1,232 @@
+=== head/imports ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  guardianPhase, guardianStrikeDamage,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+} from "./economy.js";
+import {
+  SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
+  solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
+  solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
+  solverResultLine, solverCreditLine, parseSolverScroll, resolveSolver,
+  solverCreditExists, solverDayKey, solverFirstDay, solverCapTwelfths,
+  solverStanding, solverGrantTwelfths, solverGrantFor, nextSolverUnit,
+  applySolverTwelfths, buildSolverWorkerSource, solverLifeStep,
+} from "./solver.js";
+import {
+  FORM_LIMITS, FORM_EXAMPLES, FORM_EXAMPLE_MIXED,
+  formByteLength, parseForm, formStanding, frameIndexAt, frameNeed,
+  sanitizeSvg, svgNaturalSize, svgContentBounds,
+  newFormState, loadFormState, applyForm, clearForm,
+  formChartLine, formOffLine, parseFormChart,
+  b64encodeUtf8, b64decodeUtf8,
+} from "./forms.js";
+import {
+  RUN_KIND, RUN_SPLITS, RUN_FINISH_BEAT, splitForBeat, deepStoneNear,
+  formatRunTime, newRunRecording, recEvent, verifyRecording,
+  serializeRecording, parseRecording, telemetryMessage,
+} from "./speedrun.js";
+import {
+  BANTER_LINES, BANTER_BY_N, BANTER_TUNABLES,
+  createBanter, banterEvent, banterSnapshot,
+=== heightAt mentions ===
+7:  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+320:    const hHere = heightAt("nova", 32 * 2 + 1, cand * 2 + 1);
+321:    const hThere = heightAt("nova", 31 * 2 + 1, cand * 2 + 1);
+341:  const by = heightAt("nova", bx, bz) + 1;
+421:    s.checkQuest(8, heightAt("nova", 8, 8) + 1, 8) === false);
+474:  const x = 24, z = 24, y = heightAt("nova", x, z) - 6; // deep enough to be stone
+542:  const bx = 12 * 2 + 1, bz = 12 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+602:    s.chiselBlock("nova", 24, heightAt("nova", 24, 24) + 5, 24).reason === "air");
+603:  const x = 28, z = 28, y = heightAt("nova", x, z) - 6;
+716:        const top = baseBlockAt(s, "nova", x, heightAt("nova", x, z), z);
+727:      if (heightAt("ashfall", x, z) >= 18 &&
+892:        if (Math.abs(heightAt(r.id, x, z) - baseHeightAt(r.id, x, z)) > 2) return false;
+904:        if (heightAt(id, x, z) !== baseHeightAt(id, x, z) || deltaH(id, x, z) !== 0) return false;
+933:        const stepL = Math.abs(heightAt(id, x + 1, z) - heightAt(id, x, z));
+944:      // the exported fingerprint recomputes from heightAt sampling
+947:        const h = heightAt(r.id, x, z);
+953:  check("wg8-heightAt-pure-stable-on-recompute",
+956:        if (heightAt(r.id, x, z) !== heightAt(r.id, x, z) ||
+1415:    inTheHall(52.5, heightAt("nova", 52, 35) + 1.01, 35.5) === false);
+2652:  // layered heightAt adds deltaH (ampDelta = 1 for Ni-Knight), so a
+2658:      if (Math.abs(heightAt("ni-knight", x, z) - baseHeightAt("ni-knight", x, z)) > 1) return false;
+2667:        const h = heightAt("plain", x, z); lo = Math.min(lo, h); hi = Math.max(hi, h);
+2673:        hi = Math.max(hi, heightAt("trust", x, z)); return hi > 20; })());
+2677:        lo = Math.min(lo, heightAt("delta", x, z)); return lo <= 10; })());
+2679:  const topAt = (realm, x, z) => baseBlockAt(subT, realm, x, heightAt(realm, x, z), z);
+2704:        const h = heightAt("ni-knight", 320 + lx, 320 + lz);
+3152:      s.groundHeightAt("nova", 21, 21) === heightAt("nova", 21, 21) &&
+3153:      s.groundHeightAt("ashfall", 21, 21) === heightAt("ashfall", 21, 21));
+3154:    const bx = 21, bz = 21, h = heightAt("nova", bx, bz);
+3171:    const gx81 = 81, gz81 = 81, h81 = heightAt("nova", gx81, gz81);
+3229:      const top = heightAt("plain", bx, bz);
+3427:  const h = heightAt("ashfall", 30, 30);
+3468:  const ah = heightAt("ashfall", ARRIVAL.ashfall.x, ARRIVAL.ashfall.z);
+3473:    geoEditRefusal("ashfall", 30, heightAt("ashfall", 30, 30), 30, BLOCK.AIR) === null &&
+3474:    geoEditRefusal("nova", 100, heightAt("nova", 100, 100), 100, BLOCK.AIR) === null);
+3555:  const jh = heightAt("ashfall", 30, 30);
+3742:      const h = heightAt(realmId, x, z);
+3753:      const h = heightAt(realmId, x, z);
+3787:      const h = heightAt("trust", x, z);
+3807:      const h = heightAt("nova", x, z);
+3822:      const h = heightAt("elven", x, z);
+3841:        const h = heightAt("elven", x, z);
+3865:    const h = heightAt("elven", 20, 20);
+4732:    let y = heightAt("nova", GX, GZ) + 1.01 + PHEIGHT, vel = 0, maxY = y;
+5256:    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+5782:      return new Function("sub", "scrollOfBlock", "heightAt", "CEIL_Y",
+5784:      )(sub, WORLD.scrollOfBlock, heightAt, CEIL_Y);
+5852:  check("A2-GRAV-FIX: respawn in a normal realm is unchanged — heightAt + 1.01 at the Arrival xz, gravDir +1",
+5853:    ranNorm && Math.abs(stNorm.pos.y - (heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01)) < 1e-9 &&
+5872:  check("A2-GRAV-FIX: teleportTo in a normal realm is unchanged — heightAt + 1.01",
+5873:    ranTpNorm && Math.abs(stTpNorm.pos.y - (heightAt("nova", 16, 8) + 1.01)) < 1e-9 &&
+5878:  // neither keeps a normal-only heightAt placement, and the
+5881:  check("A2-GRAV-FIX wiring: respawn and teleport share surfaceStandY and the gravityOf sync; no heightAt placement remains in either",
+5883:    respawnBody.includes("sub.gravityOf(state.realm") && !respawnBody.includes("heightAt(") &&
+5885:    teleportBody.includes("sub.gravityOf(state.realm") && !teleportBody.includes("heightAt("));
+=== check fn idiom ===
+124:function check(name, cond, extra = "") {
+6025:console.log(`\n${pass} passed, ${fail} failed`);
+=== tail ===
+  check("F-GROK-7: the AWEF F press strikes when a target is in reach (no unreachable guard remains)",
+    kdG7.includes('const awefWalkStrike = state.scheme === "AWEF" && BIND.strike === "KeyF";') &&
+    kdG7.includes("if (!awefWalkStrike || strikeTarget())") &&
+    !kdG7.includes('if (!(state.scheme === "AWEF" && BIND.strike === "KeyF"))'));
+  check("F-GROK-7: the scheme toasts name the in-reach F strike, and no longer say click-only",
+    (gG7.match(/strikes when a monster is in reach/g) || []).length === 2 &&
+    !gG7.includes("so strike with the click"));
+
+  check("F-GROK-11: sfx.unlock joins the capture-phase gesture that unlocks narration",
+    gG7.includes("window.addEventListener(ev, () => { narration.unlock(); sfx.unlock(); }, true);"));
+  check("F-GROK-11: sfx.unlock stands on the splash-dismissing keydown path, before the dismissal",
+    kdG7.indexOf("sfx.unlock();") > -1 &&
+    kdG7.indexOf("sfx.unlock();") < kdG7.indexOf("if (state.splash) dismissSplash();"));
+}
+
+// === F-GROK-8 + F-GROK-12 (Grok play report) ===
+{
+  const g8Game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const g8Page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const dsAt = g8Game.indexOf("function dismissSplash()");
+  const dsBlock = dsAt >= 0 ? g8Game.slice(dsAt, g8Game.indexOf("window.__splashDismiss", dsAt)) : "";
+  check("F-GROK-8: dismissing the splash dismisses the sign-in card with it",
+    dsBlock.includes("dismissAuthPrompt()"));
+  const msAt = g8Game.indexOf("function maybeShowAuthPrompt()");
+  const msBlock = msAt >= 0 ? g8Game.slice(msAt, g8Game.indexOf("function dismissAuthPrompt()", msAt)) : "";
+  check("F-GROK-8: the card is presented only while the splash is up (a late probe never pops it over the world)",
+    msBlock.includes("d.show && state.splash") && msBlock.includes('el.style.display = "block"'));
+  check("F-GROK-8: the load-time card and its controls are still in the page (sign-in stays reachable on load)",
+    g8Page.includes('id="authprompt"') && g8Page.includes('id="btn-auth-sso"')
+    && g8Page.includes('id="auth-code"') && g8Page.includes('id="btn-auth-dismiss"'));
+  const portraitTag = (g8Page.match(/<canvas id="portrait"[^>]*>/) || [""])[0];
+  check("F-GROK-12: the HUD portrait is not gated by the extras toggle (no .opt class), so a default boot shows it",
+    portraitTag !== "" && !portraitTag.includes("opt") && portraitTag.includes('width="72"'));
+  check("F-GROK-12: drawPortrait still draws the fox face and still runs on HUD sync (art and wiring untouched)",
+    g8Game.includes("function drawPortrait()") && g8Game.includes('g.fillStyle = "#2f7fe0"')
+    && g8Game.includes("drawPortrait();"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== tunnel floorY evidence in world.js ===
+259:  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+389:    y < DUNGEON.ceilY && y > DUNGEON.floorY - 2;
+456:  ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },
+730://       a tunnel end's floorY is recorded at craft time from the
+732://       genChunk stamps the bore from that stored floorY; the
+1581:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+2057://     an end: <realmId>,<mx>,<mz>,<dx>,<dz>,<floorY>,<gdir>
+2059://     pointing INTO the tunnel; floorY: the gravity surface's top
+2135:  const rel = end.gdir > 0 ? y - end.floorY : end.floorY + 1 - y;
+2160:  const e = (x) => [x.realmId, x.mx, x.mz, x.dx, x.dz, x.floorY, x.gdir].join(",");
+2170:  const [realmId, mx, mz, dx, dz, floorY, gdir] = p;
+2172:  const n = [mx, mz, dx, dz, floorY, gdir].map(Number);
+2179:    dx: idx, dz: idz, floorY: Math.trunc(ifloor), gdir: igdir };
+2330:      y >= d.floorY && y <= d.ceilY) return "hall";
+2826:    if (y > D.floorY && y <= D.ceilY + 1) return BLOCK.BRICK; // hall walls
+2830:    if (y === D.floorY) return BLOCK.BRICK; // hall floor
+2832:    if (y > D.floorY && y <= D.ceilY) {
+2904:        for (let y = tp.floorY; y <= tp.ceilY; y++) {
+2906:          if (y === tp.floorY || y === tp.ceilY || wall) put(lx, y, lz, BLOCK.VAULT);
+3069:      const y0 = end.gdir > 0 ? end.floorY : end.floorY - 5;
+586:// (mode + measures) read by heightAt, baseBlockAt and genChunk.
+592:// realm identity, read by heightAt, baseBlockAt and genChunk. The
+666:// Delta Wood's river: the same noise read by heightAt (which carves
+716://   heightAt = baseHeightAt + deltaH
+721:// deltaH step <= 1. heightAt stays a pure function of
+731://       stand paths, which read heightAt (the layered value), and
+734://       alone and never consults heightAt at all. So no bore
+762:// The layered surface height: every consumer of heightAt — chunk
+767:export function heightAt(realmId, x, z) {
+782:// The terrain fingerprint (§3.5): heightAt sampled over the fixed
+790:      const h = heightAt(realmId, x, z);
+1361:  // realm carrying neither edits nor a record returns heightAt
+1364:    const h = heightAt(realmId, bx, bz);
+1581:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+2318:    const h = heightAt(realmId, x, z);
+2587:      const h = heightAt(realmId, x, z);
+2614:  const hA = heightAt(realmId, a.x, a.z);
+2639:    const h = heightAt(realmId, x, z);
+2644:      const nh = heightAt(realmId, nx, nz);
+2653:    const start = [sx, heightAt(realmId, sx, sz) + 1, sz];
+2692:      const hIn = heightAt(realmId, x, z);
+2693:      const hOut = heightAt(realmId, x + ox, z + oz);
+2707:// generating whole columns pass the column height `h` in — heightAt
+2709:export function baseBlockAt(sub, realmId, x, y, z, h = heightAt(realmId, x, z)) {
+2818:    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+2914:      const h = heightAt(realmId, x, z);
+2966:      const h = heightAt(realmId, x, z);
+2968:      if (Math.abs(heightAt(realmId, x + 1, z) - h) > 1) continue;
+3018:      const h = heightAt(realmId, x, z);
+3042:        const h = heightAt(realmId, gx, gz);

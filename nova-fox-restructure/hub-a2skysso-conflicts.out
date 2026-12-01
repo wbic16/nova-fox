@@ -1,0 +1,252 @@
+######## lite.html ########
+67-// the browser's own gzip DecompressionStream, parses the phext by
+68-// scroll, assembles the game page from its scrolls, and hands the
+69-// document over to it. The bar is real work only: compressed bytes
+70-// fetched, decompressed bytes produced, scrolls parsed — no timers.
+71:<<<<<<< /tmp/sky3/ours
+72-const LOADER_MIN_VISIBLE_MS = 5000; // A2-LOAD item 1: at least 5 seconds of visibility
+73-const loaderShownAt = Date.now();
+74-const LOADER = {"ee": "1207", "packageUrl": "assets/1207/nova-fox.phext.gz", "packageBytes": 417514, "phextBytes": 1865938, "phextSha256": "69da6409404b8f92abe0b5bf09fe020a8f2ded45e250ced1cd1e51337401ab2e", "scrollCount": 37, "fullUrl": "index.html"};
+75-||||||| /tmp/sky3/base
+76-const LOADER = {"ee": "1207", "packageUrl": "assets/1207/nova-fox.phext.gz", "packageBytes": 417517, "phextBytes": 1865948, "phextSha256": "4d5af93dccd55057e4846c07c8827b6879d5c273189978050b88afa721a1b08c", "scrollCount": 37, "fullUrl": "index.html"};
+77-=======
+78-const LOADER = {"ee": "1207", "packageUrl": "assets/1207/nova-fox.phext.gz", "packageBytes": 421296, "phextBytes": 1878247, "phextSha256": "e7002719b902b254dead1246edc7ff15b5fe6e3633e8ddca25b5c0da3a058b9e", "scrollCount": 37, "fullUrl": "index.html"};
+79->>>>>>> /tmp/sky3/theirs
+80-const TRAIL_FLAVOR = ["reticulating splines", "charging batteries", "greasing the gears", "polishing the portals", "counting backwards from infinity", "untangling the cables", "feeding the hamsters", "sharpening the pencils", "inflating the tires", "brewing the coffee", "sorting the mail", "winding the clockwork", "dusting the shelves", "aligning the stars", "tuning the instruments", "oiling the hinges", "stacking the crates", "herding the electrons", "shuffling the deck", "tightening the bolts", "waxing the moon", "folding the laundry", "priming the pump", "sweeping the hangar", "labeling the boxes", "testing the echoes", "raising the periscope", "calibrating the compass"];
+81-
+82-const $ = (id) => document.getElementById(id);
+83-const state = { phase: "fetch", fetched: 0, opened: 0, scrolls: 0, history: [] };
+84-window.__NF_LOADER = state;
+85-
+86-$("nf-load-ee").textContent = "EE " + LOADER.ee;
+87-$("nf-load-full").href = LOADER.fullUrl;
+88-
+89-function setPhase(phase, frac, detail) {
+90-  state.phase = phase;
+91-  const pct = Math.max(0, Math.min(100, Math.round(frac * 100)));
+92-  $("nf-load-fill").style.width = pct + "%";
+93-  $("nf-load-phase").textContent = detail;
+94-  state.history.push({ phase, pct, t: Date.now() });
+95-}
+96-function fail(err) {
+97-  $("nf-load-fill").classList.add("err");
+98-  $("nf-load-phase").textContent = "the world did not arrive";
+99-  $("nf-load-err-msg").textContent = String((err && err.message) || err);
+100-  $("nf-load-err").style.display = "block";
+101-  state.phase = "error";
+102-}
+103-$("nf-load-retry").addEventListener("click", () => location.reload());
+104-
+105-// The trail: read words fed from the package's own home scroll as it
+106-// is parsed, flavor phrases interleaved — the game's own idiom
+107-// (world.js TrailFeed), kept small for the loader.
+108-const trailQ = [];
+109-let flavorIdx = 0, sinceFlavor = 0, flavorGap = 5;
+110-function trailFeed(text) {
+111-  for (const w of String(text).split(/[^A-Za-z0-9']+/)) {
+######## test3.mjs ########
+5017-    gameSrc.includes('|| kind === "husk" ? kind : "surface"') &&
+5018-    gameSrc.includes("buildMonsterMesh"));
+5019-}
+5020-
+5021:<<<<<<< /tmp/sky3/ours
+5022-
+5023-// =====================================================================
+5024-// A2-MOVE (Build 42 Attempt 2, Will's Play 1 feedback): move from
+5025-// spawn, arrows that cannot ruin/reset the run, bars that do not
+5026-// overlap at 2560x1600, the titlebar's EE, and mouse-hold clicking.
+5027-// Source pins -- the behaviors themselves are exercised by the
+5028-// Jenkins e2e legs, like the other view-side pins in this suite.
+5029-// =====================================================================
+5030-{
+5031-  console.log("\n== A2-MOVE: Play 1 -- spawn movement, arrows, bars, title, mouse hold ==");
+5032-  const gA2 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+5033-  const pgA2 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+5034-  const htmlA2 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+5035-  const eeA2 = (gA2.match(/NF_SHIP_EE:(\d+)/) || [])[1];
+5036-
+5037-  check("A2 title: the page title reads Nova Fox (EE<ship EE>) from the token",
+5038-    pgA2.includes(`<title>Nova Fox (EE${eeA2})</title>`) &&
+5039-    htmlA2.includes(`<title>Nova Fox (EE${eeA2})</title>`));
+5040-  check("A2 title: the runtime re-derives document.title from SHIP_EE at boot",
+5041-    gA2.includes("document.title = `Nova Fox (EE${SHIP_EE})`"));
+5042-
+5043-  const kdA2 = gA2.slice(gA2.indexOf('document.addEventListener("keydown"'),
+5044-    gA2.indexOf('document.addEventListener("keyup"'));
+5045-  check("A2 move: the splash keydown falls through -- the same press still counts",
+5046-    kdA2.includes("if (state.splash) dismissSplash();") &&
+5047-    !kdA2.includes("if (state.splash) { dismissSplash(); return; }"));
+5048-  check("A2 move: the key is registered before the repeat guard, so a held key walks",
+5049-    kdA2.indexOf("keys.add(e.code)") > -1 &&
+5050-    kdA2.indexOf("keys.add(e.code)") < kdA2.indexOf("if (e.repeat) return;"));
+5051-  check("A2 arrows: updatePlayer strafes on ArrowLeft/ArrowRight like the scheme keys",
+5052-    gA2.includes('keys.has("ArrowRight")') && gA2.includes('keys.has("ArrowLeft")'));
+5053-  check("A2 arrows: no yaw snap on arrow presses (mouse-look owns the looking)",
+5054-    !gA2.includes("state.yaw += 0.32") && !gA2.includes("state.yaw -= 0.32"));
+5055-
+5056-  const menuA2 = gA2.slice(gA2.indexOf("function handleMenuKey"),
+5057-    gA2.indexOf("function refreshMenuStates"));
+5058-  check("A2 arrows: menu arrows never activate a button (Enter alone clicks)",
+5059-    (menuA2.match(/ctl\.click\(\);/g) || []).length === 1 &&
+5060-    menuA2.includes('e.code === "Enter"'));
+5061-
+######## assets/1207/manifest.json ########
+149-   "bytes": 47290,
+150-   "sha256": "a3dab55be12f36f61a525f1ce460a5d2a28fa1035743b249f03ed5441e076c0c"
+151-  },
+152-  "nova-fox.phext": {
+153:<<<<<<< /tmp/sky3/ours
+154-   "bytes": 1865938,
+155-   "sha256": "69da6409404b8f92abe0b5bf09fe020a8f2ded45e250ced1cd1e51337401ab2e"
+156-||||||| /tmp/sky3/base
+157-   "bytes": 1865948,
+158-   "sha256": "4d5af93dccd55057e4846c07c8827b6879d5c273189978050b88afa721a1b08c"
+159-=======
+160-   "bytes": 1878247,
+161-   "sha256": "e7002719b902b254dead1246edc7ff15b5fe6e3633e8ddca25b5c0da3a058b9e"
+162->>>>>>> /tmp/sky3/theirs
+163-  },
+164-  "nova-fox.phext.gz": {
+165:<<<<<<< /tmp/sky3/ours
+166-   "bytes": 417514,
+167-   "sha256": "d33b6cbafa9502e550cab527ffecfaf3798e163cba428f4ba37454e8a139cfa1"
+168-||||||| /tmp/sky3/base
+169-   "bytes": 417517,
+170-   "sha256": "7e411ab27aedba68f9171324e2d4aaee462257a8e55f8eec8d6a8dd76d379fe2"
+171-=======
+172-   "bytes": 421296,
+173-   "sha256": "88c82ac2b410b11cbcc4205b517c20f64e0478f774b34f1fde27c880390a6f2a"
+174->>>>>>> /tmp/sky3/theirs
+175-  }
+176- },
+177- "package": {
+178:<<<<<<< /tmp/sky3/ours
+179-  "phextBytes": 1865938,
+180-  "phextSha256": "69da6409404b8f92abe0b5bf09fe020a8f2ded45e250ced1cd1e51337401ab2e",
+181-  "gzBytes": 417514,
+182-  "ratio": 0.2238,
+183-  "moduleSha256": "0d44c350289d9d2a8636bbbf5399767ee8c42c7827ae72a9385c6b8d7c53b469",
+184-||||||| /tmp/sky3/base
+185-  "phextBytes": 1865948,
+186-  "phextSha256": "4d5af93dccd55057e4846c07c8827b6879d5c273189978050b88afa721a1b08c",
+187-  "gzBytes": 417517,
+188-  "ratio": 0.2238,
+189-  "moduleSha256": "491580a61781f2964576f6f748f2134b1106febc4e9e767547a7ca86a5911089",
+190-=======
+191-  "phextBytes": 1878247,
+192-  "phextSha256": "e7002719b902b254dead1246edc7ff15b5fe6e3633e8ddca25b5c0da3a058b9e",
+193-  "gzBytes": 421296,
+194-  "ratio": 0.2243,
+195-  "moduleSha256": "9f22d43d59ad2735dcdfd1981845544b1f5ba83becbdff8bc5b16dec44483468",
+196->>>>>>> /tmp/sky3/theirs
+197-  "shell": "1.1.1/1.1.2/1.1.1",
+198-  "modules": [
+199-   "1.1.2/1.1.1/1.1.1",
+200-   "1.1.2/1.1.2/1.1.1",
+201-   "1.1.2/1.1.3/1.1.1",
+202-   "1.1.2/1.1.4/1.1.1",
+203-   "1.1.2/1.1.5/1.1.1",
+204-   "1.1.2/1.1.6/1.1.1",
+205-   "1.1.2/1.1.7/1.1.1",
+206-   "1.1.2/1.1.8/1.1.1",
+207-   "1.1.2/1.1.9/1.1.1",
+208-   "1.1.2/1.1.10/1.1.1",
+209-   "1.1.2/1.1.11/1.1.1",
+210-   "1.1.2/1.1.12/1.1.1",
+211-   "1.1.2/1.1.13/1.1.1",
+212-   "1.1.2/1.1.14/1.1.1",
+213-   "1.1.2/1.1.15/1.1.1",
+214-   "1.1.2/1.1.16/1.1.1",
+215-   "1.1.2/1.1.17/1.1.1",
+216-   "1.1.2/1.1.18/1.1.1",
+217-   "1.1.2/1.1.19/1.1.1",
+218-   "1.1.2/1.1.20/1.1.1",
+--
+272-    "bytes": 2272,
+273-    "sha256": "746c432556916a94e5e94c520482b3a16c7e747b9bec0316c7fa414df63f4f74"
+274-   },
+275-   "1.1.1/1.1.2/1.1.1": {
+276:<<<<<<< /tmp/sky3/ours
+277-    "bytes": 57459,
+278-    "sha256": "80d1dc1d2bb70ae19fd4c1d165d43f247bd9645b8b380851bf4718b655aa121d"
+279-||||||| /tmp/sky3/base
+280-    "bytes": 58220,
+281-    "sha256": "e0a3b38b5d02bc65a1d32f4f63e4c1e3792fc236cde130ba05fab0f93424f0ac"
+282-=======
+283-    "bytes": 59335,
+284-    "sha256": "4106ed5cb1a93b5ea63aa2841aa9581808a249791f9c45596efa09c5fffeb24f"
+285->>>>>>> /tmp/sky3/theirs
+286-   },
+287-   "1.1.1/1.1.3/1.1.1": {
+288-    "bytes": 4690,
+289-    "sha256": "f6cfc3230378f763376b4ee0dcefe86806ab6532d376cf12d669dcf3cb6c09dd"
+290-   },
+291-   "1.1.2/1.1.1/1.1.1": {
+292-    "bytes": 0,
+293-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+294-   },
+295-   "1.1.2/1.1.10/1.1.1": {
+296-    "bytes": 92487,
+297-    "sha256": "3f2dd0eeb4bbb672c6cf5ad6d68efbddedd19ac2632459cd91fe6f27229d8612"
+298-   },
+299-   "1.1.2/1.1.11/1.1.1": {
+300-    "bytes": 0,
+301-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+302-   },
+303-   "1.1.2/1.1.12/1.1.1": {
+304-    "bytes": 32039,
+305-    "sha256": "1bb9368045f35b35f20f66b364cac4e5854e166051501b540ea997be789b01c1"
+306-   },
+307-   "1.1.2/1.1.13/1.1.1": {
+308-    "bytes": 0,
+309-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+310-   },
+311-   "1.1.2/1.1.14/1.1.1": {
+312-    "bytes": 15156,
+313-    "sha256": "b46de0e01509b71ff2782cc0d7e7ac3adad1327dbcb09ce4f48cfa0e58b24efe"
+314-   },
+315-   "1.1.2/1.1.15/1.1.1": {
+316-    "bytes": 0,
+--
+396-    "bytes": 0,
+397-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+398-   },
+399-   "1.1.2/1.1.34/1.1.1": {
+400:<<<<<<< /tmp/sky3/ours
+401-    "bytes": 355999,
+402-    "sha256": "862bcbbfbe597775ca1bb2a4322738456b1809e119721d052842573246eda483"
+403-||||||| /tmp/sky3/base
+404-    "bytes": 355248,
+405-    "sha256": "6a69a388330739d8f98cc3fbe256f428183cd100a4256be96fd57dbaf723c37f"
+406-=======
+407-    "bytes": 360324,
+408-    "sha256": "34b7b67bf734c03227d809608c4cac152b09b6d285288cd33eba0b231043a2e3"
+409->>>>>>> /tmp/sky3/theirs
+410-   },
+411-   "1.1.2/1.1.4/1.1.1": {
+412-    "bytes": 2029,
+413-    "sha256": "f0818b81749136952cda70fcf5d127d85c1e60f2854c0f52a3df9c7c45c2156e"
+414-   },
+415-   "1.1.2/1.1.5/1.1.1": {
+416-    "bytes": 0,
+417-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+418-   },
+419-   "1.1.2/1.1.6/1.1.1": {
+420-    "bytes": 6332,
+421-    "sha256": "a2130f3f1b85f967c67beac9428a4b84cbe51e855f708115436a295bcec47af8"
+422-   },
+423-   "1.1.2/1.1.7/1.1.1": {
+424-    "bytes": 0,
+425-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+426-   },
+427-   "1.1.2/1.1.8/1.1.1": {
+428-    "bytes": 116,
+429-    "sha256": "1f10b7d584d8aabf5ba85812798a7dfd561b8790a9a45874a0ba95bf7f2ea827"
+430-   },
+431-   "1.1.2/1.1.9/1.1.1": {
+432-    "bytes": 0,
+433-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+434-   }
+435-  }
+436- }
+437-}

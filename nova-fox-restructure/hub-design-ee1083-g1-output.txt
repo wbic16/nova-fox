@@ -1,0 +1,292 @@
+=== HOST ===
+aletheia-core
+2026-11-27T06:21:52-06:00
+EE_NOW=1084
+=== HEAD (no fetch - read-only local state) ===
+HEAD=a42d858ee099078e05bb90941c7f57f4330e471d
+origin/exo=a42d858ee099078e05bb90941c7f57f4330e471d
+a42d858 demo41: consumer merge of MR-1 — Item #3 roadmap panel (demo39 delta) ported onto demo40 gate-2 lineage (EE 1081)
+12da90a docs: FEATURE-STATUS — EE 1037 batch rows (demo35, shipped as builds/demo40) SHIPPED-STAGED (EE 1073)
+754fdf0 demo40: EE 1037 feedback batch (demo35) — GO-LIVE GATE 2 OF 2 (EE 1073)
+=== STATUS demo41 demo39 demo37 ===
+(end)
+=== FORMS.JS HASHES ===
+35245d01dd4007684345ce1f3da4e1445e54974e15871a516f529f69d2604e28  builds/demo35/forms.js
+32888 builds/demo35/forms.js
+24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70  builds/demo37/forms.js
+41551 builds/demo37/forms.js
+24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70  builds/demo38/forms.js
+41551 builds/demo38/forms.js
+24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70  builds/demo39/forms.js
+41551 builds/demo39/forms.js
+35245d01dd4007684345ce1f3da4e1445e54974e15871a516f529f69d2604e28  builds/demo40/forms.js
+32888 builds/demo40/forms.js
+35245d01dd4007684345ce1f3da4e1445e54974e15871a516f529f69d2604e28  builds/demo41/forms.js
+32888 builds/demo41/forms.js
+=== DIFFSTAT forms.js demo41 vs demo39 ===
+196a197,393
+> // ---------- svg content bounds: the render, not the canvas -------------------
+> // G1 (EE 1059 design): an svg frame's fit is judged on its
+> // RENDERED bounds — the bounds of what is actually drawn — not
+> // on the declared canvas (svgNaturalSize above, kept unchanged
+> // as the fallback). The measure reads each drawable element's
+> // own geometry: rect / image (x, y, width, height), circle
+> // (cx, cy, r), ellipse (cx, cy, rx, ry), line (x1, y1, x2, y2),
+> // polygon / polyline (points), path (coordinate data: M L H V
+> // C S Q T Z, absolute and relative; curve bounds are the
+> // control-point hull, which contains the curve), and text,
+> // whose extent no text-less measure can know — a text element
+> // counts as its anchor point only, an approximation named
+> // here, never hidden. HONESTY RULE: anything this measure
+> // cannot read — an element kind outside that list (use, arc
+> // commands in a path, unknown elements), a transform
+> // attribute, a percentage or otherwise unreadable number, a
+> // missing geometry attribute, or no drawable element at
+> // all — makes the WHOLE measure return null, and the caller
+> // falls back to the declared size. Never a silent pass.
+> const SVG_CONTENT_SKIP = new Set([
+>   "defs", "title", "desc", "metadata", "style",
+>   "lineargradient", "radialgradient", "stop", "pattern",
+>   "marker", "symbol", "clippath",
+> ]);
+> function svgAttrs(src) {
+>   const attrs = {};
+>   const re = /([a-zA-Z_:][\w:.-]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+>   let m;
+>   while ((m = re.exec(src)) !== null) {
+>     attrs[m[1].toLowerCase()] =
+>       m[3] !== undefined ? m[3] : m[4] !== undefined ? m[4] : m[5];
+>   }
+>   return attrs;
+> }
+> const SVG_NUM_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?(px)?$/i;
+> function svgNum(attrs, name, def) {
+>   if (!(name in attrs)) return def;
+>   const v = String(attrs[name]).trim();
+>   if (!SVG_NUM_RE.test(v)) return null;
+>   const n = parseFloat(v);
+>   return Number.isFinite(n) ? n : null;
+> }
+> function svgNumList(raw) {
+>   const parts = String(raw).trim().split(/[\s,]+/).filter((p) => p !== "");
+>   if (!parts.length) return null;
+>   const out = [];
+>   for (const p of parts) {
+>     if (!SVG_NUM_RE.test(p)) return null;
+>     const n = parseFloat(p);
+>     if (!Number.isFinite(n)) return null;
+>     out.push(n);
+>   }
+>   return out;
+> }
+> // Path coordinate data -> bounds, or null when unreadable.
+> // Arc commands (A) return null: an arc's endpoints and radii
+> // do not bound its bulge, and this measure does not guess.
+> function svgPathBounds(d) {
+>   const tokenRe = /[a-zA-Z]|[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/g;
+>   const tokens = String(d).match(tokenRe);
+>   if (!tokens) return null;
+>   if (String(d).replace(tokenRe, "").replace(/[\s,]/g, "") !== "") return null;
+>   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+>   const grow = (x, y) => {
+>     minX = Math.min(minX, x); minY = Math.min(minY, y);
+>     maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+>   };
+>   const isCmd = (t) => /^[a-zA-Z]$/.test(t);
+>   let i = 0, cmd = null, cx = 0, cy = 0, sx = 0, sy = 0, any = false;
+>   const num = () => {
+>     if (i >= tokens.length || isCmd(tokens[i])) return null;
+>     return parseFloat(tokens[i++]);
+>   };
+>   while (i < tokens.length) {
+>     if (isCmd(tokens[i])) cmd = tokens[i++];
+>     if (!cmd) return null;
+>     const rel = cmd === cmd.toLowerCase();
+>     const C = cmd.toUpperCase();
+>     if (C === "Z") { cx = sx; cy = sy; cmd = null; continue; }
+>     if (C === "A") return null;
+>     if (C === "M") {
+>       const x = num(), y = num();
+>       if (x === null || y === null) return null;
+>       cx = rel ? cx + x : x; cy = rel ? cy + y : y;
+>       sx = cx; sy = cy; grow(cx, cy); any = true;
+>       cmd = rel ? "l" : "L";
+>     } else if (C === "L") {
+>       const x = num(), y = num();
+>       if (x === null || y === null) return null;
+>       cx = rel ? cx + x : x; cy = rel ? cy + y : y;
+>       grow(cx, cy); any = true;
+>     } else if (C === "H") {
+>       const x = num();
+>       if (x === null) return null;
+>       cx = rel ? cx + x : x; grow(cx, cy); any = true;
+>     } else if (C === "V") {
+>       const y = num();
+>       if (y === null) return null;
+>       cy = rel ? cy + y : y; grow(cx, cy); any = true;
+>     } else if (C === "C") {
+>       for (let k = 0; k < 3; k++) {
+>         const x = num(), y = num();
+>         if (x === null || y === null) return null;
+>         const px = rel ? cx + x : x, py = rel ? cy + y : y;
+>         grow(px, py);
+>         if (k === 2) { cx = px; cy = py; }
+>       }
+>       any = true;
+>     } else if (C === "S" || C === "Q") {
+>       for (let k = 0; k < 2; k++) {
+>         const x = num(), y = num();
+>         if (x === null || y === null) return null;
+>         const px = rel ? cx + x : x, py = rel ? cy + y : y;
+>         grow(px, py);
+>         if (k === 1) { cx = px; cy = py; }
+>       }
+>       any = true;
+>     } else if (C === "T") {
+>       const x = num(), y = num();
+>       if (x === null || y === null) return null;
+>       cx = rel ? cx + x : x; cy = rel ? cy + y : y;
+>       grow(cx, cy); any = true;
+>     } else {
+>       return null;
+>     }
+>   }
+>   return any ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY } : null;
+> }
+> export function svgContentBounds(svg) {
+>   const src = String(svg)
+>     .replace(/<!--[\s\S]*?-->/g, "")
+>     .replace(/<\?[\s\S]*?\?>/g, "")
+>     .replace(/<!DOCTYPE[\s\S]*?>/gi, "");
+>   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+>   let measured = 0;
+>   const grow = (x0, y0, x1, y1) => {
+>     minX = Math.min(minX, x0); minY = Math.min(minY, y0);
+>     maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1);
+>     measured++;
+>   };
+>   const tagRe = /<([a-zA-Z][\w:-]*)\b([^>]*)>/g;
+>   let m;
+>   while ((m = tagRe.exec(src)) !== null) {
+>     const el = m[1].toLowerCase();
+>     const attrs = svgAttrs(m[2] || "");
+>     if ("transform" in attrs) return null;
+>     if (el === "svg" || SVG_CONTENT_SKIP.has(el) || el === "g") continue;
+>     if (el === "rect" || el === "image") {
+>       const x = svgNum(attrs, "x", 0), y = svgNum(attrs, "y", 0);
+>       const w = svgNum(attrs, "width", null), h = svgNum(attrs, "height", null);
+>       if (x === null || y === null || w === null || h === null || w < 0 || h < 0) return null;
+>       grow(x, y, x + w, y + h);
+>     } else if (el === "circle") {
+>       const cx = svgNum(attrs, "cx", 0), cy = svgNum(attrs, "cy", 0);
+>       const r = svgNum(attrs, "r", null);
+>       if (cx === null || cy === null || r === null || r < 0) return null;
+>       grow(cx - r, cy - r, cx + r, cy + r);
+>     } else if (el === "ellipse") {
+>       const cx = svgNum(attrs, "cx", 0), cy = svgNum(attrs, "cy", 0);
+>       const rx = svgNum(attrs, "rx", null), ry = svgNum(attrs, "ry", null);
+>       if (cx === null || cy === null || rx === null || ry === null || rx < 0 || ry < 0) return null;
+>       grow(cx - rx, cy - ry, cx + rx, cy + ry);
+>     } else if (el === "line") {
+>       const x1 = svgNum(attrs, "x1", 0), y1 = svgNum(attrs, "y1", 0);
+>       const x2 = svgNum(attrs, "x2", 0), y2 = svgNum(attrs, "y2", 0);
+>       if (x1 === null || y1 === null || x2 === null || y2 === null) return null;
+>       grow(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
+>     } else if (el === "polygon" || el === "polyline") {
+>       if (!("points" in attrs)) return null;
+>       const pts = svgNumList(attrs.points);
+>       if (!pts || pts.length < 4 || pts.length % 2 !== 0) return null;
+>       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+>       for (let k = 0; k < pts.length; k += 2) {
+>         x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]);
+>         y0 = Math.min(y0, pts[k + 1]); y1 = Math.max(y1, pts[k + 1]);
+>       }
+>       grow(x0, y0, x1, y1);
+>     } else if (el === "path") {
+>       if (!("d" in attrs)) return null;
+>       const b = svgPathBounds(attrs.d);
+>       if (!b) return null;
+>       grow(b.x, b.y, b.x + b.w, b.y + b.h);
+>     } else if (el === "text") {
+>       // Anchor point only — the glyph extent is not readable
+>       // without a text engine; named approximation, see header.
+>       const x = svgNum(attrs, "x", 0), y = svgNum(attrs, "y", 0);
+>       if (x === null || y === null) return null;
+>       grow(x, y, x, y);
+>     } else {
+>       return null;
+>     }
+>   }
+>   return measured
+>     ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY }
+>     : null;
+> }
+> 
+459,460c656,668
+<         const { w, h } = svgNaturalSize(raw);
+diff_lines_41_vs_39=215
+=== DIFFSTAT forms.js demo41 vs demo37 ===
+diff_lines_41_vs_37=215
+=== G1 SYMBOLS ===
+--- demo37 ---
+173:export function svgNaturalSize(svg) {
+200:// on the declared canvas (svgNaturalSize above, kept unchanged
+325:export function svgContentBounds(svg) {
+660:        // silent pass: svgContentBounds returns null for
+662:        const cb = svgContentBounds(frame.svg);
+666:          const { w, h } = svgNaturalSize(raw);
+--- demo39 ---
+173:export function svgNaturalSize(svg) {
+200:// on the declared canvas (svgNaturalSize above, kept unchanged
+325:export function svgContentBounds(svg) {
+660:        // silent pass: svgContentBounds returns null for
+662:        const cb = svgContentBounds(frame.svg);
+666:          const { w, h } = svgNaturalSize(raw);
+--- demo41 ---
+173:export function svgNaturalSize(svg) {
+459:        const { w, h } = svgNaturalSize(raw);
+=== FORMS EXPORTS ===
+--- demo39 ---
+55:export const FORM_LIMITS = {
+77:export const FORM_TYPES = ["svg", "bitmap", "turtle", "shapes"];
+78:export const FORM_ROOT = "1.1.1/1.1.1/1.1.1";
+83:export const FORM_PALETTE = [
+95:export function formByteLength(text) { return _formEnc.encode(String(text)).length; }
+99:export function b64encodeUtf8(text) {
+110:export function b64decodeUtf8(b64) {
+138:export function sanitizeSvg(svg) {
+173:export function svgNaturalSize(svg) {
+325:export function svgContentBounds(svg) {
+413:export function compileTurtle(lines, palette) {
+484:export function compileShapes(lines, palette) {
+530:export function compileBitmap(lines) {
+557:export function splitScrolls(text) {
+589:export function parseForm(text, limits = FORM_LIMITS) {
+702:export function frameNeed(frame, limits = FORM_LIMITS) {
+706:export function formFit(parsed, limits = FORM_LIMITS) {
+725:export function formStanding(text, limits = FORM_LIMITS) {
+743:export function frameIndexAt(parsed, tMs) {
+750:export function newFormState() {
+--- demo41 ---
+55:export const FORM_LIMITS = {
+77:export const FORM_TYPES = ["svg", "bitmap", "turtle", "shapes"];
+78:export const FORM_ROOT = "1.1.1/1.1.1/1.1.1";
+83:export const FORM_PALETTE = [
+95:export function formByteLength(text) { return _formEnc.encode(String(text)).length; }
+99:export function b64encodeUtf8(text) {
+110:export function b64decodeUtf8(b64) {
+138:export function sanitizeSvg(svg) {
+173:export function svgNaturalSize(svg) {
+216:export function compileTurtle(lines, palette) {
+287:export function compileShapes(lines, palette) {
+333:export function compileBitmap(lines) {
+360:export function splitScrolls(text) {
+392:export function parseForm(text, limits = FORM_LIMITS) {
+494:export function frameNeed(frame, limits = FORM_LIMITS) {
+498:export function formFit(parsed, limits = FORM_LIMITS) {
+517:export function formStanding(text, limits = FORM_LIMITS) {
+535:export function frameIndexAt(parsed, tMs) {
+542:export function newFormState() {
+552:export function loadFormState(raw, limits = FORM_LIMITS) {
+=== UNIT G1 CHECKS ===
+/home/wbic16/hub-design-ee1083-g1.sh: line 23: unexpected EOF while looking for matching `''

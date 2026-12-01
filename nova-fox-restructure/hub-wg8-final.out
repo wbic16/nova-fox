@@ -1,0 +1,18 @@
+commit=d7287a6ba327004c3c1b1c6e4ec24a62a3b537ed
+author=Emise Mirrorborn <wbic16@phext.io>
+date=2026-11-28 09:10:07 -0600
+subject=demo72 wg8-terrain: coordinate-keyed terrain layer + fingerprint (F-GAME-8)
+
+    demo72 wg8-terrain: coordinate-keyed terrain layer + fingerprint (F-GAME-8)
+    
+    heightAt becomes a wrapper: baseHeightAt keeps the historical REALM_GEN formula byte-identical; deltaH adds round(ampDelta*(2*vnoise(coordSeed,x,z,cellDelta)-1)) with coordSeed from realmCoord, ampDelta=(c0+c1+c2)%3, cellDelta=22+4*((c6+c7+c8)%4). |deltaH|<=2 by construction; 0 for Nova/Ashfall/Trust/Elven/Orchid; 0 identically in the Arrival pad, barrow footprint+2, and ITEM_SPOTS+-1 zones (tunnel/transit anchoring reads the layered heightAt or bypasses it — see world.js comment). genChunk dressing keyed to the coordinate: boulder gate 0.42+0.02*((c5%5)-2), grove cell 20+(c3%5). New export terrainFingerprint: {mode,min,max,mean,distinct,ampDelta,cellDelta} over [320,384)^2. test3.mjs: six wg8 tests; re-pins recorded in-file (Ni-Knight terrace quantization now on baseHeightAt + layered within ampDelta; Plain flatness bound re-derived as base range + 2*ampDelta; P-5 golden height fingerprints re-derived for the six ampDelta>0 realms, ampDelta=0 goldens byte-exact). Suite: 1087 passed, 0 failed (wg7 baseline 1081).
+
+ builds/demo72/test3.mjs | 144 ++++++++++++++++++++++++++++++++++++++++++++----
+ builds/demo72/world.js  | 104 +++++++++++++++++++++++++++++++++-
+ 2 files changed, 233 insertions(+), 15 deletions(-)
+parent=88d9e9cd7478dcd3885f00f9b10d4a583cafd072
+clean_check_done
+suite_exit=0
+
+1087 passed, 0 failed
+0

@@ -1,0 +1,21 @@
+2026-11-28T00:01:45-06:00
+#!/bin/bash
+# Jenkins REST as builders; token read hub-side, never printed.
+TOKEN=$(sudo -n grep 'builders_api_token:' /root/ldap-credentials.txt | awk '{print $2}')
+BASE=http://100.88.154.1:8080
+JOB=nova-fox-e2e-p2dig-probe
+curl -s -u "builders:$TOKEN" "$BASE/job/$JOB/api/json?tree=builds[number,result,building,timestamp],lastBuild[number,result]" | python3 -m json.tool
+---japi cat done---
+token_present=yes
+{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","lastBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"duration":471837,"number":34,"result":"FAILURE","timestamp":1795843236212},"nextBuildNumber":35}
+HTTP:200
+
+---queue---
+{"_class":"hudson.model.Queue","items":[]}
+HTTP:200
+
+---executors---
+{"_class":"hudson.model.ComputerSet","computer":[{"_class":"hudson.model.Hudson$MasterComputer","displayName":"Built-In Node","executors":[{"currentExecutable":null},{"currentExecutable":null},{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"ashfall-haven","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"aurora-continuum","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"best-willow","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"delta-wood","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"elven-path","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"free-fall","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"great-white","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"halycon-vector","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"jacked-kite","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"kaleidoscope-one","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"lighthouse-omen","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"logos-prime","executors":[{"currentExecutable":null},{"currentExecutable":null}]},{"_class":"hudson.slaves.SlaveComputer","displayName":"moon-beam","executors":[{"currentExec
+---lastBuild---
+{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"duration":471837,"number":34,"result":"FAILURE","timestamp":1795843236212}
+DONE

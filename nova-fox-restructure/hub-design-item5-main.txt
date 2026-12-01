@@ -1,0 +1,1721 @@
+=== HOST/EE ===
+aletheia-core
+2026-11-27T06:51:29-06:00
+EE_NOW=1088
+=== 1 HEAD ===
+HEAD=7d2ec4ae16cff8d6752efd51c0360ce542630a20
+origin_exo=7d2ec4ae16cff8d6752efd51c0360ce542630a20
+7d2ec4a demo42: port Item #2 G1 (SVG content bounds) onto demo41 lineage (Item #4 BUILD, EE 1083 design)
+a42d858 demo41: consumer merge of MR-1 — Item #3 roadmap panel (demo39 delta) ported onto demo40 gate-2 lineage (EE 1081)
+12da90a docs: FEATURE-STATUS — EE 1037 batch rows (demo35, shipped as builds/demo40) SHIPPED-STAGED (EE 1073)
+754fdf0 demo40: EE 1037 feedback batch (demo35) — GO-LIVE GATE 2 OF 2 (EE 1073)
+33426b3 demo39: Item #3 BUILD (EE 1069) — in-game product roadmap panel (the road ahead)
+--- fetch check (read-only ls-remote? no fetch to avoid mutation) ---
+status_all:
+ M builds/demo21/cdp_test3.mjs
+?? builds/demo28/
+?? hub-verify-ee1080-readonly.sh
+(end status_all)
+--- status demo42 ---
+(clean if empty)
+--- status demo41 ---
+(clean if empty)
+--- status demo36 ---
+(clean if empty)
+--- status demo39 ---
+(clean if empty)
+--- demo42 invariants ---
+ce03600a2765e6f01bb0c2323c9e23e978fee18dcbccc298c28adfe655013265  builds/demo42/index.html
+7222576 builds/demo42/index.html
+      1 NF_SHIP_EE:1081
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+958:  ideaOutbox.push({ coord: BACKEND.ideaCoord, line });
+1166:  gravityCoord: "1.1.1/1.1.5/1.1.1", // the gravity scroll: one line per shift; a realm's latest line is its down (demo10)
+1167:  formCoord: "1.1.1/1.1.6/1.1.1", // the forms scroll: the shapes foxes wear (demo6; coordinate reassigned at integration — demo6 and demo10 both claimed 1.1.1/1.1.5/1.1.1; gravity kept it, forms moved to 1.1.6)
+1168:  ideaCoord: "1.1.1/1.1.7/1.1.1", // the ideas scroll: tellings at the door (demo8; coordinate allocated 1.1.7 by the scroll registry, EE 974 — forms keep 1.1.6)
+1456:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+1474:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.formCoord}`,
+1480:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.ideaCoord}`,
+1553:    if (seg.coord !== BACKEND.gravityCoord) continue;
+1600:      `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+4835:  queueEcoLine(BACKEND.gravityCoord,
+=== 2 INVENTORY cdp_test3.mjs ===
+--- demo36 ---
+117935 bytes builds/demo36/cdp_test3.mjs
+4a8da34a458420e0d1bb2c306dc0e0e1280a08a3a6ae72d93e00923817c25269  builds/demo36/cdp_test3.mjs
+2138 builds/demo36/cdp_test3.mjs
+24:const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+25:const PORT = Number(process.env.NF_PORT || 9423); // demo36: its own private port (9423 — fresh: 9416 is demo16's, 9415 is demo35's, 9407 is demo33's, 9393 is demo27's, 9385 is demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's; no port from any existing tree is reused) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+26:const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+36:const POLICY = process.env.NF_POLICY ||
+port_lines:
+25:const PORT = Number(process.env.NF_PORT || 9423); // demo36: its own private port (9423 — fresh: 9416 is demo16's, 9415 is demo35's, 9407 is demo33's, 9393 is demo27's, 9385 is demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's; no port from any existing tree is reused) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+87:    // port 9335 with sibling trees' harnesses; a sibling's
+859:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+1371:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+--- demo39 ---
+120724 bytes builds/demo39/cdp_test3.mjs
+2fce021055c46205a3f6906f295979b521f8b2c01f3bcf87ce54dbd710ddc3e3  builds/demo39/cdp_test3.mjs
+2180 builds/demo39/cdp_test3.mjs
+24:const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+25:const PORT = Number(process.env.NF_PORT || 9439); // demo39: its own private port (9439 — fresh: 9431 is demo38's, 9423 demo36/demo37's, 9416 demo16's, 9415 demo35's, 9407 demo33's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 demo20's, 9353 demo14's; no port from any existing tree is reused) // demo38: its own private port (9431 — fresh: 9423 is demo36/demo37 shared port, 9416 is demo16's, 9415 is demo35's, 9407 is demo33's, 9393 is demo27's, 9385 is demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's; no port from any existing tree is reused) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+26:const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+36:const POLICY = process.env.NF_POLICY ||
+port_lines:
+25:const PORT = Number(process.env.NF_PORT || 9439); // demo39: its own private port (9439 — fresh: 9431 is demo38's, 9423 demo36/demo37's, 9416 demo16's, 9415 demo35's, 9407 demo33's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 demo20's, 9353 demo14's; no port from any existing tree is reused) // demo38: its own private port (9431 — fresh: 9423 is demo36/demo37 shared port, 9416 is demo16's, 9415 is demo35's, 9407 is demo33's, 9393 is demo27's, 9385 is demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's; no port from any existing tree is reused) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+87:    // port 9335 with sibling trees' harnesses; a sibling's
+859:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+1371:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+--- demo41 ---
+103172 bytes builds/demo41/cdp_test3.mjs
+382d7929bc5771d300f68d8b26932ebeca68714924dcf889fae07b920635a55b  builds/demo41/cdp_test3.mjs
+1862 builds/demo41/cdp_test3.mjs
+24:const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+25:const PORT = Number(process.env.NF_PORT || 9447); // demo41: its own private port (9447 — fresh: 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+26:const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+36:const POLICY = process.env.NF_POLICY ||
+port_lines:
+25:const PORT = Number(process.env.NF_PORT || 9447); // demo41: its own private port (9447 — fresh: 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+87:    // port 9335 with sibling trees' harnesses; a sibling's
+667:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+1098:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+--- demo42 ---
+103194 bytes builds/demo42/cdp_test3.mjs
+29e4fd4208f8edd91fd069c71e9281a040cc417e6aac02953d377d9390d5fa06  builds/demo42/cdp_test3.mjs
+1862 builds/demo42/cdp_test3.mjs
+24:const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+26:const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+36:const POLICY = process.env.NF_POLICY ||
+port_lines:
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+87:    // port 9335 with sibling trees' harnesses; a sibling's
+667:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+1098:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+=== 2b CHECK NAMES via python ===
+demo36 check_calls_total 216 unique 216
+  contains 'idea door': 15
+  contains 'form:': 12
+  contains 'roadmap': 0
+  contains 'console': 21
+  contains 'touch': 15
+  contains 'portal': 8
+  contains 'standing': 6
+  contains 'door': 23
+demo39 check_calls_total 220 unique 220
+  contains 'idea door': 15
+  contains 'form:': 12
+  contains 'roadmap': 4
+  contains 'console': 21
+  contains 'touch': 15
+  contains 'portal': 8
+  contains 'standing': 6
+  contains 'door': 23
+demo41 check_calls_total 259 unique 259
+  contains 'idea door': 15
+  contains 'form:': 12
+  contains 'roadmap': 4
+  contains 'console': 19
+  contains 'touch': 15
+  contains 'portal': 8
+  contains 'standing': 6
+  contains 'door': 23
+demo42 check_calls_total 259 unique 259
+  contains 'idea door': 15
+  contains 'form:': 12
+  contains 'roadmap': 4
+  contains 'console': 19
+  contains 'touch': 15
+  contains 'portal': 8
+  contains 'standing': 6
+  contains 'door': 23
+--- checks only in demo42 (gate) vs demo36 ---
+49 /tmp/checks-only42.txt
+comm: file 1 is not in sorted order
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+console: slope probe reports the height gate unmet on this build
+console: slope probe runs on a real rise and reports both gates
+console: veer probe reports the diagnosed dead band honestly (fails on this build)
+menu: Enter works the selected row (the .phext save speaks its count)
+menu: Esc closes it again
+menu: Esc from a sub-panel returns to the menu
+menu: Esc opens the menu
+menu: Open to LAN never claims a session that does not exist
+menu: a new game asks first — nothing is wiped yet
+menu: a new game keeps the machine's keepings (bindings, settings, controls)
+menu: a note-row key is refused as a binding, with its reason
+menu: and both cycle home to the shipped settings
+menu: and unmuting restores the set level
+menu: capturing a key remaps the action and persists it
+menu: confirming starts over — the old record and name are gone
+menu: keeping playing disarms the gate, record intact
+menu: merging never navigates away uninvited
+menu: quit closes the menu and lands on the title
+menu: render scale really reaches the renderer
+menu: reset restores the default bindings
+menu: saving the world says what it wrote
+menu: taking another action's key swaps the two bindings
+menu: the LAN state line says closed
+menu: the arrow keys move the selection
+menu: the audio panel opens
+menu: the audio panel's mute is the game's one mute
+menu: the export is this session's world, inscription log included
+menu: the fresh game wakes at the first guide beat
+menu: the key bindings panel opens
+menu: the master volume really reaches the master gain
+menu: the strike binding starts at the default
+menu: the video panel opens
+menu: view distance really moves the chunk radius
+menu: with no sign-in, the merge claims nothing it did not do
+narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)
+roadmap: an empty chart shows the honest empty line
+roadmap: the board opens (B) and the road ahead stands in it
+roadmap: the shipped idea shows in the world with its EE
+roadmap: the told idea shows as upcoming under its suggester's name
+speedrun: arming a run stands the fox at Arrival, clock waiting
+speedrun: the clock starts on first movement
+speedrun: the finished run is written into the book
+speedrun: the race clock stands on screen while a run is live
+speedrun: the recorded run verifies against its own stream, finish reproduced
+speedrun: the stream carried hello, run-start, telemetry, and the finish
+the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)
+the move step shows the scheme's N-03 text (WASD — the harness flipped back) (demo22)
+the pinned boot returns
+the stored preference resolves to WASD on reload (demo19)
+--- checks only in demo36 (loop) vs demo42 ---
+6 /tmp/checks-only36.txt
+console: cross-back after the straight leg leaves the fox in Nova (EE 1051 realm premise)
+console: cross-back after the veer leg leaves the fox in Nova (EE 1051 realm premise)
+console: slope probe crosses dead-center on a climbable rise (defect 2 fixed, EE 954)
+console: slope probe reports the height gate met at the ring (|dy| < 2.4, EE 1051)
+console: veer probe crosses and reports its closest approach (dead band fixed, EE 954)
+narration is embedded: all 27 beats ready
+--- common ---
+210 /tmp/checks-common.txt
+--- demo39 vs demo42 only counts ---
+45
+6
+--- demo41 vs demo42 check diff ---
+diff_exit=0
+comm: file 1 is not in sorted order
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+comm: file 1 is not in sorted order
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+comm: file 1 is not in sorted order
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+comm: file 1 is not in sorted order
+comm: file 2 is not in sorted order
+comm: input is not in sorted order
+=== 3 FUNCTION INVENTORY ===
+--- demo36 functions ---
+29:function check(name, cond, extra = "") {
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+62:async function wsUrl() {
+67:      const page = list.find((t) => t.type === "page");
+79:function send(method, params = {}) {
+97:    const timer = setTimeout(() => {
+111:async function evalJs(expression) {
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+145:async function walkThroughRift(ms = 12000) {
+159:async function walkUntilRealm(realm, capMs) {
+200:async function crossToRealm(realm, capMs = 90000) {
+204:    const faced = await evalJs(`(() => {
+235:async function crossInstrumented(realm, capMs = 240000) {
+241:    const faced = await evalJs(`(() => {
+260:        const smp = await evalJs(`(() => {
+290:async function portalDetail() {
+306:async function walkVeer(capMs = 60000) {
+312:      const s = await evalJs(`(() => {
+329:async function mouse(type, x, y, button, buttons, modifiers = 0) {
+337:async function touchEv(type, points) {
+345:async function waitFor(expr, timeoutMs, label) {
+599:    const m = NOVA_FOX3.sub.monsters.find((m) => m.kind === "wisp");
+686:  const todayG = (() => {
+814:  const carryIds = await evalJs(`(() => {
+838:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.near});
+842:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
+868:  const faceTheRing = async () => evalJs(`(() => {
+907:  const slopeSetup = await evalJs(`(() => {
+986:  const fluteY = await evalJs(`(() => {
+1026:  const hpPair = await evalJs(`(() => ({
+1057:  const meetShadow = async () => evalJs(`(() => {
+1058:    const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian");
+1096:      const g = S.sub.monsters.find((m) => m.kind === "guardian");
+1267:  const setHidden = async (h) => {
+1362:  const canvasC = await evalJs(`(() => {
+1375:  const worldPoint = async (fx, fy) => evalJs(`(() => {
+1407:  const centerOf = async (id) => evalJs(`(() => {
+1411:  const tap = async (id) => {
+1620:    const fvToday = (() => {
+1663:  const guardianId = await evalJs(`(() => {
+1669:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1675:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1683:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+1703:  async function conRun(line) {
+1723:  // pure function of the realm seed, so a Nova flat is
+1737:  async function conCrossBack(realm) {
+1794:  const measureTerrain = async () => evalJs(`(() => {
+1796:    const g = (x, z) => S.surfaceY(x, z) - 1;
+2004:      const ok = (body) => Promise.resolve(new Response(body, { status: 200 }));
+2058:  const flushBacklog = await evalJs(`(() => {
+2059:    const n = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v.length : 0; } catch (e) { return 0; } };
+--- demo42 functions ---
+29:function check(name, cond, extra = "") {
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+62:async function wsUrl() {
+67:      const page = list.find((t) => t.type === "page");
+79:function send(method, params = {}) {
+97:    const timer = setTimeout(() => {
+111:async function evalJs(expression) {
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+145:async function walkThroughRift(ms = 12000) {
+150:async function mouse(type, x, y, button, buttons, modifiers = 0) {
+158:async function touchEv(type, points) {
+166:async function waitFor(expr, timeoutMs, label) {
+450:    const m = NOVA_FOX3.sub.monsters.find((m) => m.kind === "wisp");
+537:  const todayG = (() => {
+628:  const carryIds = await evalJs(`(() => {
+648:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.near});
+651:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
+676:  const faceTheRing = async () => evalJs(`(() => {
+715:  const slopeSetup = await evalJs(`(() => {
+768:  const fluteY = await evalJs(`(() => {
+808:  const hpPair = await evalJs(`(() => ({
+839:  const meetShadow = async () => evalJs(`(() => {
+840:    const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian");
+878:      const g = S.sub.monsters.find((m) => m.kind === "guardian");
+1021:  const setHidden = async (h) => {
+1089:  const canvasC = await evalJs(`(() => {
+1102:  const worldPoint = async (fx, fy) => evalJs(`(() => {
+1122:  const centerOf = async (id) => evalJs(`(() => {
+1126:  const tap = async (id) => {
+1300:  const guardianId = await evalJs(`(() => {
+1306:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1312:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1320:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+1336:  async function conRun(line) {
+1374:  const terrain = await evalJs(`(() => {
+1376:    const g = (x, z) => S.surfaceY(x, z) - 1;
+1556:  const wpMenu = await evalJs("(() => { const r = NOVA_FOX3.worldPhext(); return { scrolls: r.scrolls, genesis: r.text.includes('the world is loaded') }; })()");
+1713:      const ok = (body) => Promise.resolve(new Response(body, { status: 200 }));
+=== 4 CANDIDATE PRESENCE (grep -n, counts) ===
+### PATTERN: walkUntilRealm
+demo36 count=2
+demo42 count=0
+demo41 count=0
+demo39 count=2
+-- demo36 lines --
+159:async function walkUntilRealm(realm, capMs) {
+225:    if (await walkUntilRealm(realm, 15000)) return true;
+-- demo42 lines --
+### PATTERN: crossToRealm
+demo36 count=11
+demo42 count=0
+demo41 count=0
+demo39 count=11
+-- demo36 lines --
+200:async function crossToRealm(realm, capMs = 90000) {
+231:// crossToRealm, but it samples the geometry the EE 992 touch-ring
+760:  await crossToRealm("nova");
+845:  await crossToRealm("nova");
+894:  await crossToRealm("nova");
+951:  await crossToRealm("ashfall");
+955:  await crossToRealm("nova");
+1645:    await crossToRealm("nova");
+1718:  // Every cross-back written for this section (crossToRealm's W
+1740:    let ok = await crossToRealm(realm);
+1745:      ok = await crossToRealm(realm);
+-- demo42 lines --
+### PATTERN: walkVeer
+demo36 count=2
+demo42 count=0
+demo41 count=0
+demo39 count=2
+-- demo36 lines --
+306:async function walkVeer(capMs = 60000) {
+890:  const veerWalk = await walkVeer();
+-- demo42 lines --
+### PATTERN: crossInstrumented
+demo36 count=3
+demo42 count=0
+demo41 count=0
+demo39 count=3
+-- demo36 lines --
+235:async function crossInstrumented(realm, capMs = 240000) {
+826:  const linkCross = await crossInstrumented("ashfall", 90000);
+1350:  const touchCross = await crossInstrumented("ashfall", 240000);
+-- demo42 lines --
+### PATTERN: portalDetail
+demo36 count=14
+demo42 count=0
+demo41 count=0
+demo39 count=14
+-- demo36 lines --
+290:async function portalDetail() {
+299:  } catch (e) { return "portalDetail unavailable: " + e.message; }
+764:    await portalDetail());
+802:    await portalDetail());
+831:    await portalDetail());
+836:    await portalDetail());
+840:    await portalDetail());
+848:    await portalDetail());
+852:    await portalDetail());
+954:    await portalDetail());
+1355:    await portalDetail());
+1477:    await portalDetail());
+-- demo42 lines --
+### PATTERN: measureTerrain
+demo36 count=4
+demo42 count=0
+demo41 count=0
+demo39 count=4
+-- demo36 lines --
+1702:  // measureTerrain step rule below).
+1794:  const measureTerrain = async () => evalJs(`(() => {
+1853:  const terrain = await measureTerrain();
+1914:  const terrain2 = await measureTerrain();
+-- demo42 lines --
+### PATTERN: conCrossBack
+demo36 count=7
+demo42 count=0
+demo41 count=0
+demo39 count=7
+-- demo36 lines --
+1700:  // the legs running in the wrong realm (see conCrossBack below)
+1737:  async function conCrossBack(realm) {
+1887:    // EE 1051: the cross-back goes through conCrossBack (console
+1891:      await conCrossBack("nova"),
+1908:  // EE 1051: same conCrossBack as after the veer leg — the
+1912:    await conCrossBack("nova"),
+1937:    // conCrossBack for the realm, the <= 1-block step rule for
+-- demo42 lines --
+### PATTERN: faceTheRing
+demo36 count=1
+demo42 count=3
+demo41 count=3
+demo39 count=1
+-- demo36 lines --
+868:  const faceTheRing = async () => evalJs(`(() => {
+-- demo42 lines --
+676:  const faceTheRing = async () => evalJs(`(() => {
+701:  await faceTheRing();
+736:  await faceTheRing();
+### PATTERN: setDeviceMetricsOverride
+demo36 count=1
+demo42 count=1
+demo41 count=1
+demo39 count=1
+-- demo36 lines --
+388:  await send("Emulation.setDeviceMetricsOverride", {
+-- demo42 lines --
+209:  await send("Emulation.setDeviceMetricsOverride", {
+### PATTERN: 1280
+demo36 count=1
+demo42 count=1
+demo41 count=1
+demo39 count=1
+-- demo36 lines --
+389:    width: 1280, height: 800, deviceScaleFactor: 1, mobile: false,
+-- demo42 lines --
+210:    width: 1280, height: 800, deviceScaleFactor: 1, mobile: false,
+### PATTERN: gravityReadback
+demo36 count=3
+demo42 count=1
+demo41 count=1
+demo39 count=3
+-- demo36 lines --
+692:  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|1|another-fox|${todayG}|${Date.now() + 60000}")`);
+1616:    // fox's later shift, read back through gravityReadback,
+1626:    await evalJs(`NOVA_FOX3.gravityReadback("grav|ashfall|1|another-fox|${fvToday}|${Date.now() + 60000}")`);
+-- demo42 lines --
+543:  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|1|another-fox|${todayG}|${Date.now() + 60000}")`);
+### PATTERN: teleportTo(8
+demo36 count=5
+demo42 count=2
+demo41 count=2
+demo39 count=5
+-- demo36 lines --
+750:  await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // the Ashfall arrival stance
+1592:    // door, teleportTo(8, 8), yaw 0, grounded) -- then play
+1631:      await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // the Ashfall arrival stance
+1649:  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+1687:  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+-- demo42 lines --
+1289:  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+1324:  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+### PATTERN: teleportTo(9
+demo36 count=6
+demo42 count=4
+demo41 count=4
+demo39 count=6
+-- demo36 lines --
+785:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+856:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+878:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+961:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+1338:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+1359:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+-- demo42 lines --
+664:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+685:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+743:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+1086:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+### PATTERN: Arrival
+demo36 count=10
+demo42 count=9
+demo41 count=9
+demo39 count=11
+-- demo36 lines --
+14://   Deep Stone completes the quest -> the board -> the Arrival
+536:  // Ashfall, ahead of its Arrival along the fox's heading — before
+574:  // The Swift Charm waits by Ashfall's Arrival.
+783:  // touch) takes the flat Arrival stance first; this one now
+874:  // (a) The veer: open on the flat Arrival meadow, turn ~21° off
+1200:  // build, the stone screen stands at Arrival, and opening it wires
+1204:  check("the memory screen stands at Arrival",
+1328:  // the Arrival meadow, grounded, yaw 0); this leg alone played
+1582:  // taking the Arrival stance; the Hall assertions are unchanged.
+1651:  check("fox vision: Arrival is not the Hall",
+-- demo42 lines --
+14://   Deep Stone completes the quest -> the board -> the Arrival
+387:  // Ashfall, ahead of its Arrival along the fox's heading — before
+425:  // The Swift Charm waits by Ashfall's Arrival.
+681:  // (a) The veer: open on the flat Arrival meadow, turn ~21° off
+954:  // build, the stone screen stands at Arrival, and opening it wires
+958:  check("the memory screen stands at Arrival",
+1291:  check("fox vision: Arrival is not the Hall",
+1604:  check("speedrun: arming a run stands the fox at Arrival, clock waiting",
+1849:      .includes("No ideas told yet — the telling door by Arrival is listening."));
+### PATTERN: pulse
+demo36 count=9
+demo42 count=0
+demo41 count=0
+demo39 count=9
+-- demo36 lines --
+161:  // EE 1041 (demo35) pulse walk, on EE 1038 build #12 evidence:
+171:  // one link for the walk's full cap). The walk now pulses:
+173:  // ring. Between pulses the fox stands still, so a crossing
+174:  // mid-pulse deposits him parked, and post-crossing travel
+175:  // within one pulse at hub slow-motion pace is well under
+921:  // pulse walk above now stops the ping-pong, but this leg's
+1716:  // blocks with the console closed and 0.00 with it open; a pulse
+1717:  // cross-back with the console closed crossed home in 8 pulses.
+1719:  // pulses and the 1-4-9 fallback tune alike) was therefore
+-- demo42 lines --
+### PATTERN: NF_SHIP_EE
+demo36 count=3
+demo42 count=0
+demo41 count=0
+demo39 count=3
+-- demo36 lines --
+1769:  // build's own NF_SHIP_EE stamp in index.html, never a harness
+1771:  // re-stamped (this tree's index.html carries NF_SHIP_EE:974),
+1776:    .match(/NF_SHIP_EE:(\d+)/) || [])[1];
+-- demo42 lines --
+### PATTERN: setTimeout
+demo36 count=2
+demo42 count=2
+demo41 count=2
+demo39 count=2
+-- demo36 lines --
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+97:    const timer = setTimeout(() => {
+-- demo42 lines --
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+97:    const timer = setTimeout(() => {
+### PATTERN: onclose
+demo36 count=1
+demo42 count=1
+demo41 count=1
+demo39 count=1
+-- demo36 lines --
+358:  ws.onclose = () => {
+-- demo42 lines --
+179:  ws.onclose = () => {
+### PATTERN: m.error
+demo36 count=2
+demo42 count=2
+demo41 count=2
+demo39 count=2
+-- demo36 lines --
+372:      if (m.error) {
+374:          (m.error.message || JSON.stringify(m.error))));
+-- demo42 lines --
+193:      if (m.error) {
+195:          (m.error.message || JSON.stringify(m.error))));
+### PATTERN: evalJs
+demo36 count=413
+demo42 count=491
+demo41 count=491
+demo39 count=429
+-- demo36 lines --
+111:async function evalJs(expression) {
+181:    if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) return true;
+182:    await evalJs(`(() => {
+190:    const wp = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+198:  return await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
+203:    if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) return true;
+204:    const faced = await evalJs(`(() => {
+220:        stood = await evalJs("!!NOVA_FOX3.state.rift");
+227:  return await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
+238:  try { crosses0 = await evalJs("NOVA_FOX3.portalState().crosses"); } catch (e) {}
+240:    if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) break;
+241:    const faced = await evalJs(`(() => {
+-- demo42 lines --
+111:async function evalJs(expression) {
+169:    if (await evalJs(expr)) return true;
+216:    try { booted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+222:    await evalJs("NOVA_FOX3.kernels.usingWasm") === true);
+224:    await evalJs("NOVA_FOX3.state.realm") === "nova");
+229:    await evalJs("Object.keys(NOVA_FOX3.palettes()).length") === 10);
+231:    await evalJs("NOVA_FOX3.paletteNow().applied") === "nova" &&
+232:    await evalJs("NOVA_FOX3.paletteNow().fog") === 0x020814 &&
+233:    await evalJs("NOVA_FOX3.homePalette().accent") === 0x00d9ff);
+235:    await evalJs("NOVA_FOX3.applyPalette('logos'), NOVA_FOX3.paletteNow().fog") ===
+236:      await evalJs("NOVA_FOX3.palettes().logos.fog") &&
+237:    await evalJs("NOVA_FOX3.paletteNow().applied") === "logos" &&
+=== 4b SPECIFIC SNIPPETS ===
+--- demo36 send() ---
+79:function send(method, params = {}) {
+80-  return new Promise((resolve, reject) => {
+81-    const id = ++msgId;
+82-    // Bounded wait (demo14, BUILD return for Item #1): a CDP
+83-    // response that never arrives must FAIL NAMING the call, not
+84-    // hang the harness into Node's "unsettled top-level await"
+85-    // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+86-    // That abort's root cause: this harness shared debugging
+87-    // port 9335 with sibling trees' harnesses; a sibling's
+88-    // wsUrl() finds the FIRST page on the shared port — another
+89-    // tree's Chrome — and its Page.navigate / shutdown steals or
+90-    // kills this run's page mid-evaluate, so the response never
+91-    // comes and, with no timer and no close handling, nothing
+92-    // ever settled the promise. The port is private now (above);
+93-    // this timeout is the second half of the fix: 30 s is far
+94-    // beyond any single call's honest work here, and it does not
+95-    // swallow failures — the check awaiting the call fails, by
+96-    // name, and the summary still prints.
+97-    const timer = setTimeout(() => {
+98-      pending.delete(id);
+99-      reject(new Error(
+100-        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+101-    }, 30000);
+102-    pending.set(id, {
+103-      label: method,
+104-      resolve: (v) => { clearTimeout(timer); resolve(v); },
+105-      reject: (e) => { clearTimeout(timer); reject(e); },
+106-    });
+107-    try { ws.send(JSON.stringify({ id, method, params })); }
+108-    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+109-  });
+--- demo42 send() ---
+79:function send(method, params = {}) {
+80-  return new Promise((resolve, reject) => {
+81-    const id = ++msgId;
+82-    // Bounded wait (demo14, BUILD return for Item #1): a CDP
+83-    // response that never arrives must FAIL NAMING the call, not
+84-    // hang the harness into Node's "unsettled top-level await"
+85-    // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+86-    // That abort's root cause: this harness shared debugging
+87-    // port 9335 with sibling trees' harnesses; a sibling's
+88-    // wsUrl() finds the FIRST page on the shared port — another
+89-    // tree's Chrome — and its Page.navigate / shutdown steals or
+90-    // kills this run's page mid-evaluate, so the response never
+91-    // comes and, with no timer and no close handling, nothing
+92-    // ever settled the promise. The port is private now (above);
+93-    // this timeout is the second half of the fix: 30 s is far
+94-    // beyond any single call's honest work here, and it does not
+95-    // swallow failures — the check awaiting the call fails, by
+96-    // name, and the summary still prints.
+97-    const timer = setTimeout(() => {
+98-      pending.delete(id);
+99-      reject(new Error(
+100-        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+101-    }, 30000);
+102-    pending.set(id, {
+103-      label: method,
+104-      resolve: (v) => { clearTimeout(timer); resolve(v); },
+105-      reject: (e) => { clearTimeout(timer); reject(e); },
+106-    });
+107-    try { ws.send(JSON.stringify({ id, method, params })); }
+108-    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+109-  });
+--- demo36 evalJs ---
+111:async function evalJs(expression) {
+112-  const r = await send("Runtime.evaluate", {
+113-    expression, returnByValue: true, awaitPromise: true,
+114-  });
+115-  if (!r || !r.result) {
+116-    // A CDP error response carries no result; naming it beats the
+117-    // old crash ("Cannot read properties of undefined").
+118-    throw new Error("page evaluate returned no result for: " +
+119-      expression.slice(0, 80));
+120-  }
+121-  if (r.exceptionDetails) {
+122-    throw new Error("page exception: " +
+123-      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+--- demo42 evalJs ---
+111:async function evalJs(expression) {
+112-  const r = await send("Runtime.evaluate", {
+113-    expression, returnByValue: true, awaitPromise: true,
+114-  });
+115-  if (!r || !r.result) {
+116-    // A CDP error response carries no result; naming it beats the
+117-    // old crash ("Cannot read properties of undefined").
+118-    throw new Error("page evaluate returned no result for: " +
+119-      expression.slice(0, 80));
+120-  }
+121-  if (r.exceptionDetails) {
+122-    throw new Error("page exception: " +
+123-      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+--- walkThroughRift both ---
+145:async function walkThroughRift(ms = 12000) {
+146-  await keyDown("w", "KeyW");
+147-  await sleep(ms);
+148-  await keyUp("w", "KeyW");
+149-}
+150-// Crossing walks (demo25, EE 980 BUILD return): a fixed 12 s W-hold
+151-// is a pace bet. The game clock is dt-clamped (0.1 s/frame), so
+--
+566:  await walkThroughRift();
+567-  check("walking through the rift crosses to Ashfall Haven",
+568-    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "ashfall crossing"),
+569-    await evalJs("NOVA_FOX3.state.realm"));
+570-  check("crossing applies Ashfall's own palette (feedback #27)",
+571-    await evalJs("NOVA_FOX3.paletteNow().applied") === "ashfall" &&
+572-    await evalJs("NOVA_FOX3.paletteNow().fog") ===
+--
+584:  await walkThroughRift();
+585-  check("the same tune's rift carries you home to Nova Prime",
+586-    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home crossing"),
+587-    await evalJs("NOVA_FOX3.state.realm"));
+588-  check("guide reaches the hand-over (the taught loop is complete)",
+589-    await waitFor("NOVA_FOX3.guideCurrent().id === 'handover'", 8000, "handover beat"),
+590-    await evalJs("NOVA_FOX3.guideCurrent().id"));
+--
+727:  await walkThroughRift();
+728-  check("walking through the drawn rift crosses the realm",
+729-    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+730-    await evalJs("NOVA_FOX3.state.realm"));
+731-  check("the gesture is marked used",
+732-    await evalJs("NOVA_FOX3.state.gestureUsed") === true);
+~~42~~
+145:async function walkThroughRift(ms = 12000) {
+146-  await keyDown("w", "KeyW");
+147-  await sleep(ms);
+148-  await keyUp("w", "KeyW");
+149-}
+150-async function mouse(type, x, y, button, buttons, modifiers = 0) {
+151-  await send("Input.dispatchMouseEvent", {
+--
+417:  await walkThroughRift();
+418-  check("walking through the rift crosses to Ashfall Haven",
+419-    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "ashfall crossing"),
+420-    await evalJs("NOVA_FOX3.state.realm"));
+421-  check("crossing applies Ashfall's own palette (feedback #27)",
+422-    await evalJs("NOVA_FOX3.paletteNow().applied") === "ashfall" &&
+423-    await evalJs("NOVA_FOX3.paletteNow().fog") ===
+--
+435:  await walkThroughRift();
+436-  check("the same tune's rift carries you home to Nova Prime",
+437-    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home crossing"),
+438-    await evalJs("NOVA_FOX3.state.realm"));
+439-  check("guide reaches the hand-over (the taught loop is complete)",
+440-    await waitFor("NOVA_FOX3.guideCurrent().id === 'handover'", 8000, "handover beat"),
+441-    await evalJs("NOVA_FOX3.guideCurrent().id"));
+--
+578:  await walkThroughRift();
+579-  check("walking through the drawn rift crosses the realm",
+580-    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+581-    await evalJs("NOVA_FOX3.state.realm"));
+582-  check("the gesture is marked used",
+583-    await evalJs("NOVA_FOX3.state.gestureUsed") === true);
+--- triangle / pointer lock / mid-edge ---
+-- demo36 --
+11://   the gesture beat: a drawn triangle crosses -> a repeated-digit
+701:  // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+702:  // real mouse events (pointer-lock-free path).
+703:  await evalJs("if (document.exitPointerLock) document.exitPointerLock()");
+704:  await waitFor("document.pointerLockElement === null", 4000,
+705:    "pointer lock released for the draw");
+725:  check("a drawn triangle opens the bridge rift (drawn, not keyed)",
+1453:  // The drawn triangle is anchored on the probed world point
+1474:  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+-- demo42 --
+11://   the gesture beat: a drawn triangle crosses -> a repeated-digit
+552:  // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+553:  // real mouse events (pointer-lock-free path).
+554:  await evalJs("if (document.exitPointerLock) document.exitPointerLock()");
+555:  await waitFor("document.pointerLockElement === null", 4000,
+556:    "pointer lock released for the draw");
+576:  check("a drawn triangle opens the bridge rift (drawn, not keyed)",
+1168:  // The drawn triangle is anchored on the probed world point
+1189:  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+--- idea flush loop ---
+-- demo36 idea section flush --
+1219:  // the fold, and the outbox reports its true shape.
+1223:  check("the outbox state is readable and undistorted",
+1224:    await evalJs("(() => { const o = NOVA_FOX3.outboxState(); " +
+2027:  check("idea door: an offline telling queues exactly one outbox entry",
+2029:    await evalJs("JSON.parse(localStorage.getItem('nova-phox-idea-outbox')).length") === 1);
+2044:  // suite's marks backlog (plus the folded outbox, promoted
+2046:  // the idea in backendFlush's order (marks -> board -> eco
+2049:  // this section signs in only here, so the backlog is the
+2052:  // backlog it must outlast (the persisted outboxes
+2053:  // backendFlush will drain, read from localStorage) and
+2060:    return n('nova-phox-outbox') + n('nova-phox-outbox-folded') + n('nova-phox-eco-outbox');
+2066:  while (!ideaFlushed && Date.now() < flushDeadline) {
+2067:    await evalJs("NOVA_FOX3.backendFlush()");
+2073:  check("idea door: signing in flushes exactly one insert to the ideas scroll",
+2080:      " backlog=" + flushBacklog + " windows=" + flushWindows);
+2081:  check("idea door: the flushed insert is one IDEA line, the panel's own words",
+2097:    await evalJs("NOVA_FOX3.backendFlush()");
+2111:    await evalJs("NOVA_FOX3.backendFlush()");
+-- demo42 idea section flush --
+973:  // the fold, and the outbox reports its true shape.
+977:  check("the outbox state is readable and undistorted",
+978:    await evalJs("(() => { const o = NOVA_FOX3.outboxState(); " +
+1736:  check("idea door: an offline telling queues exactly one outbox entry",
+1738:    await evalJs("JSON.parse(localStorage.getItem('nova-phox-idea-outbox')).length") === 1);
+1750:    await evalJs("NOVA_FOX3.backendFlush()");
+1756:  check("idea door: signing in flushes exactly one insert to the ideas scroll",
+1763:  check("idea door: the flushed insert is one IDEA line, the panel's own words",
+1779:    await evalJs("NOVA_FOX3.backendFlush()");
+1793:    await evalJs("NOVA_FOX3.backendFlush()");
+1820:    await evalJs("NOVA_FOX3.backendFlush()");
+1839:    await evalJs("NOVA_FOX3.backendFlush()");
+--- eco delta ---
+-- demo36 eco --
+1130:  // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+1132:  // EE 992 detail-only: snapshot the purse BEFORE the checks so a
+1141:  // source here (ecoAccrue(3600) returned exactly
+1145:  // beyond ecoBefore — the purse snapshotted at this section's
+1149:  check("economy: a fresh fox plays free, purse empty",
+1154:  check("economy: the board carries the written record and the purse",
+1160:  // ran, and ecoAccrue(3600) then returned 21 — exactly +20. The
+1162:  // flux), measured from the purse as found instead of assuming
+1164:  check("economy: an hour of play drips 20 flux into the purse",
+1165:    await evalJs("(() => { const e = NOVA_FOX3.ecoAccrue(3600); return e.tokens; })()") === ecoBefore.tokens + 20,
+1168:  check("economy: the purse shows on the inventory line",
+1177:  await evalJs("NOVA_FOX3.ecoAccrue(90000)"); // 25 more hours of drip: 500 flux
+1188:  check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
+1220:  check("the local save is v3 and carries the folded queue and the purse",
+1780:  check("console: purse reads the live economy state",
+1781:    (await conRun("purse")).includes("flux"));
+-- demo42 eco --
+912:  // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+914:  check("economy: a fresh fox plays free, purse empty",
+917:  check("economy: the board carries the written record and the purse",
+920:  check("economy: an hour of play drips 20 flux into the purse",
+921:    await evalJs("(() => { const e = NOVA_FOX3.ecoAccrue(3600); return e.tokens; })()") === 20);
+922:  check("economy: the purse shows on the inventory line",
+931:  await evalJs("NOVA_FOX3.ecoAccrue(90000)"); // 25 more hours of drip: 500 flux
+942:  check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
+974:  check("the local save is v3 and carries the folded queue and the purse",
+1360:  check("console: purse reads the live economy state",
+1361:    (await conRun("purse")).includes("flux"));
+--- veer premise / console version ---
+-- demo36 console veer/version --
+1720:  // impotent while the console stood open: the veer probe's
+1769:  // build's own NF_SHIP_EE stamp in index.html, never a harness
+1771:  // re-stamped (this tree's index.html carries NF_SHIP_EE:974),
+1776:    .match(/NF_SHIP_EE:(\d+)/) || [])[1];
+1777:  check("console: version reports the build's ship EE",
+1778:    !!shipEE && (await conRun("version")).includes("EE " + shipEE),
+1787:  check("console: the geometry check measures the dead band",
+1861:    check("console: veer probe measures a real closest approach",
+1863:    // EE 992 premise flip, on evidence: the dead band this check
+1872:    check("console: veer probe crosses and reports its closest approach (dead band fixed, EE 954)",
+1875:    // EE 1029 (demo33) realm premise: the veer probe CROSSES the
+1883:    // first — through the veer probe's own standing door, or a
+-- demo42 console veer/version --
+1358:  check("console: version reports the build's ship EE",
+1367:  check("console: the geometry check measures the dead band",
+1408:    check("console: veer probe measures a real closest approach",
+1410:    check("console: veer probe reports the diagnosed dead band honestly (fails on this build)",
+--- board close before touch ---
+-- demo36 board/touch order --
+1387:  check("touch: a world-owned probe point exists for the drag legs",
+1404:  check("touch: the first touch raises the touch controls",
+1422:  check("touch: the stick walks the fox",
+1430:  check("touch: a drag on the world turns the fox",
+1435:  check("touch: the jump button jumps",
+1439:  check("touch: the flip button turns down upside down",
+1441:  check("touch: the fox lands on the new ceiling",
+1446:  check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+1451:  check("touch: the draw button arms the second instrument",
+1474:  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+1479:  check("touch: the flute button arms the spectral flute",
+1489:  check("touch: an upward drag sounds the flute, and spends the arming",
+-- demo42 board/touch order --
+1114:  check("touch: a world-owned probe point exists for the drag legs",
+1119:  check("touch: the first touch raises the touch controls",
+1137:  check("touch: the stick walks the fox",
+1145:  check("touch: a drag on the world turns the fox",
+1150:  check("touch: the jump button jumps",
+1154:  check("touch: the flip button turns down upside down",
+1156:  check("touch: the fox lands on the new ceiling",
+1161:  check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+1166:  check("touch: the draw button arms the second instrument",
+1189:  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+1193:  check("touch: the flute button arms the spectral flute",
+1203:  check("touch: an upward drag sounds the flute, and spends the arming",
+1451:  // open/close, keyboard navigation, the honest LAN state, the
+--- slope tune bridge ---
+-- demo36 slope --
+170:  // (8.5, 11.9); slope leg in #12: crosses=103 ping-ponging on
+556:    await evalJs("NOVA_FOX3.portalState().destRealm") === "ashfall" &&
+782:  // 1-block step). Every sibling door section (veer, slope,
+898:  // (b) The slope: at block (10, 29) facing -z the ground climbs
+906:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope leg");
+907:  const slopeSetup = await evalJs(`(() => {
+912:  check("portal regression: the slope leg's ground really rises 3 to the ring",
+913:    slopeSetup.rise === 3, JSON.stringify(slopeSetup));
+914:  const slopeLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+916:  // evidence: that run's slope tune opened a POCKET link, not
+926:  // door (destRealm "ashfall"); if a pocket stood, fold it,
+927:  // re-take the slope stance, let the note buffer expire,
+933:    const slopeStood = await waitFor(
+934:      `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+935:      6000, "slope rift stands");
+936:    if (slopeStood &&
+937:        (await evalJs("NOVA_FOX3.portalState().destRealm")) === "ashfall") break;
+942:    await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope tune replay");
+945:  check("portal regression: the slope rift opens on the ring's own ground",
+947:      `NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+948:      6000, "slope rift opens") &&
+949:    (await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+953:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+956:  check("portal regression: the slope door takes the fox home again",
+957:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "slope return"),
+959:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the slope door
+1594:    // door home (destRealm "nova"); if a pocket stood
+1642:          (await evalJs("NOVA_FOX3.portalState().destRealm")) === "nova") break;
+1697:  // honestly. The slope leg's premise flips in demo36 (EE 1051):
+1699:  // own ground, EE 954) — what kept the slope report flipping was
+1709:  // straight and slope probe failures since EE 1029, probe-proven
+1721:  // crossing left the fox in Ashfall, and the straight and slope
+1727:  // 1.883 in #16 — stance-identical, realm-wrong), and the slope
+1807:          // EE 992 stance fix: the console's rift-slope probe
+1823:          // premise above, was the slope probe's run-to-run
+1879:    // unmeasured terrain in the wrong realm (and the slope leg
+1880:    // inherited the mismatch: EE 992/1027, slope probe NOT RUN —
+1910:  // slope stance must be measured in the realm he stands in.
+1917:    console.log("  .. slope stance: " + JSON.stringify(steep2));
+1922:    await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope probe");
+1923:    console.log("  .. slope stance fox: " + JSON.stringify(await evalJs(
+1925:    const slopeOut = await conRun("rift-slope");
+1926:    // EE 1051 (demo36) slope premise flip, on the EE 992 veer
+1951:    const slopeRise = slopeOut.match(/up a ([\d]+(?:\.[\d]+)?)-block rise/);
+1952:    const slopeDy = slopeOut.match(/\|dy\| there ([\d]+(?:\.[\d]+)?)/);
+1953:    check("console: slope probe crosses dead-center on a climbable rise (defect 2 fixed, EE 954)",
+1954:      slopeOut.includes("PASS") && slopeOut.includes("crossed") &&
+1955:        !!slopeRise && Number(slopeRise[1]) >= 2.4,
+1956:      slopeOut.trim().slice(-300));
+1957:    check("console: slope probe reports the height gate met at the ring (|dy| < 2.4, EE 1051)",
+-- demo42 slope --
+407:    await evalJs("NOVA_FOX3.portalState().destRealm") === "ashfall" &&
+706:  // (b) The slope: at block (10, 29) facing -z the ground climbs
+714:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope leg");
+715:  const slopeSetup = await evalJs(`(() => {
+720:  check("portal regression: the slope leg's ground really rises 3 to the ring",
+721:    slopeSetup.rise === 3, JSON.stringify(slopeSetup));
+722:  const slopeLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+726:  check("portal regression: the slope rift opens on the ring's own ground",
+728:      `NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+729:      6000, "slope rift opens") &&
+730:    (await evalJs("NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+734:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+738:  check("portal regression: the slope door takes the fox home again",
+739:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "slope return"),
+741:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the slope door
+1332:  // diagnosed one, so the veer and slope legs are expected to
+1424:    const slopeOut = await conRun("rift-slope");
+1425:    check("console: slope probe runs on a real rise and reports both gates",
+1426:      slopeOut.includes("steepest rise") && slopeOut.includes("the two gates, measured"),
+1427:      slopeOut.trim().split("\n").pop());
+1428:    check("console: slope probe reports the height gate unmet on this build",
+1429:      slopeOut.includes("FAIL") && /height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut),
+1430:      slopeOut.trim().split("\n").pop());
+=== 5 SECTION HEADERS / COMMENTS ===
+--- demo36 section comments ---
+161:  // EE 1041 (demo35) pulse walk, on EE 1038 build #12 evidence:
+162:  // the continuous W-hold outran the realm poll. A crossing
+163:  // deposits the fox at the far end's landing, 3.4 blocks from
+164:  // that end's ring, with the ring already armed (landing
+165:  // dist2 = 11.56 > the arming gate 4) and velocity zeroed --
+166:  // but W was still held, so before the next poll released the
+167:  // key he walked straight back through the door he had just
+168:  // crossed (standing-door return in #12: crosses=3, fox back
+169:  // on the Ashfall pad (8.5, 8.5), ring at land+3.4 =
+170:  // (8.5, 11.9); slope leg in #12: crosses=103 ping-ponging on
+171:  // one link for the walk's full cap). The walk now pulses:
+172:  // 500 ms of W, release, THEN poll the realm and re-face the
+173:  // ring. Between pulses the fox stands still, so a crossing
+174:  // mid-pulse deposits him parked, and post-crossing travel
+175:  // within one pulse at hub slow-motion pace is well under
+176:  // the ~1.85 blocks he would need to re-enter the disc. The
+177:  // verified condition (the realm flip), the re-facing homing,
+178:  // and the EE 1029 stuck-hop are unchanged.
+404:  // Realm palettes (feedback #27): exactly ten in the table, home
+405:  // wears palette v4 at boot, and applying a realm's palette puts
+406:  // that realm's fog on the scene.
+439:  // THE LOAD PANEL (v5, feedback #15): the phext logo panel is the
+440:  // first thing on the page, and any click steps it aside.
+444:  // THE LOADING TRAIL (2026-11-26): a quiet line of words on the
+445:  // load panel, fed by the boot's own reads (here, offline, the
+446:  // local inscription log alone) — present, unlabeled, and fed.
+456:  // CONTROL SCHEMES (v5, feedback #5): the keys button flips WASD
+457:  // <-> AWEF and the choice persists on this machine.
+466:  // THE LAMP (v5, feedback #12): V toggles the fox's own light.
+481:  // Walk + jump (the move beat), as in v2.
+483:  // NARRATION, ACTUALLY HEARD: the keydown is the first real gesture,
+484:  // so the locked queue drains and the wake beat (N-01) must reach a
+485:  // playing state — element unpaused, playback clock advancing.
+494:  // NARRATION QUEUE DISCIPLINE (EE 178 — the chop fix): a beat fired
+495:  // while the voice is speaking must WAIT, not interrupt.
+518:  // v5 (feedback #19): the crossing is taught BEFORE the fight —
+519:  // after the move beat comes the instrument, not the wisp.
+527:  // THE INSTRUMENT: one number, then the bridge tune by number keys.
+535:  // Portal views (feedback #27): a marker wisp is placed ONLY in
+536:  // Ashfall, ahead of its Arrival along the fox's heading — before
+537:  // the tune is played, so the far view is built with it standing
+538:  // there. Through the rift we should see it; with it gone, not.
+574:  // The Swift Charm waits by Ashfall's Arrival.
+596:  // THE FIGHT BEAT, just in time: it surfaces when the fox comes
+597:  // near a thing of the dark. Face the wisp, strike it with F.
+625:  // THE MARK (prime directive, experience 2): with the grand brush
+626:  // (v5, feedback #4) three strokes shape a whole volume through —
+627:  // the break count proves the brush, not just the chisel.
+641:  // The Star Lance (feedback #9): the fight beat's own coda — taken
+642:  // up after the practice kill, as the guide's text tells it.
+652:  // G: down turns, the fox lands on the vault, G again restores.
+671:  // ONE SHIFT A DAY (demo10; Will, 2026-11-26): gravity lives in
+672:  // subspace now, and this fox has spent today's shift in this
+673:  // realm — G again is refused, and down stays up.
+683:  // The chart answers: another fox's shift, read back through the
+684:  // same reconcile path the flush uses, attunes this view — down
+685:  // is down again, and the fox lands.
+701:  // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+702:  // real mouse events (pointer-lock-free path).
+706:  // Vertices in draw order, STARTING MID-EDGE (the base's midpoint):
+707:  // a stroke that starts exactly on a vertex can lose that vertex's
+708:  // corner to classifyStroke's closing seam (demo21 round-B, EE 976).
+736:  // EE 1029 (demo33) premise repair, on EE 992/1027 evidence: the
+737:  // gesture's bridge rift is a STANDING door — while it stands,
+738:  // the home tune opens no second rift (one link at a time), and
+739:  // EE 1027 build #6's failure detail caught exactly that
+740:  // end-state (portal open:false, rift=null after the leash fold,
+741:  // fox still in Ashfall): the tune had no door to open and the
+742:  // walk had no door to cross. A player folds the spent door
+743:  // first (wander off — this suite's own fold idiom) and THEN
+744:  // plays the tune. The verified condition is unchanged: the
+745:  // tune's own rift stands (a NEW link), and walking through it
+746:  // flips the realm home.
+766:  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+767:  // two ends — it stays open while you are in range (no clock),
+768:  // the SAME door takes you back, it folds when you wander
+769:  // beyond its reach, and things of the dark near the ring are
+770:  // carried across with you. (The fox is made invulnerable for
+771:  // this section only: carrying is what is under test here;
+772:  // combat has its own checks below.)
+774:  // EE 1029 (demo33) round-3 stance premise, on builds #7/#8
+775:  // evidence: this section played its tune wherever the home
+776:  // crossing had deposited the fox (the Ashfall arrival pad's
+777:  // Nova twin, (8.5, ~16, 8.5)); the ring planted at (8.5, 4.7)
+778:  // and the approach crossed a rise at z~6.3 the fox could not
+779:  // climb — two runs stalled at the identical spot (8.5, y18,
+780:  // 6.3), 1.6 blocks short, door open, crosses=0, and the
+781:  // round-2 stuck-hop did not free him (a 2-block rise is not a
+782:  // 1-block step). Every sibling door section (veer, slope,
+783:  // touch) takes the flat Arrival stance first; this one now
+784:  // does too. Same tune, same assertions.
+794:  // THE DOOR'S FORM IS ITS JUMP (Will, 2026-11-24 — Leg A): the
+795:  // standing bridge door spans Nova Prime → Ashfall Haven in
+796:  // subspace — CYOA's entry scroll to the corridor's first step —
+797:  // and its ring is sized and faceted by that very difference.
+859:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+860:  // test used to demand the fox pass within ~1.118 blocks of the
+861:  // ring's center while the visible disc spans 1.467 (defect 1),
+862:  // and it gated height against the ground where the tune was
+863:  // played instead of the ring's own ground (defect 2). Both legs
+864:  // below walk the way a human walks — off-center, and uphill —
+865:  // and both must cross. (Invulnerable again: traversal is what
+866:  // is under test here, not combat.)
+874:  // (a) The veer: open on the flat Arrival meadow, turn ~21° off
+875:  // the ring, and walk. The path clips the disc ~1.2 blocks
+876:  // off-center — through the visible portal, outside the old
+877:  // trigger.
+898:  // (b) The slope: at block (10, 29) facing -z the ground climbs
+899:  // 13 -> 14 -> 15 -> 16, so the ring planted 3.4 ahead stands on
+900:  // ground 3 blocks above the opener's — dead-center, and the old
+901:  // height gate refused it by construction (rise 3 > tolerance 2.4).
+915:  // EE 1041 (demo35) premise repair, on EE 1038 build #12
+916:  // evidence: that run's slope tune opened a POCKET link, not
+917:  // the bridge door -- the failure detail's ring sat at the
+918:  // pocket's far end (160.5, -92.1), the fox at its landing
+919:  // (160.5, -94.7), crosses=103 after the homing walk
+920:  // ping-ponged on the same-realm link for its full cap (the
+921:  // pulse walk above now stops the ping-pong, but this leg's
+922:  // premise is the BRIDGE door, uphill). A stray or dropped
+923:  // note under load turns 1-4-9 into some other chord
+924:  // (state.notes holds three notes toward a chord, with a
+925:  // 4 s expiry). Verify the door that stood is the bridge
+926:  // door (destRealm "ashfall"); if a pocket stood, fold it,
+927:  // re-take the slope stance, let the note buffer expire,
+928:  // and replay the tune. The opens check below is unchanged.
+964:  // REPEATED DIGITS (v5, feedback #9): 2-2-2 is a valid tune.
+978:  // THE SPECTRAL FLUTE (v5, feedback #6): shift-drag across the
+979:  // canvas sounds notes — drag up, the pitch climbs.
+982:  // (The drag lives in the canvas strip above the guide panel —
+983:  // the only part of the window the canvas itself receives. The
+984:  // strip's height depends on the current guide step's text, so
+985:  // find the canvas by probing, not by assuming a coordinate.)
+1005:  // A monster's contact costs HP — outside the ward, after the first
+1006:  // jump, exactly the danger the fight beat prepared for. Its kind
+1007:  // must have been FEATURED first (feedback #8). And v5: the landed
+1008:  // hit sounds the synthesized contact noise (feedback #24).
+1033:  // The quest: the Deep Stone (debug teleport into the deep room —
+1034:  // the shaft descent itself is unit-verified geometry).
+1047:  // THE STRIKE HINT (2026-11-26): while the encounter with the
+1048:  // Shadow lasts, the strike binding stands bulging at the view's
+1049:  // edge — the binding as assigned, never lettered by hand — and
+1050:  // fades on its own when the fox runs or the Shadow falls.
+1051:  // Start from quiet ground: step away, so no encounter can stand.
+1087:  // Meet it again, and this time finish it — through the fox's own
+1088:  // strike, aimed by hand each attempt as the Shadow moves.
+1119:  // THE BOARD: your own row, honestly labeled sync state.
+1130:  // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+1131:  // and an hour of active play drips flux into it (P1).
+1132:  // EE 992 detail-only: snapshot the purse BEFORE the checks so a
+1133:  // failure carries the actual balances (the run-duration accrual
+1134:  // suspicion is provable only from these numbers, not guessed).
+1136:  // EE 1029 (demo33) honest-baseline rewrite, on EE 992's proof:
+1137:  // the absolute form (tokens === 0) asserts a freshness this
+1138:  // suite's own runtime has already spent — passive drip accrues
+1139:  // over the ~10 minutes the suite takes to reach this section,
+1140:  // and EE 992 build #2 proved that accrual is the ONLY token
+1141:  // source here (ecoAccrue(3600) returned exactly
+1142:  // tokensBefore + 20; the drip check below verifies that delta
+1143:  // again). The same condition in relative form: the fox is on
+1144:  // the free entitlement, holds NO credits, and holds no tokens
+1145:  // beyond ecoBefore — the purse snapshotted at this section's
+1146:  // start, above, before any economy call in this section. That
+1147:  // is: nothing bought, nothing earned, nothing granted; only
+1148:  // the run-duration drip the next check measures exactly.
+1157:  // EE 992 round-2: the drip claim in delta form. Build #2 proved
+1158:  // the absolute form's premise false mid-suite: passive accrual
+1159:  // had already dripped 1 token (+0.584 frac) before this section
+1160:  // ran, and ecoAccrue(3600) then returned 21 — exactly +20. The
+1161:  // condition verified is the same one (an hour of play drips 20
+1162:  // flux), measured from the purse as found instead of assuming
+1163:  // a freshness the suite's own runtime has already spent.
+1170:  // THE LADDER SHOP (demo5): the board carries the ladder — Beat 1
+1171:  // buyable, Beat 2 named and priced but not on this shelf — and a
+1172:  // real purchase through the panel's own button charges once.
+1199:  // THE MEMORY SCREEN (v5, feedback #14): the intro film is in the
+1200:  // build, the stone screen stands at Arrival, and opening it wires
+1201:  // the player — poster first, click-to-play, closable.
+1218:  // THE QUEUE'S HONESTY (v5, UPDATE-CHECK-1): the save copy carries
+1219:  // the fold, and the outbox reports its true shape.
+1227:  // ---- 2026-11-26 pass: clean UI, the unwatched tab, touch --------
+1229:  // CLEAN UI (Will, 2026-11-26): "the ui needs to be clean, move
+1230:  // all of the distractions to optional components." The default
+1231:  // view keeps only what play requires; the rest is one toggle
+1232:  // away and nothing is deleted.
+1260:  // THE UNWATCHED TAB (Will, 2026-11-26): "audio should stop when
+1261:  // the tab isn't active." The voice's interrupted beat returns to
+1262:  // the head of the queue whole and speaks from its start on
+1263:  // return; the engine's clock suspends (a stop, not a mute); the
+1264:  // film pauses and resumes, because the hold was what paused it.
+1265:  // Visibility is driven synthetically — the handler reads
+1266:  // document.hidden, so the test shadows it and fires the event.
+1274:  // The voice must be at rest before the hold can be observed:
+1275:  // whatever the road here left speaking or queued drains first.
+1310:  // TOUCH (Will, 2026-11-26): "mobile needs a way to play." Every
+1311:  // verb, through real touch events: the stick walks, a drag on
+1312:  // the world looks, the buttons jump and flip, an armed drag
+1313:  // draws and flutes.
+1314:  // EE 992 round-2 setup: the board section left #board open, and
+1315:  // build #2's owners detail proved it covers the canvas's whole
+1316:  // upper reach (DIV#board owned every probe point) — the drag
+1317:  // legs below probe a world the panel is sitting on. Close it
+1318:  // through its own toggle, as a player would, before touching.
+1322:  // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+1323:  // for today is spent under the once-a-day ruling, and the flip
+1324:  // button needs a realm whose day is fresh. Cross by the bridge
+1325:  // tune first, as a player does.
+1326:  // EE 1029 (demo33) stance premise: every other crossing section
+1327:  // in this suite opens its door from a known stance (teleport to
+1328:  // the Arrival meadow, grounded, yaw 0); this leg alone played
+1329:  // its tune wherever the memory-screen section happened to leave
+1330:  // the fox, so the ring was planted over unmeasured terrain —
+1331:  // EE 992 build #3's walk reached the ring's x/z at y=5 with the
+1332:  // door open and crosses=0: a height/plane mismatch the stance
+1333:  // chose, not a condition this check names. Take the same
+1334:  // stance here; the verified condition (tune + walk flips the
+1335:  // realm) is unchanged, and the walk below is instrumented so a
+1336:  // failure carries its closest approach and the fox's y vs the
+1337:  // ring's own feetY at that approach.
+1344:  // EE 992 harness fix: this leg used walkThroughRift()'s fixed
+1345:  // 12 s W-hold — the pace bet the EE 980 BUILD return replaced
+1346:  // everywhere else with realm polling (under hub SwiftShader the
+1347:  // dt-clamped fox covers ground in slow motion and a fixed hold
+1348:  // ends wherever it ends). Same verified condition (realm flip),
+1349:  // walked the polling way, like every other crossing leg.
+1366:  // World-drag probe points (portal-fix pass, EE 954): a drag
+1367:  // that STARTS on a UI panel is ignored by the game on purpose
+1368:  // (its document touchstart handler skips the TOUCH_UI subtrees)
+1369:  // — and in this small viewport the canvas center sits inside
+1370:  // #bottombar, so the old world-drag legs never reached the
+1371:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+1372:  // canvas itself owns, in its upper reaches, clear of every
+1373:  // panel. Only the start point matters: moves are tracked by
+1374:  // touch identifier wherever they wander.
+1453:  // The drawn triangle is anchored on the probed world point
+1454:  // (its apex): the old fixed vertices sat low in this small
+1455:  // viewport, inside #bottombar's band, so the stroke's first
+1456:  // touch was panel-owned and the stroke was never recorded.
+1494:  // PLAYER FORMS (demo6): the editor is a surface of the board;
+1495:  // a form is a small phext the fox wears; the chart carries it.
+1496:  // (Its own try, so a failure here still lets the console-error
+1497:  // check below speak.)
+1568:  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+1569:  // The Unexpected Hall the N key is a quiet non-response; inside,
+1570:  // every familiar within subspace range stands revealed in every
+1571:  // phase — seen, strikable, and able to strike back — until the
+1572:  // fox puts the sense down or walks out of the Hall. (Phases are
+1573:  // pinned inside the same eval that reads them: the subspace
+1574:  // ticks every 650 ms and would rotate the phase mid-assertion.)
+1575:  // EE 1029 (demo33) realm premise, on build #7 evidence: the
+1576:  // Hall is a Nova room and this section sets Nova coordinates,
+1577:  // but the touch section now legitimately ends in Ashfall — in
+1578:  // EE 1027 build #6 this section passed only because the touch
+1579:  // crossing had FAILED and left the fox in Nova (all four
+1580:  // in-Hall checks failed in build #7 with the fox in Ashfall).
+1581:  // Bring him home the player's way (bridge tune + walk) before
+1582:  // taking the Arrival stance; the Hall assertions are unchanged.
+1690:  // --- the in-game test console (2026-11-26): the checks moved
+1691:  // into the client. Driven here through the real input path
+1692:  // (Backquote key, typed commands) and the console's own handle;
+1693:  // every assertion is on what the console measured and printed,
+1694:  // never on a canned outcome. The veer leg's premise flipped in
+1695:  // demo27 (EE 992): the traversal fix landed (riftStep, EE 954),
+1696:  // so the veer check now asserts the probe reports the crossing
+1697:  // honestly. The slope leg's premise flips in demo36 (EE 1051):
+1698:  // the defect-2 fix did land (riftEnd anchors feetY to the ring's
+1699:  // own ground, EE 954) — what kept the slope report flipping was
+1700:  // the legs running in the wrong realm (see conCrossBack below)
+1701:  // and wall stances the old mono pick admitted (see the
+1702:  // measureTerrain step rule below).
+1708:  // EE 1051 (demo36) realm-premise repair — the root cause of the
+1709:  // straight and slope probe failures since EE 1029, probe-proven
+1710:  // on the hub (hub-probe-demo36-keys.mjs, demo36): while the
+1711:  // console is OPEN, its capture-phase keydown handler
+1712:  // stopPropagation()s every keystroke — the "typing never reaches
+1713:  // the game" discipline checked below — so this harness's CDP
+1714:  // keys never reach the game's bubble-phase keys listener.
+1715:  // Measured on the hub: a 3 s CDP W hold moved the fox 13.17
+1716:  // blocks with the console closed and 0.00 with it open; a pulse
+1717:  // cross-back with the console closed crossed home in 8 pulses.
+1718:  // Every cross-back written for this section (crossToRealm's W
+1719:  // pulses and the 1-4-9 fallback tune alike) was therefore
+1720:  // impotent while the console stood open: the veer probe's
+1721:  // crossing left the fox in Ashfall, and the straight and slope
+1722:  // legs ran there on stances measured in Nova. heightAt is a
+1723:  // pure function of the realm seed, so a Nova flat is
+1724:  // Ashfall-rugged — the straight probe missed its ring laterally
+1725:  // on unmeasured terrain, walked past it to the 30-block leash
+1726:  // and folded (closest 1.462/1.455 in #13/#14, 2.166 in #15,
+1727:  // 1.883 in #16 — stance-identical, realm-wrong), and the slope
+1728:  // probe's outcome flipped with whatever Ashfall ground stood
+1729:  // at the Nova stance's coordinates. The game's own probes were
+1730:  // never broken: run from a measured stance in the measured
+1731:  // realm, rift-straight crosses in 0.7 s (hub diagnostic, EE
+1732:  // 1051). The cross-back therefore closes the console with the
+1733:  // same Backquote key that opened it, crosses with the ordinary
+1734:  // harness walk, and reopens the console for the next leg. The
+1735:  // realm premise of each leg is asserted by the checks at the
+1736:  // call sites, not assumed.
+1768:  // EE 992 stale-pin fix: the expected EE is read from the
+1769:  // build's own NF_SHIP_EE stamp in index.html, never a harness
+1770:  // literal — the "EE 950" pin went stale the moment the lineage
+1771:  // re-stamped (this tree's index.html carries NF_SHIP_EE:974),
+1772:  // and any literal pin fails every future stamp the same way.
+1773:  // The condition verified is unchanged: the console's version
+1774:  // report names the EE this build was stamped with.
+1791:  // Terrain at hand, measured off the live heightAt (surfaceY):
+1792:  // a flat stance (a level 3.4-block path) and a steep one (a
+1793:  // >= 2.6-block rise across the gap), wherever the fox now is.
+1900:  // EE 1029 (demo33): the straight probe also crosses on a pass,
+1901:  // so the fox is in Ashfall again here, and the steep stance in
+1902:  // `terrain` was measured in Nova before either probe ran. Cross
+1903:  // home and RE-MEASURE the terrain in the fox's actual realm —
+1904:  // the EE 1027 next-fix verbatim: "re-measure terrain after the
+1905:  // veer/straight probes or cross back first"; this does both —
+1906:  // then take the freshly measured steep stance. Same probe, same
+1907:  // assertions.
+1908:  // EE 1051: same conCrossBack as after the veer leg — the
+1909:  // straight probe's crossing leaves the fox in Ashfall, and the
+1910:  // slope stance must be measured in the realm he stands in.
+1979:  // THE TELLING DOOR (demo8, Item #1 — coverage added in demo14's
+1980:  // BUILD return): the door stands in Nova Prime, its panel opens,
+1981:  // and a telling's whole honest round trip runs against a fake
+1982:  // chart stubbed at the fetch level (the game's own backend code
+1983:  // — probe, flush, read-back — does the work; only the network
+1984:  // is pretend, and the stub keeps the chart the way the real one
+1985:  // does: an insert appends, a select reads back what landed).
+2035:  // (The token rides localStorage JSON-encoded — the game's LS
+2036:  // wrapper JSON.parses it; a raw string would read back as no
+2037:  // token at all, which is a harness bug, not a game bug.)
+2039:  // EE 1041 (demo35) flush-window repair, on EE 1038 build
+2040:  // #12 evidence: the demo21 sliding-window loop WAS present
+2041:  // in demo33 (40 polls x 5 s) and was OUTRUN -- that run's
+2042:  // stub recorded 460 log-coord inserts landed during the
+2043:  // loop and the idea insert still had not. The whole
+2044:  // suite's marks backlog (plus the folded outbox, promoted
+2045:  // back 1000 at a time, and the eco queue) sits ahead of
+2046:  // the idea in backendFlush's order (marks -> board -> eco
+2047:  // -> ideas) under the one shared 115/min insertBudget,
+2048:  // and no flush can spend budget before a token exists --
+2049:  // this section signs in only here, so the backlog is the
+2050:  // full suite's. 460 inserts is four full budget windows;
+2051:  // the true depth is larger. The loop now MEASURES the
+2052:  // backlog it must outlast (the persisted outboxes
+2053:  // backendFlush will drain, read from localStorage) and
+2054:  // polls across that many budget windows plus margin,
+2055:  // capped at 15 minutes. The assertion is untouched:
+2056:  // exactly one IDEA insert to 1.1.1/1.1.7/1.1.1 and the
+2057:  // idea queue drained.
+--- demo42 section comments ---
+225:  // Realm palettes (feedback #27): exactly ten in the table, home
+226:  // wears palette v4 at boot, and applying a realm's palette puts
+227:  // that realm's fog on the scene.
+264:  // SCHEME PIN (demo19): first play now resolves the scheme by coin
+265:  // flip when nothing is stored (Will's ruling, 2026-11-26 15:07),
+266:  // and this suite's later legs are written against WASD (F strikes
+267:  // there; in AWEF it walks backward). Pin the stored preference and
+268:  // reload onto a deterministic boot; the preference machinery
+269:  // itself is exercised by cdp_scheme_test.mjs.
+285:  // THE LOAD PANEL (v5, feedback #15): the phext logo panel is the
+286:  // first thing on the page, and any click steps it aside.
+290:  // THE LOADING TRAIL (2026-11-26): a quiet line of words on the
+291:  // load panel, fed by the boot's own reads (here, offline, the
+292:  // local inscription log alone) — present, unlabeled, and fed.
+302:  // CONTROL SCHEMES (v5, feedback #5; preference demo19): the keys
+303:  // button flips WASD <-> AWEF and the choice persists on this
+304:  // machine — in the controls record and in nf.scheme alike.
+315:  // THE LAMP (v5, feedback #12): V toggles the fox's own light.
+332:  // Walk + jump (the move beat), as in v2.
+334:  // NARRATION, ACTUALLY HEARD: the keydown is the first real gesture,
+335:  // so the locked queue drains and the wake beat (N-01) must reach a
+336:  // playing state — element unpaused, playback clock advancing.
+345:  // NARRATION QUEUE DISCIPLINE (EE 178 — the chop fix): a beat fired
+346:  // while the voice is speaking must WAIT, not interrupt.
+369:  // v5 (feedback #19): the crossing is taught BEFORE the fight —
+370:  // after the move beat comes the instrument, not the wisp.
+378:  // THE INSTRUMENT: one number, then the bridge tune by number keys.
+386:  // Portal views (feedback #27): a marker wisp is placed ONLY in
+387:  // Ashfall, ahead of its Arrival along the fox's heading — before
+388:  // the tune is played, so the far view is built with it standing
+389:  // there. Through the rift we should see it; with it gone, not.
+425:  // The Swift Charm waits by Ashfall's Arrival.
+447:  // THE FIGHT BEAT, just in time: it surfaces when the fox comes
+448:  // near a thing of the dark. Face the wisp, strike it with F.
+476:  // THE MARK (prime directive, experience 2): with the grand brush
+477:  // (v5, feedback #4) three strokes shape a whole volume through —
+478:  // the break count proves the brush, not just the chisel.
+492:  // The Star Lance (feedback #9): the fight beat's own coda — taken
+493:  // up after the practice kill, as the guide's text tells it.
+503:  // G: down turns, the fox lands on the vault, G again restores.
+522:  // ONE SHIFT A DAY (demo10; Will, 2026-11-26): gravity lives in
+523:  // subspace now, and this fox has spent today's shift in this
+524:  // realm — G again is refused, and down stays up.
+534:  // The chart answers: another fox's shift, read back through the
+535:  // same reconcile path the flush uses, attunes this view — down
+536:  // is down again, and the fox lands.
+552:  // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+553:  // real mouse events (pointer-lock-free path).
+557:  // Vertices in draw order, STARTING MID-EDGE (the base's midpoint):
+558:  // a stroke that starts exactly on a vertex can lose that vertex's
+559:  // corner to classifyStroke's closing seam (demo21 round-B, EE 976).
+595:  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+596:  // two ends — it stays open while you are in range (no clock),
+597:  // the SAME door takes you back, it folds when you wander
+598:  // beyond its reach, and things of the dark near the ring are
+599:  // carried across with you. (The fox is made invulnerable for
+600:  // this section only: carrying is what is under test here;
+601:  // combat has its own checks below.)
+609:  // THE DOOR'S FORM IS ITS JUMP (Will, 2026-11-24 — Leg A): the
+610:  // standing bridge door spans Nova Prime → Ashfall Haven in
+611:  // subspace — CYOA's entry scroll to the corridor's first step —
+612:  // and its ring is sized and faceted by that very difference.
+667:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+668:  // test used to demand the fox pass within ~1.118 blocks of the
+669:  // ring's center while the visible disc spans 1.467 (defect 1),
+670:  // and it gated height against the ground where the tune was
+671:  // played instead of the ring's own ground (defect 2). Both legs
+672:  // below walk the way a human walks — off-center, and uphill —
+673:  // and both must cross. (Invulnerable again: traversal is what
+674:  // is under test here, not combat.)
+681:  // (a) The veer: open on the flat Arrival meadow, turn ~21° off
+682:  // the ring, and walk. The path clips the disc ~1.2 blocks
+683:  // off-center — through the visible portal, outside the old
+684:  // trigger.
+706:  // (b) The slope: at block (10, 29) facing -z the ground climbs
+707:  // 13 -> 14 -> 15 -> 16, so the ring planted 3.4 ahead stands on
+708:  // ground 3 blocks above the opener's — dead-center, and the old
+709:  // height gate refused it by construction (rise 3 > tolerance 2.4).
+746:  // REPEATED DIGITS (v5, feedback #9): 2-2-2 is a valid tune.
+760:  // THE SPECTRAL FLUTE (v5, feedback #6): shift-drag across the
+761:  // canvas sounds notes — drag up, the pitch climbs.
+764:  // (The drag lives in the canvas strip above the guide panel —
+765:  // the only part of the window the canvas itself receives. The
+766:  // strip's height depends on the current guide step's text, so
+767:  // find the canvas by probing, not by assuming a coordinate.)
+787:  // A monster's contact costs HP — outside the ward, after the first
+788:  // jump, exactly the danger the fight beat prepared for. Its kind
+789:  // must have been FEATURED first (feedback #8). And v5: the landed
+790:  // hit sounds the synthesized contact noise (feedback #24).
+815:  // The quest: the Deep Stone (debug teleport into the deep room —
+816:  // the shaft descent itself is unit-verified geometry).
+829:  // THE STRIKE HINT (2026-11-26): while the encounter with the
+830:  // Shadow lasts, the strike binding stands bulging at the view's
+831:  // edge — the binding as assigned, never lettered by hand — and
+832:  // fades on its own when the fox runs or the Shadow falls.
+833:  // Start from quiet ground: step away, so no encounter can stand.
+869:  // Meet it again, and this time finish it — through the fox's own
+870:  // strike, aimed by hand each attempt as the Shadow moves.
+901:  // THE BOARD: your own row, honestly labeled sync state.
+912:  // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+913:  // and an hour of active play drips flux into it (P1).
+924:  // THE LADDER SHOP (demo5): the board carries the ladder — Beat 1
+925:  // buyable, Beat 2 named and priced but not on this shelf — and a
+926:  // real purchase through the panel's own button charges once.
+953:  // THE MEMORY SCREEN (v5, feedback #14): the intro film is in the
+954:  // build, the stone screen stands at Arrival, and opening it wires
+955:  // the player — poster first, click-to-play, closable.
+972:  // THE QUEUE'S HONESTY (v5, UPDATE-CHECK-1): the save copy carries
+973:  // the fold, and the outbox reports its true shape.
+981:  // ---- 2026-11-26 pass: clean UI, the unwatched tab, touch --------
+983:  // CLEAN UI (Will, 2026-11-26): "the ui needs to be clean, move
+984:  // all of the distractions to optional components." The default
+985:  // view keeps only what play requires; the rest is one toggle
+986:  // away and nothing is deleted.
+1014:  // THE UNWATCHED TAB (Will, 2026-11-26): "audio should stop when
+1015:  // the tab isn't active." The voice's interrupted beat returns to
+1016:  // the head of the queue whole and speaks from its start on
+1017:  // return; the engine's clock suspends (a stop, not a mute); the
+1018:  // film pauses and resumes, because the hold was what paused it.
+1019:  // Visibility is driven synthetically — the handler reads
+1020:  // document.hidden, so the test shadows it and fires the event.
+1028:  // The voice must be at rest before the hold can be observed:
+1029:  // whatever the road here left speaking or queued drains first.
+1037:  // N-03 speaks in the fox's scheme variant (demo22): resolve
+1038:  // the take this player hears and drive the hold test with it.
+1068:  // TOUCH (Will, 2026-11-26): "mobile needs a way to play." Every
+1069:  // verb, through real touch events: the stick walks, a drag on
+1070:  // the world looks, the buttons jump and flip, an armed drag
+1071:  // draws and flutes.
+1072:  // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+1073:  // for today is spent under the once-a-day ruling, and the flip
+1074:  // button needs a realm whose day is fresh. Cross by the bridge
+1075:  // tune first, as a player does.
+1093:  // World-drag probe points (portal-fix pass, EE 954): a drag
+1094:  // that STARTS on a UI panel is ignored by the game on purpose
+1095:  // (its document touchstart handler skips the TOUCH_UI subtrees)
+1096:  // — and in this small viewport the canvas center sits inside
+1097:  // #bottombar, so the old world-drag legs never reached the
+1098:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+1099:  // canvas itself owns, in its upper reaches, clear of every
+1100:  // panel. Only the start point matters: moves are tracked by
+1101:  // touch identifier wherever they wander.
+1168:  // The drawn triangle is anchored on the probed world point
+1169:  // (its apex): the old fixed vertices sat low in this small
+1170:  // viewport, inside #bottombar's band, so the stroke's first
+1171:  // touch was panel-owned and the stroke was never recorded.
+1208:  // PLAYER FORMS (demo6): the editor is a surface of the board;
+1209:  // a form is a small phext the fox wears; the chart carries it.
+1210:  // (Its own try, so a failure here still lets the console-error
+1211:  // check below speak.)
+1282:  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+1283:  // The Unexpected Hall the N key is a quiet non-response; inside,
+1284:  // every familiar within subspace range stands revealed in every
+1285:  // phase — seen, strikable, and able to strike back — until the
+1286:  // fox puts the sense down or walks out of the Hall. (Phases are
+1287:  // pinned inside the same eval that reads them: the subspace
+1288:  // ticks every 650 ms and would rotate the phase mid-assertion.)
+1327:  // --- the in-game test console (2026-11-26): the checks moved
+1328:  // into the client. Driven here through the real input path
+1329:  // (Backquote key, typed commands) and the console's own handle;
+1330:  // every assertion is on what the console measured and printed,
+1331:  // never on a canned outcome. This build's traversal is the
+1332:  // diagnosed one, so the veer and slope legs are expected to
+1333:  // FAIL with the diagnosis's numbers — those checks assert the
+1334:  // console reports the defect honestly, and they flip when the
+1335:  // traversal fix lands in a later tree.
+1371:  // Terrain at hand, measured off the live heightAt (surfaceY):
+1372:  // a flat stance (a level 3.4-block path) and a steep one (a
+1373:  // >= 2.6-block rise across the gap), wherever the fox now is.
+1449:  // =====================================================================
+1450:  // THE ESC MENU (demo13, 2026-11-26): every row's real behavior —
+1451:  // open/close, keyboard navigation, the honest LAN state, the
+1452:  // binding store (capture, swap, refusal, reset), the real video
+1453:  // and audio settings, the .phext save, the merge's honest states,
+1454:  // quit-to-title, and the new-game confirm gate (last: it reloads).
+1568:  // The new game, last — confirming reloads the page.
+1598:  // ---- demo16: speedrun mode — play, record, stream ----------------
+1599:  // Arm a run through the game's own handle, start its clock with a
+1600:  // real key held down, finish it standing at the stone (the quest
+1601:  // is already done by here — the finish is a place, tested every
+1602:  // frame, so the run still counts), and read the recording back.
+1627:  // The stream: a minimal WebSocket listener in this process —
+1628:  // handshake and masked-frame decode, just enough to drink what
+1629:  // the game pours — and a second run under its eye.
+1688:  // THE TELLING DOOR (demo8, Item #1 — coverage added in demo14's
+1689:  // BUILD return): the door stands in Nova Prime, its panel opens,
+1690:  // and a telling's whole honest round trip runs against a fake
+1691:  // chart stubbed at the fetch level (the game's own backend code
+1692:  // — probe, flush, read-back — does the work; only the network
+1693:  // is pretend, and the stub keeps the chart the way the real one
+1694:  // does: an insert appends, a select reads back what landed).
+1744:  // (The token rides localStorage JSON-encoded — the game's LS
+1745:  // wrapper JSON.parses it; a raw string would read back as no
+1746:  // token at all, which is a harness bug, not a game bug.)
+1809:  // THE ROAD AHEAD (demo39, Item #3): the board carries a
+1810:  // read-only roadmap section fed by the same stubbed ideas
+1811:  // chart the door section above drove — one shipped telling
+1812:  // already stands on it (EE 999); a second fox's told idea is
+1813:  // appended to the stub chart here, and the section must show
+1814:  // it as upcoming under its suggester's name.
+=== 6 SECTION ORDER demo42 (line numbers of key checks) ===
+591:  check("keys still cross home after the gesture (through the rift)",
+613:  check("the standing door reports its subspace span: entry to corridor, 18",
+640:  check("crossing through the standing door reaches Ashfall",
+655:  check("the same door takes you home — no tune replayed",
+658:  check("one link, two crossings",
+1216:  check("form: the editor's DOM stands in the board",
+1221:  check("form: the editor lives in the board, open in-game, with a starter form loaded",
+1225:  check("form: the svg example stands clean (3 frames, inside the ruled lines)",
+1229:  check("form: the mixed example carries svg + bitmap + turtle in one form",
+1234:  check("form: wearing the svg form applies, persists, and enters the save copy",
+1242:  check("form: the worn form animates in-world, stepping its coordinates",
+1247:  check("form: an unfit form is refused at apply and the worn form stands",
+1254:  check("form: a script-bearing svg is worn as a picture and never runs",
+1260:  check("form: ...and after a second of wearing it, nothing has executed",
+1262:  check("form: the editor's hard stop refuses to hold past the ceiling",
+1267:  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+1276:  check("form: the preview names the frame it stands on",
+1695:  check("idea door: the door stands in Nova Prime at blocks (13, 10)",
+1698:  check("idea door: the aiming check answers (doorAimed is a live boolean)",
+1702:  check("idea door: the panel opens and ideaState says so",
+1705:  check("idea door: the door writes to the ideas scroll, 1.1.1/1.1.7/1.1.1",
+1729:  check("idea door: signed out at the door (no token on this machine)",
+1736:  check("idea door: an offline telling queues exactly one outbox entry",
+1739:  check("idea door: nothing was inserted while signed out",
+1741:  check("idea door: the panel labels the waiting telling honestly — on this machine",
+1756:  check("idea door: signing in flushes exactly one insert to the ideas scroll",
+1763:  check("idea door: the flushed insert is one IDEA line, the panel's own words",
+1767:  check("idea door: read-back shows the telling as told — from the chart, not the click",
+1783:  check("idea door: a picked STATUS on the chart reads back as taken up",
+1797:  check("idea door: a shipped STATUS reads back as in the world, with its EE",
+1802:  check("idea door: lately told carries the telling for every fox to see",
+1806:  check("idea door: the panel closes",
+1827:  check("roadmap: the board opens (B) and the road ahead stands in it",
+1830:  check("roadmap: the told idea shows as upcoming under its suggester's name",
+1834:  check("roadmap: the shipped idea shows in the world with its EE",
+1847:  check("roadmap: an empty chart shows the honest empty line",
+--- demo42 form/idea/roadmap check counts ---
+12
+15
+4
+1216:  check("form: the editor's DOM stands in the board",
+1221:  check("form: the editor lives in the board, open in-game, with a starter form loaded",
+1225:  check("form: the svg example stands clean (3 frames, inside the ruled lines)",
+1229:  check("form: the mixed example carries svg + bitmap + turtle in one form",
+1234:  check("form: wearing the svg form applies, persists, and enters the save copy",
+1242:  check("form: the worn form animates in-world, stepping its coordinates",
+1247:  check("form: an unfit form is refused at apply and the worn form stands",
+1254:  check("form: a script-bearing svg is worn as a picture and never runs",
+1260:  check("form: ...and after a second of wearing it, nothing has executed",
+1262:  check("form: the editor's hard stop refuses to hold past the ceiling",
+1267:  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+1276:  check("form: the preview names the frame it stands on",
+1695:  check("idea door: the door stands in Nova Prime at blocks (13, 10)",
+1698:  check("idea door: the aiming check answers (doorAimed is a live boolean)",
+1702:  check("idea door: the panel opens and ideaState says so",
+1705:  check("idea door: the door writes to the ideas scroll, 1.1.1/1.1.7/1.1.1",
+1729:  check("idea door: signed out at the door (no token on this machine)",
+1736:  check("idea door: an offline telling queues exactly one outbox entry",
+1739:  check("idea door: nothing was inserted while signed out",
+1741:  check("idea door: the panel labels the waiting telling honestly — on this machine",
+1756:  check("idea door: signing in flushes exactly one insert to the ideas scroll",
+1763:  check("idea door: the flushed insert is one IDEA line, the panel's own words",
+1767:  check("idea door: read-back shows the telling as told — from the chart, not the click",
+1783:  check("idea door: a picked STATUS on the chart reads back as taken up",
+1797:  check("idea door: a shipped STATUS reads back as in the world, with its EE",
+1802:  check("idea door: lately told carries the telling for every fox to see",
+1806:  check("idea door: the panel closes",
+1827:  check("roadmap: the board opens (B) and the road ahead stands in it",
+1830:  check("roadmap: the told idea shows as upcoming under its suggester's name",
+1834:  check("roadmap: the shipped idea shows in the world with its EE",
+1847:  check("roadmap: an empty chart shows the honest empty line",
+--- demo36 same counts ---
+12
+15
+0
+--- abort site context demo42: faceTheRing / rift.x ---
+403:    await evalJs("!!NOVA_FOX3.state.rift") === true &&
+577:    await evalJs("!!NOVA_FOX3.state.rift") === true);
+622:      const near = NOVA_FOX3.riftGeometry("orchid", "halycon");
+623:      const bridge = NOVA_FOX3.riftGeometry("nova", "ashfall");
+624:      const far = NOVA_FOX3.riftGeometry("willow", "orchid");
+629:    const r = NOVA_FOX3.state.rift;
+677:    const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+693:    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+727:    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+730:    (await evalJs("NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+731:    `feetY=${await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")}`);
+751:    await waitFor("!!NOVA_FOX3.state.rift", 6000, "2-2-2 rift"));
+1190:    await evalJs("!!NOVA_FOX3.state.rift") === true &&
+183:      const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+205:      const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+220:        stood = await evalJs("!!NOVA_FOX3.state.rift");
+242:      const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+251:        stood = await evalJs("!!NOVA_FOX3.state.rift");
+261:          const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+270:          const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+293:      const ps = NOVA_FOX3.portalState(), r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+313:        const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+552:    await evalJs("!!NOVA_FOX3.state.rift") === true &&
+726:    await evalJs("!!NOVA_FOX3.state.rift") === true);
+758:    `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${gestureLinkId}`,
+808:      const near = NOVA_FOX3.riftGeometry("orchid", "halycon");
+809:      const bridge = NOVA_FOX3.riftGeometry("nova", "ashfall");
+810:      const far = NOVA_FOX3.riftGeometry("willow", "orchid");
+815:    const r = NOVA_FOX3.state.rift;
+869:    const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+886:    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+934:      `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+946:    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+949:    (await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+950:    `feetY=${await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")}`);
+969:    await waitFor("!!NOVA_FOX3.state.rift", 6000, "2-2-2 rift"));
+1475:    await evalJs("!!NOVA_FOX3.state.rift") === true &&
+1639:        `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${fvLinkBefore}`,
+--- total check line order: first/last form idea roadmap vs standing ---
+demo42 414 a thing standing only in the far realm is visible through the rift
+demo42 591 keys still cross home after the gesture (through the rift)
+demo42 606 the bridge rift opens as a standing link
+demo42 613 the standing door reports its subspace span: entry to corridor, 18
+demo42 640 crossing through the standing door reaches Ashfall
+demo42 655 the same door takes you home — no tune replayed
+demo42 658 one link, two crossings
+demo42 904 the board opens (B) and shows your own standing
+demo42 989 clean UI: the standing realm title is optional, off by default
+demo42 1216 form: the editor's DOM stands in the board
+demo42 1221 form: the editor lives in the board, open in-game, with a starter form loaded
+demo42 1225 form: the svg example stands clean (3 frames, inside the ruled lines)
+demo42 1229 form: the mixed example carries svg + bitmap + turtle in one form
+demo42 1234 form: wearing the svg form applies, persists, and enters the save copy
+demo42 1242 form: the worn form animates in-world, stepping its coordinates
+demo42 1247 form: an unfit form is refused at apply and the worn form stands
+demo42 1254 form: a script-bearing svg is worn as a picture and never runs
+demo42 1260 form: ...and after a second of wearing it, nothing has executed
+demo42 1262 form: the editor's hard stop refuses to hold past the ceiling
+demo42 1267 form: the wear button wears the editor's bitmap, the clear button takes it off
+demo42 1276 form: the preview names the frame it stands on
+demo42 1695 idea door: the door stands in Nova Prime at blocks (13, 10)
+demo42 1698 idea door: the aiming check answers (doorAimed is a live boolean)
+demo42 1702 idea door: the panel opens and ideaState says so
+demo42 1705 idea door: the door writes to the ideas scroll, 1.1.1/1.1.7/1.1.1
+demo42 1729 idea door: signed out at the door (no token on this machine)
+demo42 1736 idea door: an offline telling queues exactly one outbox entry
+demo42 1739 idea door: nothing was inserted while signed out
+demo42 1741 idea door: the panel labels the waiting telling honestly — on this machine
+demo42 1756 idea door: signing in flushes exactly one insert to the ideas scroll
+demo42 1763 idea door: the flushed insert is one IDEA line, the panel's own words
+demo42 1767 idea door: read-back shows the telling as told — from the chart, not the click
+demo42 1783 idea door: a picked STATUS on the chart reads back as taken up
+demo42 1797 idea door: a shipped STATUS reads back as in the world, with its EE
+demo42 1802 idea door: lately told carries the telling for every fox to see
+demo42 1806 idea door: the panel closes
+demo42 1827 roadmap: the board opens (B) and the road ahead stands in it
+demo42 1830 roadmap: the told idea shows as upcoming under its suggester's name
+demo42 1834 roadmap: the shipped idea shows in the world with its EE
+demo42 1847 roadmap: an empty chart shows the honest empty line
+---
+demo36 563 a thing standing only in the far realm is visible through the rift
+demo36 761 keys still cross home after the gesture (through the rift)
+demo36 791 the bridge rift opens as a standing link
+demo36 798 the standing door reports its subspace span: entry to corridor, 18
+demo36 827 crossing through the standing door reaches Ashfall
+demo36 846 the same door takes you home — no tune replayed
+demo36 849 one link, two crossings
+demo36 1122 the board opens (B) and shows your own standing
+demo36 1235 clean UI: the standing realm title is optional, off by default
+demo36 1502 form: the editor's DOM stands in the board
+demo36 1507 form: the editor lives in the board, open in-game, with a starter form loaded
+demo36 1511 form: the svg example stands clean (3 frames, inside the ruled lines)
+demo36 1515 form: the mixed example carries svg + bitmap + turtle in one form
+demo36 1520 form: wearing the svg form applies, persists, and enters the save copy
+demo36 1528 form: the worn form animates in-world, stepping its coordinates
+demo36 1533 form: an unfit form is refused at apply and the worn form stands
+demo36 1540 form: a script-bearing svg is worn as a picture and never runs
+demo36 1546 form: ...and after a second of wearing it, nothing has executed
+demo36 1548 form: the editor's hard stop refuses to hold past the ceiling
+demo36 1553 form: the wear button wears the editor's bitmap, the clear button takes it off
+demo36 1562 form: the preview names the frame it stands on
+demo36 1986 idea door: the door stands in Nova Prime at blocks (13, 10)
+demo36 1989 idea door: the aiming check answers (doorAimed is a live boolean)
+demo36 1993 idea door: the panel opens and ideaState says so
+demo36 1996 idea door: the door writes to the ideas scroll, 1.1.1/1.1.7/1.1.1
+demo36 2020 idea door: signed out at the door (no token on this machine)
+demo36 2027 idea door: an offline telling queues exactly one outbox entry
+demo36 2030 idea door: nothing was inserted while signed out
+demo36 2032 idea door: the panel labels the waiting telling honestly — on this machine
+demo36 2073 idea door: signing in flushes exactly one insert to the ideas scroll
+demo36 2081 idea door: the flushed insert is one IDEA line, the panel's own words
+demo36 2085 idea door: read-back shows the telling as told — from the chart, not the click
+demo36 2101 idea door: a picked STATUS on the chart reads back as taken up
+demo36 2115 idea door: a shipped STATUS reads back as in the world, with its EE
+demo36 2120 idea door: lately told carries the telling for every fox to see
+demo36 2124 idea door: the panel closes
+---
+=== 7 DIFF SIZES cdp ===
+diff_36_vs_42=1152
+diff_41_vs_42=8
+diff_39_vs_42=1105
+diff_36_vs_41=1148
+--- diff 41 vs 42 full ---
+25c25
+< const PORT = Number(process.env.NF_PORT || 9447); // demo41: its own private port (9447 — fresh: 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+---
+> const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+1250c1250
+<       '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" fill="#fff"/></svg>'].join('\\n');
+---
+>       '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
+--- diffstat summary via diff --stat-ish (numstat not for untracked? use wc) ---
+demo36 vs demo42 unified0 changed lines:
+1046
+demo41 vs demo42 unified0 changed lines:
+6
+demo39 vs demo42 unified0 changed lines:
+1002
+=== DONE ===

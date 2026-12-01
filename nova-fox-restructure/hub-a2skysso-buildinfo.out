@@ -1,0 +1,152 @@
+=== build3.py head ===
+#!/usr/bin/env python3
+"""Assemble demo22/index.html — the self-contained playable build.
+
+Narration (demo22): the build carries JOY's recorded voice — the
+final script (NARRATION.md, Will's review 2026-11-26) read by
+Voice 1 — embedded base64 as NARRATION_AUDIO (beat ID -> data URI)
+with NARRATION_MANIFEST parsed from the set's MANIFEST.md, so the
+single file still opens from file:// with no network. The Joy set
+lives in the repo at audio/narration-audio-joy/; its files are
+named in lowercase (n-01.mp3, beat-arrival.mp3) and N-03 exists in
+both control-scheme variants (n-03-wasd.mp3 / n-03-awef.mp3), so
+filenames are mapped to beat IDs below. The ten banter takes ride
+in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+not in this lineage, so they are not embedded. (~2.5 MB of MP3 ->
+~3.3 MB embedded.)
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# demo30: --lite emits, in the same run, the Full artifact (index.html,
+# exactly the construction below) AND lite.html + assets/<EE>/ — the
+# nimble core with media as raw files (see ASSET-LOADING-EVALUATION.md).
+LITE = "--lite" in sys.argv
+
+HERE = Path(__file__).resolve().parent
+# Repo layout: this tree is builds/demo22, the audio sets live at
+# the repo root under audio/, the film under media/.
+AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+
+
+def read(p):
+    return (HERE / p).read_text(encoding="utf-8")
+
+
+three = read("assets/three.module.js")
+m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
+assert m, "three export block not found"
+entries = []
+for item in m.group(1).split(","):
+    item = item.strip()
+    if not item:
+        continue
+    if " as " in item:
+        local, alias = [s.strip() for s in item.split(" as ")]
+        entries.append(f"{alias}: {local}")
+    else:
+        entries.append(item)
+three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+
+world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
+speedrun = re.sub(r"^export ", "", read("speedrun.js"), flags=re.M)
+banter = re.sub(r"^export ", "", read("banter.js"), flags=re.M)
+scheme = re.sub(r"^export ", "", read("scheme.js"), flags=re.M)
+
+# Narration audio: embed every script beat, keyed by beat ID.
+# Joy filenames -> beat IDs: n-01.mp3 -> N-01, n-03-wasd.mp3 ->
+# N-03-WASD, beat-arrival.mp3 -> BEAT-arrival. Anything else in the
+# set (the banter takes) is carried in the repo set but NOT hooked
+# into this build — demo17's audio hook is not in this lineage.
+def beat_id_for(stem):
+    if stem.startswith("n-"):
+        return "N-" + stem[2:].upper()
+    if stem.startswith("beat-"):
+        return "BEAT-" + stem[5:]
+    if stem.startswith("banter-"):
+        # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+        # the audio hook merged in the everything ship (EE 985+).
+        return "JOY-" + stem[7:].zfill(3)
+    return None
+
+
+EXPECTED_BEATS = [
+    "N-01", "N-02", "N-03-WASD", "N-03-AWEF", "N-04", "N-05", "N-06",
+    "N-07", "N-08", "N-09",
+    "BEAT-arrival", "BEAT-cross-ashfall", "BEAT-cross-nova",
+    "BEAT-pocket", "BEAT-stay", "BEAT-flip-up", "BEAT-flip-down",
+    "BEAT-border-up", "BEAT-barrow", "BEAT-quest",
+    "BEAT-guardian-contact", "BEAT-strike-kill", "BEAT-guardian-kill",
+    "BEAT-death", "BEAT-fall",
+]
+audio = {}
+raw = {}
+manifest = {}
+carried = []
+if AUDIO_DIR.is_dir():
+    man = (AUDIO_DIR / "MANIFEST.md").read_text(encoding="utf-8")
+    for row in re.finditer(r"\| (BEAT-[\w-]+|N-\d+(?:-WASD|-AWEF)?) \| ([\w.-]+\.mp3) \| ([\d.]+) s \|", man):
+        manifest[row.group(1)] = {"file": row.group(2), "seconds": float(row.group(3))}
+    for mp3 in sorted(AUDIO_DIR.glob("*.mp3")):
+        beat = beat_id_for(mp3.stem)
+        if beat is None:
+            carried.append(mp3.name)  # unrecognized stem: carried, unhooked
+            continue
+        data = mp3.read_bytes()
+        audio[beat] = "data:audio/mpeg;base64," + base64.b64encode(data).decode()
+        raw[beat] = {"file": mp3.name, "bytes": len(data),
+                     "sha256": hashlib.sha256(data).hexdigest()}
+    missing = [b for b in manifest if b not in audio]
+    assert not missing, f"manifest beats without audio files: {missing}"
+    assert sorted(k for k in audio if not k.startswith("JOY-")) == sorted(EXPECTED_BEATS), \
+        f"embedded beats differ from the script's 25: {sorted(audio)}"
+narration_js = (
+    "const NARRATION_AUDIO = " + json.dumps(audio) + ";\n"
+    "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+)
+
+# The ship log (W-5): SHIPLOG.md is the source of record for the
+# start screen's "Recent builds" panel — parsed fail-closed like
+# the narration manifest above, and baked in as the SHIP_LOG block,
+# so the log players see is the log that shipped them. The top row
+# is the build being made: its EE reads "this" in the source and
+=== merge-file attempts dry? check file types ===
+--- _built_module3.mjs
+0000000   /   /       =   =   =   =   =       t   h   r   e   e   .   j
+0000020   s       r   1   6   0       (   v   e   n   d   o   r   e   d
+0000040   ;       e   x   p   o   r   t       b   l   o   c   k       -
+0000060   >       T   H   R   E   E       n   a   m   e   s   p   a   c
+0000100   e   )       =   =   =   =   =  \n   /   *   *  \n       *    
+--- assets/1207/nova-fox.phext
+0000000   #       N   o   v   a       F   o   x     342 200 224       t
+0000020   h   e       L   i   t   e       p   a   c   k   a   g   e  \n
+0000040  \n   O   n   e       p   h   e   x   t   ,       g   z   i   p
+0000060   p   e   d   :       t   h   e       w   h   o   l   e       n
+0000100   i   m   b   l   e       g   a   m   e   ,       s   c   r   o
+--- assets/1207/nova-fox.phext.gz
+0000000 037 213  \b  \0  \0  \0  \0  \0 002 003 314 275 331 226 343   8
+0000020 222   ( 370   \ 361  \t 375   0 207 245 272 325 341 036   )   )
+0000040 270 223   r 257 360 356 310 214 310 314 270 035   [ 247   G   n
+0000060 235 247   & 233  \v   (   1   C 022   U   $ 345   K   e 347   9
+0000100 375   x 237 357 314   7 314   / 364 231   y 354   O 351   / 031
+--- assets/1207/manifest.json
+0000000   {  \n       "   e   e   "   :       "   1   2   0   7   "   ,
+0000020  \n       "   f   i   l   e   s   "   :       {  \n           "
+0000040   b   e   a   t   -   a   r   r   i   v   a   l   .   m   p   3
+0000060   "   :       {  \n               "   b   y   t   e   s   "   :
+0000100       5   8   8   7   8   ,  \n               "   s   h   a   2
+--- economy.js
+0000000   /   /       -   -   -   -   -   -   -   -   -   -       t   h
+0000020   e       e   c   o   n   o   m   y       (   d   e   m   o   4
+0000040   :       W   2       e   n   t   i   t   l   e   m   e   n   t
+0000060       +       W   3       c   o   r   e   )       -   -   -   -
+0000100   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -   -

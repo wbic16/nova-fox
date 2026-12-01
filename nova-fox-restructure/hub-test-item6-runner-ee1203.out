@@ -1,0 +1,70 @@
+=== RUNNER ===
+#!/bin/bash
+# nova-fox-e2e runner - executed by the nova-fox-e2e Jenkins job.
+# Env from job params: TREE, HARNESS, PORT (plus BUILD_NUMBER).
+# Adapts a copy of the tree harness to the hub environment (chrome
+# binary, this tree index URL, dummy policy, private port), runs it,
+# and exits 0 only when the harness summary shows 0 failed.
+set +e
+echo "E2E-BEGIN: TREE=${TREE} HARNESS=${HARNESS} PORT=${PORT} BUILD=${BUILD_NUMBER}"
+TREE_DIR="/home/wbic16/nf-repo/${TREE}"
+WORK="/tmp/nf-e2e-${BUILD_NUMBER}"
+mkdir -p "${WORK}"
+rm -rf /tmp/novafox3-cdp-* /tmp/chrome-profile-* 2>/dev/null
+CHROME=/home/wbic16/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
+POLICY=/home/wbic16/nf-everything/dummy-policy.txt
+sed -e "s|/opt/meta-chromium/chrome|${CHROME}|g" \
+    -e "s|file:///home/hatch/workspace/nova-fox/demo[0-9]*/index.html|file://${TREE_DIR}/index.html|g" \
+    -e "s|/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt|${POLICY}|g" \
+    -e "s|const PORT = [0-9]*;|const PORT = ${PORT};|" \
+    "${TREE_DIR}/${HARNESS}" > "${WORK}/harness.mjs"
+cd "${TREE_DIR}" || exit 2
+NF_CHROME="${CHROME}" NF_URL="file://${TREE_DIR}/index.html" NF_PORT="${PORT}" NF_POLICY="${POLICY}" \
+  node "${WORK}/harness.mjs" > "${WORK}/e2e.log" 2>&1
+cat "${WORK}/e2e.log"
+SUMMARY=$(grep -E "[0-9]+ passed, [0-9]+ failed" "${WORK}/e2e.log" | tail -1)
+echo "E2E-SUMMARY: ${SUMMARY}"
+if [ -z "${SUMMARY}" ]; then echo "E2E: no summary line - harness did not complete"; exit 2; fi
+FAILED=$(echo "${SUMMARY}" | sed -E "s/.* ([0-9]+) failed.*/\1/")
+[ "${FAILED}" = "0" ]
+=== LAST BUILD 30 console head ===
+Started by user Nova Fox Builders
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/lib/jenkins/workspace/nova-fox-e2e
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] timeout
+[2026-11-27T23:19:45.669Z] Timeout set to expire in 1 hr 0 min
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (e2e)
+[Pipeline] sh
+[2026-11-27T23:19:45.979Z] + bash /var/lib/jenkins/nova-fox-e2e-runner.sh
+[2026-11-27T23:19:45.979Z] E2E-BEGIN: TREE=builds/demo65 HARNESS=cdp_test3.mjs PORT=9493 BUILD=30
+[2026-11-27T23:24:07.245Z]   ok  page boots, NOVA_FOX3 handle present
+[2026-11-27T23:24:07.245Z]   ok  WASM core live in page
+[2026-11-27T23:24:07.245Z]   ok  spawn realm is Nova Prime
+[2026-11-27T23:24:07.245Z]   ok  the palette table has exactly 10 entries (feedback #27)
+[2026-11-27T23:24:07.245Z]   ok  home at boot wears palette v4 (ocean fog, Tron cyan)
+[2026-11-27T23:24:07.245Z]   ok  applying a realm's palette dresses the scene in it
+[2026-11-27T23:24:07.245Z]   ok  home's palette restores cleanly
+[2026-11-27T23:24:07.245Z]   ok  HP is numeric in the HUD from the first frame
+[2026-11-27T23:24:07.245Z]   ok  the ward holds at spawn (feedback #4)
+[2026-11-27T23:24:07.245Z]   ok  narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)
+[2026-11-27T23:24:07.245Z]   ok  the save state is labeled in the HUD (waiting or saving, never silent)
+[2026-11-27T23:24:07.245Z]   ok  score line is in the HUD
+[2026-11-27T23:24:07.245Z]   ok  guide opens on the wake step
+[2026-11-27T23:24:07.245Z]   ok  the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)
+[2026-11-27T23:24:07.245Z]   ok  narration queues the wake beat while playback is locked (no gesture yet)
+[2026-11-27T23:24:07.245Z]   ok  the pinned boot returns
+[2026-11-27T23:24:07.245Z]   ok  the stored preference resolves to WASD on reload (demo19)
+[2026-11-27T23:24:07.245Z]   ok  the phext logo panel is up first (feedback #15)
+[2026-11-27T23:24:07.245Z]   ok  the loading trail rides the load panel, fed by the boot's reads
+[2026-11-27T23:24:07.245Z]   ok  the bypass steps the panel aside
+[2026-11-27T23:24:07.245Z]   ok  the keys button switches to AWEF and persists it
+[2026-11-27T23:24:07.245Z]   ok  and back to WASD
+[2026-11-27T23:24:07.245Z]   ok  V lights the lamp
+[2026-11-27T23:24:07.245Z]   ok  V douses it
+[2026-11-27T23:24:07.245Z]   ok  guide advances to the rifts beat

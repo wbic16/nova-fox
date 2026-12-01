@@ -1,0 +1,657 @@
+=== TIME ===
+hub local: 2026-11-26 23:17:11 CST
+utc: 2026-11-27 05:17:11 UTC
+aletheia-core
+ 23:17:11 up 31 days,  1:43, 68 users,  load average: 11.81, 11.84, 9.51
+v24.22.1
+EE_calc 1023
+=== INVARIANTS BEFORE ===
+HEAD: 630cf54f8ca2f4ff84e5cdd005e95b6d01732f96
+HEAD_MATCH: yes
+sha256: 0c6ebfa8841775581f78d5d3d83b76b7a9077656ca06cb6dfcff321c869eb86a
+size: 5075105
+SHA_MATCH: yes
+SIZE_MATCH: yes
+NF_SHIP_EE lines:
+      1 NF_SHIP_EE:974
+NF_SHIP_EE_974_count: 1
+NF_SHIP_EE_total_count: 1
+655:  gravityCoord: "1.1.1/1.1.5/1.1.1", // the gravity scroll: one line per shift; a realm's latest line is its down (demo10)
+656:  formCoord: "1.1.1/1.1.6/1.1.1", // the forms scroll: the shapes foxes wear (demo6; coordinate reassigned at integration — demo6 and demo10 both claimed 1.1.1/1.1.5/1.1.1; gravity kept it, forms moved to 1.1.6)
+657:  ideaCoord: "1.1.1/1.1.7/1.1.1", // the ideas scroll: tellings at the door (demo8; coordinate allocated 1.1.7 by the scroll registry, EE 974 — forms keep 1.1.6)
+gravityCoord_OK: yes
+formCoord_OK: yes
+ideaCoord_OK: yes
+=== UNIT ===
+unit_exit: 0
+  ok  strike hint: WASD assigns the strike to F
+  ok  strike hint: AWEF assigns the strike to the click (F walks backward)
+  ok  strike hint: touch assigns the strike to the strike button
+  ok  strike hint: the cap rides in the built file, in the HUD's dress, and bulges
+  ok  strike hint: the page ships the cap empty — the glyph comes from the assignment
+  ok  strike hint: the encounter latches at the guardian's touch and is kept per frame
+  ok  idea: a telling serializes to one line, however wild its text
+  ok  idea: serialize/parse round-trips unicode, pipes, and newlines exactly
+  ok  idea: the base64 helpers round-trip on their own
+  ok  idea: garbage lines parse to nothing, never to a telling
+  ok  idea: an id is the submit time in base36 plus 4 rolled chars
+  ok  idea: different rolls give different ids for the same moment
+  ok  idea: the scroll resolves both tellings, in arrival order
+  ok  idea: the latest STATUS wins — a1 was picked, then shipped
+  ok  idea: a shipped telling carries its ship EE
+  ok  idea: the latest STATUS wins even when it steps back — b2 is told again
+  ok  idea: a telling with no STATUS stands as told (submitted)
+  ok  idea: a STATUS for an unknown id invents no telling
+  ok  idea: the first IDEA line for an id is the idea; a second is ignored
+  ok  idea: a shipped STATUS without its EE cannot be written
+  ok  idea: the caps are the design's — title 80, body 1000
+  ok  idea: a telling at exactly the caps is accepted whole
+  ok  idea: one letter past the title cap is refused, not truncated
+  ok  idea: one letter past the body cap is refused, not truncated
+  ok  idea: an empty title or telling is refused, plainly
+  ok  idea: the cap counts letters, not bytes — a wide alphabet pays fairly
+  ok  idea: one queued line resolves to exactly one read-back telling
+  ok  idea: an empty chart reads back as no tellings — the honest empty state
+
+333 passed, 0 failed
+333 passed, 0 failed
+unit_idea_ok_count: 22
+unit_idea_lines:
+  ok  idea: a telling serializes to one line, however wild its text
+  ok  idea: serialize/parse round-trips unicode, pipes, and newlines exactly
+  ok  idea: the base64 helpers round-trip on their own
+  ok  idea: garbage lines parse to nothing, never to a telling
+  ok  idea: an id is the submit time in base36 plus 4 rolled chars
+  ok  idea: different rolls give different ids for the same moment
+  ok  idea: the scroll resolves both tellings, in arrival order
+  ok  idea: the latest STATUS wins — a1 was picked, then shipped
+  ok  idea: a shipped telling carries its ship EE
+  ok  idea: the latest STATUS wins even when it steps back — b2 is told again
+  ok  idea: a telling with no STATUS stands as told (submitted)
+  ok  idea: a STATUS for an unknown id invents no telling
+  ok  idea: the first IDEA line for an id is the idea; a second is ignored
+  ok  idea: a shipped STATUS without its EE cannot be written
+  ok  idea: the caps are the design's — title 80, body 1000
+  ok  idea: a telling at exactly the caps is accepted whole
+  ok  idea: one letter past the title cap is refused, not truncated
+  ok  idea: one letter past the body cap is refused, not truncated
+  ok  idea: an empty title or telling is refused, plainly
+  ok  idea: the cap counts letters, not bytes — a wide alphabet pays fairly
+  ok  idea: one queued line resolves to exactly one read-back telling
+  ok  idea: an empty chart reads back as no tellings — the honest empty state
+unit_FAIL_lines:
+no FAIL lines
+-rw-rw-r-- 1 wbic16 wbic16 18952 Nov 26 23:17 /tmp/demo27-test-unit.log
+=== JENKINS STABILITY ===
+MainPID=2459047
+ExecMainStartTimestamp=Thu 2026-11-26 23:11:29 CST
+ActiveState=active
+SubState=running
+ActiveEnterTimestamp=Thu 2026-11-26 23:11:34 CST
+jenkins_up_seconds: 339
+jenkins_up_minutes: 5
+--- journal last 30 min since: 2026-11-26 22:47:13 ---
+Nov 26 22:49:27 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.316+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.319+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.322+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.326+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.329+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.332+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:49:27 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:49:27 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.188+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.193+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.193+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @458ms
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.263+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.361+0000 [id=79]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:49:29 aletheia-core jenkins[2278260]: 2026-11-27 04:49:29.487+0000 [id=106]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:49:30 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:55:47 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.750+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.754+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.758+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.761+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.765+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.768+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.772+0000 [id=121]        SEVERE        hudson.model.Run#execute: Failed to save build record
+Nov 26 22:55:47 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:55:47 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.636+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.642+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@454bc570{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.643+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @465ms
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.717+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.824+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:55:49 aletheia-core jenkins[2330992]: 2026-11-27 04:55:49.978+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:55:51 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:01:26 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.808+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.812+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@454bc570{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.815+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.819+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.823+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.825+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:01:26 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:01:26 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.717+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.724+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@1858a4c7{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.724+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @495ms
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.791+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.878+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:01:29 aletheia-core jenkins[2376928]: 2026-11-27 05:01:29.059+0000 [id=98]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:01:30 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:03:22 aletheia-core jenkins[2376928]: 2026-11-27 05:03:22.552+0000 [id=66]        WARNING        j.s.p.ldap.BindAuthenticator2#handleBindException: Failed to bind to LDAP: userDnuid=admin,ou=people  username=admin
+Nov 26 23:04:21 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.250+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.253+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@1858a4c7{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.257+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.265+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.271+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.275+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.280+0000 [id=124]        SEVERE        hudson.model.Run#execute: Failed to save build record
+Nov 26 23:04:21 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:04:21 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.169+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.176+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.176+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @490ms
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.251+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.348+0000 [id=78]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:04:23 aletheia-core jenkins[2399883]: 2026-11-27 05:04:23.620+0000 [id=108]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:04:24 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:05:16 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.049+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.052+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.055+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.061+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.065+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.069+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:05:16 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:05:16 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:05:16 aletheia-core jenkins[2407409]: 2026-11-27 05:05:16.995+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.003+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.003+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @510ms
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.066+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.148+0000 [id=75]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:05:18 aletheia-core jenkins[2407409]: 2026-11-27 05:05:18.311+0000 [id=90]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:05:19 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:08:34 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.403+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.407+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.410+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.415+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.422+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.424+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:08:34 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:08:34 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.327+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.333+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.333+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @500ms
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.411+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.504+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:08:36 aletheia-core jenkins[2434378]: 2026-11-27 05:08:36.704+0000 [id=104]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:08:37 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:11:29 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.570+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.575+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.579+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.582+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.597+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.600+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:11:29 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:11:29 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.531+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.537+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.537+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @508ms
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.611+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.694+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:11:31 aletheia-core jenkins[2459047]: 2026-11-27 05:11:31.946+0000 [id=106]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:11:34 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:13:33 aletheia-core jenkins[2459047]: 2026-11-27 05:13:33.709+0000 [id=58]        WARNING        j.s.p.ldap.BindAuthenticator2#handleBindException: Failed to bind to LDAP: userDnuid=admin,ou=people  username=admin
+Nov 26 23:13:33 aletheia-core jenkins[2459047]: 2026-11-27 05:13:33.842+0000 [id=64]        WARNING        j.s.p.ldap.BindAuthenticator2#handleBindException: Failed to bind to LDAP: userDnuid=admin,ou=people  username=admin
+journal_stop_start_count_30min: 112
+--- journal last 60 min since: 2026-11-26 22:17:13 ---
+Nov 26 22:22:08 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:22:08 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.639+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:22:08 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.643+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:22:08 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.646+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:22:08 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.650+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:22:08 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.653+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:22:08 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.655+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:22:08 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:22:08 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:22:09 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.459+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:22:09 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.464+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:22:09 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.464+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @430ms
+Nov 26 22:22:09 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.532+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:22:09 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.625+0000 [id=79]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:22:10 aletheia-core jenkins[2039201]: 2026-11-27 04:22:10.717+0000 [id=82]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:22:11 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:27:00 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:27:00 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.896+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:27:00 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.900+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:27:00 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.903+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:27:00 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.907+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:27:00 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.910+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:27:00 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.912+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:27:01 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:27:01 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:27:02 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.019+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:27:02 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.023+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:27:02 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.023+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @438ms
+Nov 26 22:27:02 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.084+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:27:02 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.166+0000 [id=65]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:27:03 aletheia-core jenkins[2080112]: 2026-11-27 04:27:03.255+0000 [id=88]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:27:04 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:32:19 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:32:19 aletheia-core jenkins[2080112]: 2026-11-27 04:32:19.999+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:32:20 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.004+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:32:20 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.008+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:32:20 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.013+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:32:20 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.017+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:32:20 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.022+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:32:20 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.027+0000 [id=110]        SEVERE        hudson.model.Run#execute: Failed to save build record
+Nov 26 22:32:20 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:32:20 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:32:20 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.818+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:32:20 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.822+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:32:20 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.823+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @421ms
+Nov 26 22:32:20 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.894+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:32:20 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.982+0000 [id=79]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:32:22 aletheia-core jenkins[2127256]: 2026-11-27 04:32:22.058+0000 [id=104]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:32:23 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:34:18 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:34:18 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.658+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:34:18 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.661+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:34:18 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.664+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:34:18 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.668+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:34:18 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.671+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:34:18 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.674+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:34:18 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:34:18 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:34:19 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.488+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:34:19 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.492+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:34:19 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.493+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @432ms
+Nov 26 22:34:19 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.561+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:34:19 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.645+0000 [id=78]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:34:20 aletheia-core jenkins[2143953]: 2026-11-27 04:34:20.709+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:34:21 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:34:53 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:34:53 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.273+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:34:53 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.276+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:34:53 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.279+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:34:53 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.283+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:34:53 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.285+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:34:53 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.288+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:34:53 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:34:53 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:34:54 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.079+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:34:54 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.084+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:34:54 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.085+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @418ms
+Nov 26 22:34:54 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.149+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:34:54 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.236+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:34:55 aletheia-core jenkins[2149381]: 2026-11-27 04:34:55.272+0000 [id=95]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:34:56 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:43:44 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:43:44 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.564+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:43:44 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.572+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:43:44 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.576+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:43:44 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.581+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:43:44 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.585+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:43:44 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.588+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:43:44 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:43:44 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:43:45 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.430+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:43:45 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.435+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@2ad75e64{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:43:45 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.436+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @444ms
+Nov 26 22:43:45 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.507+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:43:45 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.603+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:43:46 aletheia-core jenkins[2230501]: 2026-11-27 04:43:46.769+0000 [id=85]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:43:47 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:45:03 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:45:03 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.674+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+Nov 26 22:45:03 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.677+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@2ad75e64{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:45:03 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.681+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:45:03 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.685+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:45:03 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.687+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:45:03 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.690+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:45:03 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:45:03 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:45:04 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.577+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:45:04 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.582+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:45:04 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.582+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @472ms
+Nov 26 22:45:04 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.662+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:45:04 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.785+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:45:05 aletheia-core jenkins[2240872]: 2026-11-27 04:45:05.932+0000 [id=89]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:45:06 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:49:27 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.316+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.319+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.322+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.326+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.329+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:49:27 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.332+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:49:27 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:49:27 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.188+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.193+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.193+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @458ms
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.263+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:49:28 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.361+0000 [id=79]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:49:29 aletheia-core jenkins[2278260]: 2026-11-27 04:49:29.487+0000 [id=106]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:49:30 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:55:47 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.750+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.754+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.758+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.761+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.765+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.768+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 22:55:47 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.772+0000 [id=121]        SEVERE        hudson.model.Run#execute: Failed to save build record
+Nov 26 22:55:47 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 22:55:47 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.636+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.642+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@454bc570{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.643+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @465ms
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.717+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 22:55:48 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.824+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 22:55:49 aletheia-core jenkins[2330992]: 2026-11-27 04:55:49.978+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 22:55:51 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:01:26 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.808+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.812+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@454bc570{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.815+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.819+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.823+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:01:26 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.825+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:01:26 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:01:26 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.717+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.724+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@1858a4c7{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.724+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @495ms
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.791+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:01:27 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.878+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:01:29 aletheia-core jenkins[2376928]: 2026-11-27 05:01:29.059+0000 [id=98]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:01:30 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:03:22 aletheia-core jenkins[2376928]: 2026-11-27 05:03:22.552+0000 [id=66]        WARNING        j.s.p.ldap.BindAuthenticator2#handleBindException: Failed to bind to LDAP: userDnuid=admin,ou=people  username=admin
+Nov 26 23:04:21 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.250+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.253+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@1858a4c7{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.257+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.265+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.271+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.275+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:04:21 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.280+0000 [id=124]        SEVERE        hudson.model.Run#execute: Failed to save build record
+Nov 26 23:04:21 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:04:21 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.169+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.176+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.176+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @490ms
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.251+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:04:22 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.348+0000 [id=78]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:04:23 aletheia-core jenkins[2399883]: 2026-11-27 05:04:23.620+0000 [id=108]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:04:24 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:05:16 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.049+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.052+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.055+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.061+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.065+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:05:16 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.069+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:05:16 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:05:16 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:05:16 aletheia-core jenkins[2407409]: 2026-11-27 05:05:16.995+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.003+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.003+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @510ms
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.066+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:05:17 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.148+0000 [id=75]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:05:18 aletheia-core jenkins[2407409]: 2026-11-27 05:05:18.311+0000 [id=90]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:05:19 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:08:34 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.403+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.407+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.410+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.415+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.422+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:08:34 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.424+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:08:34 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:08:34 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.327+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.333+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.333+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @500ms
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.411+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:08:35 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.504+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:08:36 aletheia-core jenkins[2434378]: 2026-11-27 05:08:36.704+0000 [id=104]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:08:37 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:11:29 aletheia-core systemd[1]: Stopping jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.570+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.575+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.579+0000 [id=56]        INFO        hudson.lifecycle.Lifecycle#onStatusUpdate: Stopping Jenkins
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.582+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.597+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpDisconnectComputers: Starting node disconnection
+Nov 26 23:11:29 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.600+0000 [id=56]        INFO        jenkins.model.Jenkins#_cleanUpShutdownPluginManager: Stopping plugin manager
+Nov 26 23:11:29 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:11:29 aletheia-core systemd[1]: Starting jenkins.service - Jenkins Continuous Integration Server...
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.531+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.537+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.537+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @508ms
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.611+0000 [id=51]        INFO        jenkins.model.Jenkins#<init>: Starting version 2.580.2
+Nov 26 23:11:30 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.694+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+Nov 26 23:11:31 aletheia-core jenkins[2459047]: 2026-11-27 05:11:31.946+0000 [id=106]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+Nov 26 23:11:34 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+Nov 26 23:13:33 aletheia-core jenkins[2459047]: 2026-11-27 05:13:33.709+0000 [id=58]        WARNING        j.s.p.ldap.BindAuthenticator2#handleBindException: Failed to bind to LDAP: userDnuid=admin,ou=people  username=admin
+Nov 26 23:13:33 aletheia-core jenkins[2459047]: 2026-11-27 05:13:33.842+0000 [id=64]        WARNING        j.s.p.ldap.BindAuthenticator2#handleBindException: Failed to bind to LDAP: userDnuid=admin,ou=people  username=admin
+journal_stop_start_count_60min: 224
+--- journal start timestamps last 60min epoch list ---
+1795753328.639849 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.639+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795753328.644798 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.643+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795753328.650558 aletheia-core jenkins[1976495]: 2026-11-27 04:22:08.650+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795753328.719410 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795753329.459556 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.459+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795753329.464325 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.464+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795753329.464578 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.464+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @430ms
+1795753329.626215 aletheia-core jenkins[2039201]: 2026-11-27 04:22:09.625+0000 [id=79]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795753330.718077 aletheia-core jenkins[2039201]: 2026-11-27 04:22:10.717+0000 [id=82]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795753331.724579 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795753620.897030 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.896+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795753620.902034 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.900+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795753620.907502 aletheia-core jenkins[2039201]: 2026-11-27 04:27:00.907+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795753621.268215 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795753622.019337 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.019+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795753622.023569 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.023+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795753622.023836 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.023+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @438ms
+1795753622.168090 aletheia-core jenkins[2080112]: 2026-11-27 04:27:02.166+0000 [id=65]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795753623.255452 aletheia-core jenkins[2080112]: 2026-11-27 04:27:03.255+0000 [id=88]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795753624.283835 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795753939.999882 aletheia-core jenkins[2080112]: 2026-11-27 04:32:19.999+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795753940.006525 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.004+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795753940.013420 aletheia-core jenkins[2080112]: 2026-11-27 04:32:20.013+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795753940.084582 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795753940.818836 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.818+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795753940.823087 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.822+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795753940.823338 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.823+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @421ms
+1795753940.983211 aletheia-core jenkins[2127256]: 2026-11-27 04:32:20.982+0000 [id=79]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795753942.059251 aletheia-core jenkins[2127256]: 2026-11-27 04:32:22.058+0000 [id=104]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795753943.127133 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795754058.659001 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.658+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795754058.663534 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.661+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754058.668714 aletheia-core jenkins[2127256]: 2026-11-27 04:34:18.668+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795754058.742130 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795754059.488575 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.488+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795754059.492884 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.492+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754059.493251 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.493+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @432ms
+1795754059.646737 aletheia-core jenkins[2143953]: 2026-11-27 04:34:19.645+0000 [id=78]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795754060.710194 aletheia-core jenkins[2143953]: 2026-11-27 04:34:20.709+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795754061.690903 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795754093.273293 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.273+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795754093.278133 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.276+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754093.283336 aletheia-core jenkins[2143953]: 2026-11-27 04:34:53.283+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795754093.352674 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795754094.080127 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.079+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795754094.084991 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.084+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754094.085407 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.085+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @418ms
+1795754094.237034 aletheia-core jenkins[2149381]: 2026-11-27 04:34:54.236+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795754095.272431 aletheia-core jenkins[2149381]: 2026-11-27 04:34:55.272+0000 [id=95]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795754096.233814 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795754624.567398 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.564+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795754624.574357 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.572+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754624.582003 aletheia-core jenkins[2149381]: 2026-11-27 04:43:44.581+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795754624.660401 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795754625.431148 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.430+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795754625.435971 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.435+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@2ad75e64{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754625.436341 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.436+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @444ms
+1795754625.604637 aletheia-core jenkins[2230501]: 2026-11-27 04:43:45.603+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795754626.769624 aletheia-core jenkins[2230501]: 2026-11-27 04:43:46.769+0000 [id=85]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795754627.793254 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795754703.674489 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.674+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+1795754703.679722 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.677+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@2ad75e64{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754703.685291 aletheia-core jenkins[2230501]: 2026-11-27 04:45:03.685+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795754703.758063 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795754704.577685 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.577+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795754704.582241 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.582+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754704.582584 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.582+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @472ms
+1795754704.786203 aletheia-core jenkins[2240872]: 2026-11-27 04:45:04.785+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795754705.932507 aletheia-core jenkins[2240872]: 2026-11-27 04:45:05.932+0000 [id=89]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795754706.931156 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795754967.316117 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.316+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795754967.321223 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.319+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754967.326777 aletheia-core jenkins[2240872]: 2026-11-27 04:49:27.326+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795754967.409377 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795754968.188809 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.188+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795754968.193637 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.193+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795754968.193988 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.193+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @458ms
+1795754968.361938 aletheia-core jenkins[2278260]: 2026-11-27 04:49:28.361+0000 [id=79]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795754969.487963 aletheia-core jenkins[2278260]: 2026-11-27 04:49:29.487+0000 [id=106]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795754970.623733 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795755347.750294 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.750+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795755347.756202 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.754+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755347.761902 aletheia-core jenkins[2278260]: 2026-11-27 04:55:47.761+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795755347.842058 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795755348.637101 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.636+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795755348.642883 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.642+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@454bc570{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755348.643259 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.643+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @465ms
+1795755348.824974 aletheia-core jenkins[2330992]: 2026-11-27 04:55:48.824+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795755349.978926 aletheia-core jenkins[2330992]: 2026-11-27 04:55:49.978+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795755351.033029 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795755686.809166 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.808+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+1795755686.813883 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.812+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@454bc570{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755686.819978 aletheia-core jenkins[2330992]: 2026-11-27 05:01:26.819+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795755686.887855 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795755687.718180 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.717+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795755687.724207 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.724+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@1858a4c7{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755687.724566 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.724+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@73d6d0c{STARTING}[12.1.14,sto=0] @495ms
+1795755687.879314 aletheia-core jenkins[2376928]: 2026-11-27 05:01:27.878+0000 [id=81]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795755689.060223 aletheia-core jenkins[2376928]: 2026-11-27 05:01:29.059+0000 [id=98]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795755690.078678 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795755861.250343 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.250+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@73d6d0c{STOPPING}[12.1.14,sto=0]
+1795755861.255847 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.253+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@1858a4c7{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755861.265991 aletheia-core jenkins[2376928]: 2026-11-27 05:04:21.265+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795755861.334777 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795755862.170116 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.169+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795755862.176398 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.176+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755862.176722 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.176+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @490ms
+1795755862.349325 aletheia-core jenkins[2399883]: 2026-11-27 05:04:22.348+0000 [id=78]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795755863.620562 aletheia-core jenkins[2399883]: 2026-11-27 05:04:23.620+0000 [id=108]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795755864.746115 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795755916.049920 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.049+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795755916.052919 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.052+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755916.061934 aletheia-core jenkins[2399883]: 2026-11-27 05:05:16.061+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795755916.137396 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795755916.995476 aletheia-core jenkins[2407409]: 2026-11-27 05:05:16.995+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795755917.003675 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.003+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795755917.004034 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.003+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @510ms
+1795755917.148577 aletheia-core jenkins[2407409]: 2026-11-27 05:05:17.148+0000 [id=75]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795755918.311499 aletheia-core jenkins[2407409]: 2026-11-27 05:05:18.311+0000 [id=90]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795755919.422723 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795756114.403783 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.403+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795756114.408781 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.407+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795756114.415699 aletheia-core jenkins[2407409]: 2026-11-27 05:08:34.415+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795756114.487932 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795756115.327507 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.327+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795756115.333526 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.333+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795756115.333912 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.333+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @500ms
+1795756115.504486 aletheia-core jenkins[2434378]: 2026-11-27 05:08:35.504+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795756116.704623 aletheia-core jenkins[2434378]: 2026-11-27 05:08:36.704+0000 [id=104]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795756117.812766 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+1795756289.570495 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.570+0000 [id=56]        INFO        org.eclipse.jetty.server.Server#doStop: Stopped oejs.Server@e36bb2a{STOPPING}[12.1.14,sto=0]
+1795756289.577749 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.575+0000 [id=56]        INFO        o.e.j.server.AbstractConnector#doStop: Stopped oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795756289.582787 aletheia-core jenkins[2434378]: 2026-11-27 05:11:29.582+0000 [id=56]        INFO        jenkins.model.Jenkins$13#onAttained: Started termination
+1795756289.670929 aletheia-core systemd[1]: Stopped jenkins.service - Jenkins Continuous Integration Server.
+1795756290.531384 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.531+0000 [id=1]        INFO        o.e.j.s.handler.ContextHandler#doStart: Started oeje9n.ContextHandler$CoreContextHandler@49298ce7{Jenkins v2.580.2,/,b=file:///var/cache/jenkins/war/,a=AVAILABLE,h=oeje9n.ContextHandler$CoreContextHandler$CoreToNestedHandler@253c1256{STARTED}}
+1795756290.537533 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.537+0000 [id=1]        INFO        o.e.j.server.AbstractConnector#doStart: Started oejs.ServerConnector@73d6d0c{HTTP/1.1, (http/1.1)}{100.88.154.1:8080}
+1795756290.537945 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.537+0000 [id=1]        INFO        org.eclipse.jetty.server.Server#doStart: Started oejs.Server@e36bb2a{STARTING}[12.1.14,sto=0] @508ms
+1795756290.695325 aletheia-core jenkins[2459047]: 2026-11-27 05:11:30.694+0000 [id=77]        INFO        jenkins.InitReactorRunner$1#onAttained: Started initialization
+1795756291.946692 aletheia-core jenkins[2459047]: 2026-11-27 05:11:31.946+0000 [id=106]        INFO        jenkins.InitReactorRunner$1#onAttained: Started all plugins
+1795756294.635698 aletheia-core systemd[1]: Started jenkins.service - Jenkins Continuous Integration Server.
+--- journal last 25 lines ---
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.ee9.nested.HttpChannel$RequestDispatchable.dispatch(HttpChannel.java:1586)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.ee9.nested.HttpChannel.dispatch(HttpChannel.java:737)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.ee9.nested.HttpChannel.handle(HttpChannel.java:520)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.ee9.nested.ContextHandler$CoreContextHandler$CoreToNestedHandler.handle(ContextHandler.java:3098)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.server.handler.ContextHandler.handle(ContextHandler.java:1253)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.server.handler.gzip.GzipHandler.handle(GzipHandler.java:621)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.server.Server.handle(Server.java:197)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.server.internal.HttpChannelState$HandlerInvoker.run(HttpChannelState.java:804)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.server.internal.HttpConnection.onFillable(HttpConnection.java:420)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.server.internal.HttpConnection$FillableCallback.succeeded(HttpConnection.java:1789)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.io.FillInterest.fillable(FillInterest.java:105)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.io.SelectableChannelEndPoint$1.run(SelectableChannelEndPoint.java:54)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.runTask(AdaptiveExecutionStrategy.java:492)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.epcRunTask(AdaptiveExecutionStrategy.java:428)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.consumeTask(AdaptiveExecutionStrategy.java:401)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.tryProduce(AdaptiveExecutionStrategy.java:255)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.strategy.AdaptiveExecutionStrategy.run(AdaptiveExecutionStrategy.java:204)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.ReservedThreadExecutor$ReservedThread.run(ReservedThreadExecutor.java:317)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.QueuedThreadPool.runJob(QueuedThreadPool.java:1009)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.doRunJob(QueuedThreadPool.java:1240)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at Jenkins Main ClassLoader//org.eclipse.jetty.util.thread.QueuedThreadPool$Runner.run(QueuedThreadPool.java:1194)
+Nov 26 23:13:33 aletheia-core jenkins[2459047]:         at java.base/java.lang.Thread.run(Thread.java:1583)
+Nov 26 23:13:59 aletheia-core jenkins[2459047]: 2026-11-27 05:13:59.156+0000 [id=45]        WARNING        hudson.security.csrf.CrumbFilter#doFilter: No valid crumb was included in request for /job/nova-fox-e2e-demo30-lite/build by admin. Returning 403.
+Nov 26 23:14:10 aletheia-core jenkins[2459047]: 2026-11-27 05:14:10.408+0000 [id=62]        WARNING        hudson.security.csrf.CrumbFilter#doFilter: Found invalid crumb 28a4d4539b0f300a86cf4a0f22dce2fff410dd32fba3d0ea6f77529f1af3f23c. If you are calling this URL with a script, please use the API Token instead. More information: https://www.jenkins.io/redirect/crumb-cannot-be-used-for-script
+Nov 26 23:14:10 aletheia-core jenkins[2459047]: 2026-11-27 05:14:10.409+0000 [id=62]        WARNING        hudson.security.csrf.CrumbFilter#doFilter: No valid crumb was included in request for /job/nova-fox-e2e-demo30-lite/build by admin. Returning 403.
+--- cdp processes ---
+no cdp_test3 running
+jenkins  2459047 10.1  1.9 17960892 595776 ?     Ssl  23:11   0:34 /usr/bin/java -Djava.awt.headless=true -Djenkins.install.runSetupWizard=false -jar /usr/share/java/jenkins.war --webroot=/var/cache/jenkins/war --httpPort=8080 --httpListenAddress=100.88.154.1
+--- queue ---
+queue_exists:
+-rw-r--r-- 1 jenkins jenkins 260 Nov 26 23:16 /var/lib/jenkins/queue.xml
+<?xml version='1.1' encoding='UTF-8'?>
+<hudson.model.Queue_-State>
+  <items/>
+  <properties>
+    <entry>
+      <string>jenkins.model.queue.QueueIdStrategy$DefaultStrategy</string>
+      <long>310</long>
+    </entry>
+  </properties>
+</hudson.model.Queue_-State>
+--- demo27 job builds ---
+permalinks
+1
+2
+3
+4
+5
+demo27 build 1: result=
+Finished: FAILURE
+demo27 build 2: result=<result>FAILURE</result>
+Finished: FAILURE
+demo27 build 3: result=<result>FAILURE</result>
+Finished: FAILURE
+demo27 build 4: result=
+Finished: FAILURE
+demo27 build 5: result=
+Finished: FAILURE
+=== INVARIANTS AFTER ===
+HEAD after: 630cf54f8ca2f4ff84e5cdd005e95b6d01732f96
+sha after: 0c6ebfa8841775581f78d5d3d83b76b7a9077656ca06cb6dfcff321c869eb86a size after: 5075105
+      1 NF_SHIP_EE:974
+--- git status demo20/23/25/27 ---
+(end)
+--- git status demo21 ---
+ M builds/demo21/cdp_test3.mjs
+(end)
+--- git status full head ---
+ M builds/demo21/cdp_test3.mjs
+?? builds/demo28/
+?? builds/demo29/
+=== DONE ===

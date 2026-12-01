@@ -1,0 +1,361 @@
+=== /home/wbic16/nf-repo ===
+aec647901dfaec57ef8187fea1904160c54287f4
+## exo...origin/exo [behind 18]
+?? builds/demo28/
+?? builds/demo63/
+?? builds/demo65/
+?? hub-verify-ee1080-readonly.sh
+demo47
+demo48
+demo49
+demo5
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo6
+demo63
+demo65
+demo7
+demo8
+demo9
+=== /home/wbic16/nf-ship66 ===
+55e32f7a01b6a4d8e0e423688c4359ef131ff0c3
+## HEAD (no branch)
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo6
+demo60
+demo61
+demo62
+demo63
+demo64
+demo65
+demo66
+demo7
+demo8
+demo9
+=== /home/wbic16/nf-consumer42 ===
+a17f8addba762ad5ee3482c5a45a24fd3f5f560c
+## HEAD (no branch)
+demo43
+demo44
+demo45
+demo46
+demo47
+demo48
+demo49
+demo5
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo6
+demo62
+demo7
+demo8
+demo9
+=== demo66 files /home/wbic16/nf-ship66/builds/demo66 ===
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+index.html
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs
+probe-1088-p3.mjs
+probe-995.mjs
+probe-f1f2.mjs
+probe-features.mjs
+probe-gdial.mjs
+probe-menu.mjs
+probe-mp.mjs
+probe-msg.mjs
+probe-p2.mjs
+probe-p4.mjs
+probe-p5.mjs
+probe-p6.mjs
+probe-s1.mjs
+probe-s2b.mjs
+probe-s2.mjs
+probe-t3.mjs
+probe-touch.mjs
+probe-w2.mjs
+probe-w3.mjs
+probe-w4.mjs
+probe-w5.mjs
+__pycache__
+scheme.js
+shiplog.js
+SHIPLOG.md
+solver.js
+speedrun.js
+test3.mjs
+world.js
+=== monster grep ===
+5:// gravity, monsters, and the quest all live in the Subspace; the view
+114:state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+855:  "BEAT-cross-nova": "Nova Prime! Home Base and safety. The monsters cannot find you here.",
+950:const banterVis = new Map();       // monsterId -> currently in a glimpse
+951:const banterVisSince = new Map();  // monsterId -> glimpse start (ms)
+952:const banterStruck = new Set();    // monsterIds struck during this glimpse
+3117:// ---------- monsters in the view -------------------------------------------
+3119:const monsterMeshes = new Map(); // monster id -> THREE.Group
+3122:const monsterHitAt = new Map();
+3125:function buildMonsterMesh(kind) {
+3199:const MONSTER_INTROS = {
+3210:  const intro = MONSTER_INTROS[introKindKey(kind)];
+3282:function monsterWorldPos(m) {
+3301:    for (const o of sub.monsters) {
+3318:function syncMonsterMeshes(dt) {
+3321:  for (const m of sub.monsters) {
+3328:      const vis = sub.monsterVisible(m);
+3333:        const p = monsterWorldPos(m);
+3340:        for (const m2 of sub.monsters) {
+3342:              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+3345:        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+3354:        banterFire({ type: "glimpseEnd", monsterId: m.id,
+3360:    let mesh = monsterMeshes.get(m.id);
+3362:      mesh = buildMonsterMesh(m.kind);
+3363:      monsterMeshes.set(m.id, mesh);
+3365:      const p = monsterWorldPos(m);
+3377:    else if (sub.monsterVisible(m) || revealed) target = 1;
+3394:    const hitAge = now - (monsterHitAt.get(m.id) ?? -Infinity);
+3408:      const p = monsterWorldPos(m);
+3425:  for (const [id, mesh] of monsterMeshes) {
+3428:      monsterMeshes.delete(id);
+3504:// she speaks. No collision, no strike target, not a monster — a
+4063:// line (the guardian's touch, in checkMonsterContact below) and
+4107:  const g = sub.monsters.find(
+4110:  const p = monsterWorldPos(g);
+4128:  const g = sub.monsters.find(
+4132:    const p = monsterWorldPos(g);
+4163:function checkMonsterContact() {
+4165:  for (const m of sub.monsters) {
+4167:    const p = monsterWorldPos(m);
+4195:      sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
+4226:// times by monster id; an entry dies the frame the touch does.
+4240:    for (const m of sub.monsters) {
+4243:      const p = monsterWorldPos(m);
+4464:  for (const m of sub.monsters) {
+4467:    const p = monsterWorldPos(m);
+4478:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m);
+4479:  monsterHitAt.set(m.id, performance.now());
+4487:    const p = monsterWorldPos(m);
+4518:  for (const m of sub.monsters) {
+4521:    const p = monsterWorldPos(m);
+4523:    // the point: at low frame rates the fox can cross a monster
+4571:  for (const m of sub.monsters) {
+4573:    const p = monsterWorldPos(m);
+4597:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best);
+4598:  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+4606:    const p = monsterWorldPos(best);
+4899:  return sub.monsterVisible(m) || visionReveals(m);
+4952:// "monsters start out native to different regions of subspace, but
+4969:// (Subspace.carryMonster, world.js).
+4983:// realm's palette; its monsters; its standing things; its marks,
+5004:const monsterRiftCooldown = new Map(); // monster id -> when it may next wander through
+5050:  for (const m of sub.monsters) {
+5052:    const p = monsterWorldPos(m);
+5054:    const mesh = buildMonsterMesh(m.kind);
+5109:    const p = monsterWorldPos(c.m);
+5112:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+5261:function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+5271:  sub.carryMonster(m, other.realmId,
+5274:  monsterRiftCooldown.set(m.id, performance.now() + 4000);
+5286:  for (const m of sub.monsters) {
+5288:    const p = monsterWorldPos(m);
+5320:  for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+5518:  for (const m of sub.monsters) {
+5520:    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+5521:    const p = monsterWorldPos(m);
+5524:      carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+5602:    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+5603:    monsterMeshes.clear();
+5692:// a monster introduction in flight (startIntro owns #introcard's
+5858:    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+5859:    monsterMeshes.clear();
+6084:function nearestMonsterDist() {
+6086:  for (const m of sub.monsters) {
+6088:    const p = monsterWorldPos(m);
+6164:    when: () => nearestMonsterDist() < 16,
+6466:  const snare = sub.monsters.some((m) => m.alive && m.realmId === state.realm &&
+6566:    `tick ${sub.tickCount} · living cells here ${sub.totalLife()} (genesis ${sub.genesisLife ?? "—"}) · monster speed ${sub.monsterSpeed()} · Life density at feet ${density}/9 · neighbor pressure ${pressure.toFixed(2)}`;
+7941:// same idiom as buildJoy and the monster meshes, with its name
+8134:// lerp discipline syncMonsterMeshes keeps, over the relay's
+8135:// samples instead of the subspace's monsters.
+8183:// The per-frame step, called from animate() beside the monster
+8244:// pages, marks, things, monsters, the inscription log — as a real
+9182:  syncMonsterMeshes(dt);
+9227:  checkMonsterContact();
+10166:    const g = sub.monsters.find((m) => m.kind === "guardian");
+10182:  snareState: () => sub.monsters
+10195:  monstersNear: () => sub.monsters
+10381:    const m = sub.monsters.find((mm) => mm.id === id);
+10384:  monsterLit: (id) => {
+10385:    const mesh = monsterMeshes.get(id);
+10388:  monsterOpacity: (id) => {
+10389:    const mesh = monsterMeshes.get(id);
+=== world monster/realm ===
+6://     here; monsters step here; gravity is a per-scroll fact stored
+8://     reads across scroll borders, and monsters cross them.
+10://     function of (realm seed, the scroll states it touches, chunk
+55:// ---------- realms ------------------------------------------------------
+60:// ---------- realms ------------------------------------------------------
+65:// Each realm also carries a subspace coordinate — WHERE it sits in
+68:// it"). No written source places the realms, so the positions are
+70:// 829 content scrolls) itself, by one mechanical rule: the realms,
+75:// for the remaining realms, the anchors (lowest coordinate) of
+86:export const REALMS = [
+99:export function realmById(id) {
+100:  return REALMS.find((r) => r.id === id);
+102:// A realm's subspace coordinate (a copy — callers may not rewrite
+104:export function realmCoord(id) {
+105:  const r = realmById(id);
+109:// jump a rift between the two realms actually spans.
+111:  const a = realmCoord(idA), b = realmCoord(idB);
+114:// The subspace distance between two realms: the Euclidean length
+120:// The geometry of a rift ring between two realms, as a pure
+125:// within-realm hop, ~1.56 for Nova→Ashfall, ~2.03 for the widest
+141:// Where a crossing lands you in each open realm (block x, z).
+153:// ---------- realm palettes (feedback #27) --------------------------------
+157:// each realm sits on its band of the rainbow (Trust Fall red through
+161:// Exactly ten entries, one per ranch-named realm. Nova Prime is
+162:// home — the starting realm — and keeps the palette-v4 identity
+164:// resolves any realm id to its palette, home included. The view
+165:// applies a palette whole on realm entry: void + fog (the sky a
+170:// brightness steps; every realm stays OLED-dark so the HUD keeps
+179:export const REALM_PALETTES = {
+251:export function paletteFor(realmId) {
+252:  return REALM_PALETTES[realmId] || HOME_PALETTE;
+261:  realm: "nova",
+288:// EE 1088 (P-3): monsters, second pass — the pack remembers, and the
+293:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+388:// Where each item stands: {realmId, bx, bz} in block coords. The
+392:  sword: { realmId: "nova", bx: 11, bz: 10 },
+393:  lance: { realmId: "nova", bx: 15, bz: 12 },
+394:  bright: { realmId: "nova", bx: 24, bz: 6 },
+395:  swift: { realmId: "ashfall", bx: 13, bz: 11 },
+396:  ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },
+521:// Surface height of a column, from the realm seed alone (Life never
+524:// identical — still using coordinates." Each realm now has its own
+529:// P-5 (EE 1087 batch, Feature 5): one generation record per realm —
+530:// REALM_GEN. Verticality (mode + measures), feature density and
+532:// realm identity, read by heightAt, baseBlockAt and genChunk. The
+535:// encode them) and no realm's heights move; what P-5 adds is the
+537:// realmgen section below), and the organic dressing in baseBlockAt
+538:// and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+540:export const REALM_GEN = {
+553:export function realmGenParams(realmId) {
+554:  return REALM_GEN[realmId] || REALM_GEN.nova;
+556:export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+562:export function terrainFor(realmId) {
+563:  return REALM_TERRAIN[realmId] || REALM_TERRAIN.nova;
+565:// A strata realm's shale bands: the period is the realm's recorded
+566:// character (REALM_GEN.strataPeriod); the phase is derived from the
+567:// realm's seed — except Ashfall's, whose bands are historical
+571:export function strataBand(realmId, y) {
+572:  const g = realmGenParams(realmId);
+574:  const phase = realmId === "ashfall" ? 4
+575:    : kernels.hash(`${realmById(realmId).seed}|strata`) % period;
+583:// the boulders. Pure functions of the realm's seed, as all
+585:export function patchField(realmId, x, z) {
+586:  return vnoise(`${realmById(realmId).seed}|patch`, x, z, 26);
+588:export function clusterField(realmId, x, z) {
+589:  return vnoise(`${realmById(realmId).seed}|cluster`, x, z, 17);
+608:export function deltaRiver(realmId, x, z) {
+609:  if (realmId !== "delta") return 0;
+610:  const v = vnoise(`${realmById(realmId).seed}|river`, x, z, 26);
+614:export function heightAt(realmId, x, z) {
+615:  const r = realmById(realmId);
+616:  const t = terrainFor(realmId);
+626:    // the other ridge realm, is new: the barrow rule is the
+627:    // generic one, as it is for every other realm.)
+628:    if (realmId === "ashfall") return h;
+633:      Math.round(3 * deltaRiver(realmId, x, z));
+647:// Blocks -> scrolls -> Life cells, all in "global" per-realm coords.
+655:function scrollKey(realmId, sx, sy) {
+656:  return `${realmId}|${sx},${sy}`;
+660:// One Subspace holds every realm's live scroll states, the monsters,
+667:    this.monsters = []; // monster records (see spawnMonster)
+668:    this.overrides = new Map(); // realmId -> Map("x,y,z" -> block)
+674:    this.growth = new Map(); // "realm|gx,gy" -> 0..1 growth level (ramps, never snaps)
+675:    this.chisel = new Map(); // realmId -> Map("x,y,z" -> 1|2) sub-block shaping
+678:    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+679:    this._itemsPlaced = new Set(); // realmIds whose (0,0)-scroll items exist
+681:    this._monsterSeq = 0;
+686:    this.geo = new Map(); // P-1: resolved shared geometry, realmId -> Map("x,y,z" -> block) (the chart's record, replayed)
+697:  getScroll(realmId, sx, sy, create = true) {
+698:    const key = scrollKey(realmId, sx, sy);
+700:    if (!s && create) s = this._createScroll(realmId, sx, sy);
+704:  _createScroll(realmId, sx, sy) {
+705:    const r = realmById(realmId);
+713:      realmId, sx, sy, seed,
+718:    this.scrolls.set(scrollKey(realmId, sx, sy), s);
+728:    // Monsters live in subspace from the start: most scrolls hold one.
+729:    // EE 1088 (P-3): the realm's standing bound — a scroll opens its
+730:    // monster only while the realm holds fewer than the cap.
+732:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+735:      this.spawnMonster(realmId, gx, gy, "surface");
+737:    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+738:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+741:    if (sx === 0 && sy === 0 && !this._itemsPlaced.has(realmId)) {
+742:      this._itemsPlaced.add(realmId);
+745:        if (spot.realmId !== realmId) continue;
+747:          id: def.kind, kind: def.kind, realmId,
+763:    this.log("pickup", realmById(it.realmId).name,
+767:  itemAt(realmId, bx, bz, radius = 1.6) {
+769:      if (it.taken || it.realmId !== realmId) continue;
+778:  growthAt(realmId, gx, gy) {
+779:    return this.growth.get(`${realmId}|${gx},${gy}`) || 0;
+792:  // The escalation law, demo measure: monster speed follows the size
+794:  monsterSpeed() {
+801:  cellAlive(realmId, gx, gy, create = false) {
+803:    const s = this.getScroll(realmId, sx, sy, create);
+809:  cellDensity(realmId, gx, gy) {
+813:        n += this.cellAlive(realmId, gx + dx, gy + dy, false);
+822:  //   2. Monsters step toward the player (largest-gap axis), in cell
+824:  //   3. Visibility phases advance (a monster is *there* — visible and
+826:  // player: {realmId, bx, bz} in block coords, or null.

@@ -1,0 +1,249 @@
+=== world.js size ===
+  3100 /home/wbic16/nf-ship66/builds/demo66/world.js
+ 10516 /home/wbic16/nf-ship66/builds/demo66/game3.js
+  4719 /home/wbic16/nf-ship66/builds/demo66/test3.mjs
+ 18335 total
+=== world monster grep ===
+6://     here; monsters step here; gravity is a per-scroll fact stored
+8://     reads across scroll borders, and monsters cross them.
+44:  DEEPSTONE: 11, SCAR: 12, CRYSTAL: 13, VAULT: 14, BEDROCK: 15,
+258:// guardian the subspace keeps there.
+264:  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+266:  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+288:// EE 1088 (P-3): monsters, second pass — the pack remembers, and the
+291:export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+293:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+300:export function guardianPhase(m) {
+301:  if (!m || m.kind !== "guardian") return 0;
+309:// cracks the shutter for 1; anything else glances — 0. Non-guardian
+311:export function guardianStrikeDamage(m, opts = {}) {
+313:  if (!m || m.kind !== "guardian") return base;
+321:// footprint (its surface stands at 20-24, far above the ceiling
+592:// to the Hall's shaft mouth, worn into the surface dress — a pure
+660:// One Subspace holds every realm's live scroll states, the monsters,
+667:    this.monsters = []; // monster records (see spawnMonster)
+681:    this._monsterSeq = 0;
+700:    if (!s && create) s = this._createScroll(realmId, sx, sy);
+704:  _createScroll(realmId, sx, sy) {
+728:    // Monsters live in subspace from the start: most scrolls hold one.
+730:    // monster only while the realm holds fewer than the cap.
+732:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+735:      this.spawnMonster(realmId, gx, gy, "surface");
+738:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+739:        "guardian");
+792:  // The escalation law, demo measure: monster speed follows the size
+794:  monsterSpeed() {
+822:  //   2. Monsters step toward the player (largest-gap axis), in cell
+824:  //   3. Visibility phases advance (a monster is *there* — visible and
+833:  // already proposed for monsters, applied to the whole physics.
+945:    // Monsters. A thing of the dark hunts the ground it haunts —
+952:    // a monster steps toward the player; beyond it, the
+953:    // monster drifts back to where it rose and rests there. The
+956:    // monster a full scroll away is established to still be coming
+961:    // v5 (feedback #1): and things DO leave. A monster that has
+970:    const speed = this.monsterSpeed();
+979:    for (const m of this.monsters) {
+981:      if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+983:      // P-4: the flute snare counts down in ticks, beside the
+984:      // aggro grudge; `snared` is this tick's truth, read before
+985:      // the count falls so a fresh snare slows its first tick.
+986:      const snared = (m.snareTicks || 0) > 0;
+987:      if (snared) m.snareTicks--;
+999:      if (m.kind === "guardian") { this._guardianTick(m, pcx, pcy); continue; }
+1001:      // surface thing of the dark, permanently — its phase pins to
+1004:      if (m.kind === "surface" && !m.engaged &&
+1026:        // P-4: a snared thing takes only its split share of the
+1030:        // field: the snare sits in the shared step computation,
+1032:        if (snared) steps = snaredSteps(m, steps);
+1033:        for (let step = 0; step < steps; step++) this._monsterStep(m, tx, ty);
+1036:        if (m.kind === "surface") this._noteSeen(m, pcx, pcy);
+1037:      } else if (m.kind === "surface" && m.lastKnown &&
+1041:        this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
+1043:        const homeSteps = snared ? snaredSteps(m, speed) : speed;
+1044:        for (let step = 0; step < homeSteps; step++) this._monsterStep(m, m.hx, m.hy);
+1057:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1061:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1064:        for (const m of this.monsters) {
+1065:          if (!m.alive || m.kind !== "surface" || m.realmId !== player.realmId) continue;
+1073:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+1074:          const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+1078:          this.spawnMonster(player.realmId, gx, gy, "surface");
+1085:    if (this.monsters.length) {
+1089:      for (const m of this.monsters) {
+1096:        if (m.kind === "surface") {
+1115:      this.monsters = kept;
+1119:  _monsterStep(m, pcx, pcy) {
+1141:      if (!this._monsterPassable(m, nx, ny)) continue;
+1154:  _monsterStepBack(m, away) {
+1161:      if (this._monsterPassable(m, nx, ny)) {
+1169:  _monsterPassable(m, gx, gy) {
+1171:    if (m.kind === "guardian") {
+1172:      // The guardian keeps the hall.
+1176:    // Surface things walk the surface AS EDITED: a step is fine if
+1184:  // EE 1088 (P-3): the surface height of one block column in the
+1185:  // world AS EDITED — the ground a monster stands on is the ground
+1201:      else if (y > h) continue; // open air above the generated surface
+1211:  // EE 1088 (P-3): how many living surface things a realm holds —
+1215:    for (const m of this.monsters) {
+1216:      if (m.alive && m.kind === "surface" && m.realmId === realmId) n++;
+1230:    for (const o of this.monsters) {
+1231:      if (o === m || !o.alive || o.kind !== "surface" ||
+1234:      if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+1247:  _monsterSearch(m, speed) {
+1273:    for (let step = 0; step < speed; step++) this._monsterStep(m, tx, ty);
+1276:  // --- monsters ------------------------------------------------------------
+1278:  spawnMonster(realmId, gx, gy, kind) {
+1280:      id: ++this._monsterSeq, realmId, gx, gy, kind,
+1288:      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+1290:      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+1296:      hp: kind === "guardian" ? 6 : kind === "wisp" ? 2 : 2,
+1297:      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+1298:      // EE 1034 (item 3): one surface thing in three is a STALKER —
+1300:      role: kind === "surface"
+1301:        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+1304:    this.monsters.push(m);
+1307:  // Carrying (Will, 2026-11-24): "monsters start out native to
+1315:  // carrying never rewrites it. Only 'surface' monsters are
+1316:  // carriable — wisps wait where they were set, and the guardian
+1318:  carryMonster(m, toRealmId, gx, gy) {
+1320:    if (m.kind === "wisp" || m.kind === "guardian") return false;
+1335:  monsterVisible(m) {
+1337:    if (m.kind === "wisp") return true; // the training thing stays in the light
+1344:  strikeMonster(m) {
+1350:      // past its haunt until the grudge cools (the monster step
+1351:      // keeps the clock). The training wisp is exempt: it waits
+1353:      if (m.kind !== "wisp") {
+1360:        for (const o of this.monsters) {
+1361:          if (o === m || !o.alive || o.kind !== "surface" ||
+1371:        `the ${m.kind === "guardian" ? "guardian" : "dark thing"} is struck and holds (${m.hp} left)`);
+1377:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+1378:    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+1385:  // The Unexpected Hall's guardian becomes a real fight. In the
+1406:  // Phases derive from hp (guardianPhase): the fight tightens as
+1409:  _guardianTick(m, pcx, pcy) {
+1412:    const phase = guardianPhase(m);
+1421:        this._monsterStep(m, m.hx, m.hy); // drift back to its post
+1433:      for (let s = 0; s < steps; s++) this._monsterStep(m, pcx + pv.x, pcy + pv.y);
+1466:        if (!this._monsterPassable(m, nx, ny)) break;
+1764://     pointing INTO the tunnel; floorY: the gravity surface's top
+1831:  // Height against the gravity surface at the mouth: rel 0 is the
+1832:  // surface block itself, rel grows AWAY from the surface (up into
+2000:  // filling buries them. The surface block and the air above it.
+2030:// read-only by construction, the snare is a field on the monster,
+2073:// The flute snare: a thing of the dark that hears the spectral
+2076:// note). Monster movement is whole cell-steps per tick, so the
+2077:// halving is an accumulator carried on the monster: snaredSteps
+2083:export function snareStepSplit(acc, steps) {
+2088:export function snaredSteps(m, steps) {
+2089:  const [whole, acc] = snareStepSplit(m._snareAcc, steps);
+2090:  m._snareAcc = acc;
+2232:// height stream and of the surface stream, with the surface mix —
+2236:// character can never drift silently. (The surface stream reads
+2260:  return { heights: fnv1a(hs), surface: fnv1a(ss), mix };
+2393:  // the strata, surface and subsurface reads below all speak it.
+2417:  // and the two layers under it are untouched, so Trust's surface
+2418:  // and near-surface columns stand exactly as they did.
+2442:      // the patch field rides high. (EE 995 left Halycon's surface
+2474:function dungeonBlockAt(x, y, z, surfaceH) {
+2483:    if (y >= surfaceH) return CARVE;
+2872:// player surface names or explains the trail; it is set dressing.
+2961:// things and the monsters, and the inscription log itself — as a
+2997:// .../1.1.2/1.1.1, its monsters and placed things at .../1.1.3/
+3019:    "is the realm itself, 1.1.2 its marks, 1.1.3 its monsters",
+3040:    const monsters = sub.monsters.filter((m) => m.realmId === r.id);
+3042:    if (!pages.length && !monsters.length && !items.length &&
+3051:      `Opened pages: ${pages.length} · Monsters: ${monsters.length} · Placed things: ${items.length}`,
+3065:    if (monsters.length || items.length) {
+3066:      const lines = [`# Monsters and placed things in ${r.name}`, ""];
+3067:      for (const m of monsters) {
+3068:        lines.push(`monster #${m.id} ${m.kind} at cell ${m.gx},${m.gy} — ${m.alive ? `alive, ${m.hp} hp` : "struck down"}`);
+=== game3 monster grep ===
+5:// gravity, monsters, and the quest all live in the Subspace; the view
+855:  "BEAT-cross-nova": "Nova Prime! Home Base and safety. The monsters cannot find you here.",
+950:const banterVis = new Map();       // monsterId -> currently in a glimpse
+951:const banterVisSince = new Map();  // monsterId -> glimpse start (ms)
+952:const banterStruck = new Set();    // monsterIds struck during this glimpse
+3117:// ---------- monsters in the view -------------------------------------------
+3119:const monsterMeshes = new Map(); // monster id -> THREE.Group
+3122:const monsterHitAt = new Map();
+3125:function buildMonsterMesh(kind) {
+3199:const MONSTER_INTROS = {
+3210:  const intro = MONSTER_INTROS[introKindKey(kind)];
+3225:function introKindKey(kind) {
+3282:function monsterWorldPos(m) {
+3301:    for (const o of sub.monsters) {
+3321:  for (const m of sub.monsters) {
+3328:      const vis = sub.monsterVisible(m);
+3333:        const p = monsterWorldPos(m);
+3340:        for (const m2 of sub.monsters) {
+3342:              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+3345:        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+3354:        banterFire({ type: "glimpseEnd", monsterId: m.id,
+3360:    let mesh = monsterMeshes.get(m.id);
+3362:      mesh = buildMonsterMesh(m.kind);
+3363:      monsterMeshes.set(m.id, mesh);
+3365:      const p = monsterWorldPos(m);
+3377:    else if (sub.monsterVisible(m) || revealed) target = 1;
+3394:    const hitAge = now - (monsterHitAt.get(m.id) ?? -Infinity);
+3408:      const p = monsterWorldPos(m);
+3419:      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+3425:  for (const [id, mesh] of monsterMeshes) {
+3428:      monsterMeshes.delete(id);
+3504:// she speaks. No collision, no strike target, not a monster — a
+4107:  const g = sub.monsters.find(
+4110:  const p = monsterWorldPos(g);
+4128:  const g = sub.monsters.find(
+4132:    const p = monsterWorldPos(g);
+4165:  for (const m of sub.monsters) {
+4167:    const p = monsterWorldPos(m);
+4195:      sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
+4226:// times by monster id; an entry dies the frame the touch does.
+4240:    for (const m of sub.monsters) {
+4243:      const p = monsterWorldPos(m);
+4464:  for (const m of sub.monsters) {
+4467:    const p = monsterWorldPos(m);
+4479:  monsterHitAt.set(m.id, performance.now());
+4487:    const p = monsterWorldPos(m);
+4518:  for (const m of sub.monsters) {
+4521:    const p = monsterWorldPos(m);
+4523:    // the point: at low frame rates the fox can cross a monster
+4571:  for (const m of sub.monsters) {
+4573:    const p = monsterWorldPos(m);
+4598:  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+4606:    const p = monsterWorldPos(best);
+4899:  return sub.monsterVisible(m) || visionReveals(m);
+4952:// "monsters start out native to different regions of subspace, but
+4983:// realm's palette; its monsters; its standing things; its marks,
+5004:const monsterRiftCooldown = new Map(); // monster id -> when it may next wander through
+5050:  for (const m of sub.monsters) {
+5052:    const p = monsterWorldPos(m);
+5054:    const mesh = buildMonsterMesh(m.kind);
+5109:    const p = monsterWorldPos(c.m);
+5112:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+5274:  monsterRiftCooldown.set(m.id, performance.now() + 4000);
+5286:  for (const m of sub.monsters) {
+5288:    const p = monsterWorldPos(m);
+5518:  for (const m of sub.monsters) {
+5520:    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+5521:    const p = monsterWorldPos(m);
+5602:    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+5603:    monsterMeshes.clear();
+5692:// a monster introduction in flight (startIntro owns #introcard's
+5858:    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+5859:    monsterMeshes.clear();
+6086:  for (const m of sub.monsters) {
+6088:    const p = monsterWorldPos(m);
+6466:  const snare = sub.monsters.some((m) => m.alive && m.realmId === state.realm &&
+6566:    `tick ${sub.tickCount} · living cells here ${sub.totalLife()} (genesis ${sub.genesisLife ?? "—"}) · monster speed ${sub.monsterSpeed()} · Life density at feet ${density}/9 · neighbor pressure ${pressure.toFixed(2)}`;
+7941:// same idiom as buildJoy and the monster meshes, with its name
+8135:// samples instead of the subspace's monsters.
+8183:// The per-frame step, called from animate() beside the monster
+8244:// pages, marks, things, monsters, the inscription log — as a real
+10166:    const g = sub.monsters.find((m) => m.kind === "guardian");
+10182:  snareState: () => sub.monsters
+10195:  monstersNear: () => sub.monsters
+10381:    const m = sub.monsters.find((mm) => mm.id === id);
+10384:  monsterLit: (id) => {
+10385:    const mesh = monsterMeshes.get(id);
+10388:  monsterOpacity: (id) => {
+10389:    const mesh = monsterMeshes.get(id);
