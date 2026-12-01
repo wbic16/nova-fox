@@ -1,0 +1,25 @@
+<?xml version="1.1" encoding="UTF-8"?><project>
+  <actions/>
+  <description>Nova Fox S-2b (leg-level console gate) dedicated probe: signed-out, each rift leg (straight/veer/slope) refuses by name through its command AND inside runall, with the fox unmoved; diagnostics stay open; with a token standing, every leg is admitted; token removed, the gate re-engages.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>cd /home/wbic16/nf-env/areas/s2bgate/engine/integration
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -path '*chrome-linux64/chrome' -type f | sort | tail -1)
+NF_TOKEN_FILE=/home/wbic16/msg-probe/token.txt NF_CHROME="$CHROME_BIN" NF_PORT=9429 NF_MAP_IP=127.0.0.8 timeout 1200 node probe-s2b.mjs
+</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

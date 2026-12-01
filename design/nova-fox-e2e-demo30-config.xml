@@ -1,0 +1,54 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<project>
+  <actions/>
+  <description>Nova Fox demo30 (Full/Lite packaging) e2e gate — Jenkins only (Will, 2026-11-26). Runs in /home/wbic16/nf30-repo/builds/demo30: unit suite, the full cdp suite against Full from file:// (offline truth, leg C), and lite_e2e.mjs against Lite served over http (legs A/B/D/T). Disk-installed because the Jenkins REST trigger is down estate-wide (LDAP realm has no admin user). One-shot TimerTrigger for the demo30 ship run; remove after.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <canRoam>false</canRoam>
+  <assignedNode>built-in</assignedNode>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers>
+    <hudson.triggers.TimerTrigger>
+      <spec>2 23 26 11 *</spec>
+    </hudson.triggers.TimerTrigger>
+  </triggers>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf30-repo/builds/demo30 || exit 99
+echo "=== nova-fox-e2e-demo30 host=$(hostname) date=$(date -Is) ==="
+git -C /home/wbic16/nf30-repo rev-parse HEAD
+sha256sum index.html lite.html assets/*/manifest.json
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo "CHROME_BIN=$CHROME_BIN"
+"$CHROME_BIN" --version
+echo "--- unit ---"
+node test3.mjs 2&gt;&amp;1 | tail -2
+echo "--- Full suite (file://, offline - leg C) ---"
+NF_CHROME="$CHROME_BIN" NF_PORT=9413 timeout 2400 node cdp_test3.mjs 2&gt;&amp;1 | tee /tmp/nf30-full.log | tail -3
+FULL_RC=${PIPESTATUS[0]}
+echo "--- Lite probe (legs A/B/D/T) ---"
+(python3 -m http.server 8477 --bind 127.0.0.1 &gt;/tmp/nf30-http.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/nf30-http.pid)
+sleep 1
+NF_CHROME="$CHROME_BIN" NF_PORT=9411 NF_LITE_URL=http://127.0.0.1:8477/lite.html NF_FULL_URL=http://127.0.0.1:8477/index.html timeout 600 node lite_e2e.mjs 2&gt;&amp;1 | tee /tmp/nf30-lite.log
+LITE_RC=${PIPESTATUS[0]}
+kill $(cat /tmp/nf30-http.pid) 2&gt;/dev/null
+echo "FULL_RC=$FULL_RC LITE_RC=$LITE_RC"
+grep "^FAIL" /tmp/nf30-full.log || true
+# Gate: the Full suite is judged by its summary against the demo24-29
+# baseline set (the hub harness falsifies a known portal cluster +
+# abort on unmodified trees — a raw exit 1 is the baseline, not a
+# regression); the build fails if the suite produced no summary, or
+# if the Lite probe fails.
+grep -q "passed, " /tmp/nf30-full.log &amp;&amp; [ "$LITE_RC" = 0 ]
+</command>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

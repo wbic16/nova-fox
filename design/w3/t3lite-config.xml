@@ -1,0 +1,48 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<project>
+  <actions/>
+  <description>Nova Fox T-3 gate: Lite loader + phext.gz package (probe-t3 legs A/B, lite_e2e legs A/B/D/T, full cdp_test3 named-set evidence). Jenkins only (Will, 2026-11-26). Area tree builds/demo57 in nf-env t3lite.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-env/areas/t3lite/builds/demo57 || exit 99
+echo &quot;=== T-3 gates host=$(hostname) date=$(date -Is) ===&quot;
+sha256sum lite.html index.html assets/1081/nova-fox.phext.gz assets/1081/manifest.json
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo &quot;CHROME_BIN=$CHROME_BIN&quot;
+RC=0
+echo &quot;--- probe-t3 (loader legs A/B) ---&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9433 NF_HTTP_PORT=8491 timeout 420 node probe-t3.mjs 2&gt;&amp;1 | tee /tmp/t3-probe.log
+[ ${PIPESTATUS[0]} = 0 ] || RC=1
+echo &quot;--- lite_e2e (legs A/B/D/T) ---&quot;
+(python3 -m http.server 8489 --bind 127.0.0.1 &gt;/tmp/t3-http.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/t3-http.pid)
+sleep 1
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9434 NF_LITE_URL=http://127.0.0.1:8489/lite.html NF_FULL_URL=http://127.0.0.1:8489/index.html timeout 600 node lite_e2e.mjs 2&gt;&amp;1 | tee /tmp/t3-lite.log
+[ ${PIPESTATUS[0]} = 0 ] || RC=1
+kill $(cat /tmp/t3-http.pid) 2&gt;/dev/null
+echo &quot;--- full suite (cdp_test3 on Full, named-set evidence) ---&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9435 timeout 1500 node cdp_test3.mjs &gt; /tmp/t3-full.log 2&gt;&amp;1
+echo &quot;cdp exit: $?&quot;
+tail -3 /tmp/t3-full.log
+echo &quot;--- full suite failure names ---&quot;
+grep &quot;^FAIL&quot; /tmp/t3-full.log || echo &quot;(none)&quot;
+echo &quot;T3_RC=$RC&quot;
+[ &quot;$RC&quot; = 0 ]
+</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

@@ -1,0 +1,55 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<project>
+  <actions/>
+  <description>Nova Fox W-3 gate: license key path end to end — hub gateway instance over a real SQ + the real Gumroad door + the game in Chrome (probe-w3 contexts A/B/C), Lite legs (lite_e2e), full cdp_test3 named-set evidence. Jenkins only (Will, 2026-11-26). Area tree builds/demo57 in nf-env w3keys. TEST identities only.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-env/areas/w3keys/builds/demo57 || exit 99
+echo &quot;=== W-3 gates host=$(hostname) user=$(whoami) date=$(date -Is) ===&quot;
+sha256sum index.html lite.html
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo &quot;CHROME_BIN=$CHROME_BIN&quot;
+RC=0
+echo &quot;--- prep check: W-3 gateway + stand-in + fixtures (services run as wbic16; fresh world + fixtures are stood up by w3-job-prep.sh before the trigger) ---&quot;
+curl -s http://127.0.0.1:18952/api/v2/health || RC=1
+echo
+curl -sk --resolve fox.phext.io:443:127.0.0.11 https://fox.phext.io/index.html -o /dev/null -w &quot;stand-in: %{http_code}\n&quot; || RC=1
+[ -s /tmp/w3-setup.json ] || RC=1
+if [ &quot;$RC&quot; = 0 ]; then
+echo &quot;--- probe-w3 (license-session contexts A/B/C) ---&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9437 NF_GW=http://127.0.0.1:18952 NF_W3_SETUP=/tmp/w3-setup.json NF_MAP_IP=127.0.0.11 timeout 600 node probe-w3.mjs 2&gt;&amp;1 | tee /tmp/w3-probe.log
+[ ${PIPESTATUS[0]} = 0 ] || RC=1
+echo &quot;--- lite_e2e (T-3 shape legs) ---&quot;
+(python3 -m http.server 8493 --bind 127.0.0.1 &gt;/tmp/w3-http.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/w3-http.pid)
+sleep 1
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9438 NF_LITE_URL=http://127.0.0.1:8493/lite.html NF_FULL_URL=http://127.0.0.1:8493/index.html timeout 600 node lite_e2e.mjs 2&gt;&amp;1 | tee /tmp/w3-lite.log
+[ ${PIPESTATUS[0]} = 0 ] || RC=1
+kill $(cat /tmp/w3-http.pid) 2&gt;/dev/null
+echo &quot;--- full suite (cdp_test3 on Full, named-set evidence) ---&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9439 timeout 1500 node cdp_test3.mjs &gt; /tmp/w3-full.log 2&gt;&amp;1
+echo &quot;cdp exit: $?&quot;
+tail -3 /tmp/w3-full.log
+echo &quot;--- full suite failure names ---&quot;
+grep &quot;^FAIL&quot; /tmp/w3-full.log || echo &quot;(none)&quot;
+fi
+echo &quot;W3_RC=$RC&quot;
+[ &quot;$RC&quot; = 0 ]
+</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

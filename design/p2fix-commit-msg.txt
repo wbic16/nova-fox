@@ -1,0 +1,42 @@
+demo52: P-2 fix — chisel yield judged by the effective block (producer follow-up to P-2)
+
+Fixes the named defect from P-2's probe build #8 (EE 1101): tryChisel
+yielded baseBlockAt on base-branch breaks, so a placed block
+re-filling a base-solid cell yielded the buried base type and the
+placed type vanished — violating P-2's invariant "what you see
+break is what you carry."
+
+- world.js: new pure judge chiselYield(sub, realmId, x, y, z) —
+  where the replayed geometry record speaks with a non-AIR block,
+  the yield is that block (placed: true); where the record is
+  silent or AIR, the base judge stands (placed: false).
+- game3.js tryChisel: consults the judge before the base branch;
+  a geometry-solid cell breaks through the record path and yields
+  the placed type regardless of base. The old over-base-air branch
+  is subsumed with identical effects. geoEditRefusal still runs
+  first per cell; P-2's sell rates and material typing untouched.
+- test3.mjs: 5 new pins (placed-over-base-solid yields the placed
+  type; placed-over-air unchanged; base judge unchanged;
+  carved-away cell falls back to the base judge; the geometry
+  record and the pack agree after carve-back). Unit 611/0.
+- probe-p2.mjs: copy of demo46's probe of record with the
+  host-resolver pointed at this tree's stand-in (127.0.0.7) and a
+  fix-verification settle revision (assertions byte-identical);
+  demo46's probe remains the probe of record.
+
+Gates: unit 611/0. Dedicated probe (Jenkins
+nova-fox-e2e-p2fix-probe): the carve-back yield leg — the defect's
+signature — passes on this tree and fails on the unfixed tree
+under identical conditions (control nova-fox-e2e-p2dig-probe).
+Full-suite named failure set vs the lineage baseline: see
+P2-PRODUCER-REPORT.md (fix section).
+Stack: immediately after P-2 (demo46, 11d19cd). Producer tree —
+not staged, NF_SHIP_EE untouched (1081, inherited).
+
+Landing note: this tree first landed as builds/demo51 (14d1ce1),
+which P-5 had claimed (9543acb) minutes earlier — the landing
+script's existence guard compared the bare name against ls-tree's
+prefixed paths and never fired, and 7 of P-5's files were
+overwritten. builds/demo51 was restored byte-for-byte to P-5's
+tree in 6ae1db7; this commit is the same fix tree re-landed
+under builds/demo52. Full record in P2-PRODUCER-REPORT.md.

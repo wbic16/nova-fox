@@ -1,0 +1,31 @@
+<?xml version="1.1" encoding="UTF-8"?>
+<project>
+  <actions/>
+  <description>Nova Fox P-5 CONTROL full e2e suite — cdp_test3.mjs in the p5base area tree (pristine demo46, no P-5 delta), the same-conditions baseline for the P-5 full-suite comparison.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-env/areas/p5base/engine/integration || exit 99
+echo &quot;=== nova-fox-e2e-p5base-full (CONTROL suite, pristine demo46) host=$(hostname) date=$(date -Is) ===&quot;
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo &quot;chrome: $CHROME_BIN&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9443 timeout 2400 node cdp_test3.mjs 2&gt;&amp;1 | tee /tmp/nova-fox-e2e-p5base.log
+exit ${PIPESTATUS[0]}
+</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

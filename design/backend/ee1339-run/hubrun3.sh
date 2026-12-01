@@ -1,0 +1,2 @@
+#!/bin/bash
+ssh -o BatchMode=yes wbic16@100.78.221.38 'cd ~/nova-phox/collectibles-import && export SQ_BASE_URL=http://127.0.0.1:18941 SQ_KEY_FILE=$HOME/nova-phox/sq-key.txt && python3 import_collectibles_registry_v2.py --design ./COLLECTIBLES-DESIGN.md --census-dir ./sources/census --points ./sources/points.json --people-dir ./sources/people --derivation ./sources/DERIVATION.md > run3-v2.txt 2>&1; echo run3-exit=$?; grep -E "^(import-ee|roster|summary|manifest-)" run3-v2.txt'

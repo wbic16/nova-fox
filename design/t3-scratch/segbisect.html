@@ -1,0 +1,31 @@
+<!DOCTYPE html><meta charset="utf-8"><title>segbisect</title>
+<body><pre id="out">running</pre>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const seg = Number(q.get("seg") || "-1");       // -1 = shell alone; 0.. = shell + modules[0..seg]
+  const upto = Number(q.get("upto") || "-1");     // char cap within the joined module prefix
+  try {
+    const resp = await fetch("assets/1081/nova-fox.phext.gz");
+    const stream = resp.body.pipeThrough(new DecompressionStream("gzip"));
+    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
+    const LEVELS = new Map([0x01,0x1F,0x1E,0x1D,0x1C,0x1A,0x19,0x18,0x17].map((b,i)=>[b,i]));
+    const coord = [1,1,1,1,1,1,1,1,1]; const scrolls = new Map(); const dec = new TextDecoder();
+    let start = 0;
+    const key = () => `${coord[0]}.${coord[1]}.${coord[2]}/${coord[3]}.${coord[4]}.${coord[5]}/${coord[6]}.${coord[7]}.${coord[8]}`;
+    for (let i = 0; i < buf.length; i++) { const l = LEVELS.get(buf[i]);
+      if (l !== undefined) { scrolls.set(key(), dec.decode(buf.subarray(start, i))); coord[l]++; for (let j=l+1;j<9;j++) coord[j]=1; start=i+1; } }
+    scrolls.set(key(), dec.decode(buf.subarray(start)));
+    const home = scrolls.get("1.1.1/1.1.1/1.1.1");
+    const map = JSON.parse(home.split("\n").find((l) => l.startsWith("NF-MAP ")).slice(7));
+    let module = seg < 0 ? "" : map.modules.slice(0, seg + 1).map((k) => scrolls.get(k)).join("\n");
+    if (upto >= 0) module = module.slice(0, upto);
+    const page = scrolls.get(map.shell).replace("/*__BUILT_MODULE__*/", module);
+    window.__SBIT = { seg, upto, len: page.length, names: map.moduleNames };
+    document.open();
+    document.write(page);
+    document.close();
+    window.__SB_OK = true;
+  } catch (e) { window.__SB_ERR = String(e && e.message || e); }
+})();
+</script>

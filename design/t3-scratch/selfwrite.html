@@ -1,0 +1,32 @@
+<!DOCTYPE html><meta charset="utf-8"><title>selfwrite</title>
+<body><pre id="out">running</pre>
+<script>
+(async () => {
+  const mode = new URLSearchParams(location.search).get("mode") || "plain";
+  try {
+    const resp = await fetch("assets/1081/nova-fox.phext.gz");
+    const stream = resp.body.pipeThrough(new DecompressionStream("gzip"));
+    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
+    const LEVELS = new Map([0x01,0x1F,0x1E,0x1D,0x1C,0x1A,0x19,0x18,0x17].map((b,i)=>[b,i]));
+    const coord = [1,1,1,1,1,1,1,1,1]; const scrolls = new Map(); const dec = new TextDecoder();
+    let start = 0;
+    const key = () => `${coord[0]}.${coord[1]}.${coord[2]}/${coord[3]}.${coord[4]}.${coord[5]}/${coord[6]}.${coord[7]}.${coord[8]}`;
+    for (let i = 0; i < buf.length; i++) { const l = LEVELS.get(buf[i]);
+      if (l !== undefined) { scrolls.set(key(), dec.decode(buf.subarray(start, i))); coord[l]++; for (let j=l+1;j<9;j++) coord[j]=1; start=i+1; } }
+    scrolls.set(key(), dec.decode(buf.subarray(start)));
+    const home = scrolls.get("1.1.1/1.1.1/1.1.1");
+    const map = JSON.parse(home.split("\n").find((l) => l.startsWith("NF-MAP ")).slice(7));
+    const page = scrolls.get(map.shell).replace("/*__BUILT_MODULE__*/",
+      map.modules.map((k) => scrolls.get(k)).join("\n"));
+    window.__PAGE = page;
+    if (mode === "hold") { document.getElementById("out").textContent = "assembled " + page.length; return; }
+    if (mode === "delay") await new Promise((r) => setTimeout(r, 300));
+    document.open();
+    document.write(page);
+    document.close();
+  } catch (e) {
+    document.getElementById("out").textContent = "THREW: " + (e && e.message || e);
+    window.__SW_ERR = String(e && e.message || e);
+  }
+})();
+</script>

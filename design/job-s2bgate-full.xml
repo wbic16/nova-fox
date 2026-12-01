@@ -1,0 +1,30 @@
+<?xml version="1.1" encoding="UTF-8"?><project>
+  <actions/>
+  <description>Nova Fox S-2b tree (demo49 + leg-level console gate) full e2e suite (cdp_test3.mjs). Judge against the inherited baseline named set (79 passed / 8 failed: 7 portal-crossing legs + the harness page-exception abort) — any NEW failure name is a blocker.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-env/areas/s2bgate/engine/integration || exit 99
+echo "=== nova-fox-e2e-s2bgate (full suite, s2bgate area) host=$(hostname) date=$(date -Is) ==="
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo "chrome: $CHROME_BIN"
+NF_CHROME="$CHROME_BIN" NF_PORT=9429 timeout 2400 node cdp_test3.mjs 2&gt;&amp;1 | tee /tmp/nova-fox-e2e-s2bgate.log
+exit ${PIPESTATUS[0]}
+</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>
