@@ -2031,6 +2031,8 @@ no fix dispatched while the requirements window is open.
 
 Annotation (EE 1534): BUILT-AWAITING-PLAYED-PATH — producer branch ee1522-fixes, commit 50107aa828dbbf5357c5a83e104950ae9a3846cb (demo101). Joy's scale pulses from joyTalkPulse(narration.speaking.currentTime, narration.speaking.duration) — an envelope of the voice stream's own playback position (phrase swell x syllabic ripple), exactly 0 when she is not speaking; JOY_TALK_PULSE_MAX = 0.45. Her F-GAME-62 station and flare identity are unchanged (F-GAME-62 pins re-run green). 5 pins in test3.mjs. Unit suite 1873/0 at the item commit, 1882/0 at batch close. Awaiting the played path on the consumer gate copy.
 
+Annotation (EE 1925): PORTED TO THE REBUILT REPO — this build lived only on archive producer branch ee1522-fixes (demo101) and never reached either exo lineage; re-landed on the rebuilt repo as builds/demo195 (branch penelope/port-lost-features-ee1923) with its pins carried verbatim; unit suite 3031 passed / 0 failed on the ported tree. Status returns to BUILT-AWAITING-PLAYED-PATH; closes only on a played verdict on a carrying build.
+
 ### F-GAME-68 — the game's text renders in the Penny v1 font
 Will's feedback (EE 1522 build, received EE 1530, verbatim): "use
 the Penny v1 font"
@@ -2046,6 +2048,8 @@ Status: OPEN (EE 1530) — EE 1522 playtest batch, CLAIMED-BY-CHAT;
 no fix dispatched while the requirements window is open.
 
 Annotation (EE 1534): BUILT-AWAITING-PLAYED-PATH — producer branch ee1522-fixes, commit 31cc590feb6d9e0e508876442306a39670059ea4 (demo101). Penny v1 ships in the tree at assets/Penny-v1.woff2 (488404 bytes, sha256 863fe150f32d3a69874c325597550d7fb326cb86c6617c964af45d0c3f1606bc) and is embedded by build3.py as a data URI into the @font-face; "Penny v1" leads the body stack and every Georgia display stack, prior stacks kept as fallback. 4 pins in test3.mjs, including the embedded bytes decoding byte-for-byte to the shipped file. Unit suite 1882/0 at batch close. Awaiting the played path on the consumer gate copy.
+
+Annotation (EE 1925): PORTED TO THE REBUILT REPO — this build lived only on archive producer branch ee1522-fixes (demo101) and never reached either exo lineage; re-landed as builds/demo195 (branch penelope/port-lost-features-ee1923): assets/Penny-v1.woff2 verified byte-for-byte against the sha256 pinned above (863fe150…), build3.py embed + page3.html stacks carried; unit suite 3031 passed / 0 failed. Status returns to BUILT-AWAITING-PLAYED-PATH; closes only on a played verdict on a carrying build.
 
 ### F-GAME-69 — the Small Sword damages monsters more
 Will's feedback (EE 1522 build, received EE 1530, verbatim): "small
@@ -2069,6 +2073,8 @@ no fix dispatched while the requirements window is open.
 
 Annotation (EE 1534): BUILT-AWAITING-PLAYED-PATH — producer branch ee1522-fixes, commit 90235146af39733fdf82cfb9345c881f673313c8 (demo101). ITEM_DEFS.sword.damage 1 -> 2; bare paw stays 1; the Star Lance keeps range 7.5 vs the sword's 5.2 and its 1.5x swing scale. TTK pins in test3.mjs: flicker (hp 2) paw x2 / sword x1; glimmer (hp 3) paw x3 / sword x2. Unit suite 1859/0 at the item commit, 1882/0 at batch close. Awaiting the played path on the consumer gate copy.
 
+Annotation (EE 1925): PORTED TO THE REBUILT REPO — this build lived only on archive producer branch ee1522-fixes (demo101) and never reached either exo lineage; re-landed on the rebuilt repo as builds/demo195 (branch penelope/port-lost-features-ee1923) with its pins carried verbatim; unit suite 3031 passed / 0 failed on the ported tree. Status returns to BUILT-AWAITING-PLAYED-PATH; closes only on a played verdict on a carrying build.
+
 ### F-GAME-70 — galaxies move at singularity rates
 Will's feedback (EE 1522 build, received EE 1530, verbatim):
 "galaxies should move at singularity rates"
@@ -2088,6 +2094,8 @@ Status: OPEN (EE 1530) — EE 1522 playtest batch, CLAIMED-BY-CHAT;
 no fix dispatched while the requirements window is open.
 
 Annotation (EE 1534): BUILT-AWAITING-PLAYED-PATH — producer branch ee1522-fixes, commit 5b79f5692e4851048681d9406d22963d109922b8 (demo101). Galaxies drift at GALAXY_DRIFT_RAD_PER_SEC = 2pi/24 (one full turn in 24 s): world.js galaxyViewAt + the render path rotates the galaxy points and glow discs by elapsed time, no per-frame allocation or re-projection; per-realm projection identity preserved (distance/zenith/angular size invariant, realms distinct). 5 pins in test3.mjs. Unit suite 1868/0 at the item commit, 1882/0 at batch close. Awaiting the played path on the consumer gate copy.
+
+Annotation (EE 1925): PORTED TO THE REBUILT REPO — this build lived only on archive producer branch ee1522-fixes (demo101) and never reached either exo lineage; re-landed on the rebuilt repo as builds/demo195 (branch penelope/port-lost-features-ee1923) with its pins carried verbatim; unit suite 3031 passed / 0 failed on the ported tree. Status returns to BUILT-AWAITING-PLAYED-PATH; closes only on a played verdict on a carrying build.
 
 ### F-GAME-71 — the "broken through — for good" effect shows at most twice per game session
 Will's feedback (EE 1522 build, received EE 1530, verbatim):
@@ -2112,6 +2120,8 @@ no fix dispatched while the requirements window is open.
 
 Annotation (EE 1534): BUILT-AWAITING-PLAYED-PATH — producer branch ee1522-fixes, commit 498b5a20607c5971d52677332b3fa1aa6652638b (demo101). The shaping "broken through — for good" popup is capped at 2 showings per game session (BREAKTHROUGH_POPUP_CAP + module-level per-session counter in game3.js; a fresh load resets it). Break/yield/other feedback unchanged; the chisel path's different copy untouched. 4 pins in test3.mjs. Unit suite 1863/0 at the item commit, 1882/0 at batch close. Awaiting the played path on the consumer gate copy.
 
+Annotation (EE 1925): PORTED TO THE REBUILT REPO — audit found this cap absent from the rebuilt lineage (it survived only as a cited precedent in F-GAME-86's pin); the build lived only on archive producer branch ee1522-fixes (demo101). Re-landed as builds/demo195 (branch penelope/port-lost-features-ee1923): world.js predicate + game3.js session counter + pins; unit suite 3031 passed / 0 failed. Status returns to BUILT-AWAITING-PLAYED-PATH; closes only on a played verdict on a carrying build.
+
 ### F-GAME-72 — Joy subtly guides the player toward the waypoint
 Will's feedback (EE 1522 build, received EE 1530, verbatim): "Joy
 should subtly guide the user toward the waypoint"
@@ -2129,6 +2139,8 @@ Status: OPEN (EE 1530) — EE 1522 playtest batch, CLAIMED-BY-CHAT;
 no fix dispatched while the requirements window is open.
 
 Annotation (EE 1534): BUILT-AWAITING-PLAYED-PATH — producer branch ee1522-fixes, commit e3bb5693615e7951139e67d2b0649a5be6ced7e2 (demo101). While the Hall waypoint is active, Joy's anchor leans toward the waypoint bearing: joyGuidedAnchor rotates joyAnchor's offset by JOY_WAYPOINT_LEAN = 0.35 of the angular gap, clamped to JOY_GUIDE_MAX_OFF_AXIS_RAD = 0.52 so she stays in the F-GAME-62 cone (pins re-run green); offset length/height preserved; no waypoint = anchor unchanged value-for-value. 5 pins in test3.mjs. Unit suite 1878/0 at the item commit, 1882/0 at batch close. Awaiting the played path on the consumer gate copy.
+
+Annotation (EE 1925): PORTED TO THE REBUILT REPO — this build lived only on archive producer branch ee1522-fixes (demo101) and never reached either exo lineage; re-landed on the rebuilt repo as builds/demo195 (branch penelope/port-lost-features-ee1923) with its pins carried verbatim; unit suite 3031 passed / 0 failed on the ported tree. Status returns to BUILT-AWAITING-PLAYED-PATH; closes only on a played verdict on a carrying build.
 
 ### F-GAME-73 — the game's feedback door lands on a live wiki feedback page
 Will's feedback (EE 1522 build, received EE 1530, verbatim):
@@ -2860,6 +2872,8 @@ re-visit, and the accept-time visitedLife snapshot
 is never refreshed.
 
 Evaluator note (EE 1711, CLAUDE-PLAYED, claude-ashfall-haven, build EE 1654) — slice 1 (Seren) only: PARTIAL — Seren's proximity trigger fires at ≈1.8 blocks from her cell; the offer toast reads verbatim 'Seren: I am the pathfinder who keeps track of travelers overdue for Homecoming. Three travelers have not yet come home, Fox — meet 3 of them, then come back to me.' and the objective is accepted on approach ('0 of 3 met'). Her figure was not visually confirmed (dark scene, guide panel covering the lower frame). No traveler was met in a Nova sweep; code-surface note (labelled, not the verdict): meetings are only offered while the gateway's Homecoming rows are loaded, and the gateway had not answered on that node — so progress/return/completion legs were UNREACHABLE in that environment. Evidence: node ~/eval-ee1700/work/ (REPORT.md, trace-F-GAME-84-S1-1/-2.json, shots/84-*.png). Does not close the fixture.
+
+Annotation (EE 1925): SEATS S2–S10 + S-Joi PORTED TO THE REBUILT REPO — the ten seats lived only on the archive quest-giver stack (tip ee1599-qg-sjoi, tree demo125); the rebuilt lineage carried the shared system + Seren (S1, shipped EE 1581) only. All ten seats re-landed as builds/demo195 (branch penelope/port-lost-features-ee1923): questgivers.js registry taken whole (the rebuilt tree's copy was byte-identical to the S1 base), game3.js glue merged clean, 350 pins carried; unit suite 3031 passed / 0 failed. Seren's shipped slice unchanged. The seats return to BUILT-AWAITING-PLAYED-PATH; each closes only on its played path at the consumer gate.
 
 ### F-GAME-85 — water cue: "wash your hands!"
 Direction: Will (EE 1551, played EE 1532), verbatim:
