@@ -324,6 +324,9 @@ rest.
     flagged, NOT answered by the mechanism: it rules
     how the capacitor works, not travel's use of a
     snapshot, nor the item's custody or price in use.
+    Addendum (EE 1841): D-B7-3 is since ANSWERED by
+    its own ruling — fork — not by the mechanism;
+    D-B7-4 stands flagged as stated.
 
 ## 8. Book 7 — snapshots (EE 1781)
 
@@ -438,6 +441,17 @@ none decided, no mechanism invented:
   or **fork from it** (a branch beginning at the
   snapshot while the original line stands). All three
   stand; none is chosen.
+
+  **Status: ANSWERED by Will's words (EE 1841).**
+  The use was put to Will as a bounded request —
+  return to it; view only; or fork from it — and
+  Will answered, in full: "Fork — branch a new run
+  from it." Travel uses a snapshot by **fork**: a
+  new run branches from the snapshot's moment, and
+  the original run continues untouched — the line
+  the player traveled from stands, unaltered, beside
+  the branch. Return and view were offered and not
+  chosen; neither is derived back in.
 - **D-B7-4 — the capacitor in hand; cost and limit
   (flagged).** Whether travel requires the crafted
   capacitor **in hand** — carried, held, or merely
@@ -452,6 +466,12 @@ none decided, no mechanism invented:
   packing. That ruling answers neither this
   derivation nor D-B7-3 — custody, cost, and limit
   stand unstated — and the recipe (§7) stands
+  UNRULED.
+  **Addendum (EE 1841).** D-B7-3 has since been
+  answered by its own ruling — fork (above). The
+  note's point now stands for this derivation
+  alone: the mechanism ruling decides neither
+  custody, cost, nor limit, and the recipe stands
   UNRULED.
 - **D-B7-5 — the golden viewport's relation
   (flagged; scope narrowed EE 1797).** The golden
