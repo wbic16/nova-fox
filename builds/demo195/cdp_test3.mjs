@@ -2557,7 +2557,13 @@ try {
       const u = String(url);
       const ok = (body) => Promise.resolve(new Response(body, { status: 200 }));
       if (u.includes("/api/v2/version")) return ok("{}");
-      const c = new URL(u).searchParams.get("c");
+      // EE 1908: parse defensively -- a relative URL (the music
+      // system's file loads, man.base + file) is not a gateway
+      // call; new URL() would throw synchronously inside the
+      // game's animate loop and freeze frame-driven play for
+      // the rest of the run (see the F-GAME-125 notes below).
+      let c = null;
+      try { c = new URL(u).searchParams.get("c"); } catch (e) { /* not a gateway URL */ }
       if (u.includes("/api/v2/select")) {
         window.__ideaNet.selects.push(c);
         return ok(c === IDEA_COORD ? window.__ideaScroll : "");
@@ -2879,17 +2885,76 @@ try {
     // rides HOME_PALETTE), so a Nova death would leave the
     // pixel check below reading palettes()["nova"] ===
     // undefined -- the #174 hemiSky abort.
-    await key(" ", "Space");
+    // EE 1908 (BUILD return; diagnosis measured in-suite, not
+    // suspected): the sections above leave the Esc menu OPEN --
+    // its panel standing at display:block -- with keyboard focus
+    // on a menu button (measured at this section's entry in a
+    // full-suite diagnostic run: menu "block", activeElement
+    // BUTTON #menu-merge, fox grounded and alive in Nova at
+    // (51, 17, 48.3), on a fresh page lifetime -- the menu
+    // section's new game reloads the page, so firstJumpDone is
+    // false again here). The game's keydown handler routes
+    // EVERY key to the menu while a menu panel stands open
+    // (menuIsOpen() -> handleMenuKey, game3.js), so the single
+    // Space press was delivered to the menu button and doJump()
+    // never fired: jumped stayed 0 through the whole 8 s wait
+    // (Jenkins #175; reproduced hub-side EE 1908 at 284/8 with
+    // the identical failure names). The fresh-boot probe passed
+    // because no menu stands open there. Fix: reset the entry
+    // state exactly the way the F-GAME-123 section's own entry
+    // does (dismiss the splash if it stands, hide the panels,
+    // blur the focused element, drop any pointer lock), settle
+    // past any re-lock cooldown as that entry does, then deliver
+    // the jump with the same retry discipline the death staging
+    // below already uses. The named check still requires the
+    // same real landed jump (firstJumpDone === true) -- no
+    // assertion is weakened.
+    await evalJs(`(() => {
+      if (NOVA_FOX3.state.splash && window.__splashDismiss) window.__splashDismiss();
+      for (const id of ["menu", "board", "ideas", "crafting", "realms"]) {
+        const el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      }
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if (document.exitPointerLock) document.exitPointerLock();
+      return true;
+    })()`);
+    await sleep(1500); // outlast any re-lock cooldown, as F-GAME-123's entry does
+    let jump125 = false;
+    for (let i = 0; i < 4 && !jump125; i++) {
+      await key(" ", "Space");
+      jump125 = await waitFor("NOVA_FOX3.state.firstJumpDone === true",
+        2500, "first jump landed for F-GAME-125");
+    }
     check("F-GAME-125 staging: the first jump lands, lifting Arrival's ward",
-      await waitFor("NOVA_FOX3.state.firstJumpDone === true", 8000, "first jump landed for F-GAME-125"));
+      jump125);
     const realmBefore125 = await evalJs("NOVA_FOX3.state.realm");
-    if (realmBefore125 !== "ashfall") {
+    // EE 1908 (second staging defect, measured in the same
+    // in-suite run): with the menu closed the tune keys reach
+    // the game, but the bare tune + blind W-walk inherits
+    // wherever the sections above left the fox -- an
+    // uncontrolled position/facing (Nova (51, 48.3), menu-left
+    // heading) -- and openRift plants the rift heading-relative
+    // (game3.js), so the walk timed out at 60 s and the death
+    // below was staged in Nova, whose palette palettes() does
+    // not carry (the EE 1903 defect #2 cascade into the pixel
+    // and golden legs). Mirror the suite's own EE 1379/1398
+    // robust pattern for this exact failure class: teleport to
+    // the Arrival meadow (8, 8), set yaw = 0 / pitch = 0, then
+    // play 1-4-9 and walk, up to 3 attempts. The named check
+    // still requires the same real crossing to Ashfall.
+    let crossed125 = realmBefore125 === "ashfall";
+    for (let attempt125 = 1; attempt125 <= 3 && !crossed125; attempt125++) {
+      await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+      await sleep(300);
+      await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
       await key("1", "Digit1");
       await key("4", "Digit4");
       await key("9", "Digit9");
+      crossed125 = await walkThroughRift("ashfall");
     }
     check("F-GAME-125 staging: the bridge tune carries the fox to Ashfall (second realm visited)",
-      realmBefore125 === "ashfall" || await walkThroughRift("ashfall"));
+      crossed125);
     await evalJs("NOVA_FOX3.teleportTo(40, 40)");
     await sleep(400);
     const deathTsBefore125 = await evalJs("NOVA_FOX3.identityState().deathMoment?.ts || 0");
@@ -2995,10 +3060,22 @@ try {
 
     // (4) Back in, for the golden frame: its look still holds
     // the death moment, still.
-    await key("1", "Digit1");
-    await key("6", "Digit6");
-    await key("8", "Digit8");
-    await walkThroughRift("workshop");
+    // EE 1908: the same staging discipline as the bridge leg
+    // above -- the step-through left the fox at an uncontrolled
+    // position/facing in the shown realm, and the bare 1-6-8 +
+    // blind walk timed out in-suite (60 s). Stage from the
+    // Arrival meadow at a known heading, up to 3 attempts; the
+    // aim/look assertions below are unchanged.
+    let back125 = (await evalJs("NOVA_FOX3.state.realm")) === "workshop";
+    for (let attemptB125 = 1; attemptB125 <= 3 && !back125; attemptB125++) {
+      await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+      await sleep(300);
+      await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+      await key("1", "Digit1");
+      await key("6", "Digit6");
+      await key("8", "Digit8");
+      back125 = await walkThroughRift("workshop");
+    }
     const vs2_125 = await evalJs("NOVA_FOX3.viewportState()");
     const goldIdx125 = !!vs2_125 && Array.isArray(vs2_125.list)
       ? vs2_125.list.findIndex((v) => v.golden) : -1;
