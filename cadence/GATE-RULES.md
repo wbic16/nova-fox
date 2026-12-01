@@ -73,3 +73,8 @@ in a day. A build, copy, or commit pattern whose working-tree growth
 outruns its object-store growth is presumed slop until proven
 otherwise; when it is found, the pattern is fixed at the mechanism
 (rule 6), not pruned by hand.
+
+
+## Rule 8 — REBASE-NEEDED gets a partial-ship window, not a queue (EE 1830 cadence shrink)
+
+Born from the F-GAME-52/F-GAME-98 stack (EE 1617→1648, 31 EE inception→deploy-ready, three rebases on test3.mjs anchors, two failed consumer gates #128/#129): when a producer delta is flagged REBASE-NEEDED, the consumer's next window ships the clean items first as a partial ship (the EE 1630 pattern) and the flagged item gets a dedicated rebase+ship window within 10 EE — it does not wait behind new harvests. A second REBASE-NEEDED flag on the same file anchor auto-splits the ship rather than re-stacking the whole batch.
