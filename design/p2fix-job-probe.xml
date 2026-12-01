@@ -1,0 +1,24 @@
+<?xml version="1.1" encoding="UTF-8"?><project>
+  <actions/>
+  <description>Nova Fox P-2 fix (chisel-yield defect, EE 1101) dedicated probe re-run: the revised probe-p2.mjs against the FIXED tree (p2fix area, demo50) — target 29/29; the carve-back leg is the defect's signature. Page served as https://fox.phext.io from the p2fix stand-in on 127.0.0.7.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>cd /home/wbic16/nf-env/areas/p2fix/builds/demo50
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -path '*chrome-linux64/chrome' -type f | sort | tail -1)
+NF_TOKEN_FILE=/home/wbic16/msg-probe/token.txt NF_CHROME="$CHROME_BIN" NF_PORT=9427 timeout 1500 node probe-p2.mjs</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>

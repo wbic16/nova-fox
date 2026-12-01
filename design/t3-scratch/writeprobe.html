@@ -1,0 +1,47 @@
+<!DOCTYPE html><meta charset="utf-8"><title>writeprobe</title>
+<body><pre id="out">running</pre>
+<script>
+(async () => {
+  const out = [];
+  const log = (s) => { out.push(s); document.getElementById("out").textContent = out.join("\n"); };
+  try {
+    const resp = await fetch("assets/1081/nova-fox.phext.gz");
+    const stream = resp.body.pipeThrough(new DecompressionStream("gzip"));
+    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
+    const LEVELS = new Map([0x01,0x1F,0x1E,0x1D,0x1C,0x1A,0x19,0x18,0x17].map((b,i)=>[b,i]));
+    const coord = [1,1,1,1,1,1,1,1,1]; const scrolls = new Map(); const dec = new TextDecoder();
+    let start = 0;
+    const key = () => `${coord[0]}.${coord[1]}.${coord[2]}/${coord[3]}.${coord[4]}.${coord[5]}/${coord[6]}.${coord[7]}.${coord[8]}`;
+    for (let i = 0; i < buf.length; i++) { const l = LEVELS.get(buf[i]);
+      if (l !== undefined) { scrolls.set(key(), dec.decode(buf.subarray(start, i))); coord[l]++; for (let j=l+1;j<9;j++) coord[j]=1; start=i+1; } }
+    scrolls.set(key(), dec.decode(buf.subarray(start)));
+    const home = scrolls.get("1.1.1/1.1.1/1.1.1");
+    const map = JSON.parse(home.split("\n").find((l) => l.startsWith("NF-MAP ")).slice(7));
+    const page = scrolls.get(map.shell).replace("/*__BUILT_MODULE__*/",
+      map.modules.map((k) => scrolls.get(k)).join("\n"));
+    log("page chars: " + page.length);
+    const tryWrite = (s) => {
+      const f = document.createElement("iframe");
+      document.body.appendChild(f);
+      let err = null;
+      try { const d = f.contentDocument; d.open(); d.write(s); d.close(); }
+      catch (e) { err = String(e && e.message || e); }
+      f.remove();
+      return err;
+    };
+    log("full write err: " + tryWrite(page));
+    // binary search smallest failing prefix
+    let lo = 0, hi = page.length;
+    if (!tryWrite(page.slice(0, hi))) { log("full page writes OK in iframe?!"); }
+    else {
+      while (lo < hi) { const mid = (lo + hi) >> 1;
+        if (tryWrite(page.slice(0, mid))) hi = mid; else lo = mid + 1; }
+      log("smallest failing prefix length: " + lo);
+      const at = page.slice(Math.max(0, lo - 60), lo + 60);
+      log("context JSON: " + JSON.stringify(at));
+      log("char codes at failure: " + [...page.slice(lo - 4, lo + 4)].map((c) => c.codePointAt(0).toString(16)).join(" "));
+    }
+  } catch (e) { log("probe error: " + (e && e.stack || e)); }
+  window.__WP_DONE = out.join("\n");
+})();
+</script>

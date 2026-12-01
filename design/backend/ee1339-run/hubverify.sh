@@ -1,0 +1,3 @@
+#!/bin/bash
+scp -o BatchMode=yes /tmp/import_collectibles_registry_v2.py wbic16@100.78.221.38:/home/wbic16/nova-phox/collectibles-import/import_collectibles_registry_v2.py
+ssh -o BatchMode=yes wbic16@100.78.221.38 'cd ~/nova-phox/collectibles-import && export SQ_BASE_URL=http://127.0.0.1:18941 SQ_KEY_FILE=$HOME/nova-phox/sq-key.txt && python3 import_collectibles_registry_v2.py --design ./COLLECTIBLES-DESIGN.md --census-dir ./sources/census --points ./sources/points.json --people-dir ./sources/people --derivation ./sources/DERIVATION.md --verify-only > verify-v2.txt 2>&1; echo verify-exit=$?; grep -E "^(index-header|index-entries|records-verified|flagged|excluded|verify)" verify-v2.txt'

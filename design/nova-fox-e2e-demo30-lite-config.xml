@@ -1,0 +1,43 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<project>
+  <actions/>
+  <description>Nova Fox demo30 Lite-probe gate (legs A/B/D/T) — Jenkins only (Will, 2026-11-26). Companion to nova-fox-e2e-demo30 build #1, which ran the Full suite on this identical tree (79/8, the demo24-29 baseline set). Split out because estate Jenkins restarts tonight keep killing the ~15-minute combined job mid-run; this job runs unit + lite_e2e.mjs only (~3 minutes). Disk-installed; one-shot TimerTrigger; remove after.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <canRoam>false</canRoam>
+  <assignedNode>built-in</assignedNode>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers>
+    <hudson.triggers.TimerTrigger>
+      <spec>15 23 26 11 *</spec>
+    </hudson.triggers.TimerTrigger>
+  </triggers>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf30-repo/builds/demo30 || exit 99
+echo "=== nova-fox-e2e-demo30-lite host=$(hostname) date=$(date -Is) ==="
+sha256sum index.html lite.html assets/*/manifest.json
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo "CHROME_BIN=$CHROME_BIN"
+echo "--- unit ---"
+node test3.mjs 2&gt;&amp;1 | tail -2
+echo "--- Lite probe (legs A/B/D/T) ---"
+(python3 -m http.server 8477 --bind 127.0.0.1 &gt;/tmp/nf30-http.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/nf30-http.pid)
+sleep 1
+NF_CHROME="$CHROME_BIN" NF_PORT=9411 NF_LITE_URL=http://127.0.0.1:8477/lite.html NF_FULL_URL=http://127.0.0.1:8477/index.html timeout 600 node lite_e2e.mjs 2&gt;&amp;1 | tee /tmp/nf30-lite2.log
+LITE_RC=${PIPESTATUS[0]}
+kill $(cat /tmp/nf30-http.pid) 2&gt;/dev/null
+echo "LITE_RC=$LITE_RC"
+[ "$LITE_RC" = 0 ]
+</command>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>
