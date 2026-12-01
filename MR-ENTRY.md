@@ -1,165 +1,98 @@
-# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+# MR — Nova Fox AUDIO FEEDBACK: the go-live improvement (EE 1641)
 
-- **Item:** X factor — the game-surface halves of the WELCOME and
-  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
-  halves only; the gateway halves landed EE 1340).
-- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
-  re-verified in this worktree at EE 1350).
-- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Item:** Audio feedback pass — Will (EE ~1660, verbatim): "audio
+  feedback is our main improvement for go-live - hops and interactions
+  feel genuine." The sentence is also the go for the character-audio
+  wiring leg (F-GAME-34..39). Design: design.6duml chapter 10
+  (1.2.10/1.1) + Appendix G; working copy AUDIO-FEEDBACK-DESIGN.md in
+  the docs repo. Fixtures F-GAME-106..109 inscribed BEFORE the build
+  (ACCEPTANCE-FIXTURES.md, EE 1641).
+- **Base:** exo `c443d5c` (fresh repo). Tree: `builds/demo146` copied
+  from demo142 via copy-tree.sh (rule 6 clean: the worktree carries
+  only `audio/character/` + `builds/demo146/` as new paths; generated
+  `assets/1630/` ignored + untracked, build git-guard green).
+- **Branch / worktree:** `ee1641-audio-feedback` in ~/nf-audio-wt (hub).
 - **Producer stance:** merge-ready delta only. NOT staged, NOT
-  stamped (NF_SHIP_EE token untouched — index.html still carries
-  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
-  e2e run — Jenkins is the consumer's gate.
+  stamped (NF_SHIP_EE token untouched — the tree still carries its
+  base stamp 1630), NOT installed. No Jenkins e2e run — that is the
+  consumer's gate. The consumer re-lands under its own sequencing;
+  demo146's number is clear of demo143/144/145.
 
 ## Unit
 
-- Before: **1238 passed, 0 failed** (base c51efdd, verified in
-  this worktree before any edit, EE 1350).
-- After: **1266 passed, 0 failed** (`node test3.mjs`,
-  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
-- No re-pins: no existing pin was touched, weakened, or removed.
-- Mutation check (EE 1351, scratch copy, not committed): removing
-  the accrual multiplier and inverting the welcome beat condition
-  failed 7 of the new pins — the pins are live, not tautologies.
+- Before: **2279 passed, 0 failed** (base demo142, built + run in
+  ~/nf-cadence-wt this pass, EE 1642).
+- After: **2301 passed, 0 failed** (`python3 build3.py --lite` exit 0;
+  `node test3.mjs`, builds/demo146, hub-side) — +22 pins, all
+  `afx:`/`char wiring:`/`char build:`.
+- Second commit (EE 1642): the played verification caught the
+  landing profile sequenced by `afxDanceBeats` — 0 outside a dance,
+  so every ordinary landing stamped the same 142 Hz. Landings now
+  sequence by their own counter (`++afxLandSeq`); the dance leg
+  keeps the beat count. Pin added; played re-verification shows
+  varied landings (see the pass RESULT.md).
+- Re-pins (4, each named): the F-GAME-87 seam pin (step/jump seams
+  now call the profiled voices; humNoteFoxAction still fires at both
+  seams verbatim) · the mp parts pin and MW-1 pin (PART_NAMES and the
+  game-part line grew by the audiofx part / char_js, by design) ·
+  the collect test harness gains the two names collectMeet now
+  legitimately calls (real meetProfile imported; sfx stubbed — the
+  harness judges posts and beats, not sound).
+- Build fail-closed proof: build3.py verifies all 18 character OGGs'
+  sha256 against the set's MANIFEST.md and raises SystemExit on any
+  mismatch/missing row/missing set.
 
 ## What was built
 
-- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
-  discipline: no DOM, no storage, no clock, no network; inlined by
-  build3.py after collectibles.js):
-  - `parseXFactorAnswer` — the gateway's session read-back
-    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
-    parsed defensively: a malformed answer parses to null and
-    folds nothing.
-  - `applyXFactorAnswer` — folds one answer into the session view
-    and returns what the surface must render NOW. The welcome
-    beat is handed back EXACTLY ONCE: only when the read-back's
-    welcome state is `"beat"` (the gateway's fresh-grant word —
-    not merely "has a grant") and this boot has not rendered it.
-    A `"standing"` answer (every later granted login) hands back
-    no beat; the copy line stands as state.
-  - The multiplier is READ from the read-back's
-    `credit_multiplier` field, never computed from `og`, the
-    registry, or anything client-side (pinned both directions:
-    og true + field 1 reads 1; og false + field 2 reads 2).
-    Unknown-era answers (og `"unknown-era"`, D-3) fold as
-    multiplier 1, og false, halo false — the tier stays
-    unresolved, exactly as the gateway sends it.
-  - `xGameSurfaceStrings` — every string the game surface renders
-    from the X-factor state. The halo flag contributes NOTHING
-    (see Halo below).
-- **WELCOME glue (game3.js, `X-SURFACES-BEGIN/END` block):**
-  `xFactorLogin()` runs on the boot chain after
-  `presentLicenseKey()` and on the 20 s cadence until an answer
-  lands (once per boot thereafter). It POSTs to
-  `${BACKEND.base}/api/v2/xfactor` under the game token, folds the
-  answer, and toasts the beat text the READ-BACK carries (the
-  §4 DRAFT text as written — Joy's arrival lines; OG answers
-  carry the one additional OG line in their beat_text). The
-  status board (`statusBoardText`) appends the copy line
-  "Yours — a gift of the wavefront." as standing state for
-  granted players. Non-grant sessions (no-match, not-grantable,
-  signed-out, gateway silent) render NO beat and NO copy line —
-  the entitlement is not advertised to the excluded (§2 step 7).
-  The word DRAFT is never rendered (pinned across all granted
-  states).
-- **ECONOMY READ POINTS (economy.js + game3.js):**
-  `accrue(eco, seconds, creditMultiplier)` and
-  `dailyPrizeDraw(eco, playerName, dateStr, creditMultiplier)`
-  take the session multiplier as a parameter; the glue passes
-  `xCreditMultiplier()` at exactly the named surfaces: the
-  ecoTick accrual, both `ecoAccrue` debug handles, and the daily
-  prize claim. The multiplier touches ONLY minted credits — flux
-  drip and spew are unchanged (pinned: spew 100 at both
-  multipliers; credits 10 vs 20 per active hour). A free fox at
-  multiplier 2 mints nothing (pinned).
-- **HALO (data-only):** the flag folds into the view
-  (`xfState.halo`, exposed on the `__nf.xFactor()` debug handle)
-  and renders NOTHING — no string, ring, or mark in the game
-  surface. Pinned: two states differing only in halo render
-  identical surface strings; a halo-true standing state renders
-  only the copy line. (The OG beat's own mandated sentence
-  mentions the wiki halo — that is the §4 copy the gateway
-  sends, not a surface the flag produces.)
+- **New pure module `builds/demo146/audiofx.js`** (collectibles.js
+  discipline; build3 part "audiofx", PART_NAMES extended): the hum
+  engine's method generalized — deterministic profiles derived from
+  each action's own parameters. surfaceClassFromBlock · hopLiftProfile
+  (pitch rises with takeoff speed, sequence-stepped) · hopLandProfile
+  (EVERY landing sounds — the impact-9 gate is gone; surface prices
+  thump/noise/peak; dance landings ×0.55 on Joy's D pentatonic) ·
+  stepProfile · swingProfile · hitProfile · meetProfile (pitched from
+  the met character's registry id).
+- **The 18-sound character set wired (F-GAME-34..39):** OGGs +
+  MANIFEST.md into repo `audio/character/` (byte-identical to the hub
+  set; 18/18 sha256 verified at copy time and at every build).
+  build3.py mirrors the music leg → `assets/<EE>/character/` +
+  CHAR_AUDIO_MANIFEST. game3.js charAudio: fetch+decode on the sfx
+  context, playback on sfx.master, motifs/idles duck under narration.
+  Triggers per CHARACTER-AUDIO-DESIGN §4: fox-motif on the splash
+  (stops at dismiss), joy-motif while the guide panel stands,
+  kind motifs under startIntro cards; hurt assets augment both
+  strike sites (wisp/glimmer/keeper/husk) and the fox's own hurt;
+  joy-call on the narration speaking edge, joy-idle only while Joy
+  is present, quiet, and post-splash; keeper-call on the roar and
+  the morph seam (Heart-Bared rides it), glimmer-call on morphs;
+  wisp-idle/husk-idle near and unfought, 4 s poll; fox-step asset
+  with profiled playbackRate, synth step as the not-loaded path.
+  The husk has no call — none exists, none is wired.
+- **The silent verbs sound (F-GAME-106..109):** pulse SEND gains
+  sfx.pulse() inside its existing cooldown gate (the receiver's
+  chime is untouched) · collectMeet gains sfx.meet() from
+  meetProfile · toggleBoard/toggleIdeas/toggleRealms gain
+  sfx.panel(show) · the sign-in card answers in-card (chime on
+  gateway confirm, sfx.refuse() on refusal, panel tick on dismiss).
+  sfx.stats gains pulseBeats / meets / panels counters; NOVA_FOX3
+  gains audioFxState() and charAudioState() probes — the played
+  verification reads fired-evidence, not intent.
+- **Not built, named:** glass set — no such verb exists in shipped
+  code (XS-3/XS-5 open); its sound is designed in advance in
+  AUDIO-FEEDBACK-DESIGN §3.4 and waits for the verb. Quest
+  offer/complete keep their narration beats (no giver chime —
+  doubling the giver's voice is invention). The dance emote itself
+  remains the unlanded ee1637-dance-emote delta; this pass prices
+  dance LANDINGS through the hum's dance-cue window, which is the
+  dance that exists in this tree.
 
-## Negative pins (D-5 — the multiplier goes nowhere else)
+## Verification
 
-- `convertTokens` outcomes identical at equal purses, and its
-  source carries no multiplier (an exchange is not a bonus).
-- `sendHanddown` / `applyHanddowns` move the named amount on
-  both sides of a transfer; their sources carry no multiplier
-  (a transfer is not a bonus).
-- A wiring pin counts the glue's multiplier read points:
-  exactly the accrual tick, the two accrual handles, and the
-  daily prize — wiring it anywhere else fails the suite.
-
-## Fixture movements (producer evidence ONLY)
-
-Played-path PASS verdicts belong to the consumer gate +
-independent verification at ship; nothing below claims one.
-
-- **F-GAME-17** — stays PARTIAL. Game-surface half now built and
-  unit-pinned: granting login → beat once + copy line; second
-  login (standing) → no beat, copy line stands.
-- **F-GAME-18** — stays PARTIAL. No-match login renders nothing
-  (unit-pinned at module and mock-gateway level).
-- **F-GAME-19** — stays PARTIAL. Already-bought answer folds the
-  OG markers (multiplier 2, halo true) with no beat and no grant
-  action client-side (unit-pinned).
-- **F-GAME-20** — PASS at the backend surface (EE 1340), unchanged
-  by this leg; no game-surface half exists for it.
-- **F-GAME-21** — stays PARTIAL. Nothing client-side changes: the
-  handle learning is the gateway's; the client presents its
-  token identity and the gateway judges (see Gap 1).
-- **F-GAME-22** — stays PARTIAL. OG answer folds multiplier 2 +
-  halo true (unit-pinned); the wiki halo itself is F-GAME-25.
-- **F-GAME-23** — stays PARTIAL. Non-OG mutual answer folds
-  multiplier 1 + halo false + the plain beat (unit-pinned).
-- **F-GAME-24** — stays PARTIAL → its game-tree half is now
-  built: generator accrual and daily prize read the multiplier
-  in-game (unit-pinned 2× at both, hand-down NOT doubled,
-  negative-pinned). The played-path comparison on the test
-  surface is the consumer gate's.
-- **F-GAME-25** — PARKED, untouched (no wiki profile surface
-  exists; this leg renders nothing for halo, by design).
-
-## Design gaps flagged (recorded, not smoothed)
-
-1. **Identity assertion path.** Design §2 step 2 has the gateway
-   receive the X identity asserted server-side by the SSO-X
-   session; the shipped endpoint instead takes `account_id` +
-   `handle` from the request body, and the only identity the
-   client holds is its game token's payload (`sub` + `name` from
-   the phext.tech session). The client presents exactly what the
-   token carries (a numeric sub as account_id, else the payload
-   name/sub as handle) and the gateway remains the judge — a
-   presentation matching nothing answers no-match and nothing
-   renders. If phext.tech's `sub` is not the X identity, matching
-   fails safe (no grant, no beat, no copy line) until the gateway
-   reads the identity from the session itself. No client-side
-   registry lookup or local matching was invented.
-2. **Brief vs gateway naming.** The leg brief says "the
-   license-session read-back carries the x-factor state"; in the
-   gateway of record the x-factor state rides the
-   POST /api/v2/xfactor answer (the design's own "session
-   read-back", §6 F-GAME-22/23), while /api/v2/license-session
-   answers paid/source only. The client reads the xfactor
-   answer; no license-session field was assumed or invented.
-3. **Fresh vs standing is sufficient** — recorded as a
-   NON-gap: the read-back's `welcome.state` ("beat" vs
-   "standing") plus the `beat` flag distinguishes a fresh grant
-   from an already-granted login, so the exactly-once welcome
-   needs no client-side login memory and none was built.
-4. **Halo wording tension, resolved as pinned:** the mandated
-   OG beat text itself contains the sentence "The halo is lit
-   for you on the wiki." — the halo FLAG still renders nothing;
-   the pins hold flag-invariance of the rendered surface rather
-   than pretending the copy is halo-free.
-
-## Footprint
-
-7 files in builds/demo73: `xfactor.js` (new), `economy.js`,
-`game3.js`, `build3.py`, `test3.mjs`, `_built_module3.mjs`,
-`index.html` (both regenerated by build3.py; narration 35 beats
-embedded, NF_SHIP_EE token at its base value 1333). Plus this
-MR-ENTRY.md at the repo root.
+- Unit 2301/0 (above). Played verification: real-client sessions
+  on the built tree by a non-producer driver (CDP, the game's own
+  input path) — hops, pulse, board, hurt probe-verified fired;
+  steps, strikes, the meeting, and the dance-priced landing were
+  attempted and are named in the pass record as not established
+  in play, with their causes:
+  ~/workspace/nova-fox-restructure/audio-feedback-ee1640/RESULT.md.
