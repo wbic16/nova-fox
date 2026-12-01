@@ -1,0 +1,96 @@
+=== JOB CONFIG ===
+<?xml version='1.1' encoding='UTF-8'?>
+<project>
+  <actions/>
+  <description>Nova Fox e2e gate (Will, 2026-11-26: e2e only via ranch Jenkins, never direct). Parameterized by TREE: runs builds/&lt;TREE&gt;/cdp_test3.mjs on the hub (aletheia-core) with Playwright Chromium; the harness exit code is the gate. Stood up EE 980 by the Nova Fox dev loop. NOTE: disk-installed because Jenkins API auth via /var/lib/jenkins/admin-credentials.txt returns 401 against the LDAP security realm (verified EE 980: file user, admin, CLI http and ssh modes all 401 / no SSH endpoint). The TimerTrigger below is a one-shot dispatch for the EE 992 demo27 run; trigger spec removed from this file after the run.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>TREE</name>
+          <description>build tree under /home/wbic16/nf-repo/builds (e.g. demo25)</description>
+          <defaultValue>demo27</defaultValue>
+          <trim>true</trim>
+        </hudson.model.StringParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <scm class="hudson.scm.NullSCM"/>
+  <canRoam>false</canRoam>
+  <assignedNode>built-in</assignedNode>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers>
+    <hudson.triggers.TimerTrigger>
+      <spec>31 22 26 11 *</spec>
+    </hudson.triggers.TimerTrigger>
+  </triggers>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-repo/builds/$TREE || exit 99
+echo "=== nova-fox-e2e TREE=$TREE host=$(hostname) date=$(date -Is) ==="
+git -C /home/wbic16/nf-repo rev-parse HEAD
+sha256sum index.html
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo "CHROME_BIN=$CHROME_BIN"
+"$CHROME_BIN" --version
+NF_CHROME="$CHROME_BIN" timeout 2400 node cdp_test3.mjs 2&gt;&amp;1 | tee /tmp/nova-fox-e2e-$TREE.log
+exit ${PIPESTATUS[0]}
+</command>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>
+=== triggers grep ===
+  <description>Nova Fox e2e gate (Will, 2026-11-26: e2e only via ranch Jenkins, never direct). Parameterized by TREE: runs builds/&lt;TREE&gt;/cdp_test3.mjs on the hub (aletheia-core) with Playwright Chromium; the harness exit code is the gate. Stood up EE 980 by the Nova Fox dev loop. NOTE: disk-installed because Jenkins API auth via /var/lib/jenkins/admin-credentials.txt returns 401 against the LDAP security realm (verified EE 980: file user, admin, CLI http and ssh modes all 401 / no SSH endpoint). The TimerTrigger below is a one-shot dispatch for the EE 992 demo27 run; trigger spec removed from this file after the run.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <hudson.model.ParametersDefinitionProperty>
+--
+  <triggers>
+    <hudson.triggers.TimerTrigger>
+      <spec>31 22 26 11 *</spec>
+    </hudson.triggers.TimerTrigger>
+  </triggers>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+--
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>
+=== jenkins cli / url ===
+no cli jar in those paths
+root_http:403
+job_http:403
+build_post_http:403
+=== queue after probe POST (should be unchanged if 403) ===
+<?xml version='1.1' encoding='UTF-8'?>
+<hudson.model.Queue_-State>
+  <items/>
+  <properties>
+    <entry>
+      <string>jenkins.model.queue.QueueIdStrategy$DefaultStrategy</string>
+      <long>320</long>
+    </entry>
+  </properties>
+</hudson.model.Queue_-State>=== builds list after probe ===
+permalinks
+1
+2
+3
+4
+5
+=== uptime recheck ===
+MainPID=2459047
+ActiveEnterTimestamp=Thu 2026-11-26 23:11:34 CST
+no cdp

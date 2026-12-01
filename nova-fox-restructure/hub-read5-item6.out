@@ -1,0 +1,612 @@
+=== game3 5240-5340 ===
+  // No feetY override (portal fix, EE 954): the near end's ground
+  // is the ring's own ground, computed by riftEnd from the ring's
+  // position — anchoring it to the opener's feet made rings opened
+  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw);
+  const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+    state.yaw, undefined, true);
+  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+  showRiftEnd("a");
+  sfx.portal();
+  toast(target.type === "realm"
+    ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+    : "A rift opens — a far-off place in this world. Walk through.", 6000);
+}
+// Carry one thing of the dark through the standing link: it steps
+// out around the far ring, offset from that ring as it stood to
+// the near one, and never closer than minEmerge — a thing that
+// emerges inside the far ring's own threshold would only blunder
+// straight back.
+function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+  const link = state.riftLink;
+  if (!link) return;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  let ox = offX, oz = offZ;
+  const len = Math.hypot(ox, oz);
+  if (len < minEmerge) {
+    if (len > 0.01) { ox = ox / len * minEmerge; oz = oz / len * minEmerge; }
+    else { ox = minEmerge; oz = 0; }
+  }
+  sub.carryMonster(m, other.realmId,
+    cellOfBlock(Math.floor(other.x + ox)),
+    cellOfBlock(Math.floor(other.z + oz)));
+  monsterRiftCooldown.set(m.id, performance.now() + 4000);
+}
+// Walk through the standing door. The door stays standing: the
+// end you entered becomes the far end, and the end you stepped
+// out of is at your back, ready to take you back.
+// Carried across with the fox: things of the dark near the ring
+// when it is crossed (Will, 2026-11-24 — the rifts players open
+// are the migration vector). Computed at the step-in for a walk
+// through (the company is chosen at the door), or at the crossing
+// itself for an instant one.
+function computeCarried(r) {
+  const carried = [];
+  for (const m of sub.monsters) {
+    if (!m.alive || m.kind !== "surface" || m.realmId !== state.realm) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+      carried.push({ m, mdx, mdz });
+  }
+  return carried;
+}
+function crossThroughRift(carriedPre) {
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  const carried = carriedPre || computeCarried(r);
+  link.crosses++;
+  if (fromEnd === "a") {
+    doCross(link.target, { viaLink: true, land: other });
+  } else if (other.realmId !== state.realm) {
+    doCross({ type: "realm", realmId: other.realmId },
+      { viaLink: true, land: other });
+  } else {
+    // Home again within one realm: step out at the end you opened.
+    flashPortal();
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    state.pos.set(other.landX,
+      surfaceStandY(state.realm, other.landX, other.landZ),
+      other.landZ);
+    state.vel.set(0, 0, 0);
+    ensureNeighborhood(state.realm,
+      scrollOfBlock(other.landX), scrollOfBlock(other.landZ));
+    syncHud();
+    syncReadout();
+  }
+  for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+  showRiftEnd(fromEnd === "a" ? "b" : "a");
+}
+
+// ---------- walking through the rift (EE 1034, item 1) ---------------------
+// Will (EE 1034): demo31's in-place warp "feels forced/fake — the
+// tunnel mechanism in a prior build was better, but just lacked
+// integration with the world's geometry"; "the warp tunnel you
+// build is permanent"; "wormholes you craft are shared across all
+// players — but if you form a new wormhole between the same two
+// realms, your old one disappears."
+//
+// So the transit is a TUNNEL again — but no detached pocket page.
+// When a rift opens, a wormhole is crafted (or a standing one
+// found) between its ends and inscribed on the tunnel scroll
+// (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+// discipline). genChunk stamps the bore into the world itself: a
+// real passage of blocks, lined half with the home realm's stone
+// and half with the destination's, standing in the world whether
+// or not anyone is crossing. The fox steps into the ring and
+// WALKS the bore; near its far end the crossing executes through
+=== game3 5495-5560 ===
+function endTransit() {
+  disposeTransitMeshes();
+  state.transit = null;
+}
+
+function riftStep(now, dt) {
+  const r = state.rift, link = state.riftLink;
+  if (!r || !link) return;
+  r.mesh.rotation.z += dt * 0.7;
+  if (r.viewOk) renderPortalView(now);
+  else r.disc.material.opacity = 0.42 + 0.14 * Math.sin(now / 280);
+  const dx = state.pos.x - r.x, dz = state.pos.z - r.z;
+  const dist2 = dx * dx + dz * dz;
+  // The leash (Will, 2026-11-24): the rift stands while the fox is
+  // within range of the end he is at, and folds when he is not.
+  if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+    closeRift();
+    toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+    banterFire({ type: "riftFold" });
+    return;
+  }
+  // The door is not the fox's alone: a thing of the dark that
+  // blunders into the standing ring crosses by itself.
+  for (const m of sub.monsters) {
+    if (!m.alive || m.kind !== "surface" || m.realmId !== state.realm) continue;
+    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+      carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+  }
+  // A crossing arms only once the fox has stepped clear of the
+  // ring he stepped out of — the same door, never a hair trigger.
+  if (!r.armed) {
+    if (dist2 > 4) r.armed = true;
+    return;
+  }
+  const dy = (state.pos.y - 1.01) - r.feetY;
+  // The trigger is the visible disc itself (portal fix, EE 954):
+  // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+  // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+  if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+    beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+}
+
+function playChord(chord) {
+  const { sx, sy } = playerScroll();
+  // The day's tune (DESIGN.md): today's chord goes to today's page,
+  // whoever plays it, from the home meadow.
+  const daily = dailyPocket(todayStr());
+  let target = chordTarget(sub, state.realm, sx, sy, chord, state.pocketChord);
+  if (state.realm === daily.realmId &&
+      chord.length === daily.chord.length &&
+      chord.every((n, i) => n === daily.chord[i]) &&
+      !(target.type === "realm")) {
+    target = { type: "pocket", realmId: daily.realmId, sx: daily.sx, sy: daily.sy, chord: daily.chord };
+  }
+  banterFire({ type: "chord",
+    seq: banterSeqNotes.length ? [...banterSeqNotes] : [...chord],
+    targetKey: target.type === "realm" ? `realm:${target.realmId}`
+      : target.type === "pocket" ? `pocket:${target.realmId}:${target.sx},${target.sy}`
+      : `stay:${state.realm}:${sx},${sy}`,
+    targetRealm: target.realmId || state.realm,
+    inHall: state.realm === "nova" &&
+      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+    leavesRealm: target.type === "realm" && target.realmId !== state.realm });
+=== test imports/head ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor,
+  REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  guardianPhase, guardianStrikeDamage,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+} from "./economy.js";
+import {
+  SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
+  solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
+  solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
+  solverResultLine, solverCreditLine, parseSolverScroll, resolveSolver,
+  solverCreditExists, solverDayKey, solverFirstDay, solverCapTwelfths,
+  solverStanding, solverGrantTwelfths, solverGrantFor, nextSolverUnit,
+  applySolverTwelfths, buildSolverWorkerSource, solverLifeStep,
+} from "./solver.js";
+import {
+  FORM_LIMITS, FORM_EXAMPLES, FORM_EXAMPLE_MIXED,
+  formByteLength, parseForm, formStanding, frameIndexAt, frameNeed,
+  sanitizeSvg, svgNaturalSize, svgContentBounds,
+  newFormState, loadFormState, applyForm, clearForm,
+  formChartLine, formOffLine, parseFormChart,
+  b64encodeUtf8, b64decodeUtf8,
+} from "./forms.js";
+import {
+  RUN_KIND, RUN_SPLITS, RUN_FINISH_BEAT, splitForBeat, deepStoneNear,
+  formatRunTime, newRunRecording, recEvent, verifyRecording,
+  serializeRecording, parseRecording, telemetryMessage,
+} from "./speedrun.js";
+import {
+  BANTER_LINES, BANTER_BY_N, BANTER_TUNABLES,
+  createBanter, banterEvent, banterSnapshot,
+} from "./banter.js";
+import {
+  SCHEME_PREF_KEY, schemeFromPref, schemeFromLegacy, isScheme,
+  otherScheme, prefForScheme, resolveScheme, schemeBeatId,
+} from "./scheme.js";
+import {
+  GRAV_BASE, TERM_BASE, FREQ_RIPPLE, FREE_MAG, FREE_FREQ, WRITE_GAP_MS,
+  SOS_PATTERN, HOME_REALM, HOME_ARRIVAL, MAG_STOPS, FREQ_STOPS, DIAL_REALMS,
+=== test monster section 300-660 ===
+    return false;
+  })());
+}
+
+// --- monsters: press-in across a scroll border --------------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+  s.monsters.length = 0; // test drives its own cast
+  // Find a row where the surface lets the thing walk west.
+  let gy = -1;
+  for (let cand = 4; cand < 28 && gy < 0; cand++) {
+    const hHere = heightAt("nova", 32 * 2 + 1, cand * 2 + 1);
+    const hThere = heightAt("nova", 31 * 2 + 1, cand * 2 + 1);
+    if (Math.abs(hHere - hThere) <= 3) gy = cand;
+  }
+  check("found a walkable border row", gy > 0);
+  const m = s.spawnMonster("nova", 32, gy, "surface"); // west edge of scroll (1,0)
+  const player = { realmId: "nova", bx: 10, bz: gy * 2 + 1 };
+  const walBefore = s.wal.length;
+  s.tick(player);
+  check("monster stepped west toward the player", m.gx === 31, `gx=${m.gx}`);
+  check("crossing into the player's scroll is a press-in (logged)",
+    s.wal.slice(walBefore).some((w) => w.op === "press-in"));
+}
+
+// --- striking a monster: edited out, scar persists in generation --------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 10, 10, "surface");
+  const bx = 10 * 2 + 1, bz = 10 * 2 + 1;
+  const by = heightAt("nova", bx, bz) + 1;
+  check("EE 1034: a surface thing holds through one strike (hp 2)",
+    s.strikeMonster(m) === false && m.alive);
+  check("the second strike edits a surface thing out", s.strikeMonster(m) === true && !m.alive);
+  check("scar override recorded", s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+  const chunk = genChunk(s, "nova", 1, 1);
+  check("scar is in the regenerated chunk",
+    chunkBlock(chunk, bx - 16, by, bz - 16) === BLOCK.SCAR);
+  const g = s.spawnMonster("nova", 27, 19, "guardian");
+  // EE 1037 (item 3): the Shadow's heart is deep — six strikes of
+  // raw subspace damage (the view's gate is a separate pin, below).
+  check("guardian holds through five strikes",
+    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+    s.strikeMonster(g) === false && g.alive);
+  check("guardian falls to the sixth", s.strikeMonster(g) === true && !g.alive);
+}
+
+// --- EE 1037 (item 3): the Shadow's gate and phases -------------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const g = s.spawnMonster("nova", 27, 19, "guardian");
+  check("the Shadow wakes with 6 hp and a shuttered heart (gate 0)",
+    g.hp === 6 && guardianStrikeDamage(g, { damage: 1, charged: false }) === 0);
+  check("a charged blow cracks the shutter for exactly 1",
+    guardianStrikeDamage(g, { damage: 2, charged: true }) === 1);
+  check("phases follow the heart's depth (6/4/2)",
+    guardianPhase(g) === 1 && (g.hp = 4, guardianPhase(g) === 2) &&
+    (g.hp = 2, guardianPhase(g) === 3) && (g.hp = 6, guardianPhase(g) === 1));
+  g.boss = { state: "exposed", ticksLeft: 3, slamTick: 0, slamCell: null,
+             rushDir: null, afterRush: false, engaged: true };
+  check("in the exposure the gate pays the damage, +1 charged",
+    guardianStrikeDamage(g, { damage: 1, charged: false }) === 1 &&
+    guardianStrikeDamage(g, { damage: 1, charged: true }) === 2 &&
+    guardianStrikeDamage(g, { damage: 2, charged: false }) === 2);
+  const m = s.spawnMonster("nova", 10, 10, "surface");
+  check("the gate is the guardian's alone (others take the damage)",
+    guardianStrikeDamage(m, { damage: 2, charged: false }) === 2 &&
+    guardianPhase(m) === 0);
+}
+
+// --- EE 1037 (item 3): the Shadow's state machine, ticked -------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const g = s.spawnMonster("nova", 27, 19, "guardian");
+  const far = { realmId: "nova", bx: 10, bz: 10 }; // cell (5,5): far off
+  s.tick(far); s.tick(far);
+  check("unwoken, the Shadow keeps its post",
+    g.boss && g.boss.state === "guard" && g.gx === 27 && g.gy === 19,
+    `state=${g.boss && g.boss.state} at ${g.gx},${g.gy}`);
+  // The fox steps to the next cell: the fight must come — stalk,
+  // the telegraph, the fall, the exposure — in that order.
+  const near = { realmId: "nova", bx: 26 * 2 + 1, bz: 19 * 2 + 1 };
+  const seen = [];
+  for (let i = 0; i < 10 && !(g.boss && g.boss.slamTick > 0); i++) {
+    s.tick(near);
+    if (g.boss) seen.push(g.boss.state);
+  }
+  check("the Shadow wakes and stalks when the fox closes",
+    seen.includes("stalk") || seen.includes("telegraph"), `seen=${seen.join(",")}`);
+  check("the telegraph precedes the fall (never a slam from nowhere)",
+    seen.includes("telegraph") && g.boss.slamTick > 0, `seen=${seen.join(",")}`);
+  for (let i = 0; i < 3 && g.boss.state !== "exposed"; i++) s.tick(near);
+  check("the fall leaves the Heart exposed",
+    g.boss.state === "exposed", `state=${g.boss.state}`);
+  check("the slam marks the Shadow's own ground, beside the fox it read",
+    g.boss.slamCell && Math.abs(g.boss.slamCell.gx - 26) <= 1 &&
+    Math.abs(g.boss.slamCell.gy - 19) <= 1,
+    `slamCell=${JSON.stringify(g.boss.slamCell)}`);
+}
+
+// --- the quest: reaching the deep stone grants the hat -------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  check("quest not done from afar",
+    s.checkQuest(8, heightAt("nova", 8, 8) + 1, 8) === false);
+  const d = DUNGEON.deepStone;
+  check("reaching the deep stone completes the quest",
+    s.checkQuest(d.x, d.y, d.z) === true);
+  check("hat granted, once", s.hatGranted === true && s.checkQuest(d.x, d.y, d.z) === false);
+  check("grant is in the inscription log",
+    s.wal.some((w) => w.op === "grant"));
+}
+
+// --- escalation: speed follows the living size of the world --------------
+{
+  const s = new Subspace();
+  for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) s.getScroll("nova", sx, sy);
+  check("genesis baseline recorded", s.genesisLife !== null && s.genesisLife > 0);
+  check("speed 1 at genesis size", s.monsterSpeed() === 1);
+  for (const sc of s.scrolls.values()) sc.grid.fill(1);
+  check("speed 2 when the living world doubles", s.monsterSpeed() === 2);
+}
+
+// --- the wisp: a training thing that waits and cannot hunt --------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  const w = s.spawnMonster("nova", 9, 6, "wisp");
+  check("wisp has 2 hp and is always visible", w.hp === 2 && s.monsterVisible(w));
+  const player = { realmId: "nova", bx: 40, bz: 40 };
+  s.tick(player);
+  check("wisp does not hunt (it waits where it was set)", w.gx === 9 && w.gy === 6);
+  check("wisp holds one strike and falls to the second",
+    s.strikeMonster(w) === false && w.alive && s.strikeMonster(w) === true && !w.alive);
+}
+
+// --- items: the Lance and the charms are placed, taken once ---------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  const kinds = s.items.map((i) => i.kind).sort();
+  check("nova home scroll places sword + lance + bright + ward",
+    JSON.stringify(kinds) === JSON.stringify(["bright", "lance", "sword", "ward"]), kinds.join(","));
+  s.getScroll("ashfall", 0, 0);
+  check("ashfall home scroll places the swift charm",
+    s.items.some((i) => i.kind === "swift"));
+  const def = s.pickupItem("lance");
+  check("the Star Lance is a weapon (range + damage beyond bare)",
+    !!def && def.weapon === true && def.range > 4.4 && def.damage > 1);
+  check("a taken thing cannot be taken twice", s.pickupItem("lance") === null);
+  check("the taking is inscribed", s.wal.some((w) => w.op === "pickup"));
+}
+
+// --- the chisel: granular deformation, inscribed (feedback #10) -------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  const x = 24, z = 24, y = heightAt("nova", x, z) - 6; // deep enough to be stone
+  check("target is stone", baseBlockAt(s, "nova", x, y, z) === BLOCK.STONE);
+  const r1 = s.chiselBlock("nova", x, y, z);
+  check("EE 1023: a single stroke carves through", r1.ok && r1.broke && r1.level === 3);
+  check("EE 1023: no degree is left behind", s.chiselLevel("nova", x, y, z) === 0);
+  check("the break is an AIR inscription", s.getOverride("nova", x, y, z) === BLOCK.AIR);
+  const chunk = genChunk(s, "nova", 1, 1);
+  check("the broken block is air in the regenerated chunk",
+    chunkBlock(chunk, x - 16, y, z - 16) === BLOCK.AIR);
+  check("the bedrock refuses the chisel", s.chiselBlock("nova", x, 0, z).ok === false);
+  check("the break is in the log",
+    s.wal.some((w) => w.op === "break"));
+}
+
+// --- scoring: the board counts what the log can prove -----------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  check("a fresh world scores 0", totalScore(s) === 0);
+  s.pickupItem("lance");
+  check("a pickup scores 40", totalScore(s) === 40);
+  const m = s.spawnMonster("nova", 12, 12, "surface");
+  s.strikeMonster(m); s.strikeMonster(m); // EE 1034: surface hp 2
+  check("a scar scores 50 (90 total)", totalScore(s) === 90);
+  const d = DUNGEON.deepStone;
+  s.checkQuest(d.x, d.y, d.z);
+  check("quest + grant score 750 (840 total)", totalScore(s) === 840,
+    `score=${totalScore(s)}`);
+}
+
+// --- the daily pocket: one per day, the same for everyone -------------------
+{
+  const d1 = dailyPocket("2026-11-22");
+  const d2 = dailyPocket("2026-11-22");
+  check("the daily pocket is deterministic", JSON.stringify(d1) === JSON.stringify(d2));
+  check("the daily chord is 3 distinct notes in 1..11",
+    d1.chord.length === 3 && new Set(d1.chord).size === 3 &&
+    d1.chord.every((n) => n >= 1 && n <= 11));
+  const s = new Subspace();
+  s.getScroll("nova", d1.sx, d1.sy);
+  check("standing in the day's page claims the feat",
+    checkDaily(s, "nova", d1.sx, d1.sy, "2026-11-22") === true);
+  check("the feat claims exactly once",
+    checkDaily(s, "nova", d1.sx, d1.sy, "2026-11-22") === false);
+  check("the daily scores 300", computeScore(s).counts.daily === 1);
+}
+
+// --- v5: monsters despawn, and the dead are reaped (feedback #1) --------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 12, 12, "surface");
+  for (let i = 0; i < 160; i++) s.tick(null); // nobody watching
+  check("a resting, unwatched monster sinks back (despawn)",
+    !s.monsters.includes(m) && s.wal.some((w) => w.op === "fade"));
+  const s2 = new Subspace();
+  s2.getScroll("nova", 0, 0);
+  s2.monsters.length = 0;
+  const m2 = s2.spawnMonster("nova", 12, 12, "surface");
+  const near = { realmId: "nova", bx: 25, bz: 25 }; // same scroll: watched
+  for (let i = 0; i < 160; i++) s2.tick(near);
+  check("a watched monster never despawns", s2.monsters.includes(m2));
+  const s3 = new Subspace();
+  s3.getScroll("nova", 0, 0);
+  s3.monsters.length = 0;
+  const m3 = s3.spawnMonster("nova", 12, 12, "surface");
+  s3.strikeMonster(m3); s3.strikeMonster(m3); // EE 1034: surface hp 2
+  const bx = 12 * 2 + 1, bz = 12 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+  for (let i = 0; i < 95; i++) s3.tick(near);
+  check("the dead are reaped, but the scar stays written",
+    !s3.monsters.includes(m3) && s3.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+}
+
+// --- carrying: rifts move monsters between regions (Will, 2026-11-24) ---
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.getScroll("ashfall", 0, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 12, 12, "surface");
+  check("a monster rises native to its region",
+    m.nativeRealmId === "nova" && m.realmId === "nova");
+  check("carrying moves a surface monster across the rift",
+    s.carryMonster(m, "ashfall", 40, 41) === true);
+  check("a carried monster lives where it landed",
+    m.realmId === "ashfall" && m.gx === 40 && m.gy === 41 &&
+    m.hx === 40 && m.hy === 41 && m.restTicks === 0);
+  check("carrying never rewrites where a monster rose",
+    m.nativeRealmId === "nova");
+  check("the carrying is inscribed",
+    s.wal.some((w) => w.op === "carry"));
+  const w = s.spawnMonster("nova", 9, 6, "wisp");
+  check("a wisp waits where it was set — it cannot be carried",
+    s.carryMonster(w, "ashfall", 40, 41) === false && w.realmId === "nova");
+  const g = s.spawnMonster("nova", 27, 19, "guardian");
+  check("the guardian keeps its hall — it cannot be carried",
+    s.carryMonster(g, "ashfall", 40, 41) === false && g.realmId === "nova");
+  const d = s.spawnMonster("nova", 14, 14, "surface");
+  s.strikeMonster(d); s.strikeMonster(d); // EE 1034: surface hp 2
+  check("the dead cannot be carried",
+    s.carryMonster(d, "ashfall", 40, 41) === false && d.realmId === "nova");
+}
+
+// --- v5: gravity is remembered per WORLD (feedback #25) ------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.flipGravity("nova", 0, 0);
+  check("a flip in one page is the whole realm's down",
+    s.gravityOf("nova", 3, -2) === -1 && s.gravityOf("ashfall", 0, 0) === 1);
+  const far = genChunk(s, "nova", 4, 0); // a page the flip never named
+  check("the vault generates realm-wide after one flip",
+    countBlock(far, BLOCK.VAULT) > 0);
+  s.flipGravity("nova", 2, 2);
+  check("flipping back anywhere restores the realm", s.gravityOf("nova", 0, 0) === 1);
+}
+
+// --- v5: the chisel names its refusals (feedback #11) ----------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  check("bedrock refuses as bedrock",
+    s.chiselBlock("nova", 24, 0, 24).reason === "bedrock");
+  const d = DUNGEON.deepStone;
+  check("the Deep Stone refuses as the quest stone",
+    s.chiselBlock("nova", d.x, d.y, d.z).reason === "deepstone");
+  check("open air refuses as air",
+    s.chiselBlock("nova", 24, heightAt("nova", 24, 24) + 5, 24).reason === "air");
+  const x = 28, z = 28, y = heightAt("nova", x, z) - 6;
+  s.chiselBlock("nova", x, y, z); // EE 1023: one stroke breaks it through
+  check("a broken-through block refuses as already gone",
+    s.chiselBlock("nova", x, y, z).reason === "gone");
+}
+
+// --- EE 1023 (item 2): banter cadence — more frequent random dialogue -------
+{
+  check("EE 1023: banter global gap is 20 s (was 45 s)",
+    BANTER_TUNABLES.globalGapMs === 20000);
+  check("EE 1023: banter group gap is 40 s (was 90 s)",
+    BANTER_TUNABLES.groupGapMs === 40000);
+  check("EE 1023: banter opening grace is 12 s (was 20 s)",
+    BANTER_TUNABLES.startGraceMs === 12000);
+}
+
+// --- EE 1023 (item 3): a struck thing aggroes --------------------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 2, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 70, 12, "surface");
+  m.hp = 3; // a tough hide, so the thing lives to hold a grudge
+  check("the strike lands and the thing holds", s.strikeMonster(m) === false && m.alive);
+  check("EE 1023: being struck aggroes it", m.aggro === true && m.aggroTicks === AGGRO_TICKS);
+  check("EE 1023: aggro engages it (phase pinned, present)", m.engaged === true && m.phase === 0);
+  const player = { realmId: "nova", bx: 25, bz: 25, pace: 0 }; // cell (12,12): 58 cells west — outside the haunt
+  const gx0 = m.gx;
+  s.tick(player);
+  check("EE 1023: an aggroed thing hunts from beyond its haunt", m.gx < gx0, `gx ${gx0} -> ${m.gx}`);
+  m.aggroTicks = 2;
+  s.tick(player); s.tick(player);
+  check("EE 1023: the grudge cools", m.aggro === false);
+  const w = s.spawnMonster("nova", 9, 6, "wisp");
+  s.strikeMonster(w);
+  check("EE 1023: the training wisp never aggroes (it waits, for learning on)",
+    w.alive && !w.aggro);
+}
+
+// --- EE 1023 (item 7): traversal lends the walked country growth ------------
+{
+  const mk = () => { const s = new Subspace(); s.getScroll("nova", 0, 0); return s; };
+  const a = mk(), b = mk();
+  const walker = { realmId: "nova", bx: 24, bz: 24, pace: 3 };
+  const stander = { realmId: "nova", bx: 24, bz: 24, pace: 0 };
+  for (let i = 0; i < 60; i++) { a.tick(walker); b.tick(stander); }
+  check("EE 1023: the walked country's growth rises to bloom level",
+    a.growthAt("nova", 12, 12) > 0.25, `a=${a.growthAt("nova", 12, 12)}`);
+  check("EE 1023: standing still lends nothing (the walker's growth leads)",
+    a.growthAt("nova", 12, 12) > b.growthAt("nova", 12, 12),
+    `a=${a.growthAt("nova", 12, 12)} b=${b.growthAt("nova", 12, 12)}`);
+  const c = mk();
+  for (let i = 0; i < 3; i++) c.tick(walker);
+  check("EE 1023: the lend ramps gradually — three ticks in, still only a creep",
+    c.growthAt("nova", 12, 12) > 0 && c.growthAt("nova", 12, 12) < TRAVERSAL_GROWTH_FLOOR * 0.5,
+    `c=${c.growthAt("nova", 12, 12)} floor=${TRAVERSAL_GROWTH_FLOOR}`);
+}
+
+// --- EE 1023 (item 1): a standing rift stitches its far end into the tick ---
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  const far = s.getScroll("ashfall", 5, 5);
+  const player = { realmId: "nova", bx: 24, bz: 24, pace: 0 };
+  for (let i = 0; i < 3; i++) s.tick(player);
+  check("an unstitched far scroll sleeps (missed ticks accrue)",

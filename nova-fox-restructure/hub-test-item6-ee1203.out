@@ -1,0 +1,91 @@
+=== HOST/TIME ===
+aletheia-core
+2026-11-27T20:19:50-06:00
+EE_NOW=1203
+ 20:19:50 up 31 days, 22:46, 89 users,  load average: 95.28, 95.35, 94.68
+=== ITEM6 WORKTREE ===
+HEAD=91d443511b8b4631bcf64419a3c65c0319639a8c
+## item6-cinder-husk
+91d4435 demo67: Item #6 BUILD — THE CINDER HUSK (monster stream)
+55e32f7 docs: FEATURE-STATUS — build 42 rows SHIPPED-STAGED (EE 1198, builds/demo66)
+2c7f826 demo66: build 42 SHIP (playtest staging) — demo65 composition stamped NF_SHIP_EE:1198
+c5a786780d33a4c80ba38d12c277c9aa1b5c74305029c9a20697cb9734d8a0c1  index.html
+a3c73870530088cdfe6c7a7ec71651287467fd62ad6c82a456cb4f5c025abb92  _built_module3.mjs
+7395520 index.html
+      1 NF_SHIP_EE:1198
+17:import { spawn } from "node:child_process";
+18:import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+19:import { tmpdir } from "node:os";
+20:import { dirname, join } from "node:path";
+21:import { fileURLToPath, pathToFileURL } from "node:url";
+22:import { createHash } from "node:crypto";
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+26:const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+87:    // port 9335 with sibling trees' harnesses; a sibling's
+88:    // wsUrl() finds the FIRST page on the shared port — another
+92:    // ever settled the promise. The port is private now (above);
+142:// of teleporting — the crossing happens by walking through it. Hold
+406:    await evalJs("NOVA_FOX3.portalState().viewOk") === true &&
+407:    await evalJs("NOVA_FOX3.portalState().destRealm") === "ashfall" &&
+408:    await evalJs("NOVA_FOX3.portalState().renders") >= 1);
+409:  const pxWith = await evalJs("NOVA_FOX3.portalPixels()");
+411:  const pxWithout = await evalJs("NOVA_FOX3.portalPixels()");
+412:  check("the portal view renders a real place, not an empty target",
+=== UNIT ===
+UNIT_EXIT=0
+  ok  husk: on death it leaves the scar, and only the scar
+  ok  husk: fallen abroad, its scar line names Ashfall as where it rose
+  ok  husk: the intro card stands under its own name
+
+920 passed, 0 failed
+25
+=== EXO ===
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0 origin_exo=55e32f7a01b6a4d8e0e423688c4359ef131ff0c3
+=== JENKINS JOB CONFIG ===
+token_present=yes
+nextBuild 31
+lastBuild 30 None
+prop {'_class': 'org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty'}
+prop {'_class': 'hudson.model.ParametersDefinitionProperty', 'parameterDefinitions': [{'_class': 'hudson.model.StringParameterDefinition', 'defaultParameterValue': {'_class': 'hudson.model.StringParameterValue', 'name': 'TREE', 'value': 'builds/demo24'}, 'description': 'Tree under /home/wbic16/nf-repo', 'name': 'TREE', 'type': 'StringParameterDefinition'}, {'_class': 'hudson.model.StringParameterDefinition', 'defaultParameterValue': {'_class': 'hudson.model.StringParameterValue', 'name': 'HARNESS', 'value': 'cdp_test3.mjs'}, 'description': 'E2E harness file inside the tree', 'name': 'HARNESS', 'type': 'StringParameterDefinition'}, {'_class': 'hudson.model.StringParameterDefinition', 'defaultParameterValue': {'_class': 'hudson.model.StringParameterValue', 'name': 'PORT', 'value': '9385'}, 'description': 'Private CDP port for this run', 'name': 'PORT', 'type': 'StringParameterDefinition'}]}
+prop {'_class': 'jenkins.model.BuildDiscarderProperty'}
+--- job config.xml (grep) ---
+      <parameters>
+        <string>HARNESS</string>
+        <string>PORT</string>
+        <string>TREE</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description>Nova Fox e2e dispatch (Will, 2026-11-26: e2e only via Jenkins). Parameterized by TREE + HARNESS + PORT; SUCCESS only on a 0-failed harness summary.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+--
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>TREE</name>
+          <description>Tree under /home/wbic16/nf-repo</description>
+          <defaultValue>builds/demo24</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+--
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>PORT</name>
+          <description>Private CDP port for this run</description>
+          <defaultValue>9385</defaultValue>
+--
+  }
+  parameters {
+    string(name: &apos;TREE&apos;, defaultValue: &apos;builds/demo24&apos;, description: &apos;Tree under /home/wbic16/nf-repo&apos;)
+    string(name: &apos;HARNESS&apos;, defaultValue: &apos;cdp_test3.mjs&apos;, description: &apos;E2E harness file inside the tree&apos;)
+    string(name: &apos;PORT&apos;, defaultValue: &apos;9385&apos;, description: &apos;Private CDP port for this run&apos;)
+  }
+  stages {
+=== QUEUE ===
+items 0
+=== DONE ===

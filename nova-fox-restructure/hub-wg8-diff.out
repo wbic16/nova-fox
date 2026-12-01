@@ -1,0 +1,225 @@
+diff --git a/builds/demo72/world.js b/builds/demo72/world.js
+index d7cae15..425db40 100644
+--- a/builds/demo72/world.js
++++ b/builds/demo72/world.js
+@@ -671,7 +671,7 @@ export function deltaRiver(realmId, x, z) {
+   if (v <= 0.60 || v >= 0.68) return 0;
+   return Math.sin(((v - 0.60) / 0.08) * Math.PI); // 0 at the banks, 1 mid-stream
+ }
+-export function heightAt(realmId, x, z) {
++export function baseHeightAt(realmId, x, z) {
+   const r = realmById(realmId);
+   const t = terrainFor(realmId);
+   const n1 = vnoise(`${r.seed}|h1`, x, z, t.s1);
+@@ -703,6 +703,104 @@ export function heightAt(realmId, x, z) {
+   return h;
+ }
+ 
++// ---------- wg8: the coordinate-keyed terrain layer (F-GAME-8) -------------
++// WORLDGEO-DESIGN-EE1311 §3: REALM_GEN and the historical height
++// formula above (now baseHeightAt) are NOT replaced — Nova's and
++// Ashfall's formulas are pinned history. wg8 adds a layer derived
++// purely from the realm's rift coordinate c = realmCoord(id), the
++// same source wg7's palettes and the EE 1286 sky read:
++//   coordSeed = "coord|" + c.join(".")
++//   ampDelta(c)  = (c0+c1+c2) mod 3            in {0,1,2} blocks
++//   cellDelta(c) = 22 + 4*((c6+c7+c8) mod 4)   in {22,26,30,34}
++//   deltaH = round(ampDelta * (2*vnoise(coordSeed, x, z, cellDelta) - 1))
++//   heightAt = baseHeightAt + deltaH
++// Subtlety bound, by construction: |deltaH| <= 2 everywhere
++// (ampDelta <= 2, |2*vnoise-1| <= 1); ampDelta is 0 for Nova,
++// Ashfall, Trust, Elven and Orchid, so those realms' ground does
++// not move at all; cellDelta >= 22 keeps the adjacent-column
++// deltaH step <= 1. heightAt stays a pure function of
++// (realmId, x, z): same state in, same blocks out.
++// Exclusion zones — deltaH = 0 identically where:
++//   (a) the Arrival pad, |x-8| <= 3 and |z-8| <= 3 (all realms);
++//   (b) the Deep Stone dungeon footprint + 2 (the barrow zone);
++//   (c) ITEM_SPOTS +-1 (the spot's own realm);
++//   (d) standing tunnel/carve footprints and the transit pocket:
++//       these are not visible to a pure (realmId, x, z) function,
++//       and by construction they never read the unlayered value —
++//       a tunnel end's floorY is recorded at craft time from the
++//       stand paths, which read heightAt (the layered value), and
++//       genChunk stamps the bore from that stored floorY; the
++//       transit pocket scroll generates as the vault corridor
++//       alone and never consults heightAt at all. So no bore
++//       mouth's anchoring can disagree with the ground under it.
++export function terrainAmpDelta(realmId) {
++  const c = realmCoord(realmId) || realmCoord("nova");
++  return (c[0] + c[1] + c[2]) % 3;
++}
++export function terrainCellDelta(realmId) {
++  const c = realmCoord(realmId) || realmCoord("nova");
++  return 22 + 4 * ((c[6] + c[7] + c[8]) % 4);
++}
++function deltaExcluded(realmId, x, z) {
++  const a = ARRIVAL[realmId] || ARRIVAL.nova;
++  if (Math.abs(x - a.x) <= 3 && Math.abs(z - a.z) <= 3) return true;
++  if (x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
++      z >= DUNGEON.z0 - 2 && z <= DUNGEON.z1 + 2) return true;
++  for (const s of Object.values(ITEM_SPOTS)) {
++    if (s.realmId === realmId &&
++        Math.abs(s.bx - x) <= 1 && Math.abs(s.bz - z) <= 1) return true;
++  }
++  return false;
++}
++export function deltaH(realmId, x, z) {
++  const amp = terrainAmpDelta(realmId);
++  if (amp === 0 || deltaExcluded(realmId, x, z)) return 0;
++  const c = realmCoord(realmId) || realmCoord("nova");
++  const v = vnoise("coord|" + c.join("."), x, z, terrainCellDelta(realmId));
++  return Math.round(amp * (2 * v - 1));
++}
++// The layered surface height: every consumer of heightAt — chunk
++// generation, baseBlockAt's default, the stand paths, carve floor
++// anchoring, monster/item placement — reads THIS value; the
++// unlayered baseHeightAt remains only as the layer's input and
++// the re-pin reference for the historical formulas.
++export function heightAt(realmId, x, z) {
++  return baseHeightAt(realmId, x, z) + deltaH(realmId, x, z);
++}
++// Feature-parameter derivations (genChunk dressing only, §3.2):
++// the boulder cluster gate and the grove noise cell, keyed to the
++// coordinate. Density, trunk, canopy, mode, step and strataPeriod
++// stay REALM_GEN's — the named differences stay named.
++export function boulderClusterGate(realmId) {
++  const c = realmCoord(realmId) || realmCoord("nova");
++  return 0.42 + 0.02 * ((c[5] % 5) - 2);
++}
++export function groveCell(realmId) {
++  const c = realmCoord(realmId) || realmCoord("nova");
++  return 20 + (c[3] % 5);
++}
++// The terrain fingerprint (§3.5): heightAt sampled over the fixed
++// grid x,z in [320, 384), so an independent verifier can recompute
++// the rule and compare against the live world's sampled heights.
++export function terrainFingerprint(realmId) {
++  let min = Infinity, max = -Infinity, sum = 0;
++  const seen = new Set();
++  for (let z = 320; z < 384; z++) {
++    for (let x = 320; x < 384; x++) {
++      const h = heightAt(realmId, x, z);
++      if (h < min) min = h;
++      if (h > max) max = h;
++      sum += h;
++      seen.add(h);
++    }
++  }
++  return {
++    mode: realmGenParams(realmId).mode,
++    min, max, mean: sum / (64 * 64), distinct: seen.size,
++    ampDelta: terrainAmpDelta(realmId), cellDelta: terrainCellDelta(realmId),
++  };
++}
++
+ // ---------- scroll coordinates -------------------------------------------
+ // Blocks -> scrolls -> Life cells, all in "global" per-realm coords.
+ 
+@@ -2863,7 +2961,7 @@ export function genChunk(sub, realmId, cx, cz) {
+       if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+       const r = realmById(realmId);
+       const roll = kernels.hash(`${r.seed}|tree|${x},${z}`) % 1000 / 1000;
+-      const grove = vnoise(`${r.seed}|grove`, x, z, 22);
++      const grove = vnoise(`${r.seed}|grove`, x, z, groveCell(realmId)); // wg8: cell keyed to c3 (§3.2)
+       if (roll >= treeP * (0.25 + grove * 1.75)) continue;
+       const h = heightAt(realmId, x, z);
+       // No trees on steep ground.
+@@ -2916,7 +3014,7 @@ export function genChunk(sub, realmId, cx, cz) {
+       // cluster field, so the rocks clump along the field's ridges
+       // and clearings open between them (a uniform scatter reads
+       // as noise; a clustered one reads as a place).
+-      if (clusterField(realmId, x, z) <= 0.42) continue;
++      if (clusterField(realmId, x, z) <= boulderClusterGate(realmId)) continue; // wg8: gate keyed to c5 (§3.2)
+       const h = heightAt(realmId, x, z);
+       if (data[idx(lx, h + 1, lz)] !== BLOCK.AIR) continue;
+       const rock = realmId === "ashfall" ? BLOCK.SHALE : BLOCK.STONE;
+=== genChunk boulder/grove usage ===
+648:export function clusterField(realmId, x, z) {
+771:// the boulder cluster gate and the grove noise cell, keyed to the
+774:export function boulderClusterGate(realmId) {
+776:  return 0.42 + 0.02 * ((c[5] % 5) - 2);
+778:export function groveCell(realmId) {
+2946:  // a slow grove noise — woods gather into groves, clearings open
+2964:      const grove = vnoise(`${r.seed}|grove`, x, z, groveCell(realmId)); // wg8: cell keyed to c3 (§3.2)
+2965:      if (roll >= treeP * (0.25 + grove * 1.75)) continue;
+3017:      if (clusterField(realmId, x, z) <= boulderClusterGate(realmId)) continue; // wg8: gate keyed to c5 (§3.2)
+=== ARRIVAL def ===
+export const ARRIVAL = {
+  nova: { x: 8, z: 8 }, ashfall: { x: 8, z: 8 }, "ni-knight": { x: 8, z: 8 },
+  logos: { x: 8, z: 8 }, elven: { x: 8, z: 8 }, orchid: { x: 8, z: 8 },
+  halycon: { x: 8, z: 8 }, delta: { x: 8, z: 8 }, willow: { x: 8, z: 8 },
+  plain: { x: 8, z: 8 }, trust: { x: 8, z: 8 },
+};
+
+// The bridge tune: the one chord the guide teaches. In Nova Prime it
+// crosses to Ashfall Haven; in Ashfall Haven it crosses home.
+=== ITEM_SPOTS def ===
+// barrow floor (fixed y handled there too).
+export const ITEM_SPOTS = {
+  sword: { realmId: "nova", bx: 11, bz: 10 },
+  lance: { realmId: "nova", bx: 15, bz: 12 },
+  bright: { realmId: "nova", bx: 24, bz: 6 },
+  swift: { realmId: "ashfall", bx: 13, bz: 11 },
+  ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },
+};
+
+// ---------- deterministic kernels (JS fallbacks, bit-identical) --------
+
+function scramble(h) {
+  h = (h ^ (h << 13)) >>> 0;
+  h = (h ^ (h >>> 17)) >>> 0;
+  h = (h ^ (h << 5)) >>> 0;
+  return h >>> 0;
+}
+function xorshift(s) {
+  s = (s ^ (s << 13)) >>> 0;
+  s = (s ^ (s >>> 17)) >>> 0;
+  s = (s ^ (s << 5)) >>> 0;
+  return s >>> 0;
+}
+const _enc = new TextEncoder();
+
+export function hashStringJS(str) {
+=== DUNGEON def ===
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+=== realmCoord + REALMS ===
+export const REALMS = [
+  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
+  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+  { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+];
+export function realmById(id) {
+  return REALMS.find((r) => r.id === id);
+}
+// A realm's subspace coordinate (a copy — callers may not rewrite
+// the map), or null for an unknown id.
+export function realmCoord(id) {
+  const r = realmById(id);
+  return r ? [...r.coord] : null;
+}
+// The coordinate difference B − A in the 9-component space: the
+// jump a rift between the two realms actually spans.
+export function subspaceDelta(idA, idB) {

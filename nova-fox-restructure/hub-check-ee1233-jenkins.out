@@ -1,0 +1,33 @@
+2026-11-27T23:53:18-06:00
+token_present=yes token_len=34
+--- job api retry ---
+curl: (3) bad range in URL position 83:
+http://100.88.154.1:8080/job/nova-fox-e2e/api/json?tree=nextBuildNumber,lastBuild[number,result,building,timestamp,duration],builds[number,result,building]{0,4}
+                                                                                  ^
+
+--- lastBuild api ---
+{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"displayName":"#34","duration":471837,"number":34,"result":"FAILURE","timestamp":1795843236212}
+HTTP:200 size:171
+
+--- queue ---
+curl: (3) bad range in URL position 52:
+http://100.88.154.1:8080/queue/api/json?tree=items[task[name],why]
+                                                   ^
+
+--- build 34 log tail (counts) ---
+[8mha:////4KGwLrIDSB2JcWIQD7el/zN+xnOqK8mho/XMuXSuFdJRAAAApB+LCAAAAAAAAP9tjTEOwjAQBDdBFLSUPMIREgUSoqK10vACkxjjxLoL9oWk4kV8jT8QEYmKrXammdcbyxRx5OhUY6n1lCqvutC76amBY3sNPKiGL6piShysKu1Qcm1PM5YsFvOyHAuNlaUqcPLkBGvdmIcpgiFXnCVO7qCR+/qOJzI9lcVE+cIYsbn1dWL6df4GMHadIN/uBdnuA0RgNeK9AAAA[0m[Pipeline] }
+[8mha:////4KzMcwWnOWjgR1DHd7l4ap72Ua6gLtt1VExdBRpQfxrUAAAAox+LCAAAAAAAAP9tjTEOwjAQBDdBFLSUPMIRokKIitZKwwtMYowT6y7YF5KKF/E1/kBEJCq22plmXm8sU8SRo1ONpdZTqrzqQu+mpwaO7TXwoBq+qIopcbCqtEPJtT3NWLJYzMtyLDRWlqrAyZMTrHVjHqYIhlxxlji5g0bu6zueyPRUFhPlC2PE5tbXienX+RvA2HWCfLsXZLsPV9wxQb0AAAA=[0m[Pipeline] // node
+[8mha:////4B/70h802Eoy02Q+n8ztLd1bchceqScwebZfEDTqY+dRAAAAoh+LCAAAAAAAAP9tjTESgjAQRT84FraWHiI4tI6VbYbGE0SIMZDZxWQRKk/k1byDjMxY+av/XvNeb6xTxJGjU62lzlOqverD4OanRo7dNfCoWr6omilxsKqyY8WNPS1YsVgsy3KsNDaW6sDJkxNsdWsepgiGXHGWOLuDRu6bO57I9FwWE+ULU8TuNjSJ6df5G8DU94K83Auy8gMe/LK9vQAAAA==[0m[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE
+224 passed
+25 failed
+224 passed
+25 failed
+--- nextBuildNumber file ---
+35
+build.xml
+log
+log-index
+workflow-completed
+DONE

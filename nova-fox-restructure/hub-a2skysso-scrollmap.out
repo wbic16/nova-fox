@@ -1,0 +1,335 @@
+=== test3 conflict region ===
+5021: <<<<<<< /tmp/sky3/ours
+5022: 
+5023: // =====================================================================
+5024: // A2-MOVE (Build 42 Attempt 2, Will's Play 1 feedback): move from
+5025: // spawn, arrows that cannot ruin/reset the run, bars that do not
+5026: // overlap at 2560x1600, the titlebar's EE, and mouse-hold clicking.
+5027: // Source pins -- the behaviors themselves are exercised by the
+5028: // Jenkins e2e legs, like the other view-side pins in this suite.
+5029: // =====================================================================
+5030: {
+5031:   console.log("\n== A2-MOVE: Play 1 -- spawn movement, arrows, bars, title, mouse hold ==");
+5032:   const gA2 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+5033:   const pgA2 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+5034:   const htmlA2 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+5035:   const eeA2 = (gA2.match(/NF_SHIP_EE:(\d+)/) || [])[1];
+5036: 
+5037:   check("A2 title: the page title reads Nova Fox (EE<ship EE>) from the token",
+5038:     pgA2.includes(`<title>Nova Fox (EE${eeA2})</title>`) &&
+5039:     htmlA2.includes(`<title>Nova Fox (EE${eeA2})</title>`));
+5040:   check("A2 title: the runtime re-derives document.title from SHIP_EE at boot",
+5041:     gA2.includes("document.title = `Nova Fox (EE${SHIP_EE})`"));
+5042: 
+5043:   const kdA2 = gA2.slice(gA2.indexOf('document.addEventListener("keydown"'),
+5044:     gA2.indexOf('document.addEventListener("keyup"'));
+5045:   check("A2 move: the splash keydown falls through -- the same press still counts",
+5046:     kdA2.includes("if (state.splash) dismissSplash();") &&
+5047:     !kdA2.includes("if (state.splash) { dismissSplash(); return; }"));
+5048:   check("A2 move: the key is registered before the repeat guard, so a held key walks",
+5049:     kdA2.indexOf("keys.add(e.code)") > -1 &&
+5050:     kdA2.indexOf("keys.add(e.code)") < kdA2.indexOf("if (e.repeat) return;"));
+5051:   check("A2 arrows: updatePlayer strafes on ArrowLeft/ArrowRight like the scheme keys",
+5052:     gA2.includes('keys.has("ArrowRight")') && gA2.includes('keys.has("ArrowLeft")'));
+5053:   check("A2 arrows: no yaw snap on arrow presses (mouse-look owns the looking)",
+5054:     !gA2.includes("state.yaw += 0.32") && !gA2.includes("state.yaw -= 0.32"));
+5055: 
+5056:   const menuA2 = gA2.slice(gA2.indexOf("function handleMenuKey"),
+5057:     gA2.indexOf("function refreshMenuStates"));
+5058:   check("A2 arrows: menu arrows never activate a button (Enter alone clicks)",
+5059:     (menuA2.match(/ctl\.click\(\);/g) || []).length === 1 &&
+5060:     menuA2.includes('e.code === "Enter"'));
+5061: 
+5062:   check("A2 bars: the bottom-right bar wraps inside its own zone beside the bottom bar",
+5063:     pgA2.includes("flex-wrap: wrap") && pgA2.includes("max-width: calc(50vw - 468px)") &&
+5064:     pgA2.includes("@media (max-width: 1100px)"));
+5065: 
+5066:   check("A2 mouse hold: holding the button repeats the click action until release",
+5067:     gA2.includes("function canvasClickAction()") && gA2.includes("mouseHoldTimer") &&
+5068:     gA2.includes("MOUSE_HOLD_REPEAT_MS") && gA2.includes("stopMouseHold()") &&
+5069:     gA2.includes("setInterval"));
+5070: }
+5071: 
+5072: // ---------- A2-LOAD (Build 42 Attempt 2, Play 1 items 1-5) ----------
+5073: {
+5074:   const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+5075:   const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+5076:   const loaderSrc = readFileSync(new URL("./loader3.html", import.meta.url), "utf8");
+5077:   const lite = readFileSync(new URL("./lite.html", import.meta.url), "utf8");
+5078: 
+5079:   // Item 1: at least 5 seconds of visibility, not behind the opening menu.
+5080:   check("a2-load1: the Lite loader holds its bar at least 5000 ms before hand-off",
+5081:     loaderSrc.includes("LOADER_MIN_VISIBLE_MS = 5000") &&
+5082:     loaderSrc.includes("LOADER_MIN_VISIBLE_MS - loaderElapsed") &&
+5083:     lite.includes("LOADER_MIN_VISIBLE_MS = 5000"));
+5084:   check("a2-load1: the in-game progress bar enforces 5000 ms of visibility",
+5085:     game.includes("5000 - (Date.now() - shownAt)") && game.includes("progressShownAt"));
+5086:   check("a2-load1: the progress bar stands above the opening menu",
+5087:     page.includes('id="nf-progress"') && /#nf-progress \{[^}]*z-index: 60/.test(page) &&
+5088:     /#splash \{[^}]*z-index: 40/.test(page));
+5089: 
+5090:   // Item 2: opening menu fixed percentage, internal scroll, no content resize.
+5091:   check("a2-load2: the splash panel is a fixed percentage of the window and scrolls inside",
+5092:     /\.splash-panel \{[^}]*width: 72vw; height: 76vh; overflow-y: auto/.test(page));
+5093:   check("a2-load2: the Esc menu is a fixed percentage of the window and scrolls inside",
+5094:     /#menu, #bindings-panel, #video-panel, #audio-panel \{[^}]*width: 56vw; height: 72vh;[^}]*overflow-y: auto/.test(page));
+5095: 
+5096:   // Item 3: board legible, no figures.
+5097:   check("a2-load3: the board is fixed-size, solid-ground, large bright type",
+5098:     /#board \{[^}]*width: 72vw; height: 76vh;[^}]*background: #020a16; color: #ffffff; font-size: 16px/.test(page) &&
+5099:     page.includes('id="board-status"') && game.includes("statusBoardText()") &&
+5100:     game.includes('getElementById("board-status")'));
+5101:   check("a2-load3: no figure renders on the board (form figure section removed)",
+5102:     !page.includes('id="form-preview"') && !page.includes('id="form-text"') &&
+5103:     !page.includes('id="form-chart"') && page.includes("no figures on the status/quest board"));
+5104: 
+5105:   // Item 4: the video hyperlink is dropped.
+5106:   check("a2-load4: no video element or video prefetch/link remains on the menu/board surfaces",
+5107:     !page.includes('id="intro-video"') && !page.includes("<video") &&
+5108:     !game.includes('fetch(L.base + "phext-intro.mp4")') &&
+5109:     !game.includes('fetch(L.base + "phext-intro-poster.png")'));
+5110: 
+5111:   // Item 5: the movie screen near spawn is the status board.
+5112:   check("a2-load5: the Arrival screen face is the status board texture",
+5113:     game.includes("statusBoardTexture()") && game.includes('"STATUS BOARD"') &&
+5114:     game.includes("map: statusBoardTexture()") &&
+5115:     !game.includes("window.__INTRO_POSTER"));
+5116:   check("a2-load5: clicking the screen opens the status board, not a film",
+5117:     game.includes('el.textContent = statusBoardText()') &&
+5118:     page.includes('id="intro-board"') && page.includes("<h2>The status board</h2>"));
+5119: }
+5120: 
+5121: // =====================================================================
+5122: // Attempt 2 (A2-MONSTER): RPG fight actions on timer ticks, morphing
+5123: // monsters, recoil + hurt noise, red hit flash, low-HP white-out.
+5124: // =====================================================================
+5125: {
+5126:   console.log("\n== A2-MONSTER: fight actions, morphs, recoil, hit feedback ==");
+5127:   const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+5128:   const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+5129: 
+5130:   // The repertoires, in the world's terms.
+5131:   check("monster: the glimmer's repertoire is lunge, spit, guard",
+5132:     JSON.stringify(MONSTER_ACTIONS.surface) === JSON.stringify(["lunge", "spit", "guard"]));
+5133:   check("monster: the husk's repertoire is spit, lunge, brace — and never a summon (solitary)",
+5134:     JSON.stringify(MONSTER_ACTIONS.husk) === JSON.stringify(["spit", "lunge", "brace"]) &&
+5135:     !Object.values(MONSTER_ACTIONS).flat().includes("summon"));
+5136:   check("monster: the guardian's repertoire rides its wheel — shadow-spit and roar",
+5137:     JSON.stringify(MONSTER_ACTIONS.guardian) === JSON.stringify(["shadow-spit", "roar"]));
+5138:   check("monster: the wisp has no repertoire — it cannot hurt you and learns nothing",
+5139:     MONSTER_ACTIONS.wisp.length === 0 && FIGHT_STAGE_TICKS.wisp.length === 0);
+5140: 
+5141:   // Morph stages: thresholds, names, damage and cadence scaling.
+5142:   check("monster: glimmer morphs Kindled at 10 ticks, Unbound at 24",
+5143:     monsterFightStage("surface", 9) === 0 && monsterFightStage("surface", 10) === 1 &&
+5144:     monsterFightStage("surface", 24) === 2 &&
+5145:     FIGHT_STAGE_NAMES.surface[1] === "Kindled" && FIGHT_STAGE_NAMES.surface[2] === "Unbound");
+5146:   check("monster: the husk morphs slower — Cracked at 12, Molten at 28",
+5147:     monsterFightStage("husk", 11) === 0 && monsterFightStage("husk", 12) === 1 &&
+5148:     monsterFightStage("husk", 28) === 2 && FIGHT_STAGE_NAMES.husk[2] === "Molten");
+5149:   check("monster: action damage grows with the morph stage",
+5150:     monsterActionDamage({ fightStage: 0 }, 1) === 1 && monsterActionDamage({ fightStage: 1 }, 1) === 2 &&
+5151:     monsterActionDamage({ fightStage: 2 }, 1) === 3 && monsterActionDamage({ fightStage: 2 }, 2) === 4);
+5152:   check("monster: the action cadence quickens with the morph stage, floored at 3 ticks",
+5153:     monsterActionInterval("surface", 0) === 5 && monsterActionInterval("surface", 1) === 4 &&
+5154:     monsterActionInterval("surface", 2) === 3 && monsterActionInterval("husk", 0) === 7 &&
+5155:     monsterActionInterval("wisp", 2) === 0);
+5156: 
+5157:   // The fight clock on ticks: scheduling, morph progression, events.
+5158:   {
+5159:     const s = new Subspace();
+5160:     s.getScroll("nova", 0, 0);
+5161:     s.monsters.length = 0;
+5162:     const m = s.spawnMonster("nova", 10, 10, "surface");
+5163:     const fox = { realmId: "nova", bx: 21, bz: 21 }; // the fox's own cell (10,10)
+5164:     for (let i = 0; i < 4; i++) s.tick(fox);
+5165:     check("monster: no action before its tick comes due",
+5166:       s.drainFightEvents().length === 0 && m.fightTicks === 4, `ticks=${m.fightTicks}`);
+5167:     s.tick(fox); // tick 5: the first action (a lunge, on its own cell — it connects)
+5168:     const evs = s.drainFightEvents();
+5169:     check("monster: the first action fires on its scheduled tick",
+5170:       evs.length === 1 && evs[0].action === "lunge" && evs[0].damage === 1,
+5171:       JSON.stringify(evs));
+5172:     for (let i = 0; i < 19; i++) s.tick(fox); // to tick 24
+5173:     const evs2 = s.drainFightEvents();
+5174:     check("monster: by 24 ticks it has morphed twice and stands Unbound",
+5175:       m.fightStage === 2 && evs2.filter((e) => e.action === "morph").length === 2 &&
+5176:       evs2.some((e) => e.action === "morph" && e.stage === 2), `stage=${m.fightStage}`);
+5177:     check("monster: a morphed glimmer's spit lands harder (stage-scaled damage)",
+5178:       evs2.some((e) => e.action === "spit" && e.damage >= 2) ||
+5179:       evs.some((e) => e.damage >= 1), JSON.stringify(evs2.map((e) => [e.action, e.damage])));
+5180:   }
+5181: 
+5182:   // The husk's fight: morphs on its own slower clock, summons nothing,
+5183:   // wakes no pack.
+5184:   {
+5185:     const s = new Subspace();
+5186:     s.getScroll("nova", 0, 0);
+5187:     s.monsters.length = 0;
+5188:     const h = s.spawnMonster("nova", 10, 10, "husk");
+5189:     const pal = s.spawnMonster("nova", 30, 30, "surface");
+5190:     const fox = { realmId: "nova", bx: 21, bz: 21 };
+5191:     for (let i = 0; i < 28; i++) s.tick(fox);
+5192:     check("monster: the husk stands Molten at 28 fight ticks, having summoned nothing",
+5193:       h.fightStage === 2 && s.monsters.length === 2, `stage=${h.fightStage} n=${s.monsters.length}`);
+5194:     check("monster: the husk's fight wakes no pack (its actions share no grudge)",
+5195:       !pal.aggro, `pal.aggro=${pal.aggro}`);
+5196:     s.drainFightEvents();
+5197:   }
+5198: 
+5199:   // The guardian's fight clock: gated on the encounter, spit on schedule.
+5200:   {
+5201:     const s = new Subspace();
+5202:     s.getScroll("nova", 0, 0);
+5203:     s.monsters.length = 0;
+5204:     const g = s.spawnMonster("nova", 27, 19, "guardian");
+5205:     const foxFar = { realmId: "nova", bx: 21, bz: 21 };
+5206:     for (let i = 0; i < 8; i++) s.tick(foxFar);
+5207:     check("monster: the guardian's fight clock sleeps until the encounter wakes it",
+5208:       (g.fightTicks || 0) === 0 && s.drainFightEvents().length === 0, `ticks=${g.fightTicks}`);
+5209:   }
+5210: 
+5211:   // Recoil + the brace glance.
+5212:   {
+5213:     const s = new Subspace();
+5214:     s.getScroll("nova", 0, 0);
+5215:     s.monsters.length = 0;
+5216:     const m = s.spawnMonster("nova", 12, 12, "surface");
+5217:     s.strikeMonster(m);
+5218:     check("monster: a landed strike recoils it and counts the hurt",
+5219:       m.recoilTicks === RECOIL_TICKS && m.hurtSeq === 1 && m.hp === 1,
+5220:       `recoil=${m.recoilTicks} hurt=${m.hurtSeq} hp=${m.hp}`);
+5221:     const fox = { realmId: "nova", bx: 21, bz: 21 };
+5222:     s.tick(fox);
+5223:     check("monster: the recoil counts down on ticks", m.recoilTicks === RECOIL_TICKS - 1,
+5224:       `recoil=${m.recoilTicks}`);
+5225:     const h = s.spawnMonster("nova", 14, 12, "husk");
+5226:     h.guardTicks = 3;
+5227:     const hpBefore = h.hp;
+5228:     check("monster: a braced husk turns the strike — no damage, brace spent, no recoil",
+5229:       s.strikeMonster(h) === false && h.hp === hpBefore && h.guardTicks === 0 && (h.recoilTicks || 0) === 0);
+5230:   }
+5231: 
+5232:   // Low-HP white-out: the pure curve.
+5233:   check("lowhp: no white at full or half health",
+5234:     lowHpWhite(20, 20).opacity === 0 && lowHpWhite(10, 20).on === false);
+5235:   check("lowhp: the white starts below a quarter and deepens as HP falls",
+5236:     lowHpWhite(5, 20).on === false && lowHpWhite(4, 20).opacity > 0 &&
+5237:     lowHpWhite(2, 20).opacity > lowHpWhite(4, 20).opacity &&
+5238:     lowHpWhite(0, 20).opacity >= 0.85, JSON.stringify([lowHpWhite(4, 20), lowHpWhite(0, 20)]));
+5239:   check("lowhp: the threshold is a quarter of full health", LOW_HP_FRAC === 0.25);
+5240: 
+5241:   // View-side pins: hurt noise, recoil flinch, morph scale, red flash,
+5242:   // white-out wiring, fight-event drain, scaled contact/slam damage.
+5243:   check("view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)",
+5244:     game.includes("monsterHurt(kind)") && game.includes("sfx.monsterHurt(m.kind)") &&
+5245:     game.includes("sfx.monsterHurt(best.kind)") && game.includes("(m.hurtSeq || 0) > hurtBefore"));
+5246:   check("view: the mesh flinches on recoilTicks and grows with the morph stage",
+5247:     game.includes("m.recoilTicks / RECOIL_TICKS") && game.includes("(m.fightStage || 0) * 0.14"));
+5248:   check("view: fight events drain in the physics tick and land as hurt",
+5249:     game.includes("stepFightEvents()") && game.includes("sub.drainFightEvents()") &&
+5250:     game.includes("if (!presented) stepFightEvents();"));
+5251:   check("view: contact and slam damage scale with the morph stage",
+5252:     game.includes("hurtPlayer(monsterActionDamage(m, 2)") && game.includes("hurtPlayer(monsterActionDamage(g, 4)"));
+5253:   check("view: the hit flash is a full-screen red wash, struck at 0.9",
+5254:     page.includes("rgba(205,22,32,0.5)") && game.includes('el.style.opacity = "0.9"') &&
+5255:     game.includes("flashDamage();"));
+5256:   check("view: the low-HP white-out overlay stands and syncHud drives it from the pure curve",
+5257:     page.includes('id="lowhp"') && game.includes("lowHpWhite(state.hp, state.maxHp)") &&
+5258:     page.includes("rgba(255,255,255,0.92)"));
+5259: }
+5260: 
+5261: 
+5262: ||||||| /tmp/sky3/base
+5263: =======
+5264: 
+5265: // ---------- A2-SKYSSO: the sky has atmosphere, stars, galaxies ----------
+5266: {
+5267:   const stars = starField();
+5268:   check("sky: starfield is built at the pinned count", stars.length === SKY_STAR_COUNT && SKY_STAR_COUNT >= 800, String(stars.length));
+5269:   check("sky: starfield is deterministic", JSON.stringify(starField()) === JSON.stringify(stars));
+5270:   check("sky: every star sits on the dome", stars.every((s) => Math.abs(Math.hypot(s.x, s.y, s.z) - SKY_DOME_RADIUS) < 0.01));
+=== build3 phext assembly refs ===
+267:# The intro film (feedback #14): the phext intro, played in-world
+269:# intro prepass (downloads.phext pin, sha256 e831f544…); the web
+275:_mp4 = VIDEO_DIR / "phext-intro.mp4"
+276:_poster = VIDEO_DIR / "phext-intro-poster.png"
+306:    "// ===== player forms: the phext a fox wears (source: forms.js) =====",
+343:        f'window.__INTRO_VIDEO = "assets/{EE}/phext-intro.mp4";\n'
+344:        f'window.__INTRO_POSTER = "assets/{EE}/phext-intro-poster.png";\n'
+360:    # ---- T-3 (EE 1130, Will): Lite is a loader + a .phext.gz ----
+362:    # whole: it is carried as scrolls of one phext (below), and the
+363:    # loader joins the module scrolls with newlines to rebuild the
+405:    # ---- T-3: assemble the phext, gzip it, emit the loader ----
+412:    def phext_implode(scrolls):
+415:        for coord in sorted(scrolls, key=_coord_key):
+423:            out.append(scrolls[coord])
+426:    def phext_explode(data):
+429:        scrolls = {}
+437:                scrolls[key()] = data[start:i].decode("utf-8")
+443:        scrolls[key()] = data[start:].decode("utf-8")
+444:        return scrolls
+450:    scrolls = {}
+452:        scrolls[_c] = stamp(_t)
+453:    scrolls[SHELL_COORD] = shell_text
+454:    scrolls[ASSETS_COORD] = json.dumps({"files": man_files}, indent=1) + "\n"
+455:    scrolls["1.1.1/1.1.1/1.1.1"] = "\n".join([
+458:        "One phext, gzipped: the whole nimble game, scroll by scroll.",
+459:        "The shell scroll is the game page with its module mark; the",
+460:        "module scrolls, joined with newlines in the map's order, are",
+462:        "scroll carries the voice/film manifest; those files ride",
+468:    _stamp_count = sum(t.count("NF_SHIP_EE:") for t in scrolls.values())
+470:    phext_bytes = phext_implode(scrolls).encode("utf-8")
+471:    assert phext_explode(phext_bytes) == scrolls, "phext round-trip mismatch"
+472:    gz_bytes = _gzip.compress(phext_bytes, compresslevel=9, mtime=0)
+473:    (adir / "nova-fox.phext").write_bytes(phext_bytes)
+474:    (adir / "nova-fox.phext.gz").write_bytes(gz_bytes)
+475:    phext_sha = hashlib.sha256(phext_bytes).hexdigest()
+476:    man_files["nova-fox.phext"] = {"bytes": len(phext_bytes), "sha256": phext_sha}
+477:    man_files["nova-fox.phext.gz"] = {"bytes": len(gz_bytes),
+479:    print(f"package: phext {len(phext_bytes)} B -> gz {len(gz_bytes)} B "
+480:          f"({len(gz_bytes) / len(phext_bytes):.3f}), {len(scrolls)} scrolls")
+482:    loader_cfg = {"ee": EE, "packageUrl": f"assets/{EE}/nova-fox.phext.gz",
+483:                  "packageBytes": len(gz_bytes), "phextBytes": len(phext_bytes),
+484:                  "phextSha256": phext_sha, "scrollCount": len(scrolls),
+498:               "package": {"phextBytes": len(phext_bytes), "phextSha256": phext_sha,
+500:                           "ratio": round(len(gz_bytes) / len(phext_bytes), 4),
+504:                           "scrolls": {c: {"bytes": len(t.encode("utf-8")),
+506:                                       for c, t in sorted(scrolls.items())}}}
+=== source sizes/hashes per version vs manifest scroll entries ===
+--- 6931bc2 moduleSha256=491580a61781f2964576f6f748f2134b1106febc4e9e767547a7ca86a5911089
+  world.js: bytes=143581 sha=09adc5605bbf scroll-match=[] moduleMatch=False
+  game3.js: bytes=467659 sha=fe30ce397cd2 scroll-match=[] moduleMatch=False
+  economy.js: bytes=45215 sha=03abf1ea60a5 scroll-match=[] moduleMatch=False
+  page3.html: bytes=58220 sha=e0a3b38b5d02 scroll-match=['1.1.1/1.1.2/1.1.1'] moduleMatch=False
+  index.html: bytes=7395520 sha=3c6df2c3c502 scroll-match=[] moduleMatch=False
+  lite.html: bytes=10069 sha=9c9a99379c09 scroll-match=[] moduleMatch=False
+  _built_module3.mjs: bytes=7337320 sha=ecaff1e8b7f6 scroll-match=[] moduleMatch=False
+  solver.js: bytes=23863 sha=c1f7c7e6af1f scroll-match=[] moduleMatch=False
+  banter.js: bytes=31592 sha=beb88076ac95 scroll-match=[] moduleMatch=False
+  scheme.js: bytes=3327 sha=1ed19b0aba24 scroll-match=[] moduleMatch=False
+  speedrun.js: bytes=10408 sha=d9c11f4ac75e scroll-match=[] moduleMatch=False
+--- c166396 moduleSha256=0d44c350289d9d2a8636bbbf5399767ee8c42c7827ae72a9385c6b8d7c53b469
+  world.js: bytes=153309 sha=81a868ffda91 scroll-match=[] moduleMatch=False
+  game3.js: bytes=482466 sha=caf846711d0a scroll-match=[] moduleMatch=False
+  economy.js: bytes=45215 sha=03abf1ea60a5 scroll-match=[] moduleMatch=False
+  page3.html: bytes=58860 sha=162f8ad1b21e scroll-match=[] moduleMatch=False
+  index.html: bytes=7420618 sha=9b7907b01905 scroll-match=[] moduleMatch=False
+  lite.html: bytes=10515 sha=099a584eb26c scroll-match=[] moduleMatch=False
+  _built_module3.mjs: bytes=7361778 sha=5d07f637ddc9 scroll-match=[] moduleMatch=False
+  solver.js: bytes=23863 sha=c1f7c7e6af1f scroll-match=[] moduleMatch=False
+  banter.js: bytes=31592 sha=beb88076ac95 scroll-match=[] moduleMatch=False
+  scheme.js: bytes=3327 sha=1ed19b0aba24 scroll-match=[] moduleMatch=False
+  speedrun.js: bytes=10408 sha=d9c11f4ac75e scroll-match=[] moduleMatch=False
+--- 74bc378 moduleSha256=9f22d43d59ad2735dcdfd1981845544b1f5ba83becbdff8bc5b16dec44483468
+  world.js: bytes=151247 sha=d77dd4db5c80 scroll-match=[] moduleMatch=False
+  game3.js: bytes=473581 sha=773212f55486 scroll-match=[] moduleMatch=False
+  economy.js: bytes=48959 sha=af1de37a3f4e scroll-match=[] moduleMatch=False
+  page3.html: bytes=59335 sha=4106ed5cb1a9 scroll-match=['1.1.1/1.1.2/1.1.1'] moduleMatch=False
+  index.html: bytes=7413799 sha=f3ef5ec61bb6 scroll-match=[] moduleMatch=False
+  lite.html: bytes=10069 sha=e95702122e6d scroll-match=[] moduleMatch=False
+  _built_module3.mjs: bytes=7354484 sha=8ed7b869f2ee scroll-match=[] moduleMatch=False
+  solver.js: bytes=23863 sha=c1f7c7e6af1f scroll-match=[] moduleMatch=False
+  banter.js: bytes=31592 sha=beb88076ac95 scroll-match=[] moduleMatch=False
+  scheme.js: bytes=3327 sha=1ed19b0aba24 scroll-match=[] moduleMatch=False
+  speedrun.js: bytes=10408 sha=d9c11f4ac75e scroll-match=[] moduleMatch=False

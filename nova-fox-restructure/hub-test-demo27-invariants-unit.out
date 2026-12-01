@@ -1,0 +1,85 @@
+=== HOST ===
+aletheia-core
+ 21:29:51 up 30 days, 23:56, 66 users,  load average: 11.67, 7.96, 10.11
+v24.22.1
+Fri Nov 27 03:29:51 AM UTC 2026
+hub local: 2026-11-26 21:29:51 CST
+=== INVARIANTS BEFORE ===
+HEAD: 630cf54f8ca2f4ff84e5cdd005e95b6d01732f96
+expected HEAD: 630cf54f8ca2f4ff84e5cdd005e95b6d01732f96
+HEAD_MATCH: yes
+0c6ebfa8841775581f78d5d3d83b76b7a9077656ca06cb6dfcff321c869eb86a  index.html
+5075105
+actual_sha=0c6ebfa8841775581f78d5d3d83b76b7a9077656ca06cb6dfcff321c869eb86a actual_size=5075105
+SHA_MATCH: yes
+SIZE_MATCH: yes
+--- NF_SHIP_EE ---
+      1 NF_SHIP_EE:974
+NF_SHIP_EE_974_count: 1
+NF_SHIP_EE_total_count: 1
+--- coords in game3.js ---
+655:  gravityCoord: "1.1.1/1.1.5/1.1.1", // the gravity scroll: one line per shift; a realm's latest line is its down (demo10)
+656:  formCoord: "1.1.1/1.1.6/1.1.1", // the forms scroll: the shapes foxes wear (demo6; coordinate reassigned at integration — demo6 and demo10 both claimed 1.1.1/1.1.5/1.1.1; gravity kept it, forms moved to 1.1.6)
+657:  ideaCoord: "1.1.1/1.1.7/1.1.1", // the ideas scroll: tellings at the door (demo8; coordinate allocated 1.1.7 by the scroll registry, EE 974 — forms keep 1.1.6)
+gravityCoord_OK: yes
+formCoord_OK: yes
+ideaCoord_OK: yes
+--- git status demo20 demo23 demo25 demo27 (porcelain) ---
+--- git status demo21 ---
+ M builds/demo21/cdp_test3.mjs
+--- git status full (short) ---
+ M builds/demo21/cdp_test3.mjs
+?? builds/demo28/
+=== UNIT ===
+unit exit: 0
+  ok  idea: the latest STATUS wins even when it steps back — b2 is told again
+  ok  idea: a telling with no STATUS stands as told (submitted)
+  ok  idea: a STATUS for an unknown id invents no telling
+  ok  idea: the first IDEA line for an id is the idea; a second is ignored
+  ok  idea: a shipped STATUS without its EE cannot be written
+  ok  idea: the caps are the design's — title 80, body 1000
+  ok  idea: a telling at exactly the caps is accepted whole
+  ok  idea: one letter past the title cap is refused, not truncated
+  ok  idea: one letter past the body cap is refused, not truncated
+  ok  idea: an empty title or telling is refused, plainly
+  ok  idea: the cap counts letters, not bytes — a wide alphabet pays fairly
+  ok  idea: one queued line resolves to exactly one read-back telling
+  ok  idea: an empty chart reads back as no tellings — the honest empty state
+
+333 passed, 0 failed
+333 passed, 0 failed
+unit idea ok count: 22
+unit idea lines:
+  ok  idea: a telling serializes to one line, however wild its text
+  ok  idea: serialize/parse round-trips unicode, pipes, and newlines exactly
+  ok  idea: the base64 helpers round-trip on their own
+  ok  idea: garbage lines parse to nothing, never to a telling
+  ok  idea: an id is the submit time in base36 plus 4 rolled chars
+  ok  idea: different rolls give different ids for the same moment
+  ok  idea: the scroll resolves both tellings, in arrival order
+  ok  idea: the latest STATUS wins — a1 was picked, then shipped
+  ok  idea: a shipped telling carries its ship EE
+  ok  idea: the latest STATUS wins even when it steps back — b2 is told again
+  ok  idea: a telling with no STATUS stands as told (submitted)
+  ok  idea: a STATUS for an unknown id invents no telling
+  ok  idea: the first IDEA line for an id is the idea; a second is ignored
+  ok  idea: a shipped STATUS without its EE cannot be written
+  ok  idea: the caps are the design's — title 80, body 1000
+  ok  idea: a telling at exactly the caps is accepted whole
+  ok  idea: one letter past the title cap is refused, not truncated
+  ok  idea: one letter past the body cap is refused, not truncated
+  ok  idea: an empty title or telling is refused, plainly
+  ok  idea: the cap counts letters, not bytes — a wide alphabet pays fairly
+  ok  idea: one queued line resolves to exactly one read-back telling
+  ok  idea: an empty chart reads back as no tellings — the honest empty state
+unit FAIL lines:
+no FAIL lines in unit
+=== INVARIANTS AFTER UNIT ===
+0c6ebfa8841775581f78d5d3d83b76b7a9077656ca06cb6dfcff321c869eb86a  index.html
+5075105
+      1 NF_SHIP_EE:974
+HEAD after: 630cf54f8ca2f4ff84e5cdd005e95b6d01732f96
+ M builds/demo21/cdp_test3.mjs
+=== LOG PATHS ===
+-rw-rw-r-- 1 wbic16 wbic16 18952 Nov 26 21:29 /tmp/demo27-test-unit.log
+=== DONE ===

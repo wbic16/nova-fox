@@ -1,0 +1,48 @@
+bytes=3750
+pipeline {
+  agent { label 'controller' }
+  options {
+    timestamps()
+    timeout(time: 60, unit: 'MINUTES')
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+  }
+  parameters {
+    string(name: 'TREE', defaultValue: 'builds/demo24', description: 'Tree under /home/wbic16/nf-repo')
+    string(name: 'HARNESS', defaultValue: 'cdp_test3.mjs', description: 'E2E harness file inside the tree')
+    string(name: 'PORT', defaultValue: '9385', description: 'Private CDP port for this run')
+  }
+  stages {
+    stage('e2e') {
+      steps {
+        sh "bash /var/lib/jenkins/nova-fox-e2e-runner.sh"
+      }
+    }
+  }
+}
+
+=== nf-repo builds demo67? ===
+ls: cannot access '/home/wbic16/nf-repo/builds/demo67': No such file or directory
+demo47
+demo48
+demo49
+demo5
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo6
+demo63
+demo65
+demo7
+demo8
+demo9
+=== nf-item6 location relative ===
+/home/wbic16/nf-item6/builds/demo67
+gitdir: /home/wbic16/nf-repo/.git/worktrees/nf-item6

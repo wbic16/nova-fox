@@ -1,0 +1,225 @@
+      && !schemeEq(paletteFor("ni-knight"), paletteFor("logos")));
+}
+
+// --- wg8: the coordinate-keyed terrain layer (F-GAME-8) ---------------------
+// Independent recomputation of design §3.2's vnoise + deltaH,
+// written from the design (not shared with world.js code).
+{
+  const lh = (seed, x, z) => kernels.hash(`${seed}|${x},${z}`) / 4294967296;
+  const vn = (seed, x, z, cell) => {
+    const gx = Math.floor(x / cell), gz = Math.floor(z / cell);
+    const fx = x / cell - gx, fz = z / cell - gz;
+    const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+    const a = lh(seed, gx, gz), b = lh(seed, gx + 1, gz);
+    const c = lh(seed, gx, gz + 1), d = lh(seed, gx + 1, gz + 1);
+    return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
+  };
+  const expectedDelta = (id, x, z) => {
+    const c = realmCoord(id);
+    const amp = (c[0] + c[1] + c[2]) % 3;
+    const cell = 22 + 4 * ((c[6] + c[7] + c[8]) % 4);
+    return Math.round(amp * (2 * vn("coord|" + c.join("."), x, z, cell) - 1));
+  };
+  // Worked values, design §3.2 — the rule's parameters per realm.
+  const WORKED = { nova: [0, 34], ashfall: [0, 26], "ni-knight": [1, 26],
+    logos: [2, 26], elven: [0, 22], orchid: [0, 22], halycon: [1, 22],
+    delta: [2, 22], willow: [2, 34], plain: [2, 26], trust: [0, 34] };
+
+  check("wg8-deltaH-bounded-by-2",
+    REALMS.every((r) => terrainAmpDelta(r.id) === WORKED[r.id][0] &&
+      terrainCellDelta(r.id) === WORKED[r.id][1]) &&
+    (() => { for (const r of REALMS) for (let x = 0; x < 384; x++) for (let z = 0; z < 384; z++) {
+        if (Math.abs(deltaH(r.id, x, z)) > 2) return false;
+        if (Math.abs(heightAt(r.id, x, z) - baseHeightAt(r.id, x, z)) > 2) return false;
+      } return true; })() &&
+    // the exported deltaH IS the §3.2 rule, recomputed independently
+    // (sampled in open country, clear of the exclusion zones)
+    ["logos", "delta", "willow", "plain", "ni-knight", "halycon"].every((id) => {
+      for (let x = 300; x < 460; x += 7) for (let z = 300; z < 460; z += 7)
+        if (deltaH(id, x, z) !== expectedDelta(id, x, z)) return false;
+      return true; }));
+
+  check("wg8-nova-ashfall-heights-unchanged",
+    ["nova", "ashfall", "trust", "elven", "orchid"].every((id) => {
+      for (let x = 0; x < 400; x += 3) for (let z = 0; z < 400; z += 3)
+        if (heightAt(id, x, z) !== baseHeightAt(id, x, z) || deltaH(id, x, z) !== 0) return false;
+      return true; }));
+
+  check("wg8-arrival-dungeon-item-exclusions-zero",
+    REALMS.every((r) => {
+      const id = r.id;
+      for (let x = 5; x <= 11; x++) for (let z = 5; z <= 11; z++)
+        if (deltaH(id, x, z) !== 0) return false; // Arrival pad +-3
+      for (let x = DUNGEON.x0 - 2; x <= DUNGEON.x1 + 2; x += 2)
+        for (let z = DUNGEON.z0 - 2; z <= DUNGEON.z1 + 2; z += 2)
+          if (deltaH(id, x, z) !== 0) return false; // barrow footprint + 2
+      for (const s of Object.values(ITEM_SPOTS)) {
+        if (s.realmId !== id) continue;
+        for (let x = s.bx - 1; x <= s.bx + 1; x++) for (let z = s.bz - 1; z <= s.bz + 1; z++)
+          if (deltaH(id, x, z) !== 0) return false; // item spots +-1
+      }
+      return true; }));
+
+  // Open country only (x,z in [300,460] holds no exclusion zone):
+  // at an exclusion edge §3.4's identical-zero meets the field, and
+  // the step there is the exclusion's own, bounded by |deltaH| <= 2.
+  check("wg8-adjacent-step-grows-by-at-most-1",
+    REALMS.every((r) => {
+      const id = r.id;
+      for (let x = 300; x < 460; x++) for (let z = 300; z < 460; z++) {
+        const d = deltaH(id, x, z);
+        if (Math.abs(deltaH(id, x + 1, z) - d) > 1) return false;
+        if (Math.abs(deltaH(id, x, z + 1) - d) > 1) return false;
+        const stepB = Math.abs(baseHeightAt(id, x + 1, z) - baseHeightAt(id, x, z));
+        const stepL = Math.abs(heightAt(id, x + 1, z) - heightAt(id, x, z));
+        if (stepL > stepB + 1) return false;
+      }
+      return true; }));
+
+  check("wg8-fingerprints-differ-across-realms",
+    new Set(REALMS.map((r) => JSON.stringify(terrainFingerprint(r.id)))).size === REALMS.length &&
+    REALMS.every((r) => {
+      const f = terrainFingerprint(r.id);
+      if (f.mode !== realmGenParams(r.id).mode) return false;
+      if (f.ampDelta !== WORKED[r.id][0] || f.cellDelta !== WORKED[r.id][1]) return false;
+      // the exported fingerprint recomputes from heightAt sampling
+      let min = Infinity, max = -Infinity, sum = 0; const seen = new Set();
+      for (let z = 320; z < 384; z++) for (let x = 320; x < 384; x++) {
+        const h = heightAt(r.id, x, z);
+        min = Math.min(min, h); max = Math.max(max, h); sum += h; seen.add(h);
+      }
+      return f.min === min && f.max === max && f.distinct === seen.size &&
+        Math.abs(f.mean - sum / 4096) < 1e-12; }));
+
+  check("wg8-heightAt-pure-stable-on-recompute",
+    REALMS.every((r) => {
+      for (let x = 290; x < 470; x += 9) for (let z = 290; z < 470; z += 9)
+        if (heightAt(r.id, x, z) !== heightAt(r.id, x, z) ||
+            deltaH(r.id, x, z) !== deltaH(r.id, x, z)) return false;
+      return JSON.stringify(terrainFingerprint(r.id)) ===
+        JSON.stringify(terrainFingerprint(r.id)); }) &&
+    // dressing derivations stay inside their §3.2 ranges
+    REALMS.every((r) => boulderClusterGate(r.id) >= 0.38 && boulderClusterGate(r.id) <= 0.46 &&
+      groveCell(r.id) >= 20 && groveCell(r.id) <= 24));
+}
+
+// --- subspace geometry: portal form from the shape of CYOA ------
+// (Will, 2026-11-24 — Leg A. The realms' coordinates are derived
+// from CYOA's skeleton: entry, the Mytheon corridor, its four
+// named exits, then the anchors of its largest library clusters.)
+{
+  const COORDS = {
+    nova: [1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ashfall: [10, 10, 1, 1, 1, 1, 1, 10, 10],
+    "ni-knight": [10, 10, 2, 1, 1, 1, 1, 10, 10],
+    logos: [10, 10, 3, 1, 1, 1, 1, 10, 10],
+    elven: [10, 1, 1, 1, 2, 1, 1, 10, 1],
+=== pins 2620,2720 ===
+      return s.upcoming.length === 0 && s.shipped.length === 0; })());
+}
+
+
+// --- EE 995 feedback batch (demo29): the eleven items, pinned ---------------
+{
+  // Item 7 \— wg7 RE-PIN (F-GAME-7): the ROYGBIV band assertions named
+  // the chosen table, which wg7 deletes. They now assert the derived
+  // accents (accent = K(T1) of each realm's coordinate, \§2.3 worked
+  // values) read through paletteFor, and the derived atlas hues.
+  check("wg7: the accents are the coordinate-derived colors (was: ROYGBIV band colors)",
+    paletteFor("trust").accent === 0x771111 && paletteFor("logos").accent === 0xaaaa33 &&
+    paletteFor("elven").accent === 0xaa1111 && paletteFor("halycon").accent === 0x22aa11 &&
+    paletteFor("ni-knight").accent === 0xaaaa22 && paletteFor("orchid").accent === 0x11aa11 &&
+    paletteFor("plain").accent === 0x331111);
+  check("wg7: atlas hues derive from the accents (red family 0, AA-family 60, orchid 120)",
+    paletteFor("trust").hue === 0 && paletteFor("elven").hue === 0 &&
+    paletteFor("ashfall").hue === 60 && paletteFor("logos").hue === 60 &&
+    paletteFor("orchid").hue === 120);  // Item 4's ground: the portals must go somewhere.
+  check("all eleven realms are open (the ten portals go somewhere)",
+    REALMS.every((r) => r.open));
+  check("every realm has an Arrival (a portal landing)",
+    REALMS.every((r) => !!ARRIVAL[r.id]));
+
+  // Item 3 — distinct worlds, not coordinate relabels.
+  check("terrain: Nova's profile IS the historical formula (base 11, amp 7/2.5)",
+    REALM_TERRAIN.nova.mode === "roll" && REALM_TERRAIN.nova.base === 11 &&
+    REALM_TERRAIN.nova.amp === 7 && REALM_TERRAIN.nova.amp2 === 2.5 &&
+    REALM_TERRAIN.ashfall.mode === "ridge" && REALM_TERRAIN.ashfall.base === 9 &&
+    REALM_TERRAIN.ashfall.amp === 13);
+  // wg8 RE-PIN (F-GAME-8): the terrace quantization is a property of
+  // the historical formula, which wg8 keeps as baseHeightAt; the
+  // layered heightAt adds deltaH (ampDelta = 1 for Ni-Knight), so a
+  // layered column sits within 1 of a terrace level. Re-derived
+  // from design §3.2, not loosened: both halves are asserted.
+  check("terrain: Ni-Knight rises in terraces (base quantized to its step; layered within ampDelta)",
+    (() => { for (let x = 300; x < 400; x += 3) for (let z = 300; z < 400; z += 3) {
+      if ((baseHeightAt("ni-knight", x, z) - 12) % 3 !== 0) return false;
+      if (Math.abs(heightAt("ni-knight", x, z) - baseHeightAt("ni-knight", x, z)) > 1) return false;
+    } return true; })());
+  // wg8 RE-PIN (F-GAME-8): Plain's base stays nearly flat (range
+  // <= 3, as pinned); the wg8 layer (ampDelta = 2) can widen the
+  // layered range by at most 2*ampDelta = 4. Bound re-derived from
+  // design §3.3, both ranges measured on the same sample.
+  check("terrain: Plain View is nearly flat (base range <= 3; layered within base + 2*ampDelta)",
+    (() => { let lo = 1e9, hi = -1e9, loB = 1e9, hiB = -1e9;
+      for (let x = 300; x < 420; x += 2) for (let z = 300; z < 420; z += 2) {
+        const h = heightAt("plain", x, z); lo = Math.min(lo, h); hi = Math.max(hi, h);
+        const b = baseHeightAt("plain", x, z); loB = Math.min(loB, b); hiB = Math.max(hiB, b); }
+      return hiB - loB <= 3 && hi - lo <= (hiB - loB) + 2 * terrainAmpDelta("plain"); })());
+  check("terrain: Trust Fall's ridges tower (peaks above 20)",
+    (() => { let hi = -1e9;
+      for (let x = 300; x < 420; x += 2) for (let z = 300; z < 420; z += 2)
+        hi = Math.max(hi, heightAt("trust", x, z)); return hi > 20; })());
+  check("terrain: Delta Wood carves a river channel (columns cut below the banks)",
+    (() => { let lo = 1e9;
+      for (let x = 300; x < 460; x++) for (let z = 300; z < 460; z++)
+        lo = Math.min(lo, heightAt("delta", x, z)); return lo <= 10; })());
+  const subT = new Subspace();
+  const topAt = (realm, x, z) => baseBlockAt(subT, realm, x, heightAt(realm, x, z), z);
+  check("surfaces: Logos wears sandstone, Halycon sandstone dusted with shale (P-5), Trust Fall red rock",
+    [310, 330, 350, 370].every((x) => topAt("logos", x, 320) === BLOCK.SANDSTONE) &&
+    [310, 330, 350, 370].every((x) => topAt("halycon", x, 320) === BLOCK.SANDSTONE ||
+      topAt("halycon", x, 320) === BLOCK.SHALE) &&
+    [310, 330, 350, 370].every((x) => topAt("trust", x, 320) === BLOCK.REDROCK));
+  check("surfaces: Ni-Knight is stone-flagged (stone, brick at the seams)",
+    [310, 330, 350, 370, 390].every((x) =>
+      topAt("ni-knight", x, 320) === BLOCK.STONE || topAt("ni-knight", x, 320) === BLOCK.BRICK));
+  check("surfaces: Elven shade is moss-dominant (more moss than Nova, same columns)",
+    (() => { let e = 0, n = 0;
+      for (let x = 300; x < 420; x += 2) for (let z = 300; z < 420; z += 2) {
+        if (topAt("elven", x, z) === BLOCK.MOSS) e++;
+        if (topAt("nova", x, z) === BLOCK.MOSS) n++; }
+      return e > n; })());
+  check("surfaces: Delta's river bed is sandstone",
+    (() => { for (let x = 300; x < 460; x++) for (let z = 300; z < 460; z++)
+        if (deltaRiver("delta", x, z) > 0.5) return topAt("delta", x, z) === BLOCK.SANDSTONE;
+      return false; })());
+  check("trees: Halycon stands bare (no wood in a whole chunk)",
+    (() => { const d = genChunk(subT, "halycon", 10, 10);
+      for (let i = 0; i < d.length; i++) if (d[i] === BLOCK.WOOD) return false; return true; })());
+  check("trees: Ni-Knight raises brick-capped pillars",
+    (() => { const d = genChunk(subT, "ni-knight", 20, 20);
+      for (let lx = 0; lx < 32; lx++) for (let lz = 0; lz < 32; lz++) {
+        const h = heightAt("ni-knight", 320 + lx, 320 + lz);
+        for (let y = h + 2; y < h + 10; y++) if (chunkBlock(d, lx, y, lz) === BLOCK.BRICK) return true; }
+      return false; })());
+
+  // Items 5+6 — the wormhole's pocket: a vault corridor while set.
+  {
+    const sub2 = new Subspace();
+    sub2.transitPocket = { realmId: "nova", sx: 512, sy: 512,
+      x0: 32774, x1: 32804, z0: 32797, z1: 32803, floorY: 19, ceilY: 25 };
+    const d = genChunk(sub2, "nova", 2048, 2049); // CHUNK is 16: the pocket's chunks
+    check("the passage: vault floor, walls and ceiling in the pocket scroll",
+      chunkBlock(d, 12, 19, 13) === BLOCK.VAULT &&
+      chunkBlock(d, 12, 21, 12) === BLOCK.VAULT &&
+      chunkBlock(d, 12, 25, 13) === BLOCK.VAULT &&
+      chunkBlock(d, 6, 21, 13) === BLOCK.VAULT);
+    check("the passage: its bore is open air",
+      chunkBlock(d, 12, 21, 13) === BLOCK.AIR && chunkBlock(d, 14, 22, 13) === BLOCK.AIR);
+=== RUN SUITE ===
+suite_exit=0
+  ok  F-GROK-8: the load-time card and its controls are still in the page (sign-in stays reachable on load)
+  ok  F-GROK-12: the HUD portrait is not gated by the extras toggle (no .opt class), so a default boot shows it
+  ok  F-GROK-12: drawPortrait still draws the fox face and still runs on HUD sync (art and wiring untouched)
+
+1087 passed, 0 failed

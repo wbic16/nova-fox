@@ -1,0 +1,311 @@
+=== game3 mesh 3117-3300 ===
+// ---------- monsters in the view -------------------------------------------
+
+const monsterMeshes = new Map(); // monster id -> THREE.Group
+// EE 1023 (item 3): when the fox's blow last landed on each thing —
+// the view's half of "they turn red when attacked".
+const monsterHitAt = new Map();
+const RED_HOT = new THREE.Color(0xff2418);
+
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff : 0xff7a00, 2.4);
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+    heart.position.set(0.56, 1.12, 0);
+    heart.rotation.y = Math.PI / 2;
+    g.add(heart);
+    g.userData.heartMesh = heart;
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  return kind === "guardian" || kind === "wisp" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+  else if (st === "telegraph") target = 0.9;
+  else if (st === "rush") target = 0.85;
+  else if (st === "wind") target = 0.7;
+  else if (visionReveals(m)) target = 0.55;
+  const mt = heart.material;
+  mt.opacity += (target - mt.opacity) * 0.35;
+  heart.scale.setScalar(hs);
+  if (st === "telegraph") {
+    mesh.position.y += 0.22; // the rear: it rises on its legs to fall
+    mesh.scale.multiplyScalar(1.07);
+    for (const mtx of mesh.userData.mats) {
+      if (mtx.userData.isEye) mtx.emissiveIntensity = (mtx.userData.baseEI ?? 1) * 2.2;
+    }
+  }
+}
+
+// EE 1037 (item 1): the Heart at the Deep Stone — a sprite of the
+// shared drawing, floating over the pedestal as the heart floats in
+// access-granted, breathing on the Drectorize pulse (brighten,
+// settle; ~4 s). Claimed, it dims to an ember: the piece is taken,
+// the place remembers. Built once, in the Hall's own register.
+let stoneHeart = null;
+function buildStoneHeart() {
+  if (stoneHeart) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: heartTexture(), transparent: true, opacity: 0.95, depthWrite: false }));
+  sp.position.set(DUNGEON.deepStone.x + 0.5, DUNGEON.deepStone.y + 1.7, DUNGEON.deepStone.z + 0.5);
+  sp.scale.setScalar(1.15);
+  scene.add(sp);
+  stoneHeart = sp;
+}
+function stepStoneHeart(now) {
+  buildStoneHeart();
+  if (!stoneHeart) return;
+  const pulse = 0.5 + 0.5 * Math.sin(now / 640); // ~4 s breathing period
+  const claimed = sub.questDone;
+  stoneHeart.material.opacity = claimed ? 0.22 : 0.78 + pulse * 0.22;
+  stoneHeart.scale.setScalar((claimed ? 0.8 : 1.15) * (1 + pulse * 0.06));
+}
+
+function monsterWorldPos(m) {
+  const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+  const y = m.kind === "guardian"
+    ? DUNGEON.floorY + 1
+    : heightAt(m.realmId, bx, bz) + 1;
+  return { x: bx + 0.5, y, z: bz + 0.5 };
+}
+// EE 1023 (item 3): the cute interactions. When nothing is wrong —
+// no grudge, no featured introduction, no crossing — neighbours
+// sometimes turn to each other and hop in turns, and a thing near
+// the fox sometimes twirls, pleased with itself. Deterministic
+// windows off the tick hash, so every client sees the same charm.
+function cuteMotion(m, mesh, now, dt) {
+  if (m.aggro || state.transit || now < state.introUntil) return;
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+=== snare in game3 ===
+4374://   the FLUTE SNARE — the spectral flute, heard: while a drag
+4375://     sounds, things of the dark in earshot are snared in
+4376://     subspace (m.snareTicks; the tick's shared step computation
+4377://     halves their steps). The Shadow is not snared — its fight
+4458:// the fox is snared for SNARE_TICKS from this note; the drag's
+4461:// where it was set — neither is snared.
+4462:const SNARE_RADIUS_BLOCKS = 18;
+4469:    if (dx * dx + dy * dy + dz * dz > SNARE_RADIUS_BLOCKS * SNARE_RADIUS_BLOCKS) continue;
+4470:    m.snareTicks = SNARE_TICKS;
+4552:  // the snare's price — the hand that would strike is holding
+6466:  const snare = sub.monsters.some((m) => m.alive && m.realmId === state.realm &&
+6467:    (m.snareTicks || 0) > 0) ? "snared — the flute holds them" : null;
+6468:  const txt = [dash, charge, ward, feint, shape, snare].filter(Boolean).join(" · ");
+6653:    ["Flute snare", "play the spectral flute (shift, and drag) near things of the dark — the tune slows them for a few seconds. While you play, your strike waits: your hands are on the flute. The Shadow does not hear it."],
+10182:  snareState: () => sub.monsters
+10183:    .filter((m) => m.alive && m.realmId === state.realm && (m.snareTicks || 0) > 0)
+10184:    .map((m) => ({ id: m.id, kind: m.kind, snareTicks: m.snareTicks })),
+=== bright charm ===
+/home/wbic16/nf-ship66/builds/demo66/game3.js:66:  charms: { swift: false, ward: false, bright: false },
+/home/wbic16/nf-ship66/builds/demo66/game3.js:67:  wardCharge: 0, // the Ward Charm's one turned blow
+/home/wbic16/nf-ship66/builds/demo66/game3.js:244:    // The instrument: a plucked string, bright attack, long ring.
+/home/wbic16/nf-ship66/builds/demo66/game3.js:933:// the realm's palette: cinder-fall in Ashfall, the hard bright of
+/home/wbic16/nf-ship66/builds/demo66/game3.js:939:  if (pal.sunI >= 1.7) tags.push("bright");
+/home/wbic16/nf-ship66/builds/demo66/game3.js:949:let banterLastGlimpseAt = -Infinity;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:950:const banterVis = new Map();       // monsterId -> currently in a glimpse
+/home/wbic16/nf-ship66/builds/demo66/game3.js:951:const banterVisSince = new Map();  // monsterId -> glimpse start (ms)
+/home/wbic16/nf-ship66/builds/demo66/game3.js:952:const banterStruck = new Set();    // monsterIds struck during this glimpse
+/home/wbic16/nf-ship66/builds/demo66/game3.js:959:let banterApproachArmed = false;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:993:    if (!inDungeon(bx, bz) && dHall < 16 && !banterApproachArmed) {
+/home/wbic16/nf-ship66/builds/demo66/game3.js:994:      banterApproachArmed = true;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:996:    } else if (dHall > 26) banterApproachArmed = false;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:2657:  // off until V. The Bright Charm, once held, stretches it.
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3173:    // the devotari figures carry their light. Its brightness is the
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3201:  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3260:// access-granted, breathing on the Drectorize pulse (brighten,
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3293:// windows off the tick hash, so every client sees the same charm.
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3324:    // Banter glimpse tracking: a dark thing's phase turning visible
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3325:    // is a glimpse; its ending is one too. The wisp stays in the
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3345:        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3350:          longDarkMs: bNow - banterLastGlimpseAt });
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3351:        banterLastGlimpseAt = bNow;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3354:        banterFire({ type: "glimpseEnd", monsterId: m.id,
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3368:    // Fades, never pops (feedback #6): the glimpse cycle becomes an
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3369:    // opacity ramp. The Bright Charm stretches the glimpse — a
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3373:    // sees it, lit, instead of catching its glimpses.
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3378:    else if (state.charms.bright && m.phase === 1) target = 0.22;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3385:      // Lit: a revealed familiar burns brighter in every material,
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3417:      cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3433:// ---------- placed things in the view: the Lance and the charms --------------
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3436:// The Small Sword's form (EE 995, item 11): bright blade, gold
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3479:    const colors = { swift: 0x00e5ff, ward: 0x2979ff, bright: 0xb3f1ff };
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3500:// since demo22; now she has a form: an APERTURE WISP — a bright
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3503:// on a lagging follow, bobs gently, and brightens and opens while
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3669:  if (def.kind === "swift") state.charms.swift = true;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3670:  if (def.kind === "bright") state.charms.bright = true;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3671:  if (def.kind === "ward") { state.charms.ward = true; state.wardCharge = 1; }
+/home/wbic16/nf-ship66/builds/demo66/game3.js:3824:  const speed = (run ? 6.8 : 4.4) * (state.charms.swift ? 1.35 : 1)
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4023:    toast("The Ward Charm turns the blow aside.", 4000);
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4327://   the WARD TURNED OUTWARD — the Ward Charm's charge, spent on the
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4485:      sinceGlimpseMs: performance.now() - (banterVisSince.get(m.id) || performance.now()) });
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4514:  if (!state.charms.ward || state.wardCharge <= 0) return;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4604:      sinceGlimpseMs: performance.now() - (banterVisSince.get(best.id) || performance.now()) });
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4856:  return (state.charms.bright ? 3.4 : 2.4) + ladderLampBonuses(eco).intensity;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:5113:      : state.charms.bright && c.m.phase === 1 ? 0.22 : 0;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:5607:    banterVis.clear(); // the old realm's glimpses end at the seam
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6144:      "Ashfall Haven! Ash, red rock, cinders on the wind. Every realm has its own weather, its own ground, its own mood. Things move in the dark here — you'll glimpse them, just barely. Strike in the glimpse: click, or F. Ready to head back? 1, 4, 9.",
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6456:  const ward = state.charms.ward
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6498:  if (state.charms.swift) inv.push("Swift Charm");
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6499:  if (state.charms.bright) inv.push("Bright Charm");
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6500:  if (state.charms.ward) inv.push(state.wardCharge > 0 ? "Ward Charm (ready)" : "Ward Charm (spent)");
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6627:// beside the shop that sells the rest. Weapons and charms
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6635:    swift: state.charms.swift, bright: state.charms.bright, ward: state.charms.ward,
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6638:  for (const kind of ["sword", "lance", "swift", "bright", "ward"]) {
+/home/wbic16/nf-ship66/builds/demo66/game3.js:6650:    ["The Ward, turned outward", "with the Ward Charm's charge ready, dash through a thing of the dark — the ward strikes it as you pass. A glance does not spend it."],
+/home/wbic16/nf-ship66/builds/demo66/game3.js:9190:  // The swing arc (feedback #2): a bright wedge sweeping the view
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10174:    wardCharge: state.wardCharge, charms: { ...state.charms },
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10185:  giveCharm: (kind) => {
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10186:    if (kind === "ward") { state.charms.ward = true; state.wardCharge = 1; }
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10187:    else if (kind === "swift") state.charms.swift = true;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10188:    else if (kind === "bright") state.charms.bright = true;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:10190:    return { ...state.charms, wardCharge: state.wardCharge };
+/home/wbic16/nf-ship66/builds/demo66/world.js:170:// brightness steps; every realm stays OLED-dark so the HUD keeps
+/home/wbic16/nf-ship66/builds/demo66/world.js:352:// ---------- things placed in the world: a weapon, three charms --------
+/home/wbic16/nf-ship66/builds/demo66/world.js:356:// Arrival; the charms sit one per place a first session visits.
+/home/wbic16/nf-ship66/builds/demo66/world.js:363:    blurb: "a small sword, bright and ready — it reaches a little farther than your bare paw",
+/home/wbic16/nf-ship66/builds/demo66/world.js:373:    kind: "swift", name: "the Swift Charm", weapon: false,
+/home/wbic16/nf-ship66/builds/demo66/world.js:378:    kind: "ward", name: "the Ward Charm", weapon: false,
+/home/wbic16/nf-ship66/builds/demo66/world.js:382:  bright: {
+/home/wbic16/nf-ship66/builds/demo66/world.js:383:    kind: "bright", name: "the Bright Charm", weapon: false,
+/home/wbic16/nf-ship66/builds/demo66/world.js:384:    blurb: "the glimpses last longer; the dark gives up its shapes sooner",
+/home/wbic16/nf-ship66/builds/demo66/world.js:389:// view computes the standing height; the hall charm sits on the
+/home/wbic16/nf-ship66/builds/demo66/world.js:394:  bright: { realmId: "nova", bx: 24, bz: 6 },
+/home/wbic16/nf-ship66/builds/demo66/world.js:676:    this.items = []; // placed things (weapon + charms), see ITEM_DEFS
+/home/wbic16/nf-ship66/builds/demo66/world.js:2266:// anchor — Ashfall's swift charm, open country at Chebyshev
+/home/wbic16/nf-ship66/builds/demo66/world.js:2792://   pickup (weapon or charm taken) ...  40
+=== strikeMonster callers game3 ===
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4478:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m);
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4535:      ? guardianStrikeDamage(m, { damage: dmg, charged: false }) : dmg;
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4583:  // exposure — the gate lives in subspace (guardianStrikeDamage);
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4588:    ? guardianStrikeDamage(best, { damage, charged }) : damage + (charged ? 1 : 0);
+/home/wbic16/nf-ship66/builds/demo66/game3.js:4597:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best);
+/home/wbic16/nf-ship66/builds/demo66/world.js:311:export function guardianStrikeDamage(m, opts = {}) {
+/home/wbic16/nf-ship66/builds/demo66/world.js:1344:  strikeMonster(m) {
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:28:  guardianPhase, guardianStrikeDamage,
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:335:    s.strikeMonster(m) === false && m.alive);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:336:  check("the second strike edits a surface thing out", s.strikeMonster(m) === true && !m.alive);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:345:    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:346:    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:347:    s.strikeMonster(g) === false && g.alive);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:348:  check("guardian falls to the sixth", s.strikeMonster(g) === true && !g.alive);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:358:    g.hp === 6 && guardianStrikeDamage(g, { damage: 1, charged: false }) === 0);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:360:    guardianStrikeDamage(g, { damage: 2, charged: true }) === 1);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:367:    guardianStrikeDamage(g, { damage: 1, charged: false }) === 1 &&
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:368:    guardianStrikeDamage(g, { damage: 1, charged: true }) === 2 &&
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:369:    guardianStrikeDamage(g, { damage: 2, charged: false }) === 2);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:372:    guardianStrikeDamage(m, { damage: 2, charged: false }) === 2 &&
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:442:    s.strikeMonster(w) === false && w.alive && s.strikeMonster(w) === true && !w.alive);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:488:  s.strikeMonster(m); s.strikeMonster(m); // EE 1034: surface hp 2
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:533:  s3.strikeMonster(m3); s3.strikeMonster(m3); // EE 1034: surface hp 2
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:565:  s.strikeMonster(d); s.strikeMonster(d); // EE 1034: surface hp 2
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:618:  check("the strike lands and the thing holds", s.strikeMonster(m) === false && m.alive);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:629:  s.strikeMonster(w);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:2820:    s.strikeMonster(m) === false && m.alive && m.engaged === true &&
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:2822:  check("the second strike kills", s.strikeMonster(m) === true && !m.alive);
+/home/wbic16/nf-ship66/builds/demo66/test3.mjs:3105:    game.includes("guardianStrikeDamage(best, { damage, charged })"));

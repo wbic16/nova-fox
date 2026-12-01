@@ -1,0 +1,1252 @@
+=== HOST ===
+aletheia-core
+2026-11-27T06:21:52-06:00
+EE_NOW=1084
+=== HEAD (no fetch - read-only local state) ===
+HEAD=a42d858ee099078e05bb90941c7f57f4330e471d
+origin/exo=a42d858ee099078e05bb90941c7f57f4330e471d
+a42d858 demo41: consumer merge of MR-1 — Item #3 roadmap panel (demo39 delta) ported onto demo40 gate-2 lineage (EE 1081)
+12da90a docs: FEATURE-STATUS — EE 1037 batch rows (demo35, shipped as builds/demo40) SHIPPED-STAGED (EE 1073)
+754fdf0 demo40: EE 1037 feedback batch (demo35) — GO-LIVE GATE 2 OF 2 (EE 1073)
+=== STATUS demo41 demo39 demo37 ===
+(end)
+=== FORMS.JS HASHES ===
+35245d01dd4007684345ce1f3da4e1445e54974e15871a516f529f69d2604e28  builds/demo35/forms.js
+32888 builds/demo35/forms.js
+24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70  builds/demo37/forms.js
+41551 builds/demo37/forms.js
+24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70  builds/demo38/forms.js
+41551 builds/demo38/forms.js
+24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70  builds/demo39/forms.js
+41551 builds/demo39/forms.js
+35245d01dd4007684345ce1f3da4e1445e54974e15871a516f529f69d2604e28  builds/demo40/forms.js
+32888 builds/demo40/forms.js
+35245d01dd4007684345ce1f3da4e1445e54974e15871a516f529f69d2604e28  builds/demo41/forms.js
+32888 builds/demo41/forms.js
+=== DIFFSTAT forms.js demo41 vs demo39 ===
+196a197,393
+> // ---------- svg content bounds: the render, not the canvas -------------------
+> // G1 (EE 1059 design): an svg frame's fit is judged on its
+> // RENDERED bounds — the bounds of what is actually drawn — not
+> // on the declared canvas (svgNaturalSize above, kept unchanged
+> // as the fallback). The measure reads each drawable element's
+> // own geometry: rect / image (x, y, width, height), circle
+> // (cx, cy, r), ellipse (cx, cy, rx, ry), line (x1, y1, x2, y2),
+> // polygon / polyline (points), path (coordinate data: M L H V
+> // C S Q T Z, absolute and relative; curve bounds are the
+> // control-point hull, which contains the curve), and text,
+> // whose extent no text-less measure can know — a text element
+> // counts as its anchor point only, an approximation named
+> // here, never hidden. HONESTY RULE: anything this measure
+> // cannot read — an element kind outside that list (use, arc
+> // commands in a path, unknown elements), a transform
+> // attribute, a percentage or otherwise unreadable number, a
+> // missing geometry attribute, or no drawable element at
+> // all — makes the WHOLE measure return null, and the caller
+> // falls back to the declared size. Never a silent pass.
+> const SVG_CONTENT_SKIP = new Set([
+>   "defs", "title", "desc", "metadata", "style",
+>   "lineargradient", "radialgradient", "stop", "pattern",
+>   "marker", "symbol", "clippath",
+> ]);
+> function svgAttrs(src) {
+>   const attrs = {};
+>   const re = /([a-zA-Z_:][\w:.-]*)\s*=\s*("([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+>   let m;
+>   while ((m = re.exec(src)) !== null) {
+>     attrs[m[1].toLowerCase()] =
+>       m[3] !== undefined ? m[3] : m[4] !== undefined ? m[4] : m[5];
+>   }
+>   return attrs;
+> }
+> const SVG_NUM_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?(px)?$/i;
+> function svgNum(attrs, name, def) {
+>   if (!(name in attrs)) return def;
+>   const v = String(attrs[name]).trim();
+>   if (!SVG_NUM_RE.test(v)) return null;
+>   const n = parseFloat(v);
+>   return Number.isFinite(n) ? n : null;
+> }
+> function svgNumList(raw) {
+>   const parts = String(raw).trim().split(/[\s,]+/).filter((p) => p !== "");
+>   if (!parts.length) return null;
+>   const out = [];
+>   for (const p of parts) {
+>     if (!SVG_NUM_RE.test(p)) return null;
+>     const n = parseFloat(p);
+>     if (!Number.isFinite(n)) return null;
+>     out.push(n);
+>   }
+>   return out;
+> }
+> // Path coordinate data -> bounds, or null when unreadable.
+> // Arc commands (A) return null: an arc's endpoints and radii
+> // do not bound its bulge, and this measure does not guess.
+> function svgPathBounds(d) {
+>   const tokenRe = /[a-zA-Z]|[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/g;
+>   const tokens = String(d).match(tokenRe);
+>   if (!tokens) return null;
+>   if (String(d).replace(tokenRe, "").replace(/[\s,]/g, "") !== "") return null;
+>   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+>   const grow = (x, y) => {
+>     minX = Math.min(minX, x); minY = Math.min(minY, y);
+>     maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+>   };
+>   const isCmd = (t) => /^[a-zA-Z]$/.test(t);
+>   let i = 0, cmd = null, cx = 0, cy = 0, sx = 0, sy = 0, any = false;
+>   const num = () => {
+>     if (i >= tokens.length || isCmd(tokens[i])) return null;
+>     return parseFloat(tokens[i++]);
+>   };
+>   while (i < tokens.length) {
+>     if (isCmd(tokens[i])) cmd = tokens[i++];
+>     if (!cmd) return null;
+>     const rel = cmd === cmd.toLowerCase();
+>     const C = cmd.toUpperCase();
+>     if (C === "Z") { cx = sx; cy = sy; cmd = null; continue; }
+>     if (C === "A") return null;
+>     if (C === "M") {
+>       const x = num(), y = num();
+>       if (x === null || y === null) return null;
+>       cx = rel ? cx + x : x; cy = rel ? cy + y : y;
+>       sx = cx; sy = cy; grow(cx, cy); any = true;
+>       cmd = rel ? "l" : "L";
+>     } else if (C === "L") {
+>       const x = num(), y = num();
+>       if (x === null || y === null) return null;
+>       cx = rel ? cx + x : x; cy = rel ? cy + y : y;
+>       grow(cx, cy); any = true;
+>     } else if (C === "H") {
+>       const x = num();
+>       if (x === null) return null;
+>       cx = rel ? cx + x : x; grow(cx, cy); any = true;
+>     } else if (C === "V") {
+>       const y = num();
+>       if (y === null) return null;
+>       cy = rel ? cy + y : y; grow(cx, cy); any = true;
+>     } else if (C === "C") {
+>       for (let k = 0; k < 3; k++) {
+>         const x = num(), y = num();
+>         if (x === null || y === null) return null;
+>         const px = rel ? cx + x : x, py = rel ? cy + y : y;
+>         grow(px, py);
+>         if (k === 2) { cx = px; cy = py; }
+>       }
+>       any = true;
+>     } else if (C === "S" || C === "Q") {
+>       for (let k = 0; k < 2; k++) {
+>         const x = num(), y = num();
+>         if (x === null || y === null) return null;
+>         const px = rel ? cx + x : x, py = rel ? cy + y : y;
+>         grow(px, py);
+>         if (k === 1) { cx = px; cy = py; }
+>       }
+>       any = true;
+>     } else if (C === "T") {
+>       const x = num(), y = num();
+>       if (x === null || y === null) return null;
+>       cx = rel ? cx + x : x; cy = rel ? cy + y : y;
+>       grow(cx, cy); any = true;
+>     } else {
+>       return null;
+>     }
+>   }
+>   return any ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY } : null;
+> }
+> export function svgContentBounds(svg) {
+>   const src = String(svg)
+>     .replace(/<!--[\s\S]*?-->/g, "")
+>     .replace(/<\?[\s\S]*?\?>/g, "")
+>     .replace(/<!DOCTYPE[\s\S]*?>/gi, "");
+>   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+>   let measured = 0;
+>   const grow = (x0, y0, x1, y1) => {
+>     minX = Math.min(minX, x0); minY = Math.min(minY, y0);
+>     maxX = Math.max(maxX, x1); maxY = Math.max(maxY, y1);
+>     measured++;
+>   };
+>   const tagRe = /<([a-zA-Z][\w:-]*)\b([^>]*)>/g;
+>   let m;
+>   while ((m = tagRe.exec(src)) !== null) {
+>     const el = m[1].toLowerCase();
+>     const attrs = svgAttrs(m[2] || "");
+>     if ("transform" in attrs) return null;
+>     if (el === "svg" || SVG_CONTENT_SKIP.has(el) || el === "g") continue;
+>     if (el === "rect" || el === "image") {
+>       const x = svgNum(attrs, "x", 0), y = svgNum(attrs, "y", 0);
+>       const w = svgNum(attrs, "width", null), h = svgNum(attrs, "height", null);
+>       if (x === null || y === null || w === null || h === null || w < 0 || h < 0) return null;
+>       grow(x, y, x + w, y + h);
+>     } else if (el === "circle") {
+>       const cx = svgNum(attrs, "cx", 0), cy = svgNum(attrs, "cy", 0);
+>       const r = svgNum(attrs, "r", null);
+>       if (cx === null || cy === null || r === null || r < 0) return null;
+>       grow(cx - r, cy - r, cx + r, cy + r);
+>     } else if (el === "ellipse") {
+>       const cx = svgNum(attrs, "cx", 0), cy = svgNum(attrs, "cy", 0);
+>       const rx = svgNum(attrs, "rx", null), ry = svgNum(attrs, "ry", null);
+>       if (cx === null || cy === null || rx === null || ry === null || rx < 0 || ry < 0) return null;
+>       grow(cx - rx, cy - ry, cx + rx, cy + ry);
+>     } else if (el === "line") {
+>       const x1 = svgNum(attrs, "x1", 0), y1 = svgNum(attrs, "y1", 0);
+>       const x2 = svgNum(attrs, "x2", 0), y2 = svgNum(attrs, "y2", 0);
+>       if (x1 === null || y1 === null || x2 === null || y2 === null) return null;
+>       grow(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
+>     } else if (el === "polygon" || el === "polyline") {
+>       if (!("points" in attrs)) return null;
+>       const pts = svgNumList(attrs.points);
+>       if (!pts || pts.length < 4 || pts.length % 2 !== 0) return null;
+>       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+>       for (let k = 0; k < pts.length; k += 2) {
+>         x0 = Math.min(x0, pts[k]); x1 = Math.max(x1, pts[k]);
+>         y0 = Math.min(y0, pts[k + 1]); y1 = Math.max(y1, pts[k + 1]);
+>       }
+>       grow(x0, y0, x1, y1);
+>     } else if (el === "path") {
+>       if (!("d" in attrs)) return null;
+>       const b = svgPathBounds(attrs.d);
+>       if (!b) return null;
+>       grow(b.x, b.y, b.x + b.w, b.y + b.h);
+>     } else if (el === "text") {
+>       // Anchor point only — the glyph extent is not readable
+>       // without a text engine; named approximation, see header.
+>       const x = svgNum(attrs, "x", 0), y = svgNum(attrs, "y", 0);
+>       if (x === null || y === null) return null;
+>       grow(x, y, x, y);
+>     } else {
+>       return null;
+>     }
+>   }
+>   return measured
+>     ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY }
+>     : null;
+> }
+> 
+459,460c656,668
+<         const { w, h } = svgNaturalSize(raw);
+diff_lines_41_vs_39=215
+=== DIFFSTAT forms.js demo41 vs demo37 ===
+diff_lines_41_vs_37=215
+=== G1 SYMBOLS ===
+--- demo37 ---
+173:export function svgNaturalSize(svg) {
+200:// on the declared canvas (svgNaturalSize above, kept unchanged
+325:export function svgContentBounds(svg) {
+660:        // silent pass: svgContentBounds returns null for
+662:        const cb = svgContentBounds(frame.svg);
+666:          const { w, h } = svgNaturalSize(raw);
+--- demo39 ---
+173:export function svgNaturalSize(svg) {
+200:// on the declared canvas (svgNaturalSize above, kept unchanged
+325:export function svgContentBounds(svg) {
+660:        // silent pass: svgContentBounds returns null for
+662:        const cb = svgContentBounds(frame.svg);
+666:          const { w, h } = svgNaturalSize(raw);
+--- demo41 ---
+173:export function svgNaturalSize(svg) {
+459:        const { w, h } = svgNaturalSize(raw);
+=== FORMS EXPORTS ===
+--- demo39 ---
+55:export const FORM_LIMITS = {
+77:export const FORM_TYPES = ["svg", "bitmap", "turtle", "shapes"];
+78:export const FORM_ROOT = "1.1.1/1.1.1/1.1.1";
+83:export const FORM_PALETTE = [
+95:export function formByteLength(text) { return _formEnc.encode(String(text)).length; }
+99:export function b64encodeUtf8(text) {
+110:export function b64decodeUtf8(b64) {
+138:export function sanitizeSvg(svg) {
+173:export function svgNaturalSize(svg) {
+325:export function svgContentBounds(svg) {
+413:export function compileTurtle(lines, palette) {
+484:export function compileShapes(lines, palette) {
+530:export function compileBitmap(lines) {
+557:export function splitScrolls(text) {
+589:export function parseForm(text, limits = FORM_LIMITS) {
+702:export function frameNeed(frame, limits = FORM_LIMITS) {
+706:export function formFit(parsed, limits = FORM_LIMITS) {
+725:export function formStanding(text, limits = FORM_LIMITS) {
+743:export function frameIndexAt(parsed, tMs) {
+750:export function newFormState() {
+--- demo41 ---
+55:export const FORM_LIMITS = {
+77:export const FORM_TYPES = ["svg", "bitmap", "turtle", "shapes"];
+78:export const FORM_ROOT = "1.1.1/1.1.1/1.1.1";
+83:export const FORM_PALETTE = [
+95:export function formByteLength(text) { return _formEnc.encode(String(text)).length; }
+99:export function b64encodeUtf8(text) {
+110:export function b64decodeUtf8(b64) {
+138:export function sanitizeSvg(svg) {
+173:export function svgNaturalSize(svg) {
+216:export function compileTurtle(lines, palette) {
+287:export function compileShapes(lines, palette) {
+333:export function compileBitmap(lines) {
+360:export function splitScrolls(text) {
+392:export function parseForm(text, limits = FORM_LIMITS) {
+494:export function frameNeed(frame, limits = FORM_LIMITS) {
+498:export function formFit(parsed, limits = FORM_LIMITS) {
+517:export function formStanding(text, limits = FORM_LIMITS) {
+535:export function frameIndexAt(parsed, tMs) {
+542:export function newFormState() {
+552:export function loadFormState(raw, limits = FORM_LIMITS) {
+=== UNIT G1 CHECKS ===
+/home/wbic16/hub-design-ee1083-g1.sh: line 23: unexpected EOF while looking for matching `''
+=== UNIT G1 CHECKS ===
+--- demo37 test3.mjs ---
+1300:    // G1 fixture note: the drawing fills its whole canvas, so
+1336:  // G1 (EE 1059 design): svg fit is judged on the rendered
+1343:  check("form: G1 a wide canvas with a small central drawing fits at baseline (content bounds, not canvas)",
+1350:  check("form: G1 a narrow canvas with a spilling drawing is judged by its spill",
+1356:  check("form: G1 an unmeasurable element falls back to the declared size, never a silent pass",
+form_check_count_demo37:
+34
+--- demo39 test3.mjs ---
+1301:    // G1 fixture note: the drawing fills its whole canvas, so
+1337:  // G1 (EE 1059 design): svg fit is judged on the rendered
+1344:  check("form: G1 a wide canvas with a small central drawing fits at baseline (content bounds, not canvas)",
+1351:  check("form: G1 a narrow canvas with a spilling drawing is judged by its spill",
+1357:  check("form: G1 an unmeasurable element falls back to the declared size, never a silent pass",
+form_check_count_demo39:
+34
+--- demo40 test3.mjs ---
+form_check_count_demo40:
+31
+--- demo41 test3.mjs ---
+form_check_count_demo41:
+31
+=== UNIT DIFF demo41 vs demo39 test3.mjs (forms section) ===
+11d10
+<   REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+14,17d12
+<   TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+<   parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes,
+<   AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+<   guardianPhase, guardianStrikeDamage,
+20d14
+<   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+31d24
+<   flightUnlocked,
+37c30
+<   sanitizeSvg, svgNaturalSize,
+---
+>   sanitizeSvg, svgNaturalSize, svgContentBounds,
+43,55d35
+<   RUN_KIND, RUN_SPLITS, RUN_FINISH_BEAT, splitForBeat, deepStoneNear,
+<   formatRunTime, newRunRecording, recEvent, verifyRecording,
+<   serializeRecording, parseRecording, telemetryMessage,
+< } from "./speedrun.js";
+< import {
+<   BANTER_LINES, BANTER_BY_N, BANTER_TUNABLES,
+<   createBanter, banterEvent, banterSnapshot,
+< } from "./banter.js";
+< import {
+<   SCHEME_PREF_KEY, schemeFromPref, schemeFromLegacy, isScheme,
+<   otherScheme, prefForScheme, resolveScheme, schemeBeatId,
+< } from "./scheme.js";
+< import {
+283,285c263
+<   check("EE 1034: a surface thing holds through one strike (hp 2)",
+<     s.strikeMonster(m) === false && m.alive);
+<   check("the second strike edits a surface thing out", s.strikeMonster(m) === true && !m.alive);
+---
+>   check("one strike edits a surface thing out", s.strikeMonster(m) === true && !m.alive);
+291,354c269,271
+<   // EE 1037 (item 3): the Shadow's heart is deep — six strikes of
+<   // raw subspace damage (the view's gate is a separate pin, below).
+<   check("guardian holds through five strikes",
+<     s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+<     s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+<     s.strikeMonster(g) === false && g.alive);
+<   check("guardian falls to the sixth", s.strikeMonster(g) === true && !g.alive);
+< }
+< 
+< // --- EE 1037 (item 3): the Shadow's gate and phases -------------------------
+< {
+<   const s = new Subspace();
+<   s.getScroll("nova", 0, 0);
+<   s.monsters.length = 0;
+<   const g = s.spawnMonster("nova", 27, 19, "guardian");
+<   check("the Shadow wakes with 6 hp and a shuttered heart (gate 0)",
+<     g.hp === 6 && guardianStrikeDamage(g, { damage: 1, charged: false }) === 0);
+<   check("a charged blow cracks the shutter for exactly 1",
+<     guardianStrikeDamage(g, { damage: 2, charged: true }) === 1);
+<   check("phases follow the heart's depth (6/4/2)",
+<     guardianPhase(g) === 1 && (g.hp = 4, guardianPhase(g) === 2) &&
+<     (g.hp = 2, guardianPhase(g) === 3) && (g.hp = 6, guardianPhase(g) === 1));
+<   g.boss = { state: "exposed", ticksLeft: 3, slamTick: 0, slamCell: null,
+<              rushDir: null, afterRush: false, engaged: true };
+<   check("in the exposure the gate pays the damage, +1 charged",
+<     guardianStrikeDamage(g, { damage: 1, charged: false }) === 1 &&
+<     guardianStrikeDamage(g, { damage: 1, charged: true }) === 2 &&
+<     guardianStrikeDamage(g, { damage: 2, charged: false }) === 2);
+<   const m = s.spawnMonster("nova", 10, 10, "surface");
+<   check("the gate is the guardian's alone (others take the damage)",
+<     guardianStrikeDamage(m, { damage: 2, charged: false }) === 2 &&
+<     guardianPhase(m) === 0);
+< }
+< 
+< // --- EE 1037 (item 3): the Shadow's state machine, ticked -------------------
+< {
+<   const s = new Subspace();
+<   s.getScroll("nova", 0, 0);
+<   s.monsters.length = 0;
+<   const g = s.spawnMonster("nova", 27, 19, "guardian");
+<   const far = { realmId: "nova", bx: 10, bz: 10 }; // cell (5,5): far off
+<   s.tick(far); s.tick(far);
+<   check("unwoken, the Shadow keeps its post",
+<     g.boss && g.boss.state === "guard" && g.gx === 27 && g.gy === 19,
+<     `state=${g.boss && g.boss.state} at ${g.gx},${g.gy}`);
+<   // The fox steps to the next cell: the fight must come — stalk,
+<   // the telegraph, the fall, the exposure — in that order.
+<   const near = { realmId: "nova", bx: 26 * 2 + 1, bz: 19 * 2 + 1 };
+<   const seen = [];
+<   for (let i = 0; i < 10 && !(g.boss && g.boss.slamTick > 0); i++) {
+<     s.tick(near);
+<     if (g.boss) seen.push(g.boss.state);
+<   }
+<   check("the Shadow wakes and stalks when the fox closes",
+<     seen.includes("stalk") || seen.includes("telegraph"), `seen=${seen.join(",")}`);
+<   check("the telegraph precedes the fall (never a slam from nowhere)",
+<     seen.includes("telegraph") && g.boss.slamTick > 0, `seen=${seen.join(",")}`);
+<   for (let i = 0; i < 3 && g.boss.state !== "exposed"; i++) s.tick(near);
+<   check("the fall leaves the Heart exposed",
+<     g.boss.state === "exposed", `state=${g.boss.state}`);
+<   check("the slam marks the Shadow's own ground, beside the fox it read",
+<     g.boss.slamCell && Math.abs(g.boss.slamCell.gx - 26) <= 1 &&
+<     Math.abs(g.boss.slamCell.gy - 19) <= 1,
+<     `slamCell=${JSON.stringify(g.boss.slamCell)}`);
+---
+>   check("guardian holds through two strikes",
+>     s.strikeMonster(g) === false && s.strikeMonster(g) === false && g.alive);
+>   check("guardian falls to the third", s.strikeMonster(g) === true && !g.alive);
+399,400c316,317
+<   check("nova home scroll places sword + lance + bright + ward",
+<     JSON.stringify(kinds) === JSON.stringify(["bright", "lance", "sword", "ward"]), kinds.join(","));
+---
+>   check("nova home scroll places lance + bright + ward",
+>     JSON.stringify(kinds) === JSON.stringify(["bright", "lance", "ward"]), kinds.join(","));
+418,419c335,340
+<   check("EE 1023: a single stroke carves through", r1.ok && r1.broke && r1.level === 3);
+<   check("EE 1023: no degree is left behind", s.chiselLevel("nova", x, y, z) === 0);
+---
+>   check("first stroke shapes (level 1)", r1.ok && r1.level === 1 && !r1.broke);
+>   check("the level is world truth", s.chiselLevel("nova", x, y, z) === 1);
+>   const r2 = s.chiselBlock("nova", x, y, z);
+>   check("second stroke shapes (level 2)", r2.ok && r2.level === 2);
+>   const r3 = s.chiselBlock("nova", x, y, z);
+>   check("third stroke breaks through", r3.ok && r3.broke);
+425,426c346,347
+<   check("the break is in the log",
+<     s.wal.some((w) => w.op === "break"));
+---
+>   check("chisel and break are in the log",
+>     s.wal.some((w) => w.op === "chisel") && s.wal.some((w) => w.op === "break"));
+437c358
+<   s.strikeMonster(m); s.strikeMonster(m); // EE 1034: surface hp 2
+---
+>   s.strikeMonster(m);
+482c403
+<   s3.strikeMonster(m3); s3.strikeMonster(m3); // EE 1034: surface hp 2
+---
+>   s3.strikeMonster(m3);
+514c435
+<   s.strikeMonster(d); s.strikeMonster(d); // EE 1034: surface hp 2
+---
+>   s.strikeMonster(d);
+545c466
+<   s.chiselBlock("nova", x, y, z); // EE 1023: one stroke breaks it through
+---
+>   s.chiselBlock("nova", x, y, z); s.chiselBlock("nova", x, y, z); s.chiselBlock("nova", x, y, z);
+550,624d470
+< // --- EE 1023 (item 2): banter cadence — more frequent random dialogue -------
+< {
+<   check("EE 1023: banter global gap is 20 s (was 45 s)",
+<     BANTER_TUNABLES.globalGapMs === 20000);
+<   check("EE 1023: banter group gap is 40 s (was 90 s)",
+<     BANTER_TUNABLES.groupGapMs === 40000);
+<   check("EE 1023: banter opening grace is 12 s (was 20 s)",
+<     BANTER_TUNABLES.startGraceMs === 12000);
+< }
+< 
+< // --- EE 1023 (item 3): a struck thing aggroes --------------------------------
+< {
+<   const s = new Subspace();
+<   s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 2, 0);
+<   s.monsters.length = 0;
+<   const m = s.spawnMonster("nova", 70, 12, "surface");
+<   m.hp = 3; // a tough hide, so the thing lives to hold a grudge
+<   check("the strike lands and the thing holds", s.strikeMonster(m) === false && m.alive);
+<   check("EE 1023: being struck aggroes it", m.aggro === true && m.aggroTicks === AGGRO_TICKS);
+<   check("EE 1023: aggro engages it (phase pinned, present)", m.engaged === true && m.phase === 0);
+<   const player = { realmId: "nova", bx: 25, bz: 25, pace: 0 }; // cell (12,12): 58 cells west — outside the haunt
+<   const gx0 = m.gx;
+<   s.tick(player);
+<   check("EE 1023: an aggroed thing hunts from beyond its haunt", m.gx < gx0, `gx ${gx0} -> ${m.gx}`);
+<   m.aggroTicks = 2;
+<   s.tick(player); s.tick(player);
+<   check("EE 1023: the grudge cools", m.aggro === false);
+<   const w = s.spawnMonster("nova", 9, 6, "wisp");
+<   s.strikeMonster(w);
+<   check("EE 1023: the training wisp never aggroes (it waits, for learning on)",
+<     w.alive && !w.aggro);
+< }
+< 
+< // --- EE 1023 (item 7): traversal lends the walked country growth ------------
+< {
+<   const mk = () => { const s = new Subspace(); s.getScroll("nova", 0, 0); return s; };
+<   const a = mk(), b = mk();
+<   const walker = { realmId: "nova", bx: 24, bz: 24, pace: 3 };
+<   const stander = { realmId: "nova", bx: 24, bz: 24, pace: 0 };
+<   for (let i = 0; i < 60; i++) { a.tick(walker); b.tick(stander); }
+<   check("EE 1023: the walked country's growth rises to bloom level",
+<     a.growthAt("nova", 12, 12) > 0.25, `a=${a.growthAt("nova", 12, 12)}`);
+<   check("EE 1023: standing still lends nothing (the walker's growth leads)",
+<     a.growthAt("nova", 12, 12) > b.growthAt("nova", 12, 12),
+<     `a=${a.growthAt("nova", 12, 12)} b=${b.growthAt("nova", 12, 12)}`);
+<   const c = mk();
+<   for (let i = 0; i < 3; i++) c.tick(walker);
+<   check("EE 1023: the lend ramps gradually — three ticks in, still only a creep",
+<     c.growthAt("nova", 12, 12) > 0 && c.growthAt("nova", 12, 12) < TRAVERSAL_GROWTH_FLOOR * 0.5,
+<     `c=${c.growthAt("nova", 12, 12)} floor=${TRAVERSAL_GROWTH_FLOOR}`);
+< }
+< 
+< // --- EE 1023 (item 1): a standing rift stitches its far end into the tick ---
+< {
+<   const s = new Subspace();
+<   s.getScroll("nova", 0, 0);
+<   const far = s.getScroll("ashfall", 5, 5);
+<   const player = { realmId: "nova", bx: 24, bz: 24, pace: 0 };
+<   for (let i = 0; i < 3; i++) s.tick(player);
+<   check("an unstitched far scroll sleeps (missed ticks accrue)",
+<     (far.missedTicks || 0) >= 3, `missed=${far.missedTicks}`);
+<   s.noteRiftLink(7, { realmId: "nova", landX: 10, landZ: 10 },
+<     { realmId: "ashfall", landX: 330, landZ: 330 });
+<   check("EE 1023: the link registers with both ends' scrolls precomputed",
+<     s.riftLinks.get(7).aRealm === "nova" && s.riftLinks.get(7).bsx === 5 &&
+<     s.riftLinks.get(7).bsy === 5);
+<   s.tick(player);
+<   check("EE 1023: while the rift stands, its far end steps with the tick",
+<     (far.missedTicks || 0) === 0, `missed=${far.missedTicks}`);
+<   s.clearRiftLink(7);
+<   s.tick(player); s.tick(player);
+<   check("EE 1023: a folded rift's far end sleeps again",
+<     (far.missedTicks || 0) >= 2, `missed=${far.missedTicks}`);
+< }
+< 
+1455c1301,1305
+<     `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#fff"/></svg>`,
+---
+>     // G1 fixture note: the drawing fills its whole canvas, so
+>     // the declared-size fit checks below judge the same extent
+>     // now that fit is measured on the rendered content.
+>     (() => { const [vx, vy, vw, vh] = vb.split(/\s+/).map(Number);
+>       return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#fff"/></svg>`; })(),
+1486a1337,1362
+>   // G1 (EE 1059 design): svg fit is judged on the rendered
+>   // content's bounds, not on the declared canvas.
+>   const svgContentFormOf = (vb, inner) => [
+>     "1.1.1/1.1.1/1.1.1", "name: Content", "",
+>     "1.1.1/1.1.1/1.1.2", "type: svg",
+>     `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`,
+>   ].join("\n");
+>   check("form: G1 a wide canvas with a small central drawing fits at baseline (content bounds, not canvas)",
+>     (() => { const s = formStanding(svgContentFormOf("0 0 240 360",
+>         '<rect x="60" y="10" width="120" height="340" fill="#fff"/>'));
+>       const b = s.parsed.frames[0].bounds;
+>       return s.parsed.ok && !s.refused && !s.leeway &&
+>         b.x === 60 && b.w === 120 && b.h === 340 &&
+>         frameNeed(s.parsed.frames[0]) === 1; })());
+>   check("form: G1 a narrow canvas with a spilling drawing is judged by its spill",
+>     (() => { const s = formStanding(svgContentFormOf("0 0 120 360",
+>         '<rect x="0" y="0" width="200" height="100" fill="#fff"/>'));
+>       const b = s.parsed.frames[0].bounds;
+>       return b.w === 200 && b.h === 100 && s.refused &&
+>         s.fit.frames[0].need > L.boxScaleCeiling; })());
+>   check("form: G1 an unmeasurable element falls back to the declared size, never a silent pass",
+>     (() => { const inner = '<rect x="0" y="0" width="10" height="10" fill="#fff"/><use href="#elsewhere"/>';
+>       const s = formStanding(svgContentFormOf("0 0 240 360", inner));
+diff_lines_test3_41_vs_39=1319
+=== CDP FIXTURE PREMISE ===
+--- demo37 cdp_test3.mjs unfit/spill ---
+1533:  check("form: an unfit form is refused at apply and the worn form stands",
+1538:      return !r.ok && r.reason === 'fit' &&
+--- demo39 cdp_test3.mjs unfit/spill ---
+1533:  check("form: an unfit form is refused at apply and the worn form stands",
+1538:      return !r.ok && r.reason === 'fit' &&
+--- demo40 cdp_test3.mjs unfit/spill ---
+1247:  check("form: an unfit form is refused at apply and the worn form stands",
+1252:      return !r.ok && r.reason === 'fit' &&
+--- demo41 cdp_test3.mjs unfit/spill ---
+1247:  check("form: an unfit form is refused at apply and the worn form stands",
+1252:      return !r.ok && r.reason === 'fit' &&
+=== CDP DIFF demo41 vs demo39 size ===
+diff_lines_cdp_41_vs_39=1109
+7c7
+< //   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+---
+> //   crosses to Ashfall and home -> the hand-over: Emise goes quiet
+25c25
+< const PORT = Number(process.env.NF_PORT || 9447); // demo41: its own private port (9447 — fresh: 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+---
+> const PORT = Number(process.env.NF_PORT || 9439); // demo39: its own private port (9439 — fresh: 9431 is demo38's, 9423 demo36/demo37's, 9416 demo16's, 9415 demo35's, 9407 demo33's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 demo20's, 9353 demo14's; no port from any existing tree is reused) // demo38: its own private port (9431 — fresh: 9423 is demo36/demo37 shared port, 9416 is demo16's, 9415 is demo35's, 9407 is demo33's, 9393 is demo27's, 9385 is demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's; no port from any existing tree is reused) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+149a150,328
+> // Crossing walks (demo25, EE 980 BUILD return): a fixed 12 s W-hold
+> // is a pace bet. The game clock is dt-clamped (0.1 s/frame), so
+> // under hub SwiftShader the fox covers ground in slow motion and a
+> // fixed real-time hold can end before he reaches the ring — or
+> // long after he has walked past it, folding the door the next leg
+> // needs. Poll the realm instead: face the ring, walk until the
+> // realm flips; if he passes the ring uncrossed, face it again and
+> // walk back through — the same crossing a player makes, verified
+> // by the same realm condition the checks below assert.
+> async function walkUntilRealm(realm, capMs) {
+>   const t0 = Date.now();
+>   // EE 1041 (demo35) pulse walk, on EE 1038 build #12 evidence:
+>   // the continuous W-hold outran the realm poll. A crossing
+>   // deposits the fox at the far end's landing, 3.4 blocks from
+>   // that end's ring, with the ring already armed (landing
+>   // dist2 = 11.56 > the arming gate 4) and velocity zeroed --
+>   // but W was still held, so before the next poll released the
+>   // key he walked straight back through the door he had just
+>   // crossed (standing-door return in #12: crosses=3, fox back
+>   // on the Ashfall pad (8.5, 8.5), ring at land+3.4 =
+>   // (8.5, 11.9); slope leg in #12: crosses=103 ping-ponging on
+>   // one link for the walk's full cap). The walk now pulses:
+>   // 500 ms of W, release, THEN poll the realm and re-face the
+>   // ring. Between pulses the fox stands still, so a crossing
+>   // mid-pulse deposits him parked, and post-crossing travel
+>   // within one pulse at hub slow-motion pace is well under
+>   // the ~1.85 blocks he would need to re-enter the disc. The
+>   // verified condition (the realm flip), the re-facing homing,
+>   // and the EE 1029 stuck-hop are unchanged.
+>   let lastX = null, lastZ = null, lastMoveT = Date.now(), lastHopT = 0;
+>   while (Date.now() - t0 < capMs) {
+>     if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) return true;
+>     await evalJs(`(() => {
+>       const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>       if (r) NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+>       return !!r;
+>     })()`);
+>     await keyDown("w", "KeyW");
+>     await sleep(500);
+>     await keyUp("w", "KeyW");
+>     const wp = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+>     if (lastX === null || Math.hypot(wp.x - lastX, wp.z - lastZ) > 0.3) {
+>       lastX = wp.x; lastZ = wp.z; lastMoveT = Date.now();
+>     } else if (Date.now() - lastMoveT > 2500 && Date.now() - lastHopT > 3000) {
+>       lastHopT = Date.now();
+>       await key(" ", "Space");
+>     }
+>   }
+>   return await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
+> }
+> async function crossToRealm(realm, capMs = 90000) {
+>   const t0 = Date.now();
+>   while (Date.now() - t0 < capMs) {
+>     if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) return true;
+>     const faced = await evalJs(`(() => {
+>       const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>       if (!r) return false;
+>       NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+>       return true;
+>     })()`);
+>     if (!faced) {
+>       // EE 992 harness race fix: the tune's keys return before the
+>       // rift necessarily stands; breaking on the first null read
+>       // stranded the fox beside a door that opened a moment later
+>       // (demo25 build #3's first crossing failure). Give the door
+>       // the tune was played for a short grace to stand, then fail
+>       // by name as before if it truly never opens.
+>       let stood = false;
+>       for (let i = 0; i < 24 && !stood; i++) {
+>         await sleep(250);
+>         stood = await evalJs("!!NOVA_FOX3.state.rift");
+>       }
+>       if (!stood) break; // no door standing: the check fails by name
+>       continue;
+>     }
+>     if (await walkUntilRealm(realm, 15000)) return true;
+>   }
+>   return await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
+> }
+> // EE 1029 (demo33) instrumented crossing walk: the same homing
+> // walk and the same verified condition (the realm flip) as
+> // crossToRealm, but it samples the geometry the EE 992 touch-ring
+> // failure left unproven — closest approach to the ring, the fox's
+> // y there, and the ring's own feetY there — so a failure carries
+> // the height/plane evidence with it instead of a bare timeout.
+> async function crossInstrumented(realm, capMs = 240000) {
+>   const t0 = Date.now();
+>   let minD = Infinity, atMin = null, crosses0 = null;
+>   try { crosses0 = await evalJs("NOVA_FOX3.portalState().crosses"); } catch (e) {}
+>   while (Date.now() - t0 < capMs) {
+>     if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) break;
+>     const faced = await evalJs(`(() => {
+>       const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>       if (!r) return false;
+>       NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+>       return true;
+>     })()`);
+>     if (!faced) {
+>       let stood = false;
+>       for (let i = 0; i < 24 && !stood; i++) {
+>         await sleep(250);
+>         stood = await evalJs("!!NOVA_FOX3.state.rift");
+>       }
+>       if (!stood) break; // no door standing: fail by name, with detail
+>       continue;
+>     }
+>     await keyDown("w", "KeyW");
+>     try {
+>       const burst0 = Date.now();
+>       while (Date.now() - burst0 < 15000) {
+>         const smp = await evalJs(`(() => {
+>           const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>           return { realm: NOVA_FOX3.state.realm,
+>             d: r ? Math.hypot(p.x - r.x, p.z - r.z) : -1,
+>             y: p.y, feetY: r ? r.feetY : null,
+>             crosses: NOVA_FOX3.portalState().crosses };
+>         })()`);
+>         if (smp.d >= 0 && smp.d < minD) { minD = smp.d; atMin = smp; }
+>         if (smp.realm === realm) break;
+>         await evalJs(`(() => {
+>           const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>           if (r) NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+>           return !!r;
+>         })()`);
+>         await sleep(250);
+>       }
+>     } finally { await keyUp("w", "KeyW"); }
+>   }
+>   const ok = await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
+>   return { ok, minD: minD === Infinity ? -1 : +minD.toFixed(2),
+>     yAtMin: atMin ? +atMin.y.toFixed(1) : null,
+>     feetYAtMin: atMin && atMin.feetY !== null && atMin.feetY !== undefined
+>       ? +atMin.feetY.toFixed(1) : null,
+>     crosses: atMin ? atMin.crosses : null, crosses0 };
+> }
+> // EE 992 detail-only instrumentation (EE 989 guidance): a failing
+> // crossing leg must carry its mechanism with it — the portal's own
+> // report (targetType included), the rift's position, and the fox's
+> // position — instead of a bare realm name the next tick has to
+> // guess from. No assertion reads this; it only rides failure lines.
+> async function portalDetail() {
+>   try {
+>     return await evalJs(`(() => {
+>       const ps = NOVA_FOX3.portalState(), r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>       return "portal=" + JSON.stringify(ps) +
+>         " rift=" + (r ? JSON.stringify({ x: +r.x.toFixed(1), z: +r.z.toFixed(1) }) : "null") +
+>         " fox=" + JSON.stringify({ x: +p.x.toFixed(1), y: +p.y.toFixed(1), z: +p.z.toFixed(1) }) +
+>         " realm=" + NOVA_FOX3.state.realm;
+>     })()`);
+>   } catch (e) { return "portalDetail unavailable: " + e.message; }
+> }
+> // The veer leg's walk: ONE straight pass on the veered heading —
+> // re-facing would change what the check measures. Walk until the
+> // realm flips or the fox is demonstrably past the ring (distance
+> // growing beyond 10), and report the closest approach so a failure
+> // carries its geometry with it.
+> async function walkVeer(capMs = 60000) {
+>   let min = Infinity, last = { d: -1, x: 0, z: 0 };
+>   const t0 = Date.now();
+>   await keyDown("w", "KeyW");
+>   try {
+>     while (Date.now() - t0 < capMs) {
+>       const s = await evalJs(`(() => {
+>         const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>         return { realm: NOVA_FOX3.state.realm,
+>           d: r ? Math.hypot(p.x - r.x, p.z - r.z) : -1, x: p.x, z: p.z };
+>       })()`);
+>       last = s;
+>       if (s.realm === "ashfall") break;
+>       if (s.d >= 0 && s.d < min) min = s.d;
+>       if (s.d > 10) break; // well past the ring: the veer had its chance
+>       await sleep(250);
+>     }
+>   } finally {
+>     await keyUp("w", "KeyW");
+>   }
+>   return { min: min === Infinity ? -1 : +min.toFixed(2),
+>     d: +last.d.toFixed(2), x: +last.x.toFixed(1), z: +last.z.toFixed(1) };
+> }
+248,251c427,429
+<   check("narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+<     await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 25 &&
+<     await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest')") &&
+<     await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
+---
+>   check("narration is embedded: all 27 beats ready",
+>     await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 27 &&
+>     await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest')"));
+258,260d435
+<   check("the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)",
+<     (await evalJs("document.querySelector('#guide .who').textContent")) === "Joy — your aperture shift" &&
+<     (await evalJs("document.getElementById('guide-lines').textContent")).includes("Wake up, Fox! The rifts have opened. I'm Joy, your aperture shift."));
+264,284d438
+<   // SCHEME PIN (demo19): first play now resolves the scheme by coin
+<   // flip when nothing is stored (Will's ruling, 2026-11-26 15:07),
+<   // and this suite's later legs are written against WASD (F strikes
+<   // there; in AWEF it walks backward). Pin the stored preference and
+<   // reload onto a deterministic boot; the preference machinery
+<   // itself is exercised by cdp_scheme_test.mjs.
+<   await evalJs("localStorage.setItem('nf.scheme', 'wasd')");
+<   await send("Page.reload");
+<   {
+<     let rebooted = false;
+<     for (let i = 0; i < 60 && !rebooted; i++) {
+<       await sleep(250);
+<       try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+<     }
+<     check("the pinned boot returns", rebooted);
+<     await sleep(800);
+<   }
+<   check("the stored preference resolves to WASD on reload (demo19)",
+<     await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+<     await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
+< 
+302,304c456,457
+<   // CONTROL SCHEMES (v5, feedback #5; preference demo19): the keys
+<   // button flips WASD <-> AWEF and the choice persists on this
+<   // machine — in the controls record and in nf.scheme alike.
+---
+>   // CONTROL SCHEMES (v5, feedback #5): the keys button flips WASD
+>   // <-> AWEF and the choice persists on this machine.
+308,309c461
+<     await evalJs("JSON.parse(localStorage.getItem('nova-phox-controls')).scheme") === "AWEF" &&
+<     await evalJs("localStorage.getItem('nf.scheme')") === "awef");
+---
+>     await evalJs("JSON.parse(localStorage.getItem('nova-phox-controls')).scheme") === "AWEF");
+312,313c464
+<     await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+<     await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
+---
+>     await evalJs("NOVA_FOX3.state.scheme") === "WASD");
+329,330d479
+<   check("the move step shows the scheme's N-03 text (WASD — the harness flipped back) (demo22)",
+<     (await evalJs("document.getElementById('guide-lines').textContent")).includes("Feet first, Fox! W A S D to walk — the arrows work too."));
+586a736,753
+>   // EE 1029 (demo33) premise repair, on EE 992/1027 evidence: the
+>   // gesture's bridge rift is a STANDING door — while it stands,
+>   // the home tune opens no second rift (one link at a time), and
+>   // EE 1027 build #6's failure detail caught exactly that
+>   // end-state (portal open:false, rift=null after the leash fold,
+>   // fox still in Ashfall): the tune had no door to open and the
+>   // walk had no door to cross. A player folds the spent door
+>   // first (wander off — this suite's own fold idiom) and THEN
+>   // plays the tune. The verified condition is unchanged: the
+>   // tune's own rift stands (a NEW link), and walking through it
+>   // flips the realm home.
+>   const gestureLinkId = await evalJs("NOVA_FOX3.portalState().linkId");
+>   await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the gesture door
+>   await sleep(400);
+>   await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // the Ashfall arrival stance
+>   await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+>   await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the home tune");
+>   const homeDoorFolded = await evalJs("!NOVA_FOX3.portalState().open");
+590c757,760
+<   await walkThroughRift();
+---
+>   const homeRiftStood = await waitFor(
+>     `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${gestureLinkId}`,
+>     8000, "home tune rift stands");
+>   await crossToRealm("nova");
+593c763,764
+<     await evalJs("NOVA_FOX3.state.realm"));
+---
+>     `gestureLink=${gestureLinkId} foldedBeforeTune=${homeDoorFolded} homeRiftStood=${homeRiftStood} ` +
+>     await portalDetail());
+602a774,787
+>   // EE 1029 (demo33) round-3 stance premise, on builds #7/#8
+>   // evidence: this section played its tune wherever the home
+>   // crossing had deposited the fox (the Ashfall arrival pad's
+>   // Nova twin, (8.5, ~16, 8.5)); the ring planted at (8.5, 4.7)
+>   // and the approach crossed a rise at z~6.3 the fox could not
+>   // climb — two runs stalled at the identical spot (8.5, y18,
+>   // 6.3), 1.6 blocks short, door open, crosses=0, and the
+>   // round-2 stuck-hop did not free him (a 2-block rise is not a
+>   // 1-block step). Every sibling door section (veer, slope,
+>   // touch) takes the flat Arrival stance first; this one now
+>   // does too. Same tune, same assertions.
+>   await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+>   await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+>   await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the standing door");
+616c801,802
+<       JSON.stringify([9, 9, 0, 0, 0, 0, 0, 9, 9]));
+---
+>       JSON.stringify([9, 9, 0, 0, 0, 0, 0, 9, 9]),
+>     await portalDetail());
+629a816
+>     if (!r) return { near: null, far: null }; // no door: the checks below fail by name, never abort the run
+639c826
+<   await walkThroughRift();
+---
+>   const linkCross = await crossInstrumented("ashfall", 90000);
+=== DEMO41 INVARIANTS ===
+cc4926096af8bf31fbbbbafd90f573ac9100c557b1fb4316bc09dce67afd8e51  builds/demo41/index.html
+35245d01dd4007684345ce1f3da4e1445e54974e15871a516f529f69d2604e28  builds/demo41/forms.js
+66198106ac7f0cdecd36c568f166e2d9fefae95765e0d81a140889c54ca79577  builds/demo41/test3.mjs
+382d7929bc5771d300f68d8b26932ebeca68714924dcf889fae07b920635a55b  builds/demo41/cdp_test3.mjs
+7213920 builds/demo41/index.html
+      1 NF_SHIP_EE:1081
+958:  ideaOutbox.push({ coord: BACKEND.ideaCoord, line });
+1166:  gravityCoord: "1.1.1/1.1.5/1.1.1", // the gravity scroll: one line per shift; a realm's latest line is its down (demo10)
+1167:  formCoord: "1.1.1/1.1.6/1.1.1", // the forms scroll: the shapes foxes wear (demo6; coordinate reassigned at integration — demo6 and demo10 both claimed 1.1.1/1.1.5/1.1.1; gravity kept it, forms moved to 1.1.6)
+1168:  ideaCoord: "1.1.1/1.1.7/1.1.1", // the ideas scroll: tellings at the door (demo8; coordinate allocated 1.1.7 by the scroll registry, EE 974 — forms keep 1.1.6)
+1456:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+1474:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.formCoord}`,
+1480:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.ideaCoord}`,
+1553:    if (seg.coord !== BACKEND.gravityCoord) continue;
+1600:      `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+4835:  queueEcoLine(BACKEND.gravityCoord,
+=== DEMO39 EE1059/1060/1062 G1 CONTEXT IN FORMS ===
+builds/demo39/forms.js:66:  capCeilingBytes: 65536,   // 16x the ruled cap
+builds/demo39/forms.js:67:  boxScaleCeiling: 1.5,     // a form may stand half again player-sized
+builds/demo39/forms.js:198:// G1 (EE 1059 design): an svg frame's fit is judged on its
+builds/demo39/forms.js:656:        // G1 (EE 1059 design): fit is judged on the rendered
+builds/demo41/forms.js:66:  capCeilingBytes: 65536,   // 16x the ruled cap
+builds/demo41/forms.js:67:  boxScaleCeiling: 1.5,     // a form may stand half again player-sized
+=== DONE PART2 ===
+=== CDP UNFIT FIXTURE demo41 lines 1230-1280 ===
+    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+        t.frames[0].type === 'turtle'; })()`) === true);
+  check("form: wearing the svg form applies, persists, and enters the save copy",
+    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+      const r = NOVA_FOX3.formApply(ex);
+      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+  check("form: a script-bearing svg is worn as a picture and never runs",
+    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+  await sleep(900);
+  check("form: ...and after a second of wearing it, nothing has executed",
+    await evalJs("typeof window.__formPwned") === "undefined");
+  check("form: the editor's hard stop refuses to hold past the ceiling",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = 'x'.repeat(90000);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = NOVA_FOX3.formExamples().bitmap;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('btn-form-apply').click();
+      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+      document.getElementById('btn-form-clear').click();
+      return worn && NOVA_FOX3.formState().text === null &&
+        !NOVA_FOX3.formWorld().worn; })()`) === true);
+  check("form: the preview names the frame it stands on",
+    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+  } catch (e) {
+    fail++;
+    console.log("FAIL  form section error:", e.message);
+=== CDP UNFIT FIXTURE demo39 lines 1515,1570 ===
+  check("form: the mixed example carries svg + bitmap + turtle in one form",
+    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+        t.frames[0].type === 'turtle'; })()`) === true);
+  check("form: wearing the svg form applies, persists, and enters the save copy",
+    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+      const r = NOVA_FOX3.formApply(ex);
+      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+  check("form: a script-bearing svg is worn as a picture and never runs",
+    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+  await sleep(900);
+  check("form: ...and after a second of wearing it, nothing has executed",
+    await evalJs("typeof window.__formPwned") === "undefined");
+  check("form: the editor's hard stop refuses to hold past the ceiling",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = 'x'.repeat(90000);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = NOVA_FOX3.formExamples().bitmap;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('btn-form-apply').click();
+      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+      document.getElementById('btn-form-clear').click();
+      return worn && NOVA_FOX3.formState().text === null &&
+        !NOVA_FOX3.formWorld().worn; })()`) === true);
+  check("form: the preview names the frame it stands on",
+    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+  } catch (e) {
+    fail++;
+    console.log("FAIL  form section error:", e.message);
+  }
+  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+  // The Unexpected Hall the N key is a quiet non-response; inside,
+  // every familiar within subspace range stands revealed in every
+=== CDP UNFIT FIXTURE demo37 lines 1515,1570 ===
+  check("form: the mixed example carries svg + bitmap + turtle in one form",
+    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+        t.frames[0].type === 'turtle'; })()`) === true);
+  check("form: wearing the svg form applies, persists, and enters the save copy",
+    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+      const r = NOVA_FOX3.formApply(ex);
+      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+  check("form: a script-bearing svg is worn as a picture and never runs",
+    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+  await sleep(900);
+  check("form: ...and after a second of wearing it, nothing has executed",
+    await evalJs("typeof window.__formPwned") === "undefined");
+  check("form: the editor's hard stop refuses to hold past the ceiling",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = 'x'.repeat(90000);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = NOVA_FOX3.formExamples().bitmap;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('btn-form-apply').click();
+      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+      document.getElementById('btn-form-clear').click();
+      return worn && NOVA_FOX3.formState().text === null &&
+        !NOVA_FOX3.formWorld().worn; })()`) === true);
+  check("form: the preview names the frame it stands on",
+    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+  } catch (e) {
+    fail++;
+    console.log("FAIL  form section error:", e.message);
+  }
+  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+  // The Unexpected Hall the N key is a quiet non-response; inside,
+  // every familiar within subspace range stands revealed in every
+=== FORMS CALLER demo39 lines 645,680 ===
+      continue;
+    }
+    const type = /^\s*type\s*:\s*(\w+)\s*$/i.exec(s.lines[typeLine])[1].toLowerCase();
+    const content = s.lines.slice(typeLine + 1);
+    frame.type = type;
+    if (type === "svg") {
+      const raw = content.join("\n").trim();
+      if (!/<svg[\s>]/i.test(raw)) {
+        frame.errors.push(`${s.coord}: this page says svg, but carries no <svg> picture`);
+      } else {
+        frame.svg = sanitizeSvg(raw);
+        // G1 (EE 1059 design): fit is judged on the rendered
+        // content, not the declared canvas — the content
+        // bounds when every drawable element was measurable,
+        // else the declared size, exactly as before. Never a
+        // silent pass: svgContentBounds returns null for
+        // anything it cannot read.
+        const cb = svgContentBounds(frame.svg);
+        if (cb) {
+          frame.bounds = cb;
+        } else {
+          const { w, h } = svgNaturalSize(raw);
+          frame.bounds = { x: 0, y: 0, w, h };
+        }
+      }
+    } else if (type === "bitmap") {
+      const bmp = compileBitmap(content);
+      frame.rows = bmp.rows; frame.cols = bmp.cols; frame.rowCount = bmp.rowCount;
+      frame.bounds = { x: 0, y: 0, w: bmp.w, h: bmp.h };
+      frame.errors.push(...bmp.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "turtle") {
+      const tur = compileTurtle(content, out.palette);
+      frame.segments = tur.segments;
+      frame.bounds = tur.bounds;
+      frame.errors.push(...tur.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "shapes") {
+=== FORMS CALLER demo41 lines 445,480 ===
+    if (typeLine < 0) {
+      frame.errors.push(`${s.coord}: this page doesn't say its type — begin it with "type: svg", "type: bitmap", "type: turtle", or "type: shapes"`);
+      out.frames.push(frame);
+      continue;
+    }
+    const type = /^\s*type\s*:\s*(\w+)\s*$/i.exec(s.lines[typeLine])[1].toLowerCase();
+    const content = s.lines.slice(typeLine + 1);
+    frame.type = type;
+    if (type === "svg") {
+      const raw = content.join("\n").trim();
+      if (!/<svg[\s>]/i.test(raw)) {
+        frame.errors.push(`${s.coord}: this page says svg, but carries no <svg> picture`);
+      } else {
+        frame.svg = sanitizeSvg(raw);
+        const { w, h } = svgNaturalSize(raw);
+        frame.bounds = { x: 0, y: 0, w, h };
+      }
+    } else if (type === "bitmap") {
+      const bmp = compileBitmap(content);
+      frame.rows = bmp.rows; frame.cols = bmp.cols; frame.rowCount = bmp.rowCount;
+      frame.bounds = { x: 0, y: 0, w: bmp.w, h: bmp.h };
+      frame.errors.push(...bmp.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "turtle") {
+      const tur = compileTurtle(content, out.palette);
+      frame.segments = tur.segments;
+      frame.bounds = tur.bounds;
+      frame.errors.push(...tur.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "shapes") {
+      const shp = compileShapes(content, out.palette);
+      frame.shapes = shp.shapes;
+      frame.bounds = shp.bounds;
+      frame.errors.push(...shp.errors.map((e) => `${s.coord}: ${e}`));
+    } else {
+      frame.errors.push(`${s.coord}: "${type}" is not a template I know — svg, bitmap, turtle, or shapes`);
+    }
+    out.frames.push(frame);
+=== UNIT G1 FULL demo39 lines 1330,1375 ===
+        "1.1.1/1.1.1/1.1.2", "type: svg", evil].join("\n");
+      const p = parseForm(text);
+      return p.ok && !/<script/i.test(p.frames[0].svg); })());
+  check("form: svg natural size reads width/height, else the viewBox, else the box",
+    svgNaturalSize('<svg width="40" height="90"></svg>').w === 40 &&
+    svgNaturalSize('<svg viewBox="0 0 24 48"></svg>').h === 48 &&
+    svgNaturalSize("<svg></svg>").w === L.boxW);
+  // G1 (EE 1059 design): svg fit is judged on the rendered
+  // content's bounds, not on the declared canvas.
+  const svgContentFormOf = (vb, inner) => [
+    "1.1.1/1.1.1/1.1.1", "name: Content", "",
+    "1.1.1/1.1.1/1.1.2", "type: svg",
+    `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`,
+  ].join("\n");
+  check("form: G1 a wide canvas with a small central drawing fits at baseline (content bounds, not canvas)",
+    (() => { const s = formStanding(svgContentFormOf("0 0 240 360",
+        '<rect x="60" y="10" width="120" height="340" fill="#fff"/>'));
+      const b = s.parsed.frames[0].bounds;
+      return s.parsed.ok && !s.refused && !s.leeway &&
+        b.x === 60 && b.w === 120 && b.h === 340 &&
+        frameNeed(s.parsed.frames[0]) === 1; })());
+  check("form: G1 a narrow canvas with a spilling drawing is judged by its spill",
+    (() => { const s = formStanding(svgContentFormOf("0 0 120 360",
+        '<rect x="0" y="0" width="200" height="100" fill="#fff"/>'));
+      const b = s.parsed.frames[0].bounds;
+      return b.w === 200 && b.h === 100 && s.refused &&
+        s.fit.frames[0].need > L.boxScaleCeiling; })());
+  check("form: G1 an unmeasurable element falls back to the declared size, never a silent pass",
+    (() => { const inner = '<rect x="0" y="0" width="10" height="10" fill="#fff"/><use href="#elsewhere"/>';
+      const s = formStanding(svgContentFormOf("0 0 240 360", inner));
+      const b = s.parsed.frames[0].bounds;
+      return svgContentBounds(`<svg viewBox="0 0 240 360">${inner}</svg>`) === null &&
+        b.x === 0 && b.y === 0 && b.w === 240 && b.h === 360 && s.refused; })());
+  // per type: renders (compiles), fits, oversize refused
+  for (const [kind, text] of Object.entries(FORM_EXAMPLES)) {
+    const p = parseForm(text);
+    check(`form/${kind}: the worked example parses with frames of its type`,
+      p.ok && p.frames.length >= 2 && p.frames.every((f) => f.type === kind));
+    check(`form/${kind}: the worked example fits inside the ruled lines`,
+      (() => { const s = formStanding(text); return !s.refused && !s.leeway; })());
+  }
+  check("form/bitmap: a grid wider than the leeway is refused on fit, not on bytes",
+    (() => { const wide = ["1.1.1/1.1.1/1.1.1", "name: Wide", "",
+        "1.1.1/1.1.1/1.1.2", "type: bitmap", "3".repeat(24)].join("\n");
+      return formStanding(wide).refused; })());
+  check("form/bitmap: a row with a mark outside the palette is a named failure",
+=== UNIT SVG FIXTURE demo41 lines 1445,1500 ===
+    (() => { const p = parseForm("1.1.1/1.1.1/1.1.1\nname: X\n\n1.1.1/1.1.1/1.1.2\ncircle 1 1 1 1\n");
+      return !p.ok && p.errors.some((e) => e.includes("type")); })());
+  check("form: an unknown template type is refused, never guessed at",
+    !parseForm("1.1.1/1.1.1/1.1.1\nname: X\n\n1.1.1/1.1.1/1.1.2\ntype: hologram\nboo\n").ok);
+  check("form: empty text is no form at all",
+    !parseForm("").ok && !parseForm("   \n").ok && !parseForm("hello").ok);
+  // fit: a property of the render, per frame
+  const svgFormOf = (vb) => [
+    "1.1.1/1.1.1/1.1.1", "name: Fit", "",
+    "1.1.1/1.1.1/1.1.2", "type: svg",
+    `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#fff"/></svg>`,
+  ].join("\n");
+  check("form: an svg frame drawn at the box fits the baseline exactly",
+    (() => { const s = formStanding(svgFormOf("0 0 120 360"));
+      return !s.refused && !s.leeway && frameNeed(s.parsed.frames[0]) === 1; })());
+  check("form: an svg frame past the box but inside the leeway wears a warning, not a refusal",
+    (() => { const s = formStanding(svgFormOf("0 0 150 360"));
+      return !s.refused && s.leeway && !s.fit.frames[0].fitsBaseline && s.fit.frames[0].fitsCeiling; })());
+  check("form: an oversize svg frame is refused at the leeway's edge",
+    (() => { const s = formStanding(svgFormOf("0 0 240 360"));
+      const st = newFormState(); const r = applyForm(st, svgFormOf("0 0 240 360"), 1);
+      return s.refused && !r.ok && r.reason === "fit" && st.text === null; })());
+  check("form: the loader drops an unfit form from a save",
+    loadFormState({ text: svgFormOf("0 0 240 360") }).text === null);
+  // the sanitizer: picture, never program
+  const evil = `<svg viewBox="0 0 120 360" onload="steal()"><script>steal()</` + `script>` +
+    `<circle r="5" onclick="steal()"/><a href="javascript:steal()"><rect width="9" height="9"/></a>` +
+    `<use href="https://elsewhere.example/x.svg#p"/><use href="#local"/><foreignObject><body>hi</body></foreignObject></svg>`;
+  check("form: a script-bearing svg is neutralized — no script, no handlers, no doors",
+    (() => { const s = sanitizeSvg(evil);
+      return !/<script/i.test(s) && !/onload|onclick/i.test(s) &&
+        !/javascript:/i.test(s) && !/elsewhere\.example/.test(s) &&
+        !/foreignObject/i.test(s) && s.includes('href="#local"') && s.includes("<circle"); })());
+  check("form: a sanitized script-bearing svg still parses and fits as a picture",
+    (() => { const text = ["1.1.1/1.1.1/1.1.1", "name: Evil", "",
+        "1.1.1/1.1.1/1.1.2", "type: svg", evil].join("\n");
+      const p = parseForm(text);
+      return p.ok && !/<script/i.test(p.frames[0].svg); })());
+  check("form: svg natural size reads width/height, else the viewBox, else the box",
+    svgNaturalSize('<svg width="40" height="90"></svg>').w === 40 &&
+    svgNaturalSize('<svg viewBox="0 0 24 48"></svg>').h === 48 &&
+    svgNaturalSize("<svg></svg>").w === L.boxW);
+  // per type: renders (compiles), fits, oversize refused
+  for (const [kind, text] of Object.entries(FORM_EXAMPLES)) {
+    const p = parseForm(text);
+    check(`form/${kind}: the worked example parses with frames of its type`,
+      p.ok && p.frames.length >= 2 && p.frames.every((f) => f.type === kind));
+    check(`form/${kind}: the worked example fits inside the ruled lines`,
+      (() => { const s = formStanding(text); return !s.refused && !s.leeway; })());
+  }
+  check("form/bitmap: a grid wider than the leeway is refused on fit, not on bytes",
+    (() => { const wide = ["1.1.1/1.1.1/1.1.1", "name: Wide", "",
+        "1.1.1/1.1.1/1.1.2", "type: bitmap", "3".repeat(24)].join("\n");
+      return formStanding(wide).refused; })());
+  check("form/bitmap: a row with a mark outside the palette is a named failure",
+    !parseForm(["1.1.1/1.1.1/1.1.1", "name: B", "",
+=== DONE PART3 ===

@@ -1,0 +1,102 @@
+=== JOB api raw head ===
+{"_class":"hudson.model.FreeStyleProject","actions":[{},{},{},{"_class":"org.jenkinsci.plugins.displayurlapi.actions.JobDisplayAction"},{"_class":"com.cloudbees.plugins.credentials.ViewCredentialsAction"}],"description":"Nova Fox W-3 gate: license key path end to end — hub gateway instance over a real SQ + the real Gumroad door + the game in Chrome (probe-w3 contexts A/B/C), Lite legs (lite_e2e), full cdp_test3 named-set evidence. Jenkins only (Will, 2026-11-26). Area tree builds/demo57 in nf-env w3keys. TEST identities only.","displayName":"nova-fox-e2e-w3keys","displayNameOrNull":null,"fullDisplayName":"nova-fox-e2e-w3keys","fullName":"nova-fox-e2e-w3keys","name":"nova-fox-e2e-w3keys","url":"http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/","buildable":true,"builds":[{"_class":"hudson.model.FreeStyleBuild","number":1,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/1/"}],"color":"red","firstBuild":{"_class":"hudson.model.FreeStyleBuild","number":1,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/1/"},"healthReport":[{"description":"Build stability: All recent builds failed.","iconClassName":"icon-health-00to19","iconUrl":"health-00to19.png","score":0}],"inQueue":false,"keepDependencies":false,"lastBuild":{"_class":"hudson.model.FreeStyleBuild","number":1,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/1/"},"lastCompletedBuild":{"_class":"hudson.model.FreeStyleBuild","number":1,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/1/"},"lastFailedBuild":{"_class":"hudson.model.FreeStyleBuild","number":1,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/1/"},"lastStableBuild":null,"lastSuccessfulBuild":null,"lastUnstableBuild":null,"lastUnsuccessfulBuild":{"_class":"hudson.model.FreeStyleBuild","number":1,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-w3keys/1/"},"nextBuildNumber":2,"property":[],"queueItem":null,"concurrentBuild":false,"disabled":false,"downstreamProjects":[],"labelExpression":"built-in","scm":{"_class":"hudson.sc
+=== JOB properties ===
+{
+    "_class": "hudson.model.FreeStyleProject",
+    "property": []
+}
+=== full config.xml ===
+<?xml version="1.1" encoding="UTF-8"?>
+<project>
+  <actions/>
+  <description>Nova Fox W-3 gate: license key path end to end — hub gateway instance over a real SQ + the real Gumroad door + the game in Chrome (probe-w3 contexts A/B/C), Lite legs (lite_e2e), full cdp_test3 named-set evidence. Jenkins only (Will, 2026-11-26). Area tree builds/demo57 in nf-env w3keys. TEST identities only.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <scm class="hudson.scm.NullSCM"/>
+  <assignedNode>built-in</assignedNode>
+  <canRoam>false</canRoam>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers/>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-env/areas/w3keys/builds/demo57 || exit 99
+echo &quot;=== W-3 gates host=$(hostname) user=$(whoami) date=$(date -Is) ===&quot;
+sha256sum index.html lite.html
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo &quot;CHROME_BIN=$CHROME_BIN&quot;
+RC=0
+echo &quot;--- prep check: W-3 gateway + stand-in + fixtures (services run as wbic16; fresh world + fixtures are stood up by w3-job-prep.sh before the trigger) ---&quot;
+curl -s http://127.0.0.1:18952/api/v2/health || RC=1
+echo
+curl -sk --resolve fox.phext.io:443:127.0.0.11 https://fox.phext.io/index.html -o /dev/null -w &quot;stand-in: %{http_code}\n&quot; || RC=1
+[ -s /tmp/w3-setup.json ] || RC=1
+if [ &quot;$RC&quot; = 0 ]; then
+echo &quot;--- probe-w3 (license-session contexts A/B/C) ---&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9437 NF_GW=http://127.0.0.1:18952 NF_W3_SETUP=/tmp/w3-setup.json NF_MAP_IP=127.0.0.11 timeout 600 node probe-w3.mjs 2&gt;&amp;1 | tee /tmp/w3-probe.log
+[ ${PIPESTATUS[0]} = 0 ] || RC=1
+echo &quot;--- lite_e2e (T-3 shape legs) ---&quot;
+(python3 -m http.server 8493 --bind 127.0.0.1 &gt;/tmp/w3-http.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/w3-http.pid)
+sleep 1
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9438 NF_LITE_URL=http://127.0.0.1:8493/lite.html NF_FULL_URL=http://127.0.0.1:8493/index.html timeout 600 node lite_e2e.mjs 2&gt;&amp;1 | tee /tmp/w3-lite.log
+[ ${PIPESTATUS[0]} = 0 ] || RC=1
+kill $(cat /tmp/w3-http.pid) 2&gt;/dev/null
+echo &quot;--- full suite (cdp_test3 on Full, named-set evidence) ---&quot;
+NF_CHROME=&quot;$CHROME_BIN&quot; NF_PORT=9439 timeout 1500 node cdp_test3.mjs &gt; /tmp/w3-full.log 2&gt;&amp;1
+echo &quot;cdp exit: $?&quot;
+tail -3 /tmp/w3-full.log
+echo &quot;--- full suite failure names ---&quot;
+grep &quot;^FAIL&quot; /tmp/w3-full.log || echo &quot;(none)&quot;
+fi
+echo &quot;W3_RC=$RC&quot;
+[ &quot;$RC&quot; = 0 ]
+</command>
+      <configuredLocalRules/>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>=== area tree ===
+drwxrwxr-x 3 wbic16 wbic16 4096 Nov 27 12:20 /home/wbic16/nf-env/areas/w3keys/builds/demo57
+71a3950023082970eac502cefe2972619da047ed7db77c53a48277c2652229c1  /home/wbic16/nf-env/areas/w3keys/builds/demo57/index.html
+-rw-rw---- 1 wbic16 wbic16 14681 Nov 27 15:27 /home/wbic16/nf-env/areas/w3keys/builds/demo57/probe-w3.mjs
+33:const PAGE_URL = process.env.NF_URL || "https://fox.phext.io/index.html";
+108:      const u = new URL(request.url);
+128:      // run (the page-URL constant shadowed the URL constructor and
+182:    await send("Page.navigate", { url: PAGE_URL });
+=== w3-setup.py perms fix check ===
+36:os.chmod("/tmp/w3-setup.json", 0o644)  # the Jenkins job runs as user jenkins; TEST tokens for a hub-only test gateway
+-rw-r--r-- 1 wbic16 wbic16 622 Nov 27 15:27 /tmp/w3-setup.json
+=== demo64 elsewhere? ===
+demo46
+demo47
+demo48
+demo49
+demo5
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo6
+demo63
+demo7
+demo8
+demo9
+* exo
+  remotes/origin/HEAD -> origin/exo
+  remotes/origin/cursor/gravity-dial-morse-bff5
+  remotes/origin/exo
+commit
+3533a98 demo64: W-3 license key path end to end (producer delta vs demo57/787bf4d) — the game presents the player's stored key at connect (game3.js presentLicenseKey, boot chain + 20s refresh after backendFlush, once per distinct key per boot; a validated pending gift queues its gift-redeemed line exactly once) and consumes the global server's paid word where paid is already judged: flight gate + dial range take BACKEND.sessionPaid alongside the local standing; economy.js gains parseLicenseAnswer/applyLicenseSession/LICENSE_REASONS (a paid answer only ever raises a free standing, never downgrades a locally verified entitlement) and flightUnlocked's optional session input; purse standing line carries the server's confirmation. Gateway side NOT in this tree: POST /api/v2/license-session on the nova-phox gateway (source of record ~/workspace/nova-fox/backend/gateway.py; read-only, never gates entry; Gumroad verify cached 900s yes / 60s no, gift keys judged on the economy ledger) — production deploy to awsbox rides the ship leg. probe-w3.mjs added (contexts A/B/C). Rebuilt artifacts ride this commit: Full 7,343,892 B sha256 71a39500..., loader/lite 10,057 B sha256 693fa308..., package nova-fox.phext.gz 407,691 B sha256 12c24ee5.... Gates: unit 809/0 on this tree; probe-w3 22/0 end to end (hub gateway instance over real SQ + real Gumroad door, TEST identities); Jenkins nova-fox-e2e-w3keys #1 on this tree: Lite 16/0, full cdp 80/7 (baseline family, no new names).
+5bbedf4 demo62: MP-1 composition follow — build part order gdial, feedback, shiplog, mp, game: MP-1's pin asserts the PART_NAMES literal 'shiplog, mp, game' (mp spliced after shiplog, immediately before game, as landed); W-2's feedback keeps its own after-gdial placement; no pin asserts feedback's adjacency to shiplog. Rebuilt artifacts ride this commit: Full 7,385,969 B sha256 d5ae1b82..., loader 10,069 B sha256 f6e28532..., package 415,796 B sha256 d0399c9a...; unit 880/0
+2526b04 demo62: consumer composition — MP-1 multiplayer delta (of MP-1's demo62/818c204 vs its base demo58: mp.js + probe-mp.mjs added; build3.py parts + PART_NAMES union (order gdial, shiplog, feedback, mp, game); game3.js Esc-menu focus-list union (menu-mp after menu-lan; F-2 unstick + W-2 feedback kept); page3.html merged clean; test3.mjs imports union (mp import head restored after inspection) + MP pin block appended at the tail anchor; producer-added lines verified: MP 192/192, W-4 52/52, W-2 28/28 present verbatim; MP-1 gated-green per Jenkins nova-fox-e2e-mp1 record run SUCCESS (two-client probe 32/0, unit 847/0, full e2e 79/8 baseline named set); gateway side (mp_relay.py + gateway.py door) NOT in this tree — production deploy rides the ship leg

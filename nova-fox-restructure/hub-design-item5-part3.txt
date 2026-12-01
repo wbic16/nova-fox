@@ -1,0 +1,462 @@
+=== form anim check ===
+--- demo36 ---
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+--- demo42 ---
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+=== fox vision cross-back preamble ===
+--- demo36 ---
+  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+  // The Unexpected Hall the N key is a quiet non-response; inside,
+  // every familiar within subspace range stands revealed in every
+  // phase — seen, strikable, and able to strike back — until the
+  // fox puts the sense down or walks out of the Hall. (Phases are
+  // pinned inside the same eval that reads them: the subspace
+  // ticks every 650 ms and would rotate the phase mid-assertion.)
+  // EE 1029 (demo33) realm premise, on build #7 evidence: the
+  // Hall is a Nova room and this section sets Nova coordinates,
+  // but the touch section now legitimately ends in Ashfall — in
+  // EE 1027 build #6 this section passed only because the touch
+  // crossing had FAILED and left the fox in Nova (all four
+  // in-Hall checks failed in build #7 with the fox in Ashfall).
+  // Bring him home the player's way (bridge tune + walk) before
+  // taking the Arrival stance; the Hall assertions are unchanged.
+  if (!(await evalJs("NOVA_FOX3.state.realm === 'nova'"))) {
+    // EE 1041 (demo35): the EE 1029 named fix, on EE 1038 build
+    // #12 evidence -- from the touch section's end stance (fox
+    // on the Ashfall ceiling at (8.5, 46, -15.7)) the 1-4-9
+    // tune opens a POCKET rift (build #12 portalDetail:
+    // targetType "pocket", crosses=0), because chordTarget is
+    // stance-dependent, and the cross-back walk can never flip
+    // the realm. Take the Ashfall arrival-pad stance first --
+    // the gesture-home leg's own idiom (fold any standing
+    // door, teleportTo(8, 8), yaw 0, grounded) -- then play
+    // the tune and verify the door that stood is the bridge
+    // door home (destRealm "nova"); if a pocket stood
+    // instead, fold it, let the note buffer expire, and
+    // replay from the pad. The Hall assertions below are
+    // unchanged.
+    // EE 1041 probe addendum (hub probes, demo35): the
+    // arrival pad alone is the WRONG stance at this point in
+    // the suite, for a reason the first probe made exact.
+    // The touch section flipped ASHFALL's gravity, and a
+    // flip is realm-wide (world.js flipGravity: "down is now
+    // up across the whole realm -- the world remembers";
+    // there is no unflipped Ashfall scroll to stand in --
+    // the (80, 8) stance was tried in build #14 and the fox
+    // sank there too). A flipped fox teleported to floor
+    // height is deposited UNDER the world at y=0 (probe:
+    // settle y 17.01 -> 1.98 -> 0, onGround true on the
+    // bedrock underside), then walks under the ring (ring
+    // feetY 15, dy ~ -16, outside the 2.4 gate). Nor can he
+    // cross from the ceiling (y=46): the door's feetY is the
+    // floor's. His own shift is spent for today (the touch
+    // section's refusal check), so the way down-is-down
+    // again is the game's own shared-chart path -- the one
+    // the gravity section itself uses for Nova: another
+    // fox's later shift, read back through gravityReadback,
+    // attunes the realm. Only then does the pad stance +
+    // tune + walk premise hold. The Hall assertions below
+    // are unchanged.
+    const fvToday = (() => {
+      const d = new Date();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${d.getFullYear()}-${mm}-${dd}`;
+    })();
+    await evalJs(`NOVA_FOX3.gravityReadback("grav|ashfall|1|another-fox|${fvToday}|${Date.now() + 60000}")`);
+    await waitFor("NOVA_FOX3.state.gravDir === 1", 20000, "ashfall down restored for the cross-back");
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold any standing door
+      await sleep(400);
+      await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // the Ashfall arrival stance
+      await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+      await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the fox-vision cross-back tune");
+      const fvLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+      await key("1", "Digit1");
+      await key("4", "Digit4");
+      await key("9", "Digit9");
+      const fvStood = await waitFor(
+--- demo42 ---
+  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+  // The Unexpected Hall the N key is a quiet non-response; inside,
+  // every familiar within subspace range stands revealed in every
+  // phase — seen, strikable, and able to strike back — until the
+  // fox puts the sense down or walks out of the Hall. (Phases are
+  // pinned inside the same eval that reads them: the subspace
+  // ticks every 650 ms and would rotate the phase mid-assertion.)
+  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+  await sleep(300);
+  check("fox vision: Arrival is not the Hall",
+    await evalJs("NOVA_FOX3.foxVisionState().inHall") === false);
+  await key("n", "KeyN");
+  await sleep(200);
+  check("fox vision: N outside the Hall switches nothing on",
+    await evalJs("NOVA_FOX3.foxVisionState().on") === false);
+  await evalJs("NOVA_FOX3.state.pos.set(52.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+  check("fox vision: the deep room is the Hall",
+    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+  const guardianId = await evalJs(`(() => {
+    let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+    if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+    return g.id;
+  })()`);
+  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+  await key("n", "KeyN");
+  await sleep(200);
+  check("fox vision: N inside the Hall wakes the sense",
+    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+  check("fox vision: the Keeper stands revealed in a dark phase",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+  check("fox vision: the revealed Keeper lights up in the view",
+    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+  check("fox vision: a familiar beyond subspace range stays dark",
+    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+  await key("n", "KeyN");
+  check("fox vision: putting the sense down restores the glimpses",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+  await key("n", "KeyN");
+  await sleep(200);
+  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+  check("fox vision: leaving the Hall puts the sense down",
+    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+  // --- the in-game test console (2026-11-26): the checks moved
+  // into the client. Driven here through the real input path
+  // (Backquote key, typed commands) and the console's own handle;
+  // every assertion is on what the console measured and printed,
+  // never on a canned outcome. This build's traversal is the
+  // diagnosed one, so the veer and slope legs are expected to
+  // FAIL with the diagnosis's numbers — those checks assert the
+  // console reports the defect honestly, and they flip when the
+  // traversal fix lands in a later tree.
+  async function conRun(line) {
+    const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+    await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+    return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+  }
+  await key("`", "Backquote");
+  await sleep(400);
+  check("console: Backquote opens the in-game test console",
+    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+    await evalJs("document.getElementById('nfconsole').style.display") === "block");
+  const leakNotes = await evalJs("NOVA_FOX3.state.notesPlayed");
+  const leakPos = await evalJs("JSON.stringify(NOVA_FOX3.state.pos)");
+  await send("Input.insertText", { text: "where" });
+  await key("Enter", "Enter");
+  await sleep(500);
+  const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+  check("console: a typed command runs and prints a live readout",
+=== standing door stance preamble ===
+--- demo36 ---
+  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+  // two ends — it stays open while you are in range (no clock),
+  // the SAME door takes you back, it folds when you wander
+  // beyond its reach, and things of the dark near the ring are
+  // carried across with you. (The fox is made invulnerable for
+  // this section only: carrying is what is under test here;
+  // combat has its own checks below.)
+  await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+  // EE 1029 (demo33) round-3 stance premise, on builds #7/#8
+  // evidence: this section played its tune wherever the home
+  // crossing had deposited the fox (the Ashfall arrival pad's
+  // Nova twin, (8.5, ~16, 8.5)); the ring planted at (8.5, 4.7)
+  // and the approach crossed a rise at z~6.3 the fox could not
+  // climb — two runs stalled at the identical spot (8.5, y18,
+  // 6.3), 1.6 blocks short, door open, crosses=0, and the
+  // round-2 stuck-hop did not free him (a 2-block rise is not a
+  // 1-block step). Every sibling door section (veer, slope,
+  // touch) takes the flat Arrival stance first; this one now
+  // does too. Same tune, same assertions.
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the standing door");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  check("the bridge rift opens as a standing link",
+    await waitFor("NOVA_FOX3.portalState().open", 6000, "link opens"));
+  const linkId = await evalJs("NOVA_FOX3.portalState().linkId");
+  // THE DOOR'S FORM IS ITS JUMP (Will, 2026-11-24 — Leg A): the
+  // standing bridge door spans Nova Prime → Ashfall Haven in
+  // subspace — CYOA's entry scroll to the corridor's first step —
+  // and its ring is sized and faceted by that very difference.
+  check("the standing door reports its subspace span: entry to corridor, 18",
+    await evalJs("NOVA_FOX3.portalState().distance") === 18 &&
+    JSON.stringify(await evalJs("NOVA_FOX3.portalState().delta")) ===
+      JSON.stringify([9, 9, 0, 0, 0, 0, 0, 9, 9]),
+    await portalDetail());
+  check("the bridge ring is sized and faceted by its jump (~1.557, 36 facets)",
+    Math.abs((await evalJs("NOVA_FOX3.portalState().ringRadius")) - 1.5571) < 0.001 &&
+    await evalJs("NOVA_FOX3.portalState().ringSegments") === 36);
+  check("ring geometry tracks the difference: near pair smaller, far pair larger",
+    await evalJs(`(() => {
+      const near = NOVA_FOX3.riftGeometry("orchid", "halycon");
+      const bridge = NOVA_FOX3.riftGeometry("nova", "ashfall");
+      const far = NOVA_FOX3.riftGeometry("willow", "orchid");
+      return near.distance === 1 && far.distance > 89 &&
+        near.radius < bridge.radius && bridge.radius < far.radius;
+    })()`) === true);
+  const carryIds = await evalJs(`(() => {
+    const r = NOVA_FOX3.state.rift;
+    if (!r) return { near: null, far: null }; // no door: the checks below fail by name, never abort the run
+--- demo42 ---
+  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+  // two ends — it stays open while you are in range (no clock),
+  // the SAME door takes you back, it folds when you wander
+  // beyond its reach, and things of the dark near the ring are
+  // carried across with you. (The fox is made invulnerable for
+  // this section only: carrying is what is under test here;
+  // combat has its own checks below.)
+  await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  check("the bridge rift opens as a standing link",
+    await waitFor("NOVA_FOX3.portalState().open", 6000, "link opens"));
+  const linkId = await evalJs("NOVA_FOX3.portalState().linkId");
+  // THE DOOR'S FORM IS ITS JUMP (Will, 2026-11-24 — Leg A): the
+  // standing bridge door spans Nova Prime → Ashfall Haven in
+  // subspace — CYOA's entry scroll to the corridor's first step —
+  // and its ring is sized and faceted by that very difference.
+  check("the standing door reports its subspace span: entry to corridor, 18",
+    await evalJs("NOVA_FOX3.portalState().distance") === 18 &&
+    JSON.stringify(await evalJs("NOVA_FOX3.portalState().delta")) ===
+      JSON.stringify([9, 9, 0, 0, 0, 0, 0, 9, 9]));
+  check("the bridge ring is sized and faceted by its jump (~1.557, 36 facets)",
+    Math.abs((await evalJs("NOVA_FOX3.portalState().ringRadius")) - 1.5571) < 0.001 &&
+    await evalJs("NOVA_FOX3.portalState().ringSegments") === 36);
+  check("ring geometry tracks the difference: near pair smaller, far pair larger",
+    await evalJs(`(() => {
+      const near = NOVA_FOX3.riftGeometry("orchid", "halycon");
+      const bridge = NOVA_FOX3.riftGeometry("nova", "ashfall");
+      const far = NOVA_FOX3.riftGeometry("willow", "orchid");
+      return near.distance === 1 && far.distance > 89 &&
+        near.radius < bridge.radius && bridge.radius < far.radius;
+    })()`) === true);
+  const carryIds = await evalJs(`(() => {
+    const r = NOVA_FOX3.state.rift;
+    const near = NOVA_FOX3.sub.spawnMonster("nova",
+      Math.floor((r.x + 1.5) / 2), Math.floor(r.z / 2), "surface");
+    const far = NOVA_FOX3.sub.spawnMonster("nova", 55, 55, "surface");
+    return { near: near && near.id, far: far && far.id };
+  })()`);
+  await sleep(26000); // the old rift folded, uncrossed, at ~25 s
+  check("the door outlives the old 25-second fold — it stands in range",
+    await evalJs("NOVA_FOX3.portalState().open") === true &&
+    await evalJs("NOVA_FOX3.portalState().linkId") === linkId);
+  await walkThroughRift();
+  check("crossing through the standing door reaches Ashfall",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "link crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  check("the door still stands on the far side — the same link",
+    await evalJs("NOVA_FOX3.portalState().open") === true &&
+    await evalJs("NOVA_FOX3.portalState().linkId") === linkId &&
+=== keys-home leg ===
+--- demo36 ---
+    await evalJs("!!NOVA_FOX3.state.rift") === true);
+  await walkThroughRift();
+  check("walking through the drawn rift crosses the realm",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  check("the gesture is marked used",
+    await evalJs("NOVA_FOX3.state.gestureUsed") === true);
+  check("guide advances to the quest beat (every verb in hand)",
+    await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+    await evalJs("NOVA_FOX3.guideCurrent().id"));
+  // EE 1029 (demo33) premise repair, on EE 992/1027 evidence: the
+  // gesture's bridge rift is a STANDING door — while it stands,
+  // the home tune opens no second rift (one link at a time), and
+  // EE 1027 build #6's failure detail caught exactly that
+  // end-state (portal open:false, rift=null after the leash fold,
+  // fox still in Ashfall): the tune had no door to open and the
+  // walk had no door to cross. A player folds the spent door
+  // first (wander off — this suite's own fold idiom) and THEN
+  // plays the tune. The verified condition is unchanged: the
+  // tune's own rift stands (a NEW link), and walking through it
+  // flips the realm home.
+  const gestureLinkId = await evalJs("NOVA_FOX3.portalState().linkId");
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the gesture door
+  await sleep(400);
+  await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // the Ashfall arrival stance
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the home tune");
+  const homeDoorFolded = await evalJs("!NOVA_FOX3.portalState().open");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  const homeRiftStood = await waitFor(
+    `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${gestureLinkId}`,
+    8000, "home tune rift stands");
+  await crossToRealm("nova");
+  check("keys still cross home after the gesture (through the rift)",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+    `gestureLink=${gestureLinkId} foldedBeforeTune=${homeDoorFolded} homeRiftStood=${homeRiftStood} ` +
+    await portalDetail());
+
+  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+--- demo42 ---
+    "pointer lock released for the draw");
+  // Vertices in draw order, STARTING MID-EDGE (the base's midpoint):
+  // a stroke that starts exactly on a vertex can lose that vertex's
+  // corner to classifyStroke's closing seam (demo21 round-B, EE 976).
+  const triVerts = [[460, 420], [620, 420], [460, 220], [300, 420], [460, 420]];
+  const tri = [];
+  for (let v = 0; v < triVerts.length - 1; v++) {
+    const [x0, y0] = triVerts[v], [x1, y1] = triVerts[v + 1];
+    const steps = 14;
+    for (let i = 0; i < steps; i++) {
+      tri.push([x0 + (x1 - x0) * (i / steps), y0 + (y1 - y0) * (i / steps)]);
+    }
+  }
+  tri.push(triVerts[triVerts.length - 1]);
+  await mouse("mousePressed", tri[0][0], tri[0][1], "right", 2);
+  for (const [x, y] of tri.slice(1)) {
+    await mouse("mouseMoved", x, y, "none", 2);
+    await sleep(16);
+  }
+  await mouse("mouseReleased", tri[tri.length - 1][0], tri[tri.length - 1][1], "right", 0);
+  check("a drawn triangle opens the bridge rift (drawn, not keyed)",
+    await evalJs("!!NOVA_FOX3.state.rift") === true);
+  await walkThroughRift();
+  check("walking through the drawn rift crosses the realm",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  check("the gesture is marked used",
+    await evalJs("NOVA_FOX3.state.gestureUsed") === true);
+  check("guide advances to the quest beat (every verb in hand)",
+    await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+    await evalJs("NOVA_FOX3.guideCurrent().id"));
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  await walkThroughRift();
+  check("keys still cross home after the gesture (through the rift)",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+    await evalJs("NOVA_FOX3.state.realm"));
+
+  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+  // two ends — it stays open while you are in range (no clock),
+=== console terrain inline vs measureTerrain step rule ===
+--- demo36 terrain def ---
+1702:  // measureTerrain step rule below).
+1794:  const measureTerrain = async () => evalJs(`(() => {
+1853:  const terrain = await measureTerrain();
+1914:  const terrain2 = await measureTerrain();
+  const measureTerrain = async () => evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+    const g = (x, z) => S.surfaceY(x, z) - 1;
+    const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+    let flat = null, steep = null;
+    for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+      for (let z = cz - 48; z <= cz + 48 && !(flat && steep); z++) {
+        const g0 = g(x, z);
+        let maxRise = -Infinity;
+        for (let i = 0; i < 36; i++) {
+          const yaw = i / 36 * Math.PI * 2;
+          const gr = g(Math.floor(x + 0.5 - Math.sin(yaw) * 3.4), Math.floor(z + 0.5 - Math.cos(yaw) * 3.4));
+          if (gr - g0 > maxRise) maxRise = gr - g0;
+          // EE 992 stance fix: the console's rift-slope probe
+          // scans for a direction whose ground rises the whole
+          // way; an endpoint-only stance can hide a dip the probe
+          // refuses (demo25 build #3: probe NOT RUN from the old
+          // stance). Prefer a monotonic rise of >= 2.6 — the
+          // shape the defect-2 leg at (10, 29) proves walkable.
+          // EE 1051 (demo36) climbability rule: monotonic alone
+          // admits a 3-block WALL face (samples 16,16,16,19 are
+          // non-decreasing), and the fox cannot climb it —
+          // moveHorizontal's step-up is 1.02 blocks — so at a
+          // wall stance the probe stands at the face with |dy|
+          // ~= the whole rise and reports the height gate NOT
+          // met, while at a stair stance (every step <= 1) he
+          // climbs to the ring's own ground and crosses (the
+          // ring's feetY is anchored there since EE 954). That
+          // wall/stair coin flip, on top of the wrong-realm
+          // premise above, was the slope probe's run-to-run
+          // variance (#13/#14 NOT met, #15/#16 crossed). The
+          // mono pick now requires every sampled step <= 1
+          // block, so the picked stance is a climbable stair by
+          // construction and the crossed outcome is the
+          // deterministic one the checks below assert.
+          if (!steep || !steep.mono) {
+            let prev = g0, mono = true;
+            for (const s of [0.85, 1.7, 2.55, 3.4]) {
+              const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+              if (gs < prev - 0.01) { mono = false; break; }
+              if (gs - prev > 1.01) { mono = false; break; }
+--- demo42 terrain def ---
+1374:  const terrain = await evalJs(`(() => {
+  const terrain = await evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+    const g = (x, z) => S.surfaceY(x, z) - 1;
+    const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+    let flat = null, steep = null;
+    for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+      for (let z = cz - 48; z <= cz + 48 && !(flat && steep); z++) {
+        const g0 = g(x, z);
+        let maxRise = -Infinity;
+        for (let i = 0; i < 36; i++) {
+          const yaw = i / 36 * Math.PI * 2;
+          const gr = g(Math.floor(x + 0.5 - Math.sin(yaw) * 3.4), Math.floor(z + 0.5 - Math.cos(yaw) * 3.4));
+          if (gr - g0 > maxRise) maxRise = gr - g0;
+          if (!flat && maxRise <= 1) {
+            let level = true;
+            for (const s of [0.85, 1.7, 2.55, 3.4]) {
+              const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+              if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+            }
+            if (level) flat = { x, z, yaw };
+          }
+        }
+        if (!steep && maxRise >= 2.6) steep = { x, z, rise: maxRise };
+      }
+    }
+    return { flat, steep };
+  })()`);
+  check("console: terrain for the legs exists in this realm (flat + steep)",
+    !!terrain.flat && !!terrain.steep, JSON.stringify(terrain));
+  if (terrain.flat) {
+    await evalJs(`NOVA_FOX3.teleportTo(${terrain.flat.x}, ${terrain.flat.z})`);
+    await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+    const veerOut = await conRun("rift-veer");
+    const veerD = veerOut.match(/closest approach ([\d.]+)/);
+    check("console: veer probe measures a real closest approach",
+      !!veerD, veerOut.trim().split("\n").pop());
+    check("console: veer probe reports the diagnosed dead band honestly (fails on this build)",
+      veerOut.includes("FAIL") && !!veerD &&
+      Number(veerD[1]) > 1.118 &&
+      veerOut.includes("against a trigger radius of 1.118 and a visible disc of 1.467"),
+      veerOut.trim().split("\n").pop());
+=== python exact set diffs ===
+demo36 demo42 onlyA 6 onlyB 49 common 210
+demo39 demo42 onlyA 6 onlyB 45 common 214
+ only39: ['console: cross-back after the straight leg leaves the fox in Nova (EE 1051 realm premise)', 'console: cross-back after the veer leg leaves the fox in Nova (EE 1051 realm premise)', 'console: slope probe crosses dead-center on a climbable rise (defect 2 fixed, EE 954)', 'console: slope probe reports the height gate met at the ring (|dy| < 2.4, EE 1051)', 'console: veer probe crosses and reports its closest approach (dead band fixed, EE 954)', 'narration is embedded: all 27 beats ready']
+ only42vs39 count 45
+demo41 demo42 onlyA 0 onlyB 0 common 259
+demo36 demo39 onlyA 0 onlyB 4 common 216
+=== DONE3 ===

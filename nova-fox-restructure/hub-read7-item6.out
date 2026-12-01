@@ -1,0 +1,186 @@
+=== test pins on intros/mesh/game source ===
+1261:    html.includes("!familiarSeen(m)") && html.includes("sub.monsterVisible(m) || visionReveals(m)"));
+1403:    cssRule("#warp-name").includes("120px") && cssRule("#intro-name").includes("40px"));
+2590:    g.includes("monsterHitAt") && g.includes("RED_HOT") && g.includes("function cuteMotion("));
+=== P-3 cap test 3025-3080 ===
+    for (let i = 0; i < 200; i++) s.tick(far);
+    check("P-3: after giving up, the thing walks home to where it rose",
+      m1.gx === m1.hx && m1.gy === m1.hy, `at=${m1.gx},${m1.gy} home=${m1.hx},${m1.hy}`);
+  }
+
+  // Hygiene: rises land beyond sight; the realm's bound caps them.
+  {
+    const s = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) s.getScroll("nova", sx, sy);
+    s.monsters.length = 0;
+    const near = { realmId: "nova", bx: 25, bz: 25 }; // the fox at cell (12, 12)
+    let risen = null, walBefore = 0;
+    for (let i = 0; i < 600 && !risen; i++) {
+      walBefore = s.wal.length;
+      const idsBefore = new Set(s.monsters.map((m) => m.id));
+      s.tick(near);
+      const rose = s.wal.slice(walBefore).some((w) => w.op === "rise");
+      if (rose) risen = s.monsters.find((m) => !idsBefore.has(m.id)) || null;
+    }
+    check("P-3: a rise lands beyond the farthest sight (34–44 cells)",
+      !!risen && (() => {
+        const d = Math.hypot(risen.gx - 12, risen.gy - 12);
+        return d >= RISE_MIN_CELLS - 1 && d <= 45;
+      })(),
+      risen ? `at=${risen.gx},${risen.gy}` : "no rise in 600 ticks");
+    const s2 = new Subspace();
+    s2.getScroll("nova", 0, 0);
+    s2.monsters.length = 0;
+    for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+      const mm = s2.spawnMonster("nova", 200, 200, "surface");
+      mm.engaged = true; // engaged things never sink (EE 995) — the realm stays full
+    }
+    for (let i = 0; i < 400; i++) s2.tick(near);
+    check("P-3: the realm's standing bound caps the rise (no accumulation)",
+      !s2.wal.some((w) => w.op === "rise") && s2.monsters.length === REALM_SURFACE_CAP,
+      `monsters=${s2.monsters.length}`);
+  }
+}
+
+// --- EE 1034: the flight gate ------------------------------------------------
+{
+  const free = newEconomyState();
+  const paid = newEconomyState();
+  paid.entitlement.status = "paid";
+  check("flight: a free fox is refused", flightUnlocked(free, false).ok === false);
+  check("flight: a paid fox flies, via paid", flightUnlocked(paid, false).via === "paid");
+  check("flight: a dragon-slayer flies, via dragon", flightUnlocked(free, true).via === "dragon");
+  check("flight: paid names it when both are true", flightUnlocked(paid, true).via === "paid");
+  const s = new Subspace();
+  check("the dragon flag starts unraised", s.dragonKilled === false);
+  s.setDragonKilled(true);
+  check("raising the dragon flag is written in the log",
+    s.dragonKilled === true && s.wal.some((w) => w.op === "dragon"));
+}
+
+// --- EE 1034: item purpose + view-side wiring ----------------------------------
+=== P-4 snare tick test 3409-3440 ===
+  // --- the snare in the tick: a hunted fox is reached later ----------
+  const stage = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 30, 10, "surface");
+    m.role = "hunter"; m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "nova", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("P-4: an unsnared hunter closes twelve cells in twelve ticks",
+    stage(0) === 18, `gx=${stage(0)}`);
+  check("P-4: a held snare halves the closing — six cells in twelve ticks",
+    stage(999) === 24, `gx=${stage(999)}`);
+  check("P-4: the snare lifts — six slowed ticks, then full speed (nine in twelve)",
+    stage(SNARE_TICKS) === 21, `gx=${stage(SNARE_TICKS)}`);
+}
+// --- P-5: realms with character — the recorded parameters, the organic
+//     dress, determinism measured, and the route proof ----------------------
+{
+  // The record itself: one per realm, and REALM_TERRAIN is its slice.
+  check("P-5: every realm carries a generation record",
+    REALMS.every((r) => REALM_GEN[r.id] && realmGenParams(r.id) === REALM_GEN[r.id]));
+  check("P-5: REALM_TERRAIN is REALM_GEN's verticality slice",
+    REALMS.every((r) => {
+      const t = REALM_TERRAIN[r.id], g = REALM_GEN[r.id];
+      return t.mode === g.mode && t.base === g.base && t.amp === g.amp &&
+        t.amp2 === g.amp2 && t.s1 === g.s1 && t.s2 === g.s2 && t.step === g.step;
+    }));
+  check("P-5: the recorded character is the designed one (spot goldens)",
+    REALM_GEN.trust.strataPeriod === 9 && REALM_GEN.ashfall.strataPeriod === 11 &&
+    REALM_GEN.halycon.mix === "pale" && REALM_GEN.nova.density === 0.011 &&
+    REALM_GEN.plain.amp === 1.2 && REALM_GEN.trust.amp === 17);
+
+  // The goldens: captured from demo46 before any P-5 edit (the
+=== pack strike test 2800-2870 ===
+  // Inverted: the bore hangs from the vault (surface course at
+  // floorY + 1 — feet rest at feetY + 1 on either surface).
+  const tInv = makeTunnel("fox-one",
+    { realmId: "nova", mx: 20, mz: 8, dx: 1, dz: 0, floorY: 30, gdir: -1 }, endB, 5000);
+  check("an inverted bore's surface course rides the vault",
+    tunnelBlockAt(tInv, "nova", 22, 31, 8) === BLOCK.STONE);
+  check("an inverted bore's interior opens away from the vault",
+    tunnelBlockAt(tInv, "nova", 22, 30, 8) === BLOCK.AIR &&
+    tunnelBlockAt(tInv, "nova", 22, 29, 8) === BLOCK.AIR);
+}
+
+// --- EE 1034: monsters with intent -----------------------------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 12, 12, "surface");
+  const pal = s.spawnMonster("nova", 15, 12, "surface");
+  check("EE 1034: a surface thing has hp 2", m.hp === 2);
+  check("the first strike wounds, wakes it, and calls the pack",
+    s.strikeMonster(m) === false && m.alive && m.engaged === true &&
+    pal.aggro === true);
+  check("the second strike kills", s.strikeMonster(m) === true && !m.alive);
+
+  // Roles: some surface things rise as stalkers.
+  const sR = new Subspace();
+  sR.getScroll("nova", 0, 0); sR.getScroll("nova", 1, 0);
+  sR.monsters.length = 0;
+  let stalker = null, hunter = null;
+  for (let i = 0; i < 24 && !(stalker && hunter); i++) {
+    const c = sR.spawnMonster("nova", 4 + (i % 12), 4 + Math.floor(i / 12), "surface");
+    if (c.role === "stalker" && !stalker) stalker = c;
+    if (c.role !== "stalker" && !hunter) hunter = c;
+  }
+  check("some surface things rise as stalkers", !!stalker && !!hunter);
+  // A stalker beyond 6 cells closes one step more than a hunter.
+  const place = (c, gx, gy) => { c.gx = gx; c.gy = gy; c.hx = gx; c.hy = gy; c.aggro = false; c.engaged = false; };
+  place(stalker, 14, 10); place(hunter, 14, 14);
+  sR.monsters = [stalker, hunter];
+  sR.tick({ realmId: "nova", bx: 49, bz: 29 }); // the fox at cell (24, 14)... stalker's row first
+  check("a stalker beyond reach closes two cells at a step",
+    stalker.gx === 16, `gx=${stalker.gx}`);
+  const sH = new Subspace();
+  sH.getScroll("nova", 0, 0); sH.getScroll("nova", 1, 0);
+  sH.monsters.length = 0;
+  const h2 = sH.spawnMonster("nova", 14, 14, "surface");
+  h2.role = "hunter"; h2.aggro = false; h2.engaged = false;
+  sH.tick({ realmId: "nova", bx: 49, bz: 29 });
+  check("a hunter at the same distance closes one",
+    h2.gx === 15, `gx=${h2.gx}`);
+
+  // Intercept: an aggroed thing runs to where the fox is GOING —
+  // it overshoots the fox's current cell toward his next one.
+  const mk = (lastCell) => {
+    const sx = new Subspace();
+    sx.getScroll("nova", 0, 0); sx.getScroll("nova", 1, 0);
+    sx.monsters.length = 0;
+    const h = sx.spawnMonster("nova", 20, 10, "surface");
+    h.aggro = true; h.aggroTicks = 9999;
+    sx._playerCell = { x: lastCell, y: 10 };
+    sx.tick({ realmId: "nova", bx: 43, bz: 21 }); // the fox at cell (21, 10)
+    return h.gx;
+  };
+  check("a running fox is intercepted: the hunter overshoots his cell",
+    mk(19) === 22, `gx=${mk(19)}`);
+  check("a standing fox is simply reached",
+    mk(21) === 21, `gx=${mk(21)}`);
+}
+
+
+// --- EE 1088 (P-3): monsters, second pass --------------------------------------
+=== audio root ===
+narration-audio
+narration-audio-joy
+playtest-data
+video
+=== monsterSpeed ===
+  // The escalation law, demo measure: monster speed follows the size
+  // of the living world — Life-cell total across opened scrolls.
+  monsterSpeed() {
+    if (this.genesisLife === null) return 1;
+    return this.totalLife() >= this.genesisLife * 2 ? 2 : 1;
+  }
+
+  // Read one Life cell in GLOBAL cell coords (crosses scroll borders
+  // transparently — this is what makes the physics non-local).

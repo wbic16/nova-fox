@@ -1,0 +1,450 @@
+=== REALMS list ===
+export const REALMS = [
+  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
+  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+  { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+];
+export function realmById(id) {
+=== spawnMonster ===
+667:    this.monsters = []; // monster records (see spawnMonster)
+735:      this.spawnMonster(realmId, gx, gy, "surface");
+738:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+981:      if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+1078:          this.spawnMonster(player.realmId, gx, gy, "surface");
+1278:  spawnMonster(realmId, gx, gy, kind) {
+1296:      hp: kind === "guardian" ? 6 : kind === "wisp" ? 2 : 2,
+1320:    if (m.kind === "wisp" || m.kind === "guardian") return false;
+1337:    if (m.kind === "wisp") return true; // the training thing stays in the light
+1353:      if (m.kind !== "wisp") {
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+// Joy's barrow line sets it up: "Find the Shadow, strike at the
+// Heart. Your vision alone can fix it." Fox Vision is that vision.
+// Inside the Hall the fox's sight agrees with every familiar's
+// slice at once, out to the range at which subspace itself keeps
+// a familiar engaged with the fox — its haunt radius. (The words
+// "subspace range" live in these comments and the view's only;
+// nothing player-facing names the mechanism.)
+
+// The familiar's subspace range, in Life cells: the haunt radius
+// the physics tick hunts within (see tick()). One constant, two
+// readers — the hunt and the Vision can never drift apart.
+export const FAMILIAR_RANGE_CELLS = 48;
+export const AGGRO_TICKS = 300; // EE 1023: a struck familiar's grudge, in physics ticks (~3 min)
+// EE 1088 (P-3): monsters, second pass — the pack remembers, and the
+// ground it hunts over is the ground as edited.
+export const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+export const RISE_MIN_CELLS = 34; // a rise lands beyond the farthest sight (4 chunks = 32 cells)
+export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+export const TRAVERSAL_GROWTH_FLOOR = 0.34; // EE 1023: growth lent to cells around a moving fox
+export const TRAVERSAL_CELLS = 10; // EE 1023: the traversal lend's reach, in Life cells
+
+// EE 1037 (item 3): the Shadow's phase, from its wounds alone —
+// phase 1 unwounded-ish (hp 5–6), phase 2 at hp <= 4 (it learns
+// the rush), phase 3 at hp <= 2 (shorter tells, shorter mercy).
+export function guardianPhase(m) {
+  if (!m || m.kind !== "guardian") return 0;
+  return m.hp <= 2 ? 3 : m.hp <= 4 ? 2 : 1;
+}
+
+// EE 1037 (item 3): what a strike against the Shadow is WORTH, in
+// hit points of damage — the Heart gate, pure so the suite pins it
+// and the view quotes it. Exposed Heart: the weapon's damage, +1
+// for a charged blow (item 4). Shuttered Heart: a charged blow
+// cracks the shutter for 1; anything else glances — 0. Non-guardian
+// things are not gated: the weapon's damage stands.
+export function guardianStrikeDamage(m, opts = {}) {
+  const base = opts.damage ?? 1;
+  if (!m || m.kind !== "guardian") return base;
+  const exposed = !!(m.boss && m.boss.state === "exposed");
+  if (exposed) return base + (opts.charged ? 1 : 0);
+  return opts.charged ? 1 : 0;
+}
+
+// Inside The Unexpected Hall: within the footprint AND down in
+// the hall's own air. The hill above the hall shares the
+// footprint (its surface stands at 20-24, far above the ceiling
+// line) — standing on the hill is not inside; standing on the
+// hall floor is, and so is standing flipped against the ceiling's
+// underside, still below ceilY. The lower bound keeps the void
+// below the world (the safety-net fall) from counting as inside.
+// x, z are world positions; y is the fox's feet height.
+export function inTheHall(x, y, z) {
+  return inDungeon(Math.floor(x), Math.floor(z)) &&
+    y < DUNGEON.ceilY && y > DUNGEON.floorY - 2;
+}
+
+// The toggle rule, pure so the suite can pin it: Fox Vision can
+// only be switched ON inside the Hall. Switching off is always
+// allowed — a sense you cannot put down would be a trap. An ON
+// press outside the Hall is a quiet non-response: nothing changes.
+export function foxVisionToggle(on, insideHall) {
+  if (on) return false;
+  return !!insideHall;
+}
+
+// Does Fox Vision reveal this familiar to a fox standing at Life
+// cell (pcx, pcy)? Range only — phase is the whole point: the
+// Vision sees a familiar in EVERY phase, which is what "night
+// vision of all familiars" means. The dead are not revealed;
+// they are already only a scar and a memory.
+export function foxVisionReveals(m, pcx, pcy) {
+  if (!m || !m.alive) return false;
+  const dx = m.gx - pcx, dy = m.gy - pcy;
+  return dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+}
+
+// ---------- things placed in the world: a weapon, three charms --------
+// Feedback #9: a real weapon beyond the bare strike, and powerups
+// with visible effects, placed so a first session meets both. The
+// Star Lance waits in Nova Prime's spawn scroll, in plain sight of
+// Arrival; the charms sit one per place a first session visits.
+// Placement is deterministic (seed hashes), like everything else.
+
+export const ITEM_DEFS = {
+  sword: {
+    kind: "sword", name: "the Small Sword", weapon: true,
+    range: 5.2, damage: 1,
+    blurb: "a small sword, bright and ready — it reaches a little farther than your bare paw",
+    use: "A weapon. Swung, it hits for 1 at 5.2 blocks — two landed swings fell a dark thing.",
+  },
+  lance: {
+    kind: "lance", name: "the Star Lance", weapon: true,
+    range: 7.5, damage: 2,
+    blurb: "it reaches farther and hits harder",
+    use: "A weapon. Swung, it hits for 2 at 7.5 blocks — one landed swing fells a dark thing.",
+  },
+  swift: {
+    kind: "swift", name: "the Swift Charm", weapon: false,
+    blurb: "your stride lengthens — the meadow goes by quicker",
+    use: "Worn, it works on its own — no key, no keeping: your stride is a third longer, everywhere.",
+  },
+  ward: {
+    kind: "ward", name: "the Ward Charm", weapon: false,
+    blurb: "it will turn one blow aside for you",
+    use: "Worn, it works on its own: the next blow that would land on you is turned aside, once.",
+  },
+  bright: {
+    kind: "bright", name: "the Bright Charm", weapon: false,
+    blurb: "the glimpses last longer; the dark gives up its shapes sooner",
+    use: "Worn, it works on its own: dark things hold their visible phase longer, so you see them coming.",
+  },
+};
+// Where each item stands: {realmId, bx, bz} in block coords. The
+// view computes the standing height; the hall charm sits on the
+// barrow floor (fixed y handled there too).
+=== intros ===
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  return kind === "guardian" || kind === "wisp" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+  else if (st === "telegraph") target = 0.9;
+  else if (st === "rush") target = 0.85;
+  else if (st === "wind") target = 0.7;
+  else if (visionReveals(m)) target = 0.55;
+  const mt = heart.material;
+  mt.opacity += (target - mt.opacity) * 0.35;
+  heart.scale.setScalar(hs);
+  if (st === "telegraph") {
+    mesh.position.y += 0.22; // the rear: it rises on its legs to fall
+    mesh.scale.multiplyScalar(1.07);
+    for (const mtx of mesh.userData.mats) {
+      if (mtx.userData.isEye) mtx.emissiveIntensity = (mtx.userData.baseEI ?? 1) * 2.2;
+    }
+  }
+}
+
+// EE 1037 (item 1): the Heart at the Deep Stone — a sprite of the
+// shared drawing, floating over the pedestal as the heart floats in
+// access-granted, breathing on the Drectorize pulse (brighten,
+// settle; ~4 s). Claimed, it dims to an ember: the piece is taken,
+// the place remembers. Built once, in the Hall's own register.
+let stoneHeart = null;
+function buildStoneHeart() {
+  if (stoneHeart) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: heartTexture(), transparent: true, opacity: 0.95, depthWrite: false }));
+  sp.position.set(DUNGEON.deepStone.x + 0.5, DUNGEON.deepStone.y + 1.7, DUNGEON.deepStone.z + 0.5);
+  sp.scale.setScalar(1.15);
+  scene.add(sp);
+  stoneHeart = sp;
+}
+function stepStoneHeart(now) {
+  buildStoneHeart();
+  if (!stoneHeart) return;
+  const pulse = 0.5 + 0.5 * Math.sin(now / 640); // ~4 s breathing period
+  const claimed = sub.questDone;
+  stoneHeart.material.opacity = claimed ? 0.22 : 0.78 + pulse * 0.22;
+  stoneHeart.scale.setScalar((claimed ? 0.8 : 1.15) * (1 + pulse * 0.06));
+}
+
+function monsterWorldPos(m) {
+  const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+  const y = m.kind === "guardian"
+    ? DUNGEON.floorY + 1
+=== buildMonsterMesh kinds ===
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff : 0xff7a00, 2.4);
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+    heart.position.set(0.56, 1.12, 0);
+    heart.rotation.y = Math.PI / 2;
+    g.add(heart);
+    g.userData.heartMesh = heart;
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+=== strike/drops ===
+1344:  strikeMonster(m) {
+  strikeMonster(m) {
+    if (!m.alive) return false;
+    m.hp--;
+    if (m.hp > 0) {
+      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+      // phase pinned, there to be struck at — and hunts the fox
+      // past its haunt until the grudge cools (the monster step
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group.
+        for (const o of this.monsters) {
+          if (o === m || !o.alive || o.kind !== "surface" ||
+              o.realmId !== m.realmId) continue;
+          const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+          if (pdx * pdx + pdy * pdy > 64) continue;
+          o.aggro = true;
+          o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+        }
+      }
+      this.log("strike", realmById(m.realmId).name,
+        `the ${m.kind === "guardian" ? "guardian" : "dark thing"} is struck and holds (${m.hp} left)`);
+      return false;
+    }
+    m.alive = false;
+    m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+    const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+      "struck out of the world; the place keeps the scar");
+    return true;
+  }
+
+  // --- the Shadow (EE 1037, item 3) ------------------------------------------
+  // The Unexpected Hall's guardian becomes a real fight. In the
+  // world's terms: the Shadow bears the Heart at its chest, and the
+  // Heart is its weak point (canon — Joy's barrow line: "Find the
+  // Shadow, strike at the Heart"). Most of the time the Heart is
+  // SHUTTERED — guarded, dim, and strikes glance off it. The fight
+=== test monster checks ===
+28:  guardianPhase, guardianStrikeDamage,
+304:// --- monsters: press-in across a scroll border --------------------------
+308:  s.monsters.length = 0; // test drives its own cast
+317:  const m = s.spawnMonster("nova", 32, gy, "surface"); // west edge of scroll (1,0)
+321:  check("monster stepped west toward the player", m.gx === 31, `gx=${m.gx}`);
+326:// --- striking a monster: edited out, scar persists in generation --------
+330:  s.monsters.length = 0;
+331:  const m = s.spawnMonster("nova", 10, 10, "surface");
+335:    s.strikeMonster(m) === false && m.alive);
+336:  check("the second strike edits a surface thing out", s.strikeMonster(m) === true && !m.alive);
+341:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+344:  check("guardian holds through five strikes",
+345:    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+346:    s.strikeMonster(g) === false && s.strikeMonster(g) === false &&
+347:    s.strikeMonster(g) === false && g.alive);
+348:  check("guardian falls to the sixth", s.strikeMonster(g) === true && !g.alive);
+355:  s.monsters.length = 0;
+356:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+358:    g.hp === 6 && guardianStrikeDamage(g, { damage: 1, charged: false }) === 0);
+360:    guardianStrikeDamage(g, { damage: 2, charged: true }) === 1);
+362:    guardianPhase(g) === 1 && (g.hp = 4, guardianPhase(g) === 2) &&
+363:    (g.hp = 2, guardianPhase(g) === 3) && (g.hp = 6, guardianPhase(g) === 1));
+367:    guardianStrikeDamage(g, { damage: 1, charged: false }) === 1 &&
+368:    guardianStrikeDamage(g, { damage: 1, charged: true }) === 2 &&
+369:    guardianStrikeDamage(g, { damage: 2, charged: false }) === 2);
+370:  const m = s.spawnMonster("nova", 10, 10, "surface");
+371:  check("the gate is the guardian's alone (others take the damage)",
+372:    guardianStrikeDamage(m, { damage: 2, charged: false }) === 2 &&
+373:    guardianPhase(m) === 0);
+380:  s.monsters.length = 0;
+381:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+427:  check("speed 1 at genesis size", s.monsterSpeed() === 1);
+429:  check("speed 2 when the living world doubles", s.monsterSpeed() === 2);
+432:// --- the wisp: a training thing that waits and cannot hunt --------------
+436:  const w = s.spawnMonster("nova", 9, 6, "wisp");
+437:  check("wisp has 2 hp and is always visible", w.hp === 2 && s.monsterVisible(w));
+440:  check("wisp does not hunt (it waits where it was set)", w.gx === 9 && w.gy === 6);
+441:  check("wisp holds one strike and falls to the second",
+442:    s.strikeMonster(w) === false && w.alive && s.strikeMonster(w) === true && !w.alive);
+487:  const m = s.spawnMonster("nova", 12, 12, "surface");
+488:  s.strikeMonster(m); s.strikeMonster(m); // EE 1034: surface hp 2
+513:// --- v5: monsters despawn, and the dead are reaped (feedback #1) --------
+517:  s.monsters.length = 0;
+518:  const m = s.spawnMonster("nova", 12, 12, "surface");
+520:  check("a resting, unwatched monster sinks back (despawn)",
+521:    !s.monsters.includes(m) && s.wal.some((w) => w.op === "fade"));
+524:  s2.monsters.length = 0;
+525:  const m2 = s2.spawnMonster("nova", 12, 12, "surface");
+528:  check("a watched monster never despawns", s2.monsters.includes(m2));
+531:  s3.monsters.length = 0;
+532:  const m3 = s3.spawnMonster("nova", 12, 12, "surface");
+533:  s3.strikeMonster(m3); s3.strikeMonster(m3); // EE 1034: surface hp 2
+537:    !s3.monsters.includes(m3) && s3.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+540:// --- carrying: rifts move monsters between regions (Will, 2026-11-24) ---
+545:  s.monsters.length = 0;
+546:  const m = s.spawnMonster("nova", 12, 12, "surface");
+547:  check("a monster rises native to its region",
+549:  check("carrying moves a surface monster across the rift",
+550:    s.carryMonster(m, "ashfall", 40, 41) === true);
+551:  check("a carried monster lives where it landed",
+554:  check("carrying never rewrites where a monster rose",
+558:  const w = s.spawnMonster("nova", 9, 6, "wisp");
+559:  check("a wisp waits where it was set — it cannot be carried",
+560:    s.carryMonster(w, "ashfall", 40, 41) === false && w.realmId === "nova");
+561:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+562:  check("the guardian keeps its hall — it cannot be carried",
+563:    s.carryMonster(g, "ashfall", 40, 41) === false && g.realmId === "nova");
+564:  const d = s.spawnMonster("nova", 14, 14, "surface");
+565:  s.strikeMonster(d); s.strikeMonster(d); // EE 1034: surface hp 2
+567:    s.carryMonster(d, "ashfall", 40, 41) === false && d.realmId === "nova");
+615:  s.monsters.length = 0;
+616:  const m = s.spawnMonster("nova", 70, 12, "surface");
+618:  check("the strike lands and the thing holds", s.strikeMonster(m) === false && m.alive);
+628:  const w = s.spawnMonster("nova", 9, 6, "wisp");
+629:  s.strikeMonster(w);
+630:  check("EE 1023: the training wisp never aggroes (it waits, for learning on)",
+1245:  const keeper = { alive: true, kind: "guardian", gx: DUNGEON.guardianCell.gx, gy: DUNGEON.guardianCell.gy, phase: 1 };
+1261:    html.includes("!familiarSeen(m)") && html.includes("sub.monsterVisible(m) || visionReveals(m)"));
+1660:  check("strike hint: the encounter latches at the guardian's touch and is kept per frame",
+1661:    game.includes('if (m.kind === "guardian") setGuardianEncounter(true);') &&

@@ -1,0 +1,345 @@
+=== CDP UNFIT FIXTURE demo41 lines 1230-1280 ===
+    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+        t.frames[0].type === 'turtle'; })()`) === true);
+  check("form: wearing the svg form applies, persists, and enters the save copy",
+    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+      const r = NOVA_FOX3.formApply(ex);
+      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+  check("form: a script-bearing svg is worn as a picture and never runs",
+    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+  await sleep(900);
+  check("form: ...and after a second of wearing it, nothing has executed",
+    await evalJs("typeof window.__formPwned") === "undefined");
+  check("form: the editor's hard stop refuses to hold past the ceiling",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = 'x'.repeat(90000);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = NOVA_FOX3.formExamples().bitmap;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('btn-form-apply').click();
+      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+      document.getElementById('btn-form-clear').click();
+      return worn && NOVA_FOX3.formState().text === null &&
+        !NOVA_FOX3.formWorld().worn; })()`) === true);
+  check("form: the preview names the frame it stands on",
+    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+  } catch (e) {
+    fail++;
+    console.log("FAIL  form section error:", e.message);
+=== CDP UNFIT FIXTURE demo39 lines 1515,1570 ===
+  check("form: the mixed example carries svg + bitmap + turtle in one form",
+    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+        t.frames[0].type === 'turtle'; })()`) === true);
+  check("form: wearing the svg form applies, persists, and enters the save copy",
+    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+      const r = NOVA_FOX3.formApply(ex);
+      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+  check("form: a script-bearing svg is worn as a picture and never runs",
+    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+  await sleep(900);
+  check("form: ...and after a second of wearing it, nothing has executed",
+    await evalJs("typeof window.__formPwned") === "undefined");
+  check("form: the editor's hard stop refuses to hold past the ceiling",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = 'x'.repeat(90000);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = NOVA_FOX3.formExamples().bitmap;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('btn-form-apply').click();
+      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+      document.getElementById('btn-form-clear').click();
+      return worn && NOVA_FOX3.formState().text === null &&
+        !NOVA_FOX3.formWorld().worn; })()`) === true);
+  check("form: the preview names the frame it stands on",
+    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+  } catch (e) {
+    fail++;
+    console.log("FAIL  form section error:", e.message);
+  }
+  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+  // The Unexpected Hall the N key is a quiet non-response; inside,
+  // every familiar within subspace range stands revealed in every
+=== CDP UNFIT FIXTURE demo37 lines 1515,1570 ===
+  check("form: the mixed example carries svg + bitmap + turtle in one form",
+    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+        t.frames[0].type === 'turtle'; })()`) === true);
+  check("form: wearing the svg form applies, persists, and enters the save copy",
+    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+      const r = NOVA_FOX3.formApply(ex);
+      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+  await sleep(300);
+  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+  check("form: the worn form animates in-world, stepping its coordinates",
+    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+      10000, "form frame steps")),
+    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+  check("form: an unfit form is refused at apply and the worn form stands",
+    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" fill="#fff"/></svg>'].join('\\n');
+      const r = NOVA_FOX3.formApply(big);
+      return !r.ok && r.reason === 'fit' &&
+        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+  check("form: a script-bearing svg is worn as a picture and never runs",
+    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+      '1.1.1/1.1.1/1.1.2','type: svg',
+      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+  await sleep(900);
+  check("form: ...and after a second of wearing it, nothing has executed",
+    await evalJs("typeof window.__formPwned") === "undefined");
+  check("form: the editor's hard stop refuses to hold past the ceiling",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = 'x'.repeat(90000);
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    await evalJs(`(() => { const ta = document.getElementById('form-text');
+      ta.value = NOVA_FOX3.formExamples().bitmap;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('btn-form-apply').click();
+      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+      document.getElementById('btn-form-clear').click();
+      return worn && NOVA_FOX3.formState().text === null &&
+        !NOVA_FOX3.formWorld().worn; })()`) === true);
+  check("form: the preview names the frame it stands on",
+    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+  } catch (e) {
+    fail++;
+    console.log("FAIL  form section error:", e.message);
+  }
+  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+  // The Unexpected Hall the N key is a quiet non-response; inside,
+  // every familiar within subspace range stands revealed in every
+=== FORMS CALLER demo39 lines 645,680 ===
+      continue;
+    }
+    const type = /^\s*type\s*:\s*(\w+)\s*$/i.exec(s.lines[typeLine])[1].toLowerCase();
+    const content = s.lines.slice(typeLine + 1);
+    frame.type = type;
+    if (type === "svg") {
+      const raw = content.join("\n").trim();
+      if (!/<svg[\s>]/i.test(raw)) {
+        frame.errors.push(`${s.coord}: this page says svg, but carries no <svg> picture`);
+      } else {
+        frame.svg = sanitizeSvg(raw);
+        // G1 (EE 1059 design): fit is judged on the rendered
+        // content, not the declared canvas — the content
+        // bounds when every drawable element was measurable,
+        // else the declared size, exactly as before. Never a
+        // silent pass: svgContentBounds returns null for
+        // anything it cannot read.
+        const cb = svgContentBounds(frame.svg);
+        if (cb) {
+          frame.bounds = cb;
+        } else {
+          const { w, h } = svgNaturalSize(raw);
+          frame.bounds = { x: 0, y: 0, w, h };
+        }
+      }
+    } else if (type === "bitmap") {
+      const bmp = compileBitmap(content);
+      frame.rows = bmp.rows; frame.cols = bmp.cols; frame.rowCount = bmp.rowCount;
+      frame.bounds = { x: 0, y: 0, w: bmp.w, h: bmp.h };
+      frame.errors.push(...bmp.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "turtle") {
+      const tur = compileTurtle(content, out.palette);
+      frame.segments = tur.segments;
+      frame.bounds = tur.bounds;
+      frame.errors.push(...tur.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "shapes") {
+=== FORMS CALLER demo41 lines 445,480 ===
+    if (typeLine < 0) {
+      frame.errors.push(`${s.coord}: this page doesn't say its type — begin it with "type: svg", "type: bitmap", "type: turtle", or "type: shapes"`);
+      out.frames.push(frame);
+      continue;
+    }
+    const type = /^\s*type\s*:\s*(\w+)\s*$/i.exec(s.lines[typeLine])[1].toLowerCase();
+    const content = s.lines.slice(typeLine + 1);
+    frame.type = type;
+    if (type === "svg") {
+      const raw = content.join("\n").trim();
+      if (!/<svg[\s>]/i.test(raw)) {
+        frame.errors.push(`${s.coord}: this page says svg, but carries no <svg> picture`);
+      } else {
+        frame.svg = sanitizeSvg(raw);
+        const { w, h } = svgNaturalSize(raw);
+        frame.bounds = { x: 0, y: 0, w, h };
+      }
+    } else if (type === "bitmap") {
+      const bmp = compileBitmap(content);
+      frame.rows = bmp.rows; frame.cols = bmp.cols; frame.rowCount = bmp.rowCount;
+      frame.bounds = { x: 0, y: 0, w: bmp.w, h: bmp.h };
+      frame.errors.push(...bmp.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "turtle") {
+      const tur = compileTurtle(content, out.palette);
+      frame.segments = tur.segments;
+      frame.bounds = tur.bounds;
+      frame.errors.push(...tur.errors.map((e) => `${s.coord}: ${e}`));
+    } else if (type === "shapes") {
+      const shp = compileShapes(content, out.palette);
+      frame.shapes = shp.shapes;
+      frame.bounds = shp.bounds;
+      frame.errors.push(...shp.errors.map((e) => `${s.coord}: ${e}`));
+    } else {
+      frame.errors.push(`${s.coord}: "${type}" is not a template I know — svg, bitmap, turtle, or shapes`);
+    }
+    out.frames.push(frame);
+=== UNIT G1 FULL demo39 lines 1330,1375 ===
+        "1.1.1/1.1.1/1.1.2", "type: svg", evil].join("\n");
+      const p = parseForm(text);
+      return p.ok && !/<script/i.test(p.frames[0].svg); })());
+  check("form: svg natural size reads width/height, else the viewBox, else the box",
+    svgNaturalSize('<svg width="40" height="90"></svg>').w === 40 &&
+    svgNaturalSize('<svg viewBox="0 0 24 48"></svg>').h === 48 &&
+    svgNaturalSize("<svg></svg>").w === L.boxW);
+  // G1 (EE 1059 design): svg fit is judged on the rendered
+  // content's bounds, not on the declared canvas.
+  const svgContentFormOf = (vb, inner) => [
+    "1.1.1/1.1.1/1.1.1", "name: Content", "",
+    "1.1.1/1.1.1/1.1.2", "type: svg",
+    `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`,
+  ].join("\n");
+  check("form: G1 a wide canvas with a small central drawing fits at baseline (content bounds, not canvas)",
+    (() => { const s = formStanding(svgContentFormOf("0 0 240 360",
+        '<rect x="60" y="10" width="120" height="340" fill="#fff"/>'));
+      const b = s.parsed.frames[0].bounds;
+      return s.parsed.ok && !s.refused && !s.leeway &&
+        b.x === 60 && b.w === 120 && b.h === 340 &&
+        frameNeed(s.parsed.frames[0]) === 1; })());
+  check("form: G1 a narrow canvas with a spilling drawing is judged by its spill",
+    (() => { const s = formStanding(svgContentFormOf("0 0 120 360",
+        '<rect x="0" y="0" width="200" height="100" fill="#fff"/>'));
+      const b = s.parsed.frames[0].bounds;
+      return b.w === 200 && b.h === 100 && s.refused &&
+        s.fit.frames[0].need > L.boxScaleCeiling; })());
+  check("form: G1 an unmeasurable element falls back to the declared size, never a silent pass",
+    (() => { const inner = '<rect x="0" y="0" width="10" height="10" fill="#fff"/><use href="#elsewhere"/>';
+      const s = formStanding(svgContentFormOf("0 0 240 360", inner));
+      const b = s.parsed.frames[0].bounds;
+      return svgContentBounds(`<svg viewBox="0 0 240 360">${inner}</svg>`) === null &&
+        b.x === 0 && b.y === 0 && b.w === 240 && b.h === 360 && s.refused; })());
+  // per type: renders (compiles), fits, oversize refused
+  for (const [kind, text] of Object.entries(FORM_EXAMPLES)) {
+    const p = parseForm(text);
+    check(`form/${kind}: the worked example parses with frames of its type`,
+      p.ok && p.frames.length >= 2 && p.frames.every((f) => f.type === kind));
+    check(`form/${kind}: the worked example fits inside the ruled lines`,
+      (() => { const s = formStanding(text); return !s.refused && !s.leeway; })());
+  }
+  check("form/bitmap: a grid wider than the leeway is refused on fit, not on bytes",
+    (() => { const wide = ["1.1.1/1.1.1/1.1.1", "name: Wide", "",
+        "1.1.1/1.1.1/1.1.2", "type: bitmap", "3".repeat(24)].join("\n");
+      return formStanding(wide).refused; })());
+  check("form/bitmap: a row with a mark outside the palette is a named failure",
+=== UNIT SVG FIXTURE demo41 lines 1445,1500 ===
+    (() => { const p = parseForm("1.1.1/1.1.1/1.1.1\nname: X\n\n1.1.1/1.1.1/1.1.2\ncircle 1 1 1 1\n");
+      return !p.ok && p.errors.some((e) => e.includes("type")); })());
+  check("form: an unknown template type is refused, never guessed at",
+    !parseForm("1.1.1/1.1.1/1.1.1\nname: X\n\n1.1.1/1.1.1/1.1.2\ntype: hologram\nboo\n").ok);
+  check("form: empty text is no form at all",
+    !parseForm("").ok && !parseForm("   \n").ok && !parseForm("hello").ok);
+  // fit: a property of the render, per frame
+  const svgFormOf = (vb) => [
+    "1.1.1/1.1.1/1.1.1", "name: Fit", "",
+    "1.1.1/1.1.1/1.1.2", "type: svg",
+    `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="#fff"/></svg>`,
+  ].join("\n");
+  check("form: an svg frame drawn at the box fits the baseline exactly",
+    (() => { const s = formStanding(svgFormOf("0 0 120 360"));
+      return !s.refused && !s.leeway && frameNeed(s.parsed.frames[0]) === 1; })());
+  check("form: an svg frame past the box but inside the leeway wears a warning, not a refusal",
+    (() => { const s = formStanding(svgFormOf("0 0 150 360"));
+      return !s.refused && s.leeway && !s.fit.frames[0].fitsBaseline && s.fit.frames[0].fitsCeiling; })());
+  check("form: an oversize svg frame is refused at the leeway's edge",
+    (() => { const s = formStanding(svgFormOf("0 0 240 360"));
+      const st = newFormState(); const r = applyForm(st, svgFormOf("0 0 240 360"), 1);
+      return s.refused && !r.ok && r.reason === "fit" && st.text === null; })());
+  check("form: the loader drops an unfit form from a save",
+    loadFormState({ text: svgFormOf("0 0 240 360") }).text === null);
+  // the sanitizer: picture, never program
+  const evil = `<svg viewBox="0 0 120 360" onload="steal()"><script>steal()</` + `script>` +
+    `<circle r="5" onclick="steal()"/><a href="javascript:steal()"><rect width="9" height="9"/></a>` +
+    `<use href="https://elsewhere.example/x.svg#p"/><use href="#local"/><foreignObject><body>hi</body></foreignObject></svg>`;
+  check("form: a script-bearing svg is neutralized — no script, no handlers, no doors",
+    (() => { const s = sanitizeSvg(evil);
+      return !/<script/i.test(s) && !/onload|onclick/i.test(s) &&
+        !/javascript:/i.test(s) && !/elsewhere\.example/.test(s) &&
+        !/foreignObject/i.test(s) && s.includes('href="#local"') && s.includes("<circle"); })());
+  check("form: a sanitized script-bearing svg still parses and fits as a picture",
+    (() => { const text = ["1.1.1/1.1.1/1.1.1", "name: Evil", "",
+        "1.1.1/1.1.1/1.1.2", "type: svg", evil].join("\n");
+      const p = parseForm(text);
+      return p.ok && !/<script/i.test(p.frames[0].svg); })());
+  check("form: svg natural size reads width/height, else the viewBox, else the box",
+    svgNaturalSize('<svg width="40" height="90"></svg>').w === 40 &&
+    svgNaturalSize('<svg viewBox="0 0 24 48"></svg>').h === 48 &&
+    svgNaturalSize("<svg></svg>").w === L.boxW);
+  // per type: renders (compiles), fits, oversize refused
+  for (const [kind, text] of Object.entries(FORM_EXAMPLES)) {
+    const p = parseForm(text);
+    check(`form/${kind}: the worked example parses with frames of its type`,
+      p.ok && p.frames.length >= 2 && p.frames.every((f) => f.type === kind));
+    check(`form/${kind}: the worked example fits inside the ruled lines`,
+      (() => { const s = formStanding(text); return !s.refused && !s.leeway; })());
+  }
+  check("form/bitmap: a grid wider than the leeway is refused on fit, not on bytes",
+    (() => { const wide = ["1.1.1/1.1.1/1.1.1", "name: Wide", "",
+        "1.1.1/1.1.1/1.1.2", "type: bitmap", "3".repeat(24)].join("\n");
+      return formStanding(wide).refused; })());
+  check("form/bitmap: a row with a mark outside the palette is a named failure",
+    !parseForm(["1.1.1/1.1.1/1.1.1", "name: B", "",
+=== DONE PART3 ===

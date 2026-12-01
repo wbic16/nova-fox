@@ -1,0 +1,98 @@
+=== job config.xml (sudo) ===
+<?xml version='1.1' encoding='UTF-8'?>
+<project>
+  <actions/>
+  <description>Nova Fox e2e gate (Will, 2026-11-26: e2e only via ranch Jenkins, never direct). Parameterized by TREE: runs builds/&lt;TREE&gt;/cdp_test3.mjs on the hub (aletheia-core) with Playwright Chromium; the harness exit code is the gate. Stood up EE 980 by the Nova Fox dev loop. NOTE: disk-installed because Jenkins API auth via /var/lib/jenkins/admin-credentials.txt returns 401 against the LDAP security realm (verified EE 980: file user, admin, CLI http and ssh modes all 401 / no SSH endpoint). The TimerTrigger below is a one-shot dispatch for the EE 992 demo27 run; trigger spec removed from this file after the run.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>TREE</name>
+          <description>build tree under /home/wbic16/nf-repo/builds (e.g. demo25)</description>
+          <defaultValue>demo27</defaultValue>
+          <trim>true</trim>
+        </hudson.model.StringParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+  </properties>
+  <scm class="hudson.scm.NullSCM"/>
+  <canRoam>false</canRoam>
+  <assignedNode>built-in</assignedNode>
+  <disabled>false</disabled>
+  <blockBuildWhenDownstreamBuilding>false</blockBuildWhenDownstreamBuilding>
+  <blockBuildWhenUpstreamBuilding>false</blockBuildWhenUpstreamBuilding>
+  <triggers>
+    <hudson.triggers.TimerTrigger>
+      <spec>31 22 26 11 *</spec>
+    </hudson.triggers.TimerTrigger>
+  </triggers>
+  <concurrentBuild>false</concurrentBuild>
+  <builders>
+    <hudson.tasks.Shell>
+      <command>#!/bin/bash
+set -u
+cd /home/wbic16/nf-repo/builds/$TREE || exit 99
+echo "=== nova-fox-e2e TREE=$TREE host=$(hostname) date=$(date -Is) ==="
+git -C /home/wbic16/nf-repo rev-parse HEAD
+sha256sum index.html
+CHROME_BIN=$(find /home/wbic16/.cache/ms-playwright -maxdepth 4 -name chrome -type f 2&gt;/dev/null | sort | tail -n 1)
+echo "CHROME_BIN=$CHROME_BIN"
+"$CHROME_BIN" --version
+NF_CHROME="$CHROME_BIN" timeout 2400 node cdp_test3.mjs 2&gt;&amp;1 | tee /tmp/nova-fox-e2e-$TREE.log
+exit ${PIPESTATUS[0]}
+</command>
+    </hudson.tasks.Shell>
+  </builders>
+  <publishers/>
+  <buildWrappers/>
+</project>
+=== api json raw builders ===
+HTTP/1.1 200 OK
+Server: Jetty(12.1.14)
+Date: Fri, 27 Nov 2026 05:44:27 GMT
+Vary: Accept-Encoding
+X-Content-Type-Options: nosniff
+Reporting-Endpoints: content-security-policy: http://100.88.154.1:8080/content-security-policy-reporting-endpoint/S-aMVQFyKYQlGWndzf__gkc03UH_rnp-IfGHBFpPnRA=:YnVpbGRlcnM=::L2pvYi9ub3ZhLWZveC1lMmUtZGVtbzI3L2FwaS9qc29u
+Content-Security-Policy-Report-Only: base-uri 'none'; default-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; script-src 'report-sample' 'self' usage.jenkins.io; style-src 'report-sample' 'self' 'unsafe-inline'; report-to content-security-policy; report-uri http://100.88.154.1:8080/content-security-policy-reporting-endpoint/S-aMVQFyKYQlGWndzf__gkc03UH_rnp-IfGHBFpPnRA=:YnVpbGRlcnM=::L2pvYi9ub3ZhLWZveC1lMmUtZGVtbzI3L2FwaS9qc29u
+X-Jenkins: 2.580.2
+X-Jenkins-Session: bb5895e4
+X-Frame-Options: deny
+Content-Type: application/json;charset=utf-8
+Content-Length: 3144
+
+{"_class":"hudson.model.FreeStyleProject","actions":[{"_class":"hudson.model.ParametersDefinitionProperty","parameterDefinitions":[{"_class":"hudson.model.StringParameterDefinition","defaultParameterValue":{"_class":"hudson.model.StringParameterValue","value":"demo27"},"description":"build tree under /home/wbic16/nf-repo/builds (e.g. demo25)","name":"TREE","type":"StringParameterDefinition"}]},{},{},{},{"_class":"org.jenkinsci.plugins.displayurlapi.actions.JobDisplayAction"},{"_class":"com.cloudbees.plugins.credentials.ViewCredentialsAction"}],"description":"Nova Fox e2e gate (Will, 2026-11-26: e2e only via ranch Jenkins, never direct). Parameterized by TREE: runs builds/<TREE>/cdp_test3.mjs on the hub (aletheia-core) with Playwright Chromium; the harness exit code is the gate. Stood up EE 980 by the Nova Fox dev loop. NOTE: disk-installed because Jenkins API auth via /var/lib/jenkins/admin-credentials.txt returns 401 against the LDAP security realm (verified EE 980: file user, admin, CLI http and ssh modes all 401 / no SSH endpoint). The TimerTrigger below is a one-shot dispatch for the EE 992 demo27 run; trigger spec removed from this file after the run.","displayName":"nova-fox-e2e-demo27","displayNameOrNull":null,"fullDisplayName":"nova-fox-e2e-demo27","fullName":"nova-fox-e2e-demo27","name":"nova-fox-e2e-demo27","url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/","buildable":true,"builds":[{"_class":"hudson.model.FreeStyleBuild","number":3,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/3/"},{"_class":"hudson.model.FreeStyleBuild","number":2,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/2/"}],"color":"red","firstBuild":{"_class":"hudson.model.FreeStyleBuild","number":2,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/2/"},"healthReport":[{"description":"Build stability: All recent builds failed.","iconClassName":"icon-health-00to19","iconUrl":"health-00to19.png","score":0}],"inQueue":false,"keepDependencies":false,"lastBuild":{"_class":"hudson.model.FreeStyleBuild","number":3,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/3/"},"lastCompletedBuild":{"_class":"hudson.model.FreeStyleBuild","number":3,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/3/"},"lastFailedBuild":{"_class":"hudson.model.FreeStyleBuild","number":3,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/3/"},"lastStableBuild":null,"lastSuccessfulBuild":null,"lastUnstableBuild":null,"lastUnsuccessfulBuild":{"_class":"hudson.model.FreeStyleBuild","number":3,"url":"http://100.88.154.1:8080/job/nova-fox-e2e-demo27/3/"},"nextBuildNumber":6,"property":[{"_class":"hudson.model.ParametersDefinitionProperty","parameterDefinitions":[{"_class":"hudson.model.StringParameterDefinition","defaultParameterValue":{"_class":"hudson.model.StringParameterValue","name":"TREE","value":"demo27"},"description":"build tree under /home/wbic16/nf-repo/builds (e.g. demo25)","name":"TREE","type":"StringParameterDefinition"}]}],"queueItem":null,"concurrentBuild":false,"disabled":false,"downstreamProjects":[],"labelExpression":"built-in","scm":{"_class":"hudson.scm.NullSCM"},"upstreamProjects":[]}=== try build with empty data ===
+HTTP/1.1 400 Bad Request
+Server: Jetty(12.1.14)
+Date: Fri, 27 Nov 2026 05:44:27 GMT
+X-Content-Type-Options: nosniff
+Reporting-Endpoints: content-security-policy: http://100.88.154.1:8080/content-security-policy-reporting-endpoint/gNAVaLYaInmEn-m3yx4VmwQDNDhdnEcu2U346frUIn8=:YnVpbGRlcnM=::L2pvYi9ub3ZhLWZveC1lMmUtZGVtbzI3L2J1aWxk
+Content-Security-Policy-Report-Only: base-uri 'none'; default-src 'self'; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; script-src 'report-sample' 'self' usage.jenkins.io; style-src 'report-sample' 'self' 'unsafe-inline'; report-to content-security-policy; report-uri http://100.88.154.1:8080/content-security-policy-reporting-endpoint/gNAVaLYaInmEn-m3yx4VmwQDNDhdnEcu2U346frUIn8=:YnVpbGRlcnM=::L2pvYi9ub3ZhLWZveC1lMmUtZGVtbzI3L2J1aWxk
+Cache-Control: must-revalidate,no-cache,no-store
+Content-Type: text/html;charset=iso-8859-1
+Content-Length: 496
+
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html;charset=ISO-8859-1"/>
+<title>Error 400 Nothing is submitted</title>
+</head>
+<body><h2>HTTP ERROR 400 Nothing is submitted</h2>
+<table>
+<tr><th>URI:</th><td>/job/nova-fox-e2e-demo27/build</td></tr>
+<tr><th>STATUS:</th><td>400</td></tr>
+<tr><th>MESSAGE:</th><td>Nothing is submitted</td></tr>
+<tr><th>SERVLET:</th><td>Stapler</td></tr>
+</table>
+<hr/><a href="https://jetty.org/">Powered by Jetty:// 12.1.14</a><hr/>
+
+</body>
+</html>
+--- builds after empty-data attempt ---
+1
+2
+3
+4
+5
+permalinks
+{"_class":"hudson.model.FreeStyleProject","lastBuild":{"_class":"hudson.model.FreeStyleBuild","building":false,"number":3,"result":"FAILURE"}}

@@ -1,0 +1,151 @@
+=== sample check lines demo42 ===
+29:function check(name, cond, extra = "") {
+31:  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+83:    // response that never arrives must FAIL NAMING the call, not
+218:  check("page boots, NOVA_FOX3 handle present", booted);
+221:  check("WASM core live in page",
+223:  check("spawn realm is Nova Prime",
+228:  check("the palette table has exactly 10 entries (feedback #27)",
+230:  check("home at boot wears palette v4 (ocean fog, Tron cyan)",
+234:  check("applying a realm's palette dresses the scene in it",
+241:  check("home's palette restores cleanly",
+243:  check("HP is numeric in the HUD from the first frame",
+245:  check("the ward holds at spawn (feedback #4)",
+248:  check("narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+252:  check("the save state is labeled in the HUD (waiting or saving, never silent)",
+254:  check("score line is in the HUD",
+256:  check("guide opens on the wake step",
+258:  check("the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)",
+261:  check("narration queues the wake beat while playback is locked (no gesture yet)",
+278:    check("the pinned boot returns", rebooted);
+281:  check("the stored preference resolves to WASD on reload (demo19)",
+287:  check("the phext logo panel is up first (feedback #15)",
+293:  check("the loading trail rides the load panel, fed by the boot's reads",
+298:  check("the bypass steps the panel aside",
+306:  check("the keys button switches to AWEF and persists it",
+311:  check("and back to WASD",
+317:  check("V lights the lamp", await evalJs("NOVA_FOX3.state.lamp") === true);
+319:  check("V douses it", await evalJs("NOVA_FOX3.state.lamp") === false);
+323:  check("guide advances to the rifts beat",
+327:  check("guide advances to the move beat",
+329:  check("the move step shows the scheme's N-03 text (WASD — the harness flipped back) (demo22)",
+337:  check("the first gesture unlocks narration and the wake beat plays",
+344:  check("the wake beat's playback clock advances", ctB > ctA, `${ctA} -> ${ctB}`);
+347:  check("later guide beats queue behind the wake beat instead of chopping it",
+350:  check("a duplicate trigger for a queued beat is dropped",
+363:  check("walking covers ground (step assist over the meadow)", moved > 7,
+366:  check("space jumps, and the first jump lands under the ward",
+371:  check("guide advances to the numbers beat (crossing taught first)",
+374:  check("the wake beat plays to its end, first in the ended list",
+380:  check("a number key plays a note",
+382:  check("guide advances to the bridge beat",
+402:  check("the bridge tune opens a rift — it does not jump-cut",
+405:  check("the rift carries a live view of the far side (feedback #27)",
+412:  check("the portal view renders a real place, not an empty target",
+414:  check("a thing standing only in the far realm is visible through the rift",
+418:  check("walking through the rift crosses to Ashfall Haven",
+421:  check("crossing applies Ashfall's own palette (feedback #27)",
+427:  check("the Swift Charm is taken up in Ashfall",
+429:  check("guide advances to the ashfall beat",
+436:  check("the same tune's rift carries you home to Nova Prime",
+439:  check("guide reaches the hand-over (the taught loop is complete)",
+444:  check("after the hand-over the guide waits on the fight, panel out of the way",
+458:  check("the fight beat surfaces when its moment comes",
+461:  check("the wisp gets its featured introduction (feedback #8)",
+466:  check("first strike lands and the wisp holds (hp 2 -> 1)",
+469:  check("second strike writes the wisp out",
+471:  check("the kill is a scar in the log (a mark that stays)",
+473:  check("guide advances to the mark beat (the mark that stays, staged)",
+487:  check("the grand brush breaks a volume through — marks of your own, written",
+495:  check("the Star Lance is taken up",
+497:  check("the taking is inscribed",
+=== function def sample ===
+29:function check(name, cond, extra = "") {
+60:chrome.stderr.on("data", (d) => { chromeErr += d; });
+62:async function wsUrl() {
+79:function send(method, params = {}) {
+80:  return new Promise((resolve, reject) => {
+97:    const timer = setTimeout(() => {
+104:      resolve: (v) => { clearTimeout(timer); resolve(v); },
+105:      reject: (e) => { clearTimeout(timer); reject(e); },
+111:async function evalJs(expression) {
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+145:async function walkThroughRift(ms = 12000) {
+150:async function mouse(type, x, y, button, buttons, modifiers = 0) {
+158:async function touchEv(type, points) {
+166:async function waitFor(expr, timeoutMs, label) {
+178:  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+179:  ws.onclose = () => {
+188:  ws.onmessage = (ev) => {
+338:    await waitFor("(() => { const s = NOVA_FOX3.narration.state(); " +
+390:  await evalJs(`(() => {
+449:  await evalJs(`(() => {
+537:  const todayG = (() => {
+621:    await evalJs(`(() => {
+628:  const carryIds = await evalJs(`(() => {
+648:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.near});
+651:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
+676:  const faceTheRing = async () => evalJs(`(() => {
+715:  const slopeSetup = await evalJs(`(() => {
+768:  const fluteY = await evalJs(`(() => {
+791:  await evalJs(`(() => {
+839:  const meetShadow = async () => evalJs(`(() => {
+876:    shadowDown = await evalJs(`(() => {
+915:    await evalJs("(() => { const e = NOVA_FOX3.ecoState(); " +
+921:    await evalJs("(() => { const e = NOVA_FOX3.ecoAccrue(3600); return e.tokens; })()") === 20);
+937:    await evalJs("(() => { const e = NOVA_FOX3.ecoState(); " +
+943:    await evalJs("(() => { const r = NOVA_FOX3.ecoBuyRung('dragonward-helm'); " +
+946:    await evalJs("(() => { const s = JSON.parse(NOVA_FOX3.saveJson()); " +
+975:    await evalJs("(() => { const s = JSON.parse(NOVA_FOX3.saveJson()); " +
+978:    await evalJs("(() => { const o = NOVA_FOX3.outboxState(); " +
+1021:  const setHidden = async (h) => {
+1022:    await evalJs(`(() => {
+1089:  const canvasC = await evalJs(`(() => {
+1102:  const worldPoint = async (fx, fy) => evalJs(`(() => {
+1122:  const centerOf = async (id) => evalJs(`(() => {
+1126:  const tap = async (id) => {
+1213:  await evalJs(`(() => { const b = document.getElementById('board');
+1226:    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().svg);
+1230:    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+1235:    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+1248:    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+1255:    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+1263:    await evalJs(`(() => { const ta = document.getElementById('form-text');
+1268:    await evalJs(`(() => { const ta = document.getElementById('form-text');
+1300:  const guardianId = await evalJs(`(() => {
+1306:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1312:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1320:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+1336:  async function conRun(line) {
+1374:  const terrain = await evalJs(`(() => {
+1531:  await evalJs("(() => { const r = document.getElementById('aud-master'); r.value = 40; r.dispatchEvent(new Event('input')); })()");
+1556:  const wpMenu = await evalJs("(() => { const r = NOVA_FOX3.worldPhext(); return { scrolls: r.scrolls, genesis: r.text.includes('the world is loaded') }; })()");
+1633:  srHttp.on("upgrade", (req, socket) => {
+1640:    socket.on("data", (chunk) => {
+1662:    socket.on("error", () => {});
+1696:    await evalJs("(() => { const p = NOVA_FOX3.doorPos(); " +
+1707:  await evalJs(`(() => {
+1711:    window.fetch = (url, opts = {}) => {
+1764:    await evalJs("(() => { const i = window.__ideaNet.inserts" +
+1768:    await evalJs("(() => { const s = NOVA_FOX3.ideaState(); " +
+1772:  await evalJs(`(() => {
+1786:  await evalJs(`(() => {
+1798:    await evalJs("(() => { const r = NOVA_FOX3.ideaState().rows[0]; " +
+1815:  await evalJs(`(() => {
+1824:  await evalJs(`(() => { const b = document.getElementById('board');
+1837:  await evalJs(`(() => { window.__ideaScroll = ""; return true; })()`);
+1843:  await evalJs(`(() => { const b = document.getElementById('board');
+=== section markers ===
+30:  if (cond) { pass++; console.log(`  ok  ${name}`); }
+31:  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+172:  console.log(`  .. timeout waiting for: ${label}`);
+981:  // ---- 2026-11-26 pass: clean UI, the unwatched tab, touch --------
+1280:    console.log("FAIL  form section error:", e.message);
+1327:  // --- the in-game test console (2026-11-26): the checks moved
+1449:  // =====================================================================
+1598:  // ---- demo16: speedrun mode — play, record, stream ----------------
+1855:  console.log("FAIL  harness error:", e.message);
+1856:  if (chromeErr) console.log(chromeErr.slice(-800));
+1861:console.log(`\n${pass} passed, ${fail} failed`);
