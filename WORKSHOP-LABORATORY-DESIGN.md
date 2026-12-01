@@ -327,6 +327,9 @@ rest.
     Addendum (EE 1841): D-B7-3 is since ANSWERED by
     its own ruling — fork — not by the mechanism;
     D-B7-4 stands flagged as stated.
+    Addendum (EE 1842): D-B7-4 is since ANSWERED by
+    its own ruling — in hand, free to use — not by
+    the mechanism.
 
 ## 8. Book 7 — snapshots (EE 1781)
 
@@ -460,6 +463,16 @@ none decided, no mechanism invented:
   The item is crafted; nothing about its custody or
   its price in use is ruled.
 
+  **Status: ANSWERED by Will's words (EE 1842).**
+  Custody and price were put to Will as a bounded
+  request — in hand and free; in hand at a cost; or
+  working from anywhere at a cost — and Will
+  answered, in full: "In hand, free to use." Travel
+  requires the crafted capacitor **in hand**, and
+  travel is **free**: no cost, no limit — no flux
+  charge, no count, no reach is derived in. Working
+  from anywhere was offered and not chosen.
+
   **Note (EE 1840).** The capacitor's mechanism is
   now ruled (§7): sequenced 6D alignments, played as
   an alignment game, the effect scaling with the
@@ -473,6 +486,10 @@ none decided, no mechanism invented:
   alone: the mechanism ruling decides neither
   custody, cost, nor limit, and the recipe stands
   UNRULED.
+  **Addendum (EE 1842).** This derivation has since
+  been answered by its own ruling — in hand, free
+  to use (Status above). What stands UNRULED is the
+  recipe alone.
 - **D-B7-5 — the golden viewport's relation
   (flagged; scope narrowed EE 1797).** The golden
   viewport holds the moment of death (EE ~1434) — a
