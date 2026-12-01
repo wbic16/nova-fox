@@ -943,6 +943,80 @@ export const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
 // Joy's anchor point for a fox at pos facing yaw — pure so the
 // suite can pin it (the foxVisionToggle idiom). The sin(now/340)
 // bob is NOT here; stepJoy adds it to the returned y.
+// ---------- Joy's waypoint lean (F-GAME-72) ----------------------------------
+// Will (EE 1522 playtest, verbatim): "Joy should subtly guide the user
+// toward the waypoint". Her anchor is computed exactly as F-GAME-62
+// ships it (joyAnchor), then its horizontal offset is rotated toward
+// the waypoint's bearing by JOY_WAYPOINT_LEAN of the angular gap —
+// a lean, never a pointing: the offset's length and height are
+// preserved, and the result is clamped to JOY_GUIDE_MAX_OFF_AXIS_RAD
+// from the fox's forward axis, inside the F-GAME-62 cone (rest angle
+// 25.0 deg of the 37 deg half-cone; the clamp keeps the guided
+// anchor at ~32.8 deg worst). With no waypoint, the anchor passes
+// through value-for-value unchanged.
+export const JOY_WAYPOINT_LEAN = 0.35;
+export const JOY_GUIDE_MAX_OFF_AXIS_RAD = 0.52; // ~29.8 deg in the xz-plane
+export function joyGuidedAnchor(anchor, pos, yaw, waypoint) {
+  if (!waypoint) return { x: anchor.x, y: anchor.y, z: anchor.z };
+  const ox = anchor.x - pos.x, oz = anchor.z - pos.z;
+  const len = Math.hypot(ox, oz);
+  if (!(len > 0)) return { x: anchor.x, y: anchor.y, z: anchor.z };
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const rx0 = Math.cos(yaw), rz0 = -Math.sin(yaw); // the right vector
+  // Angle of a vector from the forward axis, toward the right.
+  const rel = (vx, vz) => Math.atan2(vx * rx0 + vz * rz0, vx * fx + vz * fz);
+  const aOff = rel(ox, oz);
+  const wx = waypoint.x - pos.x, wz = waypoint.z - pos.z;
+  if (!(Math.hypot(wx, wz) > 0)) return { x: anchor.x, y: anchor.y, z: anchor.z };
+  const aWp = rel(wx, wz);
+  let d = aWp - aOff;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  let aNew = aOff + d * JOY_WAYPOINT_LEAN;
+  aNew = Math.max(-JOY_GUIDE_MAX_OFF_AXIS_RAD, Math.min(JOY_GUIDE_MAX_OFF_AXIS_RAD, aNew));
+  // Offset world direction: forward rotated by aNew toward the right.
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const dx = fx * Math.cos(aNew) + rx * Math.sin(aNew);
+  const dz = fz * Math.cos(aNew) + rz * Math.sin(aNew);
+  return { x: pos.x + dx * len, y: anchor.y, z: pos.z + dz * len };
+}
+
+// ---------- Joy's talk-pulse (F-GAME-67) -------------------------------------
+// Will (EE 1522 playtest, verbatim): "Joy should pulse when she talks
+// - an emergent property of the voice stream". The pulse is a pure
+// function of the PLAYING beat's own stream position: the narration
+// element's currentTime against its duration (game3.js stepJoy reads
+// narration.speaking, the real Audio element). The envelope is the
+// stream's own shape: a phrase swell (sin over the beat's progress)
+// carrying a syllabic ripple whose phase is locked to currentTime —
+// pause the stream and the pulse freezes with it; it is not a
+// wall-clock metronome. No stream position (idle, or a beat with no
+// duration yet) means no pulse: exactly 0.
+export const JOY_TALK_PULSE_MAX = 0.45; // scale swell at envelope peak
+export function joyTalkPulse(currentTime, duration) {
+  if (!(duration > 0) || !(currentTime > 0)) return 0;
+  const t = Math.min(currentTime, duration);
+  const phrase = Math.sin((t / duration) * Math.PI);
+  const syll = 0.5 + 0.5 * Math.sin(t * 23.0) * Math.sin(t * 8.3 + 1.7);
+  const v = phrase * (0.35 + 0.65 * syll);
+  return Math.max(0, Math.min(1, v));
+}
+
+// ---------- the breakthrough popup cap (F-GAME-71) ---------------------------
+// Will (EE 1522 playtest, verbatim): "\"broken through - for good\" only
+// show this effect twice per game session". The shaping strike's
+// breakthrough popup (game3.js) may SHOW at most this many times per
+// game session; the break itself, its yield, and every other feedback
+// are uncapped. A game session is one load of the game: game3.js
+// keeps the shown-count in a module-level counter, the same scoping
+// idiom as its other per-session state (e.g. collectBeaten, "played
+// this session"), so a fresh load resets the allowance by
+// construction. Pure predicate, pinned by the suite.
+export const BREAKTHROUGH_POPUP_CAP = 2;
+export function breakthroughPopupAllowed(shownCount) {
+  return (shownCount || 0) < BREAKTHROUGH_POPUP_CAP;
+}
+
 export function joyAnchor(pos, yaw) {
   const sx = Math.sin(yaw), cz = Math.cos(yaw);
   return {
@@ -958,6 +1032,15 @@ export function foxVisionReveals(m, pcx, pcy) {
   return dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
 }
 
+// F-GAME-69 (EE 1531): the Small Sword's damage rises 1 -> 2 — a real
+// step up from the bare paw (damage 1). The Star Lance keeps its own
+// distinction, read from this same table and the view: its reach is
+// 7.5 blocks against the sword's 5.2, and its swing renders at 1.5x
+// scale in the fox's hand (game3.js showSwing). Damage parity at 2
+// does not collapse the Lance: it is the longer arm, found deeper in
+// Nova Prime's spawn scroll, and the guardian's shuttered-Heart gate
+// (guardianStrikeDamage) answers both weapons by the same rule.
+
 // ---------- things placed in the world: a weapon, three charms --------
 // Feedback #9: a real weapon beyond the bare strike, and powerups
 // with visible effects, placed so a first session meets both. The
@@ -968,9 +1051,9 @@ export function foxVisionReveals(m, pcx, pcy) {
 export const ITEM_DEFS = {
   sword: {
     kind: "sword", name: "the Small Sword", weapon: true,
-    range: 5.2, damage: 1,
+    range: 5.2, damage: 2,
     blurb: "a small sword, bright and ready — it reaches a little farther than your bare paw",
-    use: "A weapon. Swung, it hits for 1 at 5.2 blocks — three landed swings fell a glimmer.",
+    use: "A weapon. Swung, it hits for 2 at 5.2 blocks — two landed swings fell a glimmer.",
   },
   lance: {
     kind: "lance", name: "the Star Lance", weapon: true,
@@ -3265,8 +3348,8 @@ export class Subspace {
       alive: true,
       // EE 1034 (item 3): a surface thing takes TWO hits now — a
       // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
-      // the sword and the bare paw take three landed strikes, the
-      // Lance (damage 2) two — so a fought glimmer lives past its
+      // the bare paw takes three landed strikes, the sword and
+      // the Lance (damage 2) two — so a fought glimmer lives past its
       // Kindled morph (fight tick 4) and is seen larger before it
       // dies. The wisp keeps two; it is for learning on.
       // EE 1037 (item 3): the Shadow takes SIX true strikes now —
@@ -3277,7 +3360,7 @@ export class Subspace {
       // Heart is deepened behind the same gate: hp 30, ten
       // charged Lance strikes on the exposed Heart, phases
       // still at the thirds (20/10). The gate still teaches.
-      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (paw x2, sword dmg x1, Star Lance dmg x1)
       boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
       // EE 1034 (item 3): one surface thing in three is a STALKER —
       // it runs to cut the fox off; the rest are hunters.
@@ -6418,6 +6501,38 @@ export function galaxyView(g, realmId = "nova") {
     center: { x: SKY_DOME_RADIUS * dir[0], y: SKY_DOME_RADIUS * dir[1], z: SKY_DOME_RADIUS * dir[2] },
   };
 }
+// ---------- galaxy drift (F-GAME-70) -----------------------------------------
+// Will (EE 1522 playtest, verbatim): "galaxies should move at
+// singularity rates". The per-realm projection above is the static
+// geography; the drift is a rigid rotation of that projection about
+// the dome's Y axis by elapsed time, at GALAXY_DRIFT_RAD_PER_SEC —
+// a full turn in 24 s, plainly visible to a watcher. The rotation is
+// rigid and realm-independent in rate, so each realm's view remains
+// its own view of the same subspace geography, just moving: distance,
+// zenith offset, elevation, and angular size are all preserved; only
+// azimuth (and the dome centre it implies) advances.
+export const GALAXY_DRIFT_RAD_PER_SEC = Math.PI * 2 / 24; // one full turn per 24 s
+export function galaxyDriftAngle(tSeconds) {
+  return (tSeconds || 0) * GALAXY_DRIFT_RAD_PER_SEC;
+}
+// One galaxy as seen from one realm at time tSeconds: galaxyView
+// with its direction rotated about Y by the drift angle.
+export function galaxyViewAt(g, realmId = "nova", tSeconds = 0) {
+  const v = galaxyView(g, realmId);
+  const a = galaxyDriftAngle(tSeconds);
+  if (!a) return v;
+  const c = Math.cos(a), s = Math.sin(a);
+  const dx = v.direction[0] * c + v.direction[2] * s;
+  const dz = -v.direction[0] * s + v.direction[2] * c;
+  const dir = [dx, v.direction[1], dz];
+  return {
+    ...v,
+    direction: dir,
+    azimuth: Math.atan2(dir[2], dir[0]),
+    center: { x: SKY_DOME_RADIUS * dir[0], y: SKY_DOME_RADIUS * dir[1], z: SKY_DOME_RADIUS * dir[2] },
+  };
+}
+
 export function skyGalaxiesForRealm(realmId = "nova") {
   return SKY_GALAXIES.map((g) => galaxyView(g, realmId));
 }

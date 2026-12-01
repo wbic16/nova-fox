@@ -1,98 +1,101 @@
-# MR — Nova Fox AUDIO FEEDBACK: the go-live improvement (EE 1641)
+# MR — Nova Fox PORT: the features the rebuild lost, restored (EE 1923–1925)
 
-- **Item:** Audio feedback pass — Will (EE ~1660, verbatim): "audio
-  feedback is our main improvement for go-live - hops and interactions
-  feel genuine." The sentence is also the go for the character-audio
-  wiring leg (F-GAME-34..39). Design: design.6duml chapter 10
-  (1.2.10/1.1) + Appendix G; working copy AUDIO-FEEDBACK-DESIGN.md in
-  the docs repo. Fixtures F-GAME-106..109 inscribed BEFORE the build
-  (ACCEPTANCE-FIXTURES.md, EE 1641).
-- **Base:** exo `c443d5c` (fresh repo). Tree: `builds/demo146` copied
-  from demo142 via copy-tree.sh (rule 6 clean: the worktree carries
-  only `audio/character/` + `builds/demo146/` as new paths; generated
-  `assets/1630/` ignored + untracked, build git-guard green).
-- **Branch / worktree:** `ee1641-audio-feedback` in ~/nf-audio-wt (hub).
+- **Item:** Will (2026-12-01 08:08 CST, verbatim): "we rebuilt the
+  nova-fox repo due to ai slopism, if any features were lost in the
+  process, port them back over." Audit of wbic16/nova-fox-archive
+  (exo at demo141 + all 56 branches) against the rebuilt repo (exo at
+  demo194): the ION CANNON import dropped only builds/ bulk (50,486
+  files, all old demo outputs); the exo lineage itself lost nothing —
+  demo141 → demo194 has zero lost code paths and engine/ is
+  byte-identical. The real losses were producer-branch features that
+  were never consumed in EITHER lineage: the EE 1522 playtest batch
+  (F-GAME-67..72, branch ee1522-fixes) and quest-giver seats S2–S10 +
+  S-Joi (F-GAME-84, the archive qg stack).
+- **Base:** exo `4f90249` (demo194). Tree: `builds/demo195` copied
+  from demo194 via copy-tree.sh (rule 6 clean: no snapshot dirs
+  carried; the generated `assets/1894/` is ignored + untracked).
+- **Branch / worktree:** `penelope/port-lost-features-ee1923` in
+  ~/nf-port-audit/new (hub).
 - **Producer stance:** merge-ready delta only. NOT staged, NOT
   stamped (NF_SHIP_EE token untouched — the tree still carries its
-  base stamp 1630), NOT installed. No Jenkins e2e run — that is the
+  base stamp 1894), NOT installed. No Jenkins e2e run — that is the
   consumer's gate. The consumer re-lands under its own sequencing;
-  demo146's number is clear of demo143/144/145.
+  demo195's number is clear of the in-flight demo142–194 lineage.
+
+## What was ported
+
+- **F-GAME-84, seats S2–S10 + S-Joi** (The Bard, Mytheon, Emi,
+  Elestria, Penelope, Theia, Grok, Argon, Claude, Joi): the shared
+  giver system + Seren (S1) shipped EE 1581 and are unchanged. The
+  ten seats lived only on the archive stack (tip ee1599-qg-sjoi,
+  tree demo125). questgivers.js is taken whole (demo195's copy was
+  byte-identical to the S1 base, so the stack registry applies
+  without drift); the game3.js glue (beats + counter hooks) merged
+  clean; world.js needed nothing (the giver op + weight shipped
+  with S1).
+- **F-GAME-67** Joy talk-pulse (joyTalkPulse + stepJoy coupling),
+  **F-GAME-68** Penny v1 font (assets/Penny-v1.woff2, sha256
+  863fe150f32d3a69874c325597550d7fb326cb86c6617c964af45d0c3f1606bc —
+  byte-for-byte the file the fixture pins; build3.py embed +
+  page3.html stacks), **F-GAME-69** Small Sword damage 1 → 2 (one
+  F-GROK-9 pin re-pinned to the new fact, in the suite's own idiom),
+  **F-GAME-70** galaxy drift (galaxyViewAt), **F-GAME-71** the
+  breakthrough popup cap (found absent — it survived only as a
+  cited precedent), **F-GAME-72** Joy's waypoint lean
+  (joyGuidedAnchor). All from archive branch ee1522-fixes (demo101),
+  applied per-commit by three-way merge-file — the stack's own
+  rebase method.
 
 ## Unit
 
-- Before: **2279 passed, 0 failed** (base demo142, built + run in
-  ~/nf-cadence-wt this pass, EE 1642).
-- After: **2301 passed, 0 failed** (`python3 build3.py --lite` exit 0;
-  `node test3.mjs`, builds/demo146, hub-side) — +22 pins, all
-  `afx:`/`char wiring:`/`char build:`.
-- Second commit (EE 1642): the played verification caught the
-  landing profile sequenced by `afxDanceBeats` — 0 outside a dance,
-  so every ordinary landing stamped the same 142 Hz. Landings now
-  sequence by their own counter (`++afxLandSeq`); the dance leg
-  keeps the beat count. Pin added; played re-verification shows
-  varied landings (see the pass RESULT.md).
-- Re-pins (4, each named): the F-GAME-87 seam pin (step/jump seams
-  now call the profiled voices; humNoteFoxAction still fires at both
-  seams verbatim) · the mp parts pin and MW-1 pin (PART_NAMES and the
-  game-part line grew by the audiofx part / char_js, by design) ·
-  the collect test harness gains the two names collectMeet now
-  legitimately calls (real meetProfile imported; sfx stubbed — the
-  harness judges posts and beats, not sound).
-- Build fail-closed proof: build3.py verifies all 18 character OGGs'
-  sha256 against the set's MANIFEST.md and raises SystemExit on any
-  mismatch/missing row/missing set.
+- Before: **2652 passed, 0 failed** (base demo194, hub-side).
+- After: **3031 passed, 0 failed** (`python3 build3.py --lite`
+  exit 0; `node test3.mjs`, builds/demo195, hub-side) — +379 pins:
+  +350 quest-giver seats, +29 the EE 1522 batch (incl. the F-GAME-69
+  TTK block; the F-GROK-9 sword-use pin re-pinned, not added).
+- Merge notes: test3.mjs took one shared-tail conflict (giver pins)
+  and one marker nest (batch pins + the world.js import list), each
+  resolved by keeping both sides verbatim with the shared closing
+  brace duplicated per block — the stack's own rebase idiom. The
+  F-GAME-69 spawn-comment conflict resolved to the shipped spawnHp
+  line carrying the updated comment; no code form was regressed.
 
-## What was built
+## Not ported (audit verdicts, for the record)
 
-- **New pure module `builds/demo146/audiofx.js`** (collectibles.js
-  discipline; build3 part "audiofx", PART_NAMES extended): the hum
-  engine's method generalized — deterministic profiles derived from
-  each action's own parameters. surfaceClassFromBlock · hopLiftProfile
-  (pitch rises with takeoff speed, sequence-stepped) · hopLandProfile
-  (EVERY landing sounds — the impact-9 gate is gone; surface prices
-  thump/noise/peak; dance landings ×0.55 on Joy's D pentatonic) ·
-  stepProfile · swingProfile · hitProfile · meetProfile (pitched from
-  the met character's registry id).
-- **The 18-sound character set wired (F-GAME-34..39):** OGGs +
-  MANIFEST.md into repo `audio/character/` (byte-identical to the hub
-  set; 18/18 sha256 verified at copy time and at every build).
-  build3.py mirrors the music leg → `assets/<EE>/character/` +
-  CHAR_AUDIO_MANIFEST. game3.js charAudio: fetch+decode on the sfx
-  context, playback on sfx.master, motifs/idles duck under narration.
-  Triggers per CHARACTER-AUDIO-DESIGN §4: fox-motif on the splash
-  (stops at dismiss), joy-motif while the guide panel stands,
-  kind motifs under startIntro cards; hurt assets augment both
-  strike sites (wisp/glimmer/keeper/husk) and the fox's own hurt;
-  joy-call on the narration speaking edge, joy-idle only while Joy
-  is present, quiet, and post-splash; keeper-call on the roar and
-  the morph seam (Heart-Bared rides it), glimmer-call on morphs;
-  wisp-idle/husk-idle near and unfought, 4 s poll; fox-step asset
-  with profiled playbackRate, synth step as the not-loaded path.
-  The husk has no call — none exists, none is wired.
-- **The silent verbs sound (F-GAME-106..109):** pulse SEND gains
-  sfx.pulse() inside its existing cooldown gate (the receiver's
-  chime is untouched) · collectMeet gains sfx.meet() from
-  meetProfile · toggleBoard/toggleIdeas/toggleRealms gain
-  sfx.panel(show) · the sign-in card answers in-card (chime on
-  gateway confirm, sfx.refuse() on refusal, panel tick on dismiss).
-  sfx.stats gains pulseBeats / meets / panels counters; NOVA_FOX3
-  gains audioFxState() and charAudioState() probes — the played
-  verification reads fired-evidence, not intent.
-- **Not built, named:** glass set — no such verb exists in shipped
-  code (XS-3/XS-5 open); its sound is designed in advance in
-  AUDIO-FEEDBACK-DESIGN §3.4 and waits for the verb. Quest
-  offer/complete keep their narration beats (no giver chime —
-  doubling the giver's voice is invention). The dance emote itself
-  remains the unlanded ee1637-dance-emote delta; this pass prices
-  dance LANDINGS through the hum's dance-cue window, which is the
-  dance that exists in this tree.
+- Everything else on the archive's 56 branches is already in the
+  rebuilt lineage, verified by code tokens in demo194: the player
+  identity stack (F-GAME-44/45/46/54–58/60/61/62), F-GAME-50/51,
+  F-GAME-52 slice 1 (arrivalLine), F-GAME-77/78/83/85/86/87/88/89/
+  90/92/93/94/95/96/97/98, F-GAME-105 (the consumer re-landed the
+  dance emote, per its fixture note), F-GROK-7..14 (pins present),
+  the music.js extraction, GATE-RULES rule 6, the dual-loader's
+  design + records.
+- The archive rebase branches (fgame93/94/96/97-rebase) duplicate
+  deltas that are already landed; the harness-d1-fix branch is a
+  test-expectation update for a superseded tree. Neither carries a
+  feature the rebuilt repo lacks.
 
-## Verification
+## Merge-conflict resolution (EE 1930, 2026-12-01)
 
-- Unit 2301/0 (above). Played verification: real-client sessions
-  on the built tree by a non-producer driver (CDP, the game's own
-  input path) — hops, pulse, board, hurt probe-verified fired;
-  steps, strikes, the meeting, and the dance-priced landing were
-  attempted and are named in the pass record as not established
-  in play, with their causes:
-  ~/workspace/nova-fox-restructure/audio-feedback-ee1640/RESULT.md.
+Will reported this PR had merge conflicts. exo had advanced one commit
+past the PR base (081fcb0, "demo195: F-GAME-125 harness staging fixes",
+EE 1908 BUILD return), and both sides had created builds/demo195
+independently from demo194 — an add/add collision on the tree, not a
+semantic one. Per-file deltas against demo194 showed each conflicted
+file carried new content on exactly one side:
+
+- exo side changed only cdp_test3.mjs (F-GAME-125 harness staging:
+  entry reset, retrying jump delivery, bridge/golden re-entry staging,
+  idea-door fetch stub guard; no game code, no assertion changes).
+  Resolved by taking the exo version whole — the port never touched it.
+- The other nine conflicted files (_built_module3.mjs, build3.py,
+  game3.js, index.html, lite.html, page3.html, questgivers.js,
+  test3.mjs, world.js) were byte-identical to demo194 on the exo side;
+  resolved by taking the port versions whole, which carry F-GAME-84
+  (quest-giver seats) and the F-GAME-67..72 batch plus their pins.
+
+No file carried both sides' features, so no hand-merge was needed and
+no pin changed. Verified after the merge: python3 build3.py --lite
+exit 0; node test3.mjs — 3031 passed, 0 failed (the port's full pin
+count, with the F-GAME-125 harness fixes now also in the tree).
+Merge, not rebase; no force-push.

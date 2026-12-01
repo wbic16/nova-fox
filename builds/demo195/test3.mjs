@@ -53,8 +53,12 @@ import {
   STRIKE_FLINCH_TICKS, STRIKE_FLINCH_OFFSET, STRIKE_FLINCH_TILT_RAD, STRIKE_FLINCH_PULSE, STRIKE_FLINCH_BOSS_FACTOR, strikeFlinchPose, // F-GAME-95
   LOW_HP_FRAC, lowHpWhite,
   TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
-  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  inTheHall, inDungeon, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
   joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  GALAXY_DRIFT_RAD_PER_SEC, galaxyDriftAngle, galaxyViewAt,
+  JOY_TALK_PULSE_MAX, joyTalkPulse,
+  JOY_WAYPOINT_LEAN, JOY_GUIDE_MAX_OFF_AXIS_RAD, joyGuidedAnchor,
+  BREAKTHROUGH_POPUP_CAP, breakthroughPopupAllowed,
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
 } from "./world.js";
 import * as WORLD from "./world.js";
@@ -158,6 +162,12 @@ import {
   newQuestGiverState, loadQuestGiverState, qgGrantsCount, qgSyncProgress,
   qgNearestGiver, qgEdgeStep, qgApproach, qgAccept, qgComplete,
   qgObjectiveChoice, giverObjectiveText,
+  QG_PLACES, qgPlaceById, qgPlaceForRealm, qgVisitPlace,
+  qgRecordDefeat, qgRealmRuleAllows,
+  qgRecordMaterial, qgMaterialGain, qgQuestReady,
+  qgRecordRealmVisit,
+  qgRecordOrderedMeet, qgOrderedAcceptCheck, qgComposedBeatText,
+  qgJoiOfferFires, qgJoiCompleteReady,
 } from "./questgivers.js";
 import {
   XF_COPY_LINE, XF_BEAT_TEXT, XF_BEAT_TEXT_OG,
@@ -4134,7 +4144,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     check(`item purpose: the ${kind} carries a use line`,
       typeof ITEM_DEFS[kind].use === "string" && ITEM_DEFS[kind].use.length > 10);
   }
-  check("the sword's use names the swing and its three-swing kill (F-GROK-9)", ITEM_DEFS.sword.use.includes("Swung") && ITEM_DEFS.sword.use.includes("three landed swings"));
+  check("the sword's use names the swing and its two-swing kill (F-GROK-9, damage raised by F-GAME-69)", ITEM_DEFS.sword.use.includes("Swung") && ITEM_DEFS.sword.use.includes("two landed swings"));
   const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
   check("the view composes the how from live bindings",
@@ -15902,6 +15912,1525 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("F-GAME-125: no live-view replacement was built — syncViewports carries no portalRT, and the two rift discs keep their own DoubleSide portal materials untouched (source pin)",
     !sv125.includes("portalRT") &&
     g125.split("map: portalRT.texture, side: THREE.DoubleSide").length - 1 === 2);
+}
+// ---------- F-GAME-84 S2 (EE 1579): quest givers \u2014 The Bard ----------
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const bard = giverById("the-bard");
+  check("F-GAME-84 S2 pin: The Bard role line verbatim from the cast",
+    bard && bard.role === "The traveling storyteller who remembers the names and histories of places the fox passes through.");
+  check("F-GAME-84 S2 pin: The Bard stands in Nova Prime by the telling door (bx 13, bz 10, east of Arrival), target 3 (tuning)",
+    bard.realm === "nova" && bard.bx === 13 && bard.bz === 10 && bard.target === 3);
+  check("F-GAME-84 S2 pin: The Bard's quest is a places quest naming the three shipped places, in offer order",
+    bard.counter === "places" && JSON.stringify(bard.places) === '["hall","telling-door","workshop"]' &&
+    JSON.stringify(QG_PLACES.map((p) => p.id)) === '["hall","telling-door","workshop"]' &&
+    qgPlaceById("hall").name === "the Unexpected Hall" && qgPlaceById("workshop").name === "The Workshop");
+  check("F-GAME-84 S2 pin: offer fires at the Bard's placement (nearest giver at the telling door is the Bard)",
+    qgNearestGiver(QUEST_GIVERS, "nova", 13.5, 10.5, COLLECT_MEET_RANGE).giver.id === "the-bard");
+  check("F-GAME-84 S2 pin: the Bard's offer beat names all three places; both beats carry BEAT_LINES text (no takes \u2014 gap G9)",
+    game.includes('"BEAT-giver-bard-offer": "The Bard: I am the traveling storyteller') &&
+    game.includes("the Unexpected Hall, the telling door, and The Workshop") &&
+    game.includes('"BEAT-giver-bard-complete": "The Bard:'));
+  check("F-GAME-84 S2 pin: Bard beats are NOT in build3 EXPECTED_BEATS",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-bard"));
+  // Detector wiring in the glue (gap G2 composite).
+  const qgBlock = game.slice(game.indexOf("// QUEST-GIVERS-S1-BEGIN"), game.indexOf("// QUEST-GIVERS-S1-END"));
+  check("F-GAME-84 S2 pin: Hall detector rides playerInHall() (inTheHall's own reading)",
+    qgBlock.includes('if (playerInHall()) qgNotePlace("hall")'));
+  check("F-GAME-84 S2 pin: telling-door detector rides tellingDoorAimed() in-session",
+    qgBlock.includes('if (tellingDoorAimed()) qgNotePlace("telling-door")'));
+  check("F-GAME-84 S2 pin: telling-door LS latch is NOT read by the giver system (a pre-set latch stays satisfiable by aiming in-session)",
+    !qgBlock.includes("nova-phox-idea-door-met") || qgBlock.indexOf("nova-phox-idea-door-met") < qgBlock.indexOf("function qgNotePlace"));
+  check("F-GAME-84 S2 pin: Workshop detector rides realm entry \u2014 identityEnterRealm consults qgPlaceForRealm",
+    game.slice(game.indexOf("function identityEnterRealm"), game.indexOf("function identityEnterRealm") + 500).includes("qgPlaceForRealm(realmId)"));
+  check("F-GAME-84 S2 pin: giverTick runs the place detectors beside the progress sync",
+    game.includes("qgDetectPlaces();") && qgBlock.includes("function qgDetectPlaces()"));
+  // Wrong-place negatives.
+  check("F-GAME-84 S2 pin: crossing to a non-Workshop realm visits no place (realm-entry negative)",
+    qgPlaceForRealm("ashfall") === null && qgPlaceForRealm("nova") === null && qgPlaceForRealm("logos") === null);
+  check("F-GAME-84 S2 pin: only the workshop realm entry names the Workshop place",
+    qgPlaceForRealm("workshop") === "workshop");
+  check("F-GAME-84 S2 pin: the Hall's footprint above ground does NOT count (inTheHall's own semantics, not reinterpreted)",
+    inTheHall(52.5, DUNGEON.ceilY + 5, 35.5) === false && inTheHall(52.5, DUNGEON.floorY + 1.01, 35.5) === true);
+  // Detector truth table: each place once, any order, only while active.
+  {
+    const st = newQuestGiverState();
+    check("F-GAME-84 S2 pin: a place visited with no quest active does not count",
+      qgVisitPlace(st, "hall") === false && st.progress === 0);
+    qgAccept(st, "the-bard", 0);
+    check("F-GAME-84 S2 pin: places visited before the quest starts don't count (accept snapshots an empty set)",
+      st.progress === 0 && st.places.length === 0);
+    check("F-GAME-84 S2 pin: the Workshop detector advances progress once",
+      qgVisitPlace(st, "workshop") === true && st.progress === 1);
+    check("F-GAME-84 S2 pin: re-entering the same place does not recount",
+      qgVisitPlace(st, "workshop") === false && st.progress === 1);
+    check("F-GAME-84 S2 pin: an unnamed place does not advance the Bard's quest",
+      qgVisitPlace(st, "arrival") === false && st.progress === 1);
+    check("F-GAME-84 S2 pin: the Hall detector advances progress",
+      qgVisitPlace(st, "hall") === true && st.progress === 2);
+    check("F-GAME-84 S2 pin: the telling-door detector completes the set (any order)",
+      qgVisitPlace(st, "telling-door") === true && st.progress === 3);
+    check("F-GAME-84 S2 pin: the grants-delta sync never moves a places quest",
+      qgSyncProgress(st, 99) === false && st.progress === 3);
+    check("F-GAME-84 S2 pin: at 3 distinct places, returning to the Bard completes (approach decision)",
+      qgApproach(st, "the-bard").action === "complete");
+    const res = qgComplete(st, "the-bard");
+    check("F-GAME-84 S2 pin: Bard completion fires once, firstTime, and clears the HUD line",
+      res.done === true && res.firstTime === true && st.active === null && giverObjectiveText(st) === null && st.places.length === 0);
+    const rt = (() => { const s2 = newQuestGiverState(); qgAccept(s2, "the-bard", 0); qgVisitPlace(s2, "hall"); qgVisitPlace(s2, "workshop"); return loadQuestGiverState(JSON.parse(JSON.stringify(s2))); })();
+    check("F-GAME-84 S2 pin: a places record survives a save/load round-trip with progress = visited count",
+      JSON.stringify(rt.places) === '["hall","workshop"]' && rt.progress === 2 && rt.active === "the-bard");
+  }
+  // One-active rule, both ways against Seren.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", 0);
+    check("F-GAME-84 S2 pin: while Seren's quest is active the Bard does not offer (busy)",
+      qgApproach(st, "the-bard").action === "busy" && qgAccept(st, "the-bard", 0) === false);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "the-bard", 0);
+    check("F-GAME-84 S2 pin: while the Bard's quest is active Seren does not offer (busy)",
+      qgApproach(st2, "seren").action === "busy" && qgAccept(st2, "seren", 0) === false);
+    check("F-GAME-84 S2 pin: a meetings detector never advances the Bard's quest (grants are not places)",
+      qgVisitPlace(st2, "hall") === true && qgSyncProgress(st2, 5) === false && st2.progress === 1);
+  }
+  // HUD line for the Bard.
+  check("F-GAME-84 S2 pin: the Bard's HUD line shows places progress in guide phrasing",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "the-bard", 0); qgVisitPlace(s3, "hall"); const tx = giverObjectiveText(s3); return tx.includes("The Bard") && tx.includes("1 of 3 places"); })());
+}
+
+
+// ---------- F-GAME-84 S3 (EE 1580): quest givers — Mytheon ----------
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const world = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const myth = giverById("mytheon");
+  check("F-GAME-84 S3 pin: Mytheon role line verbatim from the cast",
+    myth && myth.role === "The arena keeper who knows which monsters are making the roads unsafe.");
+  check("F-GAME-84 S3 pin: Mytheon stands in the Workshop realm, target 5 (tuning), defeat-count quest",
+    myth.realm === "workshop" && myth.target === 5 && myth.counter === "defeats");
+  check("F-GAME-84 S3 pin: Mytheon's cell is clear of the Arrival pad and of both crafting tables",
+    Math.max(Math.abs(myth.bx - 8), Math.abs(myth.bz - 8)) > 7 &&
+    CRAFTING_TABLE_SPOTS.every((t) => Math.hypot(myth.bx + 0.5 - (t.bx + 0.5), myth.bz + 0.5 - (t.bz + 0.5)) > QG_MEET_RANGE));
+  // Offer placement: the Workshop and nowhere else.
+  check("F-GAME-84 S3 pin: offer fires at Mytheon's Workshop placement (nearest giver there is Mytheon)",
+    qgNearestGiver(QUEST_GIVERS, "workshop", myth.bx + 0.5, myth.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "mytheon");
+  check("F-GAME-84 S3 pin: Mytheon offers nowhere else (his cell in every other realm is not his)",
+    ["nova", "ashfall", "logos", "elven", "delta", "halycon"].every((r) => {
+      const n = qgNearestGiver(QUEST_GIVERS, r, myth.bx + 0.5, myth.bz + 0.5, COLLECT_MEET_RANGE);
+      return !n || n.giver.id !== "mytheon";
+    }));
+  // Beats + the Workshop silence rules (F-GAME-56): the beats speak of
+  // roads and monsters — they name no realm, no coordinate, and the
+  // giver system adds no portal toast.
+  const offerM = game.match(/"BEAT-giver-mytheon-offer": "([^"]*)"/);
+  const completeM = game.match(/"BEAT-giver-mytheon-complete": "([^"]*)"/);
+  check("F-GAME-84 S3 pin: both Mytheon beats carry BEAT_LINES text (text-degrade, no takes — gap G9)",
+    !!offerM && offerM[1].startsWith("Mytheon: I am the arena keeper who knows which monsters are making the roads unsafe.") &&
+    !!completeM && completeM[1].startsWith("Mytheon:"));
+  check("F-GAME-84 S3 pin: F-GAME-56 silence — Mytheon's beats name no realm and no coordinate",
+    !!offerM && !!completeM && !/workshop|168/i.test(offerM[1]) && !/workshop|168/i.test(completeM[1]));
+  check("F-GAME-84 S3 pin: Mytheon beats are NOT in build3 EXPECTED_BEATS",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-mytheon"));
+  // Kill-seam wiring: BOTH killed branches, exactly one call site each.
+  check("F-GAME-84 S3 pin: the applyStrikeHit (dash) killed branch counts the kill (EE 1590, S7: the monster's realm rides along)",
+    (game.match(/qgNoteDefeat\(m\.kind, m\.realmId\)/g) || []).length === 1 &&
+    game.slice(game.indexOf("function applyStrikeHit"), game.indexOf("function stepDashCombat")).includes("qgNoteDefeat(m.kind, m.realmId)"));
+  check("F-GAME-84 S3 pin: the tryStrike (held strike) killed branch counts the kill (EE 1590, S7: the monster's realm rides along)",
+    (game.match(/qgNoteDefeat\(best\.kind, best\.realmId\)/g) || []).length === 1 &&
+    game.slice(game.indexOf("function tryStrike"), game.indexOf("// ---------- the chisel")).includes("qgNoteDefeat(best.kind, best.realmId)"));
+  check("F-GAME-84 S3 pin: no double count — tryStrike never funnels through applyStrikeHit (parallel branches)",
+    !game.slice(game.indexOf("function tryStrike"), game.indexOf("// ---------- the chisel")).includes("applyStrikeHit("));
+  check("F-GAME-84 S3 pin: no double count — strikeMonster returns true exactly once per monster (the !alive guard)",
+    world.slice(world.indexOf("strikeMonster(m"), world.indexOf("strikeMonster(m") + 120).includes("if (!m.alive) return false;"));
+  check("F-GAME-84 S3 pin: defeats are NOT wired to flux (gap G1 \u2014 no shipped hook; reward is the inscription only) (EE 1590, S7: realm parameter added, body otherwise S3's)",
+    (() => { const fn = "function qgNoteDefeat(kind, realmId) {\n  if (qgRecordDefeat(qgState, kind, realmId)) {\n    persistQuestGivers();\n    updateObjective();\n  }\n}";
+      return game.slice(game.indexOf("function qgNoteDefeat"), game.indexOf("function qgNoteDefeat") + fn.length) === fn; })());
+  // Defeat truth table: only while Mytheon's quest is active.
+  {
+    const st = newQuestGiverState();
+    check("F-GAME-84 S3 pin: a kill with no quest active does not count",
+      qgRecordDefeat(st, "husk") === false && st.progress === 0);
+    check("F-GAME-84 S3 pin: kills before the quest starts don't count (accept starts at 0)",
+      qgAccept(st, "mytheon", 0) === true && st.progress === 0);
+    check("F-GAME-84 S3 pin: a non-wisp kill via either branch counts (one call, exactly +1)",
+      qgRecordDefeat(st, "husk") === true && st.progress === 1);
+    check("F-GAME-84 S3 pin: a wisp kill counts too — the quest's word is monsters (wispKills is not the counter)",
+      qgRecordDefeat(st, "wisp") === true && st.progress === 2);
+    check("F-GAME-84 S3 pin: a guardian kill counts",
+      qgRecordDefeat(st, "guardian") === true && st.progress === 3);
+    check("F-GAME-84 S3 pin: the grants-delta sync never moves a defeats quest",
+      qgSyncProgress(st, 99) === false && st.progress === 3);
+    check("F-GAME-84 S3 pin: a place visit never moves a defeats quest",
+      qgVisitPlace(st, "hall") === false && st.progress === 3);
+    check("F-GAME-84 S3 pin: completion below target (3 of 5) is refused",
+      qgComplete(st, "mytheon").done === false && st.active === "mytheon");
+    qgRecordDefeat(st, "pale", "nova"); qgRecordDefeat(st, "reach", "ashfall");
+    check("F-GAME-84 S3 pin: progress reaches the target at 5 defeats, any realm (EE 1590, S7: the seam now reads the realm \u2014 Mytheon's rule is \"any\", so Nova Prime and abroad both count, as in S3)",
+      st.progress === 5);
+    check("F-GAME-84 S3 pin: at target, returning to Mytheon completes (approach decision)",
+      qgApproach(st, "mytheon").action === "complete");
+    const res = qgComplete(st, "mytheon");
+    check("F-GAME-84 S3 pin: Mytheon completion fires once, firstTime, and clears the HUD line",
+      res.done === true && res.firstTime === true && st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S3 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "The Workshop — Mytheon", detail: myth.completeDetail }] }) === SCORE_WEIGHTS.giver);
+    const rt = (() => { const s2 = newQuestGiverState(); qgAccept(s2, "mytheon", 0); qgRecordDefeat(s2, "husk"); qgRecordDefeat(s2, "wisp"); return loadQuestGiverState(JSON.parse(JSON.stringify(s2))); })();
+    check("F-GAME-84 S3 pin: a defeats record survives a save/load round-trip",
+      rt.active === "mytheon" && rt.progress === 2);
+  }
+  // Kills while ANOTHER giver's quest is active never count.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", 0);
+    check("F-GAME-84 S3 pin: a kill while Seren's quest is active does not count",
+      qgRecordDefeat(st, "husk") === false && st.progress === 0);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "the-bard", 0);
+    check("F-GAME-84 S3 pin: a kill while the Bard's quest is active does not count",
+      qgRecordDefeat(st2, "husk") === false && st2.progress === 0);
+  }
+  // One-active rule against Seren and the Bard, both ways.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "mytheon", 0);
+    check("F-GAME-84 S3 pin: while Mytheon's quest is active Seren and the Bard do not offer (busy)",
+      qgApproach(st, "seren").action === "busy" && qgApproach(st, "the-bard").action === "busy" &&
+      qgAccept(st, "seren", 0) === false && qgAccept(st, "the-bard", 0) === false);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "seren", 0);
+    check("F-GAME-84 S3 pin: while Seren's quest is active Mytheon does not offer (busy)",
+      qgApproach(st2, "mytheon").action === "busy" && qgAccept(st2, "mytheon", 0) === false);
+    const st3 = newQuestGiverState();
+    qgAccept(st3, "the-bard", 0);
+    check("F-GAME-84 S3 pin: while the Bard's quest is active Mytheon does not offer (busy)",
+      qgApproach(st3, "mytheon").action === "busy" && qgAccept(st3, "mytheon", 0) === false);
+  }
+  // HUD line for Mytheon.
+  check("F-GAME-84 S3 pin: Mytheon's HUD line shows defeats progress in guide phrasing",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "mytheon", 0); qgRecordDefeat(s3, "husk"); qgRecordDefeat(s3, "husk"); const tx = giverObjectiveText(s3); return tx.includes("Mytheon") && tx.includes("2 of 5 defeated"); })());
+}
+
+// ---------- F-GAME-84 S4 (EE 1583): quest givers — Emi ----------
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const emi = giverById("emi");
+  check("F-GAME-84 S4 pin: Emi role line verbatim from the cast",
+    emi && emi.role === "The keeper of the crossing, who introduces newcomers and helps old friends find each other again.");
+  check("F-GAME-84 S4 pin: Emi stands in Nova Prime, target 5 (tuning), a meetings quest on S1's grants-delta kind",
+    emi.realm === "nova" && emi.target === 5 && emi.counter === "meetings");
+  check("F-GAME-84 S4 pin: Emi's placement is NOT the fox's spawn cell (8,8) and does not block the Arrival pad",
+    !(emi.bx === 8 && emi.bz === 8) && emi.bx === 8 && emi.bz === 12 &&
+    Math.hypot(emi.bx + 0.5 - 8.5, emi.bz + 0.5 - 8.5) > QG_MEET_RANGE);
+  check("F-GAME-84 S4 pin: Emi stands at Arrival (within the Arrival clearing, south of the pad)",
+    Math.max(Math.abs(emi.bx - 8), Math.abs(emi.bz - 8)) <= 7);
+  check("F-GAME-84 S4 pin: offer fires at Emi's placement (nearest giver at her cell is Emi)",
+    qgNearestGiver(QUEST_GIVERS, "nova", emi.bx + 0.5, emi.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "emi");
+  check("F-GAME-84 S4 pin: no giver offer fires on the spawn point itself (8.5, 8.5) — Emi is approached, not spawned onto",
+    qgNearestGiver(QUEST_GIVERS, "nova", 8.5, 8.5, COLLECT_MEET_RANGE) === null);
+  check("F-GAME-84 S4 pin: Emi offers nowhere else (her cell in every other realm is not hers)",
+    ["workshop", "ashfall", "logos", "elven", "delta", "halycon"].every((r) => {
+      const n = qgNearestGiver(QUEST_GIVERS, r, emi.bx + 0.5, emi.bz + 0.5, COLLECT_MEET_RANGE);
+      return !n || n.giver.id !== "emi";
+    }));
+  const offerM = game.match(/"BEAT-giver-emi-offer": "([^"]*)"/);
+  const completeM = game.match(/"BEAT-giver-emi-complete": "([^"]*)"/);
+  check("F-GAME-84 S4 pin: both Emi beats carry BEAT_LINES text (text-degrade, no takes — gap G9)",
+    !!offerM && offerM[1].startsWith("Emi: I am the keeper of the crossing, who introduces newcomers and helps old friends find each other again.") &&
+    !!completeM && completeM[1].startsWith("Emi:"));
+  check("F-GAME-84 S4 pin: Emi beats are NOT in build3 EXPECTED_BEATS",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-emi"));
+  // Meetings truth table on the grants delta (S1 semantics, Emi's count).
+  {
+    const grants = { a: 1, b: 1 }; // two friends met BEFORE the quest starts
+    const st = newQuestGiverState();
+    check("F-GAME-84 S4 pin: no active quest offers Emi", qgApproach(st, "emi").action === "offer");
+    check("F-GAME-84 S4 pin: accept takes Emi's quest at the current grants count",
+      qgAccept(st, "emi", qgGrantsCount(grants)) === true && st.active === "emi" && st.progress === 0);
+    check("F-GAME-84 S4 pin: meetings from before the quest started do not count (delta from her start)",
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 0);
+    grants.c = 1;
+    check("F-GAME-84 S4 pin: a new first meeting during the quest counts toward 5",
+      qgSyncProgress(st, qgGrantsCount(grants)) === true && st.progress === 1);
+    check("F-GAME-84 S4 pin: an already-met friend never recounts (same grants count moves nothing)",
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 1);
+    check("F-GAME-84 S4 pin: a defeat never moves a meetings quest",
+      qgRecordDefeat(st, "husk") === false && st.progress === 1);
+    check("F-GAME-84 S4 pin: a place visit never moves a meetings quest",
+      qgVisitPlace(st, "hall") === false && st.progress === 1);
+    grants.d = 1; grants.e = 1; grants.f = 1; qgSyncProgress(st, qgGrantsCount(grants));
+    check("F-GAME-84 S4 pin: completion below target (4 of 5) is refused",
+      st.progress === 4 && qgComplete(st, "emi").done === false && st.active === "emi");
+    grants.g = 1; qgSyncProgress(st, qgGrantsCount(grants));
+    check("F-GAME-84 S4 pin: progress reaches the target at 5 new meetings",
+      st.progress === 5);
+    check("F-GAME-84 S4 pin: at target, returning to Emi completes (approach decision)",
+      qgApproach(st, "emi").action === "complete");
+    const res = qgComplete(st, "emi");
+    check("F-GAME-84 S4 pin: Emi completion fires once, firstTime, and clears the HUD line",
+      res.done === true && res.firstTime === true && st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S4 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime — Emi", detail: emi.completeDetail }] }) === SCORE_WEIGHTS.giver);
+    check("F-GAME-84 S4 pin: a repeat completion never re-inscribes (firstTime false the second time)",
+      (() => { const s2 = newQuestGiverState(); s2.completed = ["emi"]; qgAccept(s2, "emi", 0); s2.progress = 5; const r = qgComplete(s2, "emi"); return r.done === true && r.firstTime === false; })());
+    const rt = (() => { const s2 = newQuestGiverState(); qgAccept(s2, "emi", 3); s2.progress = 2; return loadQuestGiverState(JSON.parse(JSON.stringify(s2))); })();
+    check("F-GAME-84 S4 pin: a meetings record for Emi survives a save/load round-trip",
+      rt.active === "emi" && rt.progress === 2 && rt.baseline === 3);
+  }
+  // Per-quest progress: meetings counted under Seren's completed quest
+  // do NOT pre-count Emi's — her delta starts at HER accept.
+  {
+    const grants = {};
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", 0);
+    grants.a = 1; grants.b = 1; grants.c = 1; qgSyncProgress(st, qgGrantsCount(grants));
+    const doneS = qgComplete(st, "seren");
+    check("F-GAME-84 S4 pin: Seren's quest completes on its own 3 meetings (setup for the per-quest pin)",
+      doneS.done === true && st.active === null);
+    check("F-GAME-84 S4 pin: Emi's quest starts at 0 even though 3 meetings already happened under Seren's",
+      qgAccept(st, "emi", qgGrantsCount(grants)) === true && st.progress === 0 &&
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 0);
+    grants.d = 1; qgSyncProgress(st, qgGrantsCount(grants));
+    check("F-GAME-84 S4 pin: only meetings after Emi's own start advance her quest",
+      st.progress === 1);
+  }
+  // One-active rule: Seren and Emi are mutually exclusive, both directions.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "emi", 0);
+    check("F-GAME-84 S4 pin: while Emi's quest is active Seren does not offer (busy)",
+      qgApproach(st, "seren").action === "busy" && qgAccept(st, "seren", 0) === false);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "seren", 0);
+    check("F-GAME-84 S4 pin: while Seren's quest is active Emi does not offer (busy)",
+      qgApproach(st2, "emi").action === "busy" && qgAccept(st2, "emi", 0) === false);
+  }
+  // HUD lines: Emi's speaks of the crossing, Seren's of the overdue — unchanged.
+  check("F-GAME-84 S4 pin: Emi's HUD line shows meetings progress in her own phrasing (no 'overdue')",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "emi", 0); s3.progress = 2; const tx = giverObjectiveText(s3); return tx.includes("Emi") && tx.includes("2 of 5 met") && tx.includes("crossing") && !tx.includes("overdue"); })());
+  check("F-GAME-84 S4 pin: Seren's HUD line is unchanged by Emi's branch",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "seren", 0); s3.progress = 1; const tx = giverObjectiveText(s3); return tx.includes("Seren") && tx.includes("1 of 3 met") && tx.includes("overdue"); })());
+}
+
+
+
+// ---------- F-GAME-84 S5 (EE 1584): quest givers — Elestria ----------
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const el = giverById("elestria");
+  check("F-GAME-84 S5 pin: Elestria role line verbatim from the cast",
+    el && el.role === "The crystal grove tender who knows where rare materials grow and what they're good for.");
+  check("F-GAME-84 S5 pin: Elestria stands in Elven Path near its Arrival, clear of the Arrival pad, reachable on foot",
+    el.realm === "elven" && el.bx === 18 && el.bz === 8 &&
+    Math.max(Math.abs(el.bx - 8), Math.abs(el.bz - 8)) > 7);
+  check("F-GAME-84 S5 pin: Elestria's quest is a materials quest — stone x10 and crystal x1 (tuning)",
+    el.counter === "materials" && el.materials.length === 2 &&
+    el.materials[0].block === 3 && el.materials[0].name === "stone" && el.materials[0].target === 10 &&
+    el.materials[1].block === 13 && el.materials[1].name === "crystal" && el.materials[1].target === 1);
+  check("F-GAME-84 S5 pin: the quest's BLOCK ids are MATERIAL_DEFS' own (3 STONE, 13 CRYSTAL, names match)",
+    MATERIAL_DEFS[el.materials[0].block].block === "STONE" && MATERIAL_DEFS[el.materials[0].block].name === "stone" &&
+    MATERIAL_DEFS[el.materials[1].block].block === "CRYSTAL" && MATERIAL_DEFS[el.materials[1].block].name === "crystal" &&
+    BLOCK.STONE === 3 && BLOCK.CRYSTAL === 13);
+  check("F-GAME-84 S5 pin: offer fires in Elven Path only (nearest giver at her cell there is Elestria)",
+    qgNearestGiver(QUEST_GIVERS, "elven", el.bx + 0.5, el.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "elestria");
+  check("F-GAME-84 S5 pin: Elestria offers nowhere else (her cell in every other realm is not hers)",
+    ["nova", "workshop", "ashfall", "logos", "delta", "halycon"].every((r) => {
+      const n = qgNearestGiver(QUEST_GIVERS, r, el.bx + 0.5, el.bz + 0.5, COLLECT_MEET_RANGE);
+      return !n || n.giver.id !== "elestria";
+    }));
+  check("F-GAME-84 S5 pin: no giver offer fires on Elven Path's Arrival point itself (8.5, 8.5) — she is approached, not spawned onto",
+    qgNearestGiver(QUEST_GIVERS, "elven", 8.5, 8.5, COLLECT_MEET_RANGE) === null);
+  const offerM = game.match(/"BEAT-giver-elestria-offer": "([^"]*)"/);
+  const completeM = game.match(/"BEAT-giver-elestria-complete": "([^"]*)"/);
+  check("F-GAME-84 S5 pin: both Elestria beats carry BEAT_LINES text (text-degrade, no takes — gap G9)",
+    !!offerM && offerM[1].startsWith("Elestria: I am the crystal grove tender who knows where rare materials grow and what they're good for.") &&
+    !!completeM && completeM[1].startsWith("Elestria:"));
+  check("F-GAME-84 S5 pin: Elestria beats name no gathering place the shipped world does not name (no invented lore)",
+    !!offerM && !/grove (of|in|at)|forest|mine|cave|vein/i.test(offerM[1].replace("crystal grove tender", "")));
+  check("F-GAME-84 S5 pin: Elestria beats are NOT in build3 EXPECTED_BEATS",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-elestria"));
+  // The yield seam, in source: the chisel hook exists, the shaping strike yields nothing.
+  const shapeSeg = game.slice(game.indexOf("function tryShapeStrike()"), game.indexOf("function fluteSnare()"));
+  const chiselSeg = game.slice(game.indexOf("function tryChisel()"), game.indexOf("function cycleBrush"));
+  check("F-GAME-84 S5 pin: tryChisel's yield record feeds the giver counter at the seam (qgNoteMaterial over yielded)",
+    chiselSeg.includes("qgNoteMaterial(Number(b), yielded[b], state.realm)") && chiselSeg.includes("addMaterial(eco, judge.block, 1)") && chiselSeg.includes("addMaterial(eco, baseB, 1)"));
+  check("F-GAME-84 S5 pin: tryShapeStrike yields nothing and counts nothing (shipped behavior, gap G6 — no yield is wired)",
+    !shapeSeg.includes("addMaterial") && !shapeSeg.includes("qgNoteMaterial") && !shapeSeg.includes("qgRecordMaterial"));
+  check("F-GAME-84 S5 pin: the accept snapshot rides the shipped eco.materials record at the giver seam",
+    game.includes("qgAccept(qgState, giver.id, qgGrantsCount(collectState.grants), eco.materials, identity.visitedLife)")); // EE 1596 (S10): re-pointed, not weakened -- the seam call gained the visitedLife snapshot argument; the eco.materials snapshot rides exactly as before
+  // The gains truth table, driven through the shipped economy record.
+  {
+    const eco = newEconomyState();
+    addMaterial(eco, BLOCK.STONE, 7); addMaterial(eco, BLOCK.CRYSTAL, 2); // holdings BEFORE the quest
+    const st = newQuestGiverState();
+    check("F-GAME-84 S5 pin: a material gain with no active quest counts nothing",
+      qgRecordMaterial(st, BLOCK.STONE, 3) === false);
+    check("F-GAME-84 S5 pin: no active quest offers Elestria", qgApproach(st, "elestria").action === "offer");
+    check("F-GAME-84 S5 pin: accept snapshots the pack's counts at accept (holdings then never count as gains)",
+      qgAccept(st, "elestria", 0, eco.materials) === true && st.active === "elestria" &&
+      st.matBaseline[BLOCK.STONE] === 7 && st.matBaseline[BLOCK.CRYSTAL] === 2 &&
+      qgMaterialGain(st, BLOCK.STONE) === 0 && qgMaterialGain(st, BLOCK.CRYSTAL) === 0 && st.progress === 0);
+    check("F-GAME-84 S5 pin: stone gains while the quest is active count",
+      qgRecordMaterial(st, BLOCK.STONE, 4) === true && qgMaterialGain(st, BLOCK.STONE) === 4);
+    check("F-GAME-84 S5 pin: crystal gains while the quest is active count",
+      qgRecordMaterial(st, BLOCK.CRYSTAL, 1) === true && qgMaterialGain(st, BLOCK.CRYSTAL) === 1);
+    check("F-GAME-84 S5 pin: other materials do not count (sandstone, wood, unknown ids)",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 5) === false && qgRecordMaterial(st, BLOCK.WOOD, 2) === false &&
+      qgRecordMaterial(st, 999, 1) === false && qgMaterialGain(st, BLOCK.SANDSTONE) === 0);
+    check("F-GAME-84 S5 pin: a defeat, a place visit, and a grants sync never move a materials quest",
+      qgRecordDefeat(st, "husk") === false && qgVisitPlace(st, "hall") === false &&
+      qgSyncProgress(st, 99) === false && qgMaterialGain(st, BLOCK.STONE) === 4);
+    // Spend mid-quest: sell 3 of the gathered stone out of the pack.
+    addMaterial(eco, BLOCK.STONE, 4);
+    const sale = sellMaterial(eco, BLOCK.STONE, 3);
+    check("F-GAME-84 S5 pin: spending a gathered material mid-quest does not reduce progress (gains, not holdings)",
+      sale.ok && materialCount(eco, BLOCK.STONE) === 8 &&
+      qgMaterialGain(st, BLOCK.STONE) === 4 && qgQuestReady(st, el) === false);
+    check("F-GAME-84 S5 pin: completion requires BOTH targets — crystal met but stone at 4 of 10 does not complete",
+      qgComplete(st, "elestria").done === false && st.active === "elestria" &&
+      qgApproach(st, "elestria").action === "none");
+    qgRecordMaterial(st, BLOCK.STONE, 6);
+    check("F-GAME-84 S5 pin: at 10 stone and 1 crystal the quest is ready and returning completes (approach decision)",
+      qgMaterialGain(st, BLOCK.STONE) === 10 && qgQuestReady(st, el) === true &&
+      qgApproach(st, "elestria").action === "complete");
+    const res = qgComplete(st, "elestria");
+    check("F-GAME-84 S5 pin: Elestria completion fires once, firstTime, and clears the HUD line",
+      res.done === true && res.firstTime === true && st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S5 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Elven Path — Elestria", detail: el.completeDetail }] }) === SCORE_WEIGHTS.giver);
+    check("F-GAME-84 S5 pin: a repeat completion never re-inscribes (firstTime false the second time)",
+      (() => { const s2 = newQuestGiverState(); s2.completed = ["elestria"]; qgAccept(s2, "elestria", 0, {}); qgRecordMaterial(s2, BLOCK.STONE, 10); qgRecordMaterial(s2, BLOCK.CRYSTAL, 1); const r = qgComplete(s2, "elestria"); return r.done === true && r.firstTime === false; })());
+    const rt = (() => { const s2 = newQuestGiverState(); qgAccept(s2, "elestria", 0, { 3: 2 }); qgRecordMaterial(s2, BLOCK.STONE, 3); return loadQuestGiverState(JSON.parse(JSON.stringify(s2))); })();
+    check("F-GAME-84 S5 pin: a materials record for Elestria survives a save/load round-trip (snapshot + gains)",
+      rt.active === "elestria" && rt.matBaseline[BLOCK.STONE] === 2 && qgMaterialGain(rt, BLOCK.STONE) === 3);
+  }
+  // The other direction of BOTH: 10 stone alone, and 1 crystal alone.
+  check("F-GAME-84 S5 pin: 10 stone alone does not complete (crystal still owed)",
+    (() => { const s2 = newQuestGiverState(); qgAccept(s2, "elestria", 0, {}); qgRecordMaterial(s2, BLOCK.STONE, 10); return qgQuestReady(s2, el) === false && qgComplete(s2, "elestria").done === false; })());
+  check("F-GAME-84 S5 pin: 1 crystal alone does not complete (stone still owed)",
+    (() => { const s2 = newQuestGiverState(); qgAccept(s2, "elestria", 0, {}); qgRecordMaterial(s2, BLOCK.CRYSTAL, 1); return qgQuestReady(s2, el) === false && qgComplete(s2, "elestria").done === false; })());
+  // One-active rule against the Nova givers, both directions.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "elestria", 0, {});
+    check("F-GAME-84 S5 pin: while Elestria's quest is active a Nova giver does not offer (busy — one-active rule)",
+      qgApproach(st, "seren").action === "busy" && qgApproach(st, "emi").action === "busy" &&
+      qgAccept(st, "seren", 0) === false);
+    check("F-GAME-84 S5 pin: material gains under another giver's quest never count",
+      (() => { const s2 = newQuestGiverState(); qgAccept(s2, "seren", 0); return qgRecordMaterial(s2, BLOCK.STONE, 5) === false; })());
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "emi", 0);
+    check("F-GAME-84 S5 pin: while a Nova giver's quest is active Elestria does not offer (busy)",
+      qgApproach(st2, "elestria").action === "busy" && qgAccept(st2, "elestria", 0, {}) === false);
+  }
+  // HUD line: both counts, in the objective-line style, capped at target.
+  check("F-GAME-84 S5 pin: Elestria's HUD line shows BOTH counts (stone and crystal)",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "elestria", 0, {}); qgRecordMaterial(s3, BLOCK.STONE, 3); const tx = giverObjectiveText(s3); return tx.includes("Elestria") && tx.includes("stone 3 of 10") && tx.includes("crystal 0 of 1"); })());
+  check("F-GAME-84 S5 pin: Elestria's HUD line caps a count at its target (15 stone gathered shows 10 of 10)",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "elestria", 0, {}); qgRecordMaterial(s3, BLOCK.STONE, 15); qgRecordMaterial(s3, BLOCK.CRYSTAL, 1); const tx = giverObjectiveText(s3); return tx.includes("stone 10 of 10") && tx.includes("crystal 1 of 1"); })());
+}
+
+
+// ---------- F-GAME-84 S6 (EE 1586): quest givers \u2014 Penelope ----------
+// A and B below are the live registry read-back of EE 1586 (the game's
+// own gateway route: index 1.1.1/1.1.6/1.1.1, records at
+// 1.1.1/1.2.1/1.1.<k>): the first two Nova Prime characters in
+// registry order are k=2 elestria ("Elestria") and k=7
+// penelope-emberi-mirrorborn ("Penelope Emberi Mirrorborn"). The
+// pins assert the quest definition carries exactly that read-back.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const pen = giverById("penelope");
+  const bard = giverById("the-bard");
+  check("F-GAME-84 S6 pin: Penelope role line verbatim from the cast",
+    pen && pen.role === "The letter keeper who remembers who promised to meet whom and which invitations are still unanswered.");
+  check("F-GAME-84 S6 pin: Penelope stands in Nova Prime by the telling door \u2014 her own cell, not the Bard's, not blocking the door",
+    pen.realm === "nova" && pen.bx === 13 && pen.bz === 12 &&
+    !(pen.bx === bard.bx && pen.bz === bard.bz) &&
+    Math.max(Math.abs(pen.bx - 13), Math.abs(pen.bz - 10)) <= 2 && pen.bz > 10);
+  check("F-GAME-84 S6 pin: no offer fires at spawn for Penelope (her centre is outside the meet range of the Arrival point)",
+    Math.hypot(pen.bx + 0.5 - 8.5, pen.bz + 0.5 - 8.5) > COLLECT_MEET_RANGE &&
+    qgNearestGiver(QUEST_GIVERS, "nova", 8.5, 8.5, COLLECT_MEET_RANGE) === null);
+  check("F-GAME-84 S6 pin: offer fires at Penelope's placement (nearest giver at her cell is Penelope)",
+    qgNearestGiver(QUEST_GIVERS, "nova", pen.bx + 0.5, pen.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "penelope");
+  check("F-GAME-84 S6 pin: the Bard's cell still offers the Bard (the placements do not collide or stomp)",
+    qgNearestGiver(QUEST_GIVERS, "nova", bard.bx + 0.5, bard.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "the-bard");
+  check("F-GAME-84 S6 pin: Penelope's quest is an ordered-meet quest, target 2 (A, then B)",
+    pen.counter === "ordered-meet" && pen.target === 2);
+  check("F-GAME-84 S6 pin: A is the registry read-back's first Nova Prime character (k=2, elestria, Elestria)",
+    pen.meetA.k === 2 && pen.meetA.id === "elestria" && pen.meetA.name === "Elestria");
+  check("F-GAME-84 S6 pin: B is the registry read-back's second Nova Prime character (k=7, penelope-emberi-mirrorborn, Penelope Emberi Mirrorborn)",
+    pen.meetB.k === 7 && pen.meetB.id === "penelope-emberi-mirrorborn" && pen.meetB.name === "Penelope Emberi Mirrorborn");
+  // One definition site for the names: no static BEAT_LINES copy, and
+  // B's full name appears nowhere in game3.js at all.
+  check("F-GAME-84 S6 pin: Penelope has NO static BEAT_LINES entries (her texts compose from the definition \u2014 one name site)",
+    !game.includes('"BEAT-giver-penelope-offer":') && !game.includes('"BEAT-giver-penelope-complete":'));
+  check("F-GAME-84 S6 pin: B's name is not hardcoded anywhere in game3.js (it lives only in the quest definition)",
+    !game.includes("Penelope Emberi Mirrorborn"));
+  check("F-GAME-84 S6 pin: Penelope beats are NOT in build3 EXPECTED_BEATS (no recorded takes exist \u2014 gap G9)",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-penelope"));
+  check("F-GAME-84 S6 pin: the composed offer text names A and B verbatim, in order, in the letter keeper's voice",
+    (() => { const s = qgComposedBeatText(pen, "offer"); return s.startsWith("Penelope: I am the letter keeper who remembers who promised to meet whom") &&
+      s.includes("meet Elestria first") && s.includes("carry it to Penelope Emberi Mirrorborn") &&
+      s.indexOf("Elestria") < s.indexOf("Penelope Emberi Mirrorborn"); })());
+  check("F-GAME-84 S6 pin: the composed completion text names A then B and fits the letter-keeper role",
+    (() => { const s = qgComposedBeatText(pen, "complete"); return s.includes("You met Elestria first") &&
+      s.includes("the word reached Penelope Emberi Mirrorborn") && s.includes("one less invitation left unanswered"); })());
+  check("F-GAME-84 S6 pin: composed text exists ONLY for the ordered-meet giver (every other giver returns null)",
+    qgComposedBeatText(giverById("seren"), "offer") === null && qgComposedBeatText(giverById("elestria"), "complete") === null &&
+    qgComposedBeatText(pen, "sideways") === null && qgComposedBeatText(null, "offer") === null);
+  // The seams, in source.
+  const meetSeg = game.slice(game.indexOf("function collectMeet(entry)"), game.indexOf("function collectTick()"));
+  check("F-GAME-84 S6 pin: collectMeet's first-meeting branch feeds the ordered counter (the ONLY ordered-meet call site)",
+    meetSeg.includes('if (variant !== "first") return null;') &&
+    meetSeg.includes("qgNoteOrderedMeet(entry.id)") &&
+    meetSeg.includes('typeof qgNoteOrderedMeet === "function"') &&
+    meetSeg.indexOf('variant !== "first"') < meetSeg.indexOf("qgNoteOrderedMeet(entry.id)"));
+  check("F-GAME-84 S6 pin: the accept-time spent check rides the giver seam with the live grants record",
+    game.includes("qgOrderedAcceptCheck(qgState, collectState.grants)"));
+  check("F-GAME-84 S6 pin: giver toasts fall back to the composed text when no static line exists",
+    game.includes('toast(BEAT_LINES[giver.offerBeat] || qgComposedBeatText(giver, "offer"), 9000)') &&
+    game.includes('toast(BEAT_LINES[giver.completeBeat] || qgComposedBeatText(giver, "complete"), 9000)'));
+  // The ordered truth table.
+  {
+    const st = newQuestGiverState();
+    check("F-GAME-84 S6 pin: a first meeting with no active quest counts nothing",
+      qgRecordOrderedMeet(st, "elestria") === false && st.progress === 0);
+    check("F-GAME-84 S6 pin: no active quest offers Penelope", qgApproach(st, "penelope").action === "offer");
+    check("F-GAME-84 S6 pin: accept takes the quest, unspent, with both names unmet",
+      qgAccept(st, "penelope", 0) === true && qgOrderedAcceptCheck(st, {}) === false &&
+      st.active === "penelope" && st.orderedSpent === false && st.progress === 0);
+    check("F-GAME-84 S6 pin: the HUD's first leg names A (meet Elestria first) and does not yet say carry word to B",
+      (() => { const tx = giverObjectiveText(st); return tx.includes("meet Elestria first") && !tx.includes("carry word to"); })());
+    check("F-GAME-84 S6 pin: meeting someone else first counts nothing",
+      qgRecordOrderedMeet(st, "theia") === false && st.progress === 0 && st.orderedMet.length === 0);
+    check("F-GAME-84 S6 pin: meeting A advances leg one",
+      qgRecordOrderedMeet(st, "elestria") === true && st.progress === 1 && st.orderedMet.join() === "elestria");
+    check("F-GAME-84 S6 pin: the HUD's second leg shows only after A (carry word to B)",
+      giverObjectiveText(st).includes("carry word to Penelope Emberi Mirrorborn"));
+    check("F-GAME-84 S6 pin: meeting A again counts nothing (a first meeting is unrepeatable)",
+      qgRecordOrderedMeet(st, "elestria") === false && st.progress === 1);
+    check("F-GAME-84 S6 pin: a defeat, a place visit, a material gain, and a grants sync never move an ordered-meet quest",
+      qgRecordDefeat(st, "husk") === false && qgVisitPlace(st, "hall") === false &&
+      qgRecordMaterial(st, 3, 5) === false && qgSyncProgress(st, 99) === false && st.progress === 1);
+    check("F-GAME-84 S6 pin: below the full sequence the quest does not complete",
+      qgQuestReady(st, pen) === false && qgComplete(st, "penelope").done === false && st.active === "penelope");
+    check("F-GAME-84 S6 pin: meeting B after A completes the sequence",
+      qgRecordOrderedMeet(st, "penelope-emberi-mirrorborn") === true && st.progress === 2 && qgQuestReady(st, pen) === true);
+    check("F-GAME-84 S6 pin: at the full sequence, returning to Penelope completes (approach decision)",
+      qgApproach(st, "penelope").action === "complete");
+    const res = qgComplete(st, "penelope");
+    check("F-GAME-84 S6 pin: Penelope completion fires once, firstTime, clears the HUD line and the ordered record",
+      res.done === true && res.firstTime === true && st.active === null &&
+      giverObjectiveText(st) === null && st.orderedMet.length === 0 && st.orderedSpent === false);
+    check("F-GAME-84 S6 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime \u2014 Penelope", detail: pen.completeDetail }] }) === SCORE_WEIGHTS.giver);
+    check("F-GAME-84 S6 pin: a repeat completion never re-inscribes (firstTime false the second time)",
+      (() => { const s2 = newQuestGiverState(); s2.completed = ["penelope"]; qgAccept(s2, "penelope", 0);
+        qgRecordOrderedMeet(s2, "elestria"); qgRecordOrderedMeet(s2, "penelope-emberi-mirrorborn");
+        const r = qgComplete(s2, "penelope"); return r.done === true && r.firstTime === false; })());
+  }
+  // The pinned edge: B before A spends the word.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "penelope", 0);
+    check("F-GAME-84 S6 pin: meeting B before A does NOT advance the quest \u2014 it spends the word (pinned edge reading)",
+      qgRecordOrderedMeet(st, "penelope-emberi-mirrorborn") === true && st.progress === 0 &&
+      st.orderedMet.length === 0 && st.orderedSpent === true);
+    check("F-GAME-84 S6 pin: a spent quest can never ready \u2014 meeting A afterwards cannot repair the order",
+      qgRecordOrderedMeet(st, "elestria") === false && st.progress === 0 &&
+      qgQuestReady(st, pen) === false && qgComplete(st, "penelope").done === false);
+    check("F-GAME-84 S6 pin: a spent quest stays active and graceful (no completion, no re-offer, the HUD says why)",
+      st.active === "penelope" && qgApproach(st, "penelope").action === "none" &&
+      giverObjectiveText(st).includes("can no longer be carried in order"));
+  }
+  // The accept-time half of the edge: A or B already home at accept.
+  check("F-GAME-84 S6 pin: accepting with A already home spends the word at accept (A's first meeting already happened)",
+    (() => { const s2 = newQuestGiverState(); qgAccept(s2, "penelope", 1);
+      return qgOrderedAcceptCheck(s2, { elestria: 1500 }) === true && s2.orderedSpent === true &&
+      qgRecordOrderedMeet(s2, "penelope-emberi-mirrorborn") === false && qgQuestReady(s2, pen) === false; })());
+  check("F-GAME-84 S6 pin: accepting with B already home spends the word at accept",
+    (() => { const s2 = newQuestGiverState(); qgAccept(s2, "penelope", 1);
+      return qgOrderedAcceptCheck(s2, { "penelope-emberi-mirrorborn": 1500 }) === true && s2.orderedSpent === true; })());
+  check("F-GAME-84 S6 pin: accepting with only strangers home spends nothing",
+    (() => { const s2 = newQuestGiverState(); qgAccept(s2, "penelope", 2);
+      return qgOrderedAcceptCheck(s2, { theia: 1500, lumen: 1501 }) === false && s2.orderedSpent === false; })());
+  check("F-GAME-84 S6 pin: the accept check is a no-op for every other giver's quest",
+    (() => { const s2 = newQuestGiverState(); qgAccept(s2, "seren", 1);
+      return qgOrderedAcceptCheck(s2, { elestria: 1500 }) === false; })());
+  // One-active rule, both directions; ordered events under another quest.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "penelope", 0);
+    check("F-GAME-84 S6 pin: while Penelope's quest is active another giver does not offer (busy \u2014 one-active rule)",
+      qgApproach(st, "seren").action === "busy" && qgApproach(st, "emi").action === "busy" &&
+      qgAccept(st, "seren", 0) === false);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "seren", 0);
+    check("F-GAME-84 S6 pin: while another giver's quest is active Penelope does not offer (busy)",
+      qgApproach(st2, "penelope").action === "busy" && qgAccept(st2, "penelope", 0) === false);
+    check("F-GAME-84 S6 pin: ordered meetings under another giver's quest never count",
+      qgRecordOrderedMeet(st2, "elestria") === false && qgRecordOrderedMeet(st2, "penelope-emberi-mirrorborn") === false);
+  }
+  // Persistence: the ordered record round-trips; a corrupt sequence sanitises to its valid prefix.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "penelope", 0); qgRecordOrderedMeet(st, "elestria");
+    const rt = loadQuestGiverState(JSON.parse(JSON.stringify(st)));
+    check("F-GAME-84 S6 pin: an ordered-meet record survives a save/load round-trip (leg one kept)",
+      rt.active === "penelope" && rt.orderedMet.join() === "elestria" && rt.progress === 1 && rt.orderedSpent === false);
+    const bad = loadQuestGiverState({ active: "penelope", orderedMet: ["penelope-emberi-mirrorborn"], progress: 2, orderedSpent: false });
+    check("F-GAME-84 S6 pin: a corrupt record (B recorded first) sanitises to the valid prefix \u2014 empty, progress 0",
+      bad.orderedMet.length === 0 && bad.progress === 0);
+    const spent = loadQuestGiverState({ active: "penelope", orderedMet: [], progress: 0, orderedSpent: true });
+    check("F-GAME-84 S6 pin: a spent record survives a save/load round-trip (the graceful state persists)",
+      spent.orderedSpent === true && qgQuestReady(spent, pen) === false);
+  }
+}
+
+// ---------- F-GAME-84 S7 (EE 1590): quest givers — Theia ----------
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const theia = giverById("theia");
+  const myth = giverById("mytheon");
+  check("F-GAME-84 S7 pin: Theia role line verbatim from the cast",
+    theia && theia.role === "The keeper of the ridge lookout, who spots trouble moving between realms.");
+  check("F-GAME-84 S7 pin: Theia stands in Nova Prime, target 3 (tuning), defeat-count quest with realm rule not:nova",
+    theia.realm === "nova" && theia.target === 3 && theia.counter === "defeats" && theia.realmRule === "not:nova");
+  check("F-GAME-84 S7 pin: the realm id the rule excludes is Nova Prime's own id in REALMS (read from the shipped table, not guessed)",
+    realmById("nova").name === "Nova Prime" && theia.realmRule === "not:" + realmById("nova").id);
+  // Placement, grounded in the shipped terrain: the barrow hill over
+  // the Hall is cliff-ringed (the barrow adds +7 over the footprint
+  // + 2; the smallest boundary step is 6, against a 1.02 step-up and
+  // a ~1.7 jump rise), so no hilltop cell is reachable on foot. Her
+  // cell is the nearest reachable ridge cell: the road east's high
+  // shoulder at the hill's foot.
+  check("F-GAME-84 S7 pin: Theia's cell stands on the road east's high shoulder — heightAt 17, west of the barrow zone, outside the Hall footprint",
+    heightAt("nova", theia.bx, theia.bz) === 17 && theia.bx === DUNGEON.x0 - 3 && !inDungeon(theia.bx, theia.bz));
+  check("F-GAME-84 S7 pin: the barrow cliff at her shoulder is real — the barrow-zone cell one step east stands 7 higher",
+    heightAt("nova", theia.bx + 1, theia.bz) - heightAt("nova", theia.bx, theia.bz) === 7);
+  check("F-GAME-84 S7 pin: her cell is reachable on foot from Arrival (walk + jump steps of at most 2) — and no barrow-zone cell is",
+    (() => { const seen = new Set(["8,8"]); const q = [[8, 8]];
+      while (q.length) { const [x, z] = q.shift(); const h = heightAt("nova", x, z);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, k = nx + "," + nz;
+          if (seen.has(k) || nx < -16 || nz < -16 || nx > 110 || nz > 110) continue;
+          if (Math.abs(heightAt("nova", nx, nz) - h) <= 2) { seen.add(k); q.push([nx, nz]); } } }
+      let barrowReached = false;
+      for (let x = DUNGEON.x0 - 2; x <= DUNGEON.x1 + 2 && !barrowReached; x++)
+        for (let z = DUNGEON.z0 - 2; z <= DUNGEON.z1 + 2; z++)
+          if (seen.has(x + "," + z)) { barrowReached = true; break; }
+      return seen.has(theia.bx + "," + theia.bz) && !barrowReached; })());
+  // Offer placement: her ridge cell in Nova Prime, and nowhere else.
+  check("F-GAME-84 S7 pin: offer fires at Theia's ridge placement (nearest giver there is Theia)",
+    qgNearestGiver(QUEST_GIVERS, "nova", theia.bx + 0.5, theia.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "theia");
+  check("F-GAME-84 S7 pin: Theia offers nowhere else (her cell in every other realm is not hers)",
+    ["ashfall", "logos", "elven", "delta", "halycon", "workshop"].every((r) => {
+      const n = qgNearestGiver(QUEST_GIVERS, r, theia.bx + 0.5, theia.bz + 0.5, COLLECT_MEET_RANGE);
+      return !n || n.giver.id !== "theia";
+    }));
+  check("F-GAME-84 S7 pin: no giver offer fires on Nova Prime's Arrival point itself (8.5, 8.5) — she is approached, not spawned onto",
+    qgNearestGiver(QUEST_GIVERS, "nova", 8.5, 8.5, COLLECT_MEET_RANGE) === null &&
+    Math.hypot(theia.bx + 0.5 - 8.5, theia.bz + 0.5 - 8.5) > QG_MEET_RANGE);
+  // Beats: text-degrade (gap G9), guide-chain phrasing, no invented
+  // realm names or lore — Nova Prime is the only realm named, and
+  // other realms are named only generally, as the design allows.
+  const offerT = game.match(/"BEAT-giver-theia-offer": "([^"]*)"/);
+  const completeT = game.match(/"BEAT-giver-theia-complete": "([^"]*)"/);
+  check("F-GAME-84 S7 pin: both Theia beats carry BEAT_LINES text (text-degrade, no takes — gap G9)",
+    !!offerT && offerT[1].startsWith("Theia: I am the keeper of the ridge lookout, who spots trouble moving between realms.") &&
+    !!completeT && completeT[1].startsWith("Theia:"));
+  check("F-GAME-84 S7 pin: Theia's beats name no realm but Nova Prime (shipped names only; other realms stay general)",
+    !!offerT && !!completeT && offerT[1].includes("a realm other than Nova Prime") &&
+    !/Ashfall|Elven|Logos|Halycon|Delta Wood|Best Willow|Plain View|Trust Fall|Ni-Knight|Orchid|Workshop/.test(offerT[1] + completeT[1]));
+  check("F-GAME-84 S7 pin: Theia beats are NOT in build3 EXPECTED_BEATS",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-theia"));
+  // The realm predicate's three forms, pinned at the module level.
+  check("F-GAME-84 S7 pin: realm rule \"any\" counts every realm (and a missing rule reads as any)",
+    qgRealmRuleAllows("any", "nova") === true && qgRealmRuleAllows("any", "ashfall") === true &&
+    qgRealmRuleAllows(null, "nova") === true && qgRealmRuleAllows(undefined, "elven") === true);
+  check("F-GAME-84 S7 pin: realm rule \"not:nova\" excludes Nova Prime and counts abroad (two other realms)",
+    qgRealmRuleAllows("not:nova", "nova") === false && qgRealmRuleAllows("not:nova", "ashfall") === true &&
+    qgRealmRuleAllows("not:nova", "elven") === true && qgRealmRuleAllows("not:nova", "workshop") === true);
+  check("F-GAME-84 S7 pin: realm rule \"only:ashfall\" counts Ashfall Haven only (the form S8's Grok will use)",
+    qgRealmRuleAllows("only:ashfall", "ashfall") === true && qgRealmRuleAllows("only:ashfall", "nova") === false &&
+    qgRealmRuleAllows("only:ashfall", "elven") === false);
+  check("F-GAME-84 S7 pin: an unrecognised realm rule counts nothing (a misspelled rule fails visibly, never silently counts all)",
+    qgRealmRuleAllows("somewhere:nova", "ashfall") === false && qgRealmRuleAllows(42, "ashfall") === false);
+  // Defeat truth table under Theia's rule: only while her quest is
+  // active, only kills abroad.
+  {
+    const st = newQuestGiverState();
+    check("F-GAME-84 S7 pin: a kill abroad with no quest active does not count",
+      qgRecordDefeat(st, "husk", "ashfall") === false && st.progress === 0);
+    check("F-GAME-84 S7 pin: kills before the quest starts don't count (accept starts at 0)",
+      qgAccept(st, "theia", 0) === true && st.progress === 0);
+    check("F-GAME-84 S7 pin: a kill in Nova Prime does NOT count toward Theia's quest",
+      qgRecordDefeat(st, "husk", "nova") === false && st.progress === 0);
+    check("F-GAME-84 S7 pin: a kill in Ashfall Haven counts",
+      qgRecordDefeat(st, "husk", "ashfall") === true && st.progress === 1);
+    check("F-GAME-84 S7 pin: a kill in a second non-Nova realm (Elven Path) counts",
+      qgRecordDefeat(st, "pale", "elven") === true && st.progress === 2);
+    check("F-GAME-84 S7 pin: another Nova Prime kill still does not count (progress unmoved at 2)",
+      qgRecordDefeat(st, "wisp", "nova") === false && st.progress === 2);
+    check("F-GAME-84 S7 pin: the grants-delta sync never moves Theia's quest",
+      qgSyncProgress(st, 99) === false && st.progress === 2);
+    check("F-GAME-84 S7 pin: a place visit never moves Theia's quest",
+      qgVisitPlace(st, "hall") === false && st.progress === 2);
+    check("F-GAME-84 S7 pin: completion below target (2 of 3) is refused",
+      qgComplete(st, "theia").done === false && st.active === "theia");
+    check("F-GAME-84 S7 pin: a guardian kill abroad counts — the third defeat reaches the target",
+      qgRecordDefeat(st, "guardian", "logos") === true && st.progress === 3);
+    check("F-GAME-84 S7 pin: at target, returning to Theia completes (approach decision)",
+      qgApproach(st, "theia").action === "complete");
+    const res = qgComplete(st, "theia");
+    check("F-GAME-84 S7 pin: Theia completion fires once, firstTime, and clears the HUD line",
+      res.done === true && res.firstTime === true && st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S7 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime — Theia", detail: theia.completeDetail }] }) === SCORE_WEIGHTS.giver);
+    const rt = (() => { const s2 = newQuestGiverState(); qgAccept(s2, "theia", 0); qgRecordDefeat(s2, "husk", "ashfall"); return loadQuestGiverState(JSON.parse(JSON.stringify(s2))); })();
+    check("F-GAME-84 S7 pin: a Theia defeats record survives a save/load round-trip",
+      rt.active === "theia" && rt.progress === 1);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "theia", 0);
+    qgRecordDefeat(st2, "husk", "ashfall"); qgRecordDefeat(st2, "husk", "delta"); qgRecordDefeat(st2, "husk", "plain");
+    const res2 = (() => { qgComplete(st2, "theia"); const s3 = newQuestGiverState(); s3.completed = st2.completed.slice(); qgAccept(s3, "theia", 0); qgRecordDefeat(s3, "husk", "ashfall"); qgRecordDefeat(s3, "husk", "delta"); qgRecordDefeat(s3, "husk", "plain"); return qgComplete(s3, "theia"); })();
+    check("F-GAME-84 S7 pin: a repeat completion never re-inscribes (firstTime false the second time)",
+      res2.done === true && res2.firstTime === false);
+  }
+  // Kills while ANOTHER giver's quest is active never count; the
+  // one-active rule holds in both directions.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", 0);
+    check("F-GAME-84 S7 pin: a kill abroad while Seren's quest is active does not count",
+      qgRecordDefeat(st, "husk", "ashfall") === false && st.progress === 0);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "theia", 0);
+    check("F-GAME-84 S7 pin: while Theia's quest is active Seren and Mytheon do not offer (busy)",
+      qgApproach(st2, "seren").action === "busy" && qgApproach(st2, "mytheon").action === "busy" &&
+      qgAccept(st2, "seren", 0) === false && qgAccept(st2, "mytheon", 0) === false);
+    const st3 = newQuestGiverState();
+    qgAccept(st3, "seren", 0);
+    check("F-GAME-84 S7 pin: while Seren's quest is active Theia does not offer (busy)",
+      qgApproach(st3, "theia").action === "busy" && qgAccept(st3, "theia", 0) === false);
+  }
+  // Regression: Mytheon's any-realm counting is unchanged (S3
+  // semantics) — his rule is "any", so Nova Prime kills count for
+  // him exactly as before, with or without a realm argument.
+  {
+    check("F-GAME-84 S7 pin: Mytheon's realm rule is \"any\" — S3's any-realm counting is unchanged",
+      myth.realmRule === "any");
+    const st = newQuestGiverState();
+    qgAccept(st, "mytheon", 0);
+    check("F-GAME-84 S7 pin: a Nova Prime kill still counts for Mytheon (any-realm regression)",
+      qgRecordDefeat(st, "husk", "nova") === true && st.progress === 1);
+    check("F-GAME-84 S7 pin: a kill with no realm read still counts for Mytheon (S3's original call shape)",
+      qgRecordDefeat(st, "wisp") === true && st.progress === 2);
+  }
+  // HUD line for Theia.
+  check("F-GAME-84 S7 pin: Theia's HUD line shows cross-realm defeats progress in guide phrasing",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "theia", 0); qgRecordDefeat(s3, "husk", "ashfall"); const tx = giverObjectiveText(s3); return tx.includes("Theia") && tx.includes("beyond Nova Prime") && tx.includes("1 of 3 defeated"); })());
+  check("F-GAME-84 S7 pin: Theia's HUD line does not move on a Nova Prime kill",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "theia", 0); qgRecordDefeat(s3, "husk", "nova"); return giverObjectiveText(s3).includes("0 of 3 defeated"); })());
+}
+
+
+// ---------- F-GAME-84 S8 (EE 1592): quest givers — Grok ----------
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const grok = giverById("grok");
+  const theia = giverById("theia");
+  const myth = giverById("mytheon");
+  check("F-GAME-84 S8 pin: Grok role line verbatim from the cast",
+    grok && grok.role === "The trail warden who walks the dangerous roads and knows where monsters gather.");
+  check("F-GAME-84 S8 pin: Grok stands in Ashfall Haven, target 3 (tuning), defeat-count quest with realm rule only:ashfall",
+    grok.realm === "ashfall" && grok.target === 3 && grok.counter === "defeats" && grok.realmRule === "only:ashfall");
+  check("F-GAME-84 S8 pin: the realm id the rule names is Ashfall Haven's own id in REALMS (read from the shipped table, not guessed) and Grok stands in that realm",
+    realmById("ashfall").name === "Ashfall Haven" && grok.realmRule === "only:" + realmById("ashfall").id &&
+    grok.realm === realmById("ashfall").id);
+  // Placement, grounded in the shipped terrain (probed at EE 1592):
+  // east of Ashfall's Arrival (8,8), clear of the pad, on foot.
+  check("F-GAME-84 S8 pin: Grok's cell stands east of Ashfall's Arrival, clear of the pad (Chebyshev distance from (8,8) over 7) — heightAt 11",
+    heightAt("ashfall", grok.bx, grok.bz) === 11 && Math.max(Math.abs(grok.bx - 8), Math.abs(grok.bz - 8)) > 7);
+  check("F-GAME-84 S8 pin: Grok's cell is reachable on foot from Ashfall's Arrival (walk + jump steps of at most 2)",
+    (() => { const seen = new Set(["8,8"]); const q = [[8, 8]];
+      while (q.length) { const [x, z] = q.shift(); const h = heightAt("ashfall", x, z);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, k = nx + "," + nz;
+          if (seen.has(k) || nx < -16 || nz < -16 || nx > 110 || nz > 110) continue;
+          if (Math.abs(heightAt("ashfall", nx, nz) - h) <= 2) { seen.add(k); q.push([nx, nz]); } } }
+      return seen.has(grok.bx + "," + grok.bz); })());
+  // Offer placement: his Ashfall cell near its Arrival, nowhere else.
+  check("F-GAME-84 S8 pin: offer fires at Grok's Ashfall placement (nearest giver there is Grok)",
+    qgNearestGiver(QUEST_GIVERS, "ashfall", grok.bx + 0.5, grok.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "grok");
+  check("F-GAME-84 S8 pin: Grok offers nowhere else (his cell in every other realm is not his)",
+    ["nova", "logos", "elven", "delta", "halycon", "workshop"].every((r) => {
+      const n = qgNearestGiver(QUEST_GIVERS, r, grok.bx + 0.5, grok.bz + 0.5, COLLECT_MEET_RANGE);
+      return !n || n.giver.id !== "grok";
+    }));
+  check("F-GAME-84 S8 pin: no giver offer fires on Ashfall Haven's Arrival point itself (8.5, 8.5) — he is approached, not spawned onto",
+    qgNearestGiver(QUEST_GIVERS, "ashfall", 8.5, 8.5, COLLECT_MEET_RANGE) === null &&
+    Math.hypot(grok.bx + 0.5 - 8.5, grok.bz + 0.5 - 8.5) > QG_MEET_RANGE);
+  // Beats: text-degrade (gap G9), guide-chain phrasing; Ashfall Haven
+  // is a shipped realm name and may be named — no other realm is.
+  const offerT = game.match(/"BEAT-giver-grok-offer": "([^"]*)"/);
+  const completeT = game.match(/"BEAT-giver-grok-complete": "([^"]*)"/);
+  check("F-GAME-84 S8 pin: both Grok beats carry BEAT_LINES text (text-degrade, no takes — gap G9)",
+    !!offerT && offerT[1].startsWith("Grok: I am the trail warden who walks the dangerous roads and knows where monsters gather.") &&
+    !!completeT && completeT[1].startsWith("Grok:"));
+  check("F-GAME-84 S8 pin: Grok's beats name Ashfall Haven (a shipped realm name) and no other realm",
+    !!offerT && !!completeT && offerT[1].includes("Ashfall Haven") && completeT[1].includes("Ashfall Haven") &&
+    !/Nova Prime|Elven|Logos|Halycon|Delta Wood|Best Willow|Plain View|Trust Fall|Ni-Knight|Orchid|Workshop/.test(offerT[1] + completeT[1]));
+  check("F-GAME-84 S8 pin: Grok beats are NOT in build3 EXPECTED_BEATS",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-grok"));
+  // Grok's own rule string through the general predicate (S7 built
+  // the three forms; S8 pins the one Grok actually carries).
+  check("F-GAME-84 S8 pin: Grok's realm rule counts Ashfall Haven only — Nova Prime and a second other realm (Elven Path) do not count",
+    qgRealmRuleAllows(grok.realmRule, "ashfall") === true && qgRealmRuleAllows(grok.realmRule, "nova") === false &&
+    qgRealmRuleAllows(grok.realmRule, "elven") === false && qgRealmRuleAllows(grok.realmRule, "logos") === false);
+  // Defeat truth table under Grok's rule: only while his quest is
+  // active, only kills in Ashfall Haven (gap G8: the realm is the
+  // finest shipped place context on a kill — no named-place tag).
+  {
+    const st = newQuestGiverState();
+    check("F-GAME-84 S8 pin: a kill in Ashfall Haven with no quest active does not count",
+      qgRecordDefeat(st, "husk", "ashfall") === false && st.progress === 0);
+    check("F-GAME-84 S8 pin: kills before the quest starts don't count (accept starts at 0)",
+      qgAccept(st, "grok", 0) === true && st.progress === 0);
+    check("F-GAME-84 S8 pin: a kill in Ashfall Haven counts",
+      qgRecordDefeat(st, "husk", "ashfall") === true && st.progress === 1);
+    check("F-GAME-84 S8 pin: a kill in Nova Prime does NOT count toward Grok's quest",
+      qgRecordDefeat(st, "husk", "nova") === false && st.progress === 1);
+    check("F-GAME-84 S8 pin: a kill in another realm (Elven Path) does NOT count toward Grok's quest",
+      qgRecordDefeat(st, "pale", "elven") === false && st.progress === 1);
+    check("F-GAME-84 S8 pin: a kill in a third realm (Logos Prime) does NOT count either (progress unmoved at 1)",
+      qgRecordDefeat(st, "husk", "logos") === false && st.progress === 1);
+    check("F-GAME-84 S8 pin: the grants-delta sync never moves Grok's quest",
+      qgSyncProgress(st, 99) === false && st.progress === 1);
+    check("F-GAME-84 S8 pin: a place visit never moves Grok's quest",
+      qgVisitPlace(st, "hall") === false && st.progress === 1);
+    check("F-GAME-84 S8 pin: completion below target (1 of 3) is refused",
+      qgComplete(st, "grok").done === false && st.active === "grok");
+    check("F-GAME-84 S8 pin: a second Ashfall Haven kill counts (progress 2)",
+      qgRecordDefeat(st, "pale", "ashfall") === true && st.progress === 2);
+    check("F-GAME-84 S8 pin: a guardian kill in Ashfall Haven counts — the third defeat reaches the target",
+      qgRecordDefeat(st, "guardian", "ashfall") === true && st.progress === 3);
+    check("F-GAME-84 S8 pin: at target, returning to Grok completes (approach decision)",
+      qgApproach(st, "grok").action === "complete");
+    const res = qgComplete(st, "grok");
+    check("F-GAME-84 S8 pin: Grok completion fires once, firstTime, and clears the HUD line",
+      res.done === true && res.firstTime === true && st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S8 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Ashfall Haven — Grok", detail: grok.completeDetail }] }) === SCORE_WEIGHTS.giver);
+    const rt = (() => { const s2 = newQuestGiverState(); qgAccept(s2, "grok", 0); qgRecordDefeat(s2, "husk", "ashfall"); return loadQuestGiverState(JSON.parse(JSON.stringify(s2))); })();
+    check("F-GAME-84 S8 pin: a Grok defeats record survives a save/load round-trip",
+      rt.active === "grok" && rt.progress === 1);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "grok", 0);
+    qgRecordDefeat(st2, "husk", "ashfall"); qgRecordDefeat(st2, "husk", "ashfall"); qgRecordDefeat(st2, "husk", "ashfall");
+    const res2 = (() => { qgComplete(st2, "grok"); const s3 = newQuestGiverState(); s3.completed = st2.completed.slice(); qgAccept(s3, "grok", 0); qgRecordDefeat(s3, "husk", "ashfall"); qgRecordDefeat(s3, "husk", "ashfall"); qgRecordDefeat(s3, "husk", "ashfall"); return qgComplete(s3, "grok"); })();
+    check("F-GAME-84 S8 pin: a repeat completion never re-inscribes (firstTime false the second time)",
+      res2.done === true && res2.firstTime === false);
+  }
+  // Kills while ANOTHER giver's quest is active never count; the
+  // one-active rule holds in both directions.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", 0);
+    check("F-GAME-84 S8 pin: a kill in Ashfall Haven while Seren's quest is active does not count",
+      qgRecordDefeat(st, "husk", "ashfall") === false && st.progress === 0);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "grok", 0);
+    check("F-GAME-84 S8 pin: while Grok's quest is active Seren and Theia do not offer (busy)",
+      qgApproach(st2, "seren").action === "busy" && qgApproach(st2, "theia").action === "busy" &&
+      qgAccept(st2, "seren", 0) === false && qgAccept(st2, "theia", 0) === false);
+    const st3 = newQuestGiverState();
+    qgAccept(st3, "theia", 0);
+    check("F-GAME-84 S8 pin: while Theia's quest is active Grok does not offer (busy)",
+      qgApproach(st3, "grok").action === "busy" && qgAccept(st3, "grok", 0) === false);
+  }
+  // Regression: Theia's not:nova counting and Mytheon's any-realm
+  // counting are unchanged by Grok's arrival on the same kind.
+  {
+    check("F-GAME-84 S8 pin: Theia's realm rule is still \"not:nova\" — S7 counting unchanged",
+      theia.realmRule === "not:nova");
+    const st = newQuestGiverState();
+    qgAccept(st, "theia", 0);
+    check("F-GAME-84 S8 pin: an Ashfall Haven kill still counts for Theia and a Nova Prime kill still does not (not:nova regression)",
+      qgRecordDefeat(st, "husk", "ashfall") === true && st.progress === 1 &&
+      qgRecordDefeat(st, "husk", "nova") === false && st.progress === 1);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "mytheon", 0);
+    check("F-GAME-84 S8 pin: Mytheon's realm rule is still \"any\" — Ashfall and Nova kills both count for him (any regression)",
+      myth.realmRule === "any" && qgRecordDefeat(st2, "husk", "ashfall") === true && st2.progress === 1 &&
+      qgRecordDefeat(st2, "husk", "nova") === true && st2.progress === 2);
+  }
+  // HUD line for Grok.
+  check("F-GAME-84 S8 pin: Grok's HUD line shows Ashfall Haven defeats progress in guide phrasing",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "grok", 0); qgRecordDefeat(s3, "husk", "ashfall"); const tx = giverObjectiveText(s3); return tx.includes("Grok") && tx.includes("Ashfall Haven") && tx.includes("1 of 3 defeated"); })());
+  check("F-GAME-84 S8 pin: Grok's HUD line does not move on a Nova Prime kill",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "grok", 0); qgRecordDefeat(s3, "husk", "nova"); return giverObjectiveText(s3).includes("0 of 3 defeated"); })());
+}
+
+
+// ---------- F-GAME-84 S9 (EE 1594): quest givers — Argon ----------
+// Argon rides S5's MATERIAL-DELTA kind (gains at tryChisel()'s
+// aggregated yielded record only, gap G6) plus a REALM SET: only
+// sandstone yields while the fox is in Logos Prime or Delta Wood
+// count. The yield seam passes the fox's realm (state.realm, in
+// scope at the yield site — recon section 5).
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const argon = giverById("argon");
+  const el = giverById("elestria");
+  check("F-GAME-84 S9 pin: Argon role line verbatim from the cast",
+    argon && argon.role === "The stoneworker who can read a seam and tell the fox where it's worth digging.");
+  check("F-GAME-84 S9 pin: Argon stands in Logos Prime, a materials quest — sandstone x5 (tuning), realm set Logos Prime or Delta Wood",
+    argon.realm === "logos" && argon.counter === "materials" && argon.materials.length === 1 &&
+    argon.materials[0].block === 16 && argon.materials[0].name === "sandstone" && argon.materials[0].target === 5 &&
+    Array.isArray(argon.realms) && argon.realms.length === 2 && argon.realms[0] === "logos" && argon.realms[1] === "delta");
+  check("F-GAME-84 S9 pin: the quest's BLOCK id is MATERIAL_DEFS' own (16 SANDSTONE, name matches) and the world BLOCK enum agrees",
+    MATERIAL_DEFS[argon.materials[0].block].block === "SANDSTONE" && MATERIAL_DEFS[argon.materials[0].block].name === "sandstone" &&
+    BLOCK.SANDSTONE === 16);
+  check("F-GAME-84 S9 pin: the realm ids are REALMS' own (logos = Logos Prime, delta = Delta Wood, read from the shipped table, not guessed) and Argon stands in Logos Prime",
+    realmById("logos").name === "Logos Prime" && realmById("delta").name === "Delta Wood" &&
+    argon.realms[0] === realmById("logos").id && argon.realms[1] === realmById("delta").id &&
+    argon.realm === realmById("logos").id);
+  // Placement, grounded in the shipped terrain (probed at EE 1594):
+  // east of Logos Prime's Arrival (8,8), clear of the pad, on foot.
+  check("F-GAME-84 S9 pin: Argon's cell stands east of Logos Prime's Arrival, clear of the pad (Chebyshev distance from (8,8) over 7) — heightAt 16",
+    argon.bx === 18 && argon.bz === 8 && heightAt("logos", argon.bx, argon.bz) === 16 &&
+    Math.max(Math.abs(argon.bx - 8), Math.abs(argon.bz - 8)) > 7);
+  check("F-GAME-84 S9 pin: Argon's cell is reachable on foot from Logos Prime's Arrival (walk + jump steps of at most 2)",
+    (() => { const seen = new Set(["8,8"]); const q = [[8, 8]];
+      while (q.length) { const [x, z] = q.shift(); const h = heightAt("logos", x, z);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, k = nx + "," + nz;
+          if (seen.has(k) || nx < -16 || nz < -16 || nx > 110 || nz > 110) continue;
+          if (Math.abs(heightAt("logos", nx, nz) - h) <= 2) { seen.add(k); q.push([nx, nz]); } } }
+      return seen.has(argon.bx + "," + argon.bz); })());
+  // Offer placement: his Logos Prime cell near its Arrival, nowhere else.
+  check("F-GAME-84 S9 pin: offer fires in Logos Prime only (nearest giver at his cell there is Argon)",
+    qgNearestGiver(QUEST_GIVERS, "logos", argon.bx + 0.5, argon.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "argon");
+  check("F-GAME-84 S9 pin: Argon offers nowhere else (his cell in every other realm — Delta Wood included — is not his)",
+    ["nova", "delta", "ashfall", "elven", "halycon", "workshop"].every((r) => {
+      const n = qgNearestGiver(QUEST_GIVERS, r, argon.bx + 0.5, argon.bz + 0.5, COLLECT_MEET_RANGE);
+      return !n || n.giver.id !== "argon";
+    }));
+  check("F-GAME-84 S9 pin: no giver offer fires on Logos Prime's Arrival point itself (8.5, 8.5) — he is approached, not spawned onto",
+    qgNearestGiver(QUEST_GIVERS, "logos", 8.5, 8.5, COLLECT_MEET_RANGE) === null &&
+    Math.hypot(argon.bx + 0.5 - 8.5, argon.bz + 0.5 - 8.5) > QG_MEET_RANGE);
+  // Beats: text-degrade (gap G9), guide-chain phrasing; Logos Prime
+  // and Delta Wood are shipped realm names and may be named, as may
+  // sandstone — no other realm is.
+  const offerT = game.match(/"BEAT-giver-argon-offer": "([^"]*)"/);
+  const completeT = game.match(/"BEAT-giver-argon-complete": "([^"]*)"/);
+  check("F-GAME-84 S9 pin: both Argon beats carry BEAT_LINES text (text-degrade, no takes — gap G9)",
+    !!offerT && offerT[1].startsWith("Argon: I am the stoneworker who can read a seam and tell the fox where it's worth digging.") &&
+    !!completeT && completeT[1].startsWith("Argon:"));
+  check("F-GAME-84 S9 pin: Argon's beats name Logos Prime, Delta Wood and sandstone, and no other realm",
+    !!offerT && !!completeT && offerT[1].includes("Logos Prime") && offerT[1].includes("Delta Wood") && offerT[1].includes("sandstone") &&
+    completeT[1].includes("Logos Prime") && completeT[1].includes("Delta Wood") &&
+    !/Nova Prime|Ashfall|Elven|Halycon|Best Willow|Plain View|Trust Fall|Ni-Knight|Orchid|Workshop/.test(offerT[1] + completeT[1]));
+  check("F-GAME-84 S9 pin: Argon beats are NOT in build3 EXPECTED_BEATS",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-argon"));
+  // The yield seam, in source: the chisel hook passes the fox's
+  // realm now; the shaping strike still yields and counts nothing.
+  const shapeSeg = game.slice(game.indexOf("function tryShapeStrike()"), game.indexOf("function fluteSnare()"));
+  const chiselSeg = game.slice(game.indexOf("function tryChisel()"), game.indexOf("function cycleBrush"));
+  check("F-GAME-84 S9 pin: tryChisel's yield record feeds the giver counter at the seam, with the fox's realm (qgNoteMaterial over yielded, state.realm)",
+    chiselSeg.includes("qgNoteMaterial(Number(b), yielded[b], state.realm)") && game.includes("qgRecordMaterial(qgState, block, n, realmId)"));
+  check("F-GAME-84 S9 pin: tryShapeStrike yields nothing and counts nothing (shipped behavior, gap G6 — no yield is wired)",
+    !shapeSeg.includes("addMaterial") && !shapeSeg.includes("qgNoteMaterial") && !shapeSeg.includes("qgRecordMaterial"));
+  // The realm-set truth table, driven through the shipped economy record.
+  {
+    const eco = newEconomyState();
+    addMaterial(eco, BLOCK.SANDSTONE, 3); // holdings BEFORE the quest
+    const st = newQuestGiverState();
+    check("F-GAME-84 S9 pin: a sandstone yield in Logos Prime with no quest active counts nothing",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 2, "logos") === false && st.progress === 0);
+    check("F-GAME-84 S9 pin: yields before the quest starts don't count (accept snapshots holdings, starts at 0)",
+      qgAccept(st, "argon", 0, eco.materials) === true && st.active === "argon" &&
+      st.matBaseline[BLOCK.SANDSTONE] === 3 && qgMaterialGain(st, BLOCK.SANDSTONE) === 0 && st.progress === 0);
+    check("F-GAME-84 S9 pin: a sandstone yield in Logos Prime counts",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 2, "logos") === true && qgMaterialGain(st, BLOCK.SANDSTONE) === 2);
+    check("F-GAME-84 S9 pin: a sandstone yield in Delta Wood counts",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 1, "delta") === true && qgMaterialGain(st, BLOCK.SANDSTONE) === 3);
+    check("F-GAME-84 S9 pin: a sandstone yield in Nova Prime does NOT count",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 2, "nova") === false && qgMaterialGain(st, BLOCK.SANDSTONE) === 3);
+    check("F-GAME-84 S9 pin: a sandstone yield in another realm (Ashfall Haven) does NOT count either",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 2, "ashfall") === false && qgMaterialGain(st, BLOCK.SANDSTONE) === 3);
+    check("F-GAME-84 S9 pin: a yield that names no realm does NOT count for a realm-set giver (unknown realm fails visibly)",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 1) === false && qgMaterialGain(st, BLOCK.SANDSTONE) === 3);
+    check("F-GAME-84 S9 pin: non-sandstone yields in Logos Prime do NOT count (stone, crystal)",
+      qgRecordMaterial(st, BLOCK.STONE, 4, "logos") === false && qgRecordMaterial(st, BLOCK.CRYSTAL, 1, "logos") === false &&
+      qgMaterialGain(st, BLOCK.SANDSTONE) === 3);
+    check("F-GAME-84 S9 pin: a defeat, a place visit, and a grants sync never move Argon's quest",
+      qgRecordDefeat(st, "husk", "logos") === false && qgVisitPlace(st, "hall") === false &&
+      qgSyncProgress(st, 99) === false && qgMaterialGain(st, BLOCK.SANDSTONE) === 3);
+    // Spend mid-quest: sell 2 of the gathered sandstone out of the pack.
+    addMaterial(eco, BLOCK.SANDSTONE, 2);
+    const sale = sellMaterial(eco, BLOCK.SANDSTONE, 2);
+    check("F-GAME-84 S9 pin: spending sandstone mid-quest does not reduce progress (gains, not holdings — S5's discipline)",
+      sale.ok && materialCount(eco, BLOCK.SANDSTONE) === 3 &&
+      qgMaterialGain(st, BLOCK.SANDSTONE) === 3 && qgQuestReady(st, argon) === false);
+    check("F-GAME-84 S9 pin: completion below target (3 of 5) is refused",
+      qgComplete(st, "argon").done === false && st.active === "argon" && qgApproach(st, "argon").action === "none");
+    check("F-GAME-84 S9 pin: the last two sandstone — one in Delta Wood, one in Logos Prime — reach the target and returning completes (approach decision)",
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 1, "delta") === true && qgRecordMaterial(st, BLOCK.SANDSTONE, 1, "logos") === true &&
+      qgMaterialGain(st, BLOCK.SANDSTONE) === 5 && qgQuestReady(st, argon) === true && qgApproach(st, "argon").action === "complete");
+    const res = qgComplete(st, "argon");
+    check("F-GAME-84 S9 pin: Argon completion fires once, firstTime, and clears the HUD line",
+      res.done === true && res.firstTime === true && st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S9 pin: completion inscribes at the giver weight via totalScore (SCORE_WEIGHTS giver = 75)",
+      SCORE_WEIGHTS.giver === 75 &&
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Logos Prime — Argon", detail: argon.completeDetail }] }) === SCORE_WEIGHTS.giver);
+    const rt = (() => { const s2 = newQuestGiverState(); qgAccept(s2, "argon", 0, { 16: 1 }); qgRecordMaterial(s2, BLOCK.SANDSTONE, 2, "delta"); return loadQuestGiverState(JSON.parse(JSON.stringify(s2))); })();
+    check("F-GAME-84 S9 pin: a materials record for Argon survives a save/load round-trip (snapshot + gains)",
+      rt.active === "argon" && rt.matBaseline[BLOCK.SANDSTONE] === 1 && qgMaterialGain(rt, BLOCK.SANDSTONE) === 2);
+    check("F-GAME-84 S9 pin: a repeat completion never re-inscribes (firstTime false the second time)",
+      (() => { const s2 = newQuestGiverState(); s2.completed = ["argon"]; qgAccept(s2, "argon", 0, {}); qgRecordMaterial(s2, BLOCK.SANDSTONE, 5, "logos"); const r = qgComplete(s2, "argon"); return r.done === true && r.firstTime === false; })());
+  }
+  // One-active rule, both directions.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "argon", 0, {});
+    check("F-GAME-84 S9 pin: while Argon's quest is active Seren and Grok do not offer (busy — one-active rule)",
+      qgApproach(st, "seren").action === "busy" && qgApproach(st, "grok").action === "busy" &&
+      qgAccept(st, "seren", 0) === false && qgAccept(st, "grok", 0) === false);
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "seren", 0);
+    check("F-GAME-84 S9 pin: while Seren's quest is active Argon does not offer, and sandstone yields under her quest never count",
+      qgApproach(st2, "argon").action === "busy" && qgAccept(st2, "argon", 0, {}) === false &&
+      qgRecordMaterial(st2, BLOCK.SANDSTONE, 3, "logos") === false);
+  }
+  // Regression: Elestria's material counting carries NO realm
+  // condition — S5's behavior is unchanged by Argon's realm set.
+  {
+    check("F-GAME-84 S9 pin: Elestria names no realm set (her S5 counting is realm-free, unchanged)",
+      el.realms === undefined);
+    const st = newQuestGiverState();
+    qgAccept(st, "elestria", 0, {});
+    check("F-GAME-84 S9 pin: Elestria regression — stone yields count for her in any realm, and with no realm named (S5 signature)",
+      qgRecordMaterial(st, BLOCK.STONE, 3, "nova") === true && qgMaterialGain(st, BLOCK.STONE) === 3 &&
+      qgRecordMaterial(st, BLOCK.STONE, 2) === true && qgMaterialGain(st, BLOCK.STONE) === 5 &&
+      qgRecordMaterial(st, BLOCK.SANDSTONE, 5, "logos") === false);
+    check("F-GAME-84 S9 pin: Elestria regression — her HUD line is unchanged (grove line, both counts)",
+      (() => { const tx = giverObjectiveText(st); return tx.includes("Elestria") && tx.includes("gather for the grove") && tx.includes("stone 5 of 10"); })());
+  }
+  // HUD line for Argon: the sandstone count, naming the two realms.
+  check("F-GAME-84 S9 pin: Argon's HUD line shows the sandstone count in guide phrasing, naming Logos Prime and Delta Wood",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "argon", 0, {}); qgRecordMaterial(s3, BLOCK.SANDSTONE, 2, "logos"); const tx = giverObjectiveText(s3); return tx.includes("Argon") && tx.includes("sandstone") && tx.includes("Logos Prime") && tx.includes("Delta Wood") && tx.includes("2 of 5"); })());
+  check("F-GAME-84 S9 pin: Argon's HUD line does not move on a Nova Prime yield",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "argon", 0, {}); qgRecordMaterial(s3, BLOCK.SANDSTONE, 3, "nova"); return giverObjectiveText(s3).includes("0 of 5"); })());
+}
+
+
+// ---------- F-GAME-84 S10 (EE 1596): quest givers — Claude ----------
+// Claude rides the REALM-VISIT kind (new in S10): first-visit 3
+// realms beyond Nova Prime, counted from realm ENTRY events at the
+// identityEnterRealm() seam (the same seam S2 hooked for the Bard's
+// Workshop place tick), judged against the visitedLife snapshot
+// taken at accept (qgAccept's fifth argument). Gap G5: no portal-
+// open / portal-cross counter exists — progress is entry events,
+// never a portal counter and never a diff of visitedLife itself.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const claude = giverById("claude");
+  check("F-GAME-84 S10 pin: Claude role line verbatim from the cast",
+    claude && claude.role === "The mapmaker who records the roads travelers reopen and the places they find along the way.");
+  check("F-GAME-84 S10 pin: Claude stands in Nova Prime, a realms quest — first-visit 3 realms beyond Nova Prime (tuning)",
+    claude.realm === "nova" && claude.counter === "realms" && claude.target === 3);
+  check("F-GAME-84 S10 pin: Claude's home realm id is REALMS' own (nova = Nova Prime, read from the shipped table, not guessed)",
+    claude.realm === realmById("nova").id && realmById("nova").name === "Nova Prime");
+  // Placement, grounded in the shipped terrain (probed at EE 1596):
+  // west of Nova Prime's Arrival, in the status board's own column.
+  check("F-GAME-84 S10 pin: Claude's cell stands west of Nova Prime's Arrival in the status board's column (the board stands at (4,11)) — heightAt 18",
+    claude.bx === 4 && claude.bz === 8 && heightAt("nova", claude.bx, claude.bz) === 18);
+  check("F-GAME-84 S10 pin: Claude's cell is reachable on foot from Nova Prime's Arrival (walk + jump steps of at most 2)",
+    (() => { const seen = new Set(["8,8"]); const q = [[8, 8]];
+      while (q.length) { const [x, z] = q.shift(); const h = heightAt("nova", x, z);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz, k = nx + "," + nz;
+          if (seen.has(k) || nx < -16 || nz < -16 || nx > 110 || nz > 110) continue;
+          if (Math.abs(heightAt("nova", nx, nz) - h) <= 2) { seen.add(k); q.push([nx, nz]); } } }
+      return seen.has(claude.bx + "," + claude.bz); })());
+  check("F-GAME-84 S10 pin: no giver shares another giver's cell in the same realm (Claude collides with none of Seren (18,8), the Bard (13,10), Penelope (13,12), Theia (37,35), Emi (8,12))",
+    QUEST_GIVERS.every((a, i) => QUEST_GIVERS.every((b, j) => i === j || a.realm !== b.realm || a.bx !== b.bx || a.bz !== b.bz)));
+  check("F-GAME-84 S10 pin: Claude is not on the fox's spawn cell (8,8) and his centre is outside QG_MEET_RANGE of the spawn point — he is approached, not spawned onto (the S4 discipline)",
+    !(claude.bx === 8 && claude.bz === 8) &&
+    Math.hypot(claude.bx + 0.5 - 8.5, claude.bz + 0.5 - 8.5) > QG_MEET_RANGE &&
+    qgNearestGiver(QUEST_GIVERS, "nova", 8.5, 8.5, COLLECT_MEET_RANGE) === null);
+  // Offer placement: his Nova Prime cell at Arrival, nowhere else.
+  check("F-GAME-84 S10 pin: offer fires in Nova Prime only (nearest giver at his cell there is Claude)",
+    qgNearestGiver(QUEST_GIVERS, "nova", claude.bx + 0.5, claude.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "claude");
+  check("F-GAME-84 S10 pin: Claude offers nowhere else (his cell in every other realm is not his)",
+    ["ashfall", "logos", "elven", "delta", "halycon", "workshop"].every((r) => {
+      const n = qgNearestGiver(QUEST_GIVERS, r, claude.bx + 0.5, claude.bz + 0.5, COLLECT_MEET_RANGE);
+      return !n || n.giver.id !== "claude";
+    }));
+  // Beats: text-degrade (gap G9), guide-chain phrasing, opening on
+  // his verbatim role line; no realm but Nova Prime is named.
+  const offerT = game.match(/"BEAT-giver-claude-offer": "([^"]*)"/);
+  const completeT = game.match(/"BEAT-giver-claude-complete": "([^"]*)"/);
+  check("F-GAME-84 S10 pin: Claude's offer beat exists and opens on his verbatim role line, naming the quest (3 realms beyond Nova Prime)",
+    !!offerT && offerT[1].startsWith("Claude: I am the mapmaker who records the roads travelers reopen and the places they find along the way.") &&
+    offerT[1].includes("3 realms beyond Nova Prime"));
+  check("F-GAME-84 S10 pin: Claude's completion beat exists and opens on his name",
+    !!completeT && completeT[1].startsWith("Claude: "));
+  check("F-GAME-84 S10 pin: no voice take is claimed for Claude's beats (gap G9 — they degrade to text; build3's EXPECTED_BEATS carries no giver-claude take)",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-claude"));
+  // The seam, in source: realm entries reach the counter from
+  // identityEnterRealm (beside S2's place tick), and the accept in
+  // giverTick passes the live visitedLife as the snapshot source.
+  check("F-GAME-84 S10 pin: the glue hooks realm entries at identityEnterRealm (qgNoteRealmVisit called there, beside the S2 place tick) and persists via qgRecordRealmVisit",
+    game.includes("qgNoteRealmVisit(realmId);") &&
+    game.slice(game.indexOf("function identityEnterRealm"), game.indexOf("function identityLeaveWorkshop")).includes("qgNoteRealmVisit(realmId)") &&
+    game.includes("function qgNoteRealmVisit(realmId)") &&
+    game.slice(game.indexOf("function qgNoteRealmVisit"), game.indexOf("// S3 (EE 1580)")).includes("qgRecordRealmVisit(qgState, realmId)"));
+  check("F-GAME-84 S10 pin: giverTick's accept passes identity.visitedLife as the realms snapshot source",
+    game.includes("eco.materials, identity.visitedLife)"));
+  // The visitedLife rule the quest rides, at its home module:
+  // noteVisited never records the Workshop (identity.js, read-only).
+  check("F-GAME-84 S10 pin: the seam's own rule stands — noteVisited records a realm once and never records the Workshop",
+    (() => { const id = newIdentityState(); noteVisited(id, "ashfall"); noteVisited(id, "ashfall"); noteVisited(id, "workshop");
+      return id.visitedLife.length === 1 && id.visitedLife[0] === "ashfall"; })());
+  // Accept + snapshot semantics.
+  {
+    const st = newQuestGiverState();
+    check("F-GAME-84 S10 pin: realm entries before the quest starts count nothing (no active quest)",
+      qgRecordRealmVisit(st, "ashfall") === false && st.progress === 0);
+    check("F-GAME-84 S10 pin: accept takes Claude's quest and snapshots visitedLife as it stands",
+      qgAccept(st, "claude", 0, {}, ["nova", "ashfall"]) === true && st.active === "claude" &&
+      st.realmBaseline.includes("nova") && st.realmBaseline.includes("ashfall") && st.realmCounted.length === 0 && st.progress === 0);
+    check("F-GAME-84 S10 pin: entering a realm already in the accept snapshot does not count (visited before the quest)",
+      qgRecordRealmVisit(st, "ashfall") === false && st.progress === 0);
+    check("F-GAME-84 S10 pin: entering Nova Prime never counts",
+      qgRecordRealmVisit(st, "nova") === false && st.progress === 0);
+    check("F-GAME-84 S10 pin: entering the Workshop never counts (visitedLife's exclusion, pinned as shipped behavior)",
+      qgRecordRealmVisit(st, "workshop") === false && st.progress === 0);
+    check("F-GAME-84 S10 pin: a first entry into a fresh realm counts once",
+      qgRecordRealmVisit(st, "logos") === true && st.progress === 1 && st.realmCounted.includes("logos"));
+    check("F-GAME-84 S10 pin: re-entering a counted realm does not recount",
+      qgRecordRealmVisit(st, "logos") === false && st.progress === 1);
+    check("F-GAME-84 S10 pin: the grants-delta sync never moves a realms quest (it is an entry-event count, not a grants count)",
+      qgSyncProgress(st, 99) === false && st.progress === 1);
+    check("F-GAME-84 S10 pin: two distinct fresh realms do not ready the quest; the third does",
+      qgRecordRealmVisit(st, "elven") === true && st.progress === 2 && qgQuestReady(st, claude) === false &&
+      qgComplete(st, "claude").done === false && st.active === "claude" &&
+      qgRecordRealmVisit(st, "delta") === true && st.progress === 3 && qgQuestReady(st, claude) === true &&
+      qgApproach(st, "claude").action === "complete");
+    const res = qgComplete(st, "claude");
+    check("F-GAME-84 S10 pin: completion on return to Claude clears the record (active, progress, realm sets) and the HUD line clears with it",
+      res.done === true && res.firstTime === true && st.active === null && st.progress === 0 &&
+      st.realmBaseline.length === 0 && st.realmCounted.length === 0 && giverObjectiveText(st) === null);
+    check("F-GAME-84 S10 pin: Claude's completion inscribes under the ONE giver op at SCORE_WEIGHTS 75 (the S1 pattern, reused)",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime — Claude", detail: claude.completeDetail }] }) === SCORE_WEIGHTS.giver &&
+      SCORE_WEIGHTS.giver === 75);
+    check("F-GAME-84 S10 pin: a repeat completion never re-inscribes (firstTime false once completed)",
+      (() => { const s2 = newQuestGiverState(); s2.completed = ["claude"]; qgAccept(s2, "claude", 0, {}, ["nova"]);
+        qgRecordRealmVisit(s2, "ashfall"); qgRecordRealmVisit(s2, "logos"); qgRecordRealmVisit(s2, "elven");
+        const r = qgComplete(s2, "claude"); return r.done === true && r.firstTime === false; })());
+    check("F-GAME-84 S10 pin: the realm record survives a load round-trip (baseline + counted sets, progress mirrors the counted set)",
+      (() => { const s2 = newQuestGiverState(); qgAccept(s2, "claude", 0, {}, ["nova", "willow"]);
+        qgRecordRealmVisit(s2, "ashfall"); qgRecordRealmVisit(s2, "logos");
+        const rt = loadQuestGiverState(JSON.parse(JSON.stringify(s2)));
+        return rt.active === "claude" && rt.realmBaseline.includes("willow") && rt.realmCounted.length === 2 && rt.progress === 2; })());
+  }
+  // The pinned death reading: beginLife() resets visitedLife, but
+  // per-quest progress is the record — counted realms stay counted
+  // and never recount when re-visited after the death.
+  check("F-GAME-84 S10 pin: death mid-quest — visitedLife resets at beginLife, counted progress is kept, and a realm re-visited after the death does not recount",
+    (() => { const id = newIdentityState(); beginLife(id, "nova"); noteVisited(id, "ashfall");
+      const st = newQuestGiverState(); qgAccept(st, "claude", 0, {}, [...id.visitedLife]);
+      qgRecordRealmVisit(st, "logos");
+      beginLife(id, "nova"); // the death + respawn: visitedLife is a fresh life's set
+      return id.visitedLife.length === 1 && id.visitedLife[0] === "nova" &&
+        st.progress === 1 && st.realmCounted.includes("logos") &&
+        qgRecordRealmVisit(st, "logos") === false && st.progress === 1 &&
+        qgRecordRealmVisit(st, "ashfall") === false && st.progress === 1; })());
+  // One-active rule, both directions.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "claude", 0, {}, ["nova"]);
+    check("F-GAME-84 S10 pin: one active quest — while Claude's quest runs, Seren does not offer and cannot be accepted",
+      qgApproach(st, "seren").action === "busy" && qgAccept(st, "seren", 0) === false && st.active === "claude");
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "seren", 0);
+    check("F-GAME-84 S10 pin: one active quest — while Seren's quest runs, Claude does not offer, and realm entries under her quest count nothing for his",
+      qgApproach(st2, "claude").action === "busy" && qgAccept(st2, "claude", 0, {}, ["nova"]) === false &&
+      qgRecordRealmVisit(st2, "ashfall") === false && st2.progress === 0);
+  }
+  // HUD line: the realms-found count, in guide phrasing.
+  check("F-GAME-84 S10 pin: Claude's HUD line shows the realms-found count in guide phrasing",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "claude", 0, {}, ["nova"]); qgRecordRealmVisit(s3, "ashfall");
+      const tx = giverObjectiveText(s3); return tx.includes("Claude") && tx.includes("beyond Nova Prime") && tx.includes("1 of 3 found"); })());
+  check("F-GAME-84 S10 pin: Claude's HUD line does not move on a Nova Prime or Workshop entry",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "claude", 0, {}, ["nova"]);
+      qgRecordRealmVisit(s3, "nova"); qgRecordRealmVisit(s3, "workshop"); return giverObjectiveText(s3).includes("0 of 3 found"); })());
+  // Regression: the prior slices' realm seams are unchanged — the
+  // Bard's Workshop place tick still names the Workshop place, and
+  // Theia's / Grok's realm-ruled defeat counting still reads as built.
+  check("F-GAME-84 S10 pin: regression — the Bard's Workshop place tick is unchanged (qgPlaceForRealm names the Workshop, and only the Workshop)",
+    qgPlaceForRealm("workshop") === "workshop" && qgPlaceForRealm("ashfall") === null && qgPlaceForRealm("nova") === null &&
+    (() => { const s4 = newQuestGiverState(); qgAccept(s4, "the-bard", 0); return qgVisitPlace(s4, "workshop") === true && s4.progress === 1; })());
+  check("F-GAME-84 S10 pin: regression — Theia's and Grok's realm-ruled defeat counting is unchanged",
+    (() => { const t = newQuestGiverState(); qgAccept(t, "theia", 0);
+        const theiaOk = qgRecordDefeat(t, "husk", "nova") === false && qgRecordDefeat(t, "husk", "ashfall") === true && t.progress === 1;
+        const g = newQuestGiverState(); qgAccept(g, "grok", 0);
+        const grokOk = qgRecordDefeat(g, "husk", "nova") === false && qgRecordDefeat(g, "husk", "ashfall") === true && g.progress === 1;
+        return theiaOk && grokOk; })());
+}
+
+// F-GAME-84 S-Joi — Joi, companion form ONLY (EE 1599). Joi is the
+// exception that proves the rule (recon section 10): she is not
+// approached — she accompanies (buildJoy()/stepJoy()). There is
+// NO stationary placement, NO mesh, and NO second Joi character;
+// her OFFER hangs on the companion surface's own gate (the
+// banterLive gate the hum slice reads) and her COMPLETION fires
+// from the meeting seam itself — no return trip, no proximity.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const joi = giverById("joi");
+  const LIVE = { live: true, dead: false, splash: false, menu: false };
+  check("F-GAME-84 S-Joi pin: Joi role line verbatim from the cast",
+    joi && joi.role === "Joy, the fox's companion, who has a place of her own at Homecoming.");
+  check("F-GAME-84 S-Joi pin: the cast is complete — eleven givers, Joi last in cast order, a meetings quest: bring home 2 friends while Joy accompanies (tuning)",
+    QUEST_GIVERS.length === 11 && QUEST_GIVERS[QUEST_GIVERS.length - 1].id === "joi" &&
+    joi.counter === "meetings" && joi.target === 2 && joi.form === "companion");
+  check("F-GAME-84 S-Joi pin: her in-game name is Joy, the companion's shipped name (the cast names the giver Joi; the id carries it)",
+    joi.id === "joi" && joi.name === "Joy");
+  // The absence, pinned: no placement fields at all on her entry.
+  check("F-GAME-84 S-Joi pin: NO stationary placement — her registry entry carries no realm and no cell",
+    joi.realm === undefined && joi.bx === undefined && joi.bz === undefined &&
+    !("realm" in joi) && !("bx" in joi) && !("bz" in joi));
+  check("F-GAME-84 S-Joi pin: the giver sync places nothing for her (source: syncGiverMeshes skips a giver with no realm)",
+    game.slice(game.indexOf("function syncGiverMeshes"), game.indexOf("function qgNotePlace")).includes("if (!giver.realm) continue;"));
+  check("F-GAME-84 S-Joi pin: the proximity tick can never name her — qgNearestGiver returns no Joi in any realm, at any giver's cell or at spawn",
+    ["nova", "ashfall", "logos", "elven", "delta", "halycon", "workshop", "plain", "trust", "orchid", "willow", "ni-knight"].every((r) =>
+      !(() => { const n = qgNearestGiver(QUEST_GIVERS, r, 8.5, 8.5, COLLECT_MEET_RANGE); return n && n.giver.id === "joi"; })() &&
+      QUEST_GIVERS.filter((g) => g.bx !== undefined).every((g) => {
+        const n = qgNearestGiver(QUEST_GIVERS, r, g.bx + 0.5, g.bz + 0.5, COLLECT_MEET_RANGE);
+        return !n || n.giver.id !== "joi";
+      })));
+  check("F-GAME-84 S-Joi pin: the companion herself is the surface — buildJoy()/stepJoy() stand in the shipped game (no second Joi is built)",
+    game.includes("function buildJoy()") && game.includes("function stepJoy(now, dt)"));
+  // Beats: her shipped voice (the companion the player already
+  // knows), text-degrading like every giver's (gap G9 — with the
+  // Voice-1 note: hers is the one cast voice, recording is its
+  // own leg and no take is claimed here).
+  const offerT = game.match(/"BEAT-giver-joi-offer": "([^"]*)"/);
+  const completeT = game.match(/"BEAT-giver-joi-complete": "([^"]*)"/);
+  check("F-GAME-84 S-Joi pin: Joi's offer beat exists and speaks as Joy the companion, carrying her role line and the quest (bring home 2 friends while she walks with the fox)",
+    !!offerT && offerT[1].startsWith("Joy: I am the fox's companion, and I have a place of my own at Homecoming") &&
+    offerT[1].includes("Bring home 2 friends while I walk with you"));
+  check("F-GAME-84 S-Joi pin: Joi's completion beat exists and opens on her name",
+    !!completeT && completeT[1].startsWith("Joy: Two friends home"));
+  check("F-GAME-84 S-Joi pin: no voice take is claimed for Joi's beats (gap G9 — Voice 1 is hers by the character-audio record, but recording is its own leg; build3's EXPECTED_BEATS carries no giver-joi take, so the beats degrade to text)",
+    !build.slice(build.indexOf("EXPECTED_BEATS = ["), build.indexOf("]", build.indexOf("EXPECTED_BEATS = ["))).includes("BEAT-giver-joi"));
+  // The glue seams, in source.
+  const joiGlue = game.slice(game.indexOf("function qgJoiTick"), game.indexOf("// The proximity tick, parallel to collectTick()"));
+  check("F-GAME-84 S-Joi pin: the glue hangs her offer on the companion gate — qgJoiTick reads banterLive with the in-world guards (dead / splash / menu) and the pure trigger qgJoiOfferFires",
+    joiGlue.includes("live: banterLive") && joiGlue.includes("dead: state.dead") &&
+    joiGlue.includes("splash: state.splash") && joiGlue.includes("menu: menuIsOpen()") &&
+    joiGlue.includes("qgJoiOfferFires(qgState, gate)"));
+  check("F-GAME-84 S-Joi pin: the offer IS the acceptance (the S1 pattern) and plays once — qgAccept runs in qgJoiTick behind the session latch",
+    joiGlue.includes("qgJoiOfferPlayed = true") && joiGlue.includes("if (qgJoiOfferPlayed) return null") &&
+    joiGlue.includes("qgAccept(qgState, giver.id"));
+  check("F-GAME-84 S-Joi pin: her completion fires from the meeting seam — qgJoiTick consults qgJoiCompleteReady and inscribes via qgComplete + the giver op, with NO proximity anywhere in her glue (no qgNearestGiver, no return trip)",
+    joiGlue.includes("qgJoiCompleteReady(qgState)") && joiGlue.includes("qgComplete(qgState, giver.id)") &&
+    joiGlue.includes("sub.log(QG_OP,") && !joiGlue.includes("qgNearestGiver") && !joiGlue.includes("QG_MEET_RANGE"));
+  check("F-GAME-84 S-Joi pin: giverTick calls qgJoiTick after the grants-delta fold (qgSyncProgressNow), so a meeting that lands completes her quest in the same tick",
+    game.slice(game.indexOf("function giverTick()"), game.indexOf("// QUEST-GIVERS-S1-END"))
+      .includes("qgSyncProgressNow();") &&
+    game.slice(game.indexOf("function giverTick()"), game.indexOf("// QUEST-GIVERS-S1-END")).includes("qgJoiTick();") &&
+    game.slice(game.indexOf("function giverTick()"), game.indexOf("// QUEST-GIVERS-S1-END")).indexOf("qgSyncProgressNow();") <
+    game.slice(game.indexOf("function giverTick()"), game.indexOf("// QUEST-GIVERS-S1-END")).indexOf("qgJoiTick();"));
+  // The offer trigger's truth table (the pinned trigger).
+  {
+    const st = newQuestGiverState();
+    check("F-GAME-84 S-Joi pin: the offer does not fire before the handover (banter not live)",
+      qgJoiOfferFires(st, { live: false, dead: false, splash: false, menu: false }) === false);
+    check("F-GAME-84 S-Joi pin: the offer does not fire while dead, on the splash, or with a menu open",
+      qgJoiOfferFires(st, { live: true, dead: true, splash: false, menu: false }) === false &&
+      qgJoiOfferFires(st, { live: true, dead: false, splash: true, menu: false }) === false &&
+      qgJoiOfferFires(st, { live: true, dead: false, splash: false, menu: true }) === false);
+    check("F-GAME-84 S-Joi pin: the offer fires once the handover is complete, in-world, with the quest slot free",
+      qgJoiOfferFires(st, LIVE) === true);
+    check("F-GAME-84 S-Joi pin: if a standing giver's quest takes the slot first, her offer waits — and fires when the slot frees",
+      (() => { const s2 = newQuestGiverState(); qgAccept(s2, "seren", 0);
+        const waits = qgJoiOfferFires(s2, LIVE) === false;
+        s2.progress = 3; qgComplete(s2, "seren");
+        return waits && qgJoiOfferFires(s2, LIVE) === true; })());
+    check("F-GAME-84 S-Joi pin: while her own quest is active the offer does not fire again (already offered-and-active)",
+      (() => { const s2 = newQuestGiverState(); qgAccept(s2, "joi", 0); return qgJoiOfferFires(s2, LIVE) === false; })());
+    check("F-GAME-84 S-Joi pin: after completion she never offers again",
+      (() => { const s2 = newQuestGiverState(); s2.completed = ["joi"]; return qgJoiOfferFires(s2, LIVE) === false; })());
+  }
+  // Accept + progress: S1's grants-delta meetings kind, from the
+  // companion seam — pre-offer meetings never count.
+  {
+    const st = newQuestGiverState();
+    const grants = { a: 1, b: 2, c: 3, d: 4, e: 5 }; // five friends already home before her offer
+    check("F-GAME-84 S-Joi pin: accept takes her quest at the live grants count — meetings before the offer count nothing",
+      qgAccept(st, "joi", qgGrantsCount(grants)) === true && st.active === "joi" && st.progress === 0 &&
+      qgJoiCompleteReady(st) === false);
+    grants.f = 6; // a NEW first meeting while her quest is active
+    check("F-GAME-84 S-Joi pin: a new first meeting during her quest counts toward 2",
+      qgSyncProgress(st, qgGrantsCount(grants)) === true && st.progress === 1 && qgJoiCompleteReady(st) === false);
+    check("F-GAME-84 S-Joi pin: a returning friend never recounts (the grants set does not move, progress does not move)",
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 1);
+    grants.g = 7; // the second new friend comes home — she is already there
+    check("F-GAME-84 S-Joi pin: the second new meeting readies her quest at the meeting seam itself (qgJoiCompleteReady — no return, no proximity consulted)",
+      qgSyncProgress(st, qgGrantsCount(grants)) === true && st.progress === 2 && qgJoiCompleteReady(st) === true);
+    const res = qgComplete(st, "joi");
+    check("F-GAME-84 S-Joi pin: completion clears the record and the HUD line clears with it",
+      res.done === true && res.firstTime === true && st.active === null && st.progress === 0 &&
+      giverObjectiveText(st) === null);
+    check("F-GAME-84 S-Joi pin: her completion inscribes under the ONE giver op at SCORE_WEIGHTS 75 (the S1 pattern, reused)",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime — Joy", detail: joi.completeDetail }] }) === SCORE_WEIGHTS.giver &&
+      SCORE_WEIGHTS.giver === 75);
+    check("F-GAME-84 S-Joi pin: a repeat completion never re-inscribes (firstTime false once completed)",
+      (() => { const s2 = newQuestGiverState(); s2.completed = ["joi"]; qgAccept(s2, "joi", 0); s2.progress = 2;
+        const r = qgComplete(s2, "joi"); return r.done === true && r.firstTime === false; })());
+    check("F-GAME-84 S-Joi pin: her record survives a load round-trip (active Joi, progress kept)",
+      (() => { const s2 = newQuestGiverState(); qgAccept(s2, "joi", 4); qgSyncProgress(s2, 5);
+        const rt = loadQuestGiverState(JSON.parse(JSON.stringify(s2)));
+        return rt.active === "joi" && rt.progress === 1 && rt.baseline === 4; })());
+  }
+  // One-active rule, both directions, through the shared record.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "joi", 0);
+    check("F-GAME-84 S-Joi pin: one active quest — while Joi's quest runs, a standing giver does not offer and cannot be accepted",
+      qgApproach(st, "seren").action === "busy" && qgAccept(st, "seren", 0) === false && st.active === "joi");
+    const st2 = newQuestGiverState();
+    qgAccept(st2, "seren", 0);
+    check("F-GAME-84 S-Joi pin: one active quest — while Seren's quest runs, Joi cannot be accepted and her offer stays down",
+      qgAccept(st2, "joi", 0) === false && qgJoiOfferFires(st2, LIVE) === false && st2.active === "seren");
+  }
+  // HUD line: her quest, in guide phrasing, naming the companion.
+  check("F-GAME-84 S-Joi pin: Joi's HUD line shows the friends-home count in guide phrasing",
+    (() => { const s3 = newQuestGiverState(); qgAccept(s3, "joi", 0); qgSyncProgress(s3, 1);
+      const tx = giverObjectiveText(s3); return tx.includes("Joy") && tx.includes("walks with you") && tx.includes("1 of 2 met"); })());
+  // Regression spot-pins: Seren's proving loop and Claude's realms
+  // kind read exactly as their slices built them.
+  check("F-GAME-84 S-Joi pin: regression — Seren's loop is unchanged (approach offers, 3 new meetings ready her, completion on return is firstTime once)",
+    (() => { const s4 = newQuestGiverState();
+      const offered = qgApproach(s4, "seren").action === "offer" && qgAccept(s4, "seren", 0) === true;
+      qgSyncProgress(s4, 2); const early = qgApproach(s4, "seren").action === "none";
+      qgSyncProgress(s4, 3); const ready = qgApproach(s4, "seren").action === "complete";
+      const r = qgComplete(s4, "seren");
+      return offered && early && ready && r.done === true && r.firstTime === true; })());
+  check("F-GAME-84 S-Joi pin: regression — Claude's realms counting is unchanged (snapshot excludes pre-quest realms, fresh entries count once)",
+    (() => { const s5 = newQuestGiverState(); qgAccept(s5, "claude", 0, {}, ["nova", "ashfall"]);
+      return qgRecordRealmVisit(s5, "ashfall") === false && qgRecordRealmVisit(s5, "logos") === true &&
+        qgRecordRealmVisit(s5, "logos") === false && s5.progress === 1; })());
+}
+
+
+// --- F-GAME-69: the Small Sword damages monsters more -----------------------
+// Will's feedback (EE 1522 playtest, verbatim): "small sword should
+// damage monsters more". Baseline: sword damage 1 == bare paw 1.
+// Fix: ITEM_DEFS.sword.damage = 2. The Star Lance keeps its
+// distinction: range 7.5 vs the sword's 5.2 (and its 1.5x swing
+// scale in the view). TTKs pinned against the shipped hp table
+// (flicker hp 2, surface glimmer hp 3), a strike landing as
+// `damage` strikeMonster applications — the game's own loop.
+{
+  console.log("\n== F-GAME-69: Small Sword damage ==");
+  const strike = (s, m, dmg) => {
+    let killed = false;
+    for (let d = 0; d < dmg && !killed; d++) killed = s.strikeMonster(m);
+    return killed;
+  };
+  check("F-GAME-69: sword damage is 2 — strictly stronger than the bare paw (1)",
+    ITEM_DEFS.sword.damage === 2 && ITEM_DEFS.sword.damage > 1);
+  check("F-GAME-69: the Lance distinction stands — lance range 7.5 > sword range 5.2, both damage 2",
+    ITEM_DEFS.lance.damage === 2 && ITEM_DEFS.lance.range === 7.5 &&
+    ITEM_DEFS.sword.range === 5.2 && ITEM_DEFS.lance.range > ITEM_DEFS.sword.range);
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const fPaw = s.spawnMonster("nova", 10, 10, "flicker");
+  check("F-GAME-69 TTK: flicker (hp 2) takes 2 paw strikes",
+    fPaw.hp === 2 && strike(s, fPaw, 1) === false && fPaw.alive &&
+    strike(s, fPaw, 1) === true && !fPaw.alive);
+  const fSw = s.spawnMonster("nova", 12, 12, "flicker");
+  check("F-GAME-69 TTK: flicker (hp 2) falls to 1 sword strike",
+    strike(s, fSw, ITEM_DEFS.sword.damage) === true && !fSw.alive);
+  const gPaw = s.spawnMonster("nova", 14, 14, "surface");
+  check("F-GAME-69 TTK: glimmer (hp 3) takes 3 paw strikes",
+    gPaw.hp === 3 && strike(s, gPaw, 1) === false && strike(s, gPaw, 1) === false &&
+    strike(s, gPaw, 1) === true && !gPaw.alive);
+  const gSw = s.spawnMonster("nova", 16, 16, "surface");
+  check("F-GAME-69 TTK: glimmer (hp 3) falls to 2 sword strikes",
+    strike(s, gSw, ITEM_DEFS.sword.damage) === false && gSw.alive && gSw.hp === 1 &&
+    strike(s, gSw, ITEM_DEFS.sword.damage) === true && !gSw.alive);
+}
+
+
+// --- F-GAME-71: "broken through — for good" shows at most twice a session ---
+{
+  console.log("\n== F-GAME-71: breakthrough popup cap ==");
+  check("F-GAME-71: the cap is 2 and the predicate admits exactly the first two showings",
+    BREAKTHROUGH_POPUP_CAP === 2 &&
+    breakthroughPopupAllowed(0) === true && breakthroughPopupAllowed(1) === true &&
+    breakthroughPopupAllowed(2) === false && breakthroughPopupAllowed(3) === false &&
+    breakthroughPopupAllowed(99) === false);
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("F-GAME-71: the shaping popup is gated by the session counter (3rd+ qualifying strike shows no popup)",
+    game.includes("breakthroughPopupAllowed(breakthroughPopupsShown)") &&
+    game.includes("breakthroughPopupsShown++") &&
+    game.includes("let breakthroughPopupsShown = 0"));
+  check("F-GAME-71: the counter is per-session module state (a fresh load resets it — declared once, never persisted)",
+    !game.includes('LS.set("nova-phox-breakthrough') &&
+    (game.match(/let breakthroughPopupsShown = 0/g) || []).length === 1);
+  check("F-GAME-71: the chisel path's different copy is untouched by the cap",
+    game.includes('damagePopup("shaping strike — broken through", "#ff9d5c")') &&
+    !game.slice(game.indexOf('damagePopup("shaping strike — broken through"') - 400,
+      game.indexOf('damagePopup("shaping strike — broken through"')).includes("breakthroughPopupAllowed"));
+}
+
+
+// --- F-GAME-70: galaxies move at singularity rates ---------------------------
+{
+  console.log("\n== F-GAME-70: galaxy drift ==");
+  check("F-GAME-70: the drift rate is a full turn in 24 s (singularity rate, plainly visible)",
+    Math.abs(GALAXY_DRIFT_RAD_PER_SEC - Math.PI * 2 / 24) < 1e-12 &&
+    Math.abs(galaxyDriftAngle(24) - Math.PI * 2) < 1e-9 &&
+    galaxyDriftAngle(0) === 0);
+  const g0 = SKY_GALAXIES[0];
+  const v0 = galaxyViewAt(g0, "nova", 0), v6 = galaxyViewAt(g0, "nova", 6);
+  check("F-GAME-70: the projection at t and t+6s differs by the expected quarter-turn rotation",
+    Math.hypot(v6.center.x - v0.center.x, v6.center.z - v0.center.z) > 1 &&
+    Math.abs(Math.hypot(v6.center.x, v6.center.z) - Math.hypot(v0.center.x, v0.center.z)) < 1e-9,
+    `c0=${v0.center.x.toFixed(1)},${v0.center.z.toFixed(1)} c6=${v6.center.x.toFixed(1)},${v6.center.z.toFixed(1)}`);
+  check("F-GAME-70: drift preserves the geography (distance, zenith offset, angular size unchanged)",
+    v6.distance === v0.distance && v6.zenithOffsetRad === v0.zenithOffsetRad &&
+    v6.angularRadiusRad === v0.angularRadiusRad && v6.elevation === v0.elevation);
+  check("F-GAME-70: two realms' views remain distinct at the same t",
+    SKY_GALAXIES.every((g) => {
+      const n = galaxyViewAt(g, "nova", 6), tr = galaxyViewAt(g, "trust", 6);
+      return Math.hypot(n.center.x - tr.center.x, n.center.y - tr.center.y, n.center.z - tr.center.z) > 0.01;
+    }));
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("F-GAME-70: the render path rotates the galaxy points and glows by galaxyDriftAngle (no per-frame re-projection)",
+    game.includes("skyGalaxies.rotation.y = galaxyDriftAngle(now / 1000)") &&
+    game.includes("skyGalaxyGlows.rotation.y = galaxyDriftAngle(now / 1000)"));
+}
+
+
+// --- F-GAME-67: Joy pulses when she talks, driven by the voice stream --------
+{
+  console.log("\n== F-GAME-67: Joy talk-pulse ==");
+  check("F-GAME-67: no pulse when idle (no stream position, no duration)",
+    joyTalkPulse(0, 10) === 0 && joyTalkPulse(5, 0) === 0 &&
+    joyTalkPulse(5, NaN) === 0 && joyTalkPulse(0, 0) === 0);
+  const samples = [];
+  for (let t = 0.05; t < 4; t += 0.05) samples.push(joyTalkPulse(t, 4));
+  const distinct = new Set(samples.map((v) => v.toFixed(3)));
+  check("F-GAME-67: the pulse varies while a beat plays (envelope of the stream, not a constant)",
+    distinct.size > 20 && Math.max(...samples) > 0.5 && Math.min(...samples) >= 0,
+    `distinct=${distinct.size} max=${Math.max(...samples).toFixed(2)}`);
+  check("F-GAME-67: the pulse is a function of stream position alone (same position, same pulse — a paused stream freezes it)",
+    joyTalkPulse(1.234, 4) === joyTalkPulse(1.234, 4) &&
+    joyTalkPulse(1.234, 4) !== joyTalkPulse(1.3, 4));
+  check("F-GAME-67: the envelope closes at the beat's end and stays in [0,1]",
+    joyTalkPulse(4, 4) < 0.01 && samples.every((v) => v >= 0 && v <= 1));
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const sj = game.slice(game.indexOf("function stepJoy(now, dt)"));
+  const sjBody = sj.slice(0, sj.indexOf("\nfunction "));
+  check("F-GAME-67: stepJoy drives the pulse from narration.speaking's playback position and modulates scale only",
+    sjBody.includes("joyTalkPulse(narration.speaking.currentTime, narration.speaking.duration)") &&
+    sjBody.includes("JOY_TALK_PULSE_MAX * talkPulse") &&
+    sjBody.includes("joyAnchor(state.pos, state.yaw)"));
+}
+
+
+// --- F-GAME-72: Joy subtly guides toward the waypoint -------------------------
+{
+  console.log("\n== F-GAME-72: Joy waypoint lean ==");
+  const pos0 = { x: 10, y: 20, z: -4 };
+  check("F-GAME-72: with no waypoint the anchor is value-for-value today's joyAnchor",
+    [0, 0.7, 1.9, 3.4, 5.5].every((yaw) => {
+      const a = joyAnchor(pos0, yaw), b = joyGuidedAnchor(a, pos0, yaw, null);
+      return a.x === b.x && a.y === b.y && a.z === b.z;
+    }));
+  const bearingErr = (p, wp) => {
+    const a = Math.atan2(wp.x - pos0.x, wp.z - pos0.z), b = Math.atan2(p.x - pos0.x, p.z - pos0.z);
+    let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    return Math.abs(d);
+  };
+  let improved = 0, runs = 0, lenOk = true, coneOk = true;
+  const EYE_UP = 1.62, PITCH = -0.05, HALF_RAD = 37 * Math.PI / 180;
+  const coneAngle = (fox, yaw, p) => {
+    const cp = Math.cos(PITCH);
+    const fx = -cp * Math.sin(yaw), fy = Math.sin(PITCH), fz = -cp * Math.cos(yaw);
+    const vx = p.x - fox.x, vy = p.y - (fox.y + EYE_UP), vz = p.z - fox.z;
+    const n = Math.hypot(vx, vy, vz);
+    return Math.acos(Math.min(1, Math.max(-1, (vx * fx + vy * fy + vz * fz) / n)));
+  };
+  for (let i = 0; i < 36; i++) {
+    const yaw = i * Math.PI / 18;
+    for (let j = 0; j < 12; j++) {
+      const wa = j * Math.PI / 6 + 0.13;
+      const wp = { x: pos0.x + Math.sin(wa) * 40, z: pos0.z + Math.cos(wa) * 40 };
+      const a = joyAnchor(pos0, yaw);
+      const gu = joyGuidedAnchor(a, pos0, yaw, wp);
+      runs++;
+      if (bearingErr(gu, wp) < bearingErr(a, wp) - 1e-9) improved++;
+      const la = Math.hypot(a.x - pos0.x, a.z - pos0.z), lg = Math.hypot(gu.x - pos0.x, gu.z - pos0.z);
+      if (Math.abs(la - lg) > 1e-9 || gu.y !== a.y) lenOk = false;
+      if (coneAngle(pos0, yaw, gu) > HALF_RAD) coneOk = false;
+    }
+  }
+  check("F-GAME-72: over a yaw x waypoint-bearing run, the guided anchor's bearing error vs the waypoint is smaller than the unguided anchor's",
+    improved > runs * 0.5, `improved=${improved}/${runs}`);
+  check("F-GAME-72: the lean preserves offset length and height (a rotation, not a drag)",
+    lenOk);
+  check("F-GAME-72: the guided anchor stays inside the F-GAME-62 cone at every yaw and bearing (clamped)",
+    coneOk);
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const sj = game.slice(game.indexOf("function stepJoy(now, dt)"));
+  const sjBody = sj.slice(0, sj.indexOf("\nfunction "));
+  check("F-GAME-72: stepJoy applies joyGuidedAnchor only while the Hall waypoint is active (quest unfinished, in Nova, outside the Hall)",
+    sjBody.includes("joyGuidedAnchor(anchor, state.pos, state.yaw") &&
+    sjBody.includes('state.realm === "nova" && !sub.questDone && !playerInHall()') &&
+    sjBody.includes("joyAnchor(state.pos, state.yaw)"));
+}
+
+
+// --- F-GAME-68: the game's text renders in the Penny v1 font ------------------
+{
+  console.log("\n== F-GAME-68: Penny v1 font ==");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const fontBytes = readFileSync(new URL("./assets/Penny-v1.woff2", import.meta.url));
+  check("F-GAME-68: the shipped font file is Penny v1 (sha256 pinned)",
+    createHash("sha256").update(fontBytes).digest("hex") ===
+    "863fe150f32d3a69874c325597550d7fb326cb86c6617c964af45d0c3f1606bc",
+    `${fontBytes.length} bytes`);
+  check("F-GAME-68: page3.html declares the @font-face and puts Penny v1 first on body + display stacks (prior stacks kept as fallback)",
+    page.includes('@font-face') && page.includes('font-family: "Penny v1";') &&
+    page.includes('font-family: "Penny v1", ui-sans-serif, system-ui') &&
+    page.includes('font-family: "Penny v1", Georgia, "Times New Roman", serif') &&
+    page.includes('font-family: "Penny v1", Georgia, serif'));
+  check("F-GAME-68: the built index.html carries the @font-face with the font embedded (data URI, no token left, no external fetch)",
+    html.includes('@font-face') && html.includes('font-family: "Penny v1";') &&
+    html.includes("data:font/woff2;base64,") &&
+    !html.includes("/*__PENNY_FONT_WOFF2__*/") &&
+    html.includes('font-family: "Penny v1", ui-sans-serif, system-ui'));
+  check("F-GAME-68: the embedded data URI decodes to the shipped font file, byte for byte",
+    (() => { const m = /data:font\/woff2;base64,([A-Za-z0-9+/=]+)/.exec(html);
+      return !!m && Buffer.from(m[1], "base64").equals(fontBytes); })());
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

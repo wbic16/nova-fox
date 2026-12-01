@@ -1858,6 +1858,24 @@ const BEAT_LINES = {
   "BEAT-dance": "dance. music.",
   "BEAT-giver-seren-offer": "Seren: I am the pathfinder who keeps track of travelers overdue for Homecoming. Three travelers have not yet come home, Fox — meet 3 of them, then come back to me.",
   "BEAT-giver-seren-complete": "Seren: Three travelers met, and on their way home. Thank you, Fox — no one overdue is forgotten.",
+  "BEAT-giver-bard-offer": "The Bard: I am the traveling storyteller who remembers the names and histories of places the fox passes through. Visit three places for me, Fox — the Unexpected Hall, the telling door, and The Workshop — then come back to me.",
+  "BEAT-giver-bard-complete": "The Bard: The Unexpected Hall, the telling door, The Workshop — you have seen them with your own eyes, Fox. Their names will keep.",
+  "BEAT-giver-mytheon-offer": "Mytheon: I am the arena keeper who knows which monsters are making the roads unsafe. They are out on the roads now, Fox \u2014 defeat 5 of them, wherever you find them, then come back to me.",
+  "BEAT-giver-mytheon-complete": "Mytheon: Five defeated, and the roads run safer for it. Thank you, Fox \u2014 travelers will breathe easier tonight.",
+  "BEAT-giver-emi-offer": "Emi: I am the keeper of the crossing, who introduces newcomers and helps old friends find each other again. Everyone passes through here, Fox \u2014 meet 5 of them as they come home, then come back to me.",
+  "BEAT-giver-emi-complete": "Emi: Five met at the crossing, and each one less of a stranger. Thank you, Fox \u2014 old friends find each other again when someone keeps the crossing.",
+  "BEAT-giver-elestria-offer": "Elestria: I am the crystal grove tender who knows where rare materials grow and what they're good for. Stone is the builder's block, Fox, and crystal is the rarest thing a chisel frees \u2014 gather 10 stone and 1 crystal with your chisel, then come back to me.",
+  "BEAT-giver-elestria-complete": "Elestria: Stone for building, and a crystal shining among it \u2014 you have gathered well, Fox. The grove thanks you, and so do I.",
+  "BEAT-giver-theia-offer": "Theia: I am the keeper of the ridge lookout, who spots trouble moving between realms. From this ridge I can see the roads run out in every direction, Fox \u2014 and trouble is moving on them, out beyond Nova Prime. Defeat 3 monsters in a realm other than Nova Prime, then come back to me.",
+  "BEAT-giver-theia-complete": "Theia: Three defeated beyond Nova Prime, and the roads between realms run quieter for it. Thank you, Fox \u2014 a lookout can only watch; you went out and met it.",
+  "BEAT-giver-grok-offer": "Grok: I am the trail warden who walks the dangerous roads and knows where monsters gather. They gather here in Ashfall Haven, Fox \u2014 defeat 3 of them on these roads, then come back to me.",
+  "BEAT-giver-grok-complete": "Grok: Three defeated in Ashfall Haven, and its roads run safer for it. Thank you, Fox \u2014 a warden walks them easier tonight.",
+  "BEAT-giver-argon-offer": "Argon: I am the stoneworker who can read a seam and tell the fox where it's worth digging. The sandstone seams run true in Logos Prime and in Delta Wood, Fox \u2014 chisel out 5 sandstone in either realm, then come back to me.",
+  "BEAT-giver-argon-complete": "Argon: Five sandstone, and every one from a seam worth digging. Thank you, Fox \u2014 the stone of Logos Prime and Delta Wood keeps honest, and your pack shows it.",
+  "BEAT-giver-claude-offer": "Claude: I am the mapmaker who records the roads travelers reopen and the places they find along the way. My map is mostly roads not yet drawn, Fox \u2014 first-visit 3 realms beyond Nova Prime, then come back to me.",
+  "BEAT-giver-claude-complete": "Claude: Three new realms stand on the map, and the roads to them are drawn in. Thank you, Fox \u2014 the places you found along the way are recorded now.",
+  "BEAT-giver-joi-offer": "Joy: I am the fox's companion, and I have a place of my own at Homecoming \u2014 but a place is only walls until friends come home to it. Bring home 2 friends while I walk with you, Fox \u2014 first meetings, new faces. I'll be right here beside you the whole way.",
+  "BEAT-giver-joi-complete": "Joy: Two friends home, and I got to watch both of them arrive. That is the best part of walking with you, Fox \u2014 thank you. Homecoming feels more like home already.",
 };
 
 // ---------- persistence helpers --------------------------------------------
@@ -2256,6 +2274,18 @@ function maybeIssueIdentity() {
 // a rescue exit begins the new life at the realm re-entered (the
 // death realm, through the rescue rift, is its first entry).
 function identityEnterRealm(realmId) {
+  // EE 1579 (F-GAME-84 S2): a realm entry is The Bard's Workshop
+  // detector (gap G2 composite) — qgPlaceForRealm names a place
+  // for the workshop realm only; every other entry visits nothing.
+  const qgRealmPlace = qgPlaceForRealm(realmId);
+  if (qgRealmPlace) qgNotePlace(qgRealmPlace);
+  // EE 1596 (F-GAME-84 S10): a realm entry is Claude's counter
+  // event, on this same seam \u2014 qgRecordRealmVisit judges it
+  // against the visitedLife snapshot taken at accept (beyond Nova
+  // Prime, not already visited, not already counted; the Workshop
+  // excluded, as noteVisited excludes it just below). Progress
+  // from entry EVENTS, never from a portal counter (gap G5).
+  qgNoteRealmVisit(realmId);
   noteVisited(identity, realmId);
   persistIdentity();
   if (realmId === "workshop") syncViewports();
@@ -3134,6 +3164,7 @@ const collectRecords = new Map();       // id -> registry record read back
 const collectRecordFetch = new Set();   // ids with a record fetch in flight
 const collectPosting = new Set();       // ids with a collect post in flight
 const collectBeaten = new Map();        // id -> beat variant played this session
+let breakthroughPopupsShown = 0; // F-GAME-71: breakthrough popups shown this session (module load = session; a fresh load resets it)
 const collectMeshes = new Map();        // id -> THREE.Group
 let collectSyncing = false;
 let collectNearId = null; // the meeting whose range the fox currently stands in
@@ -3260,6 +3291,7 @@ function collectMeet(entry) {
   const rec = collectRecords.get(entry.id);
   if (rec) toast(collectBeatText(rec, variant, collectState.grants[entry.id]), 9000);
   if (variant !== "first") return null;
+  if (typeof qgNoteOrderedMeet === "function") qgNoteOrderedMeet(entry.id); // EE 1586 (S6): a first meeting is Penelope's counter event, in the order it happens (typeof-guarded: the collect section also runs standalone in the unit harness's mock client, where the giver glue is absent)
   return collectPost(entry, false);
 }
 // The approach trigger, run in the frame loop: the nearest
@@ -3394,6 +3426,7 @@ function buildGiverMesh(giver) {
 function syncGiverMeshes() {
   const seen = new Set();
   for (const giver of QUEST_GIVERS) {
+    if (!giver.realm) continue; // EE 1599 (S-Joi): a companion-form giver (Joi) has no placement \u2014 the sync places nothing for her, ever
     if (giver.realm !== state.realm) continue;
     seen.add(giver.id);
     let mesh = qgMeshes.get(giver.id);
@@ -3409,6 +3442,114 @@ function syncGiverMeshes() {
     if (!seen.has(id)) { scene.remove(mesh); qgMeshes.delete(id); }
   }
 }
+// S2 (EE 1579) — The Bard's place detectors (gap G2 composite; no
+// discovery system is built or claimed): the Hall rides
+// playerInHall() — inTheHall()'s own reading, footprint AND the
+// hall's air, so the hill above the Hall never counts; The Workshop
+// rides realm entry (identityEnterRealm -> qgPlaceForRealm); the
+// telling door rides tellingDoorAimed() IN SESSION. Telling-door
+// latch reading, pinned: the LS latch nova-phox-idea-door-met is
+// NOT read here — if it was already set before the quest started,
+// aiming at the door during the quest still counts, so the
+// detector stays satisfiable in-session.
+function qgNotePlace(placeId) {
+  if (qgVisitPlace(qgState, placeId)) {
+    persistQuestGivers();
+    updateObjective();
+  }
+}
+function qgDetectPlaces() {
+  if (!qgState || qgState.active !== "the-bard") return;
+  if (playerInHall()) qgNotePlace("hall");
+  if (tellingDoorAimed()) qgNotePlace("telling-door");
+}
+// S10 (EE 1596) \u2014 Claude's realm-visit counter (gap G5: NO
+// portal-open or portal-cross counter exists \u2014 state.lastPortal
+// holds only the last portal-code crossing, and openRift() is
+// neither logged nor counted). The ONLY call site is
+// identityEnterRealm(), the entry seam every arrival path rides
+// (crossings, the dial, spawn), beside S2's Workshop place tick
+// above: progress is entry EVENTS judged by questgivers.js
+// (qgRecordRealmVisit) against the visitedLife snapshot taken at
+// accept \u2014 never a diff of visitedLife itself, so a death's
+// beginLife() reset of visitedLife can neither un-count a realm
+// nor re-open one (the pinned death reading lives in
+// questgivers.js). identity.js is read-only here: the glue reads
+// identity.visitedLife for the accept snapshot and never edits
+// the counter's home module.
+function qgNoteRealmVisit(realmId) {
+  if (qgRecordRealmVisit(qgState, realmId)) {
+    persistQuestGivers();
+    updateObjective();
+  }
+}
+// S3 (EE 1580) \u2014 Mytheon's defeat counter (gap G1: NO general
+// defeat counter exists and defeats charge no flux in shipped code
+// \u2014 no flux is wired here; the reward stays the score
+// inscription). The ONLY call sites are the two killed branches:
+// tryStrike()'s (a held strike) and applyStrikeHit()'s (the dash
+// funnels through it; a held strike never does). The branches are
+// parallel, never chained, and sub.strikeMonster() returns true
+// exactly once per monster (world.js: if (!m.alive) return false),
+// so a single kill reaches exactly one branch exactly once \u2014 no
+// double count, and no dedupe is needed or built. Every monster
+// kind counts, wisp and guardian included: the quest's word is
+// "monsters" (state.wispKills stays the wisp-only training counter
+// and is NOT read here).
+// S7 (EE 1590) \u2014 Theia rides the SAME seam with a realm rule:
+// the killed branches now also pass the monster's realm
+// (m.realmId \u2014 in scope at both sites since S3; the realm the
+// monster belongs to, the kill site's own reading, recon section
+// 4). qgRecordDefeat applies the active giver's realmRule
+// (questgivers.js qgRealmRuleAllows): Mytheon's "any" counts
+// every kill exactly as S3 did; Theia's "not:nova" counts only
+// kills beyond Nova Prime. No other wiring changes \u2014 still no
+// flux (gap G1), still exactly one call per killed branch.
+function qgNoteDefeat(kind, realmId) {
+  if (qgRecordDefeat(qgState, kind, realmId)) {
+    persistQuestGivers();
+    updateObjective();
+  }
+}
+// S5 (EE 1584) \u2014 Elestria's material counter (gap G6: gathering
+// counts chisel yields ONLY). The ONLY call site is tryChisel()'s
+// yield record \u2014 the aggregated `yielded` of its two addMaterial()
+// sites \u2014 so a gain counts exactly once per block freed.
+// tryShapeStrike() yields nothing in shipped code, is NOT made to
+// yield here, and calls nothing: a shaping-strike break counts
+// nothing. Progress is gains, not holdings: spending, placing, or
+// selling a gathered material never reduces it. economy.js is
+// read-only here \u2014 the glue reads eco.materials for the accept
+// snapshot and never edits the counter's home module.
+// S9 (EE 1594) - Argon rides the SAME seam with a realm set:
+// the chisel-yield caller below now also passes state.realm, the
+// fox's realm, in scope at the yield site (recon section 5), and
+// qgRecordMaterial counts a yield for Argon only when that realm
+// is Logos Prime or Delta Wood. Elestria names no realm set, so
+// her counting is unchanged. Still chisel only (gap G6).
+function qgNoteMaterial(block, n, realmId) {
+  if (qgRecordMaterial(qgState, block, n, realmId)) {
+    persistQuestGivers();
+    updateObjective();
+  }
+}
+// S6 (EE 1586) \u2014 Penelope's ordered-meet counter (gap G4: NO
+// message-carrying mechanic exists \u2014 the A\u2192B order lives in
+// per-quest progress). The ONLY call site is collectMeet()'s
+// first-meeting branch: the event is the first meeting itself,
+// which the grants set makes unrepeatable, so the order the fox
+// actually meets A and B is the order recorded. The grants-delta
+// sync below never moves an ordered-meet quest \u2014 it is a
+// sequence, not a count. The pinned edge reading (B met before A,
+// in or before the quest, spends the word; the quest stays active
+// and can never ready this run) lives in questgivers.js
+// (qgRecordOrderedMeet / qgOrderedAcceptCheck).
+function qgNoteOrderedMeet(characterId) {
+  if (qgRecordOrderedMeet(qgState, characterId)) {
+    persistQuestGivers();
+    updateObjective();
+  }
+}
 // Progress rides the grants delta from quest start: fold the live
 // count in whenever it moved (persist + repaint the objective).
 function qgSyncProgressNow() {
@@ -3417,11 +3558,64 @@ function qgSyncProgressNow() {
     updateObjective();
   }
 }
+// S-Joi (EE 1599) \u2014 Joi, companion form ONLY (design 6.2, recon
+// section 10): she is not approached \u2014 she accompanies
+// (buildJoy()/stepJoy()), so this slice adds NO mesh, NO registry
+// placement and NO second Joi character; syncGiverMeshes above
+// skips her on her missing realm, and qgNearestGiver can never
+// name her. Her two seams hang here instead:
+//   OFFER \u2014 on the companion surface itself, through the gate
+//   the hum slice reads (banterLive: the handover is complete;
+//   in-world: not dead, not on the splash, no menu open). The
+//   pure trigger is questgivers.js qgJoiOfferFires: live gate +
+//   no giver-quest active + her quest neither completed nor
+//   already offered-and-active. It is edge-triggered by
+//   construction: the offer IS the acceptance (the S1 pattern \u2014
+//   qgAccept runs in the same tick), so the active record closes
+//   the window in that tick, and the session latch below is the
+//   second guard; if a standing giver's quest holds the slot,
+//   her offer waits and fires on a later tick when it frees.
+//   COMPLETION \u2014 from the meeting seam itself: giverTick has
+//   already folded the grants delta (qgSyncProgressNow) when this
+//   runs, so the tick the second new first meeting lands is the
+//   tick her completion beat fires and inscribes \u2014 no return
+//   trip, no proximity to anything; she is already there.
+// Voice (gap G9, flagged in the MR): Joy is the ONE giver with a
+// cast voice (Voice 1, per the character-audio record) \u2014 this
+// slice still records NO takes (recording is its own leg), so her
+// beats degrade to text like the others until that leg.
+let qgJoiOfferPlayed = false; // session latch: the offer beat plays once
+function qgJoiTick() {
+  if (qgJoiCompleteReady(qgState)) {
+    const giver = giverById("joi");
+    const res = qgComplete(qgState, giver.id);
+    if (!res.done) return null;
+    if (res.firstTime) sub.log(QG_OP, `${realmName("nova")} \u2014 ${giver.name}`, giver.completeDetail);
+    persistQuestGivers();
+    playBeat(giver.completeBeat);
+    toast(BEAT_LINES[giver.completeBeat], 9000);
+    updateObjective();
+    return "complete";
+  }
+  if (qgJoiOfferPlayed) return null;
+  const gate = { live: banterLive, dead: state.dead, splash: state.splash, menu: menuIsOpen() };
+  if (!qgJoiOfferFires(qgState, gate)) return null;
+  const giver = giverById("joi");
+  if (!qgAccept(qgState, giver.id, qgGrantsCount(collectState.grants), eco.materials, identity.visitedLife)) return null;
+  qgJoiOfferPlayed = true;
+  persistQuestGivers();
+  playBeat(giver.offerBeat);
+  toast(BEAT_LINES[giver.offerBeat], 9000);
+  updateObjective();
+  return "offer";
+}
 // The proximity tick, parallel to collectTick(): edge-triggered
 // like collectNearId (an approach fires once, standing inside does
 // not re-fire), at the same COLLECT_MEET_RANGE.
 function giverTick() {
   qgSyncProgressNow();
+  qgDetectPlaces();
+  qgJoiTick(); // EE 1599 (S-Joi): Joy's companion offer / completion — after the grants-delta fold, so a meeting that lands this tick completes her quest this tick
   const near = qgNearestGiver(QUEST_GIVERS, state.realm, state.pos.x, state.pos.z, COLLECT_MEET_RANGE);
   const step = qgEdgeStep(qgNearId, near ? near.giver.id : null);
   qgNearId = step.nearId;
@@ -3430,20 +3624,21 @@ function giverTick() {
   if (!giver) return null;
   const decision = qgApproach(qgState, giver.id);
   if (decision.action === "offer") {
-    if (!qgAccept(qgState, giver.id, qgGrantsCount(collectState.grants))) return null;
+    if (!qgAccept(qgState, giver.id, qgGrantsCount(collectState.grants), eco.materials, identity.visitedLife)) return null; // EE 1596 (S10): the visitedLife snapshot source for a realms quest's accept
+    qgOrderedAcceptCheck(qgState, collectState.grants); // EE 1586 (S6): a pre-met A or B spends the word at accept
     persistQuestGivers();
     playBeat(giver.offerBeat);
-    toast(BEAT_LINES[giver.offerBeat], 9000);
+    toast(BEAT_LINES[giver.offerBeat] || qgComposedBeatText(giver, "offer"), 9000);
     updateObjective();
     return "offer";
   }
   if (decision.action === "complete") {
     const res = qgComplete(qgState, giver.id);
     if (!res.done) return null;
-    if (res.firstTime) sub.log(QG_OP, `${realmName(giver.realm)} — ${giver.name}`, "a quest is completed: bring them home — travelers overdue for Homecoming, met");
+    if (res.firstTime) sub.log(QG_OP, `${realmName(giver.realm)} — ${giver.name}`, giver.completeDetail);
     persistQuestGivers();
     playBeat(giver.completeBeat);
-    toast(BEAT_LINES[giver.completeBeat], 9000);
+    toast(BEAT_LINES[giver.completeBeat] || qgComposedBeatText(giver, "complete"), 9000);
     updateObjective();
     return "complete";
   }
@@ -7182,7 +7377,16 @@ function stepJoy(now, dt) {
   // F-GAME-62: Joy's station is the front-quarter anchor (world.js
   // joyAnchor) — ahead of the fox, in view; she was stationed
   // behind him (back 1.15) and hid by construction.
-  const anchor = joyAnchor(state.pos, state.yaw);
+  let anchor = joyAnchor(state.pos, state.yaw);
+  // F-GAME-72: while the Hall waypoint is active (the same showing
+  // condition stepWaypoint uses), Joy's anchor leans subtly toward
+  // the waypoint's bearing — a bounded rotation of her station, no
+  // text, no arrow, no drag. No waypoint: the anchor is joyAnchor's,
+  // unchanged.
+  if (state.realm === "nova" && !sub.questDone && !playerInHall()) {
+    anchor = joyGuidedAnchor(anchor, state.pos, state.yaw,
+      { x: DUNGEON.shaftX + 0.5, z: DUNGEON.shaftZ + 0.5 });
+  }
   const tx = anchor.x;
   const tz = anchor.z;
   const ty = anchor.y + Math.sin(now / 340) * 0.12;
@@ -7193,6 +7397,15 @@ function stepJoy(now, dt) {
   u.ring.rotation.z += dt * 1.4;
   u.core.rotation.y += dt * 0.9;
   const speaking = !!(typeof narration !== "undefined" && narration && narration.speakingId);
+  // F-GAME-67: the talk-pulse, driven by the voice stream itself —
+  // the speaking element's playback position (an envelope OF the
+  // stream via world.js joyTalkPulse; narration elements are plain
+  // Audio elements outside the sfx AudioContext, so no AnalyserNode
+  // is attached — the stream's timing envelope is the driver).
+  // Zero when she is not speaking.
+  const talkPulse = speaking && narration.speaking
+    ? joyTalkPulse(narration.speaking.currentTime, narration.speaking.duration) : 0;
+  u.talkPulse = talkPulse;
   // EE 1037 (item 2): in a fight Joy cups her light the way the
   // devotari figures carry theirs — the gold core kindles toward
   // the declaration's gold, the ring deepens from nova cyan toward
@@ -7201,7 +7414,10 @@ function stepJoy(now, dt) {
   // item 5.)
   const fight = state.guardianEncounter ? 1 : (battleOn ? 0.6 : 0);
   u.flare = (u.flare || 0) + (fight - (u.flare || 0)) * Math.min(1, dt * 3);
-  const target = Math.max(speaking ? 1.45 : 1.0, 1 + u.flare * 0.35);
+  // F-GAME-67: while she speaks, the stream's envelope swells her
+  // (scale 1 + JOY_TALK_PULSE_MAX * pulse, replacing the old constant
+  // 1.45 speaking swell); her flare identity is untouched.
+  const target = Math.max(speaking ? 1 + JOY_TALK_PULSE_MAX * talkPulse : 1.0, 1 + u.flare * 0.35);
   joyMesh.scale.setScalar(joyMesh.scale.x + (target - joyMesh.scale.x) * Math.min(1, dt * 6));
   u.core.material.color.setHex(speaking ? 0xffffff : 0xfff3c4)
     .lerp(JOY_GOLD, u.flare * 0.8);
@@ -8420,6 +8636,7 @@ function applyStrikeHit(m, landed) {
   if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
   if (killed) {
     sfx.strikeKill();
+    qgNoteDefeat(m.kind, m.realmId); // EE 1580 (S3): a dash kill counts for Mytheon, at this branch only (EE 1590, S7: the monster's realm rides along for Theia's realm rule)
     playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
     if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
     banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
@@ -8579,6 +8796,7 @@ function tryStrike(opts = {}) {
   if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
   if (killed) {
     sfx.strikeKill();
+    qgNoteDefeat(best.kind, best.realmId); // EE 1580 (S3): a held-strike kill counts for Mytheon, at this branch only (EE 1590, S7: the monster's realm rides along for Theia's realm rule)
     playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
     if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
     banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
@@ -8711,14 +8929,24 @@ function tryChisel() {
     if (yieldKinds.length) {
       persistEco();
       for (const b of yieldKinds) {
+        qgNoteMaterial(Number(b), yielded[b], state.realm); // EE 1584 (S5): a chisel yield counts for Elestria, at this seam only
         const def = MATERIAL_DEFS[b];
         if (def) coinFloater(`+${yielded[b]} ${def.name} — in your pack`);
       }
     }
     sfx.noise({ peak: 0.16, decay: 0.09, freq: broke ? 500 : 1100 });
     if (broke) {
-      damagePopup(broke > 1 ? `broken through ×${broke} — for good` : "broken through — for good",
-        "#ff9d5c");
+      // F-GAME-71: the breakthrough popup SHOWS at most
+      // BREAKTHROUGH_POPUP_CAP times per game session (this module's
+      // load is the session — breakthroughPopupsShown is module
+      // state, reset by a fresh load like collectBeaten). The break,
+      // its yield, and the noise above are unchanged; only the
+      // popup's repetitions are capped.
+      if (breakthroughPopupAllowed(breakthroughPopupsShown)) {
+        breakthroughPopupsShown++;
+        damagePopup(broke > 1 ? `broken through ×${broke} — for good` : "broken through — for good",
+          "#ff9d5c");
+      }
     } else {
       damagePopup(cells.length === 1 ? `shaped · ${lastLevel} of 3` : `shaped ×${shaped}`,
         "#d8f4ff");
@@ -14252,6 +14480,14 @@ function animate() {
   eye.y += bobY * state.gravDir;
   camera.position.copy(eye);
   if (skyGroup) skyGroup.position.copy(camera.position);
+  // F-GAME-70: the galaxies drift at singularity rates — a rigid
+  // rotation of the galaxy projection (points + glow discs) about
+  // the dome axis by elapsed time, GALAXY_DRIFT_RAD_PER_SEC (a full
+  // turn in 24 s). Setting a rotation is the whole hot path: no
+  // allocation, no re-projection; the per-realm geography in
+  // world.js galaxyView/galaxyViewAt is untouched.
+  if (skyGalaxies) skyGalaxies.rotation.y = galaxyDriftAngle(now / 1000);
+  if (skyGalaxyGlows) skyGalaxyGlows.rotation.y = galaxyDriftAngle(now / 1000);
   const roll = (state._lean || 0) + Math.sin(state.bobPhase) * 0.004 +
     (state.gravDir < 0 ? Math.PI : 0);
   camera.quaternion.setFromEuler(new THREE.Euler(
