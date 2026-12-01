@@ -1,0 +1,107 @@
+=== BUILD EE1543 demo101 ===
+2026-11-29T11:55:11-06:00
+EE_NOW 1543
+HEAD_before=0cc9027b9e1162e278384f63aa605745214ad86e
+copy_exit=0
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+EDIT_OK
+edit_exit=0
+--- syntax check ---
+node_check_exit=0
+--- remaining 4242 in demo101 cdp_test3.mjs ---
+2259:  // the next tick (in #38, 4242 was replaced by the stale
+2263:  // EE1543 pin: a fixed 4242 pin is reachable — recordStandings() is
+grep4242_exit=0
+--- diff demo100 vs demo101 cdp_test3.mjs ---
+--- builds/demo100/cdp_test3.mjs	2026-11-29 05:46:07.937007354 -0600
++++ builds/demo101/cdp_test3.mjs	2026-11-29 11:55:12.303499208 -0600
+@@ -2259,19 +2259,26 @@
+   // the next tick (in #38, 4242 was replaced by the stale
+   // in-memory best ~4 s in). NOVA_FOX3.standings IS that object —
+   // write best through it and mirror to localStorage, so every
+-  // later tick re-writes 4242 instead of destroying the premise.
+-  await evalJs("NOVA_FOX3.standings.best = 4242; " +
+-    "localStorage.setItem('nova-phox-standings', JSON.stringify({ ...NOVA_FOX3.standings, best: 4242, score: 4242 }))");
++  // later tick re-writes the pin instead of destroying the premise.
++  // EE1543 pin: a fixed 4242 pin is reachable — recordStandings() is
++  // monotonic-up and the session's own score can pass it inside the
++  // premise window (Jenkins #106/#109). Pin strictly above the live
++  // score instead, through the same A2-HARNESS write path above.
++  const menuPin = (await evalJs("NOVA_FOX3.scoreNow()")) + 100000;
++  await evalJs(`NOVA_FOX3.standings.best = ${menuPin}; ` +
++    `localStorage.setItem('nova-phox-standings', JSON.stringify({ ...NOVA_FOX3.standings, best: ${menuPin}, score: ${menuPin} }))`);
+   await evalJs("localStorage.setItem('nova-phox-name', JSON.stringify('e2e-old-name'))");
+   await key("Escape", "Escape");
+   await evalJs("document.getElementById('menu-newgame').click()");
++  const menuDiag1 = await evalJs("(() => ({ armed: NOVA_FOX3.menuState().newGameArmed, lsBest: JSON.parse(localStorage.getItem('nova-phox-standings')).best, memBest: NOVA_FOX3.standings.best, score: NOVA_FOX3.scoreNow() }))()");
+   check("menu: a new game asks first — nothing is wiped yet",
+-    await evalJs("NOVA_FOX3.menuState().newGameArmed") === true &&
+-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
++    menuDiag1.armed === true && menuDiag1.lsBest === menuPin,
++    `armed=${menuDiag1.armed} lsBest=${menuDiag1.lsBest} memBest=${menuDiag1.memBest} score=${menuDiag1.score} pin=${menuPin}`);
+   await evalJs("document.getElementById('menu-confirm-no').click()");
++  const menuDiag2 = await evalJs("(() => ({ armed: NOVA_FOX3.menuState().newGameArmed, lsBest: JSON.parse(localStorage.getItem('nova-phox-standings')).best, memBest: NOVA_FOX3.standings.best, score: NOVA_FOX3.scoreNow() }))()");
+   check("menu: keeping playing disarms the gate, record intact",
+-    await evalJs("NOVA_FOX3.menuState().newGameArmed") === false &&
+-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
++    menuDiag2.armed === false && menuDiag2.lsBest === menuPin,
++    `armed=${menuDiag2.armed} lsBest=${menuDiag2.lsBest} memBest=${menuDiag2.memBest} score=${menuDiag2.score} pin=${menuPin}`);
+   await evalJs("document.getElementById('menu-newgame').click()");
+   await evalJs("document.getElementById('menu-confirm-yes').click()");
+   let rebooted = false;
+@@ -2282,7 +2289,7 @@
+   await sleep(800);
+   check("menu: confirming starts over — the old record and name are gone",
+     rebooted === true &&
+-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== 4242 &&
++    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== menuPin &&
+     (await evalJs("NOVA_FOX3.saveJson().name")) !== "e2e-old-name");
+   check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
+     await evalJs("localStorage.getItem('nova-phox-bindings')") !== null &&
+diff_exit=1
+--- game-bytes-identical proof: recursive diff excluding cdp_test3.mjs ---
+Files builds/demo100/cdp_test3.mjs and builds/demo101/cdp_test3.mjs differ
+diff_rq_exit=1
+--- per-file sha256 demo100 vs demo101 (excluding cdp_test3.mjs) ---
+d100_exit=0
+d101_exit=0
+sha_diff_exit=0
+files_compared=1280
+e372cfc479ed21ca1b74d88e166ac8737ad0c40b0a39969ee395f579f6561736  builds/demo100/cdp_test3.mjs
+9b09181815da97aca21cc5bf9c83e5e2e989d4b13d046738bfaa000c0d99ed3e  builds/demo101/cdp_test3.mjs
+--- demo101 index ---
+-rw-rw-r-- 1 wbic16 wbic16 6280784 Nov 29 11:13 builds/demo101/index.html
+8941428b72735f8a70f60e0b1bb8883dd82da827eed3dc50f9fb48fa7cac7fe5  builds/demo101/index.html
+6280784 builds/demo101/index.html
+      1 NF_SHIP_EE:1532
+valued_token_count=1
+=== DONE ===

@@ -1,0 +1,391 @@
+=== world inTheHall ===
+// footprint (its surface stands at 20-24, far above the ceiling
+// line) — standing on the hill is not inside; standing on the
+// hall floor is, and so is standing flipped against the ceiling's
+// underside, still below ceilY. The lower bound keeps the void
+// below the world (the safety-net fall) from counting as inside.
+// x, z are world positions; y is the fox's feet height.
+export function inTheHall(x, y, z) {
+  return inDungeon(Math.floor(x), Math.floor(z)) &&
+    y < DUNGEON.ceilY && y > DUNGEON.floorY - 2;
+}
+
+// The toggle rule, pure so the suite can pin it: Fox Vision can
+// only be switched ON inside the Hall. Switching off is always
+// allowed — a sense you cannot put down would be a trap. An ON
+// press outside the Hall is a quiet non-response: nothing changes.
+export function foxVisionToggle(on, insideHall) {
+  if (on) return false;
+  return !!insideHall;
+}
+
+// Does Fox Vision reveal this familiar to a fox standing at Life
+=== game3 standFeetY/riftEnd/openRift ===
+  if (state.transit) endTransit();
+  if (state.rift) {
+    scene.remove(state.rift.mesh);
+    state.rift = null;
+  }
+  if (state.riftLink) sub.clearRiftLink(state.riftLink.id); // EE 1023: the stitch ends with the door
+  state.riftLink = null;
+  disposePortalView();
+  motif.onLinkCleared(); // MW-3: the shift folds with the link, any cause
+}
+// One end of a rift link: the ground you land on (landX/landZ,
+// world coords) and its ring, facing back at the landing ground.
+// The near end's ring stands a few steps AHEAD of the opener,
+// where he can walk into it; the far end's ring stands a few
+// steps BEHIND the landing (behind = true) — the door a fox
+// steps out of is at his back, not in his path.
+// The surface a realm's gravity presses a fox to at this column,
+// and the two y-values the rift machinery needs from it (IP-1,
+// 2026-11-26 — Will: "the world still needs to still be playable
+// after the inversion"). Normally the ground: its top block is
+// heightAt, feet rest a hair above its face. Inverted, the surface
+// is the vault's underside: feet rest a hair below the CEIL_Y
+// plane. standFeetY keeps riftEnd's convention (feet rest at
+// feetY + 1) on both surfaces, so riftStep's dy reads ~0 for a fox
+// standing on either — before this, a ring always stood on the
+// ground and an inverted fox, ~25 blocks above it on the vault,
+// could never satisfy the crossing gate: portals were dead for
+// the rest of the day in an inverted realm.
+function standFeetY(realmId, x, z) {
+  if (sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0)
+    return CEIL_Y - 1;
+  return heightAt(realmId, Math.floor(x), Math.floor(z));
+}
+function surfaceStandY(realmId, x, z) {
+  if (sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0)
+    return CEIL_Y - 0.01;
+  return heightAt(realmId, Math.floor(x), Math.floor(z)) + 1.01;
+}
+function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
+  const dirx = -Math.sin(yaw), dirz = -Math.cos(yaw);
+  const off = behind ? -3.4 : 3.4;
+  const x = landX + dirx * off, z = landZ + dirz * off;
+  return {
+    realmId, landX, landZ, x, z,
+    feetY: feetY !== undefined
+      ? feetY : standFeetY(realmId, x, z),
+    faceYaw: Math.atan2(landX - x, landZ - z),
+  };
+}
+// Stand the local end of the standing link in the world: the ring,
+// wearing the far realm's accent, and the live view through it —
+// which looks at the OTHER end's landing ground.
+function showRiftEnd(which) {
+  const link = state.riftLink;
+  if (!link) return;
+  if (state.rift) {
+    scene.remove(state.rift.mesh);
+    state.rift = null;
+    disposePortalView();
+  }
+  const end = link[which], other = link[which === "a" ? "b" : "a"];
+  const viewTarget = which === "a" ? link.target : {
+    type: "point", realmId: other.realmId,
+    bx: Math.floor(other.landX), bz: Math.floor(other.landZ),
+  };
+  const mesh = new THREE.Group();
+  // The ring's form is the jump it spans (Will, 2026-11-24 —
+  // Leg A): its size and facets are computed from the coordinate
+  // difference between the two ends' realms in subspace
+  // (riftRingGeometry, world.js) — a near door stands small and
+  // coarse, a far one large and smooth. No table: the geometry
+  // is the difference, read off the realms' CYOA-derived coords.
+  const geo = riftRingGeometry(end.realmId, other.realmId);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(geo.radius, geo.tube, 10, geo.segments),
+    new THREE.MeshBasicMaterial({ color: paletteFor(other.realmId).accent }));
+  let viewOk = false;
+  try {
+    if (!portalRT) portalRT = new THREE.WebGLRenderTarget(320, 320);
+    buildPortalView(viewTarget);
+    viewOk = true;
+  } catch (err) {
+    disposePortalView();
+    viewOk = false;
+  }
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(geo.disc, geo.segments),
+    viewOk
+      ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+      : new THREE.MeshBasicMaterial({
+          color: RIFT_TINT[other.realmId] ?? 0x0e4d8f,
+          transparent: true, opacity: 0.5, side: THREE.DoubleSide,
+        }));
+  mesh.add(ring);
+  mesh.add(disc);
+  // The ring's center rides 0.65 from the fox's foot plane toward
+  // his body — above it on the ground, below it on the vault
+  // (IP-1): an inverted end's ring hangs under the vault where
+  // the fox walks, not down at the ground he cannot reach.
+  const ringY = end.feetY + 1 + 0.65 *
+    (sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)) < 0 ? -1 : 1);
+  mesh.position.set(end.x, ringY, end.z);
+  mesh.lookAt(end.landX, ringY, end.landZ);
+  scene.add(mesh);
+  state.rift = {
+    target: viewTarget, end: which, x: end.x, z: end.z,
+    feetY: end.feetY, mesh, disc, faceYaw: end.faceYaw, viewOk,
+    armed: false, geo,
+  };
+  if (viewOk) renderPortalView(performance.now(), true);
+}
+function openRift(target) {
+  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+  closeRift();
+  const dest = portalDestInfo(target);
+  // Both ends planted now (Will, 2026-11-24: not a 1-way trip):
+  // the near end at the fox's ground, the far end at the landing
+  // the tune names — a realm's Arrival, or a page's center.
+  // No feetY override (portal fix, EE 954): the near end's ground
+  // is the ring's own ground, computed by riftEnd from the ring's
+  // position — anchoring it to the opener's feet made rings opened
+  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw);
+  const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+    state.yaw, undefined, true);
+  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+  motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+  showRiftEnd("a");
+  sfx.portal();
+  toast(target.type === "realm"
+    ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+    : target.type === "portal"
+      ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
+          call: "A rift opens — and somewhere far away, it rings. Walk through.",
+          weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
+          round: "A rift opens — round, and returning. Walk through.",
+          workshop: "A rift opens — The Workshop waits beyond it. Walk through." }[target.kind]
+        || "A rift opens — a far-off place in this world. Walk through."
+    : "A rift opens — a far-off place in this world. Walk through.", 6000);
+}
+// Carry one thing of the dark through the standing link: it steps
+// out around the far ring, offset from that ring as it stood to
+// the near one, and never closer than minEmerge — a thing that
+// emerges inside the far ring's own threshold would only blunder
+// straight back.
+function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+  const link = state.riftLink;
+  if (!link) return;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  let ox = offX, oz = offZ;
+  const len = Math.hypot(ox, oz);
+  if (len < minEmerge) {
+    if (len > 0.01) { ox = ox / len * minEmerge; oz = oz / len * minEmerge; }
+    else { ox = minEmerge; oz = 0; }
+  }
+  sub.carryMonster(m, other.realmId,
+    cellOfBlock(Math.floor(other.x + ox)),
+    cellOfBlock(Math.floor(other.z + oz)));
+  monsterRiftCooldown.set(m.id, performance.now() + 4000);
+}
+// Walk through the standing door. The door stays standing: the
+// end you entered becomes the far end, and the end you stepped
+// out of is at your back, ready to take you back.
+// Carried across with the fox: things of the dark near the ring
+// when it is crossed (Will, 2026-11-24 — the rifts players open
+// are the migration vector). Computed at the step-in for a walk
+// through (the company is chosen at the door), or at the crossing
+// itself for an instant one.
+function computeCarried(r) {
+  const carried = [];
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+      carried.push({ m, mdx, mdz });
+  }
+  return carried;
+}
+function crossThroughRift(carriedPre) {
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  const carried = carriedPre || computeCarried(r);
+  link.crosses++;
+  if (fromEnd === "a") {
+    doCross(link.target, { viaLink: true, land: other });
+  } else if (other.realmId !== state.realm) {
+    doCross({ type: "realm", realmId: other.realmId },
+      { viaLink: true, land: other });
+  } else {
+    // Home again within one realm: step out at the end you opened.
+    flashPortal();
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    state.pos.set(other.landX,
+      surfaceStandY(state.realm, other.landX, other.landZ),
+      other.landZ);
+    state.vel.set(0, 0, 0);
+    ensureNeighborhood(state.realm,
+      scrollOfBlock(other.landX), scrollOfBlock(other.landZ));
+    syncHud();
+    syncReadout();
+  }
+  for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+  showRiftEnd(fromEnd === "a" ? "b" : "a");
+  motif.onArrival(); // MW-3: on arrival the destination's loop is the base — the guest motif does not resume for this link
+}
+
+// ---------- walking through the rift (EE 1034, item 1) ---------------------
+// Will (EE 1034): demo31's in-place warp "feels forced/fake — the
+// tunnel mechanism in a prior build was better, but just lacked
+// integration with the world's geometry"; "the warp tunnel you
+// build is permanent"; "wormholes you craft are shared across all
+// players — but if you form a new wormhole between the same two
+// realms, your old one disappears."
+//
+// So the transit is a TUNNEL again — but no detached pocket page.
+// When a rift opens, a wormhole is crafted (or a standing one
+// found) between its ends and inscribed on the tunnel scroll
+// (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+// discipline). genChunk stamps the bore into the world itself: a
+// real passage of blocks, lined half with the home realm's stone
+// and half with the destination's, standing in the world whether
+// or not anyone is crossing. The fox steps into the ring and
+// WALKS the bore; near its far end the crossing executes through
+// crossThroughRift — the same arrival every crossing has always
+// taken — and he steps out of the far ring with the far bore at
+// his back. Walking back out the way he came unmakes the
+// crossing, and nothing else does: no timer, no grip, no screen
+// warp. The far disc and a drift of motes dress the bore's far
+// end — a view, honestly a view, of where the walk leads.
+// Named limit: the bore is straight and axis-aligned, because a
+// curved passage cannot be honest blocks in this engine.
+
+function beginTransit() {
+  if (state.transit || !state.rift || !state.riftLink) return;
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+=== riftStep ===
+// earshot of the carved mouth.
+function pulseRift(now, dist) {
+  const r = state.rift;
+  if (!r) return;
+  r.mesh.scale.setScalar(1 + 0.045 * Math.sin(now / 240));
+  sfx.whirr(dist < 12);
+}
+
+function riftStep(now, dt) {
+  const r = state.rift, link = state.riftLink;
+  if (!r || !link) return;
+  pulseRift(now, Math.hypot(state.pos.x - r.x, state.pos.z - r.z));
+  if (r.viewOk) renderPortalView(now);
+  else r.disc.material.opacity = 0.42 + 0.14 * Math.sin(now / 280);
+  const dx = state.pos.x - r.x, dz = state.pos.z - r.z;
+  const dist2 = dx * dx + dz * dz;
+  // The leash (Will, 2026-11-24): the rift stands while the fox is
+  // within range of the end he is at, and folds when he is not.
+  if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+    closeRift();
+    toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+    banterFire({ type: "riftFold" });
+    return;
+  }
+  // The door is not the fox's alone: a thing of the dark that
+  // blunders into the standing ring crosses by itself.
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+      carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+  }
+  // A crossing arms only once the fox has stepped clear of the
+  // ring he stepped out of — the same door, never a hair trigger.
+  if (!r.armed) {
+    if (dist2 > 4) r.armed = true;
+    return;
+  }
+  const dy = (state.pos.y - 1.01) - r.feetY;
+  // The trigger is the visible disc itself (portal fix, EE 954):
+  // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+  // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+  if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+    beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+}
+
+function playChord(chord) {
+  const { sx, sy } = playerScroll();
+  // The day's tune (DESIGN.md): today's chord goes to today's page,
+  // whoever plays it, from the home meadow.
+  const daily = dailyPocket(todayStr());
+  let target = chordTarget(sub, state.realm, sx, sy, chord, state.pocketChord);
+  if (state.realm === daily.realmId &&
+      chord.length === daily.chord.length &&
+      chord.every((n, i) => n === daily.chord[i]) &&
+      !(target.type === "realm")) {
+    target = { type: "pocket", realmId: daily.realmId, sx: daily.sx, sy: daily.sy, chord: daily.chord };
+  }
+  banterFire({ type: "chord",
+    seq: banterSeqNotes.length ? [...banterSeqNotes] : [...chord],
+    targetKey: target.type === "realm" ? `realm:${target.realmId}`
+      : target.type === "portal" ? `portal:${target.code}:${target.realmId}:${target.sx},${target.sy}`
+      : target.type === "pocket" ? `pocket:${target.realmId}:${target.sx},${target.sy}`
+      : `stay:${state.realm}:${sx},${sy}`,
+    targetRealm: target.realmId || state.realm,
+    inHall: state.realm === "nova" &&
+      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+    leavesRealm: target.type === "realm" && target.realmId !== state.realm });
+  banterSeqNotes = [];
+  sub.log("tune", `${realmName(state.realm)} ${sx},${sy}`,
+    `notes ${chord.join("+")} — a tune is played, and written`);
+  if (target.type === "stay") {
+    playBeat("BEAT-stay");
+    toast(BEAT_LINES["BEAT-stay"]);
+    return;
+  }
+  // The tune opens a rift; the crossing itself happens when the
+  // fox walks through it (doCross, below) — steering, Will
+  // 2026-11-22: "render ports for the rifts, don't just jump".
+  openRift(target);
+  syncHud();
+  syncReadout();
+}
+
+function doCross(target, opts = {}) {
+  flashPortal();
+  // Portal codes (the EE ~1395 Workshop seam, generalized
+  // F-GAME-52): ANY portal target crosses as a REALM crossing to
+  // the destination realm its target names — the least-special
+  // seam: the realm branch below lands a viaLink crossing at the
+  // far end's ground (the destination's Arrival, planted by
+  // openRift), applies the destination's sky, and leaves the
+  // standing rift behind the fox for the way back. For round the
+  // named realm IS the origin realm — the full realm-entry
+  // ceremony still runs (Arrival landing, sky, gravity, log).
+  // The code/kind ride along so the crossing is recorded as the
+  // portal code's, and the kind's arrival effect fires in the
+  // realm branch (below). After this conversion no portal target
+  // ever reaches the pocket branch.
+=== test rift pins grep ===
+45:  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+210:  check("shaft is carved at the mouth level",
+211:    baseBlockAt(s, "nova", DUNGEON.shaftX + 1, DUNGEON.ceilY + 4, DUNGEON.shaftZ + 1) !== BLOCK.STONE ||
+212:    baseBlockAt(s, "nova", DUNGEON.shaftX + 1, DUNGEON.ceilY + 4, DUNGEON.shaftZ + 1) === BLOCK.BRICK);
+1958:    inTheHall(52.5, DUNGEON.floorY + 1.01, 35.5) === true);
+1960:    inTheHall(52.5, heightAt("nova", 52, 35) + 1.01, 35.5) === false);
+1962:    inTheHall(8.5, DUNGEON.floorY + 1.01, 8.5) === false);
+1964:    inTheHall(52.5, -40, 35.5) === false);
+2554:    "Climb the hill and go down the shaft in its top. Fight with click or F. And watch your hearts — when they're gone, you're carried back to where you started.",
+3314:    g.includes("data-portal") && g.includes("openRift({ type: \"realm\", realmId: row.dataset.portal })"));
+3426:  // anywhere — the shaft column is carve at vault height, open
+3428:  // over open country AND over the barrow shaft: no hole.
+3430:  check("vault: normal gravity — the shaft column is carve at vault height",
+3439:  check("vault: inverted — the vault caps the barrow shaft too (no hole over the shaft)",
+3483:  // Rifts stand on the gravity surface (IP-1): standFeetY /
+3487:  check("rift: standFeetY names the vault plane for an inverted realm",
+3489:    game.includes("? feetY : standFeetY(realmId, x, z),"));
+4056:  check("P-1: a solid fill in the entrance shaft is a sealing, refused by name",
+4057:    geoEditRefusal("nova", d.shaftX, d.ceilY + 3, d.shaftZ, BLOCK.STONE) === "sealed-route");
+4058:  check("P-1: carving the shaft's walls seals nothing and stands",
+4059:    geoEditRefusal("nova", d.shaftX + 1, d.ceilY + 3, d.shaftZ, BLOCK.AIR) === null);
+4395:  check("P-5: the worn path runs pad-to-shaft and stops at the Hall's ground",
+4507:  check("P-5: Nova's hall route runs shaft-to-stone in the generated world",
+7479:  check("MW-3: lifecycle hooks bind to the link's real events (openRift landing, closeRift, beginTransit, endTransit crossed, crossThroughRift arrival)",

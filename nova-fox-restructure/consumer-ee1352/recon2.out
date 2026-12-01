@@ -1,0 +1,77 @@
+=== hub-japi.sh (no secrets expected) ===
+#!/bin/bash
+# Jenkins REST as builders; token read hub-side, never printed.
+TOKEN=$(sudo -n grep 'builders_api_token:' /root/ldap-credentials.txt | awk '{print $2}')
+BASE=http://100.88.154.1:8080
+JOB=nova-fox-e2e-p2dig-probe
+curl -s -u "builders:$TOKEN" "$BASE/job/$JOB/api/json?tree=builds[number,result,building,timestamp],lastBuild[number,result]" | python3 -m json.tool
+=== jenkins job builds ===
+total 128
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 11:25 53
+-rw-r--r-- 1 jenkins jenkins  129 Nov 28 11:25 permalinks
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 11:15 52
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 10:45 51
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 09:47 50
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 09:39 49
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 09:33 48
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 09:27 47
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 07:52 46
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 07:45 45
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 06:31 44
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 06:21 43
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 06:05 42
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 05:56 41
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 04:17 40
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 03:25 39
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 02:34 38
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 01:59 37
+drwxr-xr-x 3 jenkins jenkins 4096 Nov 28 01:06 36
+--- build 53 ---
+build.xml
+log
+log-index
+workflow-completed
+<result>FAILURE
+<result>FAILURE
+--- build permalinks ---
+--- build 52 ---
+build.xml
+log
+log-index
+workflow-completed
+<result>FAILURE
+<result>FAILURE
+54
+ <- nextBuildNumber
+=== running e2e processes ===
+=== ports in use (ss) ===
+State  Recv-Q Send-Q                          Local Address:Port  Peer Address:PortProcess                                     
+LISTEN 0      128                                   0.0.0.0:18951      0.0.0.0:*    users:(("sq",pid=3465446,fd=3))            
+LISTEN 0      128                                   0.0.0.0:18961      0.0.0.0:*    users:(("sq",pid=1022758,fd=3))            
+LISTEN 0      128                                   0.0.0.0:18998      0.0.0.0:*    users:(("sq",pid=390738,fd=3))             
+LISTEN 0      5                                   127.0.0.8:443        0.0.0.0:*                                               
+LISTEN 0      256                                   0.0.0.0:3128       0.0.0.0:*                                               
+LISTEN 0      256                                   0.0.0.0:3129       0.0.0.0:*                                               
+LISTEN 0      511                                127.0.0.21:443        0.0.0.0:*                                               
+LISTEN 0      4096                               127.0.0.54:53         0.0.0.0:*                                               
+LISTEN 0      511                                   0.0.0.0:80         0.0.0.0:*                                               
+LISTEN 0      4096                                  0.0.0.0:111        0.0.0.0:*                                               
+LISTEN 0      4096                                  0.0.0.0:22         0.0.0.0:*                                               
+LISTEN 0      5                                   127.0.0.1:13305      0.0.0.0:*                                               
+LISTEN 0      128                                   0.0.0.0:1337       0.0.0.0:*    users:(("sq",pid=678809,fd=3))             
+LISTEN 0      5                                100.88.154.1:18777      0.0.0.0:*    users:(("python3",pid=2535149,fd=3))       
+LISTEN 0      4096                            127.0.0.53%lo:53         0.0.0.0:*                                               
+LISTEN 0      5                                   127.0.0.7:443        0.0.0.0:*                                               
+LISTEN 0      5                                  127.0.0.11:443        0.0.0.0:*                                               
+LISTEN 0      5                                   127.0.0.2:443        0.0.0.0:*                                               
+LISTEN 0      511                              100.88.154.1:443        0.0.0.0:*                                               
+LISTEN 0      128                                 127.0.0.1:8941       0.0.0.0:*    users:(("holo-edit",pid=3777875,fd=4))     
+LISTEN 0      128                                 127.0.0.1:8940       0.0.0.0:*    users:(("holo-edit",pid=3777076,fd=4))     
+LISTEN 0      128                                 127.0.0.1:8943       0.0.0.0:*    users:(("phext-edit",pid=3779743,fd=3))    
+LISTEN 0      128                                 127.0.0.1:8942       0.0.0.0:*    users:(("holo-edit",pid=22047,fd=4))       
+LISTEN 0      128                                 127.0.0.1:8945       0.0.0.0:*    users:(("holo-edit",pid=4077876,fd=4))     
+LISTEN 0      128                                 127.0.0.1:8944       0.0.0.0:*    users:(("holo-edit",pid=4052632,fd=4))     
+LISTEN 0      128                                 127.0.0.1:8947       0.0.0.0:*    users:(("phext-edit",pid=20976,fd=3))      
+LISTEN 0      128                                 127.0.0.1:8946       0.0.0.0:*    users:(("holo-edit",pid=4077887,fd=4))     
+LISTEN 0      5                                   127.0.0.1:8901       0.0.0.0:*    users:(("python3",pid=1377908,fd=3))       
+LISTEN 0      128                                 127.0.0.1:8902       0.0.0.0:*    users:(("phext-edit",pid=2412707,fd=3))    

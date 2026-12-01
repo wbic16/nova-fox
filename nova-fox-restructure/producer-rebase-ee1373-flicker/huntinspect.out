@@ -1,0 +1,215 @@
+=== MERGED hunt block 1585-1690 ===
+     1	        const tx = pcx, ty = pcy;
+     2	        this._turnMonster(m, tx, ty);
+     3	        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
+     4	        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+     5	        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+     6	        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+     7	        // transit. While hunting at range it bursts toward a target
+     8	        // captured at the burst's start (no mid-burst re-aim, no
+     9	        // erratic turns; correction happens on the stop, when the
+    10	        // next burst captures afresh). Once engaged with the fox
+    11	        // within strike reach it does NOT burst at all — it holds
+    12	        // ground on this same pursuit discipline, sluggish and
+    13	        // circle-strafeable like every monster.
+    14	        let flickerTransit = false;
+    15	        if (m.kind === "flicker") {
+    16	          const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+    17	          if (!(m.engaged && cheb <= 2)) {
+    18	            flickerTransit = true;
+    19	            const cyc = flickerCycleTicks(snared);
+    20	            const pos = (m._flickerClock || 0) % cyc;
+    21	            const bursting = pos < FLICKER_BURST_TICKS;
+    22	            m._flickerBursting = bursting;
+    23	            m._flickerClock = (m._flickerClock || 0) + 1;
+    24	            if (!bursting) steps = 0;
+    25	            else {
+    26	              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+    27	              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+    28	              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+    29	            }
+    30	          } else {
+    31	            m._flickerBursting = false;
+    32	          }
+    33	        }
+    34	        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+    35	        // P-4: a snared thing takes only its split share of the
+    36	        // steps — pursuit here and the drift home below alike, so
+    37	        // any movement this tick drives (a coming search of the
+    38	        // last-known ground included) is slowed by the same
+    39	        // field: the snare sits in the shared step computation,
+    40	        // not in any one behaviour.
+    41	        if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
+    42	        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
+    43	        else if (snared) steps = snaredSteps(m, steps);
+    44	        // The steps run along the heading but stop ON the fox's
+    45	        // cell: the aim cell sets the direction, never a licence
+    46	        // to overshoot the fox the way the old intercept did.
+    47	        for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
+    48	        // EE 1088 (P-3): contact is remembered — the fox's cell is
+    49	        // the pack's last known place, shared with the pack.
+    50	        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+    51	      } else if ((m.kind === "surface" || m.kind === "flicker") && m.lastKnown &&
+    52	                 (m.mode === "hunt" || m.mode === "search")) {
+    53	        // EE 1088 (P-3): the trail has gone cold — search the last
+    54	        // known place briefly, then give up and go home.
+    55	        if (m.kind === "flicker") {
+    56	          // THE FLICKER searches on its transit beat too: bursts and stops.
+    57	          const cyc = flickerCycleTicks(snared);
+    58	          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+    59	          m._flickerBursting = bursting;
+    60	          m._flickerClock = (m._flickerClock || 0) + 1;
+    61	          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+    62	        } else {
+    63	          this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
+    64	        }
+    65	      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+    66	        let homeSteps = m.kind === "husk" ? huskSteps(m, speed)
+    67	          : snared ? snaredSteps(m, speed) : speed;
+    68	        if (m.kind === "flicker") {
+    69	          // THE FLICKER drifts home on the same fixed beat: burst or hold.
+    70	          const cyc = flickerCycleTicks(snared);
+    71	          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+    72	          m._flickerBursting = bursting;
+    73	          m._flickerClock = (m._flickerClock || 0) + 1;
+    74	          homeSteps = bursting ? (snared ? speed : speed * 2) : 0;
+    75	        }
+    76	        for (let step = 0; step < homeSteps; step++) this._monsterStep(m, m.hx, m.hy);
+    77	      }
+    78	      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+    79	      // with the fox in its realm accrues its fight, morphs, and
+    80	      // acts on its ticks. (A recoiling thing still accrues: the
+    81	      // flinch costs it movement above, not time.)
+    82	      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+    83	    }
+    84	    // EE 995 (item 9): things of the dark also RISE at random
+    85	    // intervals while the fox walks a realm — not only when a
+    86	    // scroll is first opened. The wait is drawn fresh each time
+    87	    // from the tick's own hash (45–149 ticks, irregular by
+    88	    // construction); a rise lands at the sphere's approach
+    89	    // (56–66 cells since F-GAME-33 — beyond even the old engage
+    90	    // radius, so it arrives as an encounter, not an ambush); the local hunt is capped at five so a
+    91	    // realm stays wanderable.
+    92	    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
+    93	      if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
+    94	        this._nextSpawnTick = this.tickCount + 45 +
+    95	          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+    96	      }
+    97	      if (this.tickCount >= this._nextSpawnTick) {
+    98	        this._nextSpawnTick = this.tickCount + 45 +
+    99	          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+   100	        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+   101	        let local = 0;
+   102	        for (const m of this.monsters) {
+   103	          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker") || m.realmId !== player.realmId) continue;
+   104	          const dx = m.gx - pcx, dy = m.gy - pcy;
+   105	          if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+   106	        }
+=== FLICKER hunt block 1454,1560 ===
+     1	        let tx = pcx, ty = pcy;
+     2	        if (m.engaged || m.aggro) {
+     3	          const pv = this._playerVel || { x: 0, y: 0 };
+     4	          tx += pv.x; ty += pv.y;
+     5	        }
+     6	        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+     7	        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+     8	        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+     9	        // transit. While hunting at range it bursts toward a target
+    10	        // captured at the burst's start (no mid-burst re-aim, no
+    11	        // erratic turns; correction happens on the stop, when the
+    12	        // next burst captures afresh). Once engaged with the fox
+    13	        // within strike reach it does NOT burst at all — it holds
+    14	        // ground on this same pursuit discipline, sluggish and
+    15	        // circle-strafeable like every monster.
+    16	        let flickerTransit = false;
+    17	        if (m.kind === "flicker") {
+    18	          const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+    19	          if (!(m.engaged && cheb <= 2)) {
+    20	            flickerTransit = true;
+    21	            const cyc = flickerCycleTicks(snared);
+    22	            const pos = (m._flickerClock || 0) % cyc;
+    23	            const bursting = pos < FLICKER_BURST_TICKS;
+    24	            m._flickerBursting = bursting;
+    25	            m._flickerClock = (m._flickerClock || 0) + 1;
+    26	            if (!bursting) steps = 0;
+    27	            else {
+    28	              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+    29	              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+    30	              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+    31	            }
+    32	          } else {
+    33	            m._flickerBursting = false;
+    34	          }
+    35	        }
+    36	        // P-4: a snared thing takes only its split share of the
+    37	        // steps — pursuit here and the drift home below alike, so
+    38	        // any movement this tick drives (a coming search of the
+    39	        // last-known ground included) is slowed by the same
+    40	        // field: the snare sits in the shared step computation,
+    41	        // not in any one behaviour.
+    42	        if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
+    43	        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
+    44	        else if (snared) steps = snaredSteps(m, steps);
+    45	        for (let step = 0; step < steps; step++) this._monsterStep(m, tx, ty);
+    46	        // EE 1088 (P-3): contact is remembered — the fox's cell is
+    47	        // the pack's last known place, shared with the pack.
+    48	        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+    49	      } else if ((m.kind === "surface" || m.kind === "flicker") && m.lastKnown &&
+    50	                 (m.mode === "hunt" || m.mode === "search")) {
+    51	        // EE 1088 (P-3): the trail has gone cold — search the last
+    52	        // known place briefly, then give up and go home.
+    53	        if (m.kind === "flicker") {
+    54	          // THE FLICKER searches on its transit beat too: bursts and stops.
+    55	          const cyc = flickerCycleTicks(snared);
+    56	          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+    57	          m._flickerBursting = bursting;
+    58	          m._flickerClock = (m._flickerClock || 0) + 1;
+    59	          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+    60	        } else {
+    61	          this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
+    62	        }
+    63	      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+    64	        let homeSteps = m.kind === "husk" ? huskSteps(m, speed)
+    65	          : snared ? snaredSteps(m, speed) : speed;
+    66	        if (m.kind === "flicker") {
+    67	          // THE FLICKER drifts home on the same fixed beat: burst or hold.
+    68	          const cyc = flickerCycleTicks(snared);
+    69	          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+    70	          m._flickerBursting = bursting;
+    71	          m._flickerClock = (m._flickerClock || 0) + 1;
+    72	          homeSteps = bursting ? (snared ? speed : speed * 2) : 0;
+    73	        }
+    74	        for (let step = 0; step < homeSteps; step++) this._monsterStep(m, m.hx, m.hy);
+    75	      }
+    76	      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+    77	      // with the fox in its realm accrues its fight, morphs, and
+    78	      // acts on its ticks. (A recoiling thing still accrues: the
+    79	      // flinch costs it movement above, not time.)
+    80	      if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy);
+    81	    }
+    82	    // EE 995 (item 9): things of the dark also RISE at random
+    83	    // intervals while the fox walks a realm — not only when a
+    84	    // scroll is first opened. The wait is drawn fresh each time
+    85	    // from the tick's own hash (45–149 ticks, irregular by
+    86	    // construction); a rise lands at the sphere's approach
+    87	    // (34–44 cells out since EE 1088 (P-3) — beyond the farthest sight); the local hunt is capped at five so a
+    88	    // realm stays wanderable.
+    89	    if (player && !this.transitPocket) {
+    90	      if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
+    91	        this._nextSpawnTick = this.tickCount + 45 +
+    92	          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+    93	      }
+    94	      if (this.tickCount >= this._nextSpawnTick) {
+    95	        this._nextSpawnTick = this.tickCount + 45 +
+    96	          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+    97	        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+    98	        let local = 0;
+    99	        for (const m of this.monsters) {
+   100	          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker") || m.realmId !== player.realmId) continue;
+   101	          const dx = m.gx - pcx, dy = m.gy - pcy;
+   102	          if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+   103	        }
+   104	        // EE 1088 (P-3): a rise lands beyond the farthest sight —
+   105	        // never in plain view of the fox it will hunt — and the
+   106	        // realm's standing bound caps the rise as it caps the
+   107	        // scroll-open spawn.

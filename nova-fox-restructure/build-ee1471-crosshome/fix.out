@@ -1,0 +1,52 @@
+fix edits ok
+py_exit=0
+check_cdp=OK
+=== diff demo92 vs demo93 cdp ===
+163c163,167
+<     dead: !!st.dead, gravDir: st.gravDir }; })()`);
+---
+>     dead: !!st.dead, gravDir: st.gravDir,
+>     consoleOpen: (typeof NOVA_FOX3.nfConsole !== "undefined" && NOVA_FOX3.nfConsole) ? !!NOVA_FOX3.nfConsole.isOpen() : null,
+>     linkId: st.riftLink ? st.riftLink.id : null,
+>     scheme: st.scheme,
+>     ring: st.rift ? { x: +st.rift.x.toFixed(2), z: +st.rift.z.toFixed(2), feetY: st.rift.feetY, end: st.rift.end } : null }; })()`);
+193a198,212
+>   // EE 1471 fix (EE 1470 design, probe-confirmed by Jenkins #90):
+>   // call sites inside the console section run with the in-game
+>   // console OPEN, and its capture-phase handlers swallow every CDP
+>   // key event (no tune, no walk) for as long as it stays open. Run
+>   // the crossing with the console closed, through the console's own
+>   // exported handle, and re-open it on the way out if it was open on
+>   // entry, so later console legs are unaffected. The console's
+>   // capture behavior itself is untouched.
+>   const consoleWasOpen = await evalJs("NOVA_FOX3.nfConsole.isOpen()");
+>   if (consoleWasOpen) {
+>     await evalJs("NOVA_FOX3.nfConsole.close()");
+>     await sleep(200);
+>     console.log("  .. crossHomeToNova: console was open on entry - closed for the crossing, re-opens on return");
+>   }
+>   try {
+203a223
+>     await crossHomeSnap(`attempt ${attempt} posttune`);
+211a232
+>     let midLogged = false;
+213a235,238
+>       if (!midLogged && Date.now() - t0 >= 5000) {
+>         midLogged = true;
+>         await crossHomeSnap(`attempt ${attempt} midpoll`);
+>       }
+230a256,262
+>   } finally {
+>     if (consoleWasOpen && !(await evalJs("NOVA_FOX3.nfConsole.isOpen()"))) {
+>       await evalJs("NOVA_FOX3.nfConsole.open()");
+>       await sleep(200);
+>       console.log("  .. crossHomeToNova: console re-opened on return (it was open on entry)");
+>     }
+>   }
+=== other files differ? ===
+Files builds/demo92/cdp_test3.mjs and builds/demo93/cdp_test3.mjs differ
+rq_exit=1
+=== unit demo93 (fix) ===
+unit_exit=0
+1644 passed, 0 failed
+index_sha=4c72a82de74d3efe4dfa55b335048089698e0242dde4363cbe8c427d68b8c4fa stamp_count=1 stamp=NF_SHIP_EE:1467

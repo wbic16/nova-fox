@@ -1,0 +1,252 @@
+--- world groundHeightAt ---
+
+  _monsterPassable(m, gx, gy) {
+    const bx = gx * 2 + 1, bz = gy * 2 + 1;
+    if (m.kind === "guardian") {
+      // The guardian keeps the hall.
+      return bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 &&
+        bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1;
+    }
+    // Surface things walk the surface AS EDITED: a step is fine if
+    // the ground — the replayed record's ground, not generation's
+    // ghost — doesn't jump by more than a body-height (EE 1088, P-3).
+    const cur = this.groundHeightAt(m.realmId, m.gx * 2 + 1, m.gy * 2 + 1);
+    const nxt = this.groundHeightAt(m.realmId, bx, bz);
+    return Math.abs(nxt - cur) <= 3;
+  }
+
+  // EE 1088 (P-3): the surface height of one block column in the
+  // world AS EDITED — the ground a monster stands on is the ground
+  // the player shaped. Layers resolve exactly as genChunk stamps
+  // them: local overrides over the geometry record (P-1's resolved
+  // layer, when this Subspace carries one) over base generation. A
+  // realm carrying neither edits nor a record returns heightAt
+  // untouched, so the unedited world paths exactly as shipped.
+  groundHeightAt(realmId, bx, bz) {
+    const h = heightAt(realmId, bx, bz);
+    const ov = this.overrides.get(realmId);
+    const geo = this.geo ? this.geo.get(realmId) : null;
+    if ((!ov || ov.size === 0) && (!geo || geo.size === 0)) return h;
+    for (let y = WORLD_H - 1; y >= 0; y--) {
+      const key = `${bx},${y},${bz}`;
+      let b;
+      if (ov && ov.has(key)) b = ov.get(key);
+      else if (geo && geo.has(key)) b = geo.get(key);
+      else if (y > h) continue; // open air above the generated surface
+      else {
+        b = baseBlockAt(this, realmId, bx, y, bz, h);
+        if (b === CARVE) b = BLOCK.AIR;
+      }
+      if (b !== BLOCK.AIR) return y;
+    }
+    return 0; // a column carved to the bedrock: the bedrock holds
+  }
+
+  // EE 1088 (P-3): how many living surface things a realm holds —
+  // the standing bound both automatic sources consult.
+  _realmSurfaceCount(realmId) {
+    let n = 0;
+    for (const m of this.monsters) {
+      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+    }
+    return n;
+  }
+
+  // EE 1088 (P-3): contact, remembered and shared. The fox's cell
+  // becomes the pack's last known place: packmates within the
+  // strike-aggro radius (the pack is the group that already answers
+  // a blow together) are told, so when the trail dies the whole
+  // pack — not just the one who saw him — searches the same ground.
+  _noteSeen(m, pcx, pcy) {
+    m.mode = "hunt";
+    m.lastKnown = { x: pcx, y: pcy };
+    m.searchTicks = 0;
+    for (const o of this.monsters) {
+      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+          o.realmId !== m.realmId) continue;
+      const dx = o.gx - m.gx, dy = o.gy - m.gy;
+      if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+      o.lastKnown = { x: pcx, y: pcy };
+      if (o.mode === "search") o.searchTicks = SEARCH_TICKS; // fresh trail: full clock
+      else if (!o.mode) o.mode = "hunt"; // at rest: it joins the pack's hunt
+    }
+--- world tunnel ---
+//     (mx, mz): the mouth block; (dx, dz): the bore's unit axis,
+//     pointing INTO the tunnel; floorY: the gravity surface's top
+//     block at the mouth; gdir: down there (1 or -1).
+//   tunx|<crafter>|<realmA>|<realmB>|<ts>   (pair sorted)
+
+export const TUNNEL_LEN = 15; // blocks of bore from the mouth plane
+const TUNNEL_BLOCKS = {
+  // A2-CARVE (EE 1245): every realm lines its half of the bore in its
+  // OWN block — one distinct substance per band, all eleven realms —
+  // so the kaleido blend in tunnelBlockAt can actually show the two
+  // realities meeting in the carved walls.
+  nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+  logos: BLOCK.SANDSTONE, willow: BLOCK.MOSS, elven: BLOCK.WOOD,
+  delta: BLOCK.SHALE, halycon: BLOCK.VAULT,
+  "ni-knight": BLOCK.BRICK, orchid: BLOCK.DEEPSTONE, plain: BLOCK.BEDROCK,
+  workshop: BLOCK.CRYSTAL, // EE ~1395: the Workshop lines its bore in crystal — a twelfth distinct lining for a twelfth realm
+  "blade-guide": BLOCK.EMBER, // F-GAME-52: the Blade Guide lines its bore in ember — a thirteenth distinct lining for a thirteenth realm
+  "jenny-codex": BLOCK.REDROCK, // F-GAME-52: the Jenny Codex lines its bore in redrock — a fourteenth distinct lining for a fourteenth realm
+};
+export function tunnelBlockFor(realmId) {
+  return TUNNEL_BLOCKS[realmId] ?? BLOCK.STONE;
+}
+export function tunnelKey(crafter, realmA, realmB) {
+  const [a, b] = [realmA, realmB].sort();
+  return `${crafter}|${a}|${b}`;
+}
+export function makeTunnel(crafter, endA, endB, ts) {
+  return { key: tunnelKey(crafter, endA.realmId, endB.realmId),
+    crafter, ends: { a: endA, b: endB }, ts };
+}
+export function tunnelEndAt(tunnel, realmId) {
+  if (tunnel.ends.a.realmId === realmId) return tunnel.ends.a;
+  if (tunnel.ends.b.realmId === realmId) return tunnel.ends.b;
+  return null;
+}
+export function tunnelOtherRealm(tunnel, realmId) {
+  return tunnel.ends.a.realmId === realmId
+    ? tunnel.ends.b.realmId : tunnel.ends.a.realmId;
+}
+// Does this wormhole serve a ring planted at (x, z) in realmId,
+// bound for otherRealm? The mouth within two blocks, the pair right.
+export function tunnelServes(tunnel, realmId, otherRealm, x, z) {
+  const e = tunnelEndAt(tunnel, realmId);
+  if (!e || tunnelOtherRealm(tunnel, realmId) !== otherRealm) return false;
+  const dx = e.mx + 0.5 - x, dz = e.mz + 0.5 - z;
+  return dx * dx + dz * dz <= 4.0001;
+}
+// Does this wormhole serve a LINK between its two ends (a and b,
+// each { realmId, x, z })? BOTH ends must match within two blocks
+// — a single-end match is not enough (EE 1119): the slope link's
+// Ashfall end coincides with the earlier Arrival tunnel's Ashfall
+// mouth, so an either-end rule served the slope link a tunnel
+// whose Nova end was the Arrival mouth, not the slope ring, and
+// transit read along ~-21 and instantly unmade itself.
+export function tunnelServesLink(tunnel, a, b) {
+  return tunnelServes(tunnel, a.realmId, b.realmId, a.x, a.z) &&
+    tunnelServes(tunnel, b.realmId, a.realmId, b.x, b.z);
+}
+// A point's place in an end's bore: `along` blocks from the mouth
+// plane (negative outside, at the fox's back), `lat` the signed
+// offset from the centerline.
+export function tunnelProgress(end, x, z) {
+  const rx = x - (end.mx + 0.5), rz = z - (end.mz + 0.5);
+  return { along: rx * end.dx + rz * end.dz,
+    lat: rx * end.dz - rz * end.dx };
+}
+// The block a wormhole stamps at (x, y, z) — or null where it does
+// not reach. Interior is AIR; floor, cap, walls and the far end
+// wall are lining; a crystal course rings the bore every 5 blocks.
+export function tunnelBlockAt(tunnel, realmId, x, y, z) {
+  const end = tunnelEndAt(tunnel, realmId);
+  if (!end) return null;
+  const rx = x - end.mx, rz = z - end.mz;
+  const along = rx * end.dx + rz * end.dz;
+  if (along < 0 || along > TUNNEL_LEN) return null;
+  const lat = rx * end.dz - rz * end.dx;
+  if (lat < -2 || lat > 2) return null;
+  // Height against the gravity surface at the mouth: rel 0 is the
+  // surface block itself, rel grows AWAY from the surface (up into
+  // the air under normal gravity; down off the vault when inverted).
+  const rel = end.gdir > 0 ? y - end.floorY : end.floorY + 1 - y;
+  if (rel < 0 || rel > 5) return null;
+  const shell = rel === 0 || rel === 5 || lat === -2 || lat === 2 ||
+    along === TUNNEL_LEN;
+  if (!shell) return BLOCK.AIR;
+  if (along % 5 === 0) return BLOCK.CRYSTAL;
+  // A2-CARVE (EE 1244/1245): the fun-house quality lives in the
+  // carved walls' MATERIAL, not in any overlay. The lining is a
+  // kaleidoscope in the world's own blocks: a checker mirrored
+  // about the bore's midpoint (mirrorAlong) and about its
+  // centerline (|lat|), whose majority realm swaps at the
+  // midpoint — the entry realm's band flecked with the
+  // destination's on the near half, the destination's band
+  // flecked with the entry's on the far half. The two realities
+  // blend along the bore, in the substance the fox walks past.
+  const other = tunnelOtherRealm(tunnel, realmId);
+  const mirrorAlong = Math.min(along, TUNNEL_LEN - along);
+  const checker = (mirrorAlong + Math.abs(lat)) % 2 === 0;
+  const homeward = along * 2 < TUNNEL_LEN;
+  const majority = homeward ? realmId : other;
+  const minority = homeward ? other : realmId;
+  return tunnelBlockFor(checker ? majority : minority);
+}
+
+export function tunnelLine(t) {
+  const e = (x) => [x.realmId, x.mx, x.mz, x.dx, x.dz, x.floorY, x.gdir].join(",");
+  return `tun|${t.crafter}|${t.ts}|${e(t.ends.a)}|${e(t.ends.b)}`;
+}
+export function tunnelRetireLine(crafter, realmA, realmB, ts) {
+  const [a, b] = [realmA, realmB].sort();
+  return `tunx|${crafter}|${a}|${b}|${ts}`;
+}
+function parseTunnelEnd(text) {
+  const p = String(text).split(",");
+  if (p.length !== 7) return null;
+  const [realmId, mx, mz, dx, dz, floorY, gdir] = p;
+  if (!REALMS.some((r) => r.id === realmId)) return null;
+  const n = [mx, mz, dx, dz, floorY, gdir].map(Number);
+  if (n.some((v) => !Number.isFinite(v))) return null;
+  const [imx, imz, idx, idz, ifloor, igdir] = n;
+  if ((Math.abs(idx) === 1) === (Math.abs(idz) === 1)) return null; // one axis only
+  if (igdir !== 1 && igdir !== -1) return null;
+  if (ifloor < 0 || ifloor >= WORLD_H) return null;
+  return { realmId, mx: Math.trunc(imx), mz: Math.trunc(imz),
+    dx: idx, dz: idz, floorY: Math.trunc(ifloor), gdir: igdir };
+}
+export function parseTunnelScroll(text) {
+  if (!text) return [];
+  const out = [];
+  for (const ln of String(text).split("\n")) {
+    const parts = ln.split("|");
+    if (parts[0] === "tun" && parts.length === 5) {
+      const [, crafter, tsRaw, ea, eb] = parts;
+      const ts = Number(tsRaw);
+      const a = parseTunnelEnd(ea), b = parseTunnelEnd(eb);
+      if (!crafter || !Number.isFinite(ts) || !a || !b) continue;
+      if (a.realmId === b.realmId) continue;
+      out.push({ kind: "tun", ts, tunnel: makeTunnel(crafter, a, b, ts) });
+    } else if (parts[0] === "tunx" && parts.length === 5) {
+      const [, crafter, ra, rb, tsRaw] = parts;
+      const ts = Number(tsRaw);
+--- world heightAt ---
+  const jb = (((h >> 16) & 255) / 255 - 0.5) * 2 * GRAIN_TINT_JITTER;
+  const glint = ((h >> 24) & 255) / 255 >= GRAIN_GLINT_AT ? GRAIN_GLINT_LIFT : 0;
+  return [1 + jr + glint, 1 + jg + glint, 1 + jb + glint];
+}
+export function sandGrainPacking(realmId, x, y, z) {
+  return (sandGrainHash(realmId, x, y, z) >>> 28) & 3;
+}
+
+export function heightAt(realmId, x, z) {
+  return baseHeightAt(realmId, x, z) + deltaH(realmId, x, z);
+}
+// Feature-parameter derivations (genChunk dressing only, §3.2):
+// the boulder cluster gate and the grove noise cell, keyed to the
+// coordinate. Density, trunk, canopy, mode, step and strataPeriod
+// stay REALM_GEN's — the named differences stay named.
+export function boulderClusterGate(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 0.42 + 0.02 * ((c[5] % 5) - 2);
+}
+export function groveCell(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 20 + (c[3] % 5);
+}
+// The terrain fingerprint (§3.5): heightAt sampled over the fixed
+// grid x,z in [320, 384), so an independent verifier can recompute
+// the rule and compare against the live world's sampled heights.
+--- game imports of groundHeightAt / sub ---
+5997:    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+4350:// Built once from sky.js's pure data (in world.js): a vertex-coloured
+4808:        // deformation you can see, from the world truth (world.js).
+7694:// Tier 1 drew on the fox; tier 2 draws each skill from a world
+8420:// sits at a coordinate derived from CYOA's own shape (world.js,
+12227:// A fox, brick-built from primitives the way this world builds
+3:// Three.js renders a first-person voxel world GENERATED from subspace
+5:// gravity, monsters, and the quest all live in the Subspace; the view
+30:// init, the subspace's construction, the renderer's creation, the
+88:const sub = new Subspace();

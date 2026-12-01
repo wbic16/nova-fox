@@ -1,0 +1,233 @@
+
+##### build3.py demo176 #####
+#!/usr/bin/env python3
+"""Assemble demo22/index.html — the self-contained playable build.
+
+Narration (demo22): the build carries JOY's recorded voice — the
+final script (NARRATION.md, Will's review 2026-11-26) read by
+Voice 1 — embedded base64 as NARRATION_AUDIO (beat ID -> data URI)
+with NARRATION_MANIFEST parsed from the set's MANIFEST.md, so the
+single file still opens from file:// with no network. The Joy set
+lives in the repo at audio/narration-audio-joy/; its files are
+named in lowercase (n-01.mp3, beat-arrival.mp3) and N-03 exists in
+both control-scheme variants (n-03-wasd.mp3 / n-03-awef.mp3), so
+filenames are mapped to beat IDs below. The ten banter takes ride
+in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+not in this lineage, so they are not embedded. (~2.5 MB of MP3 ->
+~3.3 MB embedded.)
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# demo30: --lite emits, in the same run, the Full artifact (index.html,
+# exactly the construction below) AND lite.html + assets/<EE>/ — the
+# nimble core with media as raw files (see ASSET-LOADING-EVALUATION.md).
+LITE = "--lite" in sys.argv
+
+HERE = Path(__file__).resolve().parent
+# Repo layout: this tree is builds/demo22, the audio sets live at
+# the repo root under audio/, the film under media/.
+AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+
+
+def read(p):
+    return (HERE / p).read_text(encoding="utf-8")
+
+
+three = read("assets/three.module.js")
+m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
+assert m, "three export block not found"
+entries = []
+for item in m.group(1).split(","):
+    item = item.strip()
+    if not item:
+        continue
+    if " as " in item:
+        local, alias = [s.strip() for s in item.split(" as ")]
+        entries.append(f"{alias}: {local}")
+    else:
+        entries.append(item)
+three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+
+world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
+solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
+speedrun = re.sub(r"^export ", "", read("speedrun.js"), flags=re.M)
+banter = re.sub(r"^export ", "", read("banter.js"), flags=re.M)
+scheme = re.sub(r"^export ", "", read("scheme.js"), flags=re.M)
+musiccore = re.sub(r"^export ", "", read("music.js"), flags=re.M)
+telemetry = re.sub(r"^export ", "", read("telemetry.js"), flags=re.M)
+
+# Narration audio: embed every script beat, keyed by beat ID.
+# Joy filenames -> beat IDs: n-01.mp3 -> N-01, n-03-wasd.mp3 ->
+# N-03-WASD, beat-arrival.mp3 -> BEAT-arrival. Anything else in the
+# set (the banter takes) is carried in the repo set but NOT hooked
+# into this build — demo17's audio hook is not in this lineage.
+def beat_id_for(stem):
+    if stem.startswith("n-"):
+        return "N-" + stem[2:].upper()
+    if stem.startswith("beat-"):
+        return "BEAT-" + stem[5:]
+    if stem.startswith("banter-"):
+        # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+        # the audio hook merged in the everything ship (EE 985+).
+        return "JOY-" + stem[7:].zfill(3)
+
+##### test3 head imports + check def #####
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, waterSurfaceY, waterCellsForChunk, windFor, WIND_GUST_AT, WATER_MIN_DEPTH, WATER_FOAM_DEPTH, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  arrivalBeatId, yawFacing, arrivalLineFor,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, approachProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+  CAPTAIN_HEAD_BASE_D, CAPTAIN_HEAD_SCALE, captainHeadD, CAPTAIN_TOTAL_H, CAPTAIN_STRIDE_CELLS, CAPTAIN_LIMP_WHOLE_FACTOR, CAPTAIN_LIMP_PEG_FACTOR, captainStrideIsPeg, captainAccelFactor, captainAdvanceStride, captainBlinkState, CAPTAIN_HEAD_LAG_MS, captainHeadYaw, CAPTAIN_STILL_MS, captainStillActive, captainGripClose, captainGesturePhase, captainFaceFor, CAPTAIN_MOUTH_OPEN_MS, captainMouthOpen, CAPTAIN_NOTE_INTERVAL_SEMITONES, CAPTAIN_NOTE_HOLD_MS, CAPTAIN_NOTE_GAIN, captainNoteHz, CAPTAIN_STEP_CYCLE_MS, CAPTAIN_PEG_LATE_FRACTION, captainPegStrikeDelayMs, CAPTAIN_HALL_RESONANCE_HZ, CAPTAIN_ROAR_CENTS, captainRoarHz,
+  HONEYBEAR_HEAD_BASE_D, HONEYBEAR_HEAD_SCALE, honeybearHeadD, HONEYBEAR_TOTAL_H, HONEYBEAR_HEAD_TILT_DEG, honeybearHeadTiltRad, honeybearHeadTiltAt, HONEYBEAR_STEP_CELLS, HONEYBEAR_HITCH_EVERY, honeybearStepIsHitch, honeybearWalkCycleFrames, honeybearAdvanceSteps, HONEYBEAR_ACCEL_FACTOR, HONEYBEAR_HITCH_ACCEL_FACTOR, honeybearAccelFactor, HONEYBEAR_DECEL_FACTOR, honeybearGesturePhase, HONEYBEAR_GAZE_OFFSET_DEG, honeybearGazeOffsetRad, honeybearGazeYaw, honeybearHeadOpacity, HONEYBEAR_BREATH_MS, honeybearBreathScale, HONEYBEAR_HUM_BASE_HZ, HONEYBEAR_HUM_SEMITONES, HONEYBEAR_HUM_REST_INDEX, HONEYBEAR_HUM_NOTE_MS, HONEYBEAR_HUM_GAIN, honeybearHumPhrase, honeybearHumNoteHz,
+  LONGEARS_EAR_FOX_LAG_MS, LONGEARS_EAR_BEHIND_LAG_MS, longearsEarLagMs, longearsEarTarget, LONGEARS_BEHIND_CELLS, longearsBehindPoint, longearsLaggedYaw, LONGEARS_FACE_D, LONGEARS_LEFT_EYE_CLOSE_DIR, LONGEARS_RIGHT_EYE_CLOSE_DIR, LONGEARS_BLINK_CYCLE_MS, LONGEARS_BLINK_CLOSE_MS, longearsEyeClose, longearsFaceOpacity, LONGEARS_REST_TICKS, longearsBinaryAccel, longearsStrideVelocity, LONGEARS_TICK_RANGE_CELLS, LONGEARS_TICK_COUNT, LONGEARS_TICK_HZ, LONGEARS_TICK_GAIN, LONGEARS_TICK_CYCLE_MS, longearsTickOffsetsMs, longearsTickAudible, LONGEARS_EAR_H,
+  PRINCE_ANTLER_POINTS_LEFT, PRINCE_ANTLER_POINTS_RIGHT, princeAntlerPoints, PRINCE_HEAD_TURN_DEG_PER_S, princeHeadTurnRadPerS, princeHeadYaw, PRINCE_SPECULAR_PER_EYE, princeSpecularCount, PRINCE_SHADOW_SUN_OFFSET_DEG, princeShadowAzimuthDeg, PRINCE_RING_WIDTH_CELLS, princeRingIndex, princeRingCrossed, PRINCE_WATCH_HALF_ANGLE_DEG, princeFoxCanWatch, princeRepositionAllowed, PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG, PRINCE_BRANCH_SNAP_HZ, PRINCE_BRANCH_SNAP_GAIN, princeBranchSnapPanDeg, princeBranchSnapShouldFire, princeMarkBranchSnapFired, PRINCE_EAR_FLICK_DELAY_MS, princeEarFlickAt, princeEarFlickDue, PRINCE_BREATH_RATE_FACTOR, PRINCE_RESTING_BREATH_MS, PRINCE_COLD_REALMS, princeBreathPeriodMs, princeBreathVisible, princeBreathScale,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, STRIKE_RECOIL_IMPULSE, STRIKE_RECOIL_BOSS_FACTOR, AGGRESSION_MAX_HITS, AGGRESSION_ACCEL_PER_HIT, aggressionLevel, monsterAggression, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  monsterThreatStance, THREAT_LEAN_RAD, THREAT_CROUCH_FRAC, THREAT_LEAN_SHIFT, THREAT_STANCE_BOSS_FACTOR, STALK_PAUSE_TICKS,
+  guardianPhase, guardianStrikeDamage,
+  monsterHpBar, MONSTER_HP_BAR, monsterMaxHp,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  STRIKE_FLINCH_TICKS, STRIKE_FLINCH_OFFSET, STRIKE_FLINCH_TILT_RAD, STRIKE_FLINCH_PULSE, STRIKE_FLINCH_BOSS_FACTOR, strikeFlinchPose, // F-GAME-95
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial, FLUX_PER_DEFEAT, MELT_FLUX_COST, creditDefeatFlux, trySpendFlux,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+} from "./economy.js";
+import {
+  IDENTITY_LETTER_WORDS, IDENTITY_DIGIT_WORDS, IDENTITY_ATLAS36,
+  expandUsername, holographicCoordinate, formatCoordinate, parseCoordinate,
+  coordsEqual, coordSum, currentEE, playerIdFor,
+  registerHome, validHomeChoice, HOME_COMPONENT_MIN, HOME_COMPONENT_MAX,
+  identityLine, parseIdentityBoard, registeredHomes,
+
+##### test grep mesa block start #####
+8979:    gameSrcP.includes('mesa: { name: "THE PRINCE"'));
+8981:    gameSrcP.includes('mesa: { name: "THE PRINCE"') && gameSrcP.includes("they are watching you, which is different, and worse"));
+8990:  check("mesa: the rise hash is deterministic on the scroll's identity",
+8998:    check("mesa: the rise hash says so about one time in four (logos)",
+9002:  check("mesa: the riseKind chain names mesaRises BEFORE braceholdRises (source ordering pin)",
+9014:    check("mesa: in Logos the bracehold's effective rise is 3/16 (mesa branch first, independent hash words)",
+9016:    check("mesa: in Ni-Knight the bracehold's effective rise is unchanged at 3/16 (pillar branch first, mesa never consulted there)",
+9023:    check("mesa: mesas rise in Logos Prime scrolls", us.length > 0, `mesas=${us.length}`);
+
+##### test grep prince block start/end #####
+8904:  check("prince: left antler exactly one point more than right and left odd",
+8907:  check("prince: head faces fox at constant 12 deg/s at any distance",
+8912:  check("prince: two specular points per eye",
+8914:  check("prince: shadow 10 degrees off the realm sun",
+8970:  check("prince: mesh source — stag head, individual antlers, doubled speculars, off-sun shadow",
+8973:  check("prince: sync source — head at 12 deg/s, snap once, ear delay, cold breath",
+8977:  check("prince: earlier redesign measures not reused in the Prince sources",
+8980:  check("prince: intro card renamed on his own card with the watching teaching",
+
+##### test file end #####
+    phone119.includes("#stick { left: 10px; top: auto; bottom: 284px; transform: none; width: 96px; height: 96px; }") &&
+    phone119.includes(".tbtn { width: 44px; height: 44px;"));
+  check("F-GAME-119 (leg 3): the bottom strip is coordinated — guide capped and scrolling, the button bar a single scrolling row in its own strip",
+    phone119.includes("#guide { max-height: 12vh; overflow-y: auto; }") &&
+    phone119.includes("#bottomright { left: 6px; right: 6px; bottom: 6px; max-width: none; flex-wrap: nowrap; overflow-x: auto;") &&
+    phone119.includes("#bottombar { bottom: 54px; gap: 4px; }"));
+  check("F-GAME-119: every phone rule rides in the built page (index.html is the shipped artifact)",
+    html119.includes("#menu, #bindings-panel, #video-panel, #audio-panel, #collect-panel { width: 94vw;") &&
+    html119.includes("#board { width: 94vw; height: 86dvh;") &&
+    html119.includes("grid-template-columns: repeat(4, 44px)"));
+  console.log("\n== F-GAME-119 grid (EE 1725): playable at any reasonable resolution ==");
+  check("F-GAME-119 grid: the stack block's condition is the breaking condition — narrow window OR coarse pointer at any width (page + built page)",
+    page119.includes("@media (max-width: 680px), (pointer: coarse) {") &&
+    html119.includes("@media (max-width: 680px), (pointer: coarse) {"));
+  check("F-GAME-119 grid (leg 2): the pads' keyboard sublabels are gated off on touch — coarse pointer and latched touch alike",
+    page119.includes("@media (pointer: coarse) { .notepad .key { display: none; } }") &&
+    page119.includes("body.touch .notepad .key { display: none; }"));
+  check("F-GAME-119 grid: short heights (<=560px) get the width-spending landscape layout — 5-wide grid dock, quarter-height status cap",
+    page119.includes("@media (max-width: 680px) and (max-height: 560px), (pointer: coarse) and (max-height: 560px) {") &&
+    page119.includes("grid-template-columns: repeat(5, 44px)") &&
+    page119.includes("#topright { top: 136px; right: 6px; max-width: 250px; max-height: 24vh; overflow-y: auto; }") &&
+    html119.includes("grid-template-columns: repeat(5, 44px)"));
+  check("F-GAME-119 grid: panels answer to height at any pointer — under 700px the menu and board take 92dvh and scroll inside",
+    page119.includes("@media (max-height: 700px) {") &&
+    page119.includes("#menu, #bindings-panel, #video-panel, #audio-panel, #collect-panel { height: 92dvh; max-height: 92dvh; }") &&
+    page119.includes("#board { height: 92dvh; max-height: 92dvh; }"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+
+##### test how world source read #####
+3:import { existsSync, readFileSync, readdirSync } from "node:fs";
+201:const wasmBytes = readFileSync(new URL("./nova_core.wasm", import.meta.url));
+426:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+560:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+561:  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+1982:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2030:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2044:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2143:  const builtHtml = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2167:  const builtHtml = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2416:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+2417:  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+2418:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2450:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+2451:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");

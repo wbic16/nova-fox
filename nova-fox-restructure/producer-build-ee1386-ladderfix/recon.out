@@ -1,0 +1,231 @@
+=== RECON EE1386 START ===
+now=2026-11-28T17:42:47-06:00 EE_NOW=1387
+local_HEAD=847444224dfc9792b8819eac5c2c950ea29e826e
+local_HEAD_short=8474442
+lsremote_exo=b6550d4b5654bd8238f2515023a47e3f33a00c7d	refs/heads/exo
+origin_exo=b6550d4b5654bd8238f2515023a47e3f33a00c7d
+branch=exo
+status:
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+log_oneline_5:
+8474442 demo77: consumer build tree = tuned demo73 (b6550d4) + THE FLICKER (e648ae6) + harness touch fix (bbe9034)
+bbe9034 demo73 harness EE 1379: touch crossing mirrors crossHomeToNova (consumer landing of b6a9719)
+b6550d4 demo73 monster movement tuning v2 (F-GAME-41/42/43/44): EE 1328 aggression ported by hand onto ebd9b62 (engage 48->24, pursuit cap 2, no intercept generic hunt, rises 56-66) + EE 1368 strengthening (disengage 10 ticks / instant 1.5x, aggro exemption removed, 30-tick re-engage hysteresis inside 18 cells), heading state with 25 deg/tick turn cap, no intercept guardian stalk, front-arc strikes +/-60 deg (slam exempt), mesh facing from heading, login guard at spawn+respawn (24 cells, 60 ticks) + Nova placement clearing 24 cells around Arrival, minimum separation (step never lands on fox cell); unit 1314/0 (EE 1368)
+ebd9b62 demo73: stamp NF_SHIP_EE:1361
+2f91e33 fix(demo73): extend Lite PART_NAMES with collectibles+xfactor (EE1356 defect)
+--- demo77 harness ---
+16e9af77ac8e3f0da9ec7f75729e355d299ec5e9156b32f0b5e85276ed311786  builds/demo77/cdp_test3.mjs
+ladderBase grep:
+grep_exit=1
+--- ladder section 1180,1235 ---
+    await evalFreshFoxPlaysFree() === true);
+  check("economy: the board carries the written record and the purse",
+    (await evalJs("document.getElementById('board-purchases').textContent")).length > 0 &&
+    (await evalJs("document.getElementById('eco-balances').textContent")).includes("flux"));
+  // A2-LOAD follow-up: accrual is asserted as a DELTA in one page
+  // evaluation (the before-value read through the same NOVA_FOX3
+  // surface), so flux this fox already earned in active play cannot
+  // skew it — and a drip of anything other than 20/hour still fails.
+  check("economy: an hour of play drips 20 flux into the purse",
+    await evalJs("(() => { const before = NOVA_FOX3.ecoState().tokens; " +
+      "const after = NOVA_FOX3.ecoAccrue(3600); return after.tokens - before; })()") === 20);
+  check("economy: the purse shows on the inventory line",
+    (await evalJs("document.getElementById('invline').textContent")).includes("flux"));
+  // THE LADDER SHOP (demo5): the board carries the ladder — Beat 1
+  // buyable, Beat 2 named and priced but not on this shelf — and a
+  // real purchase through the panel's own button charges once.
+  check("ladder: the shop renders Beat 1 rungs and names the Christmas bands",
+    (await evalJs("document.getElementById('board-shop').textContent")).includes("Keepsake Tune Pip") &&
+    (await evalJs("document.getElementById('board-shop').textContent")).includes("Dragonward") &&
+    (await evalJs("document.getElementById('board-shop').textContent")).includes("Christmas"));
+  await evalJs("NOVA_FOX3.ecoAccrue(90000)"); // 25 more hours of drip: 500 flux
+  for (let i = 0; i < 10; i++) await evalJs("document.getElementById('btn-convert').click()");
+  check("ladder: ten conversions through the panel mint ten credits",
+    await evalJs("NOVA_FOX3.ecoState().credits") === 10);
+  await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]').click()");
+  check("ladder: buying the pip through its button charges 5, once, and records the rung",
+    await evalJs("(() => { const e = NOVA_FOX3.ecoState(); " +
+      "return e.credits === 5 && !!e.ladder['keepsake-tune-pip'] && " +
+      "e.ladder['keepsake-tune-pip'].via === 'bought'; })()") === true);
+  check("ladder: an owned rung offers no second buy button",
+    await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]')") === null);
+  check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
+    await evalJs("(() => { const r = NOVA_FOX3.ecoBuyRung('dragonward-helm'); " +
+      "return r.ok === false && r.reason === 'beat' && NOVA_FOX3.ecoState().credits === 5; })()") === true);
+  check("ladder: the save copy carries the ladder",
+    await evalJs("(() => { const s = JSON.parse(NOVA_FOX3.saveJson()); " +
+      "return !!s.economy.ladder['keepsake-tune-pip']; })()") === true);
+  await evalJs("document.getElementById('guide-btn').click()");
+  await sleep(200);
+  check("the guide retires when told to explore",
+    (await evalJs("document.getElementById('guide').style.display")) === "none");
+
+  // THE MEMORY SCREEN (v5, feedback #14; A2-LOAD items 4+5): no
+  // film remains in the build — Will dropped the video hyperlink
+  // and the stone screen at Arrival is now the status board.
+  // Opening it presents the status board in the viewer: no
+  // #intro-video element, #intro-board carries the live status
+  // text, closable.
+  check("no intro film remains in the build (the video element is dropped)",
+    await evalJs("document.getElementById('intro-video')") === null &&
+    await evalJs("NOVA_FOX3.introVideoReady()") === false);
+  check("the memory screen stands at Arrival",
+    await evalJs("!!NOVA_FOX3.screenPos()") === true);
+  await evalJs("NOVA_FOX3.openIntroViewer()");
+  await sleep(300);
+  check("the viewer opens with the status board (no video element, board text present)",
+--- all credits assertions in file ---
+1165:        "return e.entitlement.status === 'free' && e.tokens === 0 && e.credits === 0; })()") === true;
+1202:  check("ladder: ten conversions through the panel mint ten credits",
+1203:    await evalJs("NOVA_FOX3.ecoState().credits") === 10);
+1207:      "return e.credits === 5 && !!e.ladder['keepsake-tune-pip'] && " +
+1213:      "return r.ok === false && r.reason === 'beat' && NOVA_FOX3.ecoState().credits === 5; })()") === true);
+--- worktrees ---
+/home/wbic16/nf-repo              8474442 [exo]
+/home/wbic16/nf-a2-carve          6cc00f3 [a2-carve]
+/home/wbic16/nf-a2-consumer       d53e173 [a2-consumer]
+/home/wbic16/nf-a2-dial           65f7dcb [a2-dial]
+/home/wbic16/nf-a2-grav           124b109 [a2-grav]
+/home/wbic16/nf-a2-harness        c1c1749 [a2-harness]
+/home/wbic16/nf-a2-load           8d0dd54 [a2-load]
+/home/wbic16/nf-a2-monster        c166396 [a2-monster]
+/home/wbic16/nf-a2-move           c380bf8 [a2-move]
+/home/wbic16/nf-a2-narr           a54c94d [a2-narr]
+/home/wbic16/nf-a2-polish         2b0b2d8 [a2-polish]
+/home/wbic16/nf-a2-portal         f156e2a [a2-portal]
+/home/wbic16/nf-a2-skysso         22ec57f [a2-skysso]
+/home/wbic16/nf-consumer-ee1352   f8edfcd (detached HEAD)
+/home/wbic16/nf-consumer-item6    6931bc2 (detached HEAD)
+/home/wbic16/nf-consumer-w3       3b98bee (detached HEAD)
+/home/wbic16/nf-consumer42        a17f8ad (detached HEAD)
+/home/wbic16/nf-encounter         c51efdd [encounter]
+/home/wbic16/nf-f12               7f7f1ec [f12-contracts]
+/home/wbic16/nf-flicker           e648ae6 [flicker-build]
+/home/wbic16/nf-flight            81bce2c [flight-gate]
+/home/wbic16/nf-g10               5fddf91 [g10-probes]
+/home/wbic16/nf-g10b              331848d [g10b-slope-print]
+/home/wbic16/nf-g12h              d8a81dd [g12-harness]
+/home/wbic16/nf-g13               4e0633d [g13-sky]
+/home/wbic16/nf-g14               05cb028 [g14-bore]
+/home/wbic16/nf-g15               af47254 [g15-console-div]
+/home/wbic16/nf-g7                b10257e [g7-keyboard]
+/home/wbic16/nf-g8                a7780e5 [g8-card]
+/home/wbic16/nf-g9                a500aae [g9-fight]
+/home/wbic16/nf-gfix              e12f0bf [consumer-demo72]
+/home/wbic16/nf-harnessfix        b6a9719 [harness-touchfix-ee1379]
+/home/wbic16/nf-identity          c109c03 [player-identity]
+/home/wbic16/nf-item6             91d4435 [item6-cinder-husk]
+/home/wbic16/nf-mw1               b8c23b8 [mw1-assets]
+/home/wbic16/nf-mw2               9757b47 [mw2-engine]
+/home/wbic16/nf-mw3               3024259 [mw3-shift]
+/home/wbic16/nf-mw4               ecc7306 [mw4-states]
+/home/wbic16/nf-p6-land           31629b8 (detached HEAD)
+/home/wbic16/nf-partnames         b2e8cff [producer-partnames-ee1357]
+/home/wbic16/nf-partnames-verify  b2e8cff (detached HEAD)
+/home/wbic16/nf-port-mw3          3be281c [port-mw3-shift]
+/home/wbic16/nf-port-mw4          bb9ee49 [port-mw4-states]
+/home/wbic16/nf-portal            b63fb54 [portal-codes]
+/home/wbic16/nf-portraits         46cad88 [portraits-g12]
+/home/wbic16/nf-ship-ee1356       f8edfcd [consumer-ee1356]
+/home/wbic16/nf-ship-ee1360       ebd9b62 [consumer-ee1360]
+/home/wbic16/nf-ship66            55e32f7 (detached HEAD)
+/home/wbic16/nf-ship71            1742cbf (detached HEAD)
+/home/wbic16/nf-ship72            d20a183 (detached HEAD)
+/home/wbic16/nf-ship73-gate       bb9ee49 (detached HEAD)
+/home/wbic16/nf-ship73-stamp      0cd784f [consumer-demo73]
+/home/wbic16/nf-stage72-pristine  e12f0bf (detached HEAD)
+/home/wbic16/nf-stage73-pristine  0cd784f (detached HEAD)
+/home/wbic16/nf-tune              a4cda5f [tune-aggression]
+/home/wbic16/nf-tune2             b6550d4 [tune-movement-v2]
+/home/wbic16/nf-w4-land           985770f (detached HEAD)
+/home/wbic16/nf-w5-land           5ec580a (detached HEAD)
+/home/wbic16/nf-wg7               88d9e9c [wg7-color]
+/home/wbic16/nf-wg8               d7287a6 [wg8-terrain]
+/home/wbic16/nf-wg9               d20a183 [wg9-nature]
+/home/wbic16/nf-xsurfaces         f8edfcd [x-surfaces]
+/tmp/nf-land-f12                  aec6479 (detached HEAD)
+/tmp/t3-land-wt                   787bf4d (detached HEAD)
+nf-ladderfix exists?
+no
+builds list:
+demo
+demo10
+demo11
+demo12
+demo13
+demo14
+demo15
+demo16
+demo17
+demo18
+demo19
+demo2
+demo20
+demo21
+demo22
+demo23
+demo24
+demo25
+demo26
+demo27
+demo28
+demo29
+demo3
+demo30
+demo31
+demo32
+demo33
+demo34
+demo35
+demo36
+demo37
+demo38
+demo39
+demo4
+demo40
+demo41
+demo42
+demo43
+demo44
+demo45
+demo46
+demo47
+demo48
+demo49
+demo5
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo6
+demo60
+demo61
+demo62
+demo63
+demo64
+demo65
+demo66
+demo68
+demo69
+demo7
+demo70
+demo71
+demo72
+demo73
+demo74
+demo75
+demo76
+demo77
+demo8
+demo9
+=== RECON DONE ===

@@ -1,0 +1,85 @@
+6261:    check("bracehold: striking a bracehold does not wake the pack",
+6269:    check("bracehold: a struck glimmer's pack call does not wake the bracehold",
+6272:    check("bracehold: the pack's shared memory is never told to a bracehold",
+6275:    check("bracehold: a bracehold's sighting is never shared to the pack (the hunt's _noteSeen call names surface/flicker only)",
+  // The brace: a FRONTAL strike glances exactly once per brace; a
+  // rear-arc strike lands true and does not spend the brace; an
+  // unbraced strike lands true.
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+    b.heading = 0; // facing +x: the cell ahead of it is frontal, behind it is rear-arc
+    b.guardTicks = 3;
+    const hp0 = b.hp;
+    check("bracehold: a braced frontal strike glances — no damage, brace spent, no recoil",
+      s.strikeMonster(b, { x: b.gx + 2, y: b.gy }) === false && b.hp === hp0 &&
+      b.guardTicks === 0 && (b.recoilTicks || 0) === 0);
+    check("bracehold: the glance spends the brace — the next frontal strike lands true",
+      s.strikeMonster(b, { x: b.gx + 2, y: b.gy }) === false && b.hp === hp0 - 1);
+    const b2 = s.spawnMonster("ni-knight", 20, 12, "bracehold");
+    b2.heading = 0; b2.guardTicks = 3;
+    const hp2 = b2.hp;
+    check("bracehold: a braced rear-arc strike lands true and does not spend the brace",
+      s.strikeMonster(b2, { x: b2.gx - 2, y: b2.gy }) === false && b2.hp === hp2 - 1 && b2.guardTicks === 3);
+    const b3 = s.spawnMonster("ni-knight", 28, 12, "bracehold");
+    b3.heading = 0; b3.guardTicks = 3;
+    check("bracehold: with no striker cell named, the braced glance stands (the old rule whole)",
+      s.strikeMonster(b3) === false && b3.hp === 4 && b3.guardTicks === 0);
+  }
+
+  // Fight clock: stages [8,20] Settled/Rooted/Entrenched, actions
+  // brace/spit/lunge (brace first), base 6; brace is its first act.
+  check("bracehold: fight-clock tables — stages [8,20] Settled/Rooted/Entrenched, actions brace/spit/lunge, base 6",
+    JSON.stringify(FIGHT_STAGE_TICKS.bracehold) === JSON.stringify([8, 20]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.bracehold) === JSON.stringify(["Settled", "Rooted", "Entrenched"]) &&
+    JSON.stringify(MONSTER_ACTIONS.bracehold) === JSON.stringify(["brace", "spit", "lunge"]) &&
+    FIGHT_ACTION_BASE_TICKS.bracehold === 6 &&
+    monsterFightStage("bracehold", 7) === 0 && monsterFightStage("bracehold", 8) === 1 &&
+    monsterFightStage("bracehold", 20) === 2 &&
+    monsterActionInterval("bracehold", 0) === 6 && monsterActionInterval("bracehold", 2) === 4);
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 10, 10, "bracehold");
+    const fox = { realmId: "ni-knight", bx: 21, bz: 21 };
+    for (let i = 0; i < 6; i++) s.tick(fox);
+    const evs = s.drainFightEvents().filter((e) => e.monsterId === b.id && e.action !== "morph");
+    check("bracehold: its first fight action is the brace (brace leads the cycle)",
+      evs.length >= 1 && evs[0].action === "brace" && b.guardTicks > 0,
+      `evs=${JSON.stringify(evs.map((e) => e.action))} guard=${b.guardTicks}`);
+    for (let i = 0; i < 14; i++) s.tick(fox);
+    check("bracehold: it morphs on its fight clock — Entrenched at 20 fight ticks",
+      b.fightStage === 2 && b.fightTicks === 20, `stage=${b.fightStage} ticks=${b.fightTicks}`);
+  }
+
+  // Slowest hunter, and it HEARS the flute: half a glimmer's steps
+  // by nature; a snare splits its steps again.
+  const stageBrace = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0); s.getScroll("ni-knight", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("ni-knight", 30, 10, "bracehold");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "ni-knight", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("bracehold: half the steps a glimmer takes — six cells in twelve ticks (the slowest hunter)",
+    stageBrace(0) === 24, `gx=${stageBrace(0)}`);
+  check("bracehold: the snare reaches it — snared, it takes fewer steps still (3 cells in twelve ticks, a quarter pace)",
+    stageBrace(999) === 27 && stageBrace(999) > stageBrace(0), `gx=${stageBrace(999)}`);
+  check("bracehold: the flute's body does NOT skip it (only the husk is deaf)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("bracehold"));
+
+  // Solitary: no pack share in either direction, no shared memory.
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+    const pal = s.spawnMonster("ni-knight", 15, 12, "surface");
+    s.strikeMonster(b);

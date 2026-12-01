@@ -1,0 +1,342 @@
+=== sfx 430-500 ===
+    // sine with its sub-octave shadow; no phrase, no falloff games.
+    if (!this.ctx || this.muted) return;
+    this.stats.captainNotes = (this.stats.captainNotes || 0) + 1;
+    this.tone(captainNoteHz(), { type: "sine", peak: CAPTAIN_NOTE_GAIN, decay: CAPTAIN_NOTE_HOLD_MS / 1000 });
+    this.tone(captainNoteHz() / 2, { type: "sine", peak: CAPTAIN_NOTE_GAIN * 0.5, decay: CAPTAIN_NOTE_HOLD_MS / 1000 });
+  },
+  captainPegStrike() {
+    // THE CAPTAIN: the peg strikes the floor a sixteenth late against
+    // his step cycle (captainPegStrikeDelayMs) — wood and iron,
+    // arriving after the step it belongs to.
+    if (!this.ctx || this.muted) return;
+    this.stats.captainPegStrikes = (this.stats.captainPegStrikes || 0) + 1;
+    const delay = captainPegStrikeDelayMs(CAPTAIN_STEP_CYCLE_MS) / 1000;
+    this.noise({ peak: 0.16, decay: 0.12, freq: 300, type: "lowpass", delay });
+    this.tone(64, { type: "sine", peak: 0.2, decay: 0.15, delay });
+  },
+  captainRoar() {
+    // THE CAPTAIN: the roar, pitched a quarter-tone under the Hall's
+    // own resonance (captainRoarHz, world.js).
+    if (!this.ctx || this.muted) return;
+    this.stats.captainRoars = (this.stats.captainRoars || 0) + 1;
+    this.tone(captainRoarHz(), { type: "sawtooth", peak: 0.3, decay: 1.1, slide: -8 });
+    this.noise({ peak: 0.2, decay: 0.8, freq: 200, type: "lowpass" });
+  },
+  captainBreath() {
+    // THE CAPTAIN: the still phase's audible breath — one slow
+    // exhale through the mouth, nothing more.
+    if (!this.ctx || this.muted) return;
+    this.stats.captainBreaths = (this.stats.captainBreaths || 0) + 1;
+    this.noise({ peak: 0.07, decay: 1.4, freq: 320, type: "lowpass" });
+  },
+  honeybearHum() {
+    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): a hum in the
+    // bear's register — the notes arrive in the right order but
+    // with the gaps wrong: the rests are where the notes should
+    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+    // one null slot). Synthesized from this same kit — no asset.
+    // The rest slot still takes its time: the phrase's length is
+    // unchanged, only its note is missing.
+    if (!this.ctx || this.muted) return;
+    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+    const phrase = honeybearHumPhrase();
+    for (let i = 0; i < phrase.length; i++) {
+      const hz = honeybearHumNoteHz(i);
+      if (hz === null) continue; // the rest where a note should be
+      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+    }
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+    // no voice, and the parenthetical is never fed to any speech.
+    if (!this.ctx || this.muted) return;
+    this.stats.winds++;
+    const t = this.ctx.currentTime;
+    // The gust: brown noise (the ambient wind's integrator) given an
+    // arc, breathing through a band that opens and closes.
+    const dur = 5.5;
+    const len = Math.floor(dur * this.ctx.sampleRate);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+=== syncCaptain+Honeybear 6080-6300 ===
+
+// THE CAPTAIN (F-GAME-90 slice 2, EE 1689): the guardian's redesign
+// animation — lagged head, never-blinking eyes, the 3 s still phase
+// with its closing grip and mouth-only breath fog, the peg's late
+// strike, the mouth that opens only for the roar. All timing reads
+// the pure helpers in world.js; the shipped fight wheel, accel
+// ceilings and Heart gate are untouched — this is only how the mesh
+// wears them. F-GAME-97 composition: syncCaptain writes ONLY the
+// head group's local yaw, the fingers, the mouth and the fog — the
+// stance lean/crouch/shift are applied by the caller's own block
+// after heading yaw, exactly as shipped, and nothing here touches
+// them. F-GAME-96 composition: nothing here writes mesh position
+// offsets at all, so the recoil/flinch offsets stand untouched.
+const captainRoarAt = new Map(); // monster id -> last roar (ms)
+function syncCaptain(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.captainHead) return;
+  // The held low note: once, when the fight first takes him.
+  const engagedNow = !!(m.engaged || m.aggro);
+  if (engagedNow && !u.captainNoted) { u.captainNoted = true; sfx.captainHeldNote(); }
+  // Head lag: the head wears the heading from CAPTAIN_HEAD_LAG_MS
+  // ago while the body turns, then arrives all at once when the
+  // body stops (captainHeadYaw). The eyes ride the head, so they
+  // track the fox during phases when the body is committed
+  // elsewhere — the head is simply the last thing to arrive.
+  u.captainHeadingHist = u.captainHeadingHist || [];
+  u.captainHeadingHist.push({ t: now, h: m.heading || 0 });
+  while (u.captainHeadingHist.length > 2 && u.captainHeadingHist[1].t <= now - CAPTAIN_HEAD_LAG_MS) u.captainHeadingHist.shift();
+  const curH = m.heading || 0;
+  const bodyTurning = u.captainPrevHeading !== undefined && Math.abs(angleWrap(curH - u.captainPrevHeading)) > 1e-9;
+  u.captainPrevHeading = curH;
+  const headYaw = captainHeadYaw(curH, u.captainHeadingHist[0].h || 0, bodyTurning);
+  u.captainHead.rotation.y = angleWrap(curH - headYaw);
+  // He never blinks: the blink state is open at every time, worn
+  // explicitly so no other system can close these eyes.
+  const blink = captainBlinkState(now);
+  if (u.captainEyes) {
+    u.captainEyes.left.scale.y = blink.leftClosed ? 0.08 : 1;
+    u.captainEyes.right.scale.y = blink.rightClosed ? 0.08 : 1;
+  }
+  // The face does not change at all when the Heart bares: the face
+  // descriptor is the same for every heart state (captainFaceFor) —
+  // syncGuardianHeart flares the chest; the face is not its to move.
+  const face = captainFaceFor(!!(m.boss && m.boss.state === "exposed"));
+  u.captainFace.userData.expression = face.expression;
+  // The still phase: at each phase change (guardianPhase), a full
+  // 3 s of stillness — breath audible once, grip closing on nothing
+  // slowly, breath fog from the mouth only.
+  const ph = guardianPhase(m);
+  if (u.captainPhaseSeen !== undefined && ph !== u.captainPhaseSeen && ph > 0) {
+    u.captainStillStart = now;
+    sfx.captainBreath();
+  }
+  u.captainPhaseSeen = ph;
+  const stillMs = u.captainStillStart === undefined ? null : now - u.captainStillStart;
+  const still = captainStillActive(stillMs);
+  const grip = still ? captainGripClose(stillMs) : 0;
+  if (u.captainFingers) u.captainFingers.forEach((fgr) => { fgr.rotation.z = -grip * 1.15; }); // hands that can fully close, closing on nothing
+  if (u.captainFog) {
+    const fogT = still ? 0.05 + captainGripClose(stillMs) * 0.13 : 0;
+    u.captainFog.material.opacity += (fogT - u.captainFog.material.opacity) * Math.min(1, dt * 3);
+  }
+  // The gait: legs swing on a gesture clock that freezes whole in
+  // the still phase; the peg's strike sounds a sixteenth late when
+  // a peg stride begins (the stride ledger is subspace's own).
+  const p = monsterWorldPos(m);
+  const moved = u.captainLastPos ? Math.hypot(p.x - u.captainLastPos.x, p.z - u.captainLastPos.z) : 0;
+  u.captainLastPos = { x: p.x, z: p.z };
+  u.captainGesture = captainGesturePhase(u.captainGesture || 0, !still && moved > 0.001, dt);
+  const gp = u.captainGesture || 0;
+  if (u.captainLegs) {
+    u.captainLegs.whole.rotation.z = Math.sin(gp) * 0.38;
+    u.captainLegs.peg.rotation.z = Math.sin(gp + Math.PI) * 0.3; // the peg swings shorter — the limp, visible
+  }
+  const stride = m._captainStride || 0;
+  if (u.captainStrideSeen !== undefined && stride !== u.captainStrideSeen && captainStrideIsPeg(stride)) sfx.captainPegStrike();
+  u.captainStrideSeen = stride;
+  // The mouth opens only for the roar.
+  const roarAt = captainRoarAt.get(m.id);
+  const open = captainMouthOpen(roarAt === undefined ? null : now - roarAt);
+  if (u.captainMouth) u.captainMouth.scale.y = 0.25 + open * 1.1;
+  if (u.captainTeeth) u.captainTeeth.forEach((tth) => { tth.visible = open > 0; });
+}
+
+// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): the glimmer's redesign
+// animation — the head that stays solid while the body shimmers,
+// the 6-degree tilt that never corrects, the stitch-vs-dot eyes
+// looking ~4 degrees past the fox, the breath that moves the belly
+// and not the head, and the hitch in the walk. All timing reads
+// the pure helpers in world.js; the shipped phase-visibility,
+// accel ceilings and fight wheel are untouched — this is only how
+// the mesh wears them. F-GAME-97 composition: syncHoneybear writes
+// ONLY the head group's local tilt, the eye groups' local yaw, the
+// belly's scale and the limb pivots — never mesh rotation.z,
+// scale.y or position — so the stance lean/crouch/shift remain
+// applied by the caller's block exactly as shipped for the
+// glimmer, with nothing of the Honeybear's to compose against
+// them. F-GAME-96 composition: nothing here writes mesh position
+// offsets at all, so the recoil/flinch offsets stand untouched.
+// The through-the-vacated-space flavour (§3.2) composes the same
+// way: it is a read of the shipped motion, never a new movement
+// source — the body only ever occupies cells _monsterMove's
+// constraint pass let it enter, so it can cross the space an
+// obstacle occupied only after that obstacle is gone and the
+// pass admits the cell; while the obstacle stands, the pass
+// refuses the cell and the body waits at honey-slow accel.
+const honeybearHumAt = new Map(); // monster id -> last hum (ms)
+function syncHoneybear(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.honeybearHead) return;
+  // The tilt: 6 degrees, worn every frame, never corrected.
+  u.honeybearHead.rotation.z = honeybearHeadTiltRad();
+  // The solid head: the head materials are outside the fade's
+  // mat list; their opacity is the presentation split itself —
+  // fully solid whenever the body has any presence at all.
+  const headOp = honeybearHeadOpacity(u.opacity || 0);
+  if (u.honeybearHeadMats) u.honeybearHeadMats.forEach((mt) => { mt.opacity = headOp; });
+  // The gaze: both eyes wear the ~4-degree offset past the fox.
+  if (u.honeybearEyes) {
+    u.honeybearEyes.dot.rotation.y = honeybearGazeOffsetRad();
+    u.honeybearEyes.stitch.rotation.y = honeybearGazeOffsetRad();
+  }
+  // Breath moves the belly, not the head: the belly swells on
+  // the breath scale; the head group is never scaled or bobbed.
+  if (u.honeybearBelly && u.honeybearBellyBase) {
+    const br = honeybearBreathScale(now);
+    const bb = u.honeybearBellyBase;
+    u.honeybearBelly.scale.set(bb.x * br, bb.y, bb.z * br);
+  }
+  // The walk: legs and arms swing on his own gesture clock,
+  // which holds for a frame on the hitch step — the cycle one
+  // frame short, worn in the gait itself.
+  const p = monsterWorldPos(m);
+  const moved = u.honeybearLastPos ? Math.hypot(p.x - u.honeybearLastPos.x, p.z - u.honeybearLastPos.z) : 0;
+  u.honeybearLastPos = { x: p.x, z: p.z };
+  u.honeybearGesture = honeybearGesturePhase(u.honeybearGesture || 0, moved > 0.001, dt, m._honeybearStep || 0);
+  const gp = u.honeybearGesture || 0;
+  if (u.honeybearLegs) u.honeybearLegs.forEach((leg, i) => { leg.rotation.z = Math.sin(gp + i * Math.PI) * 0.3; });
+  if (u.honeybearArms) u.honeybearArms.forEach((arm, i) => { arm.rotation.z = Math.sin(gp + i * Math.PI) * 0.16; });
+}
+
+
+function syncMonsterMeshes(dt) {
+  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  const seen = new Set();
+  const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
+  const now = performance.now();
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    seen.add(m.id);
+    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+    // Banter glimpse tracking: a dark thing's phase turning visible
+    // is a glimpse; its ending is one too. The wisp stays in the
+    // light and is never a familiar.
+    if (m.kind !== "wisp") {
+      const vis = sub.monsterVisible(m);
+      const was = banterVis.get(m.id) || false;
+      if (vis && !was) {
+        banterVis.set(m.id, true);
+        banterVisSince.set(m.id, performance.now());
+        const p = monsterWorldPos(m);
+        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+        const dist = Math.hypot(dx, dz);
+        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+        const bearing = Math.acos(Math.max(-1, Math.min(1,
+          (dx * fx + dz * fz) / (dist || 1)))) * 180 / Math.PI;
+        let second = false;
+        for (const m2 of sub.monsters) {
+          if (m2 !== m && m2.alive && m2.realmId === state.realm &&
+              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+        }
+        const bNow = performance.now();
+        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+          dist, bearingDeg: bearing, secondVisible: second,
+          afterStillMs: bNow - banterLastMoveAt,
+          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+          turnedRecently: bNow - banterLastTurnAt < 1500,
+          longDarkMs: bNow - banterLastGlimpseAt });
+        banterLastGlimpseAt = bNow;
+        // THE WHISTLER: a glimpse of him comes with the whistle —
+        // once per glimpse-cycle per thing, never a chorus.
+        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+          whistlerWhistleAt.set(m.id, bNow);
+          sfx.whistlerWhistle();
+        }
+        // THE HONEYBEAR: a glimpse of him comes with the hum —
+        // once per glimpse-cycle per thing, never a chorus.
+        if (m.kind === "surface" && bNow - (honeybearHumAt.get(m.id) || -Infinity) > 9000) {
+          honeybearHumAt.set(m.id, bNow);
+          sfx.honeybearHum();
+        }
+      } else if (!vis && was) {
+        banterVis.set(m.id, false);
+        banterFire({ type: "glimpseEnd", monsterId: m.id,
+          durationMs: performance.now() - (banterVisSince.get(m.id) || performance.now()),
+          struck: banterStruck.has(m.id) });
+        banterStruck.delete(m.id);
+      }
+    }
+    let mesh = monsterMeshes.get(m.id);
+    if (!mesh) {
+      mesh = buildMonsterMesh(m.kind);
+      monsterMeshes.set(m.id, mesh);
+      scene.add(mesh);
+      const p = monsterWorldPos(m);
+      mesh.position.set(p.x, p.y, p.z);
+    }
+    // Fades, never pops (feedback #6): the glimpse cycle becomes an
+    // opacity ramp. The Bright Charm stretches the glimpse — a
+    // phase-1 thing shows as a faint shape (0.22) instead of nothing.
+    // Fox Vision (Will, 2026-11-26): inside the Hall, a revealed
+    // familiar stands at full presence in EVERY phase — the fox
+    // sees it, lit, instead of catching its glimpses.
+    const revealed = visionReveals(m);
+    let target = 0;
+    if (m.kind === "wisp") target = 1;
+    else if (sub.monsterVisible(m) || revealed) target = 1;
+    else if (state.charms.bright && m.phase === 1) target = 0.22;
+    const cur = mesh.userData.opacity || 0;
+    const next = cur + (target - cur) * Math.min(1, dt * 5);
+    mesh.userData.opacity = next;
+=== syncMonsterMeshes call area 6380-6420 ===
+      // a negative z-tilt of the top toward the front), lowered, and
+      // shifted a step along its heading. Every term comes from the
+      // pure monsterThreatStance read, so a thing that is not in a
+      // fight is posed exactly as shipped. The lean is applied with
+      // -= so a strike flinch's own rotation.z (F-GAME-95, assigned
+      // earlier in this sync) ADDS with it in the merged build; the
+      // crouch multiplies scale.y alongside the recoil squash and
+      // the flinch pulse; the shift adds to the mesh position the
+      // recoil/flinch offsets already wrote. The Whistler's stance
+      // terms are all zero — his stillness is untouched.
+      const stance97 = monsterThreatStance(m);
+      if (stance97.active) {
+        mesh.rotation.z -= stance97.leanRad;
+        mesh.scale.y *= (1 - stance97.crouchFrac);
+        if (stance97.shift > 0 && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+          mesh.position.x += Math.cos(m.heading) * stance97.shift;
+          mesh.position.z += Math.sin(m.heading) * stance97.shift;
+        }
+      }
+      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt: no charm motion, his stillness is the point (F-GAME-90)
+      // Featured introduction, once per kind (feedback #8).
+      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+        const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
+        if (d < 30) startIntro(m.kind);
+      }
+    }
+  }
+  for (const [id, mesh] of monsterMeshes) {
+    if (!seen.has(id)) {
+      scene.remove(mesh);
+      monsterMeshes.delete(id);
+    }
+  }
+  // F-GAME-94: a bar clears with its fight — death, disengage, or
+  // leaving the realm removes the sprite the frame it stops standing.
+  for (const [id, rec] of hpBarSprites) {
+    if (!barSeen.has(id)) {
+      scene.remove(rec.sprite);
+      rec.tex.dispose();
+=== game world imports ===
+5398:    // The head: 10% too large (honeybearHeadD), small ears, a
+5410:    headG.position.set(0.08, HONEYBEAR_TOTAL_H - honeybearHeadD() / 2, 0);
+5411:    const head = new THREE.Mesh(new THREE.SphereGeometry(honeybearHeadD() / 2, 18, 14), headMatH);
+5415:      ear.position.set(-0.04, honeybearHeadD() * 0.38, sd * honeybearHeadD() * 0.34);
+5418:      inner.position.set(0.03, honeybearHeadD() * 0.38, sd * honeybearHeadD() * 0.36);

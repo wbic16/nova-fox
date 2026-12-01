@@ -1,0 +1,75 @@
+now=2026-11-28T21:20:15-06:00 EE=1418
+branch=exo
+head=500eb1da36b48722630f509918dc7f1a8032369f
+tracked_dirty=0
+demo81=yes
+demo82=no
+builds/demo79
+builds/demo80
+builds/demo81
+155:   await keyUp("w", "KeyW");
+156:   return crossed;
+157: }
+158: // A2-HARNESS: cross home to Nova Prime by the player's own path —
+159: // the bridge tune (1-4-9) opens the rift and walking through it
+160: // carries the fox home, exactly as the suite's home-crossing legs
+161: // do. A no-op when the fox already stands in Nova. Returns whether
+162: // the fox stands in Nova afterwards.
+163: async function crossHomeToNova() {
+164:   if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+165:   // A2-HARNESS (fix batch #4): retry-until-crossed (up to 3
+166:   // attempts), and a corrected record on batch #3's gravDir
+167:   // write. The write cannot hold as gravity: updatePlayer
+168:   // reconciles gravDir from the subspace's per-scroll gravity
+169:   // every frame (game3.js), so no state write sets a realm's
+170:   // down. What the write actually does — measured in the #38
+171:   // strand state (Ashfall, flipped, fox on the vault) — is one
+172:   // frame deep: with gravDir desynced from the scroll's
+173:   // gravity, the reconcile moves the feet to the body span's
+174:   // other end on the first frame after teleportTo, so the
+175:   // flipped collision box starts clear of the ground instead
+176:   // of ratcheting through the floor to the world bottom
+177:   // (sampled: no write — 0 crossings in 5 attempts, the fox
+178:   // grounded at the ground plane and slid to y=0 while the
+179:   // rift stood at feetY 45; with the write — crossed in
+180:   // ~4.5 s, twice). It is kept, inside every attempt, as that
+181:   // teleport precondition — not as a gravity fix. The #37
+182:   // entry-state failure and #38's intermittency are addressed
+183:   // by the retry loop around it: a folded rift, a dead fox,
+184:   // or an attempt timeout retries from a fresh teleport.
+185:   for (let attempt = 1; attempt <= 3; attempt++) {
+186:     if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
+187:       await evalJs("NOVA_FOX3.state.gravDir = 1;");
+188:     }
+189:     await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+190:     await sleep(300);
+191:     await key("1", "Digit1");
+192:     await key("4", "Digit4");
+193:     await key("9", "Digit9");
+194:     // Walk until the crossing lands: on this build the passage is
+195:     // a walked corridor (the EE 995 transit), so a fixed hold is
+196:     // pace-dependent — hold W and poll for Nova instead, with a
+197:     // per-attempt patience of ~30 s. A folded rift (null after
+198:     // arming) or a dead fox fails the attempt early.
+199:     await keyDown("w", "KeyW");
+200:     let crossed = false;
+201:     const t0 = Date.now();
+202:     while (Date.now() - t0 < 30000) {
+203:       if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+204:         crossed = true;
+205:         break;
+206:       }
+207:       if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+208:       if (Date.now() - t0 > 4000 && Date.now() - t0 < 10000 &&
+209:           !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+210:           !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+211:       await sleep(250);
+212:     }
+213:     await keyUp("w", "KeyW");
+214:     if (crossed) return true;
+215:     console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+216:   }
+217:   return false;
+218: }
+219: async function mouse(type, x, y, button, buttons, modifiers = 0) {
+220:   await send("Input.dispatchMouseEvent", {

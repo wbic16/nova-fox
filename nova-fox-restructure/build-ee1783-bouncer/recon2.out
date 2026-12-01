@@ -1,0 +1,390 @@
+
+##### huskRises+flickerRises 4325,4360 #####
+}
+
+// Item #6: whether an Ashfall scroll rises a husk instead of a
+// surface thing — one in four, hashed on the scroll's own identity
+// (the realm seed and its coordinates, the phase/role hash idiom),
+// so every derivation of the same scroll agrees.
+export function huskRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|husk|${sx},${sy}`) % 4 === 0;
+}
+
+// THE FLICKER: its fixed, readable beat — never randomized. It bursts
+// for FLICKER_BURST_TICKS ticks, then holds perfectly still for
+// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
+// the tick slows its burst pace to ordinary glimmer pace).
+export const FLICKER_BURST_TICKS = 3;
+export const FLICKER_STOP_TICKS = 6;
+export const FLICKER_SNARED_STOP_TICKS = 10;
+export function flickerCycleTicks(snared) {
+  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+}
+export function flickerRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
+}
+
+// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned
+// per MONSTER-REDESIGN-UNCANNY §3.1 — the 1928 mouse (Steamboat Willie
+// iteration, public domain 2024): round ears, long thin tail, button
+// shorts, oversized shoes, BARE knuckled hands, subspace monochrome.
+// The wrongness is measured, and the measures live here as named
+// constants + pure helpers so the suite can pin them exactly. The
+// kind id stays "flicker" — its phase behaviour, fight tables, accel
+// entry (2.0) and F-GAME-44 gates are untouched; this is its body,
+// face, timing and voice, rebuilt with care.
+export const WHISTLER_HEAD_D = 0.704; // head diameter, local units
+export const WHISTLER_TOTAL_H = 1.5488; // = WHISTLER_HEAD_D x 2.2 exactly // total standing height, local units
+export const WHISTLER_HEAD_TO_BODY_RATIO = 2.2; // head : total = 1 : 2.2 (the model's sheet reads ~1:3)
+
+##### bracehold..moss Rises 4860,4950 #####
+// any window it takes exactly half the steps a glimmer takes.
+export function braceholdSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+  m._braceAcc = acc;
+  return whole;
+}
+
+// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+// bracehold instead of a surface thing — one in four, hashed on the
+// scroll's own identity, exactly the huskRises idiom.
+export function braceholdRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+}
+
+// THE UNDERCUT: whether a Delta Wood scroll rises an undercut
+// instead of a surface thing — one in four, hashed on the scroll's
+// own identity, exactly the huskRises idiom.
+export function undercutRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|undercut|${sx},${sy}`) % 4 === 0;
+}
+
+// THE STRATUM: whether a Trust Fall scroll rises a stratum instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function stratumRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|stratum|${sx},${sy}`) % 4 === 0;
+}
+
+// THE THICKET: whether an Elven Path scroll rises a thicket instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function thicketRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|thicket|${sx},${sy}`) % 4 === 0;
+}
+
+// THE WITHE: whether a Best Willow scroll rises a withe instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function witheRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|withe|${sx},${sy}`) % 4 === 0;
+}
+
+// THE BLOOM: whether an Orchid Flow scroll rises a bloom instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function bloomRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|bloom|${sx},${sy}`) % 4 === 0;
+}
+
+// THE REACH: whether a Plain View scroll rises a reach instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function reachRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|reach|${sx},${sy}`) % 4 === 0;
+}
+
+// THE PALE: whether a Halycon Vector scroll rises a pale instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function paleRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|pale|${sx},${sy}`) % 4 === 0;
+}
+
+// THE PILLAR: whether a Ni-Knight scroll rises a pillar instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function pillarRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|pillar|${sx},${sy}`) % 4 === 0;
+}
+
+// THE MESA: whether a Logos Prime scroll rises a mesa instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function mesaRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|mesa|${sx},${sy}`) % 4 === 0;
+}
+
+// THE MOSS: whether an Elven Path scroll rises a moss instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function mossRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|moss|${sx},${sy}`) % 4 === 0;
+}
+
+export const BRUSHES = [
+  { id: "one", label: "single block", dims: [1, 1, 1] },
+  { id: "flat", label: "2 by 2 by 3", dims: [2, 2, 3] },
+  { id: "wide", label: "3 by 3 by 2", dims: [3, 3, 2] },
+  { id: "grand", label: "4 by 4 by 2", dims: [4, 4, 2] },
+];
+export function brushBlocks(brush, x, y, z, dir) {
+
+##### Prince block start 4729,4790 #####
+// THE PRINCE (F-GAME-90 slice 5, EE 1760 design): the mesa redesigned
+// per MONSTER-REDESIGN-UNCANNY §3.5 — Salten's Prince of the Forest:
+// a great stag on the Mesa's high flat ground who does not flee.
+// The kind id stays "mesa" — hp 2, FIGHT_STAGE_TICKS [8, 18], stage
+// names [Sanded, Stepped, Tabled], MONSTER_ACTIONS [guard, lunge,
+// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 9, mesaRises 1-in-4
+// in Logos only placed before the bracehold branch, hunter only,
+// solitary, carriable, cap-counted, scar-only drops, visibility
+// phase 0 only, and NO MONSTER_ACCEL entry are all untouched; this
+// is body, head, shadow, motion discipline and voice only.
+// Teaching addition (§3.5): some things are not hunting you. They
+// are watching you, which is different, and worse.
+// --- Antlers: one point too many on the LEFT — an odd count,
+// visibly, if the player looks. The counts are named so the mesh
+// builds exactly them and the suite can pin them exactly.
+export const PRINCE_ANTLER_POINTS_LEFT = 7; // odd, exactly as designed
+export const PRINCE_ANTLER_POINTS_RIGHT = 6; // exactly one fewer than the left
+export function princeAntlerPoints(side) { return side === "left" ? PRINCE_ANTLER_POINTS_LEFT : PRINCE_ANTLER_POINTS_RIGHT; }
+// --- Head: turns to face the fox at a CONSTANT 12 degrees per
+// second regardless of distance — a turret's rate, not a neck's.
+// princeHeadYaw steps the current yaw toward the target by at most
+// the rate times dt, along the shortest arc, never overshooting.
+export const PRINCE_HEAD_TURN_DEG_PER_S = 12; // 12 degrees per second, exactly as designed
+export function princeHeadTurnRadPerS() { return PRINCE_HEAD_TURN_DEG_PER_S * Math.PI / 180; }
+export function princeHeadYaw(currentYaw, targetYaw, dtS) {
+  const cur = currentYaw || 0, tgt = targetYaw || 0;
+  let diff = tgt - cur;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  const step = princeHeadTurnRadPerS() * Math.max(0, dtS || 0);
+  if (Math.abs(diff) <= step) return tgt;
+  return cur + Math.sign(diff) * step;
+}
+// --- Eyes: deer eyes with the shine DOUBLED — two specular points
+// per eye, so the eyes read lit from a place the player is not.
+export const PRINCE_SPECULAR_PER_EYE = 2; // two specular points per eye, exactly as designed
+export function princeSpecularCount(eyes) { return (eyes || 2) * PRINCE_SPECULAR_PER_EYE; }
+// --- Shadow: cast as if the sun were 10 degrees from where the
+// realm's sun is. princeShadowAzimuthDeg offsets the realm sun's
+// own azimuth (sunDirFor) by the named offset, wrapped to 0..360.
+export const PRINCE_SHADOW_SUN_OFFSET_DEG = 10; // 10 degrees off the realm sun, exactly as designed
+export function princeShadowAzimuthDeg(realmId) {
+  return (sunDirFor(realmId).azimuthDeg + PRINCE_SHADOW_SUN_OFFSET_DEG) % 360;
+}
+// --- Repositioning: he does not approach; he REPOSITIONS. When
+// the fox crosses a distance ring, the stag is simply at the new
+// vantage on the player's next look — movement happens in the
+// fox's blind intervals (the behind-the-fox discipline from
+// F-GAME-44, used here as a feature). Composition, stated
+// explicitly: this discipline is a DECISION, never a displacement.
+// No helper here writes a position. A caller may move the body
+// only to a candidate this decision admits, and that movement
+// still integrates through _monsterMove's shipped constraint pass
+// (_monsterEnterable: the F-GAME-44 bubble plus _monsterPassable),
+// exactly like every other motion — so a reposition can never
+// displace the body through walls or occupied ground. The shipped
+// hunter movement stands untouched: the hunt path (the fight's own
+// stalk, post and lunge, opts.hunt) is never repositioned, gated or
+// re-timed by this layer, and MONSTER_ACCEL gains no mesa entry
+// (monsterAccelFor still reads the shipped default 1.0), so the
+// F-GAME-33/51/96/97 fight, pursuit, recoil and stance pins — which
+// measure the shipped hunt spool on this kind — are unaltered.
+
+##### world lines 4790,4870 (prince block end / what follows) #####
+// measure the shipped hunt spool on this kind — are unaltered.
+export const PRINCE_RING_WIDTH_CELLS = 4; // the distance rings are 4 cells wide
+export function princeRingIndex(distCells) {
+  if (distCells === null || distCells === undefined || !isFinite(distCells) || distCells < 0) return -1;
+  return Math.floor(distCells / PRINCE_RING_WIDTH_CELLS);
+}
+export function princeRingCrossed(prevDistCells, nextDistCells) {
+  const a = princeRingIndex(prevDistCells), b = princeRingIndex(nextDistCells);
+  return a >= 0 && b >= 0 && a !== b;
+}
+// The fox can watch a candidate only when it stands in his front
+// half-plane (within 90 degrees of his heading). Behind that line
+// is a blind interval: the fox cannot watch it happen there.
+export const PRINCE_WATCH_HALF_ANGLE_DEG = 90; // the front half-plane the fox can watch
+export function princeFoxCanWatch(fox, foxHeadingRad, cand) {
+  if (!fox || !cand) return true; // unknown geometry reads as watchable: no reposition on doubt
+  const dx = cand.x - fox.x, dy = cand.y - fox.y;
+  if (Math.hypot(dx, dy) < 1e-9) return true; // the fox's own ground is always watchable
+  let diff = Math.atan2(dy, dx) - (foxHeadingRad || 0);
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return Math.abs(diff) <= PRINCE_WATCH_HALF_ANGLE_DEG * Math.PI / 180 + 1e-9;
+}
+export function princeRepositionAllowed(args) {
+  const a = args || {};
+  if (!princeRingCrossed(a.prevDistCells, a.nextDistCells)) return false; // only on a ring crossing
+  if (princeFoxCanWatch(a.fox, a.foxHeadingRad, a.candidate)) return false; // only inside a blind interval
+  if (!a.candidate) return false;
+  if (a.fox && a.candidate.x === a.fox.x && a.candidate.y === a.fox.y) return false; // never onto the fox
+  if (typeof a.passable === "function" && !a.passable(a.candidate.x, a.candidate.y)) return false; // never through walls / refused ground (F-GAME-44 pass)
+  if (Array.isArray(a.occupied) && a.occupied.some((o) => o && o.x === a.candidate.x && o.y === a.candidate.y)) return false; // never onto occupied ground
+  return true;
+}
+// --- Sound: a single branch-snap, ONCE, from the wrong direction —
+// the audio pan disagrees with his position by ~40 degrees. The
+// once-only flag lives on the monster (m._princeSnapFired); this
+// helper is its only reader in world terms.
+export const PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG = 40; // ~40 degrees off his true position, exactly as designed
+export const PRINCE_BRANCH_SNAP_HZ = 1800; // a dry snap
+export const PRINCE_BRANCH_SNAP_GAIN = 0.14;
+export function princeBranchSnapPanDeg(trueBearingDeg) { return (trueBearingDeg || 0) + PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG; }
+export function princeBranchSnapShouldFire(m) { return !!m && !m._princeSnapFired; }
+export function princeMarkBranchSnapFired(m) { if (m) m._princeSnapFired = true; return !!m; }
+// --- Ears: ear flicks that arrive a HALF-SECOND after the sound
+// that caused them.
+export const PRINCE_EAR_FLICK_DELAY_MS = 500; // 0.5 s after the causing sound, exactly as designed
+export function princeEarFlickAt(soundAtMs) { return (soundAtMs || 0) + PRINCE_EAR_FLICK_DELAY_MS; }
+export function princeEarFlickDue(soundAtMs, nowMs) {
+  if (soundAtMs === null || soundAtMs === undefined) return false;
+  return (nowMs || 0) >= princeEarFlickAt(soundAtMs);
+}
+// --- Breath: visible in COLD realms only, timed to a resting
+// deer's rate — 20% slower than it should be (0.8x resting). The
+// cold list names the realms whose air shows breath; Logos Prime,
+// his native ground, is not among them — his breath shows only
+// when he is carried abroad into the cold.
+export const PRINCE_BREATH_RATE_FACTOR = 0.8; // 0.8x resting, exactly as designed
+export const PRINCE_RESTING_BREATH_MS = 3000; // a resting deer's breath period
+export const PRINCE_COLD_REALMS = ["ashfall", "ni-knight", "halycon", "trust"]; // the cold realms
+export function princeBreathPeriodMs() { return PRINCE_RESTING_BREATH_MS / PRINCE_BREATH_RATE_FACTOR; }
+export function princeBreathVisible(realmId) { return PRINCE_COLD_REALMS.includes(realmId); }
+export function princeBreathScale(realmId, tMs) {
+  if (!princeBreathVisible(realmId)) return 1; // no visible breath outside the cold realms
+  return 1 + 0.04 * Math.sin((tMs || 0) * Math.PI * 2 / princeBreathPeriodMs());
+}
+
+// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+// but through its own accumulator (the husk's ledger is the husk's;
+// the snare's is the snare's, and this thing hears the flute, so a
+// snare splits its already-split steps again in the hunt). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function braceholdSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+  m._braceAcc = acc;
+  return whole;
+}
+
+// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+// bracehold instead of a surface thing — one in four, hashed on the
+// scroll's own identity, exactly the huskRises idiom.
+export function braceholdRises(seed, sx, sy) {
+
+##### grep mesa occurrences world.js #####
+723:  mesa: [8, 18], // THE MESA: Stepped at 8, Tabled at 18 — no new tick value: the terrace first tick of bracehold/stratum at the withe/pale second deepening; a stepped thing kindles like the terrace it is
+741:  mesa: ["Sanded", "Stepped", "Tabled"],
+759:  mesa: ["guard", "lunge", "spit"], // THE MESA: guard first, spit last — the stratum/pillar cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its thinness, its range and its glimpses, not its cycle; all three verbs already exist
+764:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6, mesa: 6, moss: 6 };
+845:  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+2062:            ? "mesa" // THE MESA: a Logos Prime scroll that would rise a surface thing rises a mesa instead when its hash says so (one in four — see mesaRises); placed BEFORE the bracehold branch, so in Logos the bracehold's effective rate is 3/16 while Ni-Knight keeps its pillar-set 3/16 — the two terrace realms end symmetric
+2452:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2465:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && !m.engaged && !heldOff && !guardOn &&
+2500:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && (m.engaged || m.aggro)) {
+2687:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar" && m.kind !== "mesa") || m.realmId !== player.realmId) continue;
+2718:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+3114:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+3175:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.engaged) this._disengage(m);
+3230:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+3287:        : kind === "mesa" ? "hunter" // THE MESA: always a hunter, never a stalker — it comes straight at the fox across the steps, alone on the terraces
+3360:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} braces — the strike glances off`);
+3404:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} is struck and holds (${m.hp} left)`);
+3416:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+3417:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+3441:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+3471:      const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11; // THE REACH: its spit reaches only nine, like the husk's and the withe's — it must close and cross; the 10-11 band is safe footing against it // THE WITHE: its spit falls short like the husk's — range 9; the 10-11 band is safe footing against it
+4732:// The kind id stays "mesa" — hp 2, FIGHT_STAGE_TICKS [8, 18], stage
+
+##### grep spitRange / range per kind #####
+478:export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+4716:export const LONGEARS_TICK_RANGE_CELLS = 6; // inside 6 cells, and only inside
+
+##### pack aggro list around 3380,3395 #####
+    m.recoilTicks = RECOIL_TICKS;
+    m.strikeFlinchTicks = STRIKE_FLINCH_TICKS; // F-GAME-95: the reaction starts exactly here — a landed strike only (the glance above returns before this line, a miss never calls strikeMonster)
+    m.hurtSeq = (m.hurtSeq || 0) + 1;
+    if (m.hp > 0) {
+      // F-GAME-96: the recoil — a real impulse in the physics state,
+      // away from the blow. The wisp is exempt: it never engages or
+      // integrates motion (it waits where it was set, for learning
+      // on), so it keeps only its recoilTicks flinch, as shipped.
+      if (m.kind !== "wisp") this._monsterStrikeRecoil(m, strikerCell);
+      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+      // phase pinned, there to be struck at — and hunts the fox
+      // past its haunt until the grudge cools (the monster step
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group. Item #6: the husk is
+        // solitary — its blow calls no pack (and, its kind not
+        // being "surface", a pack call never reaches it either).
+        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+              o.realmId !== m.realmId) continue;
+
+##### grep kind lists in world (surface.*husk etc) #####
+2452:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2465:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && !m.engaged && !heldOff && !guardOn &&
+2500:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && (m.engaged || m.aggro)) {
+2621:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+2624:      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") && m.lastKnown &&
+2718:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+3114:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+3175:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.engaged) this._disengage(m);
+3393:        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+
+##### F-GAME-97 stance grep #####
+641:// F-GAME-97 (EE 1616): THREAT PRESENTATION — stance + approach constants.
+661:// F-GAME-97: the approach dynamics, named. COMMITTED LINE: while a
+2470:        m.commitTx = null; m.commitTy = null; m.commitTicks = 0; // F-GAME-97: a fresh engagement starts a fresh committed line
+2471:        m.stalkPauseTicks = 0; m.stalkPaused = false; // F-GAME-97: and may take its stalker's pause again
+2516:      let facedThisTick = false; // F-GAME-97: single-turn discipline — the heading turns at most once per tick, at the F-GAME-41 cap
+2573:        this._turnMonster(m, flickerTransit ? pcx : tx, flickerTransit ? pcy : ty); // F-GAME-97: FACING turns toward the fox's own cell — for a bursting flicker that is NOT its movement aim (the burst still runs at the captured target below; movement never read the heading), so an engaged thing's front tracks the fox even in transit
+2593:        // F-GAME-97 APPROACH: the committed line and the stalker's
+2654:      // F-GAME-97 FACING PASS: a monster the hunt branch did not
+3157:    m.commitTx = null; m.commitTy = null; m.commitTicks = 0; // F-GAME-97: the committed line lets go with the fight
+3158:    m.stalkPauseTicks = 0; m.stalkPaused = false; // F-GAME-97: the pause is spent with the engagement
+
+##### exports tail: last measure block end markers #####
+551:  // the limp — captainAccelFactor (defined with the Captain measures
+1167:// (mode + measures) read by heightAt, baseBlockAt and genChunk.
+1171:// REALM_GEN. Verticality (mode + measures), feature density and
+1174:// measures below are the EE 995 values verbatim — Nova Prime and
+1199:  // (terrace, the family's stepped measures), bare — no canopy, no
+2759:    // carries the honey measures on its NON-HUNT gait — roam,
+2762:    // (defined with the Honeybear measures below; function
+2780:    // the ceiling clamp, and the Long-Ears measures block).
+4335:// THE FLICKER: its fixed, readable beat — never randomized. It bursts
+4349:// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned
+4353:// The wrongness is measured, and the measures live here as named
+4420:// THE CAPTAIN (F-GAME-90 slice 2, EE 1689 design): the guardian
+4424:// Unexpected Hall. The wrongness is measured, and the measures live
+4490:// clock is the Whistler's, and none of his measures are reused here.
+4530:// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+4535:// measured, and the measures live here as named constants + pure
+4638:// THE LONG-EARS (F-GAME-90 slice 4, EE 1731 design): the pillar
+4643:// measured, and the measures live here as named constants + pure
+4729:// THE PRINCE (F-GAME-90 slice 5, EE 1760 design): the mesa redesigned
+4856:// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+4867:// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+4874:// THE UNDERCUT: whether a Delta Wood scroll rises an undercut
+4881:// THE STRATUM: whether a Trust Fall scroll rises a stratum instead
+4888:// THE THICKET: whether an Elven Path scroll rises a thicket instead
+4895:// THE WITHE: whether a Best Willow scroll rises a withe instead
+4902:// THE BLOOM: whether an Orchid Flow scroll rises a bloom instead
+4909:// THE REACH: whether a Plain View scroll rises a reach instead
+4916:// THE PALE: whether a Halycon Vector scroll rises a pale instead
+4923:// THE PILLAR: whether a Ni-Knight scroll rises a pillar instead
+4930:// THE MESA: whether a Logos Prime scroll rises a mesa instead
+4937:// THE MOSS: whether an Elven Path scroll rises a moss instead

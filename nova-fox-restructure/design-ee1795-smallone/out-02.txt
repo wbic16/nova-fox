@@ -1,0 +1,241 @@
+=== strikeMonster death branch world.js ===
+512:// also get more aggressive per hit"): a LANDED strike (strikeMonster,
+831:// (strikeMonster), so first damage always raises the bar; the
+2141:  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+3014:  // the striker's cell (the cell strikeMonster was handed; the fox's
+3350:  strikeMonster(m, strikerCell = null) {
+3371:    m.hitsTaken = (m.hitsTaken || 0) + 1; // F-GAME-96: a landed strike counts toward this fight's aggression (the glance above returns before this line; a miss never calls strikeMonster)
+3377:    m.strikeFlinchTicks = STRIKE_FLINCH_TICKS; // F-GAME-95: the reaction starts exactly here — a landed strike only (the glance above returns before this line, a miss never calls strikeMonster)
+3420:    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+3421:    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+3963:  nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+--- death branch context ---
+alive_false_line=3413
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group. Item #6: the husk is
+        // solitary — its blow calls no pack (and, its kind not
+        // being "surface", a pack call never reaches it either).
+        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+              o.realmId !== m.realmId) continue;
+          const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+          if (pdx * pdx + pdy * pdy > 64) continue;
+          o.aggro = true;
+          o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+        }
+      }
+      this.log("strike", realmById(m.realmId).name,
+        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "dark thing"} is struck and holds (${m.hp} left)`);
+      return false;
+    }
+    m.alive = false;
+    // F-GROK-9 (d): the dead thing's queued fight events die with
+    // it — a status word ("it braces") must never outlive its creature.
+    this.fightEvents = this.fightEvents.filter((ev) => ev.monsterId !== m.id);
+    m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+    const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss" || m.kind === "bouncer") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+        : "struck out of the world; the place keeps the scar");
+    return true;
+  }
+
+  // A2-MONSTER: one tick of the fight clock for one engaged thing.
+=== inscription log / book machinery ===
+13://     module generates and reports events back for inscription.
+28:// The inscription log is the demo's stand-in for runtime WAL segments:
+1932:// the block overrides (scars), and the inscription log. The game view
+1940:    this.wal = []; // inscription segments, in order
+1965:    this.log("genesis", "the chart", "the world is loaded; the dark is counted, not empty");
+1996:    this.log("scroll", `${r.name} ${sx},${sy}`,
+2122:    this.log("pickup", realmById(it.realmId).name,
+2150:    this.log("gummy", `${realmById(realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+2477:        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2706:          this.log("rise", `${realmById(player.realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+2732:              this.log("fade", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2932:      this.log("press-in", `${realmById(m.realmId).name} ${toScroll}`,
+3164:    this.log("disengage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3182:    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+3207:      this.log("search", `${realmById(m.realmId).name} ${m.lastKnown.x * 2 + 1},${m.lastKnown.y * 2 + 1}`,
+3214:      this.log("give-up", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3325:    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+3365:        this.log("guard", realmById(m.realmId).name,
+3409:      this.log("strike", realmById(m.realmId).name,
+3421:    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+3446:      this.log("morph", realmById(m.realmId).name,
+3533:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3561:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3570:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3624:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3654:    this.log("warp", realmById(realmId).name,
+3660:  // subspace, applied without a flip's inscription — reading is not
+3688:  // third stroke breaks it, and the breaking is an inscription — an
+3721:    if (v) this.log("dragon", "the chart",
+3775:    // the inscription, exactly as the third stroke's was. (The
+3782:    this.log("break", `${realmById(realmId).name} ${x},${y},${z}`,
+3791:  // the deep stone. The prize is an inscription — a hat, granted in
+3801:    this.log("quest", "the Deep Stone",
+3803:    this.log("grant", "the Deep Stone",
+5819:// the board counts what the inscription log can prove.
+5829://        single giver-completion inscription, 50-100 band, below
+5902:// the gateway answers them, and the local subspace's own inscription
+5996:// things and the monsters, and the inscription log itself — as a
+6030:// inscription log. Realm i (in REALMS order) stands at book i+2:
+6051:    "1.1.1/1.1.1/1.1.2 is the inscription log — every mark the",
+6061:    "# The inscription log",
+world.js:2936:    // THE CAPTAIN: the stride ledger advances by the distance the
+world.js:2942:    // THE HONEYBEAR: the step ledger advances by the distance the
+world.js:3257:      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+world.js:3817:// ledger: a line naming this realm, this player, this day is the
+world.js:4325:// the husk is deaf, and the two must never share a ledger). Over
+world.js:4930:// but through its own accumulator (the husk's ledger is the husk's;
+game3.js:2196:// ---------- the economy: entitlement + ledgers (demo4, W2/W3) ----------------
+game3.js:2199:// ledgers ride in the local save (and in save copies, v3) exactly
+game3.js:2508:  ecoCoord: "1.1.1/1.1.4/1.1.1", // the economy ledger: gift issues/redeems, hand-downs (D12)
+game3.js:2520:  ecoLedger: null, // parsed economy ledger actually read back (null = not yet)
+game3.js:2725:        // joins the ledger queue, so the chart records the spend
+game3.js:2866:  // Read the written record and the economy ledger back — only
+game3.js:2963:      // ledger that answers.
+game3.js:3008:// record, and the records double as the once-a-day ledger. The
+game3.js:3157:// they stand, so the book can name them (with their EE) before
+game3.js:3301:function renderCollectBook() {
+game3.js:6406:  // a peg stride begins (the stride ledger is subspace's own).
+game3.js:6567:  // Sound ledger: any strike/spit sound from this thing is a
+game3.js:12215:    // v3 (demo4): the purse rides too — ledgers, entitlement, and
+game3.js:12848:// ledger — all append-only, all already carried by backendFlush,
+game3.js:13030:$("menu-collect").addEventListener("click", () => { renderCollectBook(); openPanel("collect-panel"); });
+game3.js:14226:// ---------- economy accrual: active play feeds the ledgers -------------------
+game3.js:15265:  // demo4 handles: the economy — ledgers, entitlement, the record.
+=== log( call sites world.js ===
+1965:    this.log("genesis", "the chart", "the world is loaded; the dark is counted, not empty");
+1996:    this.log("scroll", `${r.name} ${sx},${sy}`,
+2122:    this.log("pickup", realmById(it.realmId).name,
+2150:    this.log("gummy", `${realmById(realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+2477:        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2706:          this.log("rise", `${realmById(player.realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+2732:              this.log("fade", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2932:      this.log("press-in", `${realmById(m.realmId).name} ${toScroll}`,
+3164:    this.log("disengage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3182:    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+3207:      this.log("search", `${realmById(m.realmId).name} ${m.lastKnown.x * 2 + 1},${m.lastKnown.y * 2 + 1}`,
+3214:      this.log("give-up", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3325:    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+3365:        this.log("guard", realmById(m.realmId).name,
+3409:      this.log("strike", realmById(m.realmId).name,
+3421:    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+3446:      this.log("morph", realmById(m.realmId).name,
+3533:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3561:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3570:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3624:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+3654:    this.log("warp", realmById(realmId).name,
+3721:    if (v) this.log("dragon", "the chart",
+3782:    this.log("break", `${realmById(realmId).name} ${x},${y},${z}`,
+3801:    this.log("quest", "the Deep Stone",
+3803:    this.log("grant", "the Deep Stone",
+5893:  sub.log("daily", `${realmById(realmId).name} ${sx},${sy}`,
+=== scar naming / nativeRealm / abroad ===
+24:// pops in or out of existence. Inscriptions (overrides, scars,
+904:// they are already only a scar and a memory.
+1932:// the block overrides (scars), and the inscription log. The game view
+2110:  // inscribed — written outlasts shown, for gear as for scars.
+2403:    // keeps only what was written in it (scars stay; a cleared
+3239:      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+3307:  // does not move: nativeRealmId still names where it rose, and
+3314:    const nativeId = m.nativeRealmId ?? m.realmId;
+3348:  // the place keeps the scar — an override the generator will honor
+3421:    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+3422:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss" || m.kind === "bouncer") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+3423:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+3424:        : "struck out of the world; the place keeps the scar");
+3674:  // --- overrides (scars and other inscribed block edits) ----------------------
+4655:// carriable, cap-counted, scar-only drops are untouched; this is
+4742:// solitary, carriable, cap-counted, scar-only drops, visibility
+4870:// entry (default 1.0), scar-only on death. Native to Nova Prime:
+5784:  // player's own scar still wins on their own client).
+5822://   scar (a thing struck out) ........  50
+5833:  cross: 100, tune: 25, scar: 50, pickup: 40, break: 10,
+=== game3 book/log scroll writes (BACKEND coords) ===
+2500:const BACKEND = {
+2503:  logCoord: "1.1.1/1.1.1/1.1.1", // the shared inscription log scroll
+2504:  boardCoord: "1.1.1/1.1.2/1.1.1", // the shared leaderboard scroll
+2505:  purchaseCoord: "1.1.1/1.1.3/1.1.1", // the written record: purchase claims, in order (D1)
+2508:  ecoCoord: "1.1.1/1.1.4/1.1.1", // the economy ledger: gift issues/redeems, hand-downs (D12)
+2509:  gravityCoord: "1.1.1/1.1.5/1.1.1", // the gravity scroll: grav| shifts (a realm's down) and gdial| instrument lines (one fox's magnitude and frequency). Same owner, append-only.
+2510:  formCoord: "1.1.1/1.1.6/1.1.1", // the forms scroll: the shapes foxes wear (demo6; coordinate reassigned at integration — demo6 and demo10 both claimed 1.1.1/1.1.5/1.1.1; gravity kept it, forms moved to 1.1.6)
+2511:  ideaCoord: "1.1.1/1.1.7/1.1.1", // the ideas scroll: tellings at the door (demo8; coordinate allocated 1.1.7 by the scroll registry, EE 974 — forms keep 1.1.6)
+2512:  tunnelCoord: "1.1.1/1.1.8/1.1.1", // the tunnel scroll: wormholes foxes craft, shared, permanent until the crafter replaces one between the same pair (EE 1034; allocated 1.1.8 by the scroll registry)
+2513:  geoCoord: "1.1.1/1.1.9/1.1.1", // the geometry scroll: the shaped world itself, one line per cell a player shapes, shared, permanent (P-1, EE 1087 batch; allocated 1.1.9 by the scroll registry)
+2514:  genCoord: "1.1.1/1.1.10/1.1.1", // the realmgen scroll: each realm's generation parameters (verticality, density, block-mix) recorded in the world record (P-5, EE 1087 batch; allocated 1.1.10 by the scroll registry)
+2515:  solverCoord: "1.1.1/1.1.11/1.1.1", // the solver scroll (P-6): solclaim/solresult/solcredit lines
+2777:          `${BACKEND.base}/api/v2/insert?p=${BACKEND.phext}&c=${BACKEND.logCoord}`,
+15365:  realmCoord: (id) => realmCoord(id),
+1394://     ct=0; the queued arrival beat was silently discarded. The
+5042:  // Rebuild a few explicitly-dirtied chunks (scars, new neighbors).
+8296:// in (kill word, beats, banter, the scarred chunk), factored so the
+10392:    // The wisp's scar was written silently and the chisel was never
+10394:    // no one was looking. This beat stages it: look at the scar,
+10399:      "Look at the ground where the wisp fell. See the dark scar? It's still there. This place remembers every mark made in it.",
+765:// --- striking a monster: edited out, scar persists in generation --------
+776:  check("scar override recorded", s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+778:  check("scar is in the regenerated chunk",
+933:  check("a scar scores 50 (90 total)", totalScore(s) === 90);
+980:  check("the dead are reaped, but the scar stays written",
+2607:    "It's gone. And the scar stays.",
+4263:  // scar have none.
+4270:  check("P-2: bedrock, deepstone and scar are not materials",
+6033:  // Carriable, nativeness kept; shown longer; the scar, and only the scar.
+6051:    check("husk: on death it leaves the scar, and only the scar",
+6053:    check("husk: fallen abroad, its scar line names Ashfall as where it rose",
+6054:      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Ashfall Haven")));
+6221:    check("flicker: on death it leaves the scar, and only the scar",
+6223:    check("flicker: fallen abroad, its scar line names Nova Prime as where it rose",
+6224:      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Nova Prime")));
+6859:  // Carriable, nativeness kept; shown longer; the scar, and only
+6860:  // the scar — a carried bracehold's scar names its native realm.
+6874:    check("bracehold: on death it leaves the scar, and only the scar",
+6876:    check("bracehold: fallen abroad, its scar line names Ni-Knight as where it rose",
+6877:      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Ni-Knight")));
+6884:    check("bracehold: a Logos-born bracehold's scar abroad names Logos Prime",
+6885:      s3.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Logos Prime")));
+7117:  // Carriable, nativeness kept; the scar, and only the scar — a
+7118:  // carried undercut's scar names Delta Wood.
+7129:    check("undercut: on death it leaves the scar, and only the scar",
+7131:    check("undercut: fallen abroad, its scar line names Delta Wood as where it rose",
+7132:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Delta Wood")));
+7365:  // Carriable, nativeness kept; the scar, and only the scar — a
+7366:  // carried stratum's scar names Trust Fall.
+7377:    check("stratum: on death it leaves the scar, and only the scar",
+7379:    check("stratum: fallen abroad, its scar line names Trust Fall as where it rose",
+7380:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Trust Fall")));
+7607:    check("thicket: on death it leaves the scar, and only the scar",
+7609:    check("thicket: fallen abroad, its scar line names Elven Path as where it rose",
+7610:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Elven Path")));
+7830:    check("withe: on death it leaves the scar, and only the scar",
+7832:    check("withe: fallen abroad, its scar line names Best Willow as where it rose",
+7833:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Best Willow")));
+8051:    check("bloom: on death it leaves the scar, and only the scar",
+8053:    check("bloom: fallen abroad, its scar line names Orchid Flow as where it rose",
+=== drops ===
+2862:      const parC = Math.max(-(honey ? Aeff * HONEYBEAR_DECEL_FACTOR : Aeff), Math.min(Aeff, par)); // THE HONEYBEAR: heavy decel on the non-hunt gait — the backward clamp is DECEL_FACTOR x his own (already honey-slow) rate, so he stops like a dropped weight while starting like wading
+4589:// stops like a dropped weight. The accel factor scales the rate
+4600:export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+4655:// carriable, cap-counted, scar-only drops are untouched; this is
+4742:// solitary, carriable, cap-counted, scar-only drops, visibility
+5455:    // one jump at a time. The center stays open for the drop.
+5670:  // dropped where the hash drops them, and one standing stone per
+5909:// show them, words are dropped, never queued — the trail must never
+5959:    this.dropped = 0; // words let go because the cap was full
+5969:      if (this.q.length >= this.cap) { this.dropped++; continue; }
+=== END2 ===

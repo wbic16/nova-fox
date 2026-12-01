@@ -1,0 +1,99 @@
+=== line numbers ===
+2361:      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+1750:      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+1382:      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1385:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1979:          this.spawnMonster(player.realmId, gx, gy, "surface");
+1270:    this._monsterSeq = 0;
+1958:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1962:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1975:          const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+2341:      id: ++this._monsterSeq, realmId, gx, gy, kind,
+2361:      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+2382:        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+669:export function foxVisionReveals(m, pcx, pcy) {
+669:export function foxVisionReveals(m, pcx, pcy) {
+372:export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+111:async function evalJs(expression) {
+        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+    }, 30000);
+    pending.set(id, {
+      label: method,
+      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      reject: (e) => { clearTimeout(timer); reject(e); },
+    });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+  });
+}
+async function evalJs(expression) {
+  const r = await send("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  });
+  if (!r || !r.result) {
+    // A CDP error response carries no result; naming it beats the
+    // old crash ("Cannot read properties of undefined").
+    throw new Error("page evaluate returned no result for: " +
+      expression.slice(0, 80));
+  }
+  if (r.exceptionDetails) {
+    throw new Error("page exception: " +
+      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+  }
+  return r.result.value;
+}
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+=== cellOfBlock ===
+world.js:1241:export function cellOfBlock(b) {
+  _gummyCache.set(realmId, picked);
+  return picked.map((s2) => ({ ...s2 }));
+}
+// The wg9 forms whose home falls in one chunk \u2014 genChunk's muffin
+// ground-clearing reads this, and verifiers enumerate by it.
+export function muffinSpotsInChunk(realmId, cx, cz) {
+  return muffinSpotsFor(realmId).filter((s2) =>
+    Math.floor(s2.bx / CHUNK) === cx && Math.floor(s2.bz / CHUNK) === cz);
+}
+
+// ---------- scroll coordinates -------------------------------------------
+=== sorted check names corrected ===
+  265 /tmp/c107n.txt
+  265 /tmp/c108n.txt
+  530 total
+64c64
+< fox vision: a familiar beyond subspace range stays dark
+---
+> fox vision: a familiar beyond subspace range stays dark 
+names_exit=1
+=== crossHome crossed=false counts ===
+/tmp/diag1539-107.txt:1
+/tmp/diag1539-108.txt:1
+=== EE now ===
+2026-11-29T11:32:44-06:00
+1539
+=== DONE ===

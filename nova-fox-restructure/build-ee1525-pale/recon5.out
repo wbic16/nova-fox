@@ -1,0 +1,100 @@
+5810:    check("husk: it rises with 4 hp, always a hunter", h.hp === 4 && h.role === "hunter");
+5958:    check("flicker: it rises with 2 hp, always a hunter (lightest fighting thing; glimmer is 3)",
+5965:    check("flicker: one Star Lance strike (damage 2, landed as two strikes) fells it (lance x1)",
+6168:    check("bracehold: it rises with 4 hp, always a hunter", b.hp === 4 && b.role === "hunter");
+6384:    check("undercut: it rises with 3 hp, always a hunter", u.hp === 3 && u.role === "hunter");
+6631:    check("stratum: it rises with 3 hp, always a stalker", u.hp === 3 && u.role === "stalker");
+6870:    check("thicket: it rises with 3 hp, always a hunter (never a stalker)", u.hp === 3 && u.role === "hunter");
+7102:    check("withe: it rises with 3 hp, always a hunter (never a stalker)", u.hp === 3 && u.role === "hunter");
+7325:    check("bloom: it rises with 3 hp, always a hunter (never a stalker)", u.hp === 3 && u.role === "hunter");
+7551:    check("reach: it rises with 3 hp, always a stalker (never a hunter)", u.hp === 3 && u.role === "stalker");
+  console.log("\n== THE FLICKER ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+
+  check("flicker: the rise hash is deterministic on the scroll's identity",
+    flickerRises("nova-prime", 3, 5) === flickerRises("nova-prime", 3, 5));
+  let rises = 0;
+  for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+    if (flickerRises("nova-prime", sx, sy)) rises++;
+  check("flicker: the rise hash says so about one time in five",
+    rises >= 25 && rises <= 80, `rises=${rises}/256`);
+  check("flicker: its beat is fixed — burst 3, stop 6, snared stop 10, never randomized",
+    FLICKER_BURST_TICKS === 3 && FLICKER_STOP_TICKS === 6 && FLICKER_SNARED_STOP_TICKS === 10 &&
+    flickerCycleTicks(false) === 9 && flickerCycleTicks(true) === 13);
+
+  {
+    const s = new Subspace();
+    for (let sy = 0; sy < 6; sy++) for (let sx = 0; sx < 6; sx++) s.getScroll("nova", sx, sy);
+    const fl = s.monsters.filter((m) => m.kind === "flicker");
+    check("flicker: flickers rise in Nova Prime scrolls", fl.length > 0, `flickers=${fl.length}`);
+    check("flicker: every scroll-open flicker stands where its scroll's hash says so",
+      fl.every((m) => m.realmId === "nova" &&
+        flickerRises("nova-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    check("flicker: Nova scrolls whose hash says no rise surface things, never flickers",
+      s.monsters.filter((m) => m.kind === "surface").every((m) =>
+        !flickerRises("nova-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    const sA = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sA.getScroll("ashfall", sx, sy);
+    check("flicker: no flicker rises in Ashfall (the husk's realm)",
+      !sA.monsters.some((m) => m.kind === "flicker"));
+  }
+
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    s.spawnMonster("nova", 10, 10, "flicker");
+    s.spawnMonster("nova", 12, 10, "flicker");
+    s.spawnMonster("nova", 14, 10, "surface");
+    check("flicker: the realm surface count counts flickers", s._realmSurfaceCount("nova") === 3);
+    const s2 = new Subspace();
+    s2.getScroll("nova", 0, 0);
+    s2.monsters.length = 0;
+    for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+      const f = s2.spawnMonster("nova", 200 + i, 200, "flicker");
+      f.engaged = true;
+    }
+    const before = s2.monsters.length;
+    s2.getScroll("nova", 7, 7);
+    check("flicker: a realm full of flickers is at the cap — a new scroll rises nothing",
+      s2.monsters.length === before, `monsters=${s2.monsters.length}`);
+  }
+
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const f = s.spawnMonster("nova", 10, 10, "flicker");
+    check("flicker: it rises with 2 hp, always a hunter (lightest fighting thing; glimmer is 3)",
+      f.hp === 2 && f.role === "hunter");
+    check("flicker: the guardian's gate is not its gate (damage stands)",
+      guardianStrikeDamage(f, { damage: 2, charged: false }) === 2 && guardianPhase(f) === 0);
+    check("flicker: one bare strike holds, the second fells it (sword x2)",
+      s.strikeMonster(f) === false && f.alive && s.strikeMonster(f) === true && !f.alive);
+    const f2 = s.spawnMonster("nova", 12, 12, "flicker");
+    check("flicker: one Star Lance strike (damage 2, landed as two strikes) fells it (lance x1)",
+      s.strikeMonster(f2) === false && s.strikeMonster(f2) === true && !f2.alive);
+    const f3 = s.spawnMonster("nova", 14, 14, "flicker");
+    f3.phase = 2; f3._flickerBursting = true; f3.engaged = false;
+    check("flicker: a strike is a true strike at any phase, even mid-burst (visibility is not invulnerability)",
+      s.strikeMonster(f3) === false && f3.hp === 1);
+  }
+
+  const stageFlicker = (snareTicks, ticks) => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 30, 10, "flicker");
+    m.aggro = false; m.engaged = false;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < ticks; i++) s.tick({ realmId: "nova", bx: 21, bz: 21 });
+    return m.gx;
+  };
+  check("flicker: burst pace is double the glimmer's — six cells in three bursting ticks",
+    stageFlicker(0, 3) === 24, `gx=${stageFlicker(0, 3)}`);
+  check("flicker: then it holds perfectly still for its fixed stop — still at six cells after nine ticks",
+    stageFlicker(0, 9) === 24, `gx=${stageFlicker(0, 9)}`);
+  check("flicker: the snare slows its burst to ordinary glimmer pace — three cells in three ticks",
+    stageFlicker(999, 3) === 27, `gx=${stageFlicker(999, 3)}`);
+  check("flicker: the snare lengthens its stops — still holding after twelve ticks (unsnared it bursts again at tick 10)",
+    stageFlicker(999, 12) === 27, `gx=${stageFlicker(999, 12)}`);

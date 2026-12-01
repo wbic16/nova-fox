@@ -1,0 +1,100 @@
+=== ls-remote exo ===
+92682420128ac7fb9410793a499fb5cd679754cf	refs/heads/exo
+=== fetch ===
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0
+=== HEAD ===
+92682420128ac7fb9410793a499fb5cd679754cf
+92682420128ac7fb9410793a499fb5cd679754cf
+=== status ===
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+status_done
+=== log -3 ===
+9268242 demo78: #24 harness hardening — poll contactNoises via waitFor, one tested/reported value, dwell-contact damage-source attribution (cdp_test3.mjs only, copied from demo77)
+a253445 demo77: stamp NF_SHIP_EE:1390
+d3fd6ad demo77 harness: consumer landing of ladder delta fix 354a901 (EE 1386)
+=== demo dirs ===
+ls: cannot access 'builds/demo79': No such file or directory
+builds/demo77
+builds/demo78
+=== demo78 index sha + NF_SHIP_EE ===
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo78/index.html
+1
+NF_SHIP_EE:1390
+=== touch crossing section demo78 (1390-1460) ===
+    if (b.style.display === 'block') document.getElementById('btn-board').click(); return true; })()`);
+  await sleep(300);
+  // EE 1379 harness fix (diagnosis EE 1376 §6): the bare tune +
+  // walkThroughRift above inherited wherever the strike-hint
+  // sections left the fox — an uncontrolled position/facing whose
+  // geography is monster-position-dependent, and tuning v2
+  // (F-GAME-41..44) rewrote exactly that monster movement, so the
+  // blind 60 s W-hold intermittently never completes (Jenkins
+  // #60-#63: the crossing times out, the fox stays in Nova where
+  // the day's shift is already spent, and the four flip legs fail
+  // as a cascade). Mirror crossHomeToNova's established robust
+  // pattern instead: teleport to the Arrival meadow (8, 8) in
+  // Nova, settle, then play 1-4-9 and walk with the same retry
+  // discipline — up to 3 attempts, per-attempt patience ~30 s,
+  // an attempt aborted early on a dead fox or a folded rift
+  // (!state.rift && !state.transit after ~4 s). Harness only:
+  // no game code, no check name or assertion changes.
+  for (let touchAttempt = 1; touchAttempt <= 3; touchAttempt++) {
+    if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") break;
+    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // Nova's Arrival meadow
+    await sleep(300);
+    await key("1", "Digit1");
+    await key("4", "Digit4");
+    await key("9", "Digit9");
+    await keyDown("w", "KeyW");
+    let touchCrossed = false;
+    const touchT0 = Date.now();
+    while (Date.now() - touchT0 < 30000) {
+      if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") {
+        touchCrossed = true;
+        break;
+      }
+      if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+      if (Date.now() - touchT0 > 4000 && Date.now() - touchT0 < 10000 &&
+          !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+          !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+      await sleep(250);
+    }
+    await keyUp("w", "KeyW");
+    if (touchCrossed) break;
+    console.log(`  .. touch crossing attempt ${touchAttempt} failed; retrying`);
+  }
+  check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold any standing rift
+  await sleep(400);
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the touch tests");
+  const canvasC = await evalJs(`(() => {
+    const r = document.querySelector('#stage canvas').getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  })()`);
+  // World-drag probe points (portal-fix pass, EE 954): a drag
+  // that STARTS on a UI panel is ignored by the game on purpose
+  // (its document touchstart handler skips the TOUCH_UI subtrees)
+  // — and in this small viewport the canvas center sits inside
+  // #bottombar, so the old world-drag legs never reached the
+  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+  // canvas itself owns, in its upper reaches, clear of every
+  // panel. Only the start point matters: moves are tracked by
+  // touch identifier wherever they wander.
+  const worldPoint = async (fx, fy) => evalJs(`(() => {
+    const cv = document.querySelector('#stage canvas');
+    const r = cv.getBoundingClientRect();
+    const tries = [[${fx}, ${fy}], [0.5, 0.3], [0.5, 0.2], [0.36, 0.3], [0.64, 0.3], [0.5, 0.42]];
+    for (const [tx, ty] of tries) {
+      const x = Math.round(r.left + r.width * tx);
+      const y = Math.round(r.top + r.height * ty);

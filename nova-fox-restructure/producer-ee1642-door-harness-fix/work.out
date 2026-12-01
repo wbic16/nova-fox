@@ -1,0 +1,77 @@
+=== PRODUCER EE1642 DOOR-HARNESS-FIX WORK ===
+now=2026-11-29T23:34:27-06:00 EE_NOW=1643
+exo_now=c443d5c6ed614e9a3d58d726ed7b4a103bd88669	refs/heads/exo
+Preparing worktree (detached HEAD 1b6b167)
+HEAD is now at 1b6b167 demo146: F-GAME-98 license-key dialog rebased onto demo145-as-landed (consumer-ee1638 b32bf55, F-GAME-52 portal block present) - three-way merge-file per file (base demo143@257d7d9, other demo144@5235bb3): game3.js/page3.html/test3.mjs all clean rc=0; F98 pin block after F52 portal block at EOF anchor; unit 2311/0 (2296+15); NF_SHIP_EE:1630 inherited, not stamped
+wt_exit=0
+wt_head=1b6b167f938a6abf44723456de87b257dc2bcaf7 status_lines=0
+demo142
+demo145
+demo146
+copy_tree_present=YES
+copy-tree: builds/demo146 -> builds/demo147 (left behind 0 generated snapshot dirs; new tree size 18M)
+copy_exit=0
+demo147_index_sha_pre=671ebc1800b30882a150d9fb3be24fdf726cbac70159889057369c7cf3559821  builds/demo147/index.html
+demo147_cdp_sha_pre=ea1fa551581bb6a1b6ad9aba45c29c3c927e87a4f549bc3ac37bf556dbfcbb47  builds/demo147/cdp_test3.mjs
+demo147_snapshot_dirs=0
+--- the line to replace (expect exactly 1, at 851) ---
+851:  await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+pi_line_count=1
+doorSnap_preexisting=0 returnWalk_preexisting=0
+EDIT_APPLIED
+edit_exit=0
+--- diff pre vs post (the whole harness change) ---
+851,852c851,874
+<   await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+<   await walkThroughRift("nova");
+---
+>   // EE 1642 (door diagnosis EE 1641): this leg carried no state
+>   // logging at all — snap the return leg's state so any future
+>   // failure here carries evidence, not just a timeout label.
+>   const doorSnap = async (tag) => {
+>     const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+>       realm: st.realm,
+>       pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+>       yaw: +st.yaw.toFixed(3),
+>       rift: st.rift ? { x: +st.rift.x.toFixed(2), z: +st.rift.z.toFixed(2), end: st.rift.end } : null,
+>       transit: !!st.transit, linkId: st.riftLink ? st.riftLink.id : null,
+>       crosses: NOVA_FOX3.portalState().crosses, dead: !!st.dead,
+>       hp: (typeof st.hp === "number") ? st.hp : null }; })()`);
+>     console.log(`  .. standing door ${tag}: ${JSON.stringify(s)}`);
+>     return s;
+>   };
+>   await doorSnap("before the return aim");
+>   // F52 arrival already faces the ring; aim at it absolutely, as the
+>   // portal-regression legs do — never by a relative turn.
+>   await evalJs(`(() => { const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+>     if (r) NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z)); return true; })()`);
+>   const returnWalk = walkThroughRift("nova");
+>   await sleep(5000);
+>   await doorSnap("return walk, ~5 s in");
+>   await returnWalk;
+diff_rc=1
+--- syntax ---
+cdp_check=0
+--- the two check lines: byte-identical vs demo146? ---
+check_line[the same door takes you home] pre=a48b7bdea6c37104c09e8d556e8eb3a32e346509af1ba92801710990e5336118 post=a48b7bdea6c37104c09e8d556e8eb3a32e346509af1ba92801710990e5336118 same=YES
+check_line[one link, two crossings] pre=8c956d53c1508fa30276f1605c7cb51f63e12a1d69824a5a74d69b8ed8618631 post=8c956d53c1508fa30276f1605c7cb51f63e12a1d69824a5a74d69b8ed8618631 same=YES
+      return !!m && m.realmId === "nova"; })()`) === true);
+  // EE 1642 (door diagnosis EE 1641): this leg carried no state
+  // logging at all — snap the return leg's state so any future
+  // failure here carries evidence, not just a timeout label.
+  const doorSnap = async (tag) => {
+    const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+      realm: st.realm,
+      pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+      yaw: +st.yaw.toFixed(3),
+      rift: st.rift ? { x: +st.rift.x.toFixed(2), z: +st.rift.z.toFixed(2), end: st.rift.end } : null,
+      transit: !!st.transit, linkId: st.riftLink ? st.riftLink.id : null,
+      crosses: NOVA_FOX3.portalState().crosses, dead: !!st.dead,
+      hp: (typeof st.hp === "number") ? st.hp : null }; })()`);
+--- whole-tree diff demo146 vs demo147 (expect ONLY cdp_test3.mjs) ---
+Files builds/demo146/cdp_test3.mjs and builds/demo147/cdp_test3.mjs differ
+demo147_cdp_sha_post=6fb27c14aaeff2223ad8b71beeb30734bb4fe14100b79900c740b014dff7d0ba  builds/demo147/cdp_test3.mjs
+demo147_index_sha_post=671ebc1800b30882a150d9fb3be24fdf726cbac70159889057369c7cf3559821  builds/demo147/index.html
+demo147_NF=      1 NF_SHIP_EE:1630
+game_code_untouched: game3 diff lines=0 world diff lines=0
+=== WORK PART 1 DONE ===

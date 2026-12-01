@@ -1,0 +1,615 @@
+=== CDP LINES 1-330 (preamble/boot/helpers) ===
+// Nova Fox demo3 — end-to-end playtest of the SHIPPED index.html in
+// headless Chrome over CDP. Drives the real input path (keyboard and
+// mouse events through the page's own handlers) along the v5
+// fresh-player path the re-sequenced guide guarantees:
+//   boot under the phext logo panel (bypass it) -> wake/rifts ->
+//   walk + jump -> the instrument (one number) -> the bridge tune
+//   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+//   -> the fight surfaces just in time at the wisp (two strikes,
+//   the Star Lance) -> the mark beat: a grand brush shapes the
+//   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+//   the gesture beat: a drawn triangle crosses -> a repeated-digit
+//   tune (2-2-2) opens its rift -> a shift-drag plays the flute ->
+//   a monster's contact drops HP and sounds the noise cue -> the
+//   Deep Stone completes the quest -> the board -> the Arrival
+//   memory screen opens the status board -> zero console errors.
+// Run: node cdp_test3.mjs   (exits non-zero on any failure)
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+  : null;
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+];
+if (policyExists) {
+  chromeArgs.push(
+    `--hatch-webgl-allowed-domains-file=${POLICY}`,
+    `--hatch-webgl-allowed-domains-sha256=${policySha}`,
+  );
+}
+chromeArgs.push(
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+  "about:blank",
+);
+const chrome = spawn(CHROME, chromeArgs,
+  { stdio: ["ignore", "ignore", "pipe"] });
+let chromeErr = "";
+chrome.stderr.on("data", (d) => { chromeErr += d; });
+
+async function wsUrl() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch (e) { /* not up yet */ }
+    await sleep(200);
+  }
+  throw new Error("devtools endpoint never came up");
+}
+
+let msgId = 0;
+const pending = new Map();
+const consoleErrors = [];
+let ws;
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++msgId;
+    // Bounded wait (demo14, BUILD return for Item #1): a CDP
+    // response that never arrives must FAIL NAMING the call, not
+    // hang the harness into Node's "unsettled top-level await"
+    // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+    // That abort's root cause: this harness shared debugging
+    // port 9335 with sibling trees' harnesses; a sibling's
+    // wsUrl() finds the FIRST page on the shared port — another
+    // tree's Chrome — and its Page.navigate / shutdown steals or
+    // kills this run's page mid-evaluate, so the response never
+    // comes and, with no timer and no close handling, nothing
+    // ever settled the promise. The port is private now (above);
+    // this timeout is the second half of the fix: 30 s is far
+    // beyond any single call's honest work here, and it does not
+    // swallow failures — the check awaiting the call fails, by
+    // name, and the summary still prints.
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(
+        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+    }, 30000);
+    pending.set(id, {
+      label: method,
+      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      reject: (e) => { clearTimeout(timer); reject(e); },
+    });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+  });
+}
+async function evalJs(expression) {
+  const r = await send("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  });
+  if (!r || !r.result) {
+    // A CDP error response carries no result; naming it beats the
+    // old crash ("Cannot read properties of undefined").
+    throw new Error("page evaluate returned no result for: " +
+      expression.slice(0, 80));
+  }
+  if (r.exceptionDetails) {
+    throw new Error("page exception: " +
+      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+  }
+  return r.result.value;
+}
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+    `walk through rift to ${targetRealm}`);
+  await keyUp("w", "KeyW");
+  return crossed;
+}
+async function crossHomeSnap(tag) {
+  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+    realm: st.realm,
+    pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+    yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+    dead: !!st.dead, gravDir: st.gravDir,
+    consoleOpen: (typeof NOVA_FOX3.nfConsole !== "undefined" && NOVA_FOX3.nfConsole) ? !!NOVA_FOX3.nfConsole.isOpen() : null,
+    linkId: st.riftLink ? st.riftLink.id : null,
+    scheme: st.scheme,
+    ring: st.rift ? { x: +st.rift.x.toFixed(2), z: +st.rift.z.toFixed(2), feetY: st.rift.feetY, end: st.rift.end } : null }; })()`);
+  console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+  return s;
+}
+// A2-HARNESS: cross home to Nova Prime by the player's own path —
+// the bridge tune (1-4-9) opens the rift and walking through it
+// carries the fox home, exactly as the suite's home-crossing legs
+// do. A no-op when the fox already stands in Nova. Returns whether
+// the fox stands in Nova afterwards.
+async function crossHomeToNova() {
+  if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+  // A2-HARNESS (fix batch #4): retry-until-crossed (up to 3
+  // attempts), and a corrected record on batch #3's gravDir
+  // write. The write cannot hold as gravity: updatePlayer
+  // reconciles gravDir from the subspace's per-scroll gravity
+  // every frame (game3.js), so no state write sets a realm's
+  // down. What the write actually does — measured in the #38
+  // strand state (Ashfall, flipped, fox on the vault) — is one
+  // frame deep: with gravDir desynced from the scroll's
+  // gravity, the reconcile moves the feet to the body span's
+  // other end on the first frame after teleportTo, so the
+  // flipped collision box starts clear of the ground instead
+  // of ratcheting through the floor to the world bottom
+  // (sampled: no write — 0 crossings in 5 attempts, the fox
+  // grounded at the ground plane and slid to y=0 while the
+  // rift stood at feetY 45; with the write — crossed in
+  // ~4.5 s, twice). It is kept, inside every attempt, as that
+  // teleport precondition — not as a gravity fix. The #37
+  // entry-state failure and #38's intermittency are addressed
+  // by the retry loop around it: a folded rift, a dead fox,
+  // or an attempt timeout retries from a fresh teleport.
+  // EE 1471 fix (EE 1470 design, probe-confirmed by Jenkins #90):
+  // call sites inside the console section run with the in-game
+  // console OPEN, and its capture-phase handlers swallow every CDP
+  // key event (no tune, no walk) for as long as it stays open. Run
+  // the crossing with the console closed, through the console's own
+  // exported handle, and re-open it on the way out if it was open on
+  // entry, so later console legs are unaffected. The console's
+  // capture behavior itself is untouched.
+  const consoleWasOpen = await evalJs("NOVA_FOX3.nfConsole.isOpen()");
+  if (consoleWasOpen) {
+    await evalJs("NOVA_FOX3.nfConsole.close()");
+    await sleep(200);
+    console.log("  .. crossHomeToNova: console was open on entry - closed for the crossing, re-opens on return");
+  }
+  try {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
+      await evalJs("NOVA_FOX3.state.gravDir = 1;");
+    }
+    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+    await sleep(300);
+    await crossHomeSnap(`attempt ${attempt} start`);
+    await key("1", "Digit1");
+    await key("4", "Digit4");
+    await key("9", "Digit9");
+    await crossHomeSnap(`attempt ${attempt} posttune`);
+    // Walk until the crossing lands: on this build the passage is
+    // a walked corridor (the EE 995 transit), so a fixed hold is
+    // pace-dependent — hold W and poll for Nova instead, with a
+    // per-attempt patience of ~30 s. A folded rift (null after
+    // arming) or a dead fox fails the attempt early.
+    await keyDown("w", "KeyW");
+    let crossed = false;
+    let reason = "timeout";
+    let midLogged = false;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 30000) {
+      if (!midLogged && Date.now() - t0 >= 5000) {
+        midLogged = true;
+        await crossHomeSnap(`attempt ${attempt} midpoll`);
+      }
+      if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+        crossed = true;
+        reason = "crossed";
+        break;
+      }
+      if (await evalJs("!!NOVA_FOX3.state.dead")) { reason = "dead"; break; }
+      if (Date.now() - t0 > 4000 && Date.now() - t0 < 10000 &&
+          !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+          !(await evalJs("!!NOVA_FOX3.state.transit"))) { reason = "folded"; break; }
+      await sleep(250);
+    }
+    await keyUp("w", "KeyW");
+    await crossHomeSnap(`attempt ${attempt} exit crossed=${crossed} reason=${reason}`);
+    if (crossed) return true;
+    console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+  }
+  return false;
+  } finally {
+    if (consoleWasOpen && !(await evalJs("NOVA_FOX3.nfConsole.isOpen()"))) {
+      await evalJs("NOVA_FOX3.nfConsole.open()");
+      await sleep(200);
+      console.log("  .. crossHomeToNova: console re-opened on return (it was open on entry)");
+    }
+  }
+}
+async function mouse(type, x, y, button, buttons, modifiers = 0) {
+  await send("Input.dispatchMouseEvent", {
+    type, x, y, button: button || "none", buttons: buttons || 0,
+    clickCount: 1, modifiers,
+  });
+}
+// Touch (2026-11-26 pass): real touch events through the same CDP
+// input path. touchEnd releases every point (empty list).
+async function touchEv(type, points) {
+  await send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: points.map(([x, y], i) => ({
+      x, y, id: i + 1, radiusX: 6, radiusY: 6, force: 1,
+    })),
+  });
+}
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+
+try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => {
+    // A dead connection must settle every waiter, by name — an
+    // unrejected pending promise is the exit-13 abort above.
+    for (const p of pending.values()) {
+      p.reject(new Error(
+        `CDP connection closed while waiting for ${p.label}`));
+    }
+    pending.clear();
+  };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) {
+      const p = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.error) {
+        p.reject(new Error(`CDP error from ${p.label}: ` +
+          (m.error.message || JSON.stringify(m.error))));
+      } else {
+        p.resolve(m.result);
+      }
+    } else if (m.method === "Runtime.consoleAPICalled" &&
+               m.params.type === "error") {
+      consoleErrors.push(JSON.stringify(m.params.args));
+    } else if (m.method === "Runtime.exceptionThrown") {
+      consoleErrors.push("exception: " +
+        (m.params.exceptionDetails.exception?.description || ""));
+    }
+  };
+  await send("Runtime.enable");
+  await send("Page.enable");
+  await send("Emulation.setDeviceMetricsOverride", {
+    width: 1280, height: 800, deviceScaleFactor: 1, mobile: false,
+  });
+  await send("Page.navigate", { url: URL });
+  let booted = false;
+  for (let i = 0; i < 60 && !booted; i++) {
+    await sleep(250);
+    try { booted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+=== CDP LINES 780-960 (standing door + faceTheRing) ===
+  check("the gesture is marked used",
+    await evalJs("NOVA_FOX3.state.gestureUsed") === true);
+  check("guide advances to the quest beat (every verb in hand)",
+    await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+    await evalJs("NOVA_FOX3.guideCurrent().id"));
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  await walkThroughRift("nova");
+  check("keys still cross home after the gesture (through the rift)",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+    await evalJs("NOVA_FOX3.state.realm"));
+
+  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+  // two ends — it stays open while you are in range (no clock),
+  // the SAME door takes you back, it folds when you wander
+  // beyond its reach, and things of the dark near the ring are
+  // carried across with you. (The fox is made invulnerable for
+  // this section only: carrying is what is under test here;
+  // combat has its own checks below.)
+  await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  check("the bridge rift opens as a standing link",
+    await waitFor("NOVA_FOX3.portalState().open", 6000, "link opens"));
+  const linkId = await evalJs("NOVA_FOX3.portalState().linkId");
+  // THE DOOR'S FORM IS ITS JUMP (Will, 2026-11-24 — Leg A): the
+  // standing bridge door spans Nova Prime → Ashfall Haven in
+  // subspace — CYOA's entry scroll to the corridor's first step —
+  // and its ring is sized and faceted by that very difference.
+  check("the standing door reports its subspace span: entry to corridor, 18",
+    await evalJs("NOVA_FOX3.portalState().distance") === 18 &&
+    JSON.stringify(await evalJs("NOVA_FOX3.portalState().delta")) ===
+      JSON.stringify([9, 9, 0, 0, 0, 0, 0, 9, 9]));
+  check("the bridge ring is sized and faceted by its jump (~1.557, 36 facets)",
+    Math.abs((await evalJs("NOVA_FOX3.portalState().ringRadius")) - 1.5571) < 0.001 &&
+    await evalJs("NOVA_FOX3.portalState().ringSegments") === 36);
+  check("ring geometry tracks the difference: near pair smaller, far pair larger",
+    await evalJs(`(() => {
+      const near = NOVA_FOX3.riftGeometry("orchid", "halycon");
+      const bridge = NOVA_FOX3.riftGeometry("nova", "ashfall");
+      const far = NOVA_FOX3.riftGeometry("willow", "orchid");
+      return near.distance === 1 && far.distance > 89 &&
+        near.radius < bridge.radius && bridge.radius < far.radius;
+    })()`) === true);
+  const carryIds = await evalJs(`(() => {
+    const r = NOVA_FOX3.state.rift;
+    const near = NOVA_FOX3.sub.spawnMonster("nova",
+      Math.floor((r.x + 1.5) / 2), Math.floor(r.z / 2), "surface");
+    const far = NOVA_FOX3.sub.spawnMonster("nova", 55, 55, "surface");
+    return { near: near && near.id, far: far && far.id };
+  })()`);
+  await sleep(26000); // the old rift folded, uncrossed, at ~25 s
+  check("the door outlives the old 25-second fold — it stands in range",
+    await evalJs("NOVA_FOX3.portalState().open") === true &&
+    await evalJs("NOVA_FOX3.portalState().linkId") === linkId);
+  await walkThroughRift("ashfall");
+  check("crossing through the standing door reaches Ashfall",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "link crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  check("the door still stands on the far side — the same link",
+    await evalJs("NOVA_FOX3.portalState().open") === true &&
+    await evalJs("NOVA_FOX3.portalState().linkId") === linkId &&
+    await evalJs("NOVA_FOX3.portalState().end") === "b");
+  check("the near monster crossed and now lives in Ashfall, Nova-born",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.near});
+      return !!m && m.realmId === "ashfall" && m.nativeRealmId === "nova"; })()`) === true);
+  check("the far monster stayed home",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
+      return !!m && m.realmId === "nova"; })()`) === true);
+  await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+  await walkThroughRift("nova");
+  check("the same door takes you home — no tune replayed",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "link return"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  check("one link, two crossings",
+    await evalJs("NOVA_FOX3.portalState().linkId") === linkId &&
+    await evalJs("NOVA_FOX3.portalState().crosses") === 2);
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)");
+  check("out of range, the rift folds",
+    await waitFor("!NOVA_FOX3.portalState().open", 8000, "range fold"));
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+  await evalJs("NOVA_FOX3.state.invulnUntil = 0");
+
+  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+  // test used to demand the fox pass within ~1.118 blocks of the
+  // ring's center while the visible disc spans 1.467 (defect 1),
+  // and it gated height against the ground where the tune was
+  // played instead of the ring's own ground (defect 2). Both legs
+  // below walk the way a human walks — off-center, and uphill —
+  // and both must cross. (Invulnerable again: traversal is what
+  // is under test here, not combat.)
+  // (Its own try, like the form section's, so a failure here still
+  // lets the sections below run instead of ending the whole run.)
+  try {
+  await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+  const faceTheRing = async () => evalJs(`(() => {
+    const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+    if (!r) return true; // no ring stands (e.g. folded by a fall-respawn): leave yaw as it lies
+    NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+    return true;
+  })()`);
+  // (a) The veer: open on the flat Arrival meadow, turn ~21° off
+  // the ring, and walk. The path clips the disc ~1.2 blocks
+  // off-center — through the visible portal, outside the old
+  // trigger.
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the veer leg");
+  const veerLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  check("portal regression: the veer leg's rift opens",
+    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+      `NOVA_FOX3.portalState().linkId !== ${veerLinkBefore}`,
+      6000, "veer rift opens"));
+  await evalJs("NOVA_FOX3.state.yaw += 0.37"); // ~21 degrees off the ring
+  await walkThroughRift("ashfall");
+  check("portal regression: a ~20° veer through the disc crosses (defect 1)",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "veer crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await faceTheRing();
+  await walkThroughRift("nova");
+  check("portal regression: the veer door takes the fox home again",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "veer return"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  // (b) The slope: at block (10, 29) facing -z the ground climbs
+  // 13 -> 14 -> 15 -> 16, so the ring planted 3.4 ahead stands on
+  // ground 3 blocks above the opener's — dead-center, and the old
+  // height gate refused it by construction (rise 3 > tolerance 2.4).
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the veer door
+  await sleep(300);
+  await evalJs("NOVA_FOX3.teleportTo(10, 29)");
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope leg");
+  const slopeSetup = await evalJs(`(() => {
+    const feetHere = NOVA_FOX3.surfaceY(10, 29) - 1;
+    const ringGround = NOVA_FOX3.surfaceY(10, 26) - 1;
+    return { feetHere, ringGround, rise: ringGround - feetHere };
+  })()`);
+  check("portal regression: the slope leg's ground really rises 3 to the ring",
+    slopeSetup.rise === 3, JSON.stringify(slopeSetup));
+  const slopeLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  check("portal regression: the slope rift opens on the ring's own ground",
+    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+      `NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+      6000, "slope rift opens") &&
+    (await evalJs("NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+    `feetY=${await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")}`);
+  await walkThroughRift("ashfall");
+  check("portal regression: an uphill walk-through crosses (defect 2)",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await faceTheRing();
+  await walkThroughRift("nova");
+  check("portal regression: the slope door takes the fox home again",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "slope return"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the slope door
+  await sleep(300);
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+  await evalJs("NOVA_FOX3.state.invulnUntil = 0");
+  } catch (e) {
+    fail++;
+    console.log("FAIL  portal regression section error:", e.message);
+  }
+
+  // REPEATED DIGITS (v5, feedback #9): 2-2-2 is a valid tune.
+  await key("2", "Digit2");
+  await key("2", "Digit2");
+  await key("2", "Digit2");
+  check("the tune 2-2-2 opens its rift (repeats are valid)",
+    await waitFor("!!NOVA_FOX3.state.rift", 6000, "2-2-2 rift"));
+  check("a pocket rift also carries a live view of its far page (feedback #27)",
+    await evalJs("NOVA_FOX3.portalState().viewOk") === true &&
+    await evalJs("NOVA_FOX3.portalState().targetType") === "pocket" &&
+=== CDP TAIL (last 40 lines) ===
+  }
+  await evalJs(`(() => { const b = document.getElementById('board');
+    if (b.style.display !== 'block') document.getElementById('btn-board').click(); })()`);
+  await sleep(300);
+  check("roadmap: the board opens (B) and the road ahead stands in it",
+    (await evalJs("document.getElementById('board').style.display")) === "block" &&
+    await evalJs("!!document.getElementById('board-roadmap')") === true);
+  check("roadmap: the told idea shows as upcoming under its suggester's name",
+    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("Wren") &&
+    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("a lantern road") &&
+    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("On the way"));
+  check("roadmap: the shipped idea shows in the world with its EE",
+    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("a bridge of bells") &&
+    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("EE 999"));
+  await evalJs(`(() => { window.__ideaScroll = ""; return true; })()`);
+  for (let i = 0; i < 10; i++) {
+    await evalJs("NOVA_FOX3.backendFlush()");
+    if ((await evalJs("NOVA_FOX3.ideaState().rows.length")) === 0) break;
+    await sleep(1000);
+  }
+  await evalJs(`(() => { const b = document.getElementById('board');
+    document.getElementById('btn-board').click();
+    if (b.style.display !== 'block') document.getElementById('btn-board').click(); })()`);
+  await sleep(300);
+  check("roadmap: an empty chart shows the honest empty line",
+    (await evalJs("document.getElementById('board-roadmap').textContent"))
+      .includes("No ideas told yet — the telling door by Arrival is listening."));
+
+  check("no page console errors", consoleErrors.length === 0,
+    consoleErrors.slice(0, 3).join(" | "));
+} catch (e) {
+  fail++;
+  console.log("FAIL  harness error:", e.message);
+  if (chromeErr) console.log(chromeErr.slice(-800));
+} finally {
+  try { ws && ws.close(); } catch (e) {}
+  chrome.kill("SIGKILL");
+}
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== how harness is invoked (jenkins/job hints) ===
+24:const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+37:  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+42:const chromeArgs = [
+48:  chromeArgs.push(
+53:chromeArgs.push(
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+57:const chrome = spawn(CHROME, chromeArgs,
+59:let chromeErr = "";
+60:chrome.stderr.on("data", (d) => { chromeErr += d; });
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+865:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+1179:        `http://127.0.0.1:${PORT}/json/version`)).json();
+1391:  // The voice must be at rest before the hold can be observed:
+1549:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+1725:      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
+1732:      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+2408:  const { createServer } = await import("node:http");
+2634:  if (chromeErr) console.log(chromeErr.slice(-800));
+2637:  chrome.kill("SIGKILL");
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+music.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs

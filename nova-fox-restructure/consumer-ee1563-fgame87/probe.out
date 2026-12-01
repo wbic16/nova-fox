@@ -1,0 +1,114 @@
+=== CONSUMER EE1563 CONFLICT PROBE START ===
+wt_head=5636c505d12d21b0c5cba785d692f0c14529dbb4 demo108_exists=yes
+===== game3.js merge_exit=1 conflict_regions=1 =====
+1732: <<<<<<< builds/demo108/game3.js
+1733:   "BEAT-wash": "wash your hands!",
+1734:   "BEAT-sandmelt": "whoa! you made sand melt!",
+1735: ||||||| /tmp/base103/game3.js
+1736: =======
+1737:   "BEAT-dance": "dance. music.",
+1738: >>>>>>> /tmp/hum87/game3.js
+===== world.js merge_exit=0 conflict_regions=0 =====
+===== test3.mjs merge_exit=2 conflict_regions=2 =====
+16: <<<<<<< builds/demo108/test3.mjs
+17:   REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, ITEM_SPOTS, ARRIVAL,
+18: ||||||| /tmp/base103/test3.mjs
+19:   REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+20: =======
+21:   REALM_TERRAIN, deltaRiver, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, ITEM_SPOTS, ARRIVAL,
+22: >>>>>>> /tmp/hum87/test3.mjs
+11891: <<<<<<< builds/demo108/test3.mjs
+11892: 
+11893: // ---------- F-GAME-85 / F-GAME-86 (EE 1553): reactive audio cues ----------
+11894: {
+11895:   const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+11896:   // Beat IDs + verbatim lines (Will, EE 1551)
+11897:   check("F-GAME-85 pin: BEAT-wash line verbatim in BEAT_LINES",
+11898:     game.includes('"BEAT-wash": "wash your hands!"'));
+11899:   check("F-GAME-86 pin: BEAT-sandmelt line verbatim in BEAT_LINES",
+11900:     game.includes('"BEAT-sandmelt": "whoa! you made sand melt!"'));
+11901:   check("F-GAME-85 pin: water cue fires playBeat(\"BEAT-wash\")",
+11902:     game.includes('playBeat("BEAT-wash")'));
+11903:   check("F-GAME-86 pin: sand cue fires playBeat(\"BEAT-sandmelt\")",
+11904:     game.includes('playBeat("BEAT-sandmelt")'));
+11905:   // Water trigger condition: deltaRiver > 0 polled at the footstep seam
+11906:   check("F-GAME-85 pin: trigger condition is deltaRiver(...) > 0 via the latch step",
+11907:     game.includes("deltaRiver(state.realm, Math.floor(state.pos.x)") &&
+11908:     game.includes("riverEntryStep(washHandsArmed, inRiver)"));
+11909:   // Entry-edge latch truth table (world.js riverEntryStep)
+11910:   check("F-GAME-85 pin: latch — outside, armed, no fire",
+11911:     JSON.stringify(riverEntryStep(true, false)) === JSON.stringify({ fire: false, armed: true }));
+11912:   check("F-GAME-85 pin: latch — entry fires and disarms",
+11913:     JSON.stringify(riverEntryStep(true, true)) === JSON.stringify({ fire: true, armed: false }));
+11914:   check("F-GAME-85 pin: latch — standing in the channel does not refire",
+11915:     JSON.stringify(riverEntryStep(false, true)) === JSON.stringify({ fire: false, armed: false }));
+11916:   check("F-GAME-85 pin: latch — exit re-arms",
+11917:     JSON.stringify(riverEntryStep(false, false)) === JSON.stringify({ fire: false, armed: true }));
+11918:   // Sand trigger: sandstone only, both shaping verbs, one shared cue
+11919:   const chisel = game.slice(game.indexOf("function tryChisel()"), game.indexOf("function cycleBrush"));
+11920:   check("F-GAME-86 pin: tryChisel tests BLOCK.SANDSTONE and calls the shared cue",
+11921:     chisel.includes("BLOCK.SANDSTONE") && chisel.includes("if (shapedSand) sandMeltCue();"));
+11922:   const strike = game.slice(game.indexOf("function tryShapeStrike()"), game.indexOf("// The flute, heard"));
+11923:   check("F-GAME-86 pin: tryShapeStrike judges the struck cell and calls the shared cue",
+11924:     strike.includes("baseBlockAt(sub, state.realm, bx, by, bz)") &&
+11925:     strike.includes("if (struckB === BLOCK.SANDSTONE) sandMeltCue();"));
+11926:   check("F-GAME-86 pin: non-sandstone never calls the cue (cue call sites are sandstone-gated)",
+11927:     (game.match(/sandMeltCue\(\);/g) || []).length === 2 &&
+11928:     !chisel.includes("sandMeltCue") || chisel.includes("if (shapedSand) sandMeltCue();"));
+11929:   // Cap: per-session counter, cap 2, never persisted
+11930:   check("F-GAME-86 pin: cap is 2 (BREAKTHROUGH_POPUP_CAP precedent)",
+11931:     SAND_MELT_CUE_CAP === 2);
+11932:   check("F-GAME-86 pin: cue allowed at 0 and 1 shown, refused at 2 and beyond",
+11933:     sandMeltCueAllowed(0) && sandMeltCueAllowed(1) && !sandMeltCueAllowed(2) && !sandMeltCueAllowed(3));
+11934:   check("F-GAME-86 pin: counter is module-level and gated by the pure predicate",
+11935:     game.includes("let sandMeltCuesShown = 0;") &&
+11936:     game.includes("if (!sandMeltCueAllowed(sandMeltCuesShown)) return;"));
+11937:   check("F-GAME-86 pin: counter never persisted (no storage write names it)",
+11938:     !/LS\.set\([^)]*sandMelt/.test(game) && !/localStorage[^;]*sandMelt/.test(game) &&
+11939:     !/LS\.set\([^)]*washHands/.test(game));
+11940: }
+11941: 
+11942: ||||||| /tmp/base103/test3.mjs
+11943: =======
+11944: // ---------- F-GAME-87 (EE 1555): humming cue "dance. music." ----------
+11945: {
+11946:   const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+11947:   check("F-GAME-87 pin: BEAT-dance line verbatim in BEAT_LINES", game.includes('"BEAT-dance": "dance. music."'));
+11948:   check("F-GAME-87 pin: dance beat fires playBeat(\"BEAT-dance\") inside humTick", game.slice(game.indexOf("function humTick"), game.indexOf("function humTick") + 1200).includes('playBeat("BEAT-dance")'));
+11949:   check("F-GAME-87 pin: hum voice is synthesized (sfx.humTone, sine + lowpass)", game.includes("humTone(freq") && game.includes('filt.type = "lowpass"'));
+11950:   check("F-GAME-87 pin: action seams timestamp Fox (footstep, jump, strike, chisel, shape, note)", game.includes("sfx.step(); humNoteFoxAction();") && game.includes("sfx.jump(); humNoteFoxAction();") && game.includes("showSwing(); humNoteFoxAction();") && game.includes("function tryChisel() {\n  if (state.dead) return false;\n  humNoteFoxAction();") && game.includes("sfx.pluck(n - 1); humNoteFoxAction();"));
+11951:   check("F-GAME-87 pin: scale rooted at D (D4 root, first semitone 0)", HUM_ROOT_HZ === 293.66 && HUM_SCALE_SEMITONES[0] === 0 && Math.abs(humNoteHz(0) - 293.66) < 0.01);
+11952:   const base = { live: true, started: true, dead: false, speaking: false, lastActionAtMs: 1000, nowMs: 1500, settleMs: 900 };
+11953:   check("F-GAME-87 pin: gate allows post-handover in-game alive silent-narration recent action", humGateAllowed(base));
+11954:   check("F-GAME-87 pin: gate silent pre-handover", !humGateAllowed({ ...base, live: false }));
+11955:   check("F-GAME-87 pin: gate silent in menu/not-started", !humGateAllowed({ ...base, started: false }));
+11956:   check("F-GAME-87 pin: gate silent in death state", !humGateAllowed({ ...base, dead: true }));
+11957:   check("F-GAME-87 pin: gate silent while narration speaking", !humGateAllowed({ ...base, speaking: true }));
+11958:   check("F-GAME-87 pin: gate silent beyond settle window", !humGateAllowed({ ...base, nowMs: 5000 }));
+11959:   const fast = humPhraseStep([0, 300, 600, 900], 900);
+11960:   const slow = humPhraseStep([0, 800, 1600, 2400], 2400);
+11961:   check("F-GAME-87 pin: delta coupling — 300ms actions give ~300ms spacing", Math.abs(fast.spacingMs - 300) < 1);
+11962:   check("F-GAME-87 pin: delta coupling — 800ms actions give ~800ms spacing, materially wider", Math.abs(slow.spacingMs - 800) < 1 && slow.spacingMs > fast.spacingMs * 2);
+11963:   check("F-GAME-87 pin: delta clamped at range ends", humPhraseStep([0, 50, 100], 100).spacingMs === HUM_DELTA_MIN_MS && humPhraseStep([0, 5000, 10000], 10000).spacingMs === HUM_DELTA_MAX_MS && HUM_DELTA_MIN_MS === 180 && HUM_DELTA_MAX_MS === 900);
+11964:   check("F-GAME-87 pin: hum off with no actions", humPhraseStep([], 1000).active === false);
+11965:   check("F-GAME-87 pin: hum on after actions begin", humPhraseStep([1000, 1300], 1400).active === true);
+11966:   check("F-GAME-87 pin: hum settles off after actions cease beyond tail", humPhraseStep([1000, 1300], 1300 + 601).active === false);
+11967:   check("F-GAME-87 pin: dance refused before 8 accompanied actions", !danceCueAllowed({ episodeActions: 7, firedThisEpisode: false, sessionShown: 0 }));
+11968:   check("F-GAME-87 pin: dance allowed at 8 accompanied actions", danceCueAllowed({ episodeActions: 8, firedThisEpisode: false, sessionShown: 0 }));
+11969:   check("F-GAME-87 pin: dance refused second time in same episode", !danceCueAllowed({ episodeActions: 12, firedThisEpisode: true, sessionShown: 1 }));
+11970:   check("F-GAME-87 pin: dance refused beyond 2 per session, cap is 2", DANCE_CUE_CAP === 2 && HUM_DANCE_ACTIONS === 8 && !danceCueAllowed({ episodeActions: 9, firedThisEpisode: false, sessionShown: 2 }));
+11971:   check("F-GAME-87 pin: dance counter module-level and never persisted", game.includes("let danceCuesShown = 0;") && !/LS\.set\([^)]*danceCuesShown/.test(game) && !/localStorage[^;]*danceCuesShown/.test(game));
+11972:   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+11973:   check("F-GAME-87 pin: EXPECTED_BEATS includes BEAT-dance", build.includes('"BEAT-dance"'));
+11974: }
+11975: 
+11976: >>>>>>> /tmp/hum87/test3.mjs
+===== build3.py merge_exit=1 conflict_regions=1 =====
+89: <<<<<<< builds/demo108/build3.py
+90:     "BEAT-death", "BEAT-fall", "BEAT-wash", "BEAT-sandmelt",
+91: ||||||| /tmp/base103/build3.py
+92:     "BEAT-death", "BEAT-fall",
+93: =======
+94:     "BEAT-death", "BEAT-fall", "BEAT-dance",
+95: >>>>>>> /tmp/hum87/build3.py
+=== PROBE DONE ===

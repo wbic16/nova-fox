@@ -1,0 +1,83 @@
+=== grep slope in demo82 cdp_test3.mjs ===
+873:  // (b) The slope: at block (10, 29) facing -z the ground climbs
+881:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope leg");
+882:  const slopeSetup = await evalJs(`(() => {
+887:  check("portal regression: the slope leg's ground really rises 3 to the ring",
+888:    slopeSetup.rise === 3, JSON.stringify(slopeSetup));
+889:  const slopeLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+893:  check("portal regression: the slope rift opens on the ring's own ground",
+895:      `NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+896:      6000, "slope rift opens") &&
+897:    (await evalJs("NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+901:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+905:  check("portal regression: the slope door takes the fox home again",
+906:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "slope return"),
+908:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the slope door
+1772:  // never on a canned outcome. F-GROK-10: the traversal carve
+1773:  // has landed — the veer and slope legs are expected to CROSS,
+1774:  // and the checks below assert the post-carve behavior Grok's
+1776:  // crosses to Ashfall, and a standable rise crosses with the
+1777:  // ring standing on the ring's own ground. The pre-carve
+1833:  // — Grok's slope case, F-GROK-10; the first cliff >= 2.6 is
+1834:  // not the slope case, a cliff legitimately fails the 2.4
+1910:    // straight to veer, slope, and runall — and removes it
+1919:    // F-GROK-10 (Grok's play report, section 6): the carve —
+1923:    check("console: veer probe crosses to Ashfall Haven (the carve)",
+1929:    check("console: veer probe tells no pre-carve story (no dead band, no 1.118 trigger)",
+1938:    // and the slope legs below never run (Jenkins #36,
+1997:      const slopeTerrain = await evalJs(`(() => {
+2024:      if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+2028:    const slopeOut = await conRun("rift-slope");
+2030:    check("console: slope probe runs on a real rise",
+2031:      slopeOut.includes("steepest rise"),
+2032:      slopeOut.trim().split("\n").pop());
+2033:    // F-GROK-10 (Grok's play report, section 6): the slope leg
+2038:    // ring's own ground), the crossing, no pre-carve story.
+2039:    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+2040:    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2041:    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2042:      !!slopeFeet && !!slopeRingGround &&
+2043:      Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+2044:      slopeOut.trim().split("\n").pop());
+2045:    check("console: slope probe crosses on a standable rise (the carve)",
+2046:      /PASS\s+crossed/.test(slopeOut),
+2047:      slopeOut.trim().split("\n").pop());
+2048:    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2049:      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2050:      !slopeOut.includes("anchored to the ground where the tune was played"),
+2051:      slopeOut.trim().split("\n").pop());
+=== grep console: prefix mechanism ===
+1787:  check("console: Backquote opens the in-game test console",
+1796:  check("console: a typed command runs and prints a live readout",
+1798:  check("console: typing never reaches the game (no notes, no walking)",
+1816:  check("console: version reports the build's ship EE",
+1819:  check("console: purse reads the live economy state",
+1821:  check("console: gravity reports the subspace value",
+1824:  check("console: geometry check passes against the live function",
+1826:  check("console: the geometry check measures the dead band",
+1828:  check("console: bridge check resolves the tune live",
+1863:  check("console: terrain for the legs exists in this realm (flat + steep)",
+1917:    check("console: veer probe measures a real closest approach",
+1923:    check("console: veer probe crosses to Ashfall Haven (the carve)",
+1926:    check("console: veer probe's closest approach is inside the disc",
+1929:    check("console: veer probe tells no pre-carve story (no dead band, no 1.118 trigger)",
+1985:    check("console: straight probe crosses dead-center on flat ground",
+2030:    check("console: slope probe runs on a real rise",
+2041:    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2045:    check("console: slope probe crosses on a standable rise (the carve)",
+2048:    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2056:  check("console: runall summarizes real counts, geometry among them",
+2062:  check("console: Backquote closes it again",
+2069:  check("console: play resumes unbroken after it closes",
+15://   memory screen opens the status board -> zero console errors.
+77:const consoleErrors = [];
+283:      consoleErrors.push(JSON.stringify(m.params.args));
+285:      consoleErrors.push("exception: " +
+914:    console.log("FAIL  portal regression section error:", e.message);
+1197:      console.log(`  .. fresh-context error: ${e.message}`);
+1631:  // (Its own try, so a failure here still lets the console-error
+1702:    console.log("FAIL  form section error:", e.message);
+2498:  check("no page console errors", consoleErrors.length === 0,
+2499:    consoleErrors.slice(0, 3).join(" | "));
+2502:  console.log("FAIL  harness error:", e.message);
+DIAG2_DONE

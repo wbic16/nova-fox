@@ -1,0 +1,31 @@
+  14274  658686 /tmp/g142.mjs
+  14462  669103 /tmp/g146.mjs
+  28736 1327789 total
+  isOpen: () => nfCon.open,
+  busy: () => nfCon.busy,
+  run: (line) => nfConsoleRun(line),
+  text: () => nfCon.out.innerText,
+};
+--- diff summary (files differ at) ---
+222
+--- last diff hunk ---
+>   for (const [name, l] of charLoops) {
+>     const duck = (name.endsWith("motif") || name.endsWith("idle")) && speaking ? 0.4 : 1;
+>     try { l.gainNode.gain.value = l.base * duck; } catch (e) { /* node gone */ }
+>   }
+>   if (live && now - charIdleAt > 4000) {
+>     charIdleAt = now;
+>     for (const m of sub.monsters) {
+>       if (!m.alive || m.realmId !== state.realm || (m.fightTicks || 0) > 0) continue;
+>       const p = monsterWorldPos(m);
+>       const d2 = (p.x - state.pos.x) * (p.x - state.pos.x) + (p.z - state.pos.z) * (p.z - state.pos.z);
+>       if (d2 > 100) continue;
+>       if (m.kind === "wisp") charPlay("wisp-idle", { gain: 0.3 });
+>       else if (m.kind === "husk") charPlay("husk-idle", { gain: 0.3 });
+>     }
+>   }
+> }
+> 
+14075a14262,14263
+>   audioFxState: () => ({ ...afxState, landHzLog: [...afxState.landHzLog] }),
+>   charAudioState: () => ({ loaded: charBuffers.size, counts: { ...charCounts }, loops: [...charLoops.keys()] }),

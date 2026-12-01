@@ -1,0 +1,163 @@
+== copy-tree.sh ==
+#!/bin/bash
+# copy-tree.sh — copy a Nova Fox demo tree WITHOUT its generated
+# per-epoch snapshot dirs (GATE-RULES rule 6, EE 1631). The new tree's
+# own build regenerates exactly one snapshot dir: its own EE.
+# Usage: copy-tree.sh builds/demo141 builds/demo142
+set -euo pipefail
+src=${1:?usage: copy-tree.sh <src-tree> <dst-tree>}
+dst=${2:?usage: copy-tree.sh <src-tree> <dst-tree>}
+[ -d "$src" ] || { echo "no such tree: $src" >&2; exit 1; }
+[ ! -e "$dst" ] || { echo "destination exists: $dst" >&2; exit 1; }
+left=$(find "$src/assets" -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+' 2>/dev/null | wc -l)
+rsync -a --exclude 'assets/[0-9]*/' "$src/" "$dst/"
+echo "copy-tree: $src -> $dst (left behind $left generated snapshot dirs; new tree size $(du -sh "$dst" | cut -f1))"
+== build3 EE derivation ==
+55:three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+145:_m = re.search(r"NF_SHIP_EE:(\d+)", _game3)
+146:EE = os.environ.get("NF_EE") or (_m.group(1) if _m else "0")
+391:    return re.sub(r"NF_SHIP_EE:\d+", f"NF_SHIP_EE:{EE}", text)
+562:    _stamp_count = sum(t.count("NF_SHIP_EE:") for t in scrolls.values())
+563:    assert _stamp_count == 1, f"package carries NF_SHIP_EE x{_stamp_count}, expected exactly 1"
+587:    assert loader.count("NF_SHIP_EE:") == 1, "loader must carry the ship stamp exactly once"
+== build3 outputs ==
+2:"""Assemble demo22/index.html — the self-contained playable build.
+27:# demo30: --lite emits, in the same run, the Full artifact (index.html,
+193:    (_mdir / "manifest.json").write_text(
+388:(HERE / "_built_module3.mjs").write_text(module, encoding="utf-8")
+397:(HERE / "index.html").write_text(stamp(page), encoding="utf-8")
+398:print(f"index.html (Full): {len(page)} bytes (module {len(module)} bytes)")
+413:    _tmp.write_text(lite_module, encoding="utf-8")
+580:                  "fullUrl": "index.html"}
+589:    (HERE / "lite.html").write_text(loader, encoding="utf-8")
+602:    (adir / "manifest.json").write_text(json.dumps(man_doc, indent=1) + "\n", encoding="utf-8")
+== test pin context ==
+// every era writes the same store keys (nova-phox-* + nf.scheme),
+// so the host quarantines the stores at the menu door.
+// =====================================================================
+{
+  const page113 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const game113 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const built113 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const registry113 = JSON.parse(readFileSync(new URL("./variants-registry.json", import.meta.url), "utf8"));
+  const pins113 = registry113.pins;
+  check("F-GAME-113: the registry pins the key-delta ships — ten, EE 1405..1630, newest first",
+    pins113.length === 10 && pins113[0].ee === "1630" && pins113[9].ee === "1405" &&
+    pins113.every((p, i) => i === 0 || Number(pins113[i - 1].ee) > Number(p.ee)));
+  check("F-GAME-113: every pin carries its staged bytes' hashes (slot index, full, phext) and its stage route",
+    pins113.every((p) => /^[0-9a-f]{64}$/.test(p.slotIndexSha256) && /^[0-9a-f]{64}$/.test(p.fullSha256) &&
+      /^[0-9a-f]{64}$/.test(p.phextSha256) && p.loadRoute === `variants/${p.ee}/index.html` &&
+      p.name.length > 0 && p.delta.length > 0));
+  const stamp113 = (game113.match(/NF_SHIP_EE:(\d+)/) || [])[1];
+  check("F-GAME-113: no pin is the current build itself — the drop-down lists earlier foxes only",
+    !!stamp113 && pins113.every((p) => p.ee !== stamp113));
+  check("F-GAME-113: the menu carries the drop-down — select, delta line, play button, in player words",
+    page113.includes('id="variant-pick"') && page113.includes('id="variant-go"') &&
+    page113.includes('id="variant-delta"') && page113.includes("Earlier Nova Foxes") &&
+    page113.includes("play this one") && page113.includes('id="variants"'));
+  const host113 = page113.slice(page113.indexOf("/* NF-VARIANT-HOST-BEGIN */"),
+    page113.indexOf("/* NF-VARIANT-HOST-END */"));
+  check("F-GAME-113: the page's embedded pins are the registry's pins, field for field",
+    (() => {
+      const at = host113.indexOf("var PINS = ");
+      const emb = JSON.parse(host113.slice(at + "var PINS = ".length, host113.indexOf(";", at)));
+      const proj = pins113.map((p) => ({ ee: p.ee, name: p.name, delta: p.delta, route: p.loadRoute,
+        slotIndexSha256: p.slotIndexSha256, fullSha256: p.fullSha256, phextSha256: p.phextSha256 }));
+      return JSON.stringify(emb) === JSON.stringify(proj);
+    })());
+  check("F-GAME-113: the host touches only the game's own keys and its nfhost: namespace — never a blanket clear",
+    host113.includes('k.indexOf("nova-phox-") === 0') && host113.includes('k === "nf.scheme"') &&
+    host113.includes('"nfhost:"') && !host113.includes("localStorage.clear(") &&
+    !page113.includes("localStorage.clear("));
+  check("F-GAME-113: reconciliation stands in <head> — ahead of the splash markup and of the game bundle in the built page",
+    page113.indexOf("NF-VARIANT-HOST-BEGIN") > -1 &&
+    page113.indexOf("NF-VARIANT-HOST-BEGIN") < page113.indexOf('<div id="splash">') &&
+    built113.indexOf("NF-VARIANT-HOST-BEGIN") > -1 &&
+    built113.indexOf("NF-VARIANT-HOST-BEGIN") < built113.indexOf("three.js r160"));
+  check("F-GAME-113: the splash steps aside for the drop-down as it does for the sign-in card (mouse, keys, touch)",
+    game113.includes('e.target.closest("#variants")') &&
+    game113.includes('"#audio-panel, #ideas, #crafting, #authprompt, #variants"'));
+  // The store seam, run: the host script against a stub store.
+  const store113 = (() => {
+    const m = new Map();
+    return {
+      get length() { return m.size; },
+      key: (i) => [...m.keys()][i] ?? null,
+== narration audio dir ==
+banter-01.mp3
+banter-03.mp3
+banter-04.mp3
+banter-07.mp3
+banter-20.mp3
+banter-29.mp3
+banter-36.mp3
+banter-51.mp3
+banter-70.mp3
+banter-81.mp3
+music
+narration-audio
+narration-audio-joy
+== git ls-files demo156 assets ==
+builds/demo156/assets/cover.jpg
+builds/demo156/assets/textures/atlas-handdrawn-1536x768.png
+builds/demo156/assets/textures/draw_portrait.py
+builds/demo156/assets/textures/draw_textures.py
+builds/demo156/assets/textures/portrait-fox-288.png
+builds/demo156/assets/textures/qc/original-atlas-192x96.png
+builds/demo156/assets/textures/qc/original-portrait-72.png
+builds/demo156/assets/textures/qc/qc-report.json
+builds/demo156/assets/textures/qc/replica_original.py
+builds/demo156/assets/textures/qc/scale-32.png
+builds/demo156/assets/textures/qc/scale-96.png
+builds/demo156/assets/textures/qc/side-by-side-atlas.png
+builds/demo156/assets/textures/qc/side-by-side-portrait.png
+builds/demo156/assets/textures/qc/stack-pale.png
+builds/demo156/assets/textures/qc/wrap-test.png
+builds/demo156/assets/textures/qc_textures.py
+builds/demo156/assets/textures/tiles/tile-00-grass-top.png
+builds/demo156/assets/textures/tiles/tile-01-grass-side.png
+builds/demo156/assets/textures/tiles/tile-02-dirt.png
+builds/demo156/assets/textures/tiles/tile-03-stone.png
+== demo156 tracked? ==
+106
+builds/demo156/assets/1665
+== fragments formatting ==
+{
+ "pins": [
+  {
+   "ee": "1405",
+   "name": "The Workshop Opens",
+   "nameKind": "label",
+   "delta": "Portal 168 opens the Workshop \u2014 crafting tables in a white world, with lights you can toggle.",
+   "shipCommit": "f753cdc",
+   "tree": "demo80",
+   "liteSha256": "d9a4e23a22dbb0c2635838786676cc6c043714bf7e2762084a5b8bce394eb7ae",
+   "slotIndexSha256": "3e58ed8d275c042f06f3afa5d7b4f9f17387e4d191e4e439c6ba00d60dad9dce",
+   "fullSha256": "3ce145506502c7797a4af1e26e624f83eddb7ca89eea1551e17aa52f82911871",
+   "fullBytes": 6186358,
+   "phextSha256": "8a36c1c665da81a9f21398edafa7a7ad0792e75993
+ends newline: False
+indent check first pin raw == dumps? {
+ "pins": [
+  {
+   "ee": "1405",
+   "name": "The Workshop Opens",
+   "nameKind": "label",
+   "delta": "Portal 168 opens the Workshop \u2014 crafting tables in a white world, with lights you can toggl
+== registry formatting ==
+{
+ "fixture": "F-GAME-113",
+ "pinnedAtEE": 1649,
+ "criterion": "Will (EE 1649): pin releases with major qualitative/style deltas — every deploy with key feature deltas, not every deploy. A pin earns its place when a player choosing it would feel a different game.",
+ "currentAtPin": {
+  "ee": "1648",
+  "note": "the current build at pin time; the drop-down's home, not a pin"
+ },
+ "archiveDir": "~/nf-variants/<ee>/ on aletheia-core — staged from disk at ship time, never committed (GATE-RULES rule 6 discipline)",
+ "pins": [
+  {
+   "ee": "1630",
+   "name": "Combat Finds Its Weight",
+   "nameKin
+== page3 PINS literal formatting ==
+'var PINS = [{"ee":"1630","name":"Combat Finds Its Weight","delta":"Monsters recoil when hit, press harder the longer you fight, show their hurt, and face you like a threat.","route":"variants/1630/index.html","slotIndexSha256":"6347db02795dc644bfdc109859a92e2c00fe9bbd15b3cea427c4bd7061ca5872","fullSha256":"39a3e32d8744eb8853d24d9d68722ac72cae08cfcd79078f9ada0595501e726b","phextSha256":"cf26ae841bceca528f27f1bee2b682a31d1bcd3509b6e92d2cf31a82e3d7e390"},{"ee":"1621","name":"The Hum Settles","delta'

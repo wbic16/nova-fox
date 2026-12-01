@@ -1,0 +1,76 @@
+4301:  check("P-4: an unsnared hunter closes twelve cells in twelve ticks",
+4303:  check("P-4: a held snare halves the closing — six cells in twelve ticks",
+5836:  check("husk: half the steps a glimmer takes — six cells in twelve ticks",
+5983:  check("flicker: burst pace is double the glimmer's — six cells in three bursting ticks",
+5985:  check("flicker: then it holds perfectly still for its fixed stop — still at six cells after nine ticks",
+6246:  check("bracehold: half the steps a glimmer takes — six cells in twelve ticks (the slowest hunter)",
+6504:  const stageUndercut = (snareTicks) => {
+6515:  check("undercut: a hunter at normal pace — twelve cells in twelve ticks (no half-step, no burst)",
+6516:    stageUndercut(0) === 18, `gx=${stageUndercut(0)}`);
+6517:  check("undercut: the snare reaches it at the standard factor — six cells in twelve ticks",
+6518:    stageUndercut(999) === 24 && stageUndercut(999) > stageUndercut(0), `gx=${stageUndercut(999)}`);
+6752:  const stageStratum = (snareTicks) => {
+6764:    stageStratum(0) === 11, `gx=${stageStratum(0)}`);
+6765:  check("stratum: the snare reaches it at the standard factor — twelve cells in twelve ticks, short of the fox",
+6766:    stageStratum(999) === 18 && stageStratum(999) > stageStratum(0), `gx=${stageStratum(999)}`);
+6987:  const stageThicket = (snareTicks) => {
+6998:  check("thicket: a hunter at normal pace — twelve cells in twelve ticks (no half-step, no burst)",
+6999:    stageThicket(0) === 18, `gx=${stageThicket(0)}`);
+7000:  check("thicket: the snare reaches it at the standard factor — six cells in twelve ticks",
+7001:    stageThicket(999) === 24 && stageThicket(999) > stageThicket(0), `gx=${stageThicket(999)}`);
+7221:  check("withe: a hunter at normal pace — twelve cells in twelve ticks (the thicket hunter lane)",
+7223:  check("withe: the snare reaches it at the standard factor — six cells in twelve ticks",
+1264:    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
+1791:      // armLoginGuard: _disengage opens the REENGAGE window for
+2261:  armLoginGuard(cx, cy) {
+  // LOGIN_GUARD_TICKS the fox's threshold is safe — engagements
+  // targeting him from before the login clear at once, nothing
+  // engages, hunts, fights, or rises while it holds (the tick
+  // reads this.loginGuard), and it ends the first tick the fox
+  // leaves its radius (FAMILIAR_RANGE_CELLS around the login
+  // cell) or when its ticks run out, whichever comes first.
+  armLoginGuard(cx, cy) {
+    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+    // F-GAME-44 (EE 1446): the flicker clears with the others below.
+    for (const m of this.monsters) {
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && m.engaged) this._disengage(m);
+    }
+    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+      "the fox arrives under guard — the threshold holds while he finds his feet");
+  }
+
+  // F-GAME-41 (EE 1364): turn the monster's heading toward a cell
+  // by at most the turn cap. A monster with no heading yet (it has
+  // never hunted) takes the desired heading whole — that is its
+  // engagement facing, not a turn. Standing on the target cell
+  // turns nothing: there is no direction to face.
+      for (const m of this.monsters) {
+        if (!m.alive) {
+          // Reap the dead once the view has had its minute.
+          if (this.tickCount - (m.diedAt ?? this.tickCount) > 90) continue;
+          kept.push(m);
+          continue;
+        }
+        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") {
+          if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+          const atHome = m.gx === m.hx && m.gy === m.hy;
+          const msx = Math.floor(m.gx / LIFE_N), msy = Math.floor(m.gy / LIFE_N);
+          const unwatched = !player || player.realmId !== m.realmId ||
+            Math.max(Math.abs(msx - psx), Math.abs(msy - psy)) >= 2;
+          if (atHome && unwatched && !m.engaged) {
+            m.restTicks = (m.restTicks || 0) + 1;
+            if (m.restTicks > 150) {
+38:  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+6653:  check("stratum: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut precedent)",
+6654:    MONSTER_ACCEL.stratum === undefined && monsterAccelFor({ kind: "stratum" }) === 1.0);
+6889:  check("thicket: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut/stratum precedents)",
+6890:    MONSTER_ACCEL.thicket === undefined && monsterAccelFor({ kind: "thicket" }) === 1.0);
+7121:  check("withe: MONSTER_ACCEL entry 2.0 — the flicker's spool value",
+7122:    MONSTER_ACCEL.withe === 2.0 && monsterAccelFor({ kind: "withe" }) === 2.0);
+9981:      maxDv <= MONSTER_ACCEL.surface + 1e-9, `maxDv=${maxDv}`);
+9983:      firstV <= MONSTER_ACCEL.surface + EPS && firstV < PURSUIT_CAP_CELLS && firstDisp < PURSUIT_CAP_CELLS,
+10005:      maxDv <= MONSTER_ACCEL.husk + 1e-9 && maxV <= 1 + EPS, `maxDv=${maxDv} maxV=${maxV}`);
+10115:        m2.px - pxBefore >= MONSTER_CEILING_NORMAL - MONSTER_ACCEL.surface - 1e-9 && m2.vx > 0, `carried=${m2.px - pxBefore} vx=${m2.vx}`);
+5876:    check("husk: it stays shown longer — visible in phase 1, where a glimmer is not",
+5880:    check("husk: (control) a glimmer in phase 1 is between glimpses",
+6290:    check("bracehold: it stays shown longer — visible in phase 1, where a glimmer is not",

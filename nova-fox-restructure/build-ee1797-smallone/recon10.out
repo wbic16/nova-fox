@@ -1,0 +1,73 @@
+##### cast-count pins in test3
+1131:    north.length === 18 && north.every((c) => c[2] <= 10));
+9504:  check("bouncer: the cast is now seventeen kinds — the sixteen shipped plus the bouncer alone",
+9505:    Object.keys(FIGHT_STAGE_TICKS).length === 17 && Object.keys(MONSTER_ACTIONS).length === 17);
+9505:    Object.keys(FIGHT_STAGE_TICKS).length === 17 && Object.keys(MONSTER_ACTIONS).length === 17);
+##### monsterFightStage / monsterActionInterval impl
+export function monsterFightStage(kind, fightTicks) {
+  const th = FIGHT_STAGE_TICKS[kind] || [];
+  let s = 0;
+  for (const t of th) if ((fightTicks || 0) >= t) s++;
+  return s;
+}
+export function monsterActionDamage(m, base) {
+  const stage = typeof m === "object" && m ? (m.fightStage || 0) : 0;
+  return base + stage; // the morph is the menace: every stage lands harder
+}
+export function monsterActionInterval(kind, stage, hitsTaken = 0) {
+  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+  if (!b) return 0;
+  // F-GAME-96: each landed hit taken shortens the wait by a tick,
+  // capped at AGGRESSION_MAX_HITS and floored at the shipped 3.
+  return Math.max(3, b - (stage || 0) - Math.min(AGGRESSION_MAX_HITS, Math.max(0, hitsTaken || 0)));
+}
+// Low-HP white-out (Play 1): below a quarter of full health the
+// screen starts to go white, deepening as the fox fades. Pure, so
+// the suite pins the curve the view (syncHud) renders verbatim.
+export const LOW_HP_FRAC = 0.25;
+export function lowHpWhite(hp, maxHp) {
+  if (!maxHp || maxHp <= 0) return { on: false, opacity: 0 };
+  const frac = Math.max(0, hp) / maxHp;
+##### MONSTER_ACCEL pins in test3
+45:  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, STRIKE_RECOIL_IMPULSE, STRIKE_RECOIL_BOSS_FACTOR, AGGRESSION_MAX_HITS, AGGRESSION_ACCEL_PER_HIT, aggressionLevel, monsterAggression, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+6344:  check("whistler: the flicker's phase behaviour and accel entry stand (monsterVisible + MONSTER_ACCEL untouched)",
+6345:    MONSTER_ACCEL.flicker === 2.0 && monsterAccelFor({ kind: "flicker" }) === 2.0);
+6413:    MONSTER_ACCEL.guardian === 1.0 && monsterAccelFor({ kind: "guardian" }) === 1.0 &&
+6480:    MONSTER_ACCEL.guardian === 1.0 && JSON.stringify(MONSTER_ACTIONS.guardian) === JSON.stringify(["shadow-spit", "roar"]) &&
+6631:    MONSTER_ACCEL.surface === 1.0 &&
+7233:  check("stratum: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut precedent)",
+7234:    MONSTER_ACCEL.stratum === undefined && monsterAccelFor({ kind: "stratum" }) === 1.0);
+7469:  check("thicket: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut/stratum precedents)",
+7470:    MONSTER_ACCEL.thicket === undefined && monsterAccelFor({ kind: "thicket" }) === 1.0);
+##### cuteMotion position.y writes?
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+      const ph = (now % 2600) / 2600;
+      if (ph > 0.55) mesh.position.y += Math.abs(Math.sin(ph * Math.PI * 4)) * 0.16;
+      return;
+    }
+  }
+  // A lone familiar near the fox, feeling fine: a slow twirl.
+  const dFox = Math.hypot(m.gx * 2 + 1 - state.pos.x, m.gy * 2 + 1 - state.pos.z);
+  if (dFox < 9 && h >= 30 && h < 42) mesh.rotation.y += dt * 1.6;
+}
+
+
+// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker's redesign
+// animation — split blink, held grin, lagging tail chain, absolute
+// stillness, mid-stride re-entry. All timing reads the pure helpers
+// in world.js; the shipped accel model and phase behaviour are
+// untouched — this is only how the mesh wears them.
+const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
+function syncWhistler(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.whistlerTail) return;
+  // Gesture clock: advances only while he moves — frozen whole in
+  // the stillness, so he resumes MID-gesture, never from a reset.
+  const p = monsterWorldPos(m);
+  const moved = u.whistlerLastPos ? Math.hypot(p.x - u.whistlerLastPos.x, p.z - u.whistlerLastPos.z) : 0;
+  u.whistlerLastPos = { x: p.x, z: p.z };
+  u.whistlerGesture = whistlerGesturePhase(u.whistlerGesture || 0, moved > 0.001, dt);
+  const gp = u.whistlerGesture || 0;
+  if (u.whistlerLegs) u.whistlerLegs.forEach((leg, i) => { leg.rotation.z = Math.sin(gp + i * Math.PI) * 0.45; });
+  if (u.whistlerArms) u.whistlerArms.forEach((arm, i) => { arm.rotation.z = Math.sin(gp + i * Math.PI) * 0.22; });
+  // The tail decides separately: it follows the heading he had

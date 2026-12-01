@@ -1,0 +1,192 @@
+--- fall context game3 demo108 around 5886 ---
+5886:    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+  // the generated chunk data — a chunk generated before the flip
+  // carries no vault yet — the physics arrests it on the plane the
+  // world guarantees (world.js gravityFallArrest): an inverted fall
+  // lands on the vault's underside instead of rising into the
+  // Nothing. The landing effects below are the ordinary ones.
+  const arrestY = hitY ? null
+    : gravityFallArrest(state.gravDir, state.pos.y, state.vel.y, state.flying);
+  if (arrestY !== null) state.pos.y = arrestY;
+  const landedY = hitY || arrestY !== null;
+  state.onGround = (hitY && falling) || arrestY !== null;
+  if (landedY) {
+    if (!wasGround && Math.abs(prevVy) > 9) sfx.land();
+    if (!wasGround && banterAirStart > 0) {
+      banterFire({ type: "land",
+        airMs: performance.now() - banterAirStart,
+        inverted: state.gravDir < 0,
+        flipMidAir: banterLastFlipAt > banterAirStart,
+        descent: (banterAirY - state.pos.y) * state.gravDir,
+        horizDist: Math.hypot(state.pos.x - banterAirX, state.pos.z - banterAirZ) });
+      banterAirStart = 0;
+    }
+    state.vel.y = 0;
+  }
+  if (wasGround && !state.onGround) {
+    banterAirStart = performance.now();
+    banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+    banterAirFired = false;
+  }
+  if (!state.onGround && banterAirStart > 0 && !banterAirFired &&
+      performance.now() - banterAirStart >= 2500) {
+    banterAirFired = true;
+    banterFire({ type: "airborne", airMs: performance.now() - banterAirStart });
+  }
+  // Head-bob + weave: the camera rides the stride; strafing leans.
+  const moving = Math.hypot(state.vel.x, state.vel.z);
+  if (state.onGround && moving > 0.6) {
+    const prevPhase = state.bobPhase;
+    state.bobPhase += dt * moving * 1.9;
+    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); }
+    state.movedTotal += moving * dt;
+    if (state.movedTotal - state.dialWalkMark >= 48) {
+      state.dialWalkMark = state.movedTotal;
+      joyMorseOnExplore("explore");
+    }
+  }
+  // F-GAME-85 (EE 1553): the water cue polls here, at the footstep
+  // seam — the fox is on the ground and its position is known. The
+  // river is Delta Wood's channel: deltaRiver() > 0 is the channel,
+  // and the entry-edge latch (riverEntryStep) fires Joy's line once
+  // per entry, never while merely standing in the channel.
+  if (state.onGround) {
+    const inRiver = deltaRiver(state.realm, Math.floor(state.pos.x),
+      Math.floor(state.pos.z)) > 0;
+    const riverStep = riverEntryStep(washHandsArmed, inRiver);
+    washHandsArmed = riverStep.armed;
+    if (riverStep.fire) {
+      playBeat("BEAT-wash");
+      toast(BEAT_LINES["BEAT-wash"], 4000);
+    }
+  }
+  state._lean = THREE.MathUtils.lerp(state._lean || 0, -strafe * 0.02, 1 - Math.pow(0.001, dt));
+  // The first jump, landed: the ward's second half lifts (feedback #4).
+  if (state.jumped >= 1 && state.onGround) state.firstJumpDone = true;
+  // Fell out of the world entirely (should not happen; bedrock/vault).
+  if (state.pos.y < -12 || state.pos.y > WORLD_H + 14) {
+    playBeat("BEAT-fall");
+    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+    respawnAtArrival();
+  }
+  // Scroll crossing: your passage is written where pages change.
+  const key = `${state.realm}|${sx},${sy}`;
+  if (state.lastScrollKey && key !== state.lastScrollKey) {
+    sub.log("trail", `${realmName(state.realm)} ${sx},${sy}`,
+      "your passage crosses into a new page");
+    ensureNeighborhood(state.realm, sx, sy);
+    // Leaving the pocket page behind: its tune no longer holds us.
+    if (state.pocketScroll &&
+        (state.pocketScroll.sx !== sx || state.pocketScroll.sy !== sy)) {
+      state.pocketChord = null;
+      state.pocketScroll = null;
+    }
+--- monster damage callers context ---
+    if (ev.action === "morph") {
+      sfx.monsterMorph(ev.kind);
+      damagePopup(`${FIGHT_STAGE_NAMES[ev.kind][ev.stage]} — it grows more dangerous`, "#ffb37f", ev.monsterId);
+      continue;
+    }
+    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.damage > 0 && Math.abs(state.pos.y - p.y) <= FIGHT_HEIGHT_TOLERANCE) {
+      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+    } else if (ev.action === "lunge") {
+      damagePopup("it lunges — wide", "#d8f4ff", ev.monsterId);
+    }
+  }
+}
+let slamSeenTick = -1, slamRing = null, slamRingUntil = 0;
+    slamRing.position.set(p.x, DUNGEON.floorY + 1.06, p.z);
+    slamRing.visible = true;
+    slamRingUntil = now + 420;
+    sfx.slam();
+    const sc = g.boss.slamCell;
+    const fc = { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) };
+    const inReach = sc && Math.abs(fc.x - sc.gx) <= 1 && Math.abs(fc.y - sc.gy) <= 1;
+    const lowEnough = state.pos.y < DUNGEON.floorY + 2.6;
+    if (inReach && lowEnough && !state.dead) {
+      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+    }
+  }
+  if (slamRing && slamRing.visible) {
+    if (now > slamRingUntil) slamRing.visible = false;
+    else {
+      const k = 1 - (slamRingUntil - now) / 420;
+      slamRing.scale.setScalar(0.6 + k * 2.6);
+      slamRing.material.opacity = 0.85 * (1 - k);
+    }
+  }
+}
+
+function checkMonsterContact() {
+  if (state.dead) return;
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+    const p = monsterWorldPos(m);
+    const dx = state.pos.x - p.x, dz = state.pos.z - p.z;
+    const dy = (state.pos.y + 0.9) - (p.y + 0.9);
+    if (dx * dx + dz * dz >= 1.5 || Math.abs(dy) >= 2.1) contactDwell.delete(m.id);
+    if (dx * dx + dz * dz < 1.5 && Math.abs(dy) < 2.1) {
+      const before = state.hp;
+      if (m.kind === "wisp") return; // the training thing cannot hurt you
+      // The encounter with the Shadow begins at its touch — the
+      // same event that can speak the guardian-contact line below —
+      // and the strike hint stands for as long as the encounter
+      // lasts (updateGuardianEncounter keeps its end).
+      if (m.kind === "guardian") setGuardianEncounter(true);
+      // F-GAME-44 (EE 1446): the dwell runs only while the thing is
+      // in the fox's front hemisphere. A monster at closest approach
+      // directly BEHIND the fox could otherwise dwell out its touch
+      // and hurt him while his own strike — which reads only where
+      // he looks — could never find it: damage from an attacker he
+      // can neither see nor target. Behind him the dwell clears; it
+      // starts again only when he turns or the thing comes around.
+      const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+      // EE 1453 (diagnosis EE 1452): a near-zero offset is neither front
+      // nor behind — the fox standing ON the thing (offset (0,0), dot 0)
+      // was classified "behind" by the gate below and its dwell cleared
+      // every frame, so an overlap contact could never land or sound.
+      // Skip the hemisphere gate below epsilon: squared distance < 0.01
+      // (offset < 0.1 world units — inside the monster's own centre,
+      // far inside the 1.5 contact band and any real behind offset).
+      const _odx = p.x - state.pos.x, _odz = p.z - state.pos.z;
+      if (_odx * _odx + _odz * _odz >= 0.01 && fx * (p.x - state.pos.x) + fz * (p.z - state.pos.z) <= 0) {
+        contactDwell.delete(m.id);
+        continue;
+      }
+      // EE 1034 (item 3): the telegraph — a touch must dwell
+      // ~0.35 s before it can land. A fox who keeps moving is
+      // grazed, not hit; a fox who stands in it is reached.
+      // (The guardian encounter above has already begun at the
+      // touch itself — the hint stands while the blow gathers.)
+      const dwellSince = contactDwell.get(m.id);
+      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); continue; }
+      if (performance.now() - dwellSince < 350) continue;
+      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+        ? "The guardian reaches you. Strike it back — click, or F."
+        : null);
+      // It recoils to a distance — in subspace, where it lives —
+      // whether or not the blow landed, so a turned-aside thing does
+      // not camp on the fox and re-trigger every frame.
+      const away = { x: Math.sign(m.gx - cellOfBlock(Math.floor(state.pos.x))) || 1,
+                     y: Math.sign(m.gy - cellOfBlock(Math.floor(state.pos.z))) || 0 };
+      sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
+      if (state.hp < before) {
+        // The spoken line is for a hit that LANDS. (Playtest 1 /
+        // Will, 2026-11-22: the beat used to fire on every contact
+        // attempt — dozens of repeats of the same line in one
+        // session. A landed hit is an event; a blocked one is not.)
+        // BEAT-contact is RETIRED from the spoken rotation (feedback
+--- diff 107 vs 108 hurtPlayer/monster/fall identical? ---
+grep_exit=1
+--- teleportTo steep: harness terrain steep pos in 115? console preceding slope ---
+104:[2026-11-29T20:39:10.790Z]   ok  portal regression: the slope leg's ground really rises 3 to the ring
+105:[2026-11-29T20:39:10.790Z]   ok  portal regression: the slope rift opens on the ring's own ground
+107:[2026-11-29T20:39:10.790Z]   ok  portal regression: the slope door takes the fox home again
+242:[2026-11-29T20:39:10.790Z]   ok  console: slope probe runs on a real rise
+243:[2026-11-29T20:39:10.790Z]   ok  console: slope probe's ring stands on the ring's own ground (anchoring regression)
+244:[2026-11-29T20:39:10.790Z] FAIL  console: slope probe crosses on a standable rise (the carve) > rift-slope
+245:[2026-11-29T20:39:10.790Z] rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.
+250:[2026-11-29T20:39:10.790Z]   ok  console: slope probe tells no pre-carve story (height gate met, no anchoring story)

@@ -1,0 +1,268 @@
+=== CDP LINES 330-470 (boot/dismiss) ===
+    try { booted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+  }
+  check("page boots, NOVA_FOX3 handle present", booted);
+  await sleep(800);
+
+  check("WASM core live in page",
+    await evalJs("NOVA_FOX3.kernels.usingWasm") === true);
+  check("spawn realm is Nova Prime",
+    await evalJs("NOVA_FOX3.state.realm") === "nova");
+  // Realm palettes (feedback #27): exactly ten in the table, home
+  // wears the coordinate-derived palette at boot (wg7 / F-GAME-7;
+  // Will ruling EE 1320: keep the pure derived rule - Nova goes
+  // grey, re-pin the two expectations), and applying a realm's
+  // palette puts that realm's fog on the scene.
+  check("the palette table has exactly 10 entries (feedback #27)",
+    await evalJs("Object.keys(NOVA_FOX3.palettes()).length") === 10);
+  // F-GAME-7 re-pin: the expected home palette is DERIVED here,
+  // independently recomputing the design section 2.1 rule from the live
+  // realmCoord('nova') read through the game's debug surface - no
+  // hand-typed color literals. k(v)=((v-1) mod 15 + 1) x 17 for
+  // v>=1, k(0)=0; K(triplet) is the (R,G,B) byte triple of k();
+  // accent=K(T1), accent2=K(T2), fog=dark(K(T1),0.16) per-channel
+  // floor, T1/T2 the first/second triplets of the coordinate.
+  const novaCoord = await evalJs("NOVA_FOX3.realmCoord('nova')");
+  const derivedNova = (() => {
+    const k = (v) => v >= 1 ? (((v - 1) % 15) + 1) * 17 : 0;
+    const KT = (trip) => ((k(trip[0]) << 16) | (k(trip[1]) << 8) | k(trip[2])) >>> 0;
+    const dark = (h, f) => ((Math.floor(((h >> 16) & 255) * f) << 16)
+      | (Math.floor(((h >> 8) & 255) * f) << 8) | Math.floor((h & 255) * f)) >>> 0;
+    const k1 = KT([novaCoord[0], novaCoord[1], novaCoord[2]]);
+    const k2 = KT([novaCoord[3], novaCoord[4], novaCoord[5]]);
+    return { fog: dark(k1, 0.16), accent: k1, accent2: k2 };
+  })();
+  const derivedNovaIsGrey = ((derivedNova.accent >> 16) & 255) === ((derivedNova.accent >> 8) & 255)
+    && ((derivedNova.accent >> 8) & 255) === (derivedNova.accent & 255);
+  check("home at boot wears the coordinate-derived palette",
+    await evalJs("NOVA_FOX3.paletteNow().applied") === "nova" &&
+    await evalJs("NOVA_FOX3.paletteNow().fog") === derivedNova.fog &&
+    await evalJs("NOVA_FOX3.homePalette().fog") === derivedNova.fog &&
+    await evalJs("NOVA_FOX3.homePalette().accent") === derivedNova.accent &&
+    await evalJs("NOVA_FOX3.homePalette().accent2") === derivedNova.accent2 &&
+    derivedNovaIsGrey);
+  check("applying a realm's palette dresses the scene in it",
+    await evalJs("NOVA_FOX3.applyPalette('logos'), NOVA_FOX3.paletteNow().fog") ===
+      await evalJs("NOVA_FOX3.palettes().logos.fog") &&
+    await evalJs("NOVA_FOX3.paletteNow().applied") === "logos" &&
+    await evalJs("NOVA_FOX3.applyPalette('plain'), NOVA_FOX3.paletteNow().fog") ===
+      await evalJs("NOVA_FOX3.palettes().plain.fog"));
+  await evalJs("NOVA_FOX3.applyPalette('nova')");
+  check("home's palette restores cleanly to the coordinate-derived palette",
+    await evalJs("NOVA_FOX3.paletteNow().fog") === derivedNova.fog &&
+    await evalJs("NOVA_FOX3.homePalette().accent") === derivedNova.accent);
+  check("HP is numeric in the HUD from the first frame",
+    (await evalJs("document.getElementById('hpnum').textContent")) === "HP 20 / 20");
+  check("the ward holds at spawn (feedback #4)",
+    await evalJs("NOVA_FOX3.isWarded()") === true &&
+    (await evalJs("document.getElementById('wardline').style.display")) === "block");
+  check("narration is embedded: all 28 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 28 &&
+    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest') && NOVA_FOX3.narration.ready('BEAT-wash') && NOVA_FOX3.narration.ready('BEAT-sandmelt') && NOVA_FOX3.narration.ready('BEAT-dance')") &&
+    await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
+  check("the save state is labeled in the HUD (waiting or saving, never silent)",
+    (await evalJs("document.getElementById('syncline').textContent")).includes("marks"));
+  check("score line is in the HUD",
+    (await evalJs("document.getElementById('scoreline').textContent")).includes("score"));
+  check("guide opens on the wake step",
+    await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+  check("the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)",
+    (await evalJs("document.querySelector('#guide .who').textContent")) === "Joy — your aperture shift" &&
+    (await evalJs("document.getElementById('guide-lines').textContent")).includes("Wake up, Fox! The rifts have opened. I'm Joy, your aperture shift."));
+  check("narration queues the wake beat while playback is locked (no gesture yet)",
+    await evalJs("NOVA_FOX3.narration.state().pending.includes('N-01')") === true);
+
+  // SCHEME PIN (demo19): first play now resolves the scheme by coin
+  // flip when nothing is stored (Will's ruling, 2026-11-26 15:07),
+  // and this suite's later legs are written against WASD (F strikes
+  // there; in AWEF it walks backward). Pin the stored preference and
+  // reload onto a deterministic boot; the preference machinery
+  // itself is exercised by cdp_scheme_test.mjs.
+  await evalJs("localStorage.setItem('nf.scheme', 'wasd')");
+  await send("Page.reload");
+  {
+    let rebooted = false;
+    for (let i = 0; i < 60 && !rebooted; i++) {
+      await sleep(250);
+      try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+    }
+    check("the pinned boot returns", rebooted);
+    await sleep(800);
+  }
+  check("the stored preference resolves to WASD on reload (demo19)",
+    await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+    await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
+
+  // THE LOAD PANEL (v5, feedback #15): the phext logo panel is the
+  // first thing on the page, and any click steps it aside.
+  check("the phext logo panel is up first (feedback #15)",
+    await evalJs("NOVA_FOX3.state.splash") === true &&
+    (await evalJs("getComputedStyle(document.getElementById('splash')).display")) === "flex");
+  // THE LOADING TRAIL (2026-11-26): a quiet line of words on the
+  // load panel, fed by the boot's own reads (here, offline, the
+  // local inscription log alone) — present, unlabeled, and fed.
+  check("the loading trail rides the load panel, fed by the boot's reads",
+    await evalJs("!!document.getElementById('trail-line')") === true &&
+    await evalJs("NOVA_FOX3.trailState().fed") > 0);
+  await evalJs("document.getElementById('splash-btn').click()");
+  await sleep(200);
+  check("the bypass steps the panel aside",
+    await evalJs("NOVA_FOX3.state.splash") === false &&
+    (await evalJs("document.getElementById('splash').style.display")) === "none");
+
+  // CONTROL SCHEMES (v5, feedback #5; preference demo19): the keys
+  // button flips WASD <-> AWEF and the choice persists on this
+  // machine — in the controls record and in nf.scheme alike.
+  await evalJs("document.getElementById('btn-keys').click()");
+  check("the keys button switches to AWEF and persists it",
+    await evalJs("NOVA_FOX3.state.scheme") === "AWEF" &&
+    await evalJs("JSON.parse(localStorage.getItem('nova-phox-controls')).scheme") === "AWEF" &&
+    await evalJs("localStorage.getItem('nf.scheme')") === "awef");
+  await evalJs("document.getElementById('btn-keys').click()");
+  check("and back to WASD",
+    await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+    await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
+
+  // THE LAMP (v5, feedback #12): V toggles the fox's own light.
+  await key("v", "KeyV");
+  check("V lights the lamp", await evalJs("NOVA_FOX3.state.lamp") === true);
+  await key("v", "KeyV");
+  check("V douses it", await evalJs("NOVA_FOX3.state.lamp") === false);
+
+  await evalJs("document.getElementById('guide-btn').click()");
+  await sleep(200);
+  check("guide advances to the rifts beat",
+    await evalJs("NOVA_FOX3.guideCurrent().id") === "rifts");
+  await evalJs("document.getElementById('guide-btn').click()");
+  await sleep(200);
+  check("guide advances to the move beat",
+    await evalJs("NOVA_FOX3.guideCurrent().id") === "move");
+  check("the move step shows the scheme's N-03 text (WASD — the harness flipped back) (demo22)",
+    (await evalJs("document.getElementById('guide-lines').textContent")).includes("Feet first, Fox! W A S D to walk — the arrows work too."));
+
+=== probe-1034.mjs head 120 ===
+// Nova Fox demo34 — EE 1034 feedback-batch legs, in headless Chrome
+// over CDP (the probe-1023 pattern; run via the Jenkins job
+// nova-fox-e2e-demo34-probe). Drives the real input path.
+// Legs: item purpose at pickup + the field guide (2) — the tunnel
+// transit: craft on open, walk the bore, cross, permanence, cross
+// back through the SAME tunnel, step back out unmakes it (1) —
+// monster threat: hp 2, pack aggro, battle cues, the contact
+// telegraph (3) — coins visible: the purse, minting seen, paid in
+// full (4) — flight: locked refusal, paid flight under both
+// gravities (5).
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = Number(process.env.NF_PORT || 9416);
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const profile = mkdtempSync(join(tmpdir(), "novafox34-probe-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex") : null;
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+];
+if (policyExists) {
+  chromeArgs.push(
+    `--hatch-webgl-allowed-domains-file=${POLICY}`,
+    `--hatch-webgl-allowed-domains-sha256=${policySha}`);
+}
+chromeArgs.push(`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank");
+const chrome = spawn(CHROME, chromeArgs, { stdio: ["ignore", "ignore", "pipe"] });
+let chromeErr = "";
+chrome.stderr.on("data", (d) => { chromeErr += d; });
+
+async function wsUrl() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch (e) { /* not up yet */ }
+    await sleep(200);
+  }
+  throw new Error("devtools endpoint never came up");
+}
+let msgId = 0;
+const pending = new Map();
+const consoleErrors = [];
+let ws;
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++msgId;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`CDP timeout: no response to ${method} (id ${id}) within 30s`));
+    }, 30000);
+    pending.set(id, {
+      label: method,
+      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      reject: (e) => { clearTimeout(timer); reject(e); },
+    });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+  });
+}
+async function evalJs(expression) {
+  const r = await send("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  });
+  if (!r || !r.result) throw new Error("page evaluate returned no result for: " + expression.slice(0, 80));
+  if (r.exceptionDetails) {
+    throw new Error("page exception: " +
+      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+  }
+  return r.result.value;
+}
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code); await sleep(90); await keyUp(k, code); await sleep(130);
+}
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+async function walkUntil(keyName, keyCode, expr, capMs, label) {
+  await keyDown(keyName, keyCode);
+  const t0 = Date.now();
+  let ok = false;
+  try {
+    while (Date.now() - t0 < capMs) {
+      if (await evalJs(expr)) { ok = true; break; }
+      await sleep(400);
+    }
+=== probe-1034 length ===
+  415 /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/probe-1034.mjs
+  898 /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/probe-1037.mjs
+  292 /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/probe-1023.mjs
+ 1605 total

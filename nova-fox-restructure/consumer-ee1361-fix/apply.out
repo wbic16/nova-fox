@@ -1,0 +1,125 @@
+scp_new_exit=0
+/home/wbic16/.bashrc: line 4: /home/wbic16/.cargo/env: No such file or directory
+=== AWS APPLY EE=1363 now=2026-11-28T20:59:44+00:00 ===
+--- webroot BEFORE (read-only evidence) ---
+25f67c11701ea9d4a96aceaea64d16b1ccf03ef7169fd14be58d10257a3b5c76  /sites/web/fox.phext.io/index.html
+1037
+1198
+1207
+1319
+1333
+--- 1. install.sh backup + replace ---
+current_install_sha=38235f8277b69b58f9e9a4cde8fcb6a7e96d705d96f77f7cd2930cab823b36c6
+backup:
+38235f8277b69b58f9e9a4cde8fcb6a7e96d705d96f77f7cd2930cab823b36c6  /home/wbic16/fox-phext-launch/install.sh.bak-ee1363
+-rwxrwxr-x 1 wbic16 wbic16 4454 Nov 23 00:28 /home/wbic16/fox-phext-launch/install.sh.bak-ee1363
+uploaded_new_sha=7879bce760763dda9ba423a56d9f2efc08e64f52ce339217948d4205d012b742
+installed:
+7879bce760763dda9ba423a56d9f2efc08e64f52ce339217948d4205d012b742  /home/wbic16/fox-phext-launch/install.sh
+wbic16:wbic16 775 6756 /home/wbic16/fox-phext-launch/install.sh
+--- /home/wbic16/fox-phext-launch/install.sh.bak-ee1363	2026-11-23 00:28:04.606744946 +0000
++++ /home/wbic16/fox-phext-launch/install.sh	2026-11-28 20:59:42.474495021 +0000
+@@ -5,7 +5,10 @@
+ # password is asked once or twice). Follows the docs.phext.io
+ # launch pattern (~/docs-phext-launch/deploy.sh):
+ #
+-#   1. webroot /sites/web/fox.phext.io + the game (demo3/index.html)
++#   1. webroot /sites/web/fox.phext.io + the complete staged build
++#      ($LAUNCH/site/: index.html, nova-fox-full.html, assets/ tree —
++#      EE 1363 fix: the Lite loader fetches assets/<EE>/ and
++#      assets/cover.jpg, so installing index.html alone 404s them)
+ #   2. HTTP bootstrap vhost -> certbot webroot -> HTTPS site vhost
+ #   3. phext.tech vhost patch: /api/v2/ and /api/game-login proxy
+ #      to the nova-phox gateway (127.0.0.1:18942, a user service
+@@ -34,14 +37,26 @@
+   exit 3
+ fi
+ 
+-# --- 1. Webroot + game.
++# --- 1. Webroot + game (complete staged build: loader, full version,
++#         and the whole assets/ tree the loader fetches at startup).
+ sudo mkdir -p "$WEBROOT/.well-known/acme-challenge"
+ [ -f "$LAUNCH/site/index.html" ] || die "missing $LAUNCH/site/index.html"
++[ -f "$LAUNCH/site/nova-fox-full.html" ] || die "missing $LAUNCH/site/nova-fox-full.html"
++[ -d "$LAUNCH/site/assets" ] || die "missing $LAUNCH/site/assets/"
+ sudo cp "$LAUNCH/site/index.html" "$WEBROOT/index.html"
++sudo cp "$LAUNCH/site/nova-fox-full.html" "$WEBROOT/nova-fox-full.html"
++sudo mkdir -p "$WEBROOT/assets"
++sudo cp -a "$LAUNCH/site/assets/." "$WEBROOT/assets/"
+ sudo chown -R www-data:www-data "$WEBROOT"
+ sudo chmod 755 "$WEBROOT" "$WEBROOT/.well-known" "$WEBROOT/.well-known/acme-challenge"
+-sudo chmod 644 "$WEBROOT/index.html"
++sudo chmod 644 "$WEBROOT/index.html" "$WEBROOT/nova-fox-full.html"
++# Mirror the established webroot assets discipline (www-data, dirs
++# 775, files 664 — as the manually installed assets/1333/ tree sits).
++sudo find "$WEBROOT/assets" -type d -exec chmod 775 {} +
++sudo find "$WEBROOT/assets" -type f -exec chmod 664 {} +
+ say "game installed at $WEBROOT/index.html ($(stat -c%s "$WEBROOT/index.html") bytes)"
++say "full version installed at $WEBROOT/nova-fox-full.html ($(stat -c%s "$WEBROOT/nova-fox-full.html") bytes)"
++say "assets installed under $WEBROOT/assets/ ($(sudo find "$WEBROOT/assets" -type f | wc -l) files)"
+ 
+ # --- 2. Bootstrap vhost, then the certificate, then the real site.
+ sudo cp "$LAUNCH/nginx/fox.phext.io.bootstrap" /etc/nginx/sites-available/fox.phext.io
+@@ -85,6 +100,20 @@
+ echo "  insert without a token   -> $ins (want 401)"
+ login=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/game-login?back=https://fox.phext.io/")
+ echo "  game-login (signed out)  -> $login (want 302 to phext.tech sign-in)"
+-[ "$code" = 200 ] && [ "$ver" = "0.6.0" ] && [ "$board" = 200 ] && [ "$ins" = 401 ] && [ "$login" = 302 ] \
++# EE 1363 fix: the loader's startup fetches must also be live. Derive
++# the package and cover paths from the installed index.html (its
++# packageUrl value and cover img src) so these checks track future
++# builds instead of hardcoding an EE.
++PKG=$(sed -n 's/.*"packageUrl": "\([^"]*\)".*/\1/p' "$WEBROOT/index.html" | head -1)
++COVER=$(sed -n 's/.*<img id="nf-cover-poster" src="\([^"]*\)".*/\1/p' "$WEBROOT/index.html" | head -1)
++[ -n "$PKG" ] || die "smoke: could not parse packageUrl from $WEBROOT/index.html"
++[ -n "$COVER" ] || die "smoke: could not parse cover img src from $WEBROOT/index.html"
++pkgcode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://$SITE/$PKG")
++echo "  https://$SITE/$PKG -> $pkgcode (want 200)"
++[ "$pkgcode" = 200 ] || die "smoke: package fetch failed — https://$SITE/$PKG returned HTTP $pkgcode (the Lite loader cannot load without it)"
++covercode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$SITE/$COVER")
++echo "  https://$SITE/$COVER -> $covercode (want 200)"
++[ "$covercode" = 200 ] || die "smoke: cover fetch failed — https://$SITE/$COVER returned HTTP $covercode"
++[ "$code" = 200 ] && [ "$ver" = "0.6.0" ] && [ "$board" = 200 ] && [ "$ins" = 401 ] && [ "$login" = 302 ] && [ "$pkgcode" = 200 ] && [ "$covercode" = 200 ] \
+   && say "SMOKE PASS — Nova Phox is live at https://$SITE/" \
+   || say "SMOKE: something above is off — read the lines before believing this"
+--- 2. fullUrl patch on slot index.html ---
+slot_before_sha=25f67c11701ea9d4a96aceaea64d16b1ccf03ef7169fd14be58d10257a3b5c76
+fullUrl_old_count=1
+slot_after_sha=a5a884ee7776b65cf632af4b5a99d5515c7c3cbeaa78ceee181c4f48f1cf4150
+fullUrl_new_count=1 fullUrl_old_count_now=0
+"fullUrl": "nova-fox-full.html"
+--- smoke-parser check on patched slot index ---
+PKG=assets/1361/nova-fox.phext.gz
+COVER=assets/cover.jpg
+--- 3. slot URL enumeration ---
+DYNAMIC ${blobUrl} (runtime blob URL, not a file path)
+PRESENT assets/cover.jpg
+PRESENT index.html
+PRESENT packageUrl=assets/1361/nova-fox.phext.gz
+PRESENT fullUrl=nova-fox-full.html
+--- slot key hashes ---
+a5a884ee7776b65cf632af4b5a99d5515c7c3cbeaa78ceee181c4f48f1cf4150  /home/wbic16/fox-phext-launch/site/index.html
+1bafbd8b2fba09dfbd88d196980bfb33426e571895e94702384eea92d56b276a  /home/wbic16/fox-phext-launch/site/nova-fox-full.html
+b983fa44c2514b27640f5e499587ab33e38a97344f3f7fb355d297855a351686  /home/wbic16/fox-phext-launch/site/assets/1361/nova-fox.phext.gz
+a559263c3db2778060c9a7a189e91b3f55cfd0ce79a53ff865916fc68674f12a  /home/wbic16/fox-phext-launch/site/assets/1361/manifest.json
+4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb  /home/wbic16/fox-phext-launch/site/assets/cover.jpg
+assets_1361_files=53 slot_files_total=428
+--- webroot AFTER (must be unchanged) ---
+25f67c11701ea9d4a96aceaea64d16b1ccf03ef7169fd14be58d10257a3b5c76  /sites/web/fox.phext.io/index.html
+1037
+1198
+1207
+1319
+1333
+=== APPLY DONE ===
+aws_apply_exit=0
+=== SLOT vs HUB LITE DIFF ===
+scp_slot_exit=0
+a5a884ee7776b65cf632af4b5a99d5515c7c3cbeaa78ceee181c4f48f1cf4150  /tmp/slot-index-patched.html
+25f67c11701ea9d4a96aceaea64d16b1ccf03ef7169fd14be58d10257a3b5c76  /home/wbic16/nf-ship-ee1360/builds/demo73/lite.html
+81c81
+< const LOADER = {"ee": "1361", "packageUrl": "assets/1361/nova-fox.phext.gz", "packageBytes": 450072, "phextBytes": 1979547, "phextSha256": "ec9363bc298d1ecfa9b8f3159710974754dbdc23e554054af017893790031c7b", "scrollCount": 41, "fullUrl": "index.html"};
+---
+> const LOADER = {"ee": "1361", "packageUrl": "assets/1361/nova-fox.phext.gz", "packageBytes": 450072, "phextBytes": 1979547, "phextSha256": "ec9363bc298d1ecfa9b8f3159710974754dbdc23e554054af017893790031c7b", "scrollCount": 41, "fullUrl": "nova-fox-full.html"};
+diff_exit=1 (1 = differences shown above)
+=== HUB DONE ===

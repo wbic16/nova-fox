@@ -1,0 +1,41 @@
+--- monsterMaxHp in other/current/base ---
+== other-world.js
+621:export function monsterMaxHp(kind) {
+622-  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+623-}
+624-export function monsterHpBar(m, damage = 1) {
+625-  if (!m || !m.alive) return null;
+626-  const maxHp = m.maxHp ?? monsterMaxHp(m.kind);
+627-  if (!maxHp || maxHp <= 0) return null;
+== current-world.js
+== base-world.js
+--- moss kind references in other world ---
+1708:            ? "moss" // THE MOSS: an Elven Path scroll that would rise a surface thing rises a moss instead when its hash says so (one in four — see mossRises); placed BEFORE the thicket branch, so in Elven the thicket's effective rise is 3/16 and the surface fallback 9/16 — every other realm's chain is untouched
+2112:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2125:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && !m.engaged && !heldOff && !guardOn &&
+2158:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && (m.engaged || m.aggro)) {
+2341:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2571:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+2629:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.engaged) this._disengage(m);
+2721:      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2739:        : kind === "moss" ? "stalker" // THE MOSS: always a stalker, never a hunter — it runs to where the fox is going and posts itself in the moss on his line, in plain texture
+2811:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} braces — the strike glances off`);
+2849:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} is struck and holds (${m.hp} left)`);
+2861:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+2862:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+2886:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+--- F94 pins mentioning moss? ---
+--- game3/page merged check ---
+4940:const hpBarSprites = new Map(); // monster id -> { sprite, canvas, ctx, tex, key }
+4963:function syncHpBarSprite(m) {
+4966:  let rec = hpBarSprites.get(m.id);
+4976:    hpBarSprites.set(m.id, rec);
+5679:    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+5837:  for (const [id, rec] of hpBarSprites) {
+5841:      hpBarSprites.delete(id);
+9843:  { const bb = $("bossbar");
+121:  #bossbar { display: none; margin: 10px auto 0; width: min(520px, 82vw); }
+124:  #boss-fill { height: 100%; background: #00d9ff; width: 100%; }
+833:  <div id="bossbar"><div id="boss-name">THE KEEPER OF THE DEEP ROOM</div><div id="boss-track"><div id="boss-fill"></div></div><div id="boss-hpnum">HP 30 / 30</div></div>
+17
+=== INSPECT3 DONE ===

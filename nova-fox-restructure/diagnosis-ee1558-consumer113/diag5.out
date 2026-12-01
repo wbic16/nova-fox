@@ -1,0 +1,120 @@
+=== DIAG5 DELTAS + PILLAR START ===
+--- demo103->demo105 source diffs stat ---
+game3.js diff_lines=67
+world.js diff_lines=17
+test3.mjs diff_lines=67
+build3.py diff_lines=4
+page3.html diff_lines=0
+--- world.js diff 103 vs 105 ---
+1084a1085,1100
+> // F-GAME-85 / F-GAME-86 (EE 1553, Will EE 1551): the reactive-cue
+> // rules, pure so the headless suite exercises exactly what the game
+> // decides with. The water cue's entry-edge latch: armed while the
+> // fox is outside Delta Wood's river channel, fires on entry, re-arms
+> // on exit (the banterApproachArmed idiom, as a pure step).
+> export function riverEntryStep(armed, inRiver) {
+>   return { fire: !!(armed && inRiver), armed: !inRiver };
+> }
+> // The sand cue's per-session cap (Will: "at most once or twice per
+> // session"; the value 2 follows the BREAKTHROUGH_POPUP_CAP precedent,
+> // F-GAME-71). The counter itself lives module-level in the view and
+> // is never persisted — module load is the session.
+> export const SAND_MELT_CUE_CAP = 2;
+> export function sandMeltCueAllowed(shownCount) {
+>   return shownCount < SAND_MELT_CUE_CAP;
+> }
+--- game3.js diff hunks headers ---
+1716a1717,1718
+1811a1814,1830
+3861a3881,3889
+3902c3930
+5791a5820,5834
+6462a6506
+6469a6514
+6709a6755
+6730a6777
+6741a6789
+6799a6848
+11951c12000
+67 /tmp/gamediff.txt
+1716a1717,1718
+>   "BEAT-wash": "wash your hands!",
+>   "BEAT-sandmelt": "whoa! you made sand melt!",
+1811a1814,1830
+> // F-GAME-85 (EE 1553): Joy's water cue — the entry-edge latch for
+> // Delta Wood's river channel (armed outside, fires on entry, re-arms
+> // on exit; the pure step is riverEntryStep in world.js). No
+> // per-session cap was ruled for this cue; the latch governs.
+> let washHandsArmed = true;
+> // F-GAME-86 (EE 1553): Joy's sand cue — ONE shared per-session
+> // counter for both shaping verbs (tryChisel + tryShapeStrike),
+> // capped by SAND_MELT_CUE_CAP (world.js). Module-level: module load
+> // is the session, and it is NEVER persisted — a fresh session may
+> // hear the cue again.
+> let sandMeltCuesShown = 0;
+> function sandMeltCue() {
+>   if (!sandMeltCueAllowed(sandMeltCuesShown)) return;
+>   sandMeltCuesShown++;
+>   playBeat("BEAT-sandmelt");
+>   toast(BEAT_LINES["BEAT-sandmelt"], 4000);
+> }
+3861a3881,3889
+> // F-GAME-83 (Will, EE 1551): "attack animation too large - shrink it
+> // 50%". Every swing visual renders at ATTACK_ANIM_SCALE x its EE 1532
+> // size, at BOTH sizing sites: the held sword's construction scale
+> // (0.55 x ATTACK_ANIM_SCALE = 0.275) and the swoosh arc's per-frame
+> // scale. The factor multiplies the standing expressions only - the
+> // Lance's 1.5x, the charged strike's 1.35x, and the arc's in-swing
+> // growth (0.8 -> 1.3) keep their relative sizes; damage, range, hit
+> // detection, and the 0.26 s sweep clock never read the visual scale.
+> const ATTACK_ANIM_SCALE = 0.5;
+3902c3930
+<     inner.scale.setScalar(0.55);
+---
+>     inner.scale.setScalar(0.55 * ATTACK_ANIM_SCALE); // F-GAME-83: 0.275 - half the EE 1532 held-sword size
+5791a5820,5834
+>   // F-GAME-85 (EE 1553): the water cue polls here, at the footstep
+>   // seam — the fox is on the ground and its position is known. The
+>   // river is Delta Wood's channel: deltaRiver() > 0 is the channel,
+>   // and the entry-edge latch (riverEntryStep) fires Joy's line once
+>   // per entry, never while merely standing in the channel.
+>   if (state.onGround) {
+>     const inRiver = deltaRiver(state.realm, Math.floor(state.pos.x),
+>       Math.floor(state.pos.z)) > 0;
+>     const riverStep = riverEntryStep(washHandsArmed, inRiver);
+>     washHandsArmed = riverStep.armed;
+>     if (riverStep.fire) {
+>       playBeat("BEAT-wash");
+>       toast(BEAT_LINES["BEAT-wash"], 4000);
+>     }
+>   }
+6462a6506
+>     const struckB = baseBlockAt(sub, state.realm, bx, by, bz);
+6469a6514
+>     if (struckB === BLOCK.SANDSTONE) sandMeltCue(); // F-GAME-86
+6709a6755
+>     let shapedSand = false; // F-GAME-86: a sandstone cell shaped/broke
+6730a6777
+>         if (judge.block === BLOCK.SANDSTONE) shapedSand = true;
+6741a6789
+>         if (baseB === BLOCK.SANDSTONE) shapedSand = true;
+6799a6848
+>     if (shapedSand) sandMeltCue(); // F-GAME-86: sandstone shaped/broke
+11951c12000
+<         swoosh.scale.setScalar(sc * (0.8 + state.swingT * 0.5));
+---
+>         swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size
+--- PILLAR: demo103 already contains pillar? ---
+builds/demo103/world.js:31
+builds/demo105/world.js:31
+builds/demo103/game3.js:14
+builds/demo105/game3.js:14
+--- demo106 existence ---
+demo106 absent in nf-repo
+builds/demo95
+builds/demo96
+builds/demo97
+builds/demo98
+builds/demo99
+ebe0ef45d4e58e3be7cb693d0ce72f09caf4da3a
+=== DIAG5 DONE ===

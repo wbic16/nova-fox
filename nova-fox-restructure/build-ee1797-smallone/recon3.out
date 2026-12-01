@@ -1,0 +1,110 @@
+##### WORLD: strikeMonster death/scar
+    if ((m.guardTicks || 0) > 0) {
+      const rearArc = m.kind === "bracehold" && strikerCell &&
+        facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+      if (!rearArc) {
+        m.guardTicks = 0;
+        this.log("guard", realmById(m.realmId).name,
+          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "dark thing"} braces — the strike glances off`);
+        return false;
+      }
+    }
+    m.hp--;
+    m.hitsTaken = (m.hitsTaken || 0) + 1; // F-GAME-96: a landed strike counts toward this fight's aggression (the glance above returns before this line; a miss never calls strikeMonster)
+    // A2-MONSTER: every landed strike recoils the thing — the view
+    // flinches its mesh on recoilTicks (the countdown lives
+    // here; movement does not — the hunt's discipline is pinned). hurtSeq lets the view sound
+    // the hurt noise exactly when a strike truly landed.
+    m.recoilTicks = RECOIL_TICKS;
+    m.strikeFlinchTicks = STRIKE_FLINCH_TICKS; // F-GAME-95: the reaction starts exactly here — a landed strike only (the glance above returns before this line, a miss never calls strikeMonster)
+    m.hurtSeq = (m.hurtSeq || 0) + 1;
+    if (m.hp > 0) {
+      // F-GAME-96: the recoil — a real impulse in the physics state,
+      // away from the blow. The wisp is exempt: it never engages or
+      // integrates motion (it waits where it was set, for learning
+      // on), so it keeps only its recoilTicks flinch, as shipped.
+      if (m.kind !== "wisp") this._monsterStrikeRecoil(m, strikerCell);
+      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+      // phase pinned, there to be struck at — and hunts the fox
+      // past its haunt until the grudge cools (the monster step
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group. Item #6: the husk is
+        // solitary — its blow calls no pack (and, its kind not
+        // being "surface", a pack call never reaches it either).
+        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+              o.realmId !== m.realmId) continue;
+          const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+          if (pdx * pdx + pdy * pdy > 64) continue;
+          o.aggro = true;
+          o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+        }
+      }
+      this.log("strike", realmById(m.realmId).name,
+        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "dark thing"} is struck and holds (${m.hp} left)`);
+      return false;
+    }
+    m.alive = false;
+    // F-GROK-9 (d): the dead thing's queued fight events die with
+    // it — a status word ("it braces") must never outlive its creature.
+    this.fightEvents = this.fightEvents.filter((ev) => ev.monsterId !== m.id);
+    m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+    const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss" || m.kind === "bouncer") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+        : "struck out of the world; the place keeps the scar");
+    return true;
+  }
+
+  // A2-MONSTER: one tick of the fight clock for one engaged thing.
+  // Runs after its movement (the stage a tick earns never moves the
+  // thing on that same tick). Fires the next repertoire action when
+  // the schedule comes due; the action's world half happens here
+  // (a brace raises guardTicks), and its view half —
+  // hurt for the fox, sounds, words — is queued as a fight event
+  // the view drains (the boss.slamTick idiom, generalized).
+  _fightTick(m, pcx, pcy) {
+    const rep = MONSTER_ACTIONS[m.kind] || [];
+    if (!rep.length) return; // the wisp learns nothing
+    if ((m.guardTicks || 0) > 0) m.guardTicks--;
+    m.fightTicks = (m.fightTicks || 0) + 1;
+    const stage = monsterFightStage(m.kind, m.fightTicks);
+    if (stage !== (m.fightStage || 0)) {
+      m.fightStage = stage;
+      this.fightEvents.push({ type: "monsterAction", action: "morph",
+        monsterId: m.id, kind: m.kind, damage: 0, stage,
+        gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+      this.log("morph", realmById(m.realmId).name,
+        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+    }
+    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken) - 1; // first action lands ON the interval-th fight tick (F-GAME-96: the cadence reads hits taken)
+    if (this.tickCount < m.nextActionTick) return;
+    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken); // F-GAME-96: cadence escalation
+    const action = rep[(m.actionSeq || 0) % rep.length];
+    m.actionSeq = (m.actionSeq || 0) + 1;
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
+    const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+    // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+    // spit, shadow-spit) connects only with the fox inside
+    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+##### WORLD: carryMonster + cap
+606:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+2013:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+2157:  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+2165:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+2700:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+3116:  _realmSurfaceCount(realmId) {
+3311:  carryMonster(m, toRealmId, gx, gy) {

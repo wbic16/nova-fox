@@ -1,0 +1,303 @@
+=== syncGuardianHeart ===
+5087:    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+5583:function syncGuardianHeart(m, mesh, now) {
+5856:      if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+  if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+  if (kind === "moss") return "moss"; // THE MOSS: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+  else if (st === "telegraph") target = 0.9;
+  else if (st === "rush") target = 0.85;
+  else if (st === "wind") target = 0.7;
+  else if (visionReveals(m)) target = 0.55;
+  const mt = heart.material;
+  mt.opacity += (target - mt.opacity) * 0.35;
+  heart.scale.setScalar(hs);
+  if (st === "telegraph") {
+    mesh.position.y += 0.22; // the rear: it rises on its legs to fall
+    mesh.scale.multiplyScalar(1.07);
+    for (const mtx of mesh.userData.mats) {
+      if (mtx.userData.isEye) mtx.emissiveIntensity = (mtx.userData.baseEI ?? 1) * 2.2;
+    }
+  }
+}
+
+// EE 1037 (item 1): the Heart at the Deep Stone — a sprite of the
+=== guardian tests ===
+43:  guardianPhase, guardianStrikeDamage,
+775:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+780:  check("guardian holds through twenty-nine strikes",
+783:  check("guardian falls to the thirtieth", s.strikeMonster(g) === true && !g.alive);
+791:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+793:    g.hp === 30 && guardianStrikeDamage(g, { damage: 1, charged: false }) === 0);
+795:    guardianStrikeDamage(g, { damage: 2, charged: true }) === 1);
+797:    guardianPhase(g) === 1 && (g.hp = 21, guardianPhase(g) === 1) &&
+798:    (g.hp = 20, guardianPhase(g) === 2) && (g.hp = 11, guardianPhase(g) === 2) &&
+799:    (g.hp = 10, guardianPhase(g) === 3) && (g.hp = 30, guardianPhase(g) === 1));
+803:    guardianStrikeDamage(g, { damage: 1, charged: false }) === 1 &&
+804:    guardianStrikeDamage(g, { damage: 1, charged: true }) === 2 &&
+805:    guardianStrikeDamage(g, { damage: 2, charged: false }) === 2);
+807:  check("the gate is the guardian's alone (others take the damage)",
+808:    guardianStrikeDamage(m, { damage: 2, charged: false }) === 2 &&
+809:    guardianPhase(m) === 0);
+817:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+1000:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+1001:  check("the guardian keeps its hall — it cannot be carried",
+2014:  const keeper = { alive: true, kind: "guardian", gx: DUNGEON.guardianCell.gx, gy: DUNGEON.guardianCell.gy, phase: 1 };
+2429:  check("strike hint: the encounter latches at the guardian's touch and is kept per frame",
+2430:    game.includes('if (m.kind === "guardian") setGuardianEncounter(true);') &&
+2601:    "The guardian is gone. The hall is quiet.",
+2637:    "BEAT-guardian-contact": "1dabd88935fcdc6c0e860bcdf7a234eda234d53984dd7bb98780ce327c7d9234",
+2639:    "BEAT-guardian-kill": "958f42d2093099c9fca9a28973b286f1dd21172f3339746832670d322a695dc5",
+2649:  check("narration: (Winds of Change) is atmosphere, not speech — the swell stands at both guardian-kill sites (EE 1100)",
+2652:  check("narration: BEAT-guardian-contact shows its line like every other beat (S-1)",
+2653:    html.includes('toast(BEAT_LINES["BEAT-guardian-contact"])'));
+2710:  outOfOrder.events.splice(5, 0, { t: 29000, k: "split", beat: "BEAT-guardian-kill" });
+3756:  check("P-3: stats stand as shipped (surface 3 per F-GROK-9, wisp 2, guardian 30 per F-GAME-61)",
+3761:        s.spawnMonster("nova", 27, 19, "guardian").hp === 30;
+4017:    game.includes("guardianStrikeDamage(best, { damage, charged })"));
+4306:      !!snareBody && snareBody[0].includes('m.kind === "guardian"'));
+5845:    check("husk: the guardian's gate is not its gate (damage stands)",
+5846:      guardianStrikeDamage(h, { damage: 2, charged: false }) === 2 && guardianPhase(h) === 0);
+5994:    check("flicker: the guardian's gate is not its gate (damage stands)",
+5995:      guardianStrikeDamage(f, { damage: 2, charged: false }) === 2 && guardianPhase(f) === 0);
+6329:    check("bracehold: the guardian's gate is not its gate (damage stands)",
+6330:      guardianStrikeDamage(b, { damage: 2, charged: false }) === 2 && guardianPhase(b) === 0);
+6545:    check("undercut: the guardian's gate is not its gate (damage stands)",
+6546:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+6792:    check("stratum: the guardian's gate is not its gate (damage stands)",
+6793:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+7031:    check("thicket: the guardian's gate is not its gate (damage stands)",
+7032:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+7263:    check("withe: the guardian's gate is not its gate (damage stands)",
+7264:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+7486:    check("bloom: the guardian's gate is not its gate (damage stands)",
+7487:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+7507:    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11;'));
+7712:    check("reach: the guardian's gate is not its gate (damage stands)",
+7713:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+7733:    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11;'));
+7938:    check("pale: the guardian's gate is not its gate (damage stands)",
+7939:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+7957:    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11;'));
+8182:    check("pillar: the guardian's gate is not its gate (damage stands)",
+8183:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+8203:    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11;'));
+8438:    check("mesa: the guardian's gate is not its gate (damage stands)",
+8439:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+8458:    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11;'));
+8687:    check("moss: the guardian's gate is not its gate (damage stands)",
+8688:      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+8709:    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11;'));
+8985:  check("monster: the guardian's repertoire rides its wheel — shadow-spit and roar",
+8986:    JSON.stringify(MONSTER_ACTIONS.guardian) === JSON.stringify(["shadow-spit", "roar"]));
+9050:  // The guardian's fight clock: gated on the encounter, spit on schedule.
+9055:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+9058:    check("monster: the guardian's fight clock sleeps until the encounter wakes it",
+9118:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+9121:    check("F-GAME-95: the guardian (boss) reacts too, at the named half magnitude",
+9217:      monsterActionInterval("guardian", 0, 2) === 4 && monsterActionInterval("guardian", 0, 4) === 3);
+9306:    // The guardian: halved impulse, Hall-wall clamp (F-GAME-76 ground).
+9310:    const g = s9.spawnMonster("nova", 30, 19, "guardian"); // the Hall interior's east edge (bx 61; the wall refuses bx 63)
+9312:    check("f96: the guardian's recoil impulse is halved (the rooted boss) and its hit counts",
+9322:    check("f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior",
+10643:    state: { realm: "nova", guardianEncounter: false }, battleOn: false,
+10658:    for (const who of ["fox", "joy", "wisp", "surface", "guardian", "husk"]) {
+10701:    const joyG = render("joy", { fight: "guardian" });
+10702:    check("G-12: Joy fight-flare (guardian) — core gold, ring deepens to teal #2fae94",
+10704:    check("G-12: joyPortraitOpts reads the game's own signals (speakingId, guardianEncounter, battleOn)",
+10715:    const keep = render("guardian");
+10716:    const keepExposed = render("guardian", { heartOpacity: 1.0 });
+11314:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+11320:    check("F-GAME-41: the guardian's stalk aims at the fox's current cell \u2014 no intercept drag on its heading",
+11349:    const g = s.spawnMonster("nova", 30, 34, "guardian");
+11351:    check("F-GAME-41: the guardian's shadow-spit is arc-gated too \u2014 0 behind, full in front",
+11361:    check("F-GAME-41: the slam is no tracked strike \u2014 the guardian's repertoire carries no slam action",
+11362:      !MONSTER_ACTIONS.guardian.includes("slam"));
+11371:  // The guardian's rush: direction locked from the capped heading
+11377:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+11606:        { surface: ["", "", ""], guardian: ["", "", ""] },
+11611:      run({ monsterId: 99, realmId: "nova", action: "shadow-spit", damage: 3, kind: "guardian" }, DUNGEON.floorY + 1, 21).length === 0);
+11614:    check("F-GAME-44 (EE 1446) (a): the Hall fight itself is untouched — the guardian's shadow-spit on the hall floor, fox standing on it (dy 0), lands",
+11615:      JSON.stringify(run({ monsterId: 99, realmId: "nova", action: "shadow-spit", damage: 3, kind: "guardian" }, DUNGEON.floorY + 1, DUNGEON.floorY + 1)) === "[3]");
+11707:    check("F-GAME-44 (EE 1446) (c): the guardian's placement is definitional and untouched (the dungeon floor + 1)",
+11708:      posFn({ kind: "guardian", realmId: "nova", gx: 10, gy: 10 }).y === DUNGEON.floorY + 1);
+11750:// player's". Pins run on the real paths (world.tick, _guardianTick
+11847:  // hunt, flicker burst (desired 4 -> clamped), guardian stalk.
+11876:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+11881:    check("EE 1427: |v| <= ceiling on the guardian's stalk (phase-3 pace 2)",
+12029:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+12539:// cell to the guardian) for the whole fight and does not dodge;
+12546:// the real guardianStrikeDamage + strikeMonster path; fox damage
+12552:// events). TTK is counted from the tick the guardian wakes
+12562:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+12563:    const foxCell = { x: 26, y: 19 }; // adjacent west of the guardian's post, held all fight
+12586:        const landed = guardianStrikeDamage(g, { damage: 2, charged: true }); // Star Lance, charged
+13485:    { id: 4, kind: "guardian", realmId: "nova", gx: 6, gy: 8, alive: true, engaged: true, aggro: false, boss: { state: "guard" } },
+13508:    textFor(rows).includes("guardian (the Shadow) #4") && textFor(rows).includes("blocks") &&
+13542:    monsterMaxHp("guardian") === 30 && monsterMaxHp("husk") === 4 && monsterMaxHp("flicker") === 2);
+13602:  const g = s.spawnMonster("nova", 22, 22, "guardian");
+13606:  check("F-GAME-94 pin: the guardian spawns at hp 30 / maxHp 30 and its bar stands in the fight",
+13613:  check("F-GAME-94 pin: ten paw strikes on the guardian — fill 20/30, phase 2 at the exact third, 20 hits left",
+13614:    g.hp === 20 && !!gMid && gMid.frac === 20 / 30 && gMid.hitsRemaining === 20 && guardianPhase(g) === 2);
+13719:  // FACING — the guardian's held states do NOT turn (F-GAME-76 guard:
+13726:    const g = s.spawnMonster("nova", 27, 19, "guardian");
+13731:    check("f97 facing: the guardian's held telegraph does not turn its heading (rush/spit inputs are shipped behaviour)",
+13759:    const gu = s.spawnMonster("nova", 27, 19, "guardian"); gu.engaged = true;
+=== monsterAccelFor usage in _monsterMove signature ===
+507:// carry the velocity, so every recoil step passes _monsterMove's
+517:// the accel rate (monsterAccelFor, below) and the strike cadence
+536:export function monsterAccelFor(m) {
+556:// ACTIVE ceiling inside _monsterMove — the one point every
+2572:        // inside _monsterMove holds the F-GAME-44 bubble: the body
+2600:        this._monsterMove(m, aimTx, aimTy, movePace, { hunt: true });
+2634:        this._monsterMove(m, m.hx, m.hy, homePace);
+2737:  _monsterMove(m, tx, ty, pace, opts = {}) {
+2739:    const A = opts.accel !== undefined ? opts.accel : monsterAccelFor(m);
+2829:    return this._monsterMove(m, 0, 0, 0, { desired: { x: 0, y: 0 } });
+3058:    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
+3364:        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+3385:      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+3448:      const res = this._monsterMove(m, m.px + dvx * 4, m.py + dvy * 4, 0,
+=== sfx tone signature ===
+251:  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+267:      this.tone(p.hz, {
+275:  sidetone(el, freqIndex) {
+307:    this.tone(f, { type: "triangle", peak: 0.5, decay: 0.9 });
+308:    this.tone(f * 2, { type: "sine", peak: 0.18, decay: 0.45 });
+}
+
+// ---------- audio (all synthesized; the world speaks) --------------------
+
+const NOTE_SCALE = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17]; // semitones
+const sfx = {
+  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
+  heldSuspend: false, // the unwatched-tab hold froze the clock (2026-11-26)
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = SETTINGS.master;
+      this.master.connect(this.ctx.destination);
+      // Ambient wind: looped noise through a low filter, barely there.
+      const len = this.ctx.sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        d[i] = last * 3.2;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = "lowpass"; filt.frequency.value = 420;
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0.05;
+      src.connect(filt).connect(this.windGain).connect(this.master);
+      src.start();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.value = 0.07; lfoGain.gain.value = 0.02;
+      lfo.connect(lfoGain).connect(this.windGain.gain);
+      lfo.start();
+    } catch (e) {
+      this.ctx = null; // audio failed; the game goes on
+    }
+  },
+  env(gain, t, peak, decay) {
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(peak, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  },
+  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
+    this.env(g, t, peak, decay);
+    osc.connect(g).connect(this.master);
+    osc.start(t); osc.stop(t + decay + 0.05);
+  },
+  // The gravity dial's voice: the same oscillator, stacked as
+  // harmonic partials (gdial.js tonePartials). No samples.
+  partial(hz, { peak = 0.1, decay = 0.18, delay = 0 } = {}) {
+    for (const p of tonePartials(hz)) {
+      this.tone(p.hz, {
+        type: p.n === 1 ? "sine" : "triangle",
+        peak: peak * p.gain,
+        decay: Math.max(0.05, decay * (1.05 - p.n * 0.12)),
+        delay,
+      });
+    }
+  },
+  sidetone(el, freqIndex) {
+    const hz = tapPitch(el, freqIndex);
+    if (!hz) return;
+    this.partial(hz, { peak: el === "-" ? 0.09 : 0.07, decay: el === "-" ? 0.32 : 0.12 });
+  },
+  confirm(symbol) {
+    const chord = confirmChord(symbol);
+    if (!chord) return;
+    chord.forEach((n, i) => this.partial(n.hz, { peak: 0.08, decay: 0.55, delay: i * 0.03 }));
+  },
+  sos() {
+    sosCadence().forEach((n, i) => this.partial(n.hz, { peak: 0.1, decay: n.hold + 0.35, delay: i * 0.26 }));
+  },
+  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;

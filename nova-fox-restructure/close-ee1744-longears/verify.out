@@ -1,0 +1,143 @@
+=== EE ===
+now_unix=1796059627
+EE=1744
+date=2026-11-30T11:27:07-06:00
+=== GIT / EXO ===
+origin_exo=bc23c7f4084f6b8337b18ef0a492a20492f23f92
+lsremote_exo=bc23c7f4084f6b8337b18ef0a492a20492f23f92
+stamp_parent=8804ba2a9aff46f3e2133d0a71d2ea19d60f1059
+land_parent=5c3baaac84bbd869dff27b20bd44b2e0b9c69062
+land_is_ancestor=0
+stamp_is_ancestor=0
+prev_is_ancestor=0
+tracked_dirty_count=0
+=== DEMO170 AT STAMP ===
+index.html a3540e03ef7e9c98863797e8bc9815fa2dc6e20f277da982749c0c7ddbf8a375  -
+lite.html e72c95cf8a6b5b2e90b304bcdf99d3869560eeba0c66860228f42d7ccf5030c0  -
+game3.js af5d5749678aec89f8f644b1203f85dfd38a2f818cd8556c0132304c4f02518d  -
+test3.mjs b7a404c836cbbe94c488aa7da6c24433c8936ba0f5122404aae88d007e19ebab  -
+--- NF_SHIP_EE ---
+-- index.html --
+      1 NF_SHIP_EE:1743
+count_1743=1
+distinct:
+NF_SHIP_EE:1743
+-- lite.html --
+      1 NF_SHIP_EE:1743
+count_1743=1
+distinct:
+NF_SHIP_EE:1743
+-- game3.js --
+      1 NF_SHIP_EE:1743
+count_1743=1
+distinct:
+NF_SHIP_EE:1743
+longears_colon_count_test3=25
+longears_any_count_test3=131
+29:  LONGEARS_EAR_FOX_LAG_MS, LONGEARS_EAR_BEHIND_LAG_MS, longearsEarLagMs, longearsEarTarget, LONGEARS_BEHIND_CELLS, longearsBehindPoint, longearsLaggedYaw, LONGEARS_FACE_D, LONGEARS_LEFT_EYE_CLOSE_DIR, LONGEARS_RIGHT_EYE_CLOSE_DIR, LONGEARS_BLINK_CYCLE_MS, LONGEARS_BLINK_CLOSE_MS, longearsEyeClose, longearsFaceOpacity, LONGEARS_REST_TICKS, longearsBinaryAccel, longearsStrideVelocity, LONGEARS_TICK_RANGE_CELLS, LONGEARS_TICK_COUNT, LONGEARS_TICK_HZ, LONGEARS_TICK_GAIN, LONGEARS_TICK_CYCLE_MS, longearsTickOffsetsMs, longearsTickAudible, LONGEARS_EAR_H,
+8778:  const syncLE = gameSrc.slice(gameSrc.indexOf("function syncLongEars"), gameSrc.indexOf("function syncMonsterMeshes"));
+8780:  check("longears: ear lags are 0.3 s and 0.9 s, each ear its own",
+8781:    LONGEARS_EAR_FOX_LAG_MS === 300 && LONGEARS_EAR_BEHIND_LAG_MS === 900 &&
+8782:    longearsEarLagMs("fox") === 300 && longearsEarLagMs("behind") === 900 &&
+8783:    longearsEarLagMs("fox") !== longearsEarLagMs("behind"));
+8784:  check("longears: ear target discipline — one ear tracks the fox, one tracks behind the fox",
+8785:    longearsEarTarget("fox") === "fox" && longearsEarTarget("behind") === "behind" &&
+8786:    pb.includes("longearsEars.fox") && pb.includes("longearsEars.behind") &&
+8787:    syncLE.includes("longearsBehindPoint") && syncLE.includes("LONGEARS_BEHIND_CELLS"));
+8788:  check("longears: the behind point is behind the fox on his facing line",
+8789:    (() => { const b = longearsBehindPoint({ x: 10, z: 10 }, { x: 1, z: 0 }, 6);
+8790:      return b.x === 4 && b.z === 10 && LONGEARS_BEHIND_CELLS === 3; })());
+8791:  check("longears: lagged yaw — each ear wears its target's yaw from its own lag ago",
+8793:      return longearsLaggedYaw(hist, 1000, 300) === 1 && longearsLaggedYaw(hist, 1000, 900) === 0 &&
+8794:        longearsLaggedYaw(hist, 1000, 0) === 2 && longearsLaggedYaw([], 1000, 300) === null &&
+8795:        longearsLaggedYaw([{ t: 5, yaw: 7 }], 100, 300) === 7; })());
+8796:  check("longears: binary accel — 0 or the ceiling rate, nothing between",
+8797:    longearsBinaryAccel(false) === 0 && longearsBinaryAccel(true) === MONSTER_SPEED_CEILING &&
+8799:  check("longears: a stride's desired velocity is at ceiling, in the asked direction only",
+8800:    (() => { const v = longearsStrideVelocity(3, 4);
+8803:        longearsStrideVelocity(0, 0).x === 0 && longearsStrideVelocity(0, 0).y === 0; })());
+8811:    check("longears: exactly one stride per translation — one ceiling stride, the stillness, then one more",
+8815:    check("longears: a spent stride starts the stillness (rest ticks are the gate's state)",
+8816:      LONGEARS_REST_TICKS === 6 && (u._longearsRestTicks || 0) === LONGEARS_REST_TICKS);
+8819:    check("longears: a final approach inside one cell lands ON the target — the stride never overshoots home",
+8823:    check("longears: the hunt path is NOT gated — the shipped fight spool stands (1.0 from rest, as F-GAME-51 pins it)",
+8824:      Math.abs(rH.moved - 1.0) < 1e-9 && !(u3._longearsRestTicks > 0), `moved=${rH.moved}`);
+8827:    check("longears: body pillar-still — at rest with nothing asked, no spool, no drift; only ears and eyes move",
+8830:  check("longears: the binary gate is wired into _monsterMove for the pillar's non-hunt gaits, hunt exempt (source)",
+8831:    worldSrc.includes('const longEars = m.kind === "pillar" && !opts.hunt;') &&
+8832:    worldSrc.includes("longearsStrideVelocity(Dx, Dy)") &&
+8833:    worldSrc.includes("if (leStride) m._longearsRestTicks = LONGEARS_REST_TICKS;") &&
+8835:  check("longears: eyes close top-down on the left, bottom-up on the right (named directions)",
+8836:    LONGEARS_LEFT_EYE_CLOSE_DIR === "top-down" && LONGEARS_RIGHT_EYE_CLOSE_DIR === "bottom-up" &&
+8837:    longearsEyeClose(0).leftDir === "top-down" && longearsEyeClose(0).rightDir === "bottom-up");
+8838:  check("longears: the eye close is one slow blink — shut mid-window, open outside it, both eyes together in time",
+8839:    longearsEyeClose(0).left === 0 && Math.abs(longearsEyeClose(LONGEARS_BLINK_CLOSE_MS / 2).left - 1) < 1e-9 &&
+8840:    longearsEyeClose(LONGEARS_BLINK_CLOSE_MS / 2).left === longearsEyeClose(LONGEARS_BLINK_CLOSE_MS / 2).right &&
+8841:    longearsEyeClose(1000).left === 0 && LONGEARS_BLINK_CYCLE_MS === 4700);
+8842:  check("longears: the face stands lit whenever the body is present (off-realm light, presentation split)",
+8843:    longearsFaceOpacity(0.22) === 1 && longearsFaceOpacity(1) === 1 && longearsFaceOpacity(0) === 0 &&
+8844:    pb.includes("NOT via mat()") && pb.includes("longearsFaceMats"));
+8845:  check("longears: the mesh — two black ear columns above a white 1928 face, vertical-oval eyes, the worried seam",
+8846:    pb.includes("THE LONG-EARS") && pb.includes("a black ear column") && pb.includes("LONGEARS_EAR_H") &&
+8848:    pb.includes("the seam where ear meets head, worried smooth") && pb.includes("LONGEARS_FACE_D"));
+8849:  check("longears: lids built from the close directions — left hangs from the top, right stands on the bottom (mesh source)",
+8851:    pb.includes("longearsEyeLids.left") && pb.includes("longearsEyeLids.right") &&
+8852:    syncLE.includes("u.longearsEyeLids.left.scale.y") && syncLE.includes("u.longearsEyeLids.right.scale.y") &&
+8853:    syncLE.includes("longearsEyeClose(now)"));
+8854:  check("longears: sync wears the ears from the lagged targets (sync source)",
+8855:    syncLE.includes("longearsLaggedYaw(u.longearsFoxHist, now, LONGEARS_EAR_FOX_LAG_MS)") &&
+8856:    syncLE.includes("longearsLaggedYaw(u.longearsBehindHist, now, LONGEARS_EAR_BEHIND_LAG_MS)") &&
+8857:    syncLE.includes("u.longearsEars.fox.rotation.y") && syncLE.includes("u.longearsEars.behind.rotation.y") &&
+8858:    gameSrc.includes('if (m.kind === "pillar") syncLongEars(m, mesh, now, dt);'));
+8859:  check("longears: no sound at range, and exactly two ticks never three inside 6 cells (pure discipline)",
+8860:    LONGEARS_TICK_RANGE_CELLS === 6 && LONGEARS_TICK_COUNT === 2 &&
+8861:    JSON.stringify(longearsTickOffsetsMs()) === JSON.stringify([300, 900]) &&
+8862:    longearsTickOffsetsMs().length === 2 &&
+8863:    longearsTickAudible(6) === true && longearsTickAudible(5.9) === true &&
+=== REBASE-NEEDED ===
+BUILD-QUEUE.md
+JOY-BANTER-DRAFT-EMISE.md
+JOY-BANTER.md
+MR-ENTRY.md
+README.md
+BUILD-QUEUE.md:0
+JOY-BANTER-DRAFT-EMISE.md:0
+JOY-BANTER.md:0
+MR-ENTRY.md:0
+README.md:0
+total_occurrences=0
+=== JENKINS READ-ONLY ===
+token_len=34
+http://100.88.154.1:8080
+lastBuild 149 SUCCESS False
+build149 149 SUCCESS False
+nextBuildNumber 150
+queue_items 0
+=== AWSBOX VIA HUB READ-ONLY ===
+/home/wbic16/.bashrc: line 4: /home/wbic16/.cargo/env: No such file or directory
+a3540e03ef7e9c98863797e8bc9815fa2dc6e20f277da982749c0c7ddbf8a375  nova-fox-full.html
+1bceec50e03d8f161b46ac415bda64a6c7fec4bda8cd75608dc865fb0576db18  index.html
+e51bbfdd5b15f74c24388e9a67fa595cbe1b8c13a014b3e0120b9f2790bf5e70  assets/1743/nova-fox.phext
+71d243a6a62f5d90b09ac92308b31ce712834e150d7af073aa5f6d7e658e363e  assets/1743/nova-fox.phext.gz
+82201a16d1cc788c2620907dfd5512831173ae1caac7e269ce8d8dc338f879ac  assets/1743/manifest.json
+4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb  assets/cover.jpg
+assets_1743_files=56
+dffa932a0cc3b0a616d971a709b051a81bbe5fa1c86198871d617607a082d1e9  /home/wbic16/fox-phext-launch/install.sh
+      1 NF_SHIP_EE:1743
+      1 NF_SHIP_EE:1743
+1405
+1659
+variants_list=1405 1659 
+variants_1405_files=56
+variants_1659_files=59
+3e58ed8d275c042f06f3afa5d7b4f9f17387e4d191e4e439c6ba00d60dad9dce  variants/1405/index.html
+a4ff2a8cff01077c2c2d4028042226488d0e03b605059c69b8a19e0c14e51196  variants/1659/index.html
+3ce145506502c7797a4af1e26e624f83eddb7ca89eea1551e17aa52f82911871  variants/1405/nova-fox-full.html
+060ae6457a9946373716922d67fc4a188ca0c9918d9db20a0ca86c57bda2f1d1  variants/1659/nova-fox-full.html
+-- webroot --
+0d813c1d94a71ac6d0461b305f711d47cded3f572dc5e387ddb2a08f26162918  /sites/web/fox.phext.io/index.html
+f5e996e66544cade5fb9b0ccea8f4ce6a7c6aaa76068984f08e10e54e4c78d81  /sites/web/fox.phext.io/nova-fox-full.html
+      1 NF_SHIP_EE:1717
+      1 NF_SHIP_EE:1717
+awsbox_ssh_exit=0
+=== DONE ===

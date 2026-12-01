@@ -1,0 +1,146 @@
+=== DEEPER: familiar / subspace-range logic ===
+608:  // the nearest familiarSeen monster along the ray, so a surface
+1754:  // every familiar within subspace range stands revealed in every
+1783:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1789:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1793:  check("fox vision: a familiar beyond subspace range stays dark",
+1794:    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+1809:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+--- game3 familiarSeen etc full blocks ---
+PAT familiarSeen
+game3.js:6162:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+game3.js:6557:    if (!familiarSeen(m)) continue;
+game3.js:6601:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+game3.js:6951:function familiarSeen(m) {
+game3.js:13235:  familiarSeen: (id) => {
+game3.js:13237:    return m ? familiarSeen(m) : false;
+cdp_test3.mjs:608:  // the nearest familiarSeen monster along the ray, so a surface
+cdp_test3.mjs:1783:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+cdp_test3.mjs:1789:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+cdp_test3.mjs:1794:    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+cdp_test3.mjs:1809:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+PAT foxVisionState
+game3.js:13232:  foxVisionState: () => ({
+cdp_test3.mjs:1769:    await evalJs("NOVA_FOX3.foxVisionState().inHall") === false);
+cdp_test3.mjs:1773:    await evalJs("NOVA_FOX3.foxVisionState().on") === false);
+cdp_test3.mjs:1776:    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+cdp_test3.mjs:1787:    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+cdp_test3.mjs:1815:    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+PAT monsterLit
+game3.js:13239:  monsterLit: (id) => {
+cdp_test3.mjs:1791:    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+cdp_test3.mjs:1810:    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+PAT subspaceRange
+PAT visionRange
+--- world.js subspace object ---
+1:// Nova Fox demo2 — the world module: subspace physics + generation.
+5://   * PHYSICS lives entirely in subspace. Per-scroll Life grids step
+65:// Each realm also carries a subspace coordinate — WHERE it sits in
+67:// this world is derived from subspace, not simply 'inspired' by
+127:// A realm's subspace coordinate (a copy — callers may not rewrite
+135:export function subspaceDelta(idA, idB) {
+139:// The subspace distance between two realms: the Euclidean length
+142:export function subspaceDistance(idA, idB) {
+143:  return Math.hypot(...subspaceDelta(idA, idB));
+155:  const delta = subspaceDelta(idA, idB);
+344:// guardian the subspace keeps there.
+360:// it provides night vision of all familiars within subspace range."
+364:// slice at once, out to the range at which subspace itself keeps
+366:// "subspace range" live in these comments and the view's only;
+369:// The familiar's subspace range, in Life cells: the haunt radius
+447:// monster carries, in subspace cell space (radians, atan2(dy, dx)
+471:// The mesh's yaw for a subspace heading: the view's convention is
+497:// more dangerous." The fight clock lives here, in subspace, beside
+750:  blurb: "a small piece of subspace, baked \u2014 it smells faintly of galaxies",
+1248:// ---------- the subspace ---------------------------------------------------
+1253:export class Subspace {
+1323:    // Monsters live in subspace from the start: most scrolls hold one.
+1566:  // One tick of the world's own physics, all of it in subspace:
+2352:      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+2400:  // different regions of subspace, but can be carried across by
+2561:      // NOT step the thing in subspace — monster movement has one
+2751:  // subspace, applied without a flip's inscription — reading is not
+2786:  // EE 1023 (item 1): rift links REGISTER in subspace. While a link
+2791:  // only; subspace now accommodates it.) Ends arrive in the view's
+2901:// Will's ruling (2026-11-26): gravity is stored in subspace on a
+3214:// ---------- mutable subspace geometry (P-1, EE 1087 batch) ----------------
+3215:// Will (EE 1087): world geometry itself becomes a subspace record.
+3814:// ---------- generation: subspace state -> voxel chunks ----------------------
+3850:    // is turned — the ceiling exists because subspace says down is up.
+4032:// overrides. Pure in (subspace state, chunk coords): the same state
+4261:  // player has written into subspace, resolved. After the tunnels
+4378:// the gateway answers them, and the local subspace's own inscription
+4716:// ---------- the view of subspace (Will, EE 1286) ----------------------
+4717:// "stars in Nova Fox render from a view of subspace." The sky is
+4719:// subspace from that realm's position. The galaxies and the stars
+4720:// are structures IN subspace, at authored subspace positions; a
+4724:// the coordinate's VIEW of subspace, so realm-to-realm sky
+4725:// differences follow from position: the same subspace, viewed
+4732://   viewpoint = SUBSPACE_VIEW_SCALE *
+4734:// Nova Prime [1,1,1, 1,1,1, 1,1,1] therefore views subspace from
+4737:export const SUBSPACE_VIEW_SCALE = 2;
+4738:export function subspaceViewpoint(realmId) {
+4742:    SUBSPACE_VIEW_SCALE * (c[0] + c[3] + c[6]),
+4743:    SUBSPACE_VIEW_SCALE * (c[1] + c[4] + c[7]),
+4744:    SUBSPACE_VIEW_SCALE * (c[2] + c[5] + c[8]),
+4748:// The starfield IN subspace: SKY_STAR_COUNT points in a ball of
+4749:// radius SUBSPACE_STAR_RADIUS about the subspace origin, from a
+4754:export const SUBSPACE_STAR_RADIUS = 170;
+4756:export function subspaceStars() {
+4764:    const r = SUBSPACE_STAR_RADIUS * Math.cbrt(rnd());
+4780:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+4781:  return subspaceStars().map((s) => {
+4787:// The galaxies: six named spiral structures IN subspace. Each
+4788:// carries an authored subspace position (pos, in the frame above),
+4789:// a physical size (size, subspace units — its disc radius), a disc
+4811:// direction from the realm's viewpoint, subspace distance,
+4815:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+4839:// Points of one galaxy IN subspace: a flat spiral disc of radius
+4840:// g.size around its subspace position, in the plane perpendicular
+4868:// Points of one galaxy as one realm sees them: its subspace disc
+4871:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+--- tick ---
+383:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+426:export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+427:export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+1566:  // One tick of the world's own physics, all of it in subspace:
+2599:  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+2606:  //   exposed  — the slam spends it: 3 ticks (2 in phase 3) with
+3378:// tick runs every 650 ms; 6 ticks is about 3.9 s from the last
+world.js:383:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+world.js:426:export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+world.js:427:export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+world.js:3378:// tick runs every 650 ms; 6 ticks is about 3.9 s from the last
+game3.js:191:function toast(text, ms = 6500) {
+game3.js:12062:}, 650);
+cdp_test3.mjs:1758:  // ticks every 650 ms and would rotate the phase mid-assertion.)
+--- engagement ---
+365:// a familiar engaged with the fox — its haunt radius. (The words
+381:export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+1453:  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+1708:    // that never engaged. Fox Vision reads the same constant: the
+1750:      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+1762:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1778:      // never sink it back WHILE it stays engaged. F-GAME-33:
+1781:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && !m.engaged && !heldOff && !guardOn &&
+1783:        m.engaged = true;
+1794:      // below then treat it as a thing that never engaged (search
+1808:      // names it) but could never let go by distance, so an engaged
+1814:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && (m.engaged || m.aggro)) {
+1831:        // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
+1851:        // next burst captures afresh). Once engaged with the fox
+1858:          if (!(m.engaged && cheb <= 2)) {
+1941:      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+1945:      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+2003:          if (atHome && unwatched && !m.engaged) {
+2254:  // never-engaged thing again: it drifts home in the hunt's own
+2258:    m.engaged = false;
+2285:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && m.engaged) this._disengage(m);
+2349:      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+2350:      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+2431:    if (m.engaged) return true; // EE 995: engaged things do not fade
+2485:        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+2498:          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+2520:  // A2-MONSTER: one tick of the fight clock for one engaged thing.
+2623:        m.engaged = true; m.phase = 0;
+=== DONE ===

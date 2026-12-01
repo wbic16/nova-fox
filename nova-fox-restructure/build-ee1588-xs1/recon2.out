@@ -1,0 +1,330 @@
+=== world exports / baseBlockAt ===
+45:  SANDSTONE: 16,
+129:export function realmCoord(id) {
+136:  const a = realmCoord(idA), b = realmCoord(idB);
+255:// c = realmCoord(id) as triplets T1=(c0,c1,c2), T2=(c3,c4,c5),
+290:  const c = realmCoord(realmId) || realmCoord("nova");
+757:// Meadow-mix realms (REALM_GEN mix === "meadow"): the gummy bears'
+890:// (mode + measures) read by heightAt, baseBlockAt and genChunk.
+894:// REALM_GEN. Verticality (mode + measures), feature density and
+896:// realm identity, read by heightAt, baseBlockAt and genChunk. The
+901:// realmgen section below), and the organic dressing in baseBlockAt
+902:// and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+904:export const REALM_GEN = {
+918:  // density, no canopy. baseBlockAt's workshop branch supplies the
+933:  return REALM_GEN[realmId] || REALM_GEN.nova;
+935:export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+945:// character (REALM_GEN.strataPeriod); the phase is derived from the
+986:// the channel) and baseBlockAt (which dresses its bed).
+1028:// WORLDGEO-DESIGN-EE1311 §3: REALM_GEN and the historical height
+1031:// purely from the realm's rift coordinate c = realmCoord(id), the
+1058:  const c = realmCoord(realmId) || realmCoord("nova");
+1062:  const c = realmCoord(realmId) || realmCoord("nova");
+1079:  const c = realmCoord(realmId) || realmCoord("nova");
+1084:// generation, baseBlockAt's default, the stand paths, carve floor
+1100:export const SAND_MELT_CUE_CAP = 2;
+1102:  return shownCount < SAND_MELT_CUE_CAP;
+1104:export function heightAt(realmId, x, z) {
+1110:// stay REALM_GEN's — the named differences stay named.
+1112:  const c = realmCoord(realmId) || realmCoord("nova");
+1116:  const c = realmCoord(realmId) || realmCoord("nova");
+2235:        b = baseBlockAt(this, realmId, bx, y, bz, h);
+2876:    const b = baseBlockAt(this, realmId, x, y, z);
+3012:// must exist. The vault is generation: baseBlockAt lays it at
+3077:  logos: BLOCK.SANDSTONE, willow: BLOCK.MOSS, elven: BLOCK.WOOD,
+3313:  return { block: baseBlockAt(sub, realmId, x, y, z), placed: false };
+3637:// Feature 5's record: each realm's generation parameters (REALM_GEN
+3712:// baseBlockAt raw — the dungeon's CARVE sentinel included, exactly
+3730:      const b = baseBlockAt(sub, realmId, x, h, z, h);
+3756:  const stand = isSolid(baseBlockAt(sub, realmId, a.x, hA, a.z, hA)) &&
+3757:    baseBlockAt(sub, realmId, a.x, hA + 1, a.z) === BLOCK.AIR &&
+3758:    baseBlockAt(sub, realmId, a.x, hA + 2, a.z) === BLOCK.AIR;
+3797:      const b = baseBlockAt(sub, realmId, x, y, z);
+3823:      BLOCK.MOSS, BLOCK.SANDSTONE]);
+3836:        if (!SHAPEABLE.has(baseBlockAt(sub, realmId, x, y, z, hIn))) face = false;
+3850:export function baseBlockAt(sub, realmId, x, y, z, h = heightAt(realmId, x, z)) {
+3874:  // P-5: the realm's recorded generation character (REALM_GEN) —
+3915:    // recorded mix (REALM_GEN) — the same values, one record —
+3921:    if (g.mix === "sand") return BLOCK.SANDSTONE;
+3927:        ? BLOCK.SHALE : BLOCK.SANDSTONE;
+3929:    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+3941:    if (dry > g.dryT - patch * 0.3) return BLOCK.SANDSTONE;
+3946:    if (g.mix === "sand" || g.mix === "pale") return BLOCK.SANDSTONE;
+4098:        let b = baseBlockAt(sub, realmId, x, y, z, h);
+4133:  // P-5: the styles are REALM_GEN's density + form, derived here
+4170:              if (baseBlockAt(sub, realmId, px, py, pz) === BLOCK.AIR) {
+4233:        put(lx, h + 4, lz, BLOCK.SANDSTONE);
+4593:      `Subspace coordinate: ${realmCoord(r.id).join(".")}`,
+4772:  const c = realmCoord(realmId);
+=== wg7 palette ===
+214:// ---------- realm palettes (feedback #27) --------------------------------
+216:// feel different — a different color palette — only 10 of them."
+221:// tiles' blue register); accents, fog and light sit on the band too.
+223:// home — the starting realm — and keeps the palette-v4 identity
+224:// (PALETTE-V4.md) as the built-in HOME_PALETTE below; paletteFor()
+225:// resolves any realm id to its palette, home included. The view
+226:// applies a palette whole on realm entry: void + fog (the sky a
+229:// material tint, and two accents (the primary also colors a rift
+232:// its contrast. Superseded by wg7 (F-GAME-7): colors now derive from the rift coordinate \— see derivedPaletteFor below and WORLDGEO-DESIGN-EE1311 \§2.
+233:// wg7 (F-GAME-7, WORLDGEO-DESIGN-EE1311 \§2): NON-COLOR constants only.
+238:// per-realm constants from the demo71 palette records.
+257:// K(triplet) is the (R,G,B) byte triple of k() over the triplet.
+258:// accent=K(T1) raw; accent2=K(T2) raw; hemiSky=mix(K(T3),white,0.45);
+259:// sun=mix(K(T3),white,0.68); fog=dark(K(T1),0.16) (per-channel floor);
+260:// hemiGround=dark(K(T2),0.14); tint=mix(K(T1),white,0.72); atlas hue =
+261:// HSL hue of accent in degrees (0 if grey); atlas sat = 1.0 if accent
+262:// is grey, else clamp(HSL sat of accent, 0.85, 1.10); void stays
+289:export function derivedPaletteFor(realmId) {
+302:    accent: k1, accent2: k2,
+308:export function paletteFor(realmId) {
+312:// The Workshop's palette (EE ~1395-1397) — a RULED EXCEPTION to the
+319:// saturation (a grey accent -> sat 1.0) in both registers; and the
+321:// in both registers, so the fox's lamp and emissive accents still
+322:// read in the dark. The record shape is paletteFor's.
+323:export function workshopPalette(lightsOn) {
+329:    accent: c, accent2: c,
+1032:// same source wg7's palettes and the EE 1286 sky read:
+4653:// ("the engine has no gradient skybox" — world.js palette note).
+4655:// So: a per-realm gradient dome derived from the realm's OWN palette
+4657:// zenith = its void deepened toward its accent), a deterministic
+4659:// in the world's palette idiom, per-realm where the realm colour
+4699:// The atmosphere gradient for a palette: four stops from horizon
+4703:// void warmed a touch by the realm accent — depth, not a flat fill.
+4709:  const zenith = mixHex(pal.void, pal.accent, 0.07);
+4745:    galaxyTint: mixHex(pal.accent, pal.hemiSky, 0.4),
+4823:// normal, and its palette-independent identity (colour, arms,
+=== BLOCK table ===
+world.js:41:export const BLOCK = {
+world.js:3071:const TUNNEL_BLOCKS = {
+world.js:3085:  return TUNNEL_BLOCKS[realmId] ?? BLOCK.STONE;
+game3.js:1932:      lookPrize = GLOW_BLOCKS.has(baseBlockAt(sub, state.realm, px, py, pz));
+game3.js:3997:const BLOCK_TILES = {
+game3.js:4017:const GLOW_BLOCKS = new Set([BLOCK.EMBER, BLOCK.DEEPSTONE, BLOCK.CRYSTAL]);
+game3.js:4612:        const bucket = GLOW_BLOCKS.has(b) ? geo.glow : geo.opaque;
+game3.js:6703:const SNARE_RADIUS_BLOCKS = 18;
+game3.js:6710:    if (dx * dx + dy * dy + dz * dz > SNARE_RADIUS_BLOCKS * SNARE_RADIUS_BLOCKS) continue;
+=== game3 mesh/material ===
+3019:  const mat = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.3 });
+3020:  const dark = new THREE.MeshLambertMaterial({ color: 0x1a2436 });
+4057:    new THREE.MeshBasicMaterial({
+4069:    buildSwordInto(inner, (color) => new THREE.MeshLambertMaterial({
+4166:  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+4167:  skyDome = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+4168:    vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false,
+4180:    const gg = new THREE.BufferGeometry();
+4182:    gg.setAttribute("color", new THREE.BufferAttribute(c, 3));
+4184:      size, vertexColors: true, fog: false, depthWrite: false,
+4206:      new THREE.MeshBasicMaterial({
+4351:  const stoneMat = new THREE.MeshLambertMaterial({ color: 0x2c3e55 });
+4352:  const frameMat = new THREE.MeshLambertMaterial({ color: 0x0a1a33 });
+4362:  const faceMat = new THREE.MeshBasicMaterial({ map: statusBoardTexture() });
+4406:  const frameMat = new THREE.MeshLambertMaterial({ color: 0x3a2c1c });
+4422:    new THREE.MeshBasicMaterial({
+4570:function buildChunkMesh(cx, cz, data, opts = {}) {
+4646:    const geometry = new THREE.BufferGeometry();
+4650:    geometry.setAttribute("color", new THREE.Float32BufferAttribute(bk.col, 3));
+4654:      ? new THREE.MeshLambertMaterial({
+4655:          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+4658:      : new THREE.MeshLambertMaterial({
+4659:          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+4699:function ensureChunk(cx, cz, remeshOnly = false) {
+4704:    const group = buildChunkMesh(cx, cz, data);
+4713:  if (remeshOnly) {
+4714:    const group = buildChunkMesh(cx, cz, e.data);
+4729:  const group = buildChunkMesh(cx, cz, e.data);
+4823:    const m = new THREE.MeshLambertMaterial({
+4870:      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+5400:  const mat = new THREE.MeshLambertMaterial({
+5404:  const darkMat = new THREE.MeshLambertMaterial({ color: 0x4a2436, transparent: true, opacity: 0.9 });
+5476:    new THREE.MeshStandardMaterial({ color: 0x3a2a18, roughness: 0.9 }));
+5483:  const glow = (color) => new THREE.MeshLambertMaterial({
+5495:      new THREE.MeshBasicMaterial({
+5510:      new THREE.MeshLambertMaterial({ color: 0x9a6a38 }));
+5527:      new THREE.MeshLambertMaterial({ color: 0x46586e }));
+5555:    new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+5557:    new THREE.MeshBasicMaterial({ color: 0x00d9ff }));
+5574:  const beamMat = new THREE.MeshBasicMaterial({
+5582:    new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+6339:        new THREE.MeshBasicMaterial({ color: 0xf9dd74, transparent: true,
+7333:      pscene.add(buildChunkMesh(ccx + dx, ccz + dz, data,
+7488:    new THREE.MeshBasicMaterial({ color: paletteFor(other.realmId).accent }));
+7501:      ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+7502:      : new THREE.MeshBasicMaterial({
+7704:      ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+7705:      : new THREE.MeshBasicMaterial({
+7722:  const geo = new THREE.BufferGeometry();
+7734:  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+7736:    vertexColors: true, size: 0.14, transparent: true, opacity: 0.75, depthWrite: false,
+7994:    const frameMat = new THREE.MeshBasicMaterial({ color: viewportFrameColor(vp) });
+8004:      new THREE.MeshBasicMaterial({ map: viewportSwatchTexture(vp.realmId) }));
+10901:  const mat = new THREE.MeshBasicMaterial({
+10946:  const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
+=== monster state beside world ===
+=== guide beats ===
+411:    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+1315://     Event beats (BEAT-*) comment on a moment: one that has waited
+1340:    "BEAT-cross-ashfall", "BEAT-cross-nova", "BEAT-pocket",
+1341:    "BEAT-barrow", "BEAT-quest",
+1465:      id, at: performance.now(), event: id.startsWith("BEAT-"),
+1649:function playBeat(id) {
+1706:const GUIDE_BEATS = {
+1715:// that cannot play still reads true. BEAT-border-down is SILENT
+1716:// and BEAT-strike-hold has NO DIALOGUE under the script: neither
+1717:// has an entry here, and their fire sites show nothing. BEAT-contact
+1720:const BEAT_LINES = {
+1721:  "BEAT-arrival": "Nova Prime! Welcome Home, Fox. Your items are on the left.",
+1722:  "BEAT-cross-ashfall": "Ashfall Haven...the rock here remembers the fire that forged the cinders.",
+1723:  "BEAT-cross-nova": "Nova Prime! Home Base and safety. The monsters cannot find you here.",
+1724:  "BEAT-pocket": "Whoa, Fox! This place is entirely new! That tune was powerful.",
+1725:  "BEAT-stay": "This is ours.",
+1726:  "BEAT-flip-up": "Gravity inversion in progress. Reality has shifted, permanently.",
+1727:  "BEAT-flip-down": "Gravity restored.",
+1728:  "BEAT-border-up": "Inverted Gravity Detected.",
+1729:  "BEAT-barrow": "The Unexpected Hall, Fox. Find the Shadow, strike at the Heart. Your vision alone can fix it.",
+1730:  "BEAT-quest": "This ... is the (gasp) Nova Heart, Fox! You've earned this - take the hat. It's yours, for good!",
+1731:  "BEAT-guardian-contact": "This guardian is confused, Fox. You must strike back. Strike, now!",
+1732:  "BEAT-strike-kill": "It is done.",
+1733:  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+1734:  "BEAT-death": "Oh no!! Fox, hold on. I'm getting you out of here. Stay with me...please.",
+1735:  "BEAT-fall": "Fall home, fox.",
+1736:  "BEAT-wash": "wash your hands!",
+1737:  "BEAT-sandmelt": "whoa! you made sand melt!",
+1738:  "BEAT-dance": "dance. music.",
+1739:  "BEAT-giver-seren-offer": "Seren: I am the pathfinder who keeps track of travelers overdue for Homecoming. Three travelers have not yet come home, Fox — meet 3 of them, then come back to me.",
+1740:  "BEAT-giver-seren-complete": "Seren: Three travelers met, and on their way home. Thank you, Fox — no one overdue is forgotten.",
+1800:    playBeat("BEAT-dance");
+1801:    toast(BEAT_LINES["BEAT-dance"], 4000);
+1879:  playBeat("BEAT-sandmelt");
+1880:  toast(BEAT_LINES["BEAT-sandmelt"], 4000);
+3086:// surfaceStandY), approach offers the quest (playBeat + the
+3087:// BEAT_LINES toast; the quest accepts on that same approach — no
+3153:    playBeat(giver.offerBeat);
+3154:    toast(BEAT_LINES[giver.offerBeat], 9000);
+3163:    playBeat(giver.completeBeat);
+3164:    toast(BEAT_LINES[giver.completeBeat], 9000);
+5822:    playBeat(g > 0 ? "BEAT-border-down" : "BEAT-border-up");
+5825:    // BEAT-border-down is SILENT under the final script — no line
+5827:    if (g <= 0) toast(BEAT_LINES["BEAT-border-up"]);
+5995:      playBeat("BEAT-wash");
+5996:      toast(BEAT_LINES["BEAT-wash"], 4000);
+6004:    playBeat("BEAT-fall");
+6005:    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+6204:    playBeat("BEAT-death");
+6207:    toast(BEAT_LINES["BEAT-death"], 8000);
+6424:        // BEAT-contact is RETIRED from the spoken rotation (feedback
+6432:          playBeat("BEAT-guardian-contact");
+6437:          toast(BEAT_LINES["BEAT-guardian-contact"]);
+6728:    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+6743:      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+6748:    playBeat("BEAT-strike-hold");
+6863:    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+6878:      toast(BEAT_LINES[best.kind === "guardian"
+6879:        ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+6884:    playBeat("BEAT-strike-hold");
+6887:    // BEAT-strike-hold: NO DIALOGUE under the final script — the
+7927:    playBeat("BEAT-stay");
+7928:    toast(BEAT_LINES["BEAT-stay"]);
+8137:    playBeat(state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
+8138:    toast(BEAT_LINES[state.realm === "ashfall"
+8139:      ? "BEAT-cross-ashfall" : "BEAT-cross-nova"], 8000);
+8196:    playBeat("BEAT-pocket");
+8197:    toast(BEAT_LINES["BEAT-pocket"], 6000);
+8438:      playBeat(realmId === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
+8625:  playBeat(dir > 0 ? "BEAT-flip-down" : "BEAT-flip-up");
+8626:  toast(BEAT_LINES[dir > 0 ? "BEAT-flip-down" : "BEAT-flip-up"], 5000);
+8843:  let beat = GUIDE_BEATS[step.id];
+8851:    playBeat(beat);
+8902:    let nbeat = nstep ? GUIDE_BEATS[nstep.id] : null;
+9659:      const locked = r.beat > LADDER_BEAT;
+12198:      playBeat("BEAT-barrow");
+12199:      toast(BEAT_LINES["BEAT-barrow"], 7000);
+12212:      playBeat("BEAT-quest");
+12218:      toast(BEAT_LINES["BEAT-quest"], 9000);
+12422:playBeat("BEAT-arrival");
+12423:toast(BEAT_LINES["BEAT-arrival"], 6000);
+12995:    // The Hall split (BEAT-barrow): the narration beat is quest-gated (it
+13002:    if (inDung && !sr.wasInDungeon) srFireSplit("BEAT-barrow", t);
+13027:// The beats are the splits, and playBeat is the one door every
+13041:const srPlayBeat = playBeat;
+13042:playBeat = function (id) {
+=== test harness head ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  guardianPhase, guardianStrikeDamage,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+} from "./economy.js";
+import {
+  IDENTITY_LETTER_WORDS, IDENTITY_DIGIT_WORDS, IDENTITY_ATLAS36,
+  expandUsername, holographicCoordinate, formatCoordinate, parseCoordinate,
+  coordsEqual, coordSum, currentEE, playerIdFor,
+  registerHome, validHomeChoice, HOME_COMPONENT_MIN, HOME_COMPONENT_MAX,
+  identityLine, parseIdentityBoard, registeredHomes,
+  newIdentityState, loadIdentityState, issueIdentity,
+  homeSelectionOffered, chooseHome, resetHome,
+  hardcoreEntryVisible, setHardcore, burnChosenHome,
+  captureDeath, noteVisited, beginLife, applyDeath, clearRescue,
+  hidingTableIndex, tableShowsTune, IDENTITY_TUNE_LINE,
+  noteTuneRevealed, noteTuneKeyed,
+  viewportList, viewportUse, viewportLookView, viewportPlacements,
+} from "./identity.js";
+import {

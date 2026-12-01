@@ -1,0 +1,244 @@
+=== teleportTo demo90 ===
+13114:  teleportTo(x, z) {
+13115:    // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+183:  // other end on the first frame after teleportTo, so the
+198:    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+533:  await evalJs("NOVA_FOX3.teleportTo(13, 11)");
+558:    NOVA_FOX3.teleportTo(m.gx * 2 - 1, m.gy * 2 + 1);
+592:        NOVA_FOX3.teleportTo(m.gx * 2 - 1, m.gy * 2 + 1);
+628:  await evalJs("NOVA_FOX3.teleportTo(15, 12)");
+824:  await evalJs("NOVA_FOX3.teleportTo(120, 120)");
+827:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+852:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+877:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the veer door
+=== monsterWorldPos demo90 ===
+line=4841
+function monsterWorldPos(m) {
+  const bx = (m.px !== undefined ? m.px : m.gx) * 2 + 1, bz = (m.py !== undefined ? m.py : m.gy) * 2 + 1; // F-GAME-51: the view reads the continuous position when present
+  const y = m.kind === "guardian"
+    ? DUNGEON.floorY + 1
+    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+  return { x: bx + 0.5, y, z: bz + 0.5 };
+}
+// EE 1023 (item 3): the cute interactions. When nothing is wrong —
+// no grudge, no featured introduction, no crossing — neighbours
+// sometimes turn to each other and hop in turns, and a thing near
+// the fox sometimes twirls, pleased with itself. Deterministic
+// windows off the tick hash, so every client sees the same charm.
+function cuteMotion(m, mesh, now, dt) {
+  if (m.aggro || state.transit || now < state.introUntil) return;
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+    for (const o of sub.monsters) {
+      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+      const d = Math.hypot(o.gx - m.gx, o.gy - m.gy);
+      if (d > 0 && d <= 2.6) { near = o; break; }
+    }
+    if (near && h < 30) {
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+=== monsterWorldPos demo88 ===
+line=4762
+function monsterWorldPos(m) {
+  const bx = (m.px !== undefined ? m.px : m.gx) * 2 + 1, bz = (m.py !== undefined ? m.py : m.gy) * 2 + 1; // F-GAME-51: the view reads the continuous position when present
+  const y = m.kind === "guardian"
+    ? DUNGEON.floorY + 1
+    : heightAt(m.realmId, bx, bz) + 1;
+  return { x: bx + 0.5, y, z: bz + 0.5 };
+}
+// EE 1023 (item 3): the cute interactions. When nothing is wrong —
+// no grudge, no featured introduction, no crossing — neighbours
+// sometimes turn to each other and hop in turns, and a thing near
+// the fox sometimes twirls, pleased with itself. Deterministic
+// windows off the tick hash, so every client sees the same charm.
+function cuteMotion(m, mesh, now, dt) {
+  if (m.aggro || state.transit || now < state.introUntil) return;
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+    for (const o of sub.monsters) {
+      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+      const d = Math.hypot(o.gx - m.gx, o.gy - m.gy);
+      if (d > 0 && d <= 2.6) { near = o; break; }
+    }
+    if (near && h < 30) {
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+=== all hurtPlayer callers demo90 ===
+5620:    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+5786:function hurtPlayer(amount, fromPos, why) {
+5938:      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+5968:      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+6017:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+13160:  mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+=== yaw state init + harness yaw before fight section ===
+95:  yaw: Math.PI * 0.75, // face the meadow, the Hall's hill beyond
+1851:    yaw: state.yaw, onGround: state.onGround, hSpeed, idleMs,
+6615:      x: px, y: py, z: pz, realm: state.realm, yaw: state.yaw,
+12273:  let best = { yaw: state.yaw, rise: -Infinity, g0, gR: g0 };
+12293:  state.yaw = spot.yaw;
+183:  // other end on the first frame after teleportTo, so the
+198:    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+498:    const yaw = NOVA_FOX3.state.yaw;
+533:  await evalJs("NOVA_FOX3.teleportTo(13, 11)");
+558:    NOVA_FOX3.teleportTo(m.gx * 2 - 1, m.gy * 2 + 1);
+561:    NOVA_FOX3.state.yaw = Math.atan2(-dx, -dz);
+592:        NOVA_FOX3.teleportTo(m.gx * 2 - 1, m.gy * 2 + 1);
+595:        NOVA_FOX3.state.yaw = Math.atan2(-dx, -dz);
+628:  await evalJs("NOVA_FOX3.teleportTo(15, 12)");
+816:  await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+824:  await evalJs("NOVA_FOX3.teleportTo(120, 120)");
+827:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+845:    NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+852:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+853:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+863:  await evalJs("NOVA_FOX3.state.yaw += 0.37"); // ~21 degrees off the ring
+877:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the veer door
+879:  await evalJs("NOVA_FOX3.teleportTo(10, 29)");
+880:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+908:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the slope door
+910:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+970:    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+1086:      S.state.yaw = Math.atan2(-(gx - S.state.pos.x), -(gz - S.state.pos.z));
+1448:    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // Nova's Arrival meadow
+1450:    await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1482:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold any standing rift
+1484:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+1485:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1538:  const yawBefore = await evalJs("NOVA_FOX3.state.yaw");
+1544:    Math.abs((await evalJs("NOVA_FOX3.state.yaw")) - yawBefore) > 0.25,
+1545:    `yaw ${yawBefore} -> ${await evalJs("NOVA_FOX3.state.yaw")}`);
+1712:  // and never returned, and teleportTo does not change realm — so
+1718:  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+1765:  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+1905:    await evalJs(`NOVA_FOX3.teleportTo(${terrain.flat.x}, ${terrain.flat.z})`);
+1906:    await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+1934:    // the fox to Ashfall and leaves it there — teleportTo does
+1974:    await evalJs(`NOVA_FOX3.teleportTo(${terrain.flat.x}, ${terrain.flat.z})`);
+1975:    await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+1994:    // teleport (teleportTo does not change realm).
+=== world fightTick surface actions ===
+392:export const GUARDIAN_RUSH_ACCEL = 4.0; // the lunge: full rush pace inside one tick, as a body
+439:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+529:  surface: ["lunge", "spit", "guard"],
+530:  husk: ["spit", "lunge", "brace"],
+531:  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+532:  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+533:  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+534:  guardian: ["shadow-spit", "roar"],
+1254:    this.fightEvents = []; // A2-MONSTER: actions/morphs the view applies (hurt, cues)
+1418:  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+1419:  // the fightEvents stream can never see them, so no fight record
+1727:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1909:      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+2462:    this.fightEvents = this.fightEvents.filter((ev) => ev.monsterId !== m.id);
+2481:  _fightTick(m, pcx, pcy) {
+2489:      this.fightEvents.push({ type: "monsterAction", action: "morph",
+2504:    // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+2505:    // spit, shadow-spit) connects only with the fox inside
+2513:    if (action === "lunge") {
+2519:      // carries the lunge's motion (the mesh darts on the event).
+2521:      this.fightEvents.push(ev);
+2522:    } else if (action === "spit" || action === "shadow-spit") {
+2526:        this.fightEvents.push(ev);
+2530:      this.fightEvents.push(ev);
+2532:      this.fightEvents.push(ev); // no damage: the sound of growing bolder
+2535:  drainFightEvents() {
+2536:    const evs = this.fightEvents;
+2537:    this.fightEvents = [];
+=== world diff 88->90 fight/monster relevant ===
+179 /tmp/diff8890-world.txt
+3:@@ -476,11 +476,12 @@
+19:@@ -597,6 +598,53 @@
+73:@@ -1682,7 +1730,7 @@
+82:@@ -1720,7 +1768,15 @@
+99:@@ -2188,8 +2244,9 @@
+110:@@ -2276,7 +2333,12 @@
+124:@@ -3772,16 +3834,50 @@
+75:       // which clears the window on the spot (his choice to fight).
+85:       // the realm pauses it, exactly as it pauses the fight clock.
+90:+      // flicker's fight clock fed on indefinitely. It likewise joins
+104:     for (const m of this.monsters) {
+114:-      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+115:+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+120:+      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+121:       boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+=== game diff hunk at monsterWorldPos / 5994 ===
+@@ -5853,6 +5994,18 @@
+       // and the strike hint stands for as long as the encounter
+       // lasts (updateGuardianEncounter keeps its end).
+       if (m.kind === "guardian") setGuardianEncounter(true);
++      // F-GAME-44 (EE 1446): the dwell runs only while the thing is
++      // in the fox's front hemisphere. A monster at closest approach
++      // directly BEHIND the fox could otherwise dwell out its touch
++      // and hurt him while his own strike — which reads only where
++      // he looks — could never find it: damage from an attacker he
++      // can neither see nor target. Behind him the dwell clears; it
++      // starts again only when he turns or the thing comes around.
++      const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
++      if (fx * (p.x - state.pos.x) + fz * (p.z - state.pos.z) <= 0) {
++        contactDwell.delete(m.id);
++        continue;
++      }
+       // EE 1034 (item 3): the telegraph — a touch must dwell
+       // ~0.35 s before it can land. A fox who keeps moving is
+       // grazed, not hit; a fox who stands in it is reached.
+@@ -6968,7 +7121,7 @@
+   };
+   if (viewOk) renderPortalView(performance.now(), true);
+ }
+=== muted / audioState ===
+206:  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
+252:    if (!this.ctx || this.muted) return;
+289:    if (!this.ctx || this.muted) return;
+327:    if (!this.ctx || this.muted) return;
+370:    if (!this.ctx || this.muted) return;
+477:    if (!this.ctx || this.muted) return;
+489:    if (!this.ctx || this.muted) return;
+505:    if (!this.ctx || this.muted) return;
+511:    if (!this.ctx || this.muted) return;
+1185:    if (!this.active || !sfx.ctx || sfx.muted) return;
+1414:    if (!this.ready(id) || sfx.muted) return false;
+1619:// muted-while-playing: the voice holds (narration.hold, above),
+1720:// She is muted while the scripted guide owns the fox: the engine
+1746:  bs.muted = !(banterLive && !state.dead && !state.splash);
+2141:  if (sfx.master) sfx.master.gain.value = sfx.muted ? 0 : SETTINGS.master;
+10311:  $("aud-mute").textContent = sfx.muted ? "off" : "on";
+11363:  sfx.muted = !sfx.muted;
+11365:  if (sfx.muted) narration.stop(); // sound off means the voice too
+11366:  e.target.textContent = sfx.muted ? "sound: off" : "sound: on";
+builds/demo90/game3.js:12989:  audioState: () => ({
+builds/demo90/cdp_test3.mjs:988:  const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+builds/demo90/cdp_test3.mjs:1365:    await evalJs("NOVA_FOX3.audioState().ctx") === "suspended" &&
+builds/demo90/cdp_test3.mjs:1366:    await evalJs("NOVA_FOX3.audioState().heldSuspend") === true);
+builds/demo90/cdp_test3.mjs:1376:    await waitFor("NOVA_FOX3.audioState().ctx === 'running'", 5000, "ctx running"));
+=== surface monster fight action def ===
+391:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0 };
+511:  surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+520:  surface: ["Glimpse-true", "Kindled", "Unbound"],
+529:  surface: ["lunge", "spit", "guard"],
+537:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5 };
+1346:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1733:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") {
+1746:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && !m.engaged && !heldOff && !guardOn &&
+1779:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
+1873:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+1875:      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") && m.lastKnown &&
+1930:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== player.realmId) continue;
+1943:          this.spawnMonster(player.realmId, gx, gy, "surface");
+1961:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") {
+2191:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+2206:      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+2249:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.engaged) this._disengage(m);
+2341:      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2345:      role: kind === "surface"
+2444:        // being "surface", a pack call never reaches it either).
+2445:        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") for (const o of this.monsters) {
+2446:          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+3611:  return { heights: fnv1a(hs), surface: fnv1a(ss), mix };
+5968:      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+6017:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+=== DONE ===

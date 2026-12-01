@@ -1,0 +1,218 @@
+--- state exposure 13040-13070 ---
+  // EE 1037 handles: the Heart's art, the Shadow's fight, the skills.
+  heartArt: () => heartArtProfile(),
+  bossState: () => {
+    const g = sub.monsters.find((m) => m.kind === "guardian");
+    return g ? { alive: g.alive, hp: g.hp, phase: guardianPhase(g),
+      boss: g.boss ? { state: g.boss.state, slamTick: g.boss.slamTick } : null,
+      cell: { gx: g.gx, gy: g.gy } } : null;
+  },
+  combatState: () => ({ dashCdLeft: Math.max(0, state.dashCdUntil - performance.now()),
+    dashing: performance.now() < state.dashUntil,
+    charging: !!state.charging, chargeReady: !!state.chargeReady,
+    wardCharge: state.wardCharge, charms: { ...state.charms },
+    hp: state.hp, dead: state.dead,
+    // P-4 (tier 2): the feint's and the shaping strike's clocks.
+    feintCdLeft: Math.max(0, state.feintCdUntil - performance.now()),
+    feinting: performance.now() < state.feintUntil,
+    shapeCdLeft: Math.max(0, SHAPE_STRIKE_CD_MS - (performance.now() - state.shapeLastMs)),
+    shapeWindowCount: state.shapeWindowCount }),
+  // P-4: what the flute currently holds in this realm.
+  snareState: () => sub.monsters
+    .filter((m) => m.alive && m.realmId === state.realm && (m.snareTicks || 0) > 0)
+    .map((m) => ({ id: m.id, kind: m.kind, snareTicks: m.snareTicks })),
+  giveCharm: (kind) => {
+    if (kind === "ward") { state.charms.ward = true; state.wardCharge = 1; }
+    else if (kind === "swift") state.charms.swift = true;
+    else if (kind === "bright") state.charms.bright = true;
+    syncHud();
+    return { ...state.charms, wardCharge: state.wardCharge };
+  },
+  viewState: () => ({ fog: scene && scene.fog ? scene.fog.color.getHex() : null,
+    hemi: hemi ? hemi.color.getHex() : null,
+--- familiarSeen exposure 13280,13295 ---
+  toggleFoxVision,
+  foxVisionState: () => ({
+    on: state.foxVision, inHall: playerInHall(), active: foxVisionActive(),
+  }),
+  familiarSeen: (id) => {
+    const m = sub.monsters.find((mm) => mm.id === id);
+    return m ? familiarSeen(m) : false;
+  },
+  monsterLit: (id) => {
+    const mesh = monsterMeshes.get(id);
+    return mesh ? mesh.userData.visionLit === true : false;
+  },
+  monsterOpacity: (id) => {
+    const mesh = monsterMeshes.get(id);
+    return mesh ? (mesh.userData.opacity || 0) : 0;
+  },
+--- visionReveals 6985,7010 ---
+    inTheHall(state.pos.x, state.pos.y, state.pos.z);
+}
+function foxVisionActive() {
+  return state.foxVision && playerInHall();
+}
+function visionReveals(m) {
+  if (!foxVisionActive() || !m.alive || m.realmId !== state.realm) return false;
+  return foxVisionReveals(m,
+    cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z)));
+}
+// Seen: shown by the phases, or revealed by Fox Vision. The
+// strike and the reach both read this one word — what the Vision
+// shows the fox, the fox can strike; and it can strike back.
+// Vision cuts both ways, which is what makes it a sense and not
+// a cheat: inside the Hall, everything is simply THERE.
+function familiarSeen(m) {
+  return sub.monsterVisible(m) || visionReveals(m);
+}
+function toggleFoxVision() {
+  state.foxVision = foxVisionToggle(state.foxVision, playerInHall());
+}
+
+// ---------- the instrument: numbers are the teleport ----------------------------
+
+const NUMBER_KEYS = {
+  Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6,
+--- monsterVisible world 2440,2460 ---
+    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+    return true;
+  }
+  monsterVisible(m) {
+    if (!m.alive) return false;
+    if (m.kind === "wisp") return true; // the training thing stays in the light
+    if (m.engaged) return true; // EE 995: engaged things do not fade
+    // Item #6: the husk does not phase-dance — it stays shown for
+    // two phases of three (the Bright Charm's longer glimpse is
+    // its natural state, inside this same visibility mechanism).
+    if (m.kind === "husk") return m.phase !== 2;
+    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+    if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    // THE FLICKER: shown fully at rest; while bursting it is between
+    // glimpses — the phase mechanism inverted from the glimmer,
+    // showing only on phase 2. Visibility only, never invulnerability.
+    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+    return m.phase === 0;
+  }
+  // A strike that lands: the thing is edited out of the world, and
+  // the place keeps the scar — an override the generator will honor
+  // on every future derivation of that chunk.
+  strikeMonster(m, strikerCell = null) {
+--- hurtPlayer 6000,6060 ---
+    state.pos.x + 1.3, state.pos.y + 2.3, state.pos.z + 0.4);
+  openRift({ type: "realm", realmId: deathRealm }, { silent: true });
+  syncViewports();
+  syncHud();
+  syncReadout();
+}
+
+function hurtPlayer(amount, fromPos, why) {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.dead) return;
+  if (isWarded()) {
+    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+      hurtPlayer._wardToast = now;
+      toast("You're safe here — nothing can hurt you at Arrival.", 3500);
+    }
+    return;
+  }
+  if (state.wardCharge > 0) {
+    state.wardCharge--;
+    state.invulnUntil = now + 1200;
+    sfx.chime();
+    toast("The Ward Charm turns the blow aside.", 4000);
+    syncHud();
+    return;
+  }
+  state.hp -= amount;
+  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+  state.invulnUntil = now + 1200;
+  sfx.hurt();
+  flashDamage();
+  if (fromPos) {
+    const dx = state.pos.x - fromPos.x, dz = state.pos.z - fromPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    state.vel.x += (dx / len) * 7;
+    state.vel.z += (dz / len) * 7;
+    state.vel.y += 3.5 * state.gravDir;
+  }
+  if (state.hp <= 0) {
+    state.flying = false;
+    state.dead = true;
+    playBeat("BEAT-death");
+    sub.log("return", realmName(state.realm),
+      "carried back to Arrival; everything written stayed written");
+    toast(BEAT_LINES["BEAT-death"], 8000);
+    const deathPlan = identityOnDeath();
+    setTimeout(() => {
+      state.hp = 10;
+      state.dead = false;
+      if (deathPlan.rescue) rescueArrive(deathPlan.deathRealm);
+      else { respawnAtArrival(); identityRespawnReset(); }
+      syncHud();
+    }, 900);
+  } else if (why) {
+    toast(why);
+  }
+  syncHud();
+}
+
+// ---------- the strike hint (2026-11-26) -------------------------------------
+// While the encounter with the Shadow is in progress, the fox's
+// strike binding stands at the view's edge, bulging — the control
+--- state def hp/dead/pos ---
+93:  pos: new THREE.Vector3(8.5, 20, 8.5), // feet
+99:  hp: 20, maxHp: 20,
+149:  dead: false,
+3477:    t0: performance.now(), dead: false, ring: [] };
+4436:    opaque: { pos: [], norm: [], uv: [], col: [], idx: [] },
+4437:    glow: { pos: [], norm: [], uv: [], col: [], idx: [] },
+12469:        finish({ crossed, folded, dead: !!state.dead });
+12814:        hp: state.hp, grav: state.gravDir,
+12838:        pos: { x: state.pos.x, y: state.pos.y, z: state.pos.z },
+12839:        hp: state.hp,
+13044:    return g ? { alive: g.alive, hp: g.hp, phase: guardianPhase(g),
+13052:    hp: state.hp, dead: state.dead,
+13082:    .map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, gx: m.gx, gy: m.gy,
+13420:    together: { ...mp.together }, hp: state.hp, dead: state.dead,
+  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+    realm: st.realm,
+    pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+    yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+    dead: !!st.dead, gravDir: st.gravDir,
+    consoleOpen: (typeof NOVA_FOX3.nfConsole !== "undefined" && NOVA_FOX3.nfConsole) ? !!NOVA_FOX3.nfConsole.isOpen() : null,
+    linkId: st.riftLink ? st.riftLink.id : null,
+    scheme: st.scheme,
+    ring: st.rift ? { x: +st.rift.x.toFixed(2), z: +st.rift.z.toFixed(2), feetY: st.rift.feetY, end: st.rift.end } : null }; })()`);
+  console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+  return s;
+}
+// A2-HARNESS: cross home to Nova Prime by the player's own path —
+// the bridge tune (1-4-9) opens the rift and walking through it
+// carries the fox home, exactly as the suite's home-crossing legs
+// do. A no-op when the fox already stands in Nova. Returns whether
+// the fox stands in Nova afterwards.
+--- sub exposure ---
+175:state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+1881:      lookPrize = GLOW_BLOCKS.has(baseBlockAt(sub, state.realm, px, py, pz));
+4411:  return baseBlockAt(sub, state.realm, x, y, z);
+4459:    if (meshRealm !== state.realm) return baseBlockAt(sub, meshRealm, x, y, z);
+4560:    const data = genChunk(sub, state.realm, cx, cz);
+4584:  e.data = genChunk(sub, state.realm, cx, cz);
+5431:  const show = state.realm === "nova" && !sub.questDone && !playerInHall();
+5860:  if (checkDaily(sub, state.realm, sx, sy, todayStr())) {
+6506:    const struckB = baseBlockAt(sub, state.realm, bx, by, bz);
+6775:      const judge = chiselYield(sub, state.realm, bx, by, bz);
+window.NOVA_FOX3 = {
+  state, sub, kernels, BACKEND, playerName, standings, eco,
+  speedrun: {
+    arm: () => speedrunArm(),
+5094:      const vis = sub.monsterVisible(m);
+5108:              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+5143:    else if (sub.monsterVisible(m) || revealed) target = 1;
+7001:  return sub.monsterVisible(m) || visionReveals(m);
+7235:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+=== INSPECT2 DONE ===

@@ -1,0 +1,114 @@
+######## demo73 game3.js economy symbols ########
+3131:// ---------- P-6: the solver session (contribute cycles -> credits) --
+3219:      ? `the solver verified your work on ${p.unitId} — ${(grant / 12).toFixed(2)} credits earned` +
+3221:      : `your solver work on ${p.unitId} was verified — a canary piece, paid in thanks rather than credits.`);
+3252:      `this session: ${s.completed} pieces finished, ${s.verified} verified, ${(s.earnedTwelfths / 12).toFixed(2)} credits earned · ` +
+3253:      `today: ${stats ? (stats.twelfths / 12).toFixed(2) : "0.00"} of ${(cap / 12).toFixed(2)} credits` +
+5428:      ? `You found the place of the day — and the day's prize is yours: ${prize.credits} credit${prize.credits === 1 ? "" : "s"}, in your purse.`
+8329:  // The purse rides the inventory line: flux and credits are
+8331:  inv.push(`${eco.tokens} flux`);
+8332:  inv.push(`${eco.credits} credit${eco.credits === 1 ? "" : "s"}`);
+8345:  // ladder shop where credits are spent.
+8350:    const key = `${eco.tokens}|${eco.credits}|${gen ? 1 : 0}`;
+8354:      `<span class="pursecoins">${eco.tokens} flux · ${eco.credits} credit${eco.credits === 1 ? "" : "s"}</span>` +
+8369:      toast("Paid in full — you are a generator. Your purse fills as you play: flux for everyone, credits from your spew.", 5000);
+8510:      `<span class="realmstatus">${held ? "yours" : `${r.price} credits — the ladder shop, below`}</span></div>`;
+8531:      `<span class="realmstatus">${n ? `×${n} in your pack` : "none in your pack"} · sells for ${def.flux} flux</span>` +
+8545:  coinFloater(`+${res.gained} flux`);
+8546:  ecoNote(`sold ${res.count} ${res.def.name} for ${res.gained} flux — it's in your purse.`);
+8569:      ? `You are a generator (${eco.entitlement.source === "gift" ? "gifted in" : "unlocked with a Gumroad key"})${myNumber ? ` — № ${myNumber} on the written record` : " — your number lands when the shared map reads your claim back"}. Your play spews flux for the world and earns credits.${BACKEND.sessionPaid ? " The global server confirms your key for this session." : ""}`
+8570:      : "You play free — the whole launch world is yours. An unlock key (a $6 Gumroad purchase, or a friend's 100-credit gift) makes you a generator: your play earns credits, and your name joins the written record.";
+8575:      `purse: ${eco.tokens} flux · ${eco.credits} credit${eco.credits === 1 ? "" : "s"}` +
+8576:      (eco.poolSpewed ? ` · ${eco.poolSpewed} flux spewed for the world, not yet posted` : "") +
+8630:  if (eco.credits < ECO_RATES.GIFT_PRICE_CREDITS) {
+8631:    ecoNote(`a gift costs ${ECO_RATES.GIFT_PRICE_CREDITS} credits — your purse holds ${eco.credits}.`);
+8635:  if (!res.ok) { ecoNote("the gift didn't go through — your credits are untouched."); return; }
+8639:  ecoNote("100 credits spent. Give that key to a friend — they paste it here, and they're a generator for life. The key itself is the gift; keep it somewhere safe until it's theirs.");
+8645:function convertFromPanel() {
+8646:  const res = convertTokens(eco, 1);
+8647:  if (!res.converted) {
+8648:    ecoNote(`conversion turns ${ECO_RATES.CONVERSION_TOKENS_PER_CREDIT} flux into 1 credit — your purse holds ${eco.tokens} flux.`);
+8652:  ecoNote(`turned ${res.spent} flux into ${res.converted} credit. The flux is gone; the credit is yours.`);
+8663:    ecoNote(res.reason === "funds" ? `your purse holds ${eco.credits} credits — not enough for that hand-down.`
+8665:      : "a hand-down is a whole number of credits, at least 1.");
+8680:// final the moment it lands (economy.js buyRung): credits out
+8702:            ? `${r.price} credits · not yet on the shelf`
+8704:              ? `${r.price} credits · after ${rungById(r.requires).name}`
+8705:              : `${r.price} credits`;
+8717:    (spent ? ` · ${spent} credits laid on it` : "") + `</div>`;
+8725:      res.reason === "funds" ? `${r.name} costs ${r.price} credits — your purse holds ${eco.credits}. Your credits are untouched.`
+8735:  ecoNote(`${res.rung.name} is yours — ${res.rung.price} credits laid on the ladder. It stays in your save and its copies.`);
+10738:$("btn-convert").addEventListener("click", () => convertFromPanel());
+11334:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) persistEco();
+11338:  if (minted.tokensMinted) coinFloater(`+${minted.tokensMinted} flux`);
+11339:  if (minted.tokensSpewed) coinFloater(`+${minted.tokensSpewed} flux spewed for the world`);
+11340:  if (minted.creditsMinted) { coinFloater(`+${minted.creditsMinted} credit${minted.creditsMinted === 1 ? "" : "s"}`); sfx.coinChime(); }
+11341:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) syncHud();
+11349:  // Spew is the generator's gift to the world: once a hundred flux
+11353:    sub.log("spew", "the shared pool", `${eco.poolSpewed} flux from a generator's play`);
+11484:  nfPrint(`purse: ${e.tokens} flux · ${e.credits} credit${e.credits === 1 ? "" : "s"} · tier ${t.status}${t.source ? ` (${t.source})` : ""}${t.purchaseNumber ? ` · purchase #${t.purchaseNumber}` : ""} · lifetime earned ${e.lifetime.tokensEarned} flux / ${e.lifetime.creditsEarned} credits`);
+11703:  purse: { usage: "purse — flux, credits, tier, lifetime", run: () => nfCmdPurse() },
+12132:    tokens: eco.tokens, credits: eco.credits, sold: eco.lifetime.materialsSold }),
+12227:  ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+12228:  ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
+12348:  ecoState: () => JSON.parse(JSON.stringify(eco)),
+12349:  ecoAccrue: (seconds) => {
+12356:  ecoBuyRung: (id) => {
+######## demo73 world.js economy symbols ########
+######## demo77 game3.js economy symbols ########
+3135:// ---------- P-6: the solver session (contribute cycles -> credits) --
+3223:      ? `the solver verified your work on ${p.unitId} — ${(grant / 12).toFixed(2)} credits earned` +
+3225:      : `your solver work on ${p.unitId} was verified — a canary piece, paid in thanks rather than credits.`);
+3256:      `this session: ${s.completed} pieces finished, ${s.verified} verified, ${(s.earnedTwelfths / 12).toFixed(2)} credits earned · ` +
+3257:      `today: ${stats ? (stats.twelfths / 12).toFixed(2) : "0.00"} of ${(cap / 12).toFixed(2)} credits` +
+5448:      ? `You found the place of the day — and the day's prize is yours: ${prize.credits} credit${prize.credits === 1 ? "" : "s"}, in your purse.`
+8357:  // The purse rides the inventory line: flux and credits are
+8359:  inv.push(`${eco.tokens} flux`);
+8360:  inv.push(`${eco.credits} credit${eco.credits === 1 ? "" : "s"}`);
+8373:  // ladder shop where credits are spent.
+8378:    const key = `${eco.tokens}|${eco.credits}|${gen ? 1 : 0}`;
+8382:      `<span class="pursecoins">${eco.tokens} flux · ${eco.credits} credit${eco.credits === 1 ? "" : "s"}</span>` +
+8397:      toast("Paid in full — you are a generator. Your purse fills as you play: flux for everyone, credits from your spew.", 5000);
+8538:      `<span class="realmstatus">${held ? "yours" : `${r.price} credits — the ladder shop, below`}</span></div>`;
+8559:      `<span class="realmstatus">${n ? `×${n} in your pack` : "none in your pack"} · sells for ${def.flux} flux</span>` +
+8573:  coinFloater(`+${res.gained} flux`);
+8574:  ecoNote(`sold ${res.count} ${res.def.name} for ${res.gained} flux — it's in your purse.`);
+8597:      ? `You are a generator (${eco.entitlement.source === "gift" ? "gifted in" : "unlocked with a Gumroad key"})${myNumber ? ` — № ${myNumber} on the written record` : " — your number lands when the shared map reads your claim back"}. Your play spews flux for the world and earns credits.${BACKEND.sessionPaid ? " The global server confirms your key for this session." : ""}`
+8598:      : "You play free — the whole launch world is yours. An unlock key (a $6 Gumroad purchase, or a friend's 100-credit gift) makes you a generator: your play earns credits, and your name joins the written record.";
+8603:      `purse: ${eco.tokens} flux · ${eco.credits} credit${eco.credits === 1 ? "" : "s"}` +
+8604:      (eco.poolSpewed ? ` · ${eco.poolSpewed} flux spewed for the world, not yet posted` : "") +
+8658:  if (eco.credits < ECO_RATES.GIFT_PRICE_CREDITS) {
+8659:    ecoNote(`a gift costs ${ECO_RATES.GIFT_PRICE_CREDITS} credits — your purse holds ${eco.credits}.`);
+8663:  if (!res.ok) { ecoNote("the gift didn't go through — your credits are untouched."); return; }
+8667:  ecoNote("100 credits spent. Give that key to a friend — they paste it here, and they're a generator for life. The key itself is the gift; keep it somewhere safe until it's theirs.");
+8673:function convertFromPanel() {
+8674:  const res = convertTokens(eco, 1);
+8675:  if (!res.converted) {
+8676:    ecoNote(`conversion turns ${ECO_RATES.CONVERSION_TOKENS_PER_CREDIT} flux into 1 credit — your purse holds ${eco.tokens} flux.`);
+8680:  ecoNote(`turned ${res.spent} flux into ${res.converted} credit. The flux is gone; the credit is yours.`);
+8691:    ecoNote(res.reason === "funds" ? `your purse holds ${eco.credits} credits — not enough for that hand-down.`
+8693:      : "a hand-down is a whole number of credits, at least 1.");
+8708:// final the moment it lands (economy.js buyRung): credits out
+8730:            ? `${r.price} credits · not yet on the shelf`
+8732:              ? `${r.price} credits · after ${rungById(r.requires).name}`
+8733:              : `${r.price} credits`;
+8745:    (spent ? ` · ${spent} credits laid on it` : "") + `</div>`;
+8753:      res.reason === "funds" ? `${r.name} costs ${r.price} credits — your purse holds ${eco.credits}. Your credits are untouched.`
+8763:  ecoNote(`${res.rung.name} is yours — ${res.rung.price} credits laid on the ladder. It stays in your save and its copies.`);
+10766:$("btn-convert").addEventListener("click", () => convertFromPanel());
+11362:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) persistEco();
+11366:  if (minted.tokensMinted) coinFloater(`+${minted.tokensMinted} flux`);
+11367:  if (minted.tokensSpewed) coinFloater(`+${minted.tokensSpewed} flux spewed for the world`);
+11368:  if (minted.creditsMinted) { coinFloater(`+${minted.creditsMinted} credit${minted.creditsMinted === 1 ? "" : "s"}`); sfx.coinChime(); }
+11369:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) syncHud();
+11377:  // Spew is the generator's gift to the world: once a hundred flux
+11381:    sub.log("spew", "the shared pool", `${eco.poolSpewed} flux from a generator's play`);
+11512:  nfPrint(`purse: ${e.tokens} flux · ${e.credits} credit${e.credits === 1 ? "" : "s"} · tier ${t.status}${t.source ? ` (${t.source})` : ""}${t.purchaseNumber ? ` · purchase #${t.purchaseNumber}` : ""} · lifetime earned ${e.lifetime.tokensEarned} flux / ${e.lifetime.creditsEarned} credits`);
+11731:  purse: { usage: "purse — flux, credits, tier, lifetime", run: () => nfCmdPurse() },
+12160:    tokens: eco.tokens, credits: eco.credits, sold: eco.lifetime.materialsSold }),
+12255:  ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+12256:  ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
+12376:  ecoState: () => JSON.parse(JSON.stringify(eco)),
+12377:  ecoAccrue: (seconds) => {
+12384:  ecoBuyRung: (id) => {
+######## demo77 world.js economy symbols ########

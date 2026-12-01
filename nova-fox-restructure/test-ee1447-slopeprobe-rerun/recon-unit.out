@@ -1,0 +1,66 @@
+=== RECON EE1447 START ===
+now=2026-11-29T00:43:51-06:00 EE_NOW=1447
+BRANCH:exo
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+HEAD:d80111da4e06dc61d92b0033f3c1f063c6542b24
+ORIGIN_EXO:d80111da4e06dc61d92b0033f3c1f063c6542b24
+LSREMOTE:d80111da4e06dc61d92b0033f3c1f063c6542b24
+EXPECTED:d80111da4e06dc61d92b0033f3c1f063c6542b24
+d80111d demo88: slope-probe harness hardening — slope-crosses FAIL detail carries full slopeOut transcript (was last-line only)
+cb394e9 demo86: stamp NF_SHIP_EE:1440
+e0411b2 demo86: regenerate build outputs (build3.py --lite) after F-50/F-52/F-51 landings (consumer EE 1438)
+--- demo88 present ---
+builds/demo88
+--- index sha ---
+10bb5078493db367a87332b7456c2f287b51ffe0df519333defb71a67ba0f735  builds/demo88/index.html
+EXPECTED_SHA:10bb5078493db367a87332b7456c2f287b51ffe0df519333defb71a67ba0f735
+--- NF_SHIP_EE count ---
+1
+      1 NF_SHIP_EE:1440
+NF_SHIP_EE1440_COUNT:1
+--- tracked dirty count ---
+0
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+--- REBASE-NEEDED grep hub nf-repo top-level *.md ---
+top_md_rebase_grep_exit=0
+REBASE_NEEDED_COUNT_TOP_MD:0
+/home/wbic16/nf-repo/BUILD-QUEUE.md
+/home/wbic16/nf-repo/JOY-BANTER-DRAFT-EMISE.md
+/home/wbic16/nf-repo/JOY-BANTER.md
+/home/wbic16/nf-repo/MR-ENTRY.md
+/home/wbic16/nf-repo/README.md
+--- code readback L2043-2049 demo88/cdp_test3.mjs ---
+      Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+      slopeOut.trim().split("\n").pop());
+    check("console: slope probe crosses on a standable rise (the carve)",
+      /PASS\s+crossed/.test(slopeOut),
+      slopeOut.trim());
+    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+--- slope line checks ---
+2028:    const slopeOut = await conRun("rift-slope");
+2031:      slopeOut.includes("steepest rise"),
+2032:      slopeOut.trim().split("\n").pop());
+2039:    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+2040:    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2044:      slopeOut.trim().split("\n").pop());
+2046:      /PASS\s+crossed/.test(slopeOut),
+2047:      slopeOut.trim());
+2049:      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2050:      !slopeOut.includes("anchored to the ground where the tune was played"),
+2051:      slopeOut.trim().split("\n").pop());
+=== UNIT ===
+unit_exit=0
+  ok  dial: an unlocked fox may shift again, once the write gap has passed
+1503 passed, 0 failed
+  ok  F-GAME-51 (10): the step machine is retired — no _monsterStep definition or call remains in world.js
+  ok  F-GAME-51 (10): the only m.gx = / m.gy = writers in world.js are the integrator's sync and carryMonster's re-placement (spawn writes the record literal; the gummy bears write their own g records)
+  ok  F-GAME-51 (10): the view's one placement reader reads the continuous position (game3.js monsterWorldPos)
+
+1503 passed, 0 failed
+=== RECON+UNIT DONE ===

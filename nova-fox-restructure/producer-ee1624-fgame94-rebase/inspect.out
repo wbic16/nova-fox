@@ -1,0 +1,327 @@
+=== INSPECT WORLD SPAWN + TEST3 TAILS ===
+--- base-world.js spawnHp def ---
+--- base-world.js spawnMonster hp/maxHp/strikeFlinch lines ---
+--- other-world.js spawnHp def ---
+2662:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+2700:      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+--- other-world.js spawnMonster hp/maxHp/strikeFlinch lines ---
+2700:      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+--- current-world.js spawnHp def ---
+--- current-world.js spawnMonster hp/maxHp/strikeFlinch lines ---
+569:// VISUAL ONLY: strikeFlinchTicks is a timer the view reads to pose the
+2086:      if ((m.strikeFlinchTicks || 0) > 0) m.strikeFlinchTicks--; // F-GAME-95: the reaction timer counts down for EVERY kind (incl. the wisp and the guardian, which the loop below treats specially) — visual only, no motion reads it
+2704:      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, strikeFlinchTicks: 0, // F-GAME-95: the strike-applied reaction timer (visual only; see STRIKE_FLINCH_TICKS)
+2821:    m.strikeFlinchTicks = STRIKE_FLINCH_TICKS; // F-GAME-95: the reaction starts exactly here — a landed strike only (the glance above returns before this line, a miss never calls strikeMonster)
+--- current world spawn block (grep spawnMonster) ---
+1595:    this.monsters = []; // monster records (see spawnMonster)
+1725:      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1728:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+2323:          this.spawnMonster(player.realmId, gx, gy, "surface");
+2683:  spawnMonster(realmId, gx, gy, kind) {
+  // eats the whole search — then gives up: the memory clears and the
+  // shipped drift home resumes. Written in the log at both ends.
+  _monsterSearch(m, speed) {
+    if (m.mode === "hunt") {
+      m.mode = "search";
+      m.searchTicks = SEARCH_TICKS;
+      this.log("search", `${realmById(m.realmId).name} ${m.lastKnown.x * 2 + 1},${m.lastKnown.y * 2 + 1}`,
+        "the pack has lost the fox — it searches where he was last known");
+    }
+    if (--m.searchTicks <= 0) {
+      m.mode = null;
+      m.lastKnown = null;
+      m.searchTicks = 0;
+      this.log("give-up", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+        "the search cools — the pack disperses, each to where it rose");
+      return;
+    }
+    const lk = m.lastKnown;
+    let tx = lk.x, ty = lk.y;
+    if (m.gx === lk.x && m.gy === lk.y) {
+      // At the place: work the ring. The slice turns every 15 ticks.
+      const RING = [[2, 0], [0, 2], [-2, 0], [0, -2],
+                    [2, 2], [-2, 2], [2, -2], [-2, -2]];
+      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+      tx = lk.x + RING[idx][0];
+      ty = lk.y + RING[idx][1];
+      if (m.gx === tx && m.gy === ty) return; // holding this waypoint
+    }
+    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
+  }
+
+  // --- monsters ------------------------------------------------------------
+
+  spawnMonster(realmId, gx, gy, kind) {
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      px: gx, py: gy, vx: 0, vy: 0, // F-GAME-51: continuous position + velocity (cells, cells/tick); gx/gy are the DERIVED cell (Math.round of p), written here at spawn placement and by the integrator's sync only
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+      // A2-MONSTER: the fight clock — ticks in this fight, the morph
+      // stage they have earned, the action cycle, brace and recoil.
+      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+      // THE FLICKER: its fixed burst/stop beat — clock, current state,
+      // and the burst target captured at the burst's start.
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, strikeFlinchTicks: 0, // F-GAME-95: the strike-applied reaction timer (visual only; see STRIKE_FLINCH_TICKS)
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+        : kind === "bloom" ? "hunter" // THE BLOOM: always a hunter, never a stalker — it comes straight at the fox, alone in the lush
+        : kind === "reach" ? "stalker" // THE REACH: always a stalker, never a hunter — it runs to cut the fox off, across the flat
+        : kind === "pale" ? "hunter" // THE PALE: always a hunter, never a stalker — it comes straight at the fox across the bare flats, alone in the light
+        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+        : kind === "mesa" ? "hunter" // THE MESA: always a hunter, never a stalker — it comes straight at the fox across the steps, alone on the terraces
+        : kind === "moss" ? "stalker" // THE MOSS: always a stalker, never a hunter — it runs to where the fox is going and posts itself in the moss on his line, in plain texture
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. 'surface' things and cinder husks
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+    if (m.kind === "wisp" || m.kind === "guardian") return false;
+    const nativeId = m.nativeRealmId ?? m.realmId;
+    m.realmId = toRealmId;
+    m.gx = gx;
+    m.gy = gy;
+    m.px = gx; m.py = gy; m.vx = 0; m.vy = 0; // F-GAME-51: a carried thing arrives at rest — its continuous state is re-placed with its cell
+    m.hx = gx;
+    m.hy = gy;
+    m.restTicks = 0;
+    m.mode = null; // EE 1088 (P-3): carried through a rift, the trail is cold
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+    return true;
+  }
+  monsterVisible(m) {
+    if (!m.alive) return false;
+    if (m.kind === "wisp") return true; // the training thing stays in the light
+    if (m.engaged) return true; // EE 995: engaged things do not fade
+    // Item #6: the husk does not phase-dance — it stays shown for
+    // two phases of three (the Bright Charm's longer glimpse is
+    // its natural state, inside this same visibility mechanism).
+    if (m.kind === "husk") return m.phase !== 2;
+    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+    if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    // THE FLICKER: shown fully at rest; while bursting it is between
+    // glimpses — the phase mechanism inverted from the glimmer,
+    // showing only on phase 2. Visibility only, never invulnerability.
+    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+    return m.phase === 0;
+  }
+  // A strike that lands: the thing is edited out of the world, and
+  // the place keeps the scar — an override the generator will honor
+  // on every future derivation of that chunk.
+  strikeMonster(m, strikerCell = null) {
+    if (!m.alive) return false;
+    // A2-MONSTER: a braced thing turns the blow — the guard/brace
+    // action's whole worth. The glance spends the brace, deals
+    // nothing, and does not count as a landed strike (no recoil).
+    // THE BRACEHOLD: its brace turns only a FRONTAL blow (the fox
+    // inside its heading arc, the F-GAME-41 gate read the other
+    // way) — a strike from behind its arc lands true and does not
+    // spend the brace. With no striker cell named, the old rule
+    // stands whole (the blow is read as frontal).
+    if ((m.guardTicks || 0) > 0) {
+=====OTHER SPAWN=====
+      m.searchTicks = 0;
+      this.log("give-up", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+        "the search cools — the pack disperses, each to where it rose");
+      return;
+    }
+    const lk = m.lastKnown;
+    let tx = lk.x, ty = lk.y;
+    if (m.gx === lk.x && m.gy === lk.y) {
+      // At the place: work the ring. The slice turns every 15 ticks.
+      const RING = [[2, 0], [0, 2], [-2, 0], [0, -2],
+                    [2, 2], [-2, 2], [2, -2], [-2, -2]];
+      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+      tx = lk.x + RING[idx][0];
+      ty = lk.y + RING[idx][1];
+      if (m.gx === tx && m.gy === ty) return; // holding this waypoint
+    }
+    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
+  }
+
+  // --- monsters ------------------------------------------------------------
+
+  spawnMonster(realmId, gx, gy, kind) {
+    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      px: gx, py: gy, vx: 0, vy: 0, // F-GAME-51: continuous position + velocity (cells, cells/tick); gx/gy are the DERIVED cell (Math.round of p), written here at spawn placement and by the integrator's sync only
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+      // A2-MONSTER: the fight clock — ticks in this fight, the morph
+      // stage they have earned, the action cycle, brace and recoil.
+      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+      // THE FLICKER: its fixed burst/stop beat — clock, current state,
+      // and the burst target captured at the burst's start.
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+        : kind === "bloom" ? "hunter" // THE BLOOM: always a hunter, never a stalker — it comes straight at the fox, alone in the lush
+        : kind === "reach" ? "stalker" // THE REACH: always a stalker, never a hunter — it runs to cut the fox off, across the flat
+        : kind === "pale" ? "hunter" // THE PALE: always a hunter, never a stalker — it comes straight at the fox across the bare flats, alone in the light
+        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+        : kind === "mesa" ? "hunter" // THE MESA: always a hunter, never a stalker — it comes straight at the fox across the steps, alone on the terraces
+        : kind,
+    };
+    this.monsters.push(m);
+=====BASE SPAWN hp line=====
+2645:      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+--- merged world non-conflict F94 markers ---
+569:// VISUAL ONLY: strikeFlinchTicks is a timer the view reads to pose the
+578:export function strikeFlinchPose(flinchTicks, kind) {
+622:// segments at once. monsterHpBar also reports hitsRemaining for a
+637:export const MONSTER_HP_BAR = {
+645:export function monsterHpBar(m, damage = 1) {
+654:  const B = MONSTER_HP_BAR;
+2140:      if ((m.strikeFlinchTicks || 0) > 0) m.strikeFlinchTicks--; // F-GAME-95: the reaction timer counts down for EVERY kind (incl. the wisp and the guardian, which the loop below treats specially) — visual only, no motion reads it
+2738:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+2759:      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, strikeFlinchTicks: 0, // F-GAME-95: the strike-applied reaction timer (visual only; see STRIKE_FLINCH_TICKS)
+2779:      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2880:    m.strikeFlinchTicks = STRIKE_FLINCH_TICKS; // F-GAME-95: the reaction starts exactly here — a landed strike only (the glance above returns before this line, a miss never calls strikeMonster)
+--- test3 tails ---
+--- base-test3.mjs lines=12827 headers ---
+tail:
+    (gameSrc.match(/function sandMeltCue\(\)/g) || []).length === 1);
+}
+
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- other-test3.mjs lines=12927 headers ---
+12828:// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+12837:  check("F-GAME-94 pin: spawn records maxHp beside hp (surface 3, the bar's scale)",
+12840:  check("F-GAME-94 pin (show rule): no bar before a fight — not engaged, not aggroed, undamaged",
+12844:  check("F-GAME-94 pin (show rule): the bar stands once engaged, full at spawn hp",
+12850:  check("F-GAME-94 pin: one paw strike — fill 2/3, two filled segments, 2 hits left",
+12855:  check("F-GAME-94 pin: two paw strikes — 1 filled segment vs 2 before (2-vs-1 hits is unmistakable)",
+12858:  check("F-GAME-94 pin: the bar's hits-remaining reads the weapon in hand (Small Sword damage at this head)",
+12865:  check("F-GAME-94 pin: a damage-2 weapon reads 2 hits left on a full husk (hp 4)",
+12869:  check("F-GAME-94 pin: one damage-2 blow — husk fill halves, 1 hit left",
+12874:  check("F-GAME-94 pin (clear rule): the bar is gone the strike the monster dies",
+12881:  check("F-GAME-94 pin (clear rule): disengage clears the bar (engaged latch released)",
+12889:  check("F-GAME-94 pin (clear rule): fight over (disengaged, grudge cooled) — no bar, even wounded",
+12896:  check("F-GAME-94 pin: the training wisp shows its bar after the first landed strike",
+12903:  check("F-GAME-94 pin: the guardian spawns at hp 30 / maxHp 30 and its bar stands in the fight",
+12905:  check("F-GAME-94 pin (prominence rule): the boss bar is twice a normal bar in both dimensions and rides higher",
+12910:  check("F-GAME-94 pin: ten paw strikes on the guardian — fill 20/30, phase 2 at the exact third, 20 hits left",
+12915:  check("F-GAME-94 pin (source): the view renders one world-anchored bar sprite per fighting monster from the pure rule",
+12918:  check("F-GAME-94 pin (source): the boss bar is HUD-anchored in the page and mirrored from the same rule in syncHud",
+12921:  check("F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty",
+tail:
+    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&
+    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- current-test3.mjs lines=13341 headers ---
+13208:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+13270:// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+tail:
+    game.includes("aggroDiag: () => ({ on: aggroDiagOn, rows: aggroDiagRows()") &&
+    game.includes("toggleAggroDiag: (force) => toggleAggroDiag(force)"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- merged test3 conflict sides summary ---
+cur_lines 62 oth_lines 165
+cur_head // ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+oth_head ['// Will: "Include a diagnostic I can access by pressing F1 to display', '// distance to active agro monsters." Behavioural pins run the game\'s', '// own aggroDiagRowsFor / aggroDiagText, extracted from game3.js, on a', '// staged monster set; the wiring pins are source checks, stated as such.']
+cur_tail 'EAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"\') &&\n    gameSrc.includes("toast(sandSkillToastText(), 8000)"));\n}\n\n// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =============='
+oth_tail 'hearts cyan filled, deep blue empty",\n    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&\n    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));\n'
+suffix_head '}\n\nconsole.log(`\\n${pass} passed, ${fail} failed`);\nprocess.exit(fail ? 1 : 0);\n'
+prefix_tail 'ludes("sandMeltCue();") &&\n    (gameSrc.match(/sandMeltCuesShown\\+\\+/g) || []).length === 1 &&\n    SAND_MELT_CUE_CAP === 2 &&\n    (gameSrc.match(/function sandMeltCue\\(\\)/g) || []).length === 1);\n}\n\n\n'
+=== INSPECT DONE ===

@@ -1,0 +1,203 @@
+348:    } else if (kind === "bracehold") {
+399:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+400:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+4844:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "pillar" ? 0xf0c860 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4845:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "pillar" ? 1.2 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4890:  if (kind === "bracehold") {
+5121:  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+5319:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+    // stem-cluster until it moves; the shared eye pair sits low
+    // in the stems. NO PointLight of its own — the husk owns the
+    // low light; this thing owns the stems.
+    dark.color.set(0x0a140c);
+    body.scale.set(0.9, 1.05, 0.9);
+    body.position.y = 0.9;
+    const stemShades = [0x14200f, 0x1a2a12, 0x101a0b, 0x1e3016, 0x16240e];
+    stemShades.forEach((shade, i) => {
+      const stemMat = mat(shade, 0x0d1f08, 0.3);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35 - (i % 3) * 0.18, 0.14), stemMat);
+      stem.position.set(-0.36 + i * 0.18, 0.78, (i % 2 === 0 ? 0.3 : -0.3));
+      g.add(stem);
+    });
+  }
+  if (kind === "withe") {
+    // THE WITHE: a dark-thing body drawn out into long hanging
+    // strands like willow withes — it reads as one more
+    // strand-curtain until it moves; the shared eye pair sits low
+    // in the strands. NO PointLight of its own — the husk owns the
+    // low light; this thing owns the strands.
+    dark.color.set(0x0c120a);
+    body.scale.set(0.85, 1.1, 0.85);
+    body.position.y = 0.95;
+    const strandShades = [0x18220f, 0x1e2a13, 0x121a0b, 0x232f16, 0x1a2610, 0x151f0d];
+    strandShades.forEach((shade, i) => {
+      const strandMat = mat(shade, 0x101f08, 0.3);
+      const len = 1.55 - (i % 3) * 0.22;
+      const strand = new THREE.Mesh(new THREE.BoxGeometry(0.1, len, 0.1), strandMat);
+      strand.position.set(-0.4 + i * 0.16, 1.62 - len / 2, (i % 2 === 0 ? 0.28 : -0.28));
+      g.add(strand);
+    });
+  }
+  if (kind === "bloom") {
+    // THE BLOOM: a dark-thing body opened into broad petal planes
+    // like an orchid bloom — it reads as one more flower-head in
+    // the lush until it moves; the shared eye pair sits at the
+    // throat of the bloom. NO PointLight of its own — the husk
+    // owns the low light; this thing owns the opening.
+    dark.color.set(0x140a16);
+    body.scale.set(1.05, 0.75, 1.05);
+    body.position.y = 0.82;
+    const petalShades = [0x2a1430, 0x351a3a, 0x241026, 0x3d2044, 0x2e1834, 0x1e0e24];
+    petalShades.forEach((shade, i) => {
+      const petalMat = mat(shade, 0x2a0a30, 0.35);
+      const petal = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.34), petalMat);
+      const ang = (i / petalShades.length) * Math.PI * 2;
+      petal.position.set(Math.cos(ang) * 0.42, 1.18 + (i % 2) * 0.1, Math.sin(ang) * 0.42);
+      petal.rotation.y = -ang;
+      petal.rotation.z = 0.35;
+      g.add(petal);
+    });
+  }
+  if (kind === "reach") {
+    // THE REACH: a dark-thing body drawn long and low, stretched
+    // level with the ground it crosses — it reads as one more long
+    // shadow on the flat until it turns across your path; the
+    // shared eye pair sits forward, at the leading end. NO
+    // PointLight of its own — the husk owns the low light; this
+    // thing owns the crossing.
+    dark.color.set(0x100e08);
+    body.scale.set(1.6, 0.45, 0.75);
+    body.position.y = 0.45;
+    const shadowShades = [0x1a160c, 0x211c10, 0x14110a, 0x262013];
+    shadowShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1f1808, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.6), slabMat);
+      slab.position.set(-0.55 + i * 0.36, 0.62, (i % 2 === 0 ? 0.06 : -0.06));
+      g.add(slab);
+    });
+  }
+  if (kind === "pale") {
+    // THE PALE: a dark-thing body flattened and spread thin like
+    // a dusting that never settled — low, wide, pale-rimmed; flat
+    // dust planes across its back in the surface's own two
+    // substances (sandstone pale, shale grey) so at rest it reads
+    // as one more dusted patch of the flats; the shared eye pair
+    // sits low at the front. NO PointLight of its own — the husk
+    // owns the low light; this thing owns the exposure.
+    dark.color.set(0x12100c);
+    body.scale.set(1.35, 0.55, 1.1);
+    body.position.y = 0.55;
+    const dustShades = [0x2a2418, 0x33291a, 0x23231f, 0x3a2f1e];
+    dustShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), slabMat);
+      slab.position.set(-0.5 + i * 0.33, 0.72, (i % 2 === 0 ? 0.18 : -0.18));
+      g.add(slab);
+    });
+  }
+  if (kind === "pillar") {
+    // THE PILLAR: a dark-thing body drawn tall and narrow like a
+=== pale test hunter pace ===
+2:    const s = new Subspace();
+12:    const sN = new Subspace();
+14:    const sW = new Subspace();
+21:    const s = new Subspace();
+28:    const s2 = new Subspace();
+41:    const s = new Subspace();
+45:    check("pale: it rises with 2 hp, always a hunter (never a stalker)", u.hp === 2 && u.role === "hunter");
+67:    const s = new Subspace();
+82:    const s = new Subspace();
+100:    const s = new Subspace();
+108:    const s2 = new Subspace();
+116:    const s3 = new Subspace();
+132:    const s = new Subspace();
+149:  const stagePale = (snareTicks) => {
+150:    const s = new Subspace();
+156:    if (snareTicks) m.snareTicks = snareTicks;
+160:  check("pale: a hunter at normal pace — twelve cells in twelve ticks (the thicket/bloom hunter lane)",
+161:    stagePale(0) === 18, `gx=${stagePale(0)}`);
+162:  check("pale: the snare reaches it at the standard factor — six cells in twelve ticks",
+163:    stagePale(999) === 24 && stagePale(999) > stagePale(0), `gx=${stagePale(999)}`);
+167:    const s = new Subspace();
+180:    const s = new Subspace();
+    const fox = { realmId: "halycon", bx: 21, bz: 21 };
+    for (let i = 0; i < 6; i++) s.tick(fox);
+    const evs = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action !== "morph");
+    check("pale: its first fight action is the spit (spit leads the cycle)",
+      evs.length >= 1 && evs[0].action === "spit",
+      `evs=${JSON.stringify(evs.map((e) => e.action))}`);
+    for (let i = 0; i < 12; i++) s.tick(fox);
+    check("pale: it morphs on its fight clock — Bared at 18 fight ticks",
+      u.fightStage === 2 && u.fightTicks === 18, `stage=${u.fightStage} ticks=${u.fightTicks}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("halycon", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("halycon", 10, 10, "pale");
+    s.tickCount = 100;
+    u.actionSeq = 0; u.nextActionTick = 100;
+    s._fightTick(u, 21, 10);
+    const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("pale: its spit reaches at range 11 (the standard range)", evs11.length === 1 && evs11[0].damage === 1,
+      `evs=${JSON.stringify(evs11)}`);
+    u.actionSeq = 0; u.nextActionTick = 100;
+    s._fightTick(u, 22, 10);
+    const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("pale: its spit does NOT reach at range 12", evs12.length === 0,
+      `evs=${JSON.stringify(evs12)}`);
+  }
+  // Solitary: NO pack strike-share and NO pack memory in EITHER direction.
+  {
+    const s = new Subspace();
+    s.getScroll("halycon", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("halycon", 12, 12, "pale");
+    const pal = s.spawnMonster("halycon", 15, 12, "surface");
+    s.strikeMonster(u);
+    check("pale: striking a pale wakes no pack — it is solitary",
+      u.aggro === true && !pal.aggro && !pal.engaged);
+    const s2 = new Subspace();
+    s2.getScroll("halycon", 0, 0);
+    s2.monsters.length = 0;
+    const m2 = s2.spawnMonster("halycon", 12, 12, "surface");
+    const u2 = s2.spawnMonster("halycon", 15, 12, "pale");
+    s2.strikeMonster(m2);
+    check("pale: a struck glimmer's pack call never reaches a pale",
+      m2.aggro === true && !u2.aggro && !u2.engaged);
+    const s3 = new Subspace();
+    s3.getScroll("halycon", 0, 0);
+    s3.monsters.length = 0;
+    const u3 = s3.spawnMonster("halycon", 12, 12, "pale");
+    const kin = s3.spawnMonster("halycon", 15, 12, "pale");
+    s3.strikeMonster(u3);
+    check("pale: striking one pale wakes no pale kin either",
+      u3.aggro === true && !kin.aggro && !kin.engaged);
+    s2._noteSeen(m2, 12, 12);
+    check("pale: the pack's shared memory is NOT told to a pale",
+      u2.lastKnown === null && u2.mode === null);
+    check("pale: a pale's sighting is never shared to the pack (no _noteSeen call-site names pale)",
+      !worldSrc.includes('m.kind === "pale") this._noteSeen') &&
+      !worldSrc.includes('"pale") this._noteSeen'));
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("halycon", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("halycon", 12, 12, "pale");
+    u.guardTicks = 3;
+    const hp0 = u.hp;
+    check("pale: a guarded strike glances — no damage, guard spent, no recoil",
+      s.strikeMonster(u) === false && u.hp === hp0 &&
+      u.guardTicks === 0 && (u.recoilTicks || 0) === 0);
+    check("pale: the glance spends the guard — the next strike lands true",
+      s.strikeMonster(u) === false && u.hp === hp0 - 1);
+    const u2 = s.spawnMonster("halycon", 20, 12, "pale");
+    u2.heading = 0; u2.guardTicks = 3;
+    const hp2 = u2.hp;
+    check("pale: a guarded REAR strike glances too (the shared rule — no frontal-only exception)",
+      s.strikeMonster(u2, { x: u2.gx - 2, y: u2.gy }) === false && u2.hp === hp2 && u2.guardTicks === 0);
+  }
+  const stagePale = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0); s.getScroll("delta", 1, 0);

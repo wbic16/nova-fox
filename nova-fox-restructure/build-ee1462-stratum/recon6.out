@@ -1,0 +1,322 @@
+=== game3 buildMonsterMesh 4600-4800 ===
+        Math.abs(cx - pcx) > RENDER_R + 2 || Math.abs(cz - pcz) > RENDER_R + 2) {
+      scene.remove(e.group);
+      disposeGroup(e.group);
+      chunkStore.delete(key);
+    }
+  }
+}
+
+// ---------- monsters in the view -------------------------------------------
+
+const monsterMeshes = new Map(); // monster id -> THREE.Group
+// EE 1023 (item 3): when the fox's blow last landed on each thing —
+// the view's half of "they turn red when attacked".
+const monsterHitAt = new Map();
+const RED_HOT = new THREE.Color(0xff2418);
+
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+    heart.position.set(0.56, 1.12, 0);
+    heart.rotation.y = Math.PI / 2;
+    g.add(heart);
+    g.userData.heartMesh = heart;
+  }
+  if (kind === "husk") {
+    // Item #6 (THE CINDER HUSK): a glimmer that burned and did not
+    // go out — near-black body, ember-orange studs, emissive crack
+    // seams, a low steady light, one step larger than a glimmer.
+    g.scale.setScalar(1.3);
+    dark.color.set(0x0b0908); dark.emissive.set(0xff4400); dark.emissiveIntensity = 0.35;
+    studMat.color.set(0x2a1408); studMat.emissive.set(0xff6a00); studMat.emissiveIntensity = 1.1;
+    const seamMat = mat(0x1a0d06, 0xff5500, 1.6);
+    for (const [sy2, sz2, len] of [[0.95, 0.12, 0.7], [0.8, -0.26, 0.45], [1.15, -0.05, 0.3]]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.07), seamMat);
+      seam.position.set(0.54, sy2, sz2);
+      g.add(seam);
+    }
+    const glow = new THREE.PointLight(0xff5a1a, 0.55, 7); // low and steady, never bright
+    glow.position.y = 1.0;
+    g.add(glow);
+  }
+  if (kind === "bracehold") {
+    // THE BRACEHOLD: squat and wide, planted on a flat terrace-step
+    // plinth of its realm's stone; the studs read in a level row
+    // like a terrace edge; low steady eyes. No PointLight of its
+    // own — the husk owns the low light; this thing owns stillness.
+    g.scale.setScalar(1.1);
+    dark.color.set(0x0d0f14); dark.emissive.set(0x2a1e08); dark.emissiveIntensity = 0.3;
+    body.scale.set(1.35, 0.72, 1.15); // squat and wide
+    body.position.y = 0.78;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.5), legMat);
+    plinth.position.y = 0.11;
+    g.add(plinth);
+    studMat.color.set(0x3a332a); studMat.emissive.set(0x8a6a2a); studMat.emissiveIntensity = 0.5;
+  }
+  if (kind === "flicker") {
+    // THE FLICKER: a glimmer that never learned to stay — the dark
+    // body stretched long, pale silver-white studs, flare eyes above.
+    // Its light is a brief strobe at each stop (syncMonsterMeshes),
+    // dark while it runs: NO steady PointLight here.
+    g.scale.setScalar(0.8);
+    dark.color.set(0x0a1230);
+    studMat.color.set(0xdfe8ee); studMat.emissive.set(0xcfe8ff); studMat.emissiveIntensity = 1.4;
+    body.scale.set(1.5, 1.0, 0.9); // elongated bricks
+    body.position.y = 0.95;
+  }
+  if (kind === "undercut") {
+    // THE UNDERCUT: a long, low dark-thing hugging the channel bed —
+    // the body stretched long and sunk low, a pale scored line along
+    // its flank at the carve's depth, eyes set just above the bed's
+    // edge. No PointLight of its own — the husk owns the low light;
+    // this thing owns the cut.
+    g.scale.setScalar(0.95);
+    dark.color.set(0x0a0f14);
+    body.scale.set(1.6, 0.55, 0.9); // long and low
+    body.position.y = 0.55;
+    const scoreMat = mat(0x2a2f28, 0xcfd8c2, 0.8);
+    const score = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.05), scoreMat);
+    score.position.set(0, 0.62, 0.47);
+    g.add(score);
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+=== game3 hurt/morph ===
+326:  monsterHurt(kind) {
+328:    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+354:  monsterMorph(kind) {
+355:    // The morph sounds: a rising strain, kind-low for the husk.
+4973:      // A2-MONSTER: the morph shows — each stage stands larger.
+5911:// morph announces itself, a brace shows its word, a roar sounds.
+5929:    if (ev.action === "morph") {
+5930:      sfx.monsterMorph(ev.kind);
+5934:    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+6025:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+6337:  if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+6472:  if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+=== game3 320-360 sound ===
+  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+  // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+  // noise when struck" — the recoil lives in subspace (recoilTicks);
+  // this is its voice, from the same synthesized kit, per kind: a
+  // glimmer yelps high, a husk crackles low (banked embers popping),
+  // the Keeper groans deep, the wisp chirps pale. No assets.
+  monsterHurt(kind) {
+    if (!this.ctx || this.muted) return;
+    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+    if (kind === "flicker") {
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "undercut") {
+      // THE UNDERCUT: a low wet scrape — the cut answering back.
+      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+    } else if (kind === "wisp") {
+      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+    } else {
+      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+    }
+  },
+  monsterMorph(kind) {
+    // The morph sounds: a rising strain, kind-low for the husk.
+    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+=== game3 7200,7480 ctx ===
+// out of is at your back, ready to take you back.
+// Carried across with the fox: things of the dark near the ring
+// when it is crossed (Will, 2026-11-24 — the rifts players open
+// are the migration vector). Computed at the step-in for a walk
+// through (the company is chosen at the door), or at the crossing
+// itself for an instant one.
+function computeCarried(r) {
+  const carried = [];
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+      carried.push({ m, mdx, mdz });
+  }
+  return carried;
+}
+function crossThroughRift(carriedPre) {
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+    closeRift();
+    toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+    banterFire({ type: "riftFold" });
+    return;
+  }
+  // The door is not the fox's alone: a thing of the dark that
+  // blunders into the standing ring crosses by itself.
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+      carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+  }
+  // A crossing arms only once the fox has stepped clear of the
+  // ring he stepped out of — the same door, never a hair trigger.
+  if (!r.armed) {
+    if (dist2 > 4) r.armed = true;
+    return;
+  }
+=== game3 4965-4985 scale ===
+    }
+    mesh.visible = next > 0.03;
+    if (mesh.visible) {
+      const p = monsterWorldPos(m);
+      const target3 = new THREE.Vector3(p.x, p.y, p.z);
+      mesh.position.lerp(target3, 1 - Math.pow(0.001, dt));
+      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+      mesh.position.y += bob;
+      // A2-MONSTER: the morph shows — each stage stands larger.
+      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+      // THE FLICKER strobe: a brief flare at each stop, dark while it
+      // runs — a state flag the mesh reads, never a steady light.
+      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+      // A2-MONSTER: the recoil shows — a struck thing flinches back
+      // from the fox and squashes while subspace's recoilTicks last.
+      if ((m.recoilTicks || 0) > 0) {
+        const k = (m.recoilTicks / RECOIL_TICKS) * 0.55;
+        const rx = target3.x - state.pos.x, rz = target3.z - state.pos.z;
+        const rl = Math.hypot(rx, rz) || 1;
+        // Set from the target, never accumulated: the flinch is an
+        // offset from where the thing stands, not a walk.

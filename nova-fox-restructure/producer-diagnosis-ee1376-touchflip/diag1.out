@@ -1,0 +1,189 @@
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+HEAD=b6550d4b5654bd8238f2515023a47e3f33a00c7d origin/exo=b6550d4b5654bd8238f2515023a47e3f33a00c7d
+=== LOG ebd9b62..b6550d4 ===
+b6550d4 demo73 monster movement tuning v2 (F-GAME-41/42/43/44): EE 1328 aggression ported by hand onto ebd9b62 (engage 48->24, pursuit cap 2, no intercept generic hunt, rises 56-66) + EE 1368 strengthening (disengage 10 ticks / instant 1.5x, aggro exemption removed, 30-tick re-engage hysteresis inside 18 cells), heading state with 25 deg/tick turn cap, no intercept guardian stalk, front-arc strikes +/-60 deg (slam exempt), mesh facing from heading, login guard at spawn+respawn (24 cells, 60 ticks) + Nova placement clearing 24 cells around Arrival, minimum separation (step never lands on fox cell); unit 1314/0 (EE 1368)
+=== STAT ===
+ builds/demo73/_built_module3.mjs            | 311 ++++++++++++++++---
+ builds/demo73/assets/1361/manifest.json     |  26 +-
+ builds/demo73/assets/1361/nova-fox.phext    | 279 +++++++++++++++--
+ builds/demo73/assets/1361/nova-fox.phext.gz | Bin 450072 -> 452822 bytes
+ builds/demo73/game3.js                      |  12 +-
+ builds/demo73/index.html                    | 311 ++++++++++++++++---
+ builds/demo73/lite.html                     |   2 +-
+ builds/demo73/test3.mjs                     | 460 ++++++++++++++++++++++++++--
+ builds/demo73/world.js                      | 299 +++++++++++++++---
+ 9 files changed, 1523 insertions(+), 177 deletions(-)
+=== NAME-STATUS ===
+M	builds/demo73/_built_module3.mjs
+M	builds/demo73/assets/1361/manifest.json
+M	builds/demo73/assets/1361/nova-fox.phext
+M	builds/demo73/assets/1361/nova-fox.phext.gz
+M	builds/demo73/game3.js
+M	builds/demo73/index.html
+M	builds/demo73/lite.html
+M	builds/demo73/test3.mjs
+M	builds/demo73/world.js
+=== FULL DIFF saved ===
+2592 /tmp/nf1376/tuning.diff
+150904 /tmp/nf1376/tuning.diff
+=== diff per file stat ===
+271	40	builds/demo73/_built_module3.mjs
+13	13	builds/demo73/assets/1361/manifest.json
+255	24	builds/demo73/assets/1361/nova-fox.phext
+-	-	builds/demo73/assets/1361/nova-fox.phext.gz
+11	1	builds/demo73/game3.js
+271	40	builds/demo73/index.html
+1	1	builds/demo73/lite.html
+441	19	builds/demo73/test3.mjs
+260	39	builds/demo73/world.js
+commit b6550d4b5654bd8238f2515023a47e3f33a00c7d
+Author: Emise Mirrorborn <wbic16@phext.io>
+Commit: Emise Mirrorborn <wbic16@phext.io>
+
+    demo73 monster movement tuning v2 (F-GAME-41/42/43/44): EE 1328 aggression ported by hand onto ebd9b62 (engage 48->24, pursuit cap 2, no intercept generic hunt, rises 56-66) + EE 1368 strengthening (disengage 10 ticks / instant 1.5x, aggro exemption removed, 30-tick re-engage hysteresis inside 18 cells), heading state with 25 deg/tick turn cap, no intercept guardian stalk, front-arc strikes +/-60 deg (slam exempt), mesh facing from heading, login guard at spawn+respawn (24 cells, 60 ticks) + Nova placement clearing 24 cells around Arrival, minimum separation (step never lands on fox cell); unit 1314/0 (EE 1368)
+=== worktrees/branches ===
+/home/wbic16/nf-repo              b6550d4 [exo]
+/home/wbic16/nf-a2-carve          6cc00f3 [a2-carve]
+/home/wbic16/nf-a2-consumer       d53e173 [a2-consumer]
+/home/wbic16/nf-a2-dial           65f7dcb [a2-dial]
+/home/wbic16/nf-a2-grav           124b109 [a2-grav]
+/home/wbic16/nf-a2-harness        c1c1749 [a2-harness]
+/home/wbic16/nf-a2-load           8d0dd54 [a2-load]
+/home/wbic16/nf-a2-monster        c166396 [a2-monster]
+/home/wbic16/nf-a2-move           c380bf8 [a2-move]
+/home/wbic16/nf-a2-narr           a54c94d [a2-narr]
+/home/wbic16/nf-a2-polish         2b0b2d8 [a2-polish]
+/home/wbic16/nf-a2-portal         f156e2a [a2-portal]
+/home/wbic16/nf-a2-skysso         22ec57f [a2-skysso]
+/home/wbic16/nf-consumer-ee1352   f8edfcd (detached HEAD)
+/home/wbic16/nf-consumer-item6    6931bc2 (detached HEAD)
+/home/wbic16/nf-consumer-w3       3b98bee (detached HEAD)
+/home/wbic16/nf-consumer42        a17f8ad (detached HEAD)
+/home/wbic16/nf-encounter         c51efdd [encounter]
+/home/wbic16/nf-f12               7f7f1ec [f12-contracts]
+/home/wbic16/nf-flicker           e648ae6 [flicker-build]
+/home/wbic16/nf-flight            81bce2c [flight-gate]
+/home/wbic16/nf-g10               5fddf91 [g10-probes]
+/home/wbic16/nf-g10b              331848d [g10b-slope-print]
+/home/wbic16/nf-g12h              d8a81dd [g12-harness]
+/home/wbic16/nf-g13               4e0633d [g13-sky]
+/home/wbic16/nf-g14               05cb028 [g14-bore]
+/home/wbic16/nf-g15               af47254 [g15-console-div]
+/home/wbic16/nf-g7                b10257e [g7-keyboard]
+/home/wbic16/nf-g8                a7780e5 [g8-card]
+/home/wbic16/nf-g9                a500aae [g9-fight]
+/home/wbic16/nf-gfix              e12f0bf [consumer-demo72]
+/home/wbic16/nf-identity          c109c03 [player-identity]
+/home/wbic16/nf-item6             91d4435 [item6-cinder-husk]
+/home/wbic16/nf-mw1               b8c23b8 [mw1-assets]
+/home/wbic16/nf-mw2               9757b47 [mw2-engine]
+/home/wbic16/nf-mw3               3024259 [mw3-shift]
+/home/wbic16/nf-mw4               ecc7306 [mw4-states]
+/home/wbic16/nf-p6-land           31629b8 (detached HEAD)
+/home/wbic16/nf-partnames         b2e8cff [producer-partnames-ee1357]
+/home/wbic16/nf-partnames-verify  b2e8cff (detached HEAD)
+/home/wbic16/nf-port-mw3          3be281c [port-mw3-shift]
+/home/wbic16/nf-port-mw4          bb9ee49 [port-mw4-states]
+/home/wbic16/nf-portal            b63fb54 [portal-codes]
+/home/wbic16/nf-portraits         46cad88 [portraits-g12]
+/home/wbic16/nf-ship-ee1356       f8edfcd [consumer-ee1356]
+/home/wbic16/nf-ship-ee1360       ebd9b62 [consumer-ee1360]
+/home/wbic16/nf-ship66            55e32f7 (detached HEAD)
+/home/wbic16/nf-ship71            1742cbf (detached HEAD)
+/home/wbic16/nf-ship72            d20a183 (detached HEAD)
+/home/wbic16/nf-ship73-gate       bb9ee49 (detached HEAD)
+/home/wbic16/nf-ship73-stamp      0cd784f [consumer-demo73]
+/home/wbic16/nf-stage72-pristine  e12f0bf (detached HEAD)
+/home/wbic16/nf-stage73-pristine  0cd784f (detached HEAD)
+/home/wbic16/nf-tune              a4cda5f [tune-aggression]
+/home/wbic16/nf-tune2             b6550d4 [tune-movement-v2]
+/home/wbic16/nf-w4-land           985770f (detached HEAD)
+/home/wbic16/nf-w5-land           5ec580a (detached HEAD)
+/home/wbic16/nf-wg7               88d9e9c [wg7-color]
+/home/wbic16/nf-wg8               d7287a6 [wg8-terrain]
+/home/wbic16/nf-wg9               d20a183 [wg9-nature]
+/home/wbic16/nf-xsurfaces         f8edfcd [x-surfaces]
+/tmp/nf-land-f12                  aec6479 (detached HEAD)
+/tmp/t3-land-wt                   787bf4d (detached HEAD)
++ a2-carve
++ a2-consumer
++ a2-dial
++ a2-grav
+  a2-grav-pre-rebase-aecd8aa
++ a2-harness
++ a2-load
+  a2-load-pre-rebase-bc537c2
++ a2-monster
+  a2-monster-pre-rebase-0ba6399
++ a2-move
++ a2-narr
++ a2-polish
++ a2-portal
+  a2-portal-pre-rebase-21ecffb
++ a2-skysso
+  a2-skysso-pre-rebase-546f288
++ consumer-demo72
++ consumer-demo73
++ consumer-ee1356
++ consumer-ee1360
++ encounter
+* exo
++ f12-contracts
++ flicker-build
++ flight-gate
++ g10-probes
++ g10b-slope-print
++ g12-harness
++ g13-sky
++ g14-bore
++ g15-console-div
++ g7-keyboard
++ g8-card
++ g9-fight
+  gfix-compose
++ item6-cinder-husk
++ mw1-assets
++ mw2-engine
++ mw3-shift
+/home/wbic16/nf-flicker
+/home/wbic16/nf-repo/builds/demo7
+/home/wbic16/nf-repo/builds/demo70
+/home/wbic16/nf-repo/builds/demo71
+/home/wbic16/nf-repo/builds/demo72
+/home/wbic16/nf-repo/builds/demo73
+/home/wbic16/nf-repo/builds/demo74
+/home/wbic16/nf-repo/builds/demo75
+/home/wbic16/nf-tune2
+=== demo75 in nf-repo ===
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+=== demo73 vs demo75 diff -rq (sources only) ===

@@ -1,0 +1,156 @@
+--- waitFor impl (lines 270-310) ---
+// Touch (2026-11-26 pass): real touch events through the same CDP
+// input path. touchEnd releases every point (empty list).
+async function touchEv(type, points) {
+  await send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: points.map(([x, y], i) => ({
+      x, y, id: i + 1, radiusX: 6, radiusY: 6, force: 1,
+    })),
+  });
+}
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+
+try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => {
+    // A dead connection must settle every waiter, by name — an
+    // unrejected pending promise is the exit-13 abort above.
+    for (const p of pending.values()) {
+      p.reject(new Error(
+        `CDP connection closed while waiting for ${p.label}`));
+    }
+    pending.clear();
+  };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) {
+      const p = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.error) {
+        p.reject(new Error(`CDP error from ${p.label}: ` +
+          (m.error.message || JSON.stringify(m.error))));
+      } else {
+--- strike hint section ---
+1105:  check("strike hint: nothing stands before the guardian is met",
+1108:  const meetShadow = async () => evalJs(`(() => {
+1115:  check("strike hint: the Shadow is there to be met", await meetShadow() === true);
+1116:  check("strike hint: the guardian's touch raises the encounter",
+1118:  check("strike hint: the cap stands and names the assigned binding (WASD: F)",
+1125:  check("strike hint: reassigning the scheme re-letters the cap (AWEF: the click)",
+1130:  check("strike hint: and back again (WASD: F)",
+1134:  check("strike hint: running away ends the encounter, and the cap fades on its own",
+1140:  check("strike hint: the Shadow is there to be met again", await meetShadow() === true);
+1141:  check("strike hint: re-entering the encounter raises the cap again",
+1142:    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+1167:  check("strike hint: the Shadow falls to the fox's own strike", shadowDown,
+1169:  check("strike hint: the vanquish ends the encounter, and the cap fades",
+--- diag idiom: how diag-dash differs from cdp_test3 (head + diff stat) ---
+// Diagnostic: the inverted-gravity dash, isolated. Boots the area
+// build, flips gravity, and reports the fox's state around W and J.
+import { spawn } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = 9431;
+const HERE = dirname(fileURLToPath(import.meta.url));
+const URL = pathToFileURL(join(HERE, "index.html")).href;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const profile = mkdtempSync(join(tmpdir(), "nf-diag-"));
+const chrome = spawn(CHROME, [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+  "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows",
+  "--disable-renderer-backgrounding", "--disable-features=CalculateNativeWinOcclusion",
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank",
+], { stdio: ["ignore", "ignore", "pipe"] });
+
+async function wsUrl() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+1,16c1,2
+< // Nova Fox demo3 — end-to-end playtest of the SHIPPED index.html in
+< // headless Chrome over CDP. Drives the real input path (keyboard and
+< // mouse events through the page's own handlers) along the v5
+< // fresh-player path the re-sequenced guide guarantees:
+< //   boot under the phext logo panel (bypass it) -> wake/rifts ->
+< //   walk + jump -> the instrument (one number) -> the bridge tune
+< //   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+< //   -> the fight surfaces just in time at the wisp (two strikes,
+< //   the Star Lance) -> the mark beat: a grand brush shapes the
+< //   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+< //   the gesture beat: a drawn triangle crosses -> a repeated-digit
+< //   tune (2-2-2) opens its rift -> a shift-drag plays the flute ->
+< //   a monster's contact drops HP and sounds the noise cue -> the
+< //   Deep Stone completes the quest -> the board -> the Arrival
+< //   memory screen opens the status board -> zero console errors.
+< // Run: node cdp_test3.mjs   (exits non-zero on any failure)
+---
+> // Diagnostic: the inverted-gravity dash, isolated. Boots the area
+> // build, flips gravity, and reports the fox's state around W and J.
+18c4
+< import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+---
+> import { mkdtempSync } from "node:fs";
+22d7
+< import { createHash } from "node:crypto";
+25,32c10,12
+< const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+< const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+< 
+< let pass = 0, fail = 0;
+< function check(name, cond, extra = "") {
+<   if (cond) { pass++; console.log(`  ok  ${name}`); }
+<   else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+< }
+---
+> const PORT = 9431;
+> const HERE = dirname(fileURLToPath(import.meta.url));
+> const URL = pathToFileURL(join(HERE, "index.html")).href;
+34,42c14,15
+diff_lines=2718
+--- NOVA_FOX3 exposed helpers for guardian/monster ---
+5016:// rides the mesh's own anchor, monsterWorldPos). The canvas wears
+5062:  const p = monsterWorldPos(m);
+5827:function monsterWorldPos(m) {
+5875:  const p = monsterWorldPos(m);
+5979:  const p = monsterWorldPos(m);
+6016:        const p = monsterWorldPos(m);
+6054:      const p = monsterWorldPos(m);
+6097:      const p = monsterWorldPos(m);
+7086:  const p = monsterWorldPos(g);
+7123:    const p = monsterWorldPos(m);
+7145:    const p = monsterWorldPos(g);
+7180:    const p = monsterWorldPos(m);
+7276:      const p = monsterWorldPos(m);
+7300:// units (1 cell = 2 blocks; monsterWorldPos reads gx*2+1) -- from
+7301:// the fox to monsterWorldPos(m). The fight layer itself is 2D (see
+7322:  return aggroDiagRowsFor(sub.monsters, state.realm, state.pos, monsterWorldPos);
+7654:    const p = monsterWorldPos(m);
+7679:    const p = monsterWorldPos(m);
+7714:    const p = monsterWorldPos(m);
+7758:    const p = monsterWorldPos(m);
+1106:    await evalJs("NOVA_FOX3.encounterState().guardian") === false &&
+1117:    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter"));
+1123:    await evalJs("NOVA_FOX3.encounterState().label") === "F");
+1135:    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter fled") &&
+1142:    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+1170:    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter won") &&
+=== RECON3 DONE ===

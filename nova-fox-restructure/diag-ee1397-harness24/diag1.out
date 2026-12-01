@@ -1,0 +1,665 @@
+=== HEAD ===
+92682420128ac7fb9410793a499fb5cd679754cf
+9268242 demo78: #24 harness hardening — poll contactNoises via waitFor, one tested/reported value, dwell-contact damage-source attribution (cdp_test3.mjs only, copied from demo77)
+a253445 demo77: stamp NF_SHIP_EE:1390
+d3fd6ad demo77 harness: consumer landing of ladder delta fix 354a901 (EE 1386)
+=== git show 9268242 --stat ===
+commit 92682420128ac7fb9410793a499fb5cd679754cf
+Author: nova-fox dev loop <builders@phext.tech>
+Date:   Sat Nov 28 18:36:44 2026 -0600
+
+    demo78: #24 harness hardening — poll contactNoises via waitFor, one tested/reported value, dwell-contact damage-source attribution (cdp_test3.mjs only, copied from demo77)
+
+ builds/demo78/GDIAL-PRODUCER-REPORT.md             |    47 +
+ builds/demo78/NARRATION.md                         |   167 +
+ builds/demo78/PLAN.md                              |   466 +
+ builds/demo78/SHIPLOG.md                           |    25 +
+ builds/demo78/_built_module3.mjs                   | 75578 ++++++++++++++++++
+ builds/demo78/assets/1073/banter-01.mp3            |   Bin 0 -> 39102 bytes
+ builds/demo78/assets/1073/banter-03.mp3            |   Bin 0 -> 48318 bytes
+ builds/demo78/assets/1073/banter-04.mp3            |   Bin 0 -> 49662 bytes
+ builds/demo78/assets/1073/banter-07.mp3            |   Bin 0 -> 41406 bytes
+ builds/demo78/assets/1073/banter-20.mp3            |   Bin 0 -> 28542 bytes
+ builds/demo78/assets/1073/banter-29.mp3            |   Bin 0 -> 25662 bytes
+ builds/demo78/assets/1073/banter-36.mp3            |   Bin 0 -> 49278 bytes
+ builds/demo78/assets/1073/banter-51.mp3            |   Bin 0 -> 46206 bytes
+ builds/demo78/assets/1073/banter-70.mp3            |   Bin 0 -> 41598 bytes
+ builds/demo78/assets/1073/banter-81.mp3            |   Bin 0 -> 47166 bytes
+ builds/demo78/assets/1073/beat-arrival.mp3         |   Bin 0 -> 58878 bytes
+ builds/demo78/assets/1073/beat-barrow.mp3          |   Bin 0 -> 79038 bytes
+ builds/demo78/assets/1073/beat-border-up.mp3       |   Bin 0 -> 37182 bytes
+ builds/demo78/assets/1073/beat-cross-ashfall.mp3   |   Bin 0 -> 66942 bytes
+ builds/demo78/assets/1073/beat-cross-nova.mp3      |   Bin 0 -> 64062 bytes
+ builds/demo78/assets/1073/beat-death.mp3           |   Bin 0 -> 64254 bytes
+ builds/demo78/assets/1073/beat-fall.mp3            |   Bin 0 -> 34302 bytes
+ builds/demo78/assets/1073/beat-flip-down.mp3       |   Bin 0 -> 28158 bytes
+ builds/demo78/assets/1073/beat-flip-up.mp3         |   Bin 0 -> 62718 bytes
+ .../demo78/assets/1073/beat-guardian-contact.mp3   |   Bin 0 -> 62334 bytes
+ builds/demo78/assets/1073/beat-guardian-kill.mp3   |   Bin 0 -> 90942 bytes
+ builds/demo78/assets/1073/beat-pocket.mp3          |   Bin 0 -> 65982 bytes
+ builds/demo78/assets/1073/beat-quest.mp3           |   Bin 0 -> 89982 bytes
+ builds/demo78/assets/1073/beat-stay.mp3            |   Bin 0 -> 30462 bytes
+ builds/demo78/assets/1073/beat-strike-kill.mp3     |   Bin 0 -> 28542 bytes
+ builds/demo78/assets/1073/manifest.json            |   153 +
+ builds/demo78/assets/1073/n-01.mp3                 |   Bin 0 -> 118398 bytes
+ builds/demo78/assets/1073/n-02.mp3                 |   Bin 0 -> 125502 bytes
+ builds/demo78/assets/1073/n-03-awef.mp3            |   Bin 0 -> 215742 bytes
+ builds/demo78/assets/1073/n-03-wasd.mp3            |   Bin 0 -> 138942 bytes
+ builds/demo78/assets/1073/n-04.mp3                 |   Bin 0 -> 77886 bytes
+ builds/demo78/assets/1073/n-05.mp3                 |   Bin 0 -> 172158 bytes
+ builds/demo78/assets/1073/n-06.mp3                 |   Bin 0 -> 200958 bytes
+ builds/demo78/assets/1073/n-07.mp3                 |   Bin 0 -> 217086 bytes
+ builds/demo78/assets/1073/n-08.mp3                 |   Bin 0 -> 190206 bytes
+ builds/demo78/assets/1073/n-09.mp3                 |   Bin 0 -> 127806 bytes
+ builds/demo78/assets/1073/phext-intro-poster.png   |   Bin 0 -> 47290 bytes
+ builds/demo78/assets/1073/phext-intro.mp4          |   Bin 0 -> 1018136 bytes
+ builds/demo78/assets/1081/banter-01.mp3            |   Bin 0 -> 39102 bytes
+ builds/demo78/assets/1081/banter-03.mp3            |   Bin 0 -> 48318 bytes
+ builds/demo78/assets/1081/banter-04.mp3            |   Bin 0 -> 49662 bytes
+ builds/demo78/assets/1081/banter-07.mp3            |   Bin 0 -> 41406 bytes
+ builds/demo78/assets/1081/banter-20.mp3            |   Bin 0 -> 28542 bytes
+ builds/demo78/assets/1081/banter-29.mp3            |   Bin 0 -> 25662 bytes
+ builds/demo78/assets/1081/banter-36.mp3            |   Bin 0 -> 49278 bytes
+ builds/demo78/assets/1081/banter-51.mp3            |   Bin 0 -> 46206 bytes
+ builds/demo78/assets/1081/banter-70.mp3            |   Bin 0 -> 41598 bytes
+ builds/demo78/assets/1081/banter-81.mp3            |   Bin 0 -> 47166 bytes
+ builds/demo78/assets/1081/beat-arrival.mp3         |   Bin 0 -> 58878 bytes
+=== git show 9268242 full diff (cdp only expected) ===
+commit 92682420128ac7fb9410793a499fb5cd679754cf
+Author: nova-fox dev loop <builders@phext.tech>
+Date:   Sat Nov 28 18:36:44 2026 -0600
+
+    demo78: #24 harness hardening — poll contactNoises via waitFor, one tested/reported value, dwell-contact damage-source attribution (cdp_test3.mjs only, copied from demo77)
+
+diff --git a/builds/demo78/GDIAL-PRODUCER-REPORT.md b/builds/demo78/GDIAL-PRODUCER-REPORT.md
+new file mode 100644
+index 0000000..3e73d9c
+--- /dev/null
++++ b/builds/demo78/GDIAL-PRODUCER-REPORT.md
+@@ -0,0 +1,47 @@
++# Gravity dial — producer report
++
++**Lane:** Grok / xAI. **Not a ship.** No `NF_SHIP_EE` stamp, no staging, webroot and Gumroad untouched. `NF_SHIP_EE:1081` stands as the seeded tree carried it.
++
++## Item
++
++The gravity dial, a microcosm of subspace.
++
++- Morse chooses the next coordinate. A short tap is a dot, a long hold is a dash (the `/` key while the dial is open, or the dot and dash buttons). Enter locks.
++- **S.O.S (`... --- ...`) brings the fox home** — Nova Prime, the arrival pad — with its own low rising cadence.
++- Realm call letters and a nine-word digit coordinate lock a realm's subspace address. O is not a call (it is the middle of S.O.S); Orchid answers to R.
++- Magnitude (Float ¼× through Crushing 2×) and frequency (Still through Keen, a hum of ±8% on the pull) both move when the range is open. Standard + Still is exactly the shipped `23` / `26`.
++- **Full range** uses the flight gate: a paid license (`isGenerator`, the purchase scroll `1.1.1/1.1.3/1.1.1`) or `sub.dragonKilled`. Paid wins the name when both are true. Free play keeps the G flip, once per realm per day, on `grav|` lines at `1.1.1/1.1.5/1.1.1`. Unlocked shifts drop the daily cap and keep a 12s write gap. `gdial|` lines are the same owner's instrument (latest per player per realm) and never change a realm's shared down. Free foxes do not write them.
++- Joy teaches Morse as the fox explores: text toasts only, no new recorded takes. S, then O, then S.O.S, then the rest of A–Z and 0–9 (all 36). A Leitner deck on this machine (`nova-phox-morse-deck`) — a miss returns to box 1, a clean key spaces out. Zero gateway traffic for the deck.
++- Sidetone, confirmation, and the S.O.S cadence are WebAudio partials on a pentatonic. The dial's bar takes its color from the pitch. No new binary assets.
++
++## Tree
++
++`builds/demo54`, seeded from `builds/demo53`. No other producer tree was edited.
++
++## Base commit
++
++`29f0c06bc890d4cc0242684844347ccc0db2048c` (`demo53`, S-1).
++
++## Delta footprint
++
++Against the seeded tree:
++
++- **new** `gdial.js` — pure module (Morse, gate, scroll lines, Leitner, pitches)
++- **new** `probe-gdial.mjs` — headless scenario
++- **edited** `game3.js`, `page3.html`, `build3.py`, `test3.mjs`
++- **rebuilt** `index.html`, `lite.html`, `_built_module3.mjs`
++- **registry** `docs/SCROLL-REGISTRY.md` — `gdial|` documented on the gravity scroll. No new coordinate. Next free remains `1.1.1/1.1.11/1.1.1`.
++
++## Gates
++
++- Unit: **667 passed / 0 failed** (609 stack baseline + 58 dial pins). `node --check` clean on `gdial.js`, `game3.js`, `test3.mjs`, `probe-gdial.mjs`.
++- Probe: **25 passed / 0 failed** (`node probe-gdial.mjs`).
++- Lite: **1,772,152 bytes** on disk, under the 1.9 MB cap. `NF_SHIP_EE:1081` once, unchanged.
++
++## Stack position
++
++After **S-1** (demo53), on the build-42 producer stack:
++
++P-1 → P-2 → P-3 → P-4 → P-5 → S-1 → **gravity dial (demo54)**
++
++Penelope's consumer can merge this tree onto demo53. The dial does not rewrite another producer's sources.
+diff --git a/builds/demo78/NARRATION.md b/builds/demo78/NARRATION.md
+new file mode 100644
+index 0000000..97725c0
+--- /dev/null
++++ b/builds/demo78/NARRATION.md
+@@ -0,0 +1,167 @@
++# Nova Fox — Joy's narration script (FINAL, reviewed 2026-11-26)
++
++Every spoken line in the game, in order, written for voice
++recording. The speaker is **Joy** — the player's aperture shift, a
++resident of the world, not a guide standing outside it. Lines are
++keyed by beat ID — the same IDs the game uses (`GUIDE` in game3.js,
++plus the `BEAT` lines fired by events). Record one file per ID:
++`narration/<id>.mp3`.
++
++This script is the product of Will's full review pass,
++2026-11-26 15:00–15:43 CST. Lines marked *Will* are his verbatim
++words; lines marked *approved reword* were drafted by Emise in his
++register and approved by him as written. **Will's punctuation and
++ellipses are performance directions** — the pauses live where he
++put them; do not normalize them.
++
++Delivery notes: Joy is bright, direct, and in the moment — she
++reacts to what the Fox is doing, she does not lecture. She never
++explains the machinery and never talks about the map. She says
++what is true in the world and trusts the player's hands to learn
++the rest.
++
++The veil binds every line: the world is named in-fiction only —
++rift, tune, inky, the dark, subspace is never named to the player.
++Nothing here names the substrate.
++
++Recording status: **not yet recorded under this script.** The
++voice for Joy is Will's pending decision. (The 2026-11-22
++recordings — Aria, as Emise — belong to the superseded script and
++stay in the manifest only so the old set remains intact.)
++
++World facts the script now carries (Will, 2026-11-26): the buried
++hall is **the Unexpected Hall**; the Deep Stone is **a piece of
++Nova Prime's Heart — the Nova Heart**, which exists in pieces
++strewn across the multiverse; the guardian is **the Shadow**, and
++its weak point is **the Heart**; collecting a piece unlocks a
++Bundle, and pieces are returned to Home Base to rebuild Nova
++Prime. Gravity is per-realm and swappable once a day per realm.
++
++---
++
++## The guided opening (first minutes, in order)
++
++### N-01 · wake — *Will*
++> Wake up, Fox! The rifts have opened. I'm Joy, your aperture shift. Ten realms have appeared, each one unexpected. Let's go exploring!
++
++### N-02 · rifts — *approved reword*
++> Nova Prime — that's here! The first realm, and you're standing in the rift that opened it. Click the world to take hold of it. The sound starts with your click, so listen as you go!
++
++### N-03 · move (WASD variant) — *approved reword*
++Half of all players get this version; assignment is a coin flip
++per player (Will, 2026-11-26 15:07 CST).
++> Feet first, Fox! W A S D to walk — the arrows work too. Mouse to look, Space to jump. There's no fence, no edge, no end. Run as far as you like!
++
++### N-03 · move (AWEF variant) — *the other half*
++The other half get AWEF — A backwards, F forwards, W left,
++E right — with a slightly longer intro (Will, 2026-11-26 15:06 CST).
++> Feet first, Fox — and your hands get the other layout. F walks forwards, A walks backwards, W strafes left, E strafes right. Mouse to look, Space to jump. Cartoon hands make do with four fingers. Sentients ship with five, so your thumb gets the Space bar all to itself. There's no fence, no edge, no end. Run as far as you like!
++
++### N-04 · numbers — *Will*
++> See the numbers along the top? They're an inky! Press three in a row - together they make a tune...and a tune? That's a place.
++
++### N-05 · bridge — *approved reword*
++> Here's your first tune: 1, 4, 9. Any order, close together. That's the bridge tune — it opens a rift to Ashfall Haven, right in front of you. Step through! From Ashfall, the same tune brings you home.
++
++### N-06 · ashfall — *approved reword*
++> Ashfall Haven! Ash, red rock, cinders on the wind. Every realm has its own weather, its own ground, its own mood. Things move in the dark here — you'll glimpse them, just barely. Strike in the glimpse: click, or F. Ready to head back? 1, 4, 9.
++
++### N-07 · gravity — *Will*
++> One more surprise...press G to invert gravity self. Down and up are suggestions here, ones that you can swap daily. You'll feel a little woozy after a gravity inversion, that's normal. Just remember, each realm can only swap gravity once a day!
++
++### N-08 · quest — *Will*
++> East of Home Base, where you woke up, rises the Unexpected Hall. Deep inside lies a piece of Nova Prime's Heart. Whenever you find a hall, you should explore it to collect another piece of the planet's heart. The journey will be dangerous, but Nova Prime will reward you every time.
++
++### N-09 · done — *Will*
++> Good, Fox: you've found another piece of Nova Heart. You've unlocked a Bundle. Return to Home Base and help rebuild Nova Prime! Press M to view available realms.
++
++---
++
++## Event beats (fire when they happen)
++
++### BEAT-arrival · on spawn — *Will*
++> Nova Prime! Welcome Home, Fox. Your items are on the left.
++
++### BEAT-cross-ashfall · first crossing to Ashfall Haven — *Will*
++> Ashfall Haven...the rock here remembers the fire that forged the cinders.
++
++### BEAT-cross-nova · crossing home — *Will*
++> Nova Prime! Home Base and safety. The monsters cannot find you here.
++
++### BEAT-pocket · a tune lands you in a far-off place — *Will*
++> Whoa, Fox! This place is entirely new! That tune was powerful.
++
++### BEAT-stay · the tune you play belongs to the place you stand in — *Will*
++> This is ours.
++
++### BEAT-flip-up · down turns up — *Will*
++> Gravity inversion in progress. Reality has shifted, permanently.
++
++### BEAT-flip-down · down restored — *Will*
++> Gravity restored.
++
++### BEAT-border-up · walking into a place where down is up — *Will*
++> Inverted Gravity Detected.
++
++### BEAT-border-down · walking back into ordinary down — SILENT
++No line fires in the normal case (Will, 2026-11-26 15:17 CST).
++Do not record this ID under this script; the game fires nothing.
++
++### BEAT-barrow · first entering the Unexpected Hall — *Will*
++> The Unexpected Hall, Fox. Find the Shadow, strike at the Heart. Your vision alone can fix it.
++
++### BEAT-quest · a piece of the Nova Heart reached — *Will*
++> This ... is the (gasp) Nova Heart, Fox! You've earned this - take the hat. It's yours, for good!
++
++### BEAT-contact · RETIRED from the spoken rotation (feedback #24)
++> It reaches you out of the dark.
++
++Retired 2026-11-22 (dialog v5 pass): Will ruled the repeated contact
++clip should just be a noise. An ordinary thing's landed hit now cues
++with the damage flash and the hurt sound only — no voice, no toast.
++The recording is kept on disk (and in the build's manifest) so the
++27-beat set stays intact; the game never triggers this beat.
++Unchanged by the 2026-11-26 review.
++
++### BEAT-guardian-contact · the guardian reaches you — *Will*
++> This guardian is confused, Fox. You must strike back. Strike, now!
++
++### BEAT-strike-hold · a strike lands, the thing holds — NO DIALOGUE
++Silent by Will's ruling (2026-11-26 15:25 CST, his label
++"BEAT-Strike"): the sound of the hit does the talking. Do not
++record this ID under this script.
++
++### BEAT-strike-kill · a dark thing is struck down — *Will*
++> It is done.
++
++### BEAT-guardian-kill · the Shadow falls — *Will*
++> (Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.
++
++### BEAT-death · Joy carries you back to Arrival — *Will*
++> Oh no!! Fox, hold on. I'm getting you out of here. Stay with me...please.
++
++### BEAT-fall · falling, before the tune catches you — *Will*
++> Fall home, fox.
++
++---
++
++## The two true things (the +1 phext XP, stated once, here only)
++
++The guided opening is engineered so a fresh player cannot finish
++it without having **done** both of these — the narration never
++lectures them:
++
++1. **Movement is addressing.** The player plays a chord of three
++   numbers (N-04/N-05) and is carried somewhere
++   (BEAT-cross-ashfall), then plays the same chord and is carried
++   home. A tune is a place because their hands made it one.
++2. **Written outlasts shown.** What the player earns is *written
++   down* — a piece of the Nova Heart and the hat are theirs for
++   good (N-08, BEAT-quest) while the world around them is
++   re-derived — and if they fall, Joy carries them back and
++   everything written stays written (BEAT-death).
++
++Note (2026-11-26): the example lines this section originally
++quoted were re-authored by Will in the final review; the mechanic
++claims above stand as design intent, reworded to match the final
++script.
+diff --git a/builds/demo78/PLAN.md b/builds/demo78/PLAN.md
+new file mode 100644
+index 0000000..80ce8fe
+--- /dev/null
++++ b/builds/demo78/PLAN.md
+@@ -0,0 +1,466 @@
++# Nova Fox — demo v3
++
++A playable slice built from Will's feedback on v2 (2026-11-22 17:46
++CST, ten items, all addressed below) plus two rulings that arrived
++during the build: a **global leaderboard**, and **phext.tech as the
++backend for world state**. v2 lives untouched in `../demo2/`;
++everything here is new in `demo3/`.
++
++**Play it:** open `index.html` in a browser (double-click works — it
++is a single self-contained file, **3,419,173 bytes**, no server, no
++network required). The size is v2's 1.37 MB plus Emise's recorded
++narration (27 MP3s, ~1.5 MB of audio, ~2 MB embedded base64).
++Click the world to take the helm. Emise guides the first minutes —
++in her recorded voice now, with the text panel riding along.
++
++**Prime directive (Will, 2026-11-22):** above all else, this thing
++has to be fun to play and result in +1 phext XP for the gamer. The
++guide still forces the two first-session experiences, in order:
++(1) play a chord, get taken somewhere; (2) make one mark that stays
++while the world shifts. The veil holds: no in-game text names the
++substrate; "phext.tech" appears only on a credits line in the help
++text, as a brand.
++
++## The ten feedback items — what changed
++
++1. **Too confusing → staged, one system at a time.** The guide now
++   runs eleven short beats, each teaching exactly one verb with one
++   objective line: wake → rifts → move → **fight** → numbers →
++   bridge → ashfall → gravity → **gesture** → quest → done. The
++   demo readout (machinery panel) is hidden by default (L opens it).
++   Nothing new is introduced while another system is still new.
++2. **Not clear how to fight → a taught fight, and a visible blow.**
++   A new guide beat before any danger: a pale **training wisp** in
++   the spawn meadow (it cannot hurt you, never hunts, waits in the
++   light) that the guide sends you to strike twice. The strike now
++   has a swept arc rendered in the view, a hit flash, a damage popup
++   ("−1 · it holds" / "struck out"), distinct hit/kill sounds, and
++   the recorded beats BEAT-strike-hold / BEAT-strike-kill.
++3. **Audio narration → recorded and wired.** All 27 beats from
++   `NARRATION.md` (Aria, 120%, recorded 2026-11-22; manifest in
++   `../narration-audio/MANIFEST.md`) are embedded in the file and
++   played by beat ID: guide steps speak N-01…N-09 as they open;
++   events speak their BEAT-* lines (crossings, flips, contact,
++   strikes, the quest, death). Text panels always accompany, so a
++   beat that cannot play loses nothing. The two v3-only guide beats
++   (fight, gesture) have **no recorded lines yet** — they are
++   text-only, flagged here rather than silently voiced by anyone
++   else. **Carried flag from the recording pass:** the chord
++   notation "1 · 4 · 9" (N-05/N-06) and spelled-out key names
++   (W A S D in N-03; G/F/M in N-06…N-09) were synthesized verbatim
++   and are **not ear-verified**. Duration check run at build time:
++   all 27 files sit at a uniform ~8,002 bytes/second of stated
++   duration (MP3 bitrate), with no duration outliers against their
++   script lengths — no anomaly found, but ears have not confirmed
++   pronunciation.
++4. **Invulnerability for the starting area and the first jump.**
++   Arrival's ward: no damage within 14 blocks of any realm's
++   Arrival point, and no damage at all until your first jump has
++   landed. The HUD states the ward while it holds ("🛡 warded —
++   until your first jump lands" / "🛡 Arrival's ward"). The
++   training wisp sits inside the ward; the first real danger is
++   met only after both halves lift.
++5. **Mouse gesture teleport → a second instrument.** Hold the
++   **right mouse button** and draw: a **triangle** plays the bridge
++   tune (cross / cross home), a **circle** carries you home to
++   Arrival from anywhere, a **diamond** opens a far page (a chord
++   drawn deterministically from the stroke itself). The guide
++   teaches it after gravity. Classification is closedness + corner
++   count on the normalized path, deliberately coarse. The chord
++   keys still work — this is an addition, not a replacement.
++6. **Subspace as accelerator, not switch → growth ramps.** Derived
++   features no longer pop: every Life cell carries a **growth
++   level** that leans ~7% per physics tick toward what local
++   density and neighbor pressure would support (targets recalibrated
++   to what Life actually sustains: density (d−3)/4, pressure ≥0.45).
++   Generation reads the level — bloom at >0.25, crystal spines at
++   >0.45 growing 1→3 blocks as the level matures — so features
++   creep in over ~30+ ticks (≈20 s) and ebb the same way. Monsters
++   **fade** through their glimpse cycle (opacity ramps) instead of
++   blinking. Inscriptions remain the opposite — instant and
++   permanent — because that distinction *is* the physics (Law 8).
++7. **Space Lego aesthetics.** The texture atlas is rebuilt as
++   bricks: clean plastic colors (bright green, red, azure, safety
++   orange), a molded rim on every tile so each block reads as its
++   own brick, and four studs on top faces. Monsters are brick-built
++   too (block body, studs, brick legs). Same voxel/chunk machinery
++   underneath; the visual language is what changed.
++8. **Monster introductions → featured, anime-style.** The first
++   time each kind shows itself within 30 blocks: the light dims
++   around it (spotlight), a name card sweeps in — **THE TRAINING
++   WISP** ("pale, patient, harmless"), **THE GLIMMER** ("a thing
++   that lives between glimpses"), **THE KEEPER OF THE DEEP ROOM**
++   — and the thing is *presented, not hunting*: monsters hold
++   during the card and cannot harm you until a second after it
++   clears. Once per kind, remembered across sessions.
++9. **Weapons and powerups.** **The Star Lance** (a real weapon:
++   range 7.5 vs the bare strike's 4.4, damage 2 vs 1, wider sweep)
++   gleams in Nova Prime's spawn scroll, placed so the fight beat
++   sends you past it. Three charms, one per first-session place:
++   **Swift** (Ashfall Arrival; +35% stride), **Ward** (the barrow
++   hall; turns one blow aside), **Bright** (Nova Prime meadow;
++   glimpses stretch — phase-1 things show as faint shapes, so the
++   dark gives up its shapes sooner). Pickups are inscribed.
++10. **Granular deformation → the chisel.** Aim at a block and press
++    **C**: each stroke shapes it down a level (the mesh draws it
++    shrunk toward its center — visible, granular, sub-block); the
++    third stroke breaks it through, and the break is an inscription
++    (an AIR override the generator honors forever). Bedrock and the
++    Deep Stone refuse the chisel. Shape levels live in the world
++    truth (world.js), not the view.
++
++## The leaderboard (Will, 2026-11-22 17:47)
++
++**Scoring rule — one arithmetic, stated once, applied everywhere**
++(world.js `SCORE_WEIGHTS`; the board counts only what the
++inscription log can prove):
++
++| inscription | points |
++|---|---|
++| cross (a realm crossing) | 100 |
++| tune to a pocket page (distinct pages) | 25 |
++| scar (a thing struck out) | 50 |
++| pickup (weapon or charm taken) | 40 |
++| break (a block shaped through) | 10 |
++| daily pocket reached | 300 |
++| quest (the Deep Stone reached) | 500 |
++| grant (the hat, written down) | 250 |
++
++- **UI:** press **B** (or the board button) — two views: **All time**
++  and **Today's page**. Your own row is always shown, marked "(you)".
++- **Daily board:** DESIGN.md's daily cycle — one pocket per day,
++  date-seeded (phorge-style), same chord and page for everyone
++  (`dailyPocket(date)` in world.js). Playing today's chord from the
++  home meadow goes to today's page; standing there claims the feat
++  (300 pts, once, inscribed). The daily board ranks claimants.
++- **Local persistence:** your standings (best score, daily results)
++  persist in `localStorage` alongside the inscription outbox — your
++  record is itself kept as inscriptions queued for the shared chart.
++- **No fabricated players:** global rows are only ever rows actually
++  read back from the shared chart. When none have been read, the
++  board says "no other foxes on the chart yet." There are no seed
++  or demo entries.
++
++## The backend: phext.tech + fox.phext.io (Will, 2026-11-22 17:48; built 18:05–18:40)
++
++**The ruling (Will, 2026-11-22 18:05):** "require login to save
++your game, or allow the user to save a copy locally — update
++phext.tech to ensure nova phox has access from fox.phext.io."
++fox.phext.io DNS was added by Will the same evening (verified
++from awsbox: fox.phext.io → 44.248.235.76).
++
++**As built — the surface (awsbox, wbic16 user services, LIVE):**
++
++- `nova-phox-sq.service` — SQ v0.6.0 hosting the phext
++  `nova-phox-world` (data: `~/nova-phox/data/` on awsbox), keyed,
++  on port 18941 (SQ binds 0.0.0.0; the key is the gate).
++- `nova-phox-api.service` — a small gateway (stdlib Python,
++  source `../backend/gateway.py`) bound to **127.0.0.1:18942
++  only**. It exposes exactly the SQ REST contract the client
++  speaks, restricted to `nova-phox-world`, and adds the auth
++  rule below. nginx proxies `https://phext.tech/api/v2/` and
++  `https://phext.tech/api/game-login` to it (vhost patch staged
+=== diff demo77 vs demo78 cdp_test3.mjs : diffstat ===
+diff_exit=1
+45 /tmp/diag1397-diff.txt
+--- builds/demo77/cdp_test3.mjs	2026-11-28 17:58:47.388758503 -0600
++++ builds/demo78/cdp_test3.mjs	2026-11-28 18:35:06.228770171 -0600
+@@ -946,13 +946,16 @@
+   // jump, exactly the danger the fight beat prepared for. Its kind
+   // must have been FEATURED first (feedback #8). And v5: the landed
+   // hit sounds the synthesized contact noise (feedback #24).
+-  await evalJs(`(() => {
++  // #24 hardening: capture the dwell monster's identity BEFORE the
++  // HP wait, so the drop (and the noise it sounds) can be attributed
++  // to this exact contact in the leg's evidence below.
++  const dwellMonster = await evalJs(`(() => {
+     const a = { x: 8.5, z: 8.5 };
+     const m = NOVA_FOX3.sub.monsters.find(
+       (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+         Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+     if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+-    return !!m;
++    return m ? { kind: m.kind, id: m.id, gx: m.gx, gy: m.gy } : null;
+   })()`);
+   // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+   // when the audio context exists — sfx.contactNoise() returns
+@@ -971,9 +974,21 @@
+     `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+   const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+   console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
++  console.log("  .. fight #24: damage source: dwell contact with",
++    dwellMonster ? `${dwellMonster.kind} #${dwellMonster.id} at (${dwellMonster.gx}, ${dwellMonster.gy})` : "no surface monster found",
++    "ctx:", ctxAtHit);
++  // #24 hardening: POLL the counter with waitFor, symmetric with the
++  // HP drop above — the drop is learned on waitFor's 250 ms poll and
++  // the game sounds the noise in the same contact pass, so a single
++  // snapshot races the increment (the Jenkins #54 noises 0 -> 0
++  // flake). Bounded at 10 s, well inside the leg's 30 s window.
++  const noiseLanded = await waitFor(
++    "NOVA_FOX3.sfxStats().contactNoises > " + noisesBefore, 10000, "contact noise");
++  // One value, tested and reported: sampled once, after the wait.
++  const noisesAfter = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+   check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+-    (await evalJs("NOVA_FOX3.sfxStats().contactNoises")) > noisesBefore,
+-    `ctx=${ctxAtHit} noises ${noisesBefore} -> ${await evalJs("NOVA_FOX3.sfxStats().contactNoises")}`);
++    noiseLanded && noisesAfter > noisesBefore,
++    `ctx=${ctxAtHit} src=${dwellMonster ? dwellMonster.kind + "#" + dwellMonster.id : "none"} noises ${noisesBefore} -> ${noisesAfter}`);
+   check("the surface kind was featured before it could hurt (intro)",
+     await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+   const hpPair = await evalJs(`(() => ({
+=== diff -rq demo77 demo78 ===
+Files builds/demo77/cdp_test3.mjs and builds/demo78/cdp_test3.mjs differ
+=== sha256 cdp both ===
+ab5eaea3874c00c423de505a8a4b5b0f89af74c16747d54857e30d9fc1964507  builds/demo77/cdp_test3.mjs
+38894e37f1e24572ad2e71ebc671318247cf96d6aec605d0fa68cc57252d0344  builds/demo78/cdp_test3.mjs
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo77/index.html
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo78/index.html
+=== check() definition demo78 (first 80 lines) ===
+// Nova Fox demo3 — end-to-end playtest of the SHIPPED index.html in
+// headless Chrome over CDP. Drives the real input path (keyboard and
+// mouse events through the page's own handlers) along the v5
+// fresh-player path the re-sequenced guide guarantees:
+//   boot under the phext logo panel (bypass it) -> wake/rifts ->
+//   walk + jump -> the instrument (one number) -> the bridge tune
+//   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+//   -> the fight surfaces just in time at the wisp (two strikes,
+//   the Star Lance) -> the mark beat: a grand brush shapes the
+//   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+//   the gesture beat: a drawn triangle crosses -> a repeated-digit
+//   tune (2-2-2) opens its rift -> a shift-drag plays the flute ->
+//   a monster's contact drops HP and sounds the noise cue -> the
+//   Deep Stone completes the quest -> the board -> the Arrival
+//   memory screen opens the status board -> zero console errors.
+// Run: node cdp_test3.mjs   (exits non-zero on any failure)
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+  : null;
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+];
+if (policyExists) {
+  chromeArgs.push(
+    `--hatch-webgl-allowed-domains-file=${POLICY}`,
+    `--hatch-webgl-allowed-domains-sha256=${policySha}`,
+  );
+}
+chromeArgs.push(
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+  "about:blank",
+);
+const chrome = spawn(CHROME, chromeArgs,
+  { stdio: ["ignore", "ignore", "pipe"] });
+let chromeErr = "";
+chrome.stderr.on("data", (d) => { chromeErr += d; });
+
+async function wsUrl() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch (e) { /* not up yet */ }
+    await sleep(200);
+  }
+  throw new Error("devtools endpoint never came up");
+}
+
+let msgId = 0;
+const pending = new Map();
+const consoleErrors = [];
+let ws;
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++msgId;
+    // Bounded wait (demo14, BUILD return for Item #1): a CDP
+    // response that never arrives must FAIL NAMING the call, not
+    // hang the harness into Node's "unsettled top-level await"
+    // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+    // That abort's root cause: this harness shared debugging
+    // port 9335 with sibling trees' harnesses; a sibling's
+    // wsUrl() finds the FIRST page on the shared port — another
+    // tree's Chrome — and its Page.navigate / shutdown steals or
+    // kills this run's page mid-evaluate, so the response never
+=== waitFor definition ===
+152:  const crossed = await waitFor(
+235:async function waitFor(expr, timeoutMs, label) {
+432:    await waitFor("(() => { const s = NOVA_FOX3.narration.state(); " +
+461:    await waitFor("NOVA_FOX3.state.jumped >= 1 && NOVA_FOX3.state.firstJumpDone", 8000, "first jump landing"),
+466:    await waitFor("NOVA_FOX3.guideCurrent().id === 'numbers'", 8000, "numbers beat"),
+469:    await waitFor("NOVA_FOX3.narration.state().ended.includes('N-01')", 45000, "wake beat ending") &&
+477:    await waitFor("NOVA_FOX3.guideCurrent().id === 'bridge'", 8000, "bridge beat"),
+513:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "ashfall crossing"),
+522:    await waitFor("NOVA_FOX3.state.charms.swift === true", 6000, "swift pickup"));
+524:    await waitFor("NOVA_FOX3.guideCurrent().id === 'ashfall'", 8000, "ashfall beat"),
+531:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home crossing"),
+534:    await waitFor("NOVA_FOX3.guideCurrent().id === 'handover'", 8000, "handover beat"),
+553:    await waitFor("document.getElementById('guide').style.display === 'block'", 8000, "fight surfacing"));
+556:    await waitFor("NOVA_FOX3.state.introduced.has('wisp')", 6000, "wisp intro"),
+591:    await waitFor("NOVA_FOX3.state.wispKills >= 1", 6000, "wisp kill"));
+595:    await waitFor("NOVA_FOX3.guideCurrent().id === 'mark'", 8000, "mark beat"),
+609:    await waitFor("NOVA_FOX3.sub.wal.filter(s => s.op === 'break').length >= 4", 8000, "brush breaks"),
+617:    await waitFor("NOVA_FOX3.state.weapon === 'lance'", 6000, "lance pickup"));
+621:    await waitFor("NOVA_FOX3.guideCurrent().id === 'gravity'", 8000, "gravity beat"),
+627:    await waitFor("NOVA_FOX3.state.gravDir === -1", 6000, "gravity flip"));
+    touchPoints: points.map(([x, y], i) => ({
+      x, y, id: i + 1, radiusX: 6, radiusY: 6, force: 1,
+    })),
+  });
+}
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+
+try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => {
+    // A dead connection must settle every waiter, by name — an
+    // unrejected pending promise is the exit-13 abort above.
+    for (const p of pending.values()) {
+      p.reject(new Error(
+        `CDP connection closed while waiting for ${p.label}`));
+    }
+    pending.clear();
+  };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) {
+      const p = pending.get(m.id);

@@ -1,0 +1,120 @@
+=== _playerCell hunk in world.diff ===
+297:+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+466:+        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
+297: +      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+466: +        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
+         // steps — pursuit here and the drift home below alike, so
+         // any movement this tick drives (a coming search of the
+@@ -1461,7 +1591,10 @@ export class Subspace {
+         // not in any one behaviour.
+         if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
+         else if (snared) steps = snaredSteps(m, steps);
+-        for (let step = 0; step < steps; step++) this._monsterStep(m, tx, ty);
++        // The steps run along the heading but stop ON the fox's
++        // cell: the aim cell sets the direction, never a licence
++        // to overshoot the fox the way the old intercept did.
++        for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
+         // EE 1088 (P-3): contact is remembered — the fox's cell is
+         // the pack's last known place, shared with the pack.
+         if (m.kind === "surface") this._noteSeen(m, pcx, pcy);
+@@ -1479,16 +1612,17 @@ export class Subspace {
+       // with the fox in its realm accrues its fight, morphs, and
+       // acts on its ticks. (A recoiling thing still accrues: the
+       // flinch costs it movement above, not time.)
+-      if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy);
++      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+     }
+     // EE 995 (item 9): things of the dark also RISE at random
+     // intervals while the fox walks a realm — not only when a
+     // scroll is first opened. The wait is drawn fresh each time
+     // from the tick's own hash (45–149 ticks, irregular by
+     // construction); a rise lands at the sphere's approach
+-    // (34–44 cells out since EE 1088 (P-3) — beyond the farthest sight); the local hunt is capped at five so a
++    // (56–66 cells since F-GAME-33 — beyond even the old engage
++    // radius, so it arrives as an encounter, not an ambush); the local hunt is capped at five so a
+     // realm stays wanderable.
+-    if (player && !this.transitPocket) {
++    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
+       if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
+         this._nextSpawnTick = this.tickCount + 45 +
+           (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+@@ -1571,6 +1705,15 @@ export class Subspace {
+     for (const a of axes) {
+       if (a.x === 0 && a.y === 0) continue;
+       const nx = m.gx + a.x, ny = m.gy + a.y;
++      // F-GAME-44 (EE 1368): minimum separation — a step may
++      // never land on the fox's own cell. The refusal sits in the
++      // one step discipline every movement path shares (pursuit,
++      // search, drift home, the guardian's stalk alike — the
++      // simpler uniform rule, stated in the MR), so a monster
++      // holds at the adjacent cell: 1 cell = 2 blocks, inside the
++      // 2-cell lunge range, where combat and the fox's strike
++      // both still reach.
++      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+       // Only the diagonal may hold its ground; every other step
+       // must close distance or keep it — never retreat.
+       const diagonal = a.x !== 0 && a.y !== 0;
+@@ -1675,6 +1818,55 @@ export class Subspace {
+     }
+   }
+ 
++  // F-GAME-33 (EE 1328): let go. The latch, the fight clock and
++  // the pack's memory of the fox clear together — the thing is a
++  // never-engaged thing again: it drifts home in the hunt's own
++  // else-branch, rests there, and can sink under the reaper's
++  // ordinary unwatched rule. Written in the log, like the engage.
++  _disengage(m) {
++    m.engaged = false;
++    m.beyondTicks = 0;
++    m.reengageTicks = REENGAGE_TICKS; // F-GAME-42: the hysteresis window opens with the break
++    m.fightTicks = 0;
++    m.fightStage = 0;
++    m.nextActionTick = 0;
++    m.actionSeq = 0;
++    m.guardTicks = 0;
++    m.mode = null;
++    m.lastKnown = null;
++    m.searchTicks = 0;
++    this.log("disengage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
++      "the fox is gone from its world — the dark thing lets go and turns for home");
++  }
++
++  // F-GAME-43 (EE 1368): the login guard. Armed by the view at
++  // spawn (game3.js, beside the Arrival placement): for up to
++  // LOGIN_GUARD_TICKS the fox's threshold is safe — engagements
++  // targeting him from before the login clear at once, nothing
++  // engages, hunts, fights, or rises while it holds (the tick
+=== ensureTunnelsForLink / tunnel bore placement ===
+820://   (d) standing tunnel/carve footprints and the transit pocket:
+823://       a tunnel end's floorY is recorded at craft time from the
+1048:    this.tunnels = new Map(); // EE 1034: standing wormholes, key -> record (the chart's resolved set)
+2296:  noteRiftLink(id, a, b) {
+2321:  // can rebuild exactly the chunks those tunnels touch.
+2322:  applyTunnels(tunnels) {
+2323:    const before = this.tunnels;
+2324:    this.tunnels = new Map((tunnels || []).map((t) => [t.key, t]));
+2326:    for (const [k, t] of this.tunnels) {
+2329:    for (const k of before.keys()) if (!this.tunnels.has(k)) changed.push(k);
+2522:// ---------- wormhole tunnels (EE 1034, item 1) --------------------------------
+2523:// Will (EE 1034): the tunnel mechanism was the right transit; it
+2525:// (00:55) "the warp tunnel you build is permanent" — and (00:58)
+2536:// itself: genChunk stamps it (below) wherever a standing tunnel's
+2547://     pointing INTO the tunnel; floorY: the gravity surface's top
+2555:  // so the kaleido blend in tunnelBlockAt can actually show the two
+2562:export function tunnelBlockFor(realmId) {
+2565:export function tunnelKey(crafter, realmA, realmB) {
+2570:  return { key: tunnelKey(crafter, endA.realmId, endB.realmId),
+2573:export function tunnelEndAt(tunnel, realmId) {
+2574:  if (tunnel.ends.a.realmId === realmId) return tunnel.ends.a;
+2575:  if (tunnel.ends.b.realmId === realmId) return tunnel.ends.b;
+2578:export function tunnelOtherRealm(tunnel, realmId) {
+2579:  return tunnel.ends.a.realmId === realmId
+2580:    ? tunnel.ends.b.realmId : tunnel.ends.a.realmId;
+2584:export function tunnelServes(tunnel, realmId, otherRealm, x, z) {
+2585:  const e = tunnelEndAt(tunnel, realmId);
+2586:  if (!e || tunnelOtherRealm(tunnel, realmId) !== otherRealm) return false;
+2593:// Ashfall end coincides with the earlier Arrival tunnel's Ashfall
+2594:// mouth, so an either-end rule served the slope link a tunnel
+3427:function ensureTunnelsForLink(link) {
+6835:  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+6950:  const tunnel = link.tunnel || ensureTunnelsForLink(link);

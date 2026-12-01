@@ -1,0 +1,395 @@
+=== identity.js 190-330
+// knows168: the tune has been learned (the table reveal, or keying
+// it untaught). hasDied / deathMoment: the latest death, captured
+// at the death branch before any re-route. visitedLife: the realms
+// entered in the life in progress; lastLifeVisited: the ended
+// life's frozen set, carried into a rescue visit. rescue: while a
+// Joy's-rescue visit is live, { deathRealm } — the designed state
+// that carries the silence and the browse-only mode.
+export function newIdentityState() {
+  return {
+    v: 1,
+    id: null, n: null, ee: null, coord: null,
+    home: null, homeChosen: false,
+    hardcoreUnlocked: false, hardcore: false,
+    knows168: false,
+    hasDied: false, deathMoment: null,
+    visitedLife: [], lastLifeVisited: null,
+    rescue: null,
+  };
+}
+const idNum = (v, d = 0) => (Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : d);
+function loadCoord(raw) {
+  if (!Array.isArray(raw) || raw.length !== 9) return null;
+  const c = raw.map((v) => Math.floor(+v));
+  return c.every((n) => Number.isFinite(n) && n >= 1) ? c : null;
+}
+function loadRealmList(raw) {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((x) => typeof x === "string" && x && x !== "workshop"))];
+}
+export function loadIdentityState(raw) {
+  const s = newIdentityState();
+  if (!raw || typeof raw !== "object") return s;
+  if (typeof raw.id === "string" && raw.id.startsWith("$")) s.id = raw.id;
+  if (Number.isInteger(raw.n) && raw.n >= 2) s.n = raw.n;
+  if (Number.isInteger(raw.ee) && raw.ee >= 1) s.ee = raw.ee;
+  s.coord = loadCoord(raw.coord);
+  s.home = loadCoord(raw.home);
+  if (s.id && !s.coord) s.id = null; // an ID without its coordinate is not an ID
+  s.homeChosen = !!raw.homeChosen;
+  s.hardcoreUnlocked = !!raw.hardcoreUnlocked;
+  s.hardcore = !!raw.hardcore;
+  s.knows168 = !!raw.knows168;
+  s.hasDied = !!raw.hasDied;
+  if (raw.deathMoment && typeof raw.deathMoment === "object" &&
+      typeof raw.deathMoment.realm === "string") {
+    s.deathMoment = {
+      realm: raw.deathMoment.realm,
+      x: +raw.deathMoment.x || 0, y: +raw.deathMoment.y || 0, z: +raw.deathMoment.z || 0,
+      ts: idNum(raw.deathMoment.ts),
+    };
+  }
+  s.visitedLife = loadRealmList(raw.visitedLife);
+  s.lastLifeVisited = Array.isArray(raw.lastLifeVisited) ? loadRealmList(raw.lastLifeVisited) : null;
+  if (raw.rescue && typeof raw.rescue === "object" &&
+      typeof raw.rescue.deathRealm === "string") {
+    s.rescue = { deathRealm: raw.rescue.deathRealm };
+  }
+  return s;
+}
+
+// ---------- issuance (F-GAME-45) -------------------------------------------------
+// At the generator-grant read-back: the claim has landed, the board
+// gives the purchase number, and the ID is issued — N and the
+// record entry are one act. An issued ID never changes: a second
+// call is a no-op returning the standing ID. Home defaults to the
+// holographic coordinate, registered under the nudge.
+export function issueIdentity(st, name, boardNumber, nowMs, takenHomes) {
+  if (st.id) return st.id;
+  if (!Number.isInteger(boardNumber) || boardNumber < 1) return null;
+  const coord = holographicCoordinate(name);
+  const ee = currentEE(nowMs);
+  st.coord = coord;
+  st.ee = ee;
+  st.n = boardNumber + 1;
+  st.id = playerIdFor(boardNumber, ee, coord);
+  st.home = registerHome(coord, takenHomes);
+  st.homeChosen = false;
+  return st.id;
+}
+
+// ---------- home (F-GAME-46) -------------------------------------------------------
+// Selection is offered to paid players only (the glue gates on the
+// entitlement; this helper is the pin-able form of the offer).
+export function homeSelectionOffered(st, isPaid) {
+  return !!(isPaid && st && st.id);
+}
+export function chooseHome(st, choice, takenHomes) {
+  if (!st || !st.id) return { ok: false, reason: "no-id" };
+  if (!validHomeChoice(choice)) return { ok: false, reason: "bounds" };
+  st.home = registerHome(choice, takenHomes);
+  st.homeChosen = true;
+  st.hardcoreUnlocked = true; // the act of choosing earns the unlock
+  return { ok: true, home: st.home };
+}
+// Reset: always available to paid players; restores the holographic
+// default, re-registered under the nudge if it was taken meanwhile.
+export function resetHome(st, takenHomes) {
+  if (!st || !st.id || !st.coord) return null;
+  st.home = registerHome(st.coord, takenHomes);
+  st.homeChosen = false;
+  return st.home;
+}
+
+// ---------- Hardcore (F-GAME-54/55) --------------------------------------------------
+// The settings entry exists only after a completed choice, and
+// never for a free-tier player (never offered selection, so the
+// unlock never fires).
+export function hardcoreEntryVisible(st, isPaid) {
+  return !!(isPaid && st && st.hardcoreUnlocked);
+}
+// The toggle: returns the world.js setter's mode word, so the glue
+// is exactly setMonsterCeilingMode(setHardcore(st, on)).
+export function setHardcore(st, on) {
+  st.hardcore = !!on;
+  return st.hardcore ? "hardcore" : "normal";
+}
+// The burn (design open item 4 reading — Hardcore's stake only):
+// on a Hardcore death, a CHOSEN home reverts to the holographic
+// default (re-nudged); its registration is released (the caller's
+// fresh identity line carries the reverted home). The default
+// itself never burns. Returns true when a coordinate burned.
+export function burnChosenHome(st, takenHomes) {
+  if (!st || !st.home || !st.coord) return false;
+  if (coordsEqual(st.home, st.coord)) return false;
+  st.home = registerHome(st.coord, takenHomes);
+  st.homeChosen = false;
+  return true;
+}
+
+// ---------- death, the rescue, and lives (F-GAME-55/56/57/58) -----------------------
+// Capture first (the golden viewport's held moment): realm, the
+// fox's position, the instant — recorded at the death branch,
+// BEFORE any re-route. The latest death only: a later death
+// replaces the moment.
+export function captureDeath(st, realm, x, y, z, ts) {
+  st.hasDied = true;
+  st.deathMoment = { realm, x, y, z, ts };
+}
+// One realm entry in the life in progress. The Workshop is never a
+// visited place (it is the room browsed from, not a place browsed
+// to — and a rescue arrival in it is not a visit "in life").
+=== game3 2050,2110
+// ---------- the economy: entitlement + ledgers (demo4, W2/W3) ----------------
+// The state itself lives in economy.js (pure logic, unit-tested);
+// this glue owns its persistence, its network, and its panel. The
+// ledgers ride in the local save (and in save copies, v3) exactly
+// like the standings do.
+const eco = loadEconomyState(LS.get("nova-phox-economy", null));
+function persistEco() { LS.set("nova-phox-economy", eco); }
+
+// ---------- player identity (EE 1372; F-GAME-45/46/54/55/56/57/58) -----------
+// identity.js holds the math and the state machine; this glue owns
+// the storage, the record, and the surfaces. The username of record
+// is playerName — the name the player registers under in the game's
+// own login/board flow (localStorage "nova-phox-name"): it is the
+// name on the purchase claim, the gift-redemption line, and the
+// board, so it is the name the ID is issued from (design open
+// item 1 — the code's other name-like fields are display copies of
+// this one, never independent registrations).
+const identity = loadIdentityState(LS.get("nova-phox-identity", null));
+function persistIdentity() { LS.set("nova-phox-identity", identity); }
+function identityTakenHomes() {
+  return registeredHomes(BACKEND.identityBoard || new Map(), playerName);
+}
+function queueIdentityLine() {
+  if (!identity.id || !identity.home) return;
+  queueEcoLine(BACKEND.purchaseCoord,
+    identityLine(playerName, identity.id, identity.home, Date.now()));
+}
+// Issuance (F-GAME-45): at the generator-grant read-back — the
+// claim has landed and the board gives the number (the number is
+// the claim's place in the record, never a number the client picks
+// for itself). Called on every backend sync; a no-op until the
+// number stands, and forever after the ID is issued (it never
+// changes and never moves).
+function maybeIssueIdentity() {
+  if (!isGenerator(eco) || !eco.entitlement.purchaseNumber || identity.id) return;
+  const id = issueIdentity(identity, playerName,
+    eco.entitlement.purchaseNumber, Date.now(), identityTakenHomes());
+  if (id) { persistIdentity(); queueIdentityLine(); renderIdentity(); }
+}
+// Realm entries write the per-life visited record (F-GAME-57):
+// every entry on the arrival paths — crossings, the dial, spawn.
+// Leaving the Workshop ends a rescue visit (the silence clears);
+// a rescue exit begins the new life at the realm re-entered (the
+// death realm, through the rescue rift, is its first entry).
+function identityEnterRealm(realmId) {
+  noteVisited(identity, realmId);
+  persistIdentity();
+  if (realmId === "workshop") syncViewports();
+}
+function identityLeaveWorkshop(realmId) {
+  if (identity.rescue) {
+    clearRescue(identity);
+    beginLife(identity, realmId);
+  } else {
+    noteVisited(identity, realmId);
+  }
+  persistIdentity();
+  syncViewports();
+}
+// The dial's instrument and Joy's Morse deck live on this machine.
+// The deck never touches the gateway. The instrument's shared copy
+=== game3 9900,9975 renderIdentity + call sites
+      : "You play free — the whole launch world is yours. An unlock key (a $6 Gumroad purchase, or a friend's 100-credit gift) makes you a generator: your play earns credits, and your name joins the written record.";
+  }
+  const bal = document.getElementById("eco-balances");
+  if (bal) {
+    bal.textContent =
+      `purse: ${eco.tokens} flux · ${eco.credits} credit${eco.credits === 1 ? "" : "s"}` +
+      (eco.poolSpewed ? ` · ${eco.poolSpewed} flux spewed for the world, not yet posted` : "") +
+      (eco.pendingGiftKey ? " · a gift key is waiting for the shared map to answer" : "");
+  }
+  renderIdentity();
+  renderShop();
+}
+
+// ---------- the board's identity section (F-GAME-45/46) ----------------------
+// The written record's own surface: a generator's ID and home, and
+// — paid only — the home-coordinate selection that onboarding
+// offers once a user has paid, with reset always available. A
+// free-tier player is offered nothing here: no selection (their
+// home is the holographic default, written when they become a
+// generator), and the Hardcore unlock can never fire for them.
+function renderIdentity() {
+  const el = document.getElementById("board-identity");
+  if (!el) return;
+  if (!homeSelectionOffered(identity, isGenerator(eco))) { el.innerHTML = ""; return; }
+  const seps = [".", ".", "/", ".", ".", "/", ".", "."];
+  const inputs = identity.home.map((v, i) =>
+    `<input class="idh" data-i="${i}" type="number" min="1" max="999" value="${v}">` +
+    (i < 8 ? `<span class="idhsep">${seps[i]}</span>` : "")).join("");
+  el.innerHTML =
+    `<h3>Your written ID</h3>` +
+    `<div class="sub">${identity.id} — yours: the number never changes and never moves.</div>` +
+    `<div class="sub">Home: ${formatCoordinate(identity.home)}${identity.homeChosen ? " (chosen)" : " (your holographic default)"}</div>` +
+    `<div class="sub">Choose your home coordinate — nine components, each 1–999. A home another generator holds is nudged (last component +1) until free.</div>` +
+    `<div class="idhrow">${inputs}</div>` +
+    `<div class="btnrow"><button class="ghost" id="id-choose">write this home</button>` +
+    `<button class="ghost" id="id-reset">reset to my default</button></div>` +
+    `<div class="sub" id="id-note"></div>`;
+  document.getElementById("id-choose").addEventListener("click", () => {
+    const choice = [...el.querySelectorAll(".idh")].map((inp) => Math.floor(+inp.value));
+    const res = chooseHome(identity, choice, identityTakenHomes());
+    if (!res.ok) {
+      const note = document.getElementById("id-note");
+      if (note) note.textContent = "each component is a whole number from 1 to 999 — the coordinate was not written.";
+      return;
+    }
+    persistIdentity();
+    queueIdentityLine();
+    renderIdentity();
+    const note = document.getElementById("id-note");
+    if (note) note.textContent = `home written: ${formatCoordinate(identity.home)} — it stands in the written record.`;
+  });
+  document.getElementById("id-reset").addEventListener("click", () => {
+    resetHome(identity, identityTakenHomes());
+    persistIdentity();
+    queueIdentityLine();
+    renderIdentity();
+    const note = document.getElementById("id-note");
+    if (note) note.textContent = `home reset to your holographic default: ${formatCoordinate(identity.home)}`;
+  });
+}
+
+// One redemption path, two issuers (D2): the field takes either
+// key, and the shape of the key says which door it came through.
+async function redeemKeyFromField() {
+  const field = document.getElementById("eco-key");
+  const key = (field.value || "").trim();
+  if (!key) { ecoNote("paste a key first — a Gumroad license key, or a gift key (NFG-…)."); return; }
+  if (isGenerator(eco)) { ecoNote("you are already a generator — this key can go to a friend instead."); return; }
+  if (isGiftKey(key)) {
+    const res = redeemGiftKey(eco, key, BACKEND.ecoLedger);
+    if (res.ok) {
+      queueEcoLine(BACKEND.ecoCoord, giftRedeemedLine(res.hash, playerName, Date.now()));
+      applyGiftRedemption(eco, key, Date.now());
+      onBecameGenerator();
+      field.value = "";
+      ecoNote("the gift key is good — you are a generator now. Your claim is on its way to the written record.");
+1772:const playerName = LS.get("nova-phox-name", null) || (() => {
+2087:  if (id) { persistIdentity(); queueIdentityLine(); renderIdentity(); }
+9909:  renderIdentity();
+9920:function renderIdentity() {
+9947:    renderIdentity();
+9955:    renderIdentity();
+=== playerName def
+1772:const playerName = LS.get("nova-phox-name", null) || (() => {
+2061:// is playerName — the name the player registers under in the game's
+2070:  return registeredHomes(BACKEND.identityBoard || new Map(), playerName);
+2075:    identityLine(playerName, identity.id, identity.home, Date.now()));
+2085:  const id = issueIdentity(identity, playerName,
+2159:      purchaseClaimLine(playerName, eco.entitlement.source, Date.now()));
+2457:    outbox.push({ ...seg, by: playerName, ts: Date.now() });
+2564:      body: JSON.stringify({ key, name: playerName }),
+2581:            giftRedeemedLine(giftKeyHash(key), playerName, Date.now()));
+2645:      const line = `${playerName}|${score}|${today}|${sub.dailyClaimed.has(today) ? 1 : 0}|${Date.now()}`;
+2809:      const got = applyHanddowns(eco, BACKEND.ecoLedger, playerName);
+2819:          queueEcoLine(BACKEND.ecoCoord, giftRedeemedLine(res.hash, playerName, Date.now()));
+2833:      const n = purchaseNumberFor(BACKEND.purchaseRows, playerName);
+2845:          purchaseClaimLine(playerName, eco.entitlement.source, Date.now()));
+3474:  if (!playerName) return; // a record is written under a fox's name, or not at all
+3479:    queueEcoLine(BACKEND.genCoord, realmGenLine(r.id, playerName, Date.now()));
+3544:  const fd = solverFirstDay(rows, playerName);
+3549:    if (!p.pair.includes(playerName)) continue;
+3551:    if (solverCreditExists(rows, playerName, p.unitId)) {
+3556:    const grant = solverGrantFor(rows, playerName, p.unitId, isGenerator(eco), Date.now());
+3561:    const line = solverCreditLine(p.unitId, playerName, grant, solverDayKey(Date.now()), Date.now());
+3584:  const stats = rows ? solverDayStats(rows, playerName, dayKey) : null;
+3585:  const firstDay = (rows && solverFirstDay(rows, playerName)) || eco.solver.firstDay;
+3588:  const standing = rows ? solverStanding(rows, playerName) : null;
+3652:  const n = nextSolverUnit(BACKEND.solverRows || [], playerName, Date.now());
+3668:    solverClaimLine(solverUnitId(n), solverInputHash(n), playerName, nonce, Date.now()));
+3745:    solverResultLine(unitId, outputHash, playerName, solverSession.nonce, Date.now()));
+3785:  const old = standing.find((t) => t.crafter === playerName &&
+3788:  if (old) queueEcoLine(BACKEND.tunnelCoord, tunnelRetireLine(playerName, a.realmId, b.realmId, ts));
+3789:  const tun = makeTunnel(playerName, a, b, ts + (old ? 1 : 0));
+6354:    const prize = dailyPrizeDraw(eco, playerName, todayStr(), xCreditMultiplier());
+6865:  const gate = flightUnlocked(eco, BACKEND.sessionPaid, BACKEND.purchaseRows, playerName);
+7068:        geometryLine(state.realm, bx, by, bz, BLOCK.AIR, playerName, Date.now()));
+7373:          geometryLine(state.realm, bx, by, bz, BLOCK.AIR, playerName, ts));
+7489:      geometryLine(state.realm, tx, ty, tz, block, playerName, Date.now()));
+8728:  applyDialRecords(dialInst, dialKnownRecords(), playerName, dialIsUnlocked());
+8747:    if (writeGapOpen(dialKnownRecords(), playerName, state.realm, now)) {
+8749:        dialLine(state.realm, proposed.mag, proposed.freq, playerName, todayStr(), now));
+8764:  if (!writeGapOpen(dialKnownRecords(), playerName, p.realmId, now)) return;
+8766:    dialLine(p.realmId, p.mag, p.freq, playerName, todayStr(), now));
+8983:  const dailyOpen = gravityShiftAllowed(known, state.realm, playerName, day);
+8987:    ? gravityCorrection(known, state.realm, playerName, day, Date.now()) : null;
+8993:  if (!writeGapOpen(known, playerName, state.realm, Date.now()) && !correction) {
+9003:    gravityShiftLine(state.realm, dir, playerName, day, Date.now()));
+9738:  const mine = { name: playerName + " (you)", score: totalScore(sub), date: today,
+9779:    (d.allTime.length ? d.allTime.map((r) => row(r, r.name === playerName)).join("")
+9785:    (d.dailyRows.length ? d.dailyRows.map((r) => row(r, r.name === playerName)).join("")
+9886:  const myNumber = isGenerator(eco) ? purchaseNumberFor(rows, playerName) : null;
+9890:          `<div class="realmrow ${r.name === playerName ? "here" : ""}"><span class="realmname2">№ ${r.number} — ${r.name}</span>` +
+9894:      ? `<div class="realmrow here"><span class="realmname2">${playerName} (you)</span><span class="realmstatus">a generator — your claim is on its way to the record</span></div>`
+9971:      queueEcoLine(BACKEND.ecoCoord, giftRedeemedLine(res.hash, playerName, Date.now()));
+10013:  const res = buyGift(eco, ecoRandomByte, playerName, Date.now());
+10040:  const res = sendHanddown(eco, id, playerName, to, amount, Date.now());
+10219:      idea.name === playerName));
+10227:      idea.name === playerName));
+10265:    if (idea.name !== playerName) continue;
+10285:      idea.name === playerName));
+10330:  const line = serializeIdea({ id, name: playerName, ts: now, title, body });
+10733:    .map((e) => `<div class="realmrow ${e.name === playerName ? "here" : ""}"><span class="realmname2">${e.name}</span>` +
+10750:  queueEcoLine(BACKEND.formCoord, formChartLine(playerName, text, ts));
+10793:      queueEcoLine(BACKEND.formCoord, formOffLine(playerName, Date.now()));
+10920:    name: playerName, standings, outbox: [...outbox],
+10953:      LS.set("nova-phox-name", data.name || playerName);
+11520:    player: playerName, score: totalScore(sub),
+13286:    srSend("hello", { player: playerName, shipEE: SHIP_EE });
+13325:  srSend("run-armed", { player: playerName });
+13350:    player: playerName,
+13356:  srSend("run-start", { player: playerName });
+13368:    player: playerName,
+13381:    srSend("run-abort", { player: playerName, elapsedMs: Math.round(t) });
+13425:        player: playerName,
+13456:  srSend("split", { player: playerName, beat, name: split.name, atMs: Math.round(t) });
+13593:  state, sub, kernels, BACKEND, playerName, standings, eco,
+13628:  flightState: () => ({ flying: state.flying, gate: flightUnlocked(eco, BACKEND.sessionPaid, BACKEND.purchaseRows, playerName), dragonKilled: sub.dragonKilled }),
+13747:    allowed: gravityShiftAllowed(gravityKnownRecords(), state.realm, playerName, todayStr()),
+13748:    correction: !!gravityCorrection(gravityKnownRecords(), state.realm, playerName, todayStr(), Date.now()),
+=== isGenerator
+economy.js:238:export function isGenerator(eco) { return eco.entitlement.status === "paid"; }
+// entitlement; this helper is the pin-able form of the offer).
+export function homeSelectionOffered(st, isPaid) {
+  return !!(isPaid && st && st.id);
+}
+export function chooseHome(st, choice, takenHomes) {
+  if (!st || !st.id) return { ok: false, reason: "no-id" };
+  if (!validHomeChoice(choice)) return { ok: false, reason: "bounds" };
+  st.home = registerHome(choice, takenHomes);
+  st.homeChosen = true;
+  st.hardcoreUnlocked = true; // the act of choosing earns the unlock
+  return { ok: true, home: st.home };
+}
+// Reset: always available to paid players; restores the holographic
+// default, re-registered under the nudge if it was taken meanwhile.
+export function resetHome(st, takenHomes) {
+  if (!st || !st.id || !st.coord) return null;
+  st.home = registerHome(st.coord, takenHomes);
+  st.homeChosen = false;
+  return st.home;
+}
+
+// ---------- Hardcore (F-GAME-54/55) --------------------------------------------------
+// The settings entry exists only after a completed choice, and
+// never for a free-tier player (never offered selection, so the
+// unlock never fires).
+export function hardcoreEntryVisible(st, isPaid) {
+  return !!(isPaid && st && st.hardcoreUnlocked);
+}
+// The toggle: returns the world.js setter's mode word, so the glue

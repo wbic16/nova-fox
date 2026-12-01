@@ -1,0 +1,268 @@
+5215:    // (syncCaptain drives them from captainGripClose).
+5248:    // (syncCaptain's lagged head carries them); he never blinks.
+5277:    // (syncCaptain, from captainMouthOpen). Behind it, teeth —
+5296:    // nose: a small soft plane at the mouth, driven by syncCaptain
+5298:    // fog is syncCaptain's to fade, not the glimpse fade's.
+5319:    g.userData.captainFace = headG; // the face itself: syncCaptain never re-expresses it (captainFaceFor)
+5375:    // belly is the breath's target (syncHoneybear swells it);
+5415:    // glimpse fade's mat list never holds them; syncHoneybear
+5417:    // (6 degrees, never correcting) is syncHoneybear's to wear
+5446:    // its own group so the gaze (syncHoneybear) can wear the
+5517:    // at each stop (syncMonsterMeshes), dark while it runs:
+6176:// wears them. F-GAME-97 composition: syncCaptain writes ONLY the
+6183:function syncCaptain(m, mesh, now, dt) {
+6260:// the mesh wears them. F-GAME-97 composition: syncHoneybear writes
+6276:function syncHoneybear(m, mesh, now, dt) {
+6325:function syncLongEars(m, mesh, now, dt) {
+6370:function syncMonsterMeshes(dt) {
+6547:      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+6548:      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+6549:      if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
+7276:// red burn (monsterHitAt, in syncMonsterMeshes) is unreadable when
+7739:// per frame from syncMonsterMeshes, which already walks the living.
+8185:  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+12455:// lerp discipline syncMonsterMeshes keeps, over the relay's
+13673:  syncMonsterMeshes(dt);
+384:// strength breathing on two slow incommensurate periods priced
+1384:// cell carries a temperature in play \u2014 cold (ambient), warm, melt \u2014
+1390:// cold/warm only: the ambient cap sits below the melt threshold, so
+1401:  return warmth >= THERMAL_MELT_AT ? "melt" : warmth > 0 ? "warm" : "cold";
+2017:      // ~3 cells from the fox's first breath. Relocation follows
+2443:      // continued above, so the fight holds its breath like
+2626:        // EE 1088 (P-3): the trail has gone cold — search the last
+2766:    // forward rate, and the heavy decel (HONEYBEAR_DECEL_FACTOR,
+2857:      const parC = Math.max(-(honey ? Aeff * HONEYBEAR_DECEL_FACTOR : Aeff), Math.min(Aeff, par)); // THE HONEYBEAR: heavy decel on the non-hunt gait — the backward clamp is DECEL_FACTOR x his own (already honey-slow) rate, so he stops like a dropped weight while starting like wading
+3316:    m.mode = null; // EE 1088 (P-3): carried through a rift, the trail is cold
+3874:export const GRAVITY_CORRECTION_MS = 120000;
+4264:export const SHAPE_STRIKE_CD_MS = 1200;
+4265:export const SHAPE_STRIKE_WINDOW_MS = 60000;
+4274:// The gravity feint: for a breath, the fox's personal gravity
+4367:export const WHISTLER_TAIL_LAG_MS = 400; // it moves against his turn — ~0.4 s of lag
+4371:export const WHISTLER_BLINK_CYCLE_MS = 3600;
+4372:export const WHISTLER_BLINK_CLOSE_MS = 140;
+4373:export const WHISTLER_BLINK_OFFSET_MS = 220; // inside the designed 180–260 ms band
+4385:export const WHISTLER_GRIN_HOLD_MS = 2500;
+4391:// Idle: absolute stillness (no breath) up to 4 s. The shipped stop is
+4393:export const WHISTLER_IDLE_STILL_MAX_MS = 4000;
+4411:export const WHISTLE_NOTE_MS = 240;
+4412:export const WHISTLE_TRAILING_SILENCE_MS = 480;
+4433:export const CAPTAIN_HEAD_BASE_D = 0.68; // the proportional head diameter for this bulk, local units
+4434:export const CAPTAIN_HEAD_SCALE = 0.92; // head 8% too small: the stated drift
+4435:export function captainHeadD() { return CAPTAIN_HEAD_BASE_D * CAPTAIN_HEAD_SCALE; }
+4473:// head wears the heading from CAPTAIN_HEAD_LAG_MS ago; the moment
+4475:export const CAPTAIN_HEAD_LAG_MS = 500; // a half-second, exactly as designed
+4480:// breathing audibly, doing nothing — while the grip closes on
+4483:export const CAPTAIN_STILL_MS = 3000; // a full 3 s, exactly as designed
+4504:export const CAPTAIN_MOUTH_OPEN_MS = 700; // the roar's open window
+4515:export const CAPTAIN_NOTE_HOLD_MS = 2600; // held, not phrased
+4519:export const CAPTAIN_STEP_CYCLE_MS = 1300; // two world ticks (650 ms) per full step cycle
+4545:export const HONEYBEAR_HEAD_BASE_D = 0.62; // the proportional head diameter for this body, local units
+4546:export const HONEYBEAR_HEAD_SCALE = 1.10; // head 10% too large: the stated drift
+4547:export function honeybearHeadD() { return HONEYBEAR_HEAD_BASE_D * HONEYBEAR_HEAD_SCALE; }
+4548:export const HONEYBEAR_TOTAL_H = 1.85; // total standing height, local units
+4551:export const HONEYBEAR_HEAD_TILT_DEG = 6; // degrees, exactly as designed
+4552:export function honeybearHeadTiltRad() { return HONEYBEAR_HEAD_TILT_DEG * Math.PI / 180; }
+4557:// step is HONEYBEAR_STEP_CELLS of distance the body actually
+4569:export const HONEYBEAR_STEP_CELLS = 0.6; // one step = 0.6 cells of travelled distance
+4570:export const HONEYBEAR_HITCH_EVERY = 4; // every fourth step hitches
+4571:export function honeybearStepIsHitch(stepIndex) { return (((stepIndex || 0) % HONEYBEAR_HITCH_EVERY) + HONEYBEAR_HITCH_EVERY) % HONEYBEAR_HITCH_EVERY === HONEYBEAR_HITCH_EVERY - 1; } // steps 3, 7, 11, ... are the hitch steps
+4576:  while (m._honeybearStepAcc >= HONEYBEAR_STEP_CELLS) {
+4577:    m._honeybearStepAcc -= HONEYBEAR_STEP_CELLS;
+4589:export const HONEYBEAR_ACCEL_FACTOR = 0.55; // honey-slow: he starts like wading
+4590:export const HONEYBEAR_HITCH_ACCEL_FACTOR = 0.30; // the hitch step barely spools
+4592:  return honeybearStepIsHitch(stepIndex) ? HONEYBEAR_HITCH_ACCEL_FACTOR : HONEYBEAR_ACCEL_FACTOR;
+4594:export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+4604:export const HONEYBEAR_GAZE_OFFSET_DEG = 4; // ~4 degrees past the fox, exactly as designed
+4605:export function honeybearGazeOffsetRad() { return HONEYBEAR_GAZE_OFFSET_DEG * Math.PI / 180; }
+4616:export const HONEYBEAR_BREATH_MS = 3600; // one slow breath
+4617:export function honeybearBreathScale(tMs) { return 1 + 0.045 * Math.sin((tMs || 0) * Math.PI * 2 / HONEYBEAR_BREATH_MS); }
+4621:// phrase is five slots; exactly one slot (HONEYBEAR_HUM_REST_INDEX)
+4624:export const HONEYBEAR_HUM_BASE_HZ = 196; // the bear's register (G3)
+4625:export const HONEYBEAR_HUM_SEMITONES = [0, 4, 7, 4, 0]; // the phrase's notes, in order
+4626:export const HONEYBEAR_HUM_REST_INDEX = 2; // the third slot rests where a note should be
+4627:export const HONEYBEAR_HUM_NOTE_MS = 340;
+4628:export const HONEYBEAR_HUM_GAIN = 0.12;
+4630:  return HONEYBEAR_HUM_SEMITONES.map((semi, i) => i === HONEYBEAR_HUM_REST_INDEX ? null : semi);
+473:// nothing player-facing names the mechanism.)
+489:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+586:// EE 1429: NO player-facing hardcore switch exists yet —
+615:// facing both read the same heading.
+631:export function facingErrorRad(m, tx, ty) {
+656:  // active (facing tracks, above) with every motion term at zero.
+909:// camera's blind spot, and every turn re-anchored her behind the
+910:// new facing. The anchor geometry was the whole defect; she was
+937:// Joy's anchor point for a fox at pos facing yaw — pure so the
+2469:        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+2571:        // heading still turns at the cap so facing and travel
+2597:        // model and its facing (turned above) keeps tracking. The
+2659:      // pursues: facing is presentation, and F-GAME-42's held-off
+3184:  // engagement facing, not a turn. Standing on the target cell
+3243:      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+3356:        facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+3459:    // avoided by not standing adjacent, not by out-facing it.
+3460:    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+3468:      if (dist <= 2 && inArc) ev.damage = monsterActionDamage(m, 1); // F-GAME-41: distance AND facing
+3472:      if (dist <= range && inArc) { // F-GAME-41: distance AND facing
+3526:        m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
+4660:export const LONGEARS_BEHIND_CELLS = 3; // the behind ear's mark: 3 cells behind the fox, on his facing line
+  return moving && !honeybearStepIsHitch(stepIndex) ? phase + dtS * 6 : phase;
+}
+// --- The gaze: when he looks at the fox he looks slightly PAST
+// him — a constant offset of ~4 degrees, always.
+export const HONEYBEAR_GAZE_OFFSET_DEG = 4; // ~4 degrees past the fox, exactly as designed
+export function honeybearGazeOffsetRad() { return HONEYBEAR_GAZE_OFFSET_DEG * Math.PI / 180; }
+export function honeybearGazeYaw(heading) { return (heading || 0) + honeybearGazeOffsetRad(); }
+// --- The solid head: where the glimmer shimmers, his outline
+// shimmers EXCEPT the head — the head stays solid while the body
+// goes faint. The shipped phase-visibility stands (this helper
+// decides no visibility); it is the presentation split, head vs
+// body: any body presence at all carries a fully solid head.
+export function honeybearHeadOpacity(bodyOpacity) { return bodyOpacity > 0 ? 1 : 0; }
+// --- Breath: it moves the BELLY, not the head — a slow swell the
+// view applies to the belly mesh only; the head group is never
+// scaled or bobbed by it.
+export const HONEYBEAR_BREATH_MS = 3600; // one slow breath
+export function honeybearBreathScale(tMs) { return 1 + 0.045 * Math.sin((tMs || 0) * Math.PI * 2 / HONEYBEAR_BREATH_MS); }
+// --- Sound: a hum in the bear's register — the right tune family,
+// the notes arriving in the right order but with the gaps wrong:
+// the rests are where the notes should be, ONCE per phrase. The
+// phrase is five slots; exactly one slot (HONEYBEAR_HUM_REST_INDEX)
+// is a rest where a note should be, and the remaining notes keep
+// their order and pitch.
+export const HONEYBEAR_HUM_BASE_HZ = 196; // the bear's register (G3)
+export const HONEYBEAR_HUM_SEMITONES = [0, 4, 7, 4, 0]; // the phrase's notes, in order
+export const HONEYBEAR_HUM_REST_INDEX = 2; // the third slot rests where a note should be
+export const HONEYBEAR_HUM_NOTE_MS = 340;
+export const HONEYBEAR_HUM_GAIN = 0.12;
+export function honeybearHumPhrase() {
+  return HONEYBEAR_HUM_SEMITONES.map((semi, i) => i === HONEYBEAR_HUM_REST_INDEX ? null : semi);
+}
+export function honeybearHumNoteHz(slotIndex) {
+  const phrase = honeybearHumPhrase();
+  if (slotIndex < 0 || slotIndex >= phrase.length || phrase[slotIndex] === null) return null;
+  return HONEYBEAR_HUM_BASE_HZ * Math.pow(2, phrase[slotIndex] / 12);
+}
+
+// THE LONG-EARS (F-GAME-90 slice 4, EE 1731 design): the pillar
+// redesigned per MONSTER-REDESIGN-UNCANNY §3.4 — Oswald, the Lucky
+// Rabbit of the 1927–1928 cartoons (public domain): long ears at
+// pillar height, a white face, a monument's body. Ni-Knight's
+// pillar is a rabbit who stood still too long. The wrongness is
+// measured, and the measures live here as named constants + pure
+// helpers so the suite can pin them exactly. The kind id stays
+// "pillar" — its hp 3, FIGHT_STAGE_TICKS [10, 20], stage names
+// [Flagged, Posted, Pillared], MONSTER_ACTIONS [guard, lunge,
+// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 11, pillarRises
+// 1-in-4 before the bracehold branch, phase!=2 visibility,
+// carriable, cap-counted, scar-only drops are untouched; this is
+// its body, ears, eyes, motion and voice, rebuilt with care.
+// Teaching addition (§3.4): stillness is a posture, not an absence.
+// --- The ears move INDEPENDENTLY: one tracks the fox, one tracks
+// BEHIND the fox, each with its own lag (0.3 s / 0.9 s). The view
+// samples the two target yaws every frame; each ear wears the yaw
+// its target had lagMs ago (longearsLaggedYaw).
+export const LONGEARS_EAR_FOX_LAG_MS = 300; // 0.3 s, exactly as designed
+export const LONGEARS_EAR_BEHIND_LAG_MS = 900; // 0.9 s, exactly as designed
+export function longearsEarLagMs(ear) { return ear === "behind" ? LONGEARS_EAR_BEHIND_LAG_MS : LONGEARS_EAR_FOX_LAG_MS; }
+export function longearsEarTarget(ear) { return ear === "behind" ? "behind" : "fox"; } // the target discipline: one ear on the fox, one behind him
+export const LONGEARS_BEHIND_CELLS = 3; // the behind ear's mark: 3 cells behind the fox, on his facing line
+export function longearsBehindPoint(fox, fwd, dist) {
+  return { x: fox.x - fwd.x * dist, z: fox.z - fwd.z * dist };
+}
+export function longearsLaggedYaw(samples, nowMs, lagMs) {
+  if (!samples || !samples.length) return null;
+  const t = (nowMs || 0) - (lagMs || 0);
+  let yaw = samples[0].yaw;
+  for (const sm of samples) { if (sm.t <= t) yaw = sm.yaw; else break; }
+  return yaw;
+}
+// --- Face/eyes: the white 1928 face, eyes as two vertical ovals.
+// The eyes close TOP-DOWN on the left, BOTTOM-UP on the right —
+// the directions are named constants the mesh's lids are built
+// from and the sync wears. The close itself is one slow blink on
+// its own cycle (both eyes close together in time; only the
+// DIRECTION differs — the asymmetry is the wrongness).
+export const LONGEARS_FACE_D = 0.62; // the white face's diameter, local units
+export const LONGEARS_LEFT_EYE_CLOSE_DIR = "top-down"; // the left eye closes top-down
+export const LONGEARS_RIGHT_EYE_CLOSE_DIR = "bottom-up"; // the right eye closes bottom-up
+export const LONGEARS_BLINK_CYCLE_MS = 4700; // one slow blink cycle
+export const LONGEARS_BLINK_CLOSE_MS = 280; // the close's own window inside the cycle
+export function longearsEyeClose(tMs) {
+  const ph = (((tMs || 0) % LONGEARS_BLINK_CYCLE_MS) + LONGEARS_BLINK_CYCLE_MS) % LONGEARS_BLINK_CYCLE_MS;
+  const f = ph < LONGEARS_BLINK_CLOSE_MS ? Math.sin(ph / LONGEARS_BLINK_CLOSE_MS * Math.PI) : 0;
+  return { left: f, right: f, leftDir: LONGEARS_LEFT_EYE_CLOSE_DIR, rightDir: LONGEARS_RIGHT_EYE_CLOSE_DIR };
+}
+// The face is lit as if by a source that is not in the realm: its
+// materials stand outside the glimpse fade's list (the view builds
+// them directly), and this helper is the presentation split — any
+// body presence at all carries a fully lit face.
+export function longearsFaceOpacity(bodyOpacity) { return bodyOpacity > 0 ? 1 : 0; }
+// --- Motion: BINARY — accel 0 or ceiling, nothing between. The
+// body is pillar-still for minutes; only the ears and eyes move.
+// When he finally moves, the whole body translates at ceiling for
+// exactly one stride, then stillness again. Composition inside
+// the shipped accel model (F-GAME-51): the gate in _monsterMove
+// requantizes the rate and the desired velocity on the pillar's
+// NON-HUNT gaits only, downstream of monsterAccelFor (which still
+// reads the shipped default 1.0 for this kind — no MONSTER_ACCEL
+// entry is added) and upstream of the desired-velocity ceiling
+// clamp's own discipline (the stride desired IS the active
+// ceiling, so no ceiling can be exceeded) and the constraint
+// pass, which still decides every cell the body enters. The hunt
+// — the fight's own movement, the lunge and the post — spools
+// exactly as shipped: fight timing pins are unaltered.
+export const LONGEARS_REST_TICKS = 6; // the stillness between strides, in world ticks
+export function longearsBinaryAccel(striding) { return striding ? MONSTER_SPEED_CEILING : 0; } // 0 or the ceiling rate — nothing between
+export function longearsStrideVelocity(dx, dy) {
+  const mag = Math.hypot(dx, dy);
+  if (!(mag > 1e-12)) return { x: 0, y: 0 };
+  return { x: dx / mag * MONSTER_SPEED_CEILING, y: dy / mag * MONSTER_SPEED_CEILING }; // at ceiling, in the asked direction
+}
+// --- Sound: nothing at range. Inside 6 cells, a very quiet
+// ticking — TWO ticks, never three, at the ears' lag interval:
+// the tick offsets ARE the two ear lags.
+export const LONGEARS_TICK_RANGE_CELLS = 6; // inside 6 cells, and only inside
+export const LONGEARS_TICK_COUNT = 2; // two ticks, never three
+export const LONGEARS_TICK_HZ = 2100; // a small dry tick
+export const LONGEARS_TICK_GAIN = 0.05; // very quiet
+export const LONGEARS_TICK_CYCLE_MS = 3600; // the ticking's own slow cycle
+export function longearsTickOffsetsMs() { return [LONGEARS_EAR_FOX_LAG_MS, LONGEARS_EAR_BEHIND_LAG_MS]; } // exactly two offsets: the ears' lag interval
+export function longearsTickAudible(distCells) {
+  return distCells !== null && distCells !== undefined && isFinite(distCells) && distCells <= LONGEARS_TICK_RANGE_CELLS;
+}
+// --- The ears' build measure: two black columns at pillar height.
+export const LONGEARS_EAR_H = 1.15; // each ear column's height above the head, local units
+
+// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+// but through its own accumulator (the husk's ledger is the husk's;
+// the snare's is the snare's, and this thing hears the flute, so a
+// snare splits its already-split steps again in the hunt). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function braceholdSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+  m._braceAcc = acc;
+  return whole;
+}
+
+// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+// bracehold instead of a surface thing — one in four, hashed on the
+// scroll's own identity, exactly the huskRises idiom.
+export function braceholdRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+}
+
+// THE UNDERCUT: whether a Delta Wood scroll rises an undercut
+// instead of a surface thing — one in four, hashed on the scroll's
+// own identity, exactly the huskRises idiom.
+export function undercutRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|undercut|${sx},${sy}`) % 4 === 0;
+}
+
+// THE STRATUM: whether a Trust Fall scroll rises a stratum instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function stratumRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|stratum|${sx},${sy}`) % 4 === 0;
+}
+
+// THE THICKET: whether an Elven Path scroll rises a thicket instead

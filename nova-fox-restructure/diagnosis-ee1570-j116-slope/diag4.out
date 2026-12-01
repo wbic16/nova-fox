@@ -1,0 +1,221 @@
+=== DIAG4 DAMAGE SCALE + CONTEXT ===
+--- monsterActionDamage def ---
+builds/demo109/world.js:566:export function monsterActionDamage(m, base) {
+== builds/demo109/world.js:566 ==
+export function monsterActionDamage(m, base) {
+  const stage = typeof m === "object" && m ? (m.fightStage || 0) : 0;
+  return base + stage; // the morph is the menace: every stage lands harder
+}
+export function monsterActionInterval(kind, stage) {
+  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+  if (!b) return 0;
+  return Math.max(3, b - (stage || 0));
+}
+// Low-HP white-out (Play 1): below a quarter of full health the
+// screen starts to go white, deepening as the fox fades. Pure, so
+// the suite pins the curve the view (syncHud) renders verbatim.
+export const LOW_HP_FRAC = 0.25;
+export function lowHpWhite(hp, maxHp) {
+  if (!maxHp || maxHp <= 0) return { on: false, opacity: 0 };
+  const frac = Math.max(0, hp) / maxHp;
+--- ev.damage origins (monster action events) ---
+builds/demo109/game3.js:6662:      ? guardianStrikeDamage(m, { damage: dmg, charged: false }) : dmg;
+builds/demo109/world.js:685:    range: 5.2, damage: 1,
+builds/demo109/world.js:691:    range: 7.5, damage: 2,
+builds/demo109/world.js:2552:        monsterId: m.id, kind: m.kind, damage: 0, stage,
+builds/demo109/world.js:2565:      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+builds/demo109/world.js:2594:      this.fightEvents.push(ev); // no damage: the sound of growing bolder
+--- line 12768 context (hp=maxHp) ---
+
+function speedrunArm() {
+  dismissSplash();
+  // A clean, defined start: Arrival in Nova Prime, whole, no notes
+  // carried, gravity down, standing at spawn. The shared world is
+  // NOT touched — a run is a way of travelling it, not a reset of
+  // it; standings, purse, and marks all stand.
+  state.realm = "nova";
+  state.pos.set(
+    ARRIVAL.nova.x + 0.5,
+    heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01,
+    ARRIVAL.nova.z + 0.5);
+  state.vel.set(0, 0, 0);
+  state.hp = state.maxHp;
+  state.dead = false;
+  state.notes = [];
+  state.gravDir = 1;
+  const { sx, sy } = playerScroll();
+  ensureNeighborhood("nova", sx, sy);
+  sr.phase = "armed";
+  sr.rec = null;
+  sr.finalMs = null;
+  sr.splitsHit = new Set();
+  sr.movedAtArm = state.movedTotal;
+  sr.lastRealm = state.realm;
+  sr.wasDead = false;
+--- teleportTo def: does it heal/reset hp? ---
+13426:  teleportTo(x, z) {
+13427:    // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+teleport_line=
+--- earlier suite legs that damage the fox (cdp 1020-1160 excerpt markers) ---
+  // keyboard play alone (Jenkins #36, investigator cluster B:
+  // HP dropped, the stat never moved, ctx null). Establish the
+  // precondition the played way: one real tune note through the
+  // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+  // the gesture a player makes — no direct unlock call.
+  await key("1", "Digit1");
+  const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+  check("monster contact drops HP (outside the ward)", dropped,
+    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+  const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+  console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+  console.log("  .. fight #24: damage source: dwell contact with",
+    dwellMonster ? `${dwellMonster.kind} #${dwellMonster.id} at (${dwellMonster.gx}, ${dwellMonster.gy})` : "no surface monster found",
+    "ctx:", ctxAtHit);
+  // #24 hardening: POLL the counter with waitFor, symmetric with the
+  // HP drop above — the drop is learned on waitFor's 250 ms poll and
+  // the game sounds the noise in the same contact pass, so a single
+  // snapshot races the increment (the Jenkins #54 noises 0 -> 0
+  // flake). Bounded at 10 s, well inside the leg's 30 s window.
+sed: invalid option -- '2'
+Usage: sed [OPTION]... {script-only-if-no-other-script} [input-file]...
+
+  -n, --quiet, --silent
+                 suppress automatic printing of pattern space
+      --debug
+                 annotate program execution
+  -e script, --expression=script
+                 add the script to the commands to be executed
+  -f script-file, --file=script-file
+                 add the contents of script-file to the commands to be executed
+  --follow-symlinks
+                 follow symlinks when processing in place
+  -i[SUFFIX], --in-place[=SUFFIX]
+                 edit files in place (makes backup if SUFFIX supplied)
+  -l N, --line-length=N
+                 specify the desired line-wrap length for the `l' command
+  --posix
+                 disable all GNU extensions.
+  -E, -r, --regexp-extended
+                 use extended regular expressions in the script
+                 (for portability use POSIX -E).
+  -s, --separate
+                 consider files as separate rather than as a single,
+                 continuous long stream.
+      --sandbox
+                 operate in sandbox mode (disable e/r/w commands).
+  -u, --unbuffered
+                 load minimal amounts of data from the input files and flush
+                 the output buffers more often
+  -z, --null-data
+                 separate lines by NUL characters
+      --help     display this help and exit
+      --version  output version information and exit
+
+If no -e, --expression, -f, or --file option is given, then the first
+non-option argument is taken as the sed script to interpret.  All
+remaining arguments are names of input files; if no input files are
+specified, then the standard input is read.
+
+GNU sed home page: <https://www.gnu.org/software/sed/>.
+General help using GNU software: <https://www.gnu.org/gethelp/>.
+--- monster spawns in world.js nova ---
+1272:    this.monsters = []; // monster records (see spawnMonster)
+1398:      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1401:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1995:          this.spawnMonster(player.realmId, gx, gy, "surface");
+2355:  spawnMonster(realmId, gx, gy, kind) {
+--- monster wander/roam: do monsters move toward fox? ---
+382:export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+440:export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+498:// the hunt: while a thing is ENGAGED (or aggroed) with the fox in its
+655:export const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
+1466:  // cell coords with a home, wander in the physics tick, the realm
+1469:  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+1515:  // The gummy tick: wander slowly near home; when the fox comes
+1530:      if ((this.tickCount + g.id) % 4 !== 0) continue; // slow wander
+1715:    // safe to wander; the threat must be local.) Within its haunt
+1737:    this._gummyTick(player); // wg9: gummy bears wander / amble away — no fight state is touched
+1760:      if (m.aggro && m.aggroTicks !== undefined && --m.aggroTicks <= 0) m.aggro = false;
+1762:      // aggro grudge; `snared` is this tick's truth, read before
+1778:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1814:      // aggro, and at the pursuit cap that exemption held a fleeing
+1830:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && (m.engaged || m.aggro)) {
+1842:      // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+1846:      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+1848:        // aggroed thing at where the fox was GOING (his cell plus
+1850:        // the fox stands on — a chase that can be dodged is a
+1861:        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+1957:      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+1961:      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+1970:    // realm stays wanderable.
+2250:  // strike-aggro radius (the pack is the group that already answers
+2499:        m.aggro = true;
+2500:        m.aggroTicks = AGGRO_TICKS;
+2512:          o.aggro = true;
+2513:          o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+2821:  // purchase unlocks flight; the flag keeps its other meanings
+3897:    // noises disagree enough that the patches wander organically.
+--- #116 console: earlier damage/death evidence lines ---
+66:[2026-11-29T21:05:30.759Z]   ok  first strike lands and the wisp holds (hp 2 -> 1)
+116:[2026-11-29T21:05:30.759Z]   ok  the surface kind was featured before it could hurt (intro)
+168:[2026-11-29T21:05:30.759Z]   .. touch crossing attempt 1 start: {"realm":"nova","pos":{"x":8.5,"y":18,"z":8.5},"yaw":0,"rift":false,"transit":false,"dead":false,"gravDir":1}
+169:[2026-11-29T21:05:30.759Z]   .. touch crossing attempt 1 exit crossed=true riftArmed=true: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.08},"yaw":0,"rift":true,"transit":false,"dead":false,"gravDir":1}
+196:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 start: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":12,"scheme":"WASD","ring":{"x":6.51,"z":5.74,"feetY":15,"end":"a"}}
+197:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 posttune: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":6.51,"z":5.74,"feetY":15,"end":"a"}}
+198:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":5.3,"y":16,"z":-1.98},"yaw":0.624,"pitch":0,"rift":true,"transit":true,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":6.51,"z":5.74,"feetY":15,"end":"a"}}
+199:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 exit crossed=false reason=timeout: {"realm":"ashfall","pos":{"x":-97.7,"y":20,"z":-354.7},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+201:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 2 start: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.624,"pitch":0,"rift":false,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":null,"scheme":"WASD","ring":null}
+202:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 2 posttune: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":14,"scheme":"WASD","ring":{"x":6.51,"z":5.74,"feetY":15,"end":"a"}}
+203:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 2 midpoll: {"realm":"ashfall","pos":{"x":5.3,"y":16,"z":-3.63},"yaw":0.624,"pitch":0,"rift":true,"transit":true,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":14,"scheme":"WASD","ring":{"x":6.51,"z":5.74,"feetY":15,"end":"a"}}
+204:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 2 exit crossed=true reason=crossed: {"realm":"nova","pos":{"x":8.25,"y":19,"z":8.16},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":14,"scheme":"WASD","ring":{"x":10.49,"z":11.26,"feetY":17,"end":"b"}}
+222:[2026-11-29T21:05:30.759Z]   ok  console: the geometry check measures the dead band
+228:[2026-11-29T21:05:30.759Z]   ok  console: veer probe tells no pre-carve story (no dead band, no 1.118 trigger)
+230:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 start: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.873,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":15,"scheme":"WASD","ring":{"x":10.2,"z":11.44,"feetY":13,"end":"b"}}
+231:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 posttune: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.873,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":16,"scheme":"WASD","ring":{"x":5.9,"z":6.31,"feetY":15,"end":"a"}}
+232:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":-2.84,"y":16,"z":5.3},"yaw":0.873,"pitch":0,"rift":true,"transit":true,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":16,"scheme":"WASD","ring":{"x":5.9,"z":6.31,"feetY":15,"end":"a"}}
+233:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 exit crossed=true reason=crossed: {"realm":"nova","pos":{"x":8.18,"y":19,"z":8.23},"yaw":0.873,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":16,"scheme":"WASD","ring":{"x":11.1,"z":10.69,"feetY":17,"end":"b"}}
+235:[2026-11-29T21:05:30.759Z]   ok  console: straight probe crosses dead-center on flat ground
+237:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 start: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.524,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":17,"scheme":"WASD","ring":{"x":10.2,"z":11.44,"feetY":13,"end":"b"}}
+238:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 posttune: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.524,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":18,"scheme":"WASD","ring":{"x":6.8,"z":5.56,"feetY":15,"end":"a"}}
+239:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":5.3,"y":16,"z":-0.39},"yaw":0.524,"pitch":0,"rift":true,"transit":true,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":18,"scheme":"WASD","ring":{"x":6.8,"z":5.56,"feetY":15,"end":"a"}}
+240:[2026-11-29T21:05:30.759Z]   .. crossHomeToNova attempt 1 exit crossed=true reason=crossed: {"realm":"nova","pos":{"x":8.29,"y":19,"z":8.14},"yaw":0.524,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":18,"scheme":"WASD","ring":{"x":10.2,"z":11.44,"feetY":17,"end":"b"}}
+245:[2026-11-29T21:05:30.759Z] rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.
+248:[2026-11-29T21:05:30.759Z]   FAIL  the fox went down mid-probe — no crossing measured.
+249:[2026-11-29T21:05:30.759Z]   the two gates, measured: distance 0.010 vs trigger 1.118 — met · height |dy| 0.01 vs 2.4 — met. | foxSnap pos=-38.58,18,-14.3 hp=-1/20 dead=true velY=3.5 onGround=true realm=nova wentDown=true | foxSnapBefore pos=-25.5,15,-17.5 hp=4/20 dead=false velY=0 onGround=true realm=nova
+--- #116 full FAIL/ok count + check total ---
+264
+313:[2026-11-29T21:05:30.759Z] E2E-SUMMARY: 264 passed, 1 failed
+--- cross-run slope history from saved consoles if present ---
+-rw-rw-r-- 1 wbic16 wbic16 14431 Nov 29 11:32 /tmp/c107n.txt
+-rw-rw-r-- 1 wbic16 wbic16 28931 Nov 29 14:43 /tmp/c107.txt
+-rw-rw-r-- 1 wbic16 wbic16 14432 Nov 29 11:32 /tmp/c108n.txt
+-rw-rw-r-- 1 wbic16 wbic16 29255 Nov 29 13:44 /tmp/c108.txt
+-rw-rw-r-- 1 wbic16 wbic16 30684 Nov 29 14:43 /tmp/c112.txt
+-rw-rw-r-- 1 wbic16 wbic16 30429 Nov 29 14:43 /tmp/c113.txt
+-rw-rw-r-- 1 wbic16 wbic16 29817 Nov 29 14:43 /tmp/c114.txt
+-rw-rw-r-- 1 wbic16 wbic16 30522 Nov 29 14:43 /tmp/c115.txt
+-rw-rw-r-- 1 wbic16 wbic16   593 Nov  8 12:14 /tmp/c1-open.txt
+-rw-rw-r-- 1 wbic16 wbic16   622 Nov  8 12:24 /tmp/c1u.txt
+-rw-rw-r-- 1 wbic16 wbic16 30429 Nov 29 13:39 /tmp/e2e113-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29817 Nov 29 14:12 /tmp/e2e114-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 30522 Nov 29 14:39 /tmp/e2e115-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 30608 Nov 29 15:05 /tmp/e2e116-console.txt
+== /tmp/c107.txt ==
+[2026-11-29T16:39:34.457Z]   ok  console: slope probe crosses on a standable rise (the carve)
+[2026-11-29T16:39:34.457Z] E2E-SUMMARY: 265 passed, 0 failed
+== /tmp/c112.txt ==
+[2026-11-29T19:09:35.719Z]   ok  console: slope probe crosses on a standable rise (the carve)
+[2026-11-29T19:09:35.719Z] E2E-SUMMARY: 265 passed, 0 failed
+== /tmp/c113.txt ==
+[2026-11-29T19:39:15.542Z] FAIL  console: slope probe crosses on a standable rise (the carve) > rift-slope
+[2026-11-29T19:39:15.542Z] E2E-SUMMARY: 262 passed, 3 failed
+== /tmp/c114.txt ==
+[2026-11-29T20:12:05.761Z]   ok  console: slope probe crosses on a standable rise (the carve)
+[2026-11-29T20:12:05.761Z] E2E-SUMMARY: 265 passed, 0 failed
+== /tmp/c115.txt ==
+[2026-11-29T20:39:10.790Z] FAIL  console: slope probe crosses on a standable rise (the carve) > rift-slope
+[2026-11-29T20:39:10.790Z] E2E-SUMMARY: 263 passed, 2 failed
+foxSnap pos=-39.74,18,-14.3 hp=-1/20 dead=true velY=3.5 onGround=true realm=nova wentDown=true
+=== DIAG4 DONE ===

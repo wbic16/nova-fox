@@ -1,0 +1,39 @@
+5://   A. Lite boots playable with assets served; the guide-voice
+9://   B. Lite boots playable with every asset fetch FAILED (Fetch
+12://   T. Time-to-playable: Lite vs Full boot timing on the same server.
+115:    try { if (await evalJs("!!window.NOVA_FOX3")) return Date.now() - t0; } catch (e) { /* loading */ }
+151:  check("A: Lite boots to the NOVA_FOX3 handle", liteBootMs >= 0);
+154:  check("A: spawn realm is Nova Prime", await evalJs("NOVA_FOX3.state.realm") === "nova");
+156:    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 25);
+158:    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest')"));
+221:    markedDown = await evalJs("!NOVA_FOX3.narration.ready('N-01')");
+222:    const pend = await evalJs("NOVA_FOX3.narration.state().pending.length");
+228:  check("B: the fox is still in Nova Prime, playable", await evalJs("NOVA_FOX3.state.realm") === "nova");
+===RUN_TEST_BASELINE===
+  ok  EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)
+
+2205 passed, 0 failed
+===BUILD1===
+exit 0
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1621/music/ (7807978 bytes, sha256 manifest)
+lite: 38 voice files as raw assets under assets/1621/
+narration: 38 beats embedded, 28 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6496189 bytes (module 6430049 bytes)
+lite: comment strip freed 440085 bytes
+package: phext 2110007 B -> gz 485373 B (0.230), 45 scrolls
+lite.html (Lite loader): 10856 bytes
+assets/1621/: 54 files + manifest.json
+4bbd621c6f0ed99d4e9b899da25730b31be1358730229513711fe4e2a9db8fa3  index.html
+d834fe465592cddd3b4175155a27483cf671b76bb79e9b711bfb6437e16fdf53  lite.html
+ccba235c6badf6a5c87eaf4edaf8d0dabbc516eebbbded5a4be399d894bcf193  assets/1621/nova-fox.phext
+c7e0fb3314cb4c799789a3b00c8d26e4a79b349d8fc8b7d7d2b9ab8438d58e75  assets/1621/nova-fox.phext.gz
+db4098c79dfc2ead497979d4db76b46000957003466ae54056e9a415fb6b25cc  assets/1621/manifest.json
+9f477da28f9f4adff1a351c8e6303358f280cbb40b646aea10273f22452c34f3  _built_module3.mjs
+6500288 index.html
+  10870 lite.html
+2110007 assets/1621/nova-fox.phext
+ 485373 assets/1621/nova-fox.phext.gz
+9106538 total
+2826043

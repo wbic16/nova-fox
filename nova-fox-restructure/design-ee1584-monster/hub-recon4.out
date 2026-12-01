@@ -1,0 +1,835 @@
+##### builds/demo114/world.js
+1345:         // guard, same reason of record).
+1346:         kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+1347:         this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+1348:       let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
+1349:       let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+1350:       // F-GAME-43 (EE 1368): home-realm placement clearing — a
+1351:       // scroll-spawn monster in Nova may not be placed within the
+...
+1390:             : realmId === "plain" && reachRises(r.seed, sx, sy)
+1391:             ? "reach" // THE REACH: a Plain View scroll that would rise a surface thing rises a reach instead when its hash says so (one in four — see reachRises)
+1392:             : realmId === "halycon" && paleRises(r.seed, sx, sy)
+1393:             ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+1394:             : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+1395:             ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effec
+1396:             : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+...
+1391:             ? "reach" // THE REACH: a Plain View scroll that would rise a surface thing rises a reach instead when its hash says so (one in four — see reachRises)
+1392:             : realmId === "halycon" && paleRises(r.seed, sx, sy)
+1393:             ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+1394:             : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+1395:             ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effec
+1396:             : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1397:             ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+...
+1392:             : realmId === "halycon" && paleRises(r.seed, sx, sy)
+1393:             ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+1394:             : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+1395:             ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effec
+1396:             : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1397:             ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1398:       if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+...
+1393:             ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+1394:             : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+1395:             ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effec
+1396:             : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1397:             ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1398:       if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1399:     }
+...
+1467:   // population bound consulted at spawn) but live in their OWN roll:
+1468:   // this.gummies, never this.monsters. They carry no hp, no fight
+1469:   // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+1470:   // the fightEvents stream can never see them, so no fight record
+1471:   // of any kind can name one.
+1472:   spawnGummyBear(realmId, gx, gy, spot = -1) {
+1473:     const g = {
+...
+1491:       let g = this.gummies.find((x) => x.alive && x.realmId === realmId && x.spot === i);
+1492:       if (!g) {
+1493:         if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+1494:         g = this.spawnGummyBear(realmId, spots[i].gx, spots[i].gy, i);
+1495:       }
+1496:       out.push(g);
+1497:     }
+...
+1776:       // everything else.)
+1777:       if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+1778:       if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1779:       // F-GAME-42 (EE 1368): the hysteresis window — while it
+1780:       // runs, the thing neither engages, hunts, nor fights the
+1781:       // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+1782:       // which clears the window on the spot (his choice to fight).
+...
+1959:       // acts on its ticks. (A recoiling thing still accrues: the
+1960:       // flinch costs it movement above, not time.)
+1961:       if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+1962:     }
+1963:     // EE 995 (item 9): things of the dark also RISE at random
+1964:     // intervals while the fox walks a realm — not only when a
+1965:     // scroll is first opened. The wait is drawn fresh each time
+...
+1988:         // realm's standing bound caps the rise as it caps the
+1989:         // scroll-open spawn.
+1990:         if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+1991:           const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+1992:           const ang = (hsh % 628) / 100, dist = RISE_MIN_CELLS + ((hsh >> 3) % 11);
+1993:           const gx = pcx + Math.round(Math.cos(ang) * dist);
+1994:           const gy = pcy + Math.round(Math.sin(ang) * dist);
+...
+2238:   // EE 1088 (P-3): how many living surface things a realm holds —
+2239:   // the standing bound both automatic sources consult.
+2240:   _realmSurfaceCount(realmId) {
+2241:     let n = 0;
+2242:     for (const m of this.monsters) {
+2243:       if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind
+2244:     }
+...
+2442:     return true;
+2443:   }
+2444:   monsterVisible(m) {
+2445:     if (!m.alive) return false;
+2446:     if (m.kind === "wisp") return true; // the training thing stays in the light
+2447:     if (m.engaged) return true; // EE 995: engaged things do not fade
+2448:     // Item #6: the husk does not phase-dance — it stays shown for
+...
+2541:   // hurt for the fox, sounds, words — is queued as a fight event
+2542:   // the view drains (the boss.slamTick idiom, generalized).
+2543:   _fightTick(m, pcx, pcy) {
+2544:     const rep = MONSTER_ACTIONS[m.kind] || [];
+2545:     if (!rep.length) return; // the wisp learns nothing
+2546:     if ((m.guardTicks || 0) > 0) m.guardTicks--;
+2547:     m.fightTicks = (m.fightTicks || 0) + 1;
+...
+3507: // of a surface thing — one in four, hashed on the scroll's own
+3508: // identity, exactly the huskRises idiom.
+3509: export function paleRises(seed, sx, sy) {
+3510:   return kernels.hash(`${seed}|pale|${sx},${sy}`) % 4 === 0;
+3511: }
+3512: 
+3513: // THE PILLAR: whether a Ni-Knight scroll rises a pillar instead
+...
+3514: // of a surface thing — one in four, hashed on the scroll's own
+3515: // identity, exactly the huskRises idiom.
+3516: export function pillarRises(seed, sx, sy) {
+3517:   return kernels.hash(`${seed}|pillar|${sx},${sy}`) % 4 === 0;
+3518: }
+3519: 
+3520: export const BRUSHES = [
+...
+##### builds/demo114/game3.js
+5231:     // light and is never a familiar.
+5232:     if (m.kind !== "wisp") {
+5233:       const vis = sub.monsterVisible(m);
+5234:       const was = banterVis.get(m.id) || false;
+5235:       if (vis && !was) {
+5236:         banterVis.set(m.id, true);
+5237:         banterVisSince.set(m.id, performance.now());
+...
+5245:         for (const m2 of sub.monsters) {
+5246:           if (m2 !== m && m2.alive && m2.realmId === state.realm &&
+5247:               m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+5248:         }
+5249:         const bNow = performance.now();
+5250:         banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+5251:           dist, bearingDeg: bearing, secondVisible: second,
+...
+5280:     let target = 0;
+5281:     if (m.kind === "wisp") target = 1;
+5282:     else if (sub.monsterVisible(m) || revealed) target = 1;
+5283:     else if (state.charms.bright && m.phase === 1) target = 0.22;
+5284:     const cur = mesh.userData.opacity || 0;
+5285:     const next = cur + (target - cur) * Math.min(1, dt * 5);
+5286:     mesh.userData.opacity = next;
+...
+6266: // the rest (hurtPlayer honors both, and the ward).
+6267: // A2-MONSTER: the fight clock's view half. subspace fired an RPG
+6268: // action on its timer tick (world.js _fightTick); here it lands:
+6269: // spit and lunges that connected hurt the fox (hurtPlayer honors
+6270: // the ward and the invulnerable breath, as every hurt does), a
+6271: // morph announces itself, a brace shows its word, a roar sounds.
+6272: // F-GAME-44 (EE 1446): the fight layer resolves actions on cell
+...
+6271: // morph announces itself, a brace shows its word, a roar sounds.
+6272: // F-GAME-44 (EE 1446): the fight layer resolves actions on cell
+6273: // distance alone (world.js _fightTick is 2D — it has no Y to read),
+6274: // so a damaging action is applied in stepFightEvents only when the
+6275: // fox's feet stand within this many blocks of the monster's centre.
+6276: // The band sits between the contact rule's 2.1 (a touch, same stand)
+6277: // and the slam's 2.6 (stepGuardianSlam's own gate; the slam does not
+...
+7139: // a cheat: inside the Hall, everything is simply THERE.
+7140: function familiarSeen(m) {
+7141:   return sub.monsterVisible(m) || visionReveals(m);
+7142: }
+7143: function toggleFoxVision() {
+7144:   state.foxVision = foxVisionToggle(state.foxVision, playerInHall());
+7145: }
+...
+7373:     c.mesh.position.set(p.x, p.y, p.z);
+7374:     const vis = !c.m.alive ? 0
+7375:       : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+7376:       : state.charms.bright && c.m.phase === 1 ? 0.22 : 0;
+7377:     for (const mt of c.mesh.userData.mats) mt.opacity = vis;
+7378:     c.mesh.visible = vis > 0.03;
+7379:   }
+...
+##### builds/demo114/test3.mjs
+22:   SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+23:   FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+24:   SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, FLICKER_BUR
+25:   chiselYield,
+26:   REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+27:   resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+28:   clusterField, realmFingerprint, realmRouteCheck,
+...
+854:   s.getScroll("nova", 0, 0);
+855:   const w = s.spawnMonster("nova", 9, 6, "wisp");
+856:   check("wisp has 2 hp and is always visible", w.hp === 2 && s.monsterVisible(w));
+857:   const player = { realmId: "nova", bx: 40, bz: 40 };
+858:   s.tick(player);
+859:   check("wisp does not hunt (it waits where it was set)", w.gx === 9 && w.gy === 6);
+860:   check("wisp holds one strike and falls to the second",
+...
+2011:     html.includes('case "KeyN": toggleFoxVision();') && html.includes('id="t-vision"'));
+2012:   check("fox vision: strike and contact read the same seen-word as the view",
+2013:     html.includes("!familiarSeen(m)") && html.includes("sub.monsterVisible(m) || visionReveals(m)"));
+2014: }
+2015: 
+2016: // --- the ship stamp (2026-11-26): the version is an epoch -------------------
+2017: // Nova Fox versions derive from the Exocortical Epoch the build
+...
+3312:       m.engaged === true && m.phase === 0);
+3313:     let vis = true;
+3314:     for (let i = 0; i < 30; i++) { s.tick(near); if (!s.monsterVisible(m)) vis = false; }
+3315:     check("engaged: it does not fade — visible every tick", vis && m.phase === 0);
+3316:     for (let i = 0; i < 300; i++) s.tick(null);
+3317:     check("engaged: the reaper never sinks it, watched or not",
+3318:       s.monsters.includes(m) && s.monsterVisible(m));
+...
+3316:     for (let i = 0; i < 300; i++) s.tick(null);
+3317:     check("engaged: the reaper never sinks it, watched or not",
+3318:       s.monsters.includes(m) && s.monsterVisible(m));
+3319:     const s2 = new Subspace();
+3320:     s2.getScroll("nova", 0, 0);
+3321:     s2.monsters.length = 0;
+3322:     for (let i = 0; i < 500; i++) s2.tick(near);
+...
+5805:     s.spawnMonster("ashfall", 12, 10, "husk");
+5806:     s.spawnMonster("ashfall", 14, 10, "surface");
+5807:     check("husk: the realm surface count counts husks", s._realmSurfaceCount("ashfall") === 3);
+5808:     const s2 = new Subspace();
+5809:     s2.getScroll("ashfall", 0, 0);
+5810:     s2.monsters.length = 0;
+5811:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+5892:     h.phase = 1;
+5893:     check("husk: it stays shown longer — visible in phase 1, where a glimmer is not",
+5894:       s.monsterVisible(h) === true);
+5895:     const g = s.spawnMonster("nova", 20, 20, "surface");
+5896:     g.phase = 1; g.engaged = false;
+5897:     check("husk: (control) a glimmer in phase 1 is between glimpses",
+5898:       s.monsterVisible(g) === false);
+...
+5896:     g.phase = 1; g.engaged = false;
+5897:     check("husk: (control) a glimmer in phase 1 is between glimpses",
+5898:       s.monsterVisible(g) === false);
+5899:     for (let i = 0; i < 4; i++) s.strikeMonster(h);
+5900:     const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+5901:     check("husk: on death it leaves the scar, and only the scar",
+5902:       !h.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+...
+5954:     s.spawnMonster("nova", 12, 10, "flicker");
+5955:     s.spawnMonster("nova", 14, 10, "surface");
+5956:     check("flicker: the realm surface count counts flickers", s._realmSurfaceCount("nova") === 3);
+5957:     const s2 = new Subspace();
+5958:     s2.getScroll("nova", 0, 0);
+5959:     s2.monsters.length = 0;
+5960:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+6060:     f.phase = 1;
+6061:     check("flicker: at rest it is fully shown, in every phase",
+6062:       s.monsterVisible(f) === true);
+6063:     f._flickerBursting = true; f.phase = 0;
+6064:     check("flicker: while bursting it is between glimpses (phase 0 hidden)",
+6065:       s.monsterVisible(f) === false);
+6066:     f.phase = 2;
+...
+6063:     f._flickerBursting = true; f.phase = 0;
+6064:     check("flicker: while bursting it is between glimpses (phase 0 hidden)",
+6065:       s.monsterVisible(f) === false);
+6066:     f.phase = 2;
+6067:     check("flicker: while bursting it glimpses on phase 2 only",
+6068:       s.monsterVisible(f) === true);
+6069:     s.strikeMonster(f); s.strikeMonster(f);
+...
+6066:     f.phase = 2;
+6067:     check("flicker: while bursting it glimpses on phase 2 only",
+6068:       s.monsterVisible(f) === true);
+6069:     s.strikeMonster(f); s.strikeMonster(f);
+6070:     const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("ashfall", bx, bz) + 1;
+6071:     check("flicker: on death it leaves the scar, and only the scar",
+6072:       !f.alive && s.getOverride("ashfall", bx, by, bz) === BLOCK.SCAR);
+...
+6163:     s.spawnMonster("ni-knight", 12, 10, "bracehold");
+6164:     s.spawnMonster("ni-knight", 14, 10, "surface");
+6165:     check("bracehold: the realm surface count counts braceholds", s._realmSurfaceCount("ni-knight") === 3);
+6166:     const s2 = new Subspace();
+6167:     s2.getScroll("logos", 0, 0);
+6168:     s2.monsters.length = 0;
+6169:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+6306:     b.phase = 1;
+6307:     check("bracehold: it stays shown longer — visible in phase 1, where a glimmer is not",
+6308:       s.monsterVisible(b) === true);
+6309:     for (let i = 0; i < 4; i++) s.strikeMonster(b);
+6310:     const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+6311:     check("bracehold: on death it leaves the scar, and only the scar",
+6312:       !b.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+...
+6378:     s.spawnMonster("delta", 12, 10, "undercut");
+6379:     s.spawnMonster("delta", 14, 10, "surface");
+6380:     check("undercut: the realm surface count counts undercuts", s._realmSurfaceCount("delta") === 3);
+6381:     const s2 = new Subspace();
+6382:     s2.getScroll("delta", 0, 0);
+6383:     s2.monsters.length = 0;
+6384:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+6444:     s.tickCount = 100;
+6445:     u.actionSeq = 0; u.nextActionTick = 100;
+6446:     s._fightTick(u, 21, 10); // the fox 11 cells east — inside spit range
+6447:     const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+6448:     check("undercut: its spit reaches at range 11", evs11.length === 1 && evs11[0].damage === 1,
+6449:       `evs=${JSON.stringify(evs11)}`);
+6450:     u.actionSeq = 0; u.nextActionTick = 100;
+...
+6449:       `evs=${JSON.stringify(evs11)}`);
+6450:     u.actionSeq = 0; u.nextActionTick = 100;
+6451:     s._fightTick(u, 22, 10); // the fox 12 cells east — beyond spit range
+6452:     const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+6453:     check("undercut: its spit does not reach at range 12", evs12.length === 0,
+6454:       `evs=${JSON.stringify(evs12)}`);
+6455:   }
+...
+6545:     u.engaged = false;
+6546:     u.phase = 0;
+6547:     check("undercut: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+6548:     u.phase = 1;
+6549:     check("undercut: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+6550:     u.phase = 2;
+6551:     check("undercut: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+...
+6547:     check("undercut: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+6548:     u.phase = 1;
+6549:     check("undercut: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+6550:     u.phase = 2;
+6551:     check("undercut: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+6552:   }
+6553: 
+...
+6549:     check("undercut: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+6550:     u.phase = 2;
+6551:     check("undercut: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+6552:   }
+6553: 
+6554:   // Carriable, nativeness kept; the scar, and only the scar — a
+6555:   // carried undercut's scar names Delta Wood.
+...
+6625:     s.spawnMonster("trust", 12, 10, "stratum");
+6626:     s.spawnMonster("trust", 14, 10, "surface");
+6627:     check("stratum: the realm surface count counts stratums", s._realmSurfaceCount("trust") === 3);
+6628:     const s2 = new Subspace();
+6629:     s2.getScroll("trust", 0, 0);
+6630:     s2.monsters.length = 0;
+6631:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+6693:     s.tickCount = 100;
+6694:     u.actionSeq = 2; u.nextActionTick = 100;
+6695:     s._fightTick(u, 21, 10); // the fox 11 cells east — inside spit range
+6696:     const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+6697:     check("stratum: its spit reaches at range 11", evs11.length === 1 && evs11[0].damage === 1,
+6698:       `evs=${JSON.stringify(evs11)}`);
+6699:     u.actionSeq = 2; u.nextActionTick = 100;
+...
+6698:       `evs=${JSON.stringify(evs11)}`);
+6699:     u.actionSeq = 2; u.nextActionTick = 100;
+6700:     s._fightTick(u, 22, 10); // the fox 12 cells east — beyond spit range
+6701:     const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+6702:     check("stratum: its spit does not reach at range 12", evs12.length === 0,
+6703:       `evs=${JSON.stringify(evs12)}`);
+6704:   }
+...
+6793:     u.engaged = false;
+6794:     u.phase = 0;
+6795:     check("stratum: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+6796:     u.phase = 1;
+6797:     check("stratum: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+6798:     u.phase = 2;
+6799:     check("stratum: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+...
+6795:     check("stratum: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+6796:     u.phase = 1;
+6797:     check("stratum: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+6798:     u.phase = 2;
+6799:     check("stratum: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+6800:   }
+6801: 
+...
+6797:     check("stratum: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+6798:     u.phase = 2;
+6799:     check("stratum: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+6800:   }
+6801: 
+6802:   // Carriable, nativeness kept; the scar, and only the scar — a
+6803:   // carried stratum's scar names Trust Fall.
+...
+6867:     s.spawnMonster("elven", 12, 10, "thicket");
+6868:     s.spawnMonster("elven", 14, 10, "surface");
+6869:     check("thicket: the realm surface count counts thickets", s._realmSurfaceCount("elven") === 3);
+6870:     const s2 = new Subspace();
+6871:     s2.getScroll("elven", 0, 0);
+6872:     s2.monsters.length = 0;
+6873:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+6928:     s.tickCount = 100;
+6929:     u.actionSeq = 1; u.nextActionTick = 100;
+6930:     s._fightTick(u, 21, 10);
+6931:     const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+6932:     check("thicket: its spit reaches at range 11 (the generic rule)", evs11.length === 1 && evs11[0].damage === 1,
+6933:       `evs=${JSON.stringify(evs11)}`);
+6934:     u.actionSeq = 1; u.nextActionTick = 100;
+...
+6933:       `evs=${JSON.stringify(evs11)}`);
+6934:     u.actionSeq = 1; u.nextActionTick = 100;
+6935:     s._fightTick(u, 22, 10);
+6936:     const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+6937:     check("thicket: its spit does not reach at range 12", evs12.length === 0,
+6938:       `evs=${JSON.stringify(evs12)}`);
+6939:   }
+...
+7026:     u.engaged = false;
+7027:     u.phase = 0;
+7028:     check("thicket: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+7029:     u.phase = 1;
+7030:     check("thicket: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7031:     u.phase = 2;
+7032:     check("thicket: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+...
+7028:     check("thicket: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+7029:     u.phase = 1;
+7030:     check("thicket: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7031:     u.phase = 2;
+7032:     check("thicket: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+7033:   }
+7034:   {
+...
+7030:     check("thicket: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7031:     u.phase = 2;
+7032:     check("thicket: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+7033:   }
+7034:   {
+7035:     const s = new Subspace();
+7036:     s.getScroll("elven", 0, 0); s.getScroll("nova", 0, 0);
+...
+7099:     s.spawnMonster("willow", 12, 10, "withe");
+7100:     s.spawnMonster("willow", 14, 10, "surface");
+7101:     check("withe: the realm surface count counts withes", s._realmSurfaceCount("willow") === 3);
+7102:     const s2 = new Subspace();
+7103:     s2.getScroll("willow", 0, 0);
+7104:     s2.monsters.length = 0;
+7105:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+7163:     s.tickCount = 100;
+7164:     u.actionSeq = 2; u.nextActionTick = 100;
+7165:     s._fightTick(u, 19, 10);
+7166:     const evs9 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7167:     check("withe: its spit reaches at range 9 (the husk's short range)", evs9.length === 1 && evs9[0].damage === 1,
+7168:       `evs=${JSON.stringify(evs9)}`);
+7169:     u.actionSeq = 2; u.nextActionTick = 100;
+...
+7168:       `evs=${JSON.stringify(evs9)}`);
+7169:     u.actionSeq = 2; u.nextActionTick = 100;
+7170:     s._fightTick(u, 20, 10);
+7171:     const evs10 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7172:     check("withe: its spit does NOT reach at range 10 — the 10-11 band is safe footing", evs10.length === 0,
+7173:       `evs=${JSON.stringify(evs10)}`);
+7174:   }
+...
+7249:     u.engaged = false;
+7250:     u.phase = 0;
+7251:     check("withe: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+7252:     u.phase = 1;
+7253:     check("withe: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7254:     u.phase = 2;
+7255:     check("withe: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+...
+7251:     check("withe: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+7252:     u.phase = 1;
+7253:     check("withe: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7254:     u.phase = 2;
+7255:     check("withe: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+7256:   }
+7257:   {
+...
+7253:     check("withe: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7254:     u.phase = 2;
+7255:     check("withe: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+7256:   }
+7257:   {
+7258:     const s = new Subspace();
+7259:     s.getScroll("willow", 0, 0); s.getScroll("nova", 0, 0);
+...
+7322:     s.spawnMonster("orchid", 12, 10, "bloom");
+7323:     s.spawnMonster("orchid", 14, 10, "surface");
+7324:     check("bloom: the realm surface count counts blooms", s._realmSurfaceCount("orchid") === 3);
+7325:     const s2 = new Subspace();
+7326:     s2.getScroll("orchid", 0, 0);
+7327:     s2.monsters.length = 0;
+7328:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+7385:     s.tickCount = 100;
+7386:     u.actionSeq = 0; u.nextActionTick = 100;
+7387:     s._fightTick(u, 21, 10);
+7388:     const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7389:     check("bloom: its spit reaches at range 11 (the standard range)", evs11.length === 1 && evs11[0].damage === 1,
+7390:       `evs=${JSON.stringify(evs11)}`);
+7391:     u.actionSeq = 0; u.nextActionTick = 100;
+...
+7390:       `evs=${JSON.stringify(evs11)}`);
+7391:     u.actionSeq = 0; u.nextActionTick = 100;
+7392:     s._fightTick(u, 22, 10);
+7393:     const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7394:     check("bloom: its spit does NOT reach at range 12", evs12.length === 0,
+7395:       `evs=${JSON.stringify(evs12)}`);
+7396:   }
+...
+7470:     u.engaged = false;
+7471:     u.phase = 0;
+7472:     check("bloom: it shows on phase 0", s.monsterVisible(u) === true);
+7473:     u.phase = 1;
+7474:     check("bloom: it STAYS shown on phase 1 — visible phase!=2, like the husk", s.monsterVisible(u) === true);
+7475:     u.phase = 2;
+7476:     check("bloom: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+...
+7472:     check("bloom: it shows on phase 0", s.monsterVisible(u) === true);
+7473:     u.phase = 1;
+7474:     check("bloom: it STAYS shown on phase 1 — visible phase!=2, like the husk", s.monsterVisible(u) === true);
+7475:     u.phase = 2;
+7476:     check("bloom: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+7477:   }
+7478:   {
+...
+7474:     check("bloom: it STAYS shown on phase 1 — visible phase!=2, like the husk", s.monsterVisible(u) === true);
+7475:     u.phase = 2;
+7476:     check("bloom: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+7477:   }
+7478:   {
+7479:     const s = new Subspace();
+7480:     s.getScroll("orchid", 0, 0); s.getScroll("nova", 0, 0);
+...
+7548:     s.spawnMonster("plain", 12, 10, "reach");
+7549:     s.spawnMonster("plain", 14, 10, "surface");
+7550:     check("reach: the realm surface count counts reaches", s._realmSurfaceCount("plain") === 3);
+7551:     const s2 = new Subspace();
+7552:     s2.getScroll("plain", 0, 0);
+7553:     s2.monsters.length = 0;
+7554:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+7611:     s.tickCount = 100;
+7612:     u.actionSeq = 1; u.nextActionTick = 100;
+7613:     s._fightTick(u, 19, 10);
+7614:     const evs9 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7615:     check("reach: its spit reaches at range 9 (the short reach)", evs9.length === 1 && evs9[0].damage === 1,
+7616:       `evs=${JSON.stringify(evs9)}`);
+7617:     u.actionSeq = 1; u.nextActionTick = 100;
+...
+7616:       `evs=${JSON.stringify(evs9)}`);
+7617:     u.actionSeq = 1; u.nextActionTick = 100;
+7618:     s._fightTick(u, 20, 10);
+7619:     const evs10 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7620:     check("reach: its spit does NOT reach at range 10 — the 10-11 band is safe footing", evs10.length === 0,
+7621:       `evs=${JSON.stringify(evs10)}`);
+7622:   }
+...
+7700:     u.engaged = false;
+7701:     u.phase = 0;
+7702:     check("reach: it shows on phase 0, like a glimmer (monsterVisible NOT extended)", s.monsterVisible(u) === true);
+7703:     u.phase = 1;
+7704:     check("reach: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7705:     u.phase = 2;
+7706:     check("reach: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+...
+7702:     check("reach: it shows on phase 0, like a glimmer (monsterVisible NOT extended)", s.monsterVisible(u) === true);
+7703:     u.phase = 1;
+7704:     check("reach: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7705:     u.phase = 2;
+7706:     check("reach: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+7707:   }
+7708:   {
+...
+7704:     check("reach: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+7705:     u.phase = 2;
+7706:     check("reach: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+7707:   }
+7708:   {
+7709:     const s = new Subspace();
+7710:     s.getScroll("plain", 0, 0); s.getScroll("nova", 0, 0);
+...
+7738: 
+7739:   check("pale: the rise hash is deterministic on the scroll's identity",
+7740:     paleRises("halycon-vector", 3, 5) === paleRises("halycon-vector", 3, 5) &&
+7741:     paleRises("halycon-vector", 3, 5) === (kernels.hash("halycon-vector|pale|3,5") % 4 === 0) &&
+7742:     paleRises("halycon-vector", 7, 2) === (kernels.hash("halycon-vector|pale|7,2") % 4 === 0));
+7743:   {
+7744:     let rises = 0;
+...
+7739:   check("pale: the rise hash is deterministic on the scroll's identity",
+7740:     paleRises("halycon-vector", 3, 5) === paleRises("halycon-vector", 3, 5) &&
+7741:     paleRises("halycon-vector", 3, 5) === (kernels.hash("halycon-vector|pale|3,5") % 4 === 0) &&
+7742:     paleRises("halycon-vector", 7, 2) === (kernels.hash("halycon-vector|pale|7,2") % 4 === 0));
+7743:   {
+7744:     let rises = 0;
+7745:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+...
+7740:     paleRises("halycon-vector", 3, 5) === paleRises("halycon-vector", 3, 5) &&
+7741:     paleRises("halycon-vector", 3, 5) === (kernels.hash("halycon-vector|pale|3,5") % 4 === 0) &&
+7742:     paleRises("halycon-vector", 7, 2) === (kernels.hash("halycon-vector|pale|7,2") % 4 === 0));
+7743:   {
+7744:     let rises = 0;
+7745:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+7746:       if (paleRises("halycon-vector", sx, sy)) rises++;
+...
+7744:     let rises = 0;
+7745:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+7746:       if (paleRises("halycon-vector", sx, sy)) rises++;
+7747:     check("pale: the rise hash says so about one time in four (halycon-vector)",
+7748:       rises >= 32 && rises <= 96, `rises=${rises}/256`);
+7749:   }
+7750:   {
+...
+7755:     check("pale: every scroll-open pale in Halycon Vector stands where its scroll's hash says so",
+7756:       us.every((m) => m.realmId === "halycon" &&
+7757:         paleRises("halycon-vector", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7758:     check("pale: Halycon Vector scrolls whose hash says no rise surface things, never pales",
+7759:       s.monsters.filter((m) => m.kind === "surface").every((m) =>
+7760:         !paleRises("halycon-vector", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7761:     const sN = new Subspace();
+...
+7758:     check("pale: Halycon Vector scrolls whose hash says no rise surface things, never pales",
+7759:       s.monsters.filter((m) => m.kind === "surface").every((m) =>
+7760:         !paleRises("halycon-vector", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7761:     const sN = new Subspace();
+7762:     for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sN.getScroll("nova", sx, sy);
+7763:     const sW = new Subspace();
+7764:     for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sW.getScroll("willow", sx, sy);
+...
+7774:     s.spawnMonster("halycon", 12, 10, "pale");
+7775:     s.spawnMonster("halycon", 14, 10, "surface");
+7776:     check("pale: the realm surface count counts pales", s._realmSurfaceCount("halycon") === 3);
+7777:     const s2 = new Subspace();
+7778:     s2.getScroll("halycon", 0, 0);
+7779:     s2.monsters.length = 0;
+7780:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+7835:     s.tickCount = 100;
+7836:     u.actionSeq = 0; u.nextActionTick = 100;
+7837:     s._fightTick(u, 21, 10);
+7838:     const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7839:     check("pale: its spit reaches at range 11 (the standard range)", evs11.length === 1 && evs11[0].damage === 1,
+7840:       `evs=${JSON.stringify(evs11)}`);
+7841:     u.actionSeq = 0; u.nextActionTick = 100;
+...
+7840:       `evs=${JSON.stringify(evs11)}`);
+7841:     u.actionSeq = 0; u.nextActionTick = 100;
+7842:     s._fightTick(u, 22, 10);
+7843:     const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+7844:     check("pale: its spit does NOT reach at range 12", evs12.length === 0,
+7845:       `evs=${JSON.stringify(evs12)}`);
+7846:   }
+...
+7920:     u.engaged = false;
+7921:     u.phase = 0;
+7922:     check("pale: it shows on phase 0", s.monsterVisible(u) === true);
+7923:     u.phase = 1;
+7924:     check("pale: it STAYS shown on phase 1 — visible phase!=2, held by the brightest light", s.monsterVisible(u) === true);
+7925:     u.phase = 2;
+7926:     check("pale: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+...
+7922:     check("pale: it shows on phase 0", s.monsterVisible(u) === true);
+7923:     u.phase = 1;
+7924:     check("pale: it STAYS shown on phase 1 — visible phase!=2, held by the brightest light", s.monsterVisible(u) === true);
+7925:     u.phase = 2;
+7926:     check("pale: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+7927:   }
+7928:   {
+...
+7924:     check("pale: it STAYS shown on phase 1 — visible phase!=2, held by the brightest light", s.monsterVisible(u) === true);
+7925:     u.phase = 2;
+7926:     check("pale: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+7927:   }
+7928:   {
+7929:     const s = new Subspace();
+7930:     s.getScroll("halycon", 0, 0); s.getScroll("nova", 0, 0);
+...
+7959: 
+7960:   check("pillar: the rise hash is deterministic on the scroll's identity",
+7961:     pillarRises("ni-knight", 3, 5) === pillarRises("ni-knight", 3, 5) &&
+7962:     pillarRises("ni-knight", 3, 5) === (kernels.hash("ni-knight|pillar|3,5") % 4 === 0) &&
+7963:     pillarRises("ni-knight", 7, 2) === (kernels.hash("ni-knight|pillar|7,2") % 4 === 0));
+7964:   {
+7965:     let rises = 0;
+...
+7960:   check("pillar: the rise hash is deterministic on the scroll's identity",
+7961:     pillarRises("ni-knight", 3, 5) === pillarRises("ni-knight", 3, 5) &&
+7962:     pillarRises("ni-knight", 3, 5) === (kernels.hash("ni-knight|pillar|3,5") % 4 === 0) &&
+7963:     pillarRises("ni-knight", 7, 2) === (kernels.hash("ni-knight|pillar|7,2") % 4 === 0));
+7964:   {
+7965:     let rises = 0;
+7966:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+...
+7961:     pillarRises("ni-knight", 3, 5) === pillarRises("ni-knight", 3, 5) &&
+7962:     pillarRises("ni-knight", 3, 5) === (kernels.hash("ni-knight|pillar|3,5") % 4 === 0) &&
+7963:     pillarRises("ni-knight", 7, 2) === (kernels.hash("ni-knight|pillar|7,2") % 4 === 0));
+7964:   {
+7965:     let rises = 0;
+7966:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+7967:       if (pillarRises("ni-knight", sx, sy)) rises++;
+...
+7965:     let rises = 0;
+7966:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+7967:       if (pillarRises("ni-knight", sx, sy)) rises++;
+7968:     check("pillar: the rise hash says so about one time in four (ni-knight)",
+7969:       rises >= 32 && rises <= 96, `rises=${rises}/256`);
+7970:   }
+7971:   // Rise-chain ordering pin: pillar branch BEFORE bracehold branch.
+...
+7970:   }
+7971:   // Rise-chain ordering pin: pillar branch BEFORE bracehold branch.
+7972:   check("pillar: the riseKind chain names pillarRises BEFORE braceholdRises (source ordering pin)",
+7973:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') >= 0 &&
+7974:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') < worldSrc.indexOf('(realmId === "ni-knight" || realmId === "logos") && braceholdRises'));
+7975:   {
+7976:     // Effective rates over the hash grid: Ni-Knight bracehold = P(!pillar && bracehold) ~ 3/16; Logos bracehold = P(bracehold) ~ 1/4.
+...
+7971:   // Rise-chain ordering pin: pillar branch BEFORE bracehold branch.
+7972:   check("pillar: the riseKind chain names pillarRises BEFORE braceholdRises (source ordering pin)",
+7973:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') >= 0 &&
+7974:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') < worldSrc.indexOf('(realmId === "ni-knight" || realmId === "logos") && braceholdRises'));
+7975:   {
+7976:     // Effective rates over the hash grid: Ni-Knight bracehold = P(!pillar && bracehold) ~ 3/16; Logos bracehold = P(bracehold) ~ 1/4.
+7977:     let nkBrace = 0, logosBrace = 0, nkPillar = 0;
+...
+7972:   check("pillar: the riseKind chain names pillarRises BEFORE braceholdRises (source ordering pin)",
+7973:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') >= 0 &&
+7974:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') < worldSrc.indexOf('(realmId === "ni-knight" || realmId === "logos") && braceholdRises'));
+7975:   {
+7976:     // Effective rates over the hash grid: Ni-Knight bracehold = P(!pillar && bracehold) ~ 3/16; Logos bracehold = P(bracehold) ~ 1/4.
+7977:     let nkBrace = 0, logosBrace = 0, nkPillar = 0;
+7978:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++) {
+...
+7977:     let nkBrace = 0, logosBrace = 0, nkPillar = 0;
+7978:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++) {
+7979:       const pil = pillarRises("ni-knight", sx, sy);
+7980:       if (pil) nkPillar++;
+7981:       if (!pil && braceholdRises("ni-knight", sx, sy)) nkBrace++;
+7982:       if (braceholdRises("logos-prime", sx, sy)) logosBrace++;
+7983:     }
+...
+7994:     check("pillar: every scroll-open pillar in Ni-Knight stands where its scroll's hash says so",
+7995:       us.every((m) => m.realmId === "ni-knight" &&
+7996:         pillarRises("ni-knight", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7997:     check("pillar: Ni-Knight braceholds that rose stand where pillar said no and bracehold said yes (ordering in the live chain)",
+7998:       s.monsters.filter((m) => m.kind === "bracehold").every((m) =>
+7999:         !pillarRises("ni-knight", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N)) &&
+8000:         braceholdRises("ni-knight", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+...
+7997:     check("pillar: Ni-Knight braceholds that rose stand where pillar said no and bracehold said yes (ordering in the live chain)",
+7998:       s.monsters.filter((m) => m.kind === "bracehold").every((m) =>
+7999:         !pillarRises("ni-knight", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N)) &&
+8000:         braceholdRises("ni-knight", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+8001:     const sL = new Subspace();
+8002:     for (let sy = 0; sy < 8; sy++) for (let sx = 0; sx < 8; sx++) sL.getScroll("logos", sx, sy);
+8003:     check("pillar: no pillar rises in Logos Prime (sole native to Ni-Knight), braceholds still rise there",
+...
+8018:     s.spawnMonster("ni-knight", 12, 10, "pillar");
+8019:     s.spawnMonster("ni-knight", 14, 10, "surface");
+8020:     check("pillar: the realm surface count counts pillars", s._realmSurfaceCount("ni-knight") === 3);
+8021:     const s2 = new Subspace();
+8022:     s2.getScroll("ni-knight", 0, 0);
+8023:     s2.monsters.length = 0;
+8024:     for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+...
+8081:     s.tickCount = 100;
+8082:     u.actionSeq = 2; u.nextActionTick = 100;
+8083:     s._fightTick(u, 21, 10);
+8084:     const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+8085:     check("pillar: its spit reaches at range 11 (the standard range)", evs11.length === 1 && evs11[0].damage === 1,
+8086:       `evs=${JSON.stringify(evs11)}`);
+8087:     u.actionSeq = 2; u.nextActionTick = 100;
+...
+8086:       `evs=${JSON.stringify(evs11)}`);
+8087:     u.actionSeq = 2; u.nextActionTick = 100;
+8088:     s._fightTick(u, 22, 10);
+8089:     const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+8090:     check("pillar: its spit does NOT reach at range 12", evs12.length === 0,
+8091:       `evs=${JSON.stringify(evs12)}`);
+8092:   }
+...
+8166:     u.engaged = false;
+8167:     u.phase = 0;
+8168:     check("pillar: it shows on phase 0", s.monsterVisible(u) === true);
+8169:     u.phase = 1;
+8170:     check("pillar: it STAYS shown on phase 1 — visible phase!=2, held in plain view among the pillars", s.monsterVisible(u) === true);
+8171:     u.phase = 2;
+8172:     check("pillar: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+...
+8168:     check("pillar: it shows on phase 0", s.monsterVisible(u) === true);
+8169:     u.phase = 1;
+8170:     check("pillar: it STAYS shown on phase 1 — visible phase!=2, held in plain view among the pillars", s.monsterVisible(u) === true);
+8171:     u.phase = 2;
+8172:     check("pillar: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+8173:   }
+8174:   {
+...
+8170:     check("pillar: it STAYS shown on phase 1 — visible phase!=2, held in plain view among the pillars", s.monsterVisible(u) === true);
+8171:     u.phase = 2;
+8172:     check("pillar: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+8173:   }
+8174:   {
+8175:     const s = new Subspace();
+8176:     s.getScroll("ni-knight", 0, 0); s.getScroll("nova", 0, 0);
+...
+10426:   }
+10427: 
+10428:   // Front-arc strikes, on the real _fightTick body.
+10429:   {
+10430:     const s = new Subspace();
+10431:     s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1); s.getScroll("nova", 1, 1);
+10432:     s.monsters.length = 0;
+...
+10438:       m.actionSeq = seq; m.nextActionTick = -1; m.fightTicks = 0; m.fightStage = 0;
+10439:       s.fightEvents.length = 0;
+10440:       s._fightTick(m, fx, fy);
+10441:       return s.fightEvents.length ? s.fightEvents[s.fightEvents.length - 1].damage : null;
+10442:     };
+10443:     const m = s.spawnMonster("nova", 30, 30, "surface");
+10444:     m.heading = 0; // facing east
+...
+10460: 
+10461:   // The slam exemption, bounded and stated: the slam is not a
+10462:   // _fightTick action at all \u2014 it is the view applying an own-cell
+10463:   // 3x3 ground AoE off slamCell, with no heading anywhere in it.
+10464:   {
+10465:     check("F-GAME-41: the slam is no tracked strike \u2014 the guardian's repertoire carries no slam action",
+10466:       !MONSTER_ACTIONS.guardian.includes("slam"));
+...
+11628: // of slamCell and low enough — he stands on the hall floor —
+11629: // deals monsterActionDamage(g, 4); shadow-spit hits per
+11630: // _fightTick's real range/arc resolution, read off its fight
+11631: // events). TTK is counted from the tick the guardian wakes
+11632: // (guard -> stalk) to the tick the killing strike lands.
+11633: // The fight is deterministic by design; the sim runs twice and
+11634: // the two runs must agree exactly — no averaging.
+...

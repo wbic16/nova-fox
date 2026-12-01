@@ -1,0 +1,512 @@
+=== walkThroughRift def ===
+6://   walk + jump -> the instrument (one number) -> the bridge tune
+150:async function walkThroughRift(targetRealm) {
+159:// the bridge tune (1-4-9) opens the rift and walking through it
+472:  // THE INSTRUMENT: one number, then the bridge tune by number keys.
+476:  check("guide advances to the bridge beat",
+477:    await waitFor("NOVA_FOX3.guideCurrent().id === 'bridge'", 8000, "bridge beat"),
+496:  check("the bridge tune opens a rift — it does not jump-cut",
+511:  await walkThroughRift("ashfall");
+529:  await walkThroughRift("nova");
+726:  check("a drawn triangle opens the bridge rift (drawn, not keyed)",
+728:  await walkThroughRift("ashfall");
+740:  await walkThroughRift("nova");
+756:  check("the bridge rift opens as a standing link",
+760:  // standing bridge door spans Nova Prime → Ashfall Haven in
+767:  check("the bridge ring is sized and faceted by its jump (~1.557, 36 facets)",
+773:      const bridge = NOVA_FOX3.riftGeometry("nova", "ashfall");
+776:        near.radius < bridge.radius && bridge.radius < far.radius;
+789:  await walkThroughRift("ashfall");
+804:  await walkThroughRift("nova");
+851:  await walkThroughRift("ashfall");
+856:  await walkThroughRift("nova");
+886:  await walkThroughRift("ashfall");
+891:  await walkThroughRift("nova");
+1356:  // button needs a realm whose day is fresh. Cross by the bridge
+1374:  await walkThroughRift("ashfall");
+1507:  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+1612:  // bridge tune + walk-through (crossHomeToNova); a fox already
+1725:  check("console: bridge check resolves the tune live",
+1726:    (await conRun("bridge")).includes("PASS"));
+1769:    // the bridge tune if the fox is not in Nova, then re-run the
+1837:    // if the fox is not in Nova, cross home by the bridge tune
+2276:  await evalJs("document.getElementById('idea-title').value = 'a bridge of bells'");
+2313:      "return s.rows.length === 1 && s.rows[0].title === 'a bridge of bells' && " +
+2348:      .includes("a bridge of bells"));
+2379:    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("a bridge of bells") &&
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+    `walk through rift to ${targetRealm}`);
+  await keyUp("w", "KeyW");
+  return crossed;
+}
+// A2-HARNESS: cross home to Nova Prime by the player's own path —
+// the bridge tune (1-4-9) opens the rift and walking through it
+// carries the fox home, exactly as the suite's home-crossing legs
+// do. A no-op when the fox already stands in Nova. Returns whether
+// the fox stands in Nova afterwards.
+async function crossHomeToNova() {
+  if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+  // A2-HARNESS (fix batch #4): retry-until-crossed (up to 3
+  // attempts), and a corrected record on batch #3's gravDir
+  // write. The write cannot hold as gravity: updatePlayer
+  // reconciles gravDir from the subspace's per-scroll gravity
+  // every frame (game3.js), so no state write sets a realm's
+  // down. What the write actually does — measured in the #38
+  // strand state (Ashfall, flipped, fox on the vault) — is one
+  // frame deep: with gravDir desynced from the scroll's
+  // gravity, the reconcile moves the feet to the body span's
+  // other end on the first frame after teleportTo, so the
+  // flipped collision box starts clear of the ground instead
+  // of ratcheting through the floor to the world bottom
+  // (sampled: no write — 0 crossings in 5 attempts, the fox
+  // grounded at the ground plane and slid to y=0 while the
+  // rift stood at feetY 45; with the write — crossed in
+  // ~4.5 s, twice). It is kept, inside every attempt, as that
+  // teleport precondition — not as a gravity fix. The #37
+  // entry-state failure and #38's intermittency are addressed
+  // by the retry loop around it: a folded rift, a dead fox,
+  // or an attempt timeout retries from a fresh teleport.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
+      await evalJs("NOVA_FOX3.state.gravDir = 1;");
+    }
+    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+    await sleep(300);
+    await key("1", "Digit1");
+    await key("4", "Digit4");
+    await key("9", "Digit9");
+    // Walk until the crossing lands: on this build the passage is
+    // a walked corridor (the EE 995 transit), so a fixed hold is
+    // pace-dependent — hold W and poll for Nova instead, with a
+    // per-attempt patience of ~30 s. A folded rift (null after
+    // arming) or a dead fox fails the attempt early.
+    await keyDown("w", "KeyW");
+    let crossed = false;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 30000) {
+      if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+        crossed = true;
+        break;
+      }
+      if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+      if (Date.now() - t0 > 4000 && Date.now() - t0 < 10000 &&
+          !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+          !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+      await sleep(250);
+    }
+    await keyUp("w", "KeyW");
+    if (crossed) return true;
+    console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+  }
+  return false;
+}
+async function mouse(type, x, y, button, buttons, modifiers = 0) {
+  await send("Input.dispatchMouseEvent", {
+    type, x, y, button: button || "none", buttons: buttons || 0,
+    clickCount: 1, modifiers,
+  });
+}
+// Touch (2026-11-26 pass): real touch events through the same CDP
+// input path. touchEnd releases every point (empty list).
+async function touchEv(type, points) {
+  await send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: points.map(([x, y], i) => ({
+      x, y, id: i + 1, radiusX: 6, radiusY: 6, force: 1,
+    })),
+  });
+}
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+
+try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => {
+    // A dead connection must settle every waiter, by name — an
+    // unrejected pending promise is the exit-13 abort above.
+    for (const p of pending.values()) {
+      p.reject(new Error(
+        `CDP connection closed while waiting for ${p.label}`));
+    }
+    pending.clear();
+  };
+150:async function walkThroughRift(targetRealm) {
+511:  await walkThroughRift("ashfall");
+529:  await walkThroughRift("nova");
+728:  await walkThroughRift("ashfall");
+740:  await walkThroughRift("nova");
+789:  await walkThroughRift("ashfall");
+804:  await walkThroughRift("nova");
+851:  await walkThroughRift("ashfall");
+856:  await walkThroughRift("nova");
+886:  await walkThroughRift("ashfall");
+891:  await walkThroughRift("nova");
+1374:  await walkThroughRift("ashfall");
+=== context around first definition ===
+line=150
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+    `walk through rift to ${targetRealm}`);
+  await keyUp("w", "KeyW");
+  return crossed;
+}
+// A2-HARNESS: cross home to Nova Prime by the player's own path —
+// the bridge tune (1-4-9) opens the rift and walking through it
+// carries the fox home, exactly as the suite's home-crossing legs
+// do. A no-op when the fox already stands in Nova. Returns whether
+// the fox stands in Nova afterwards.
+async function crossHomeToNova() {
+  if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+  // A2-HARNESS (fix batch #4): retry-until-crossed (up to 3
+  // attempts), and a corrected record on batch #3's gravDir
+  // write. The write cannot hold as gravity: updatePlayer
+  // reconciles gravDir from the subspace's per-scroll gravity
+  // every frame (game3.js), so no state write sets a realm's
+  // down. What the write actually does — measured in the #38
+  // strand state (Ashfall, flipped, fox on the vault) — is one
+  // frame deep: with gravDir desynced from the scroll's
+  // gravity, the reconcile moves the feet to the body span's
+  // other end on the first frame after teleportTo, so the
+  // flipped collision box starts clear of the ground instead
+  // of ratcheting through the floor to the world bottom
+  // (sampled: no write — 0 crossings in 5 attempts, the fox
+  // grounded at the ground plane and slid to y=0 while the
+  // rift stood at feetY 45; with the write — crossed in
+  // ~4.5 s, twice). It is kept, inside every attempt, as that
+  // teleport precondition — not as a gravity fix. The #37
+  // entry-state failure and #38's intermittency are addressed
+  // by the retry loop around it: a folded rift, a dead fox,
+  // or an attempt timeout retries from a fresh teleport.
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
+      await evalJs("NOVA_FOX3.state.gravDir = 1;");
+    }
+    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+    await sleep(300);
+    await key("1", "Digit1");
+    await key("4", "Digit4");
+    await key("9", "Digit9");
+    // Walk until the crossing lands: on this build the passage is
+    // a walked corridor (the EE 995 transit), so a fixed hold is
+    // pace-dependent — hold W and poll for Nova instead, with a
+    // per-attempt patience of ~30 s. A folded rift (null after
+    // arming) or a dead fox fails the attempt early.
+    await keyDown("w", "KeyW");
+    let crossed = false;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 30000) {
+      if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+        crossed = true;
+        break;
+      }
+      if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+      if (Date.now() - t0 > 4000 && Date.now() - t0 < 10000 &&
+          !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+          !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+      await sleep(250);
+    }
+    await keyUp("w", "KeyW");
+    if (crossed) return true;
+    console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+  }
+  return false;
+}
+async function mouse(type, x, y, button, buttons, modifiers = 0) {
+  await send("Input.dispatchMouseEvent", {
+    type, x, y, button: button || "none", buttons: buttons || 0,
+    clickCount: 1, modifiers,
+  });
+}
+// Touch (2026-11-26 pass): real touch events through the same CDP
+// input path. touchEnd releases every point (empty list).
+async function touchEv(type, points) {
+  await send("Input.dispatchTouchEvent", {
+    type,
+    touchPoints: points.map(([x, y], i) => ({
+=== tuning diff world.js hunks headers ===
+diff --git a/builds/demo73/_built_module3.mjs b/builds/demo73/_built_module3.mjs
+@@ -53786,17 +53786,57 @@ function inDungeon(x, z) {
+@@ -54478,6 +54518,7 @@ class Subspace {
+@@ -54529,14 +54570,37 @@ class Subspace {
+@@ -54856,10 +54920,13 @@ class Subspace {
+@@ -54872,7 +54939,17 @@ class Subspace {
+@@ -54904,32 +54981,85 @@ class Subspace {
+@@ -54938,7 +55068,10 @@ class Subspace {
+@@ -54956,16 +55089,17 @@ class Subspace {
+@@ -55048,6 +55182,15 @@ class Subspace {
+@@ -55152,6 +55295,55 @@ class Subspace {
+@@ -55198,7 +55390,10 @@ class Subspace {
+@@ -55359,6 +55554,15 @@ class Subspace {
+@@ -55366,11 +55570,11 @@ class Subspace {
+@@ -55395,8 +55599,10 @@ class Subspace {
+@@ -55407,7 +55613,8 @@ class Subspace {
+@@ -55421,6 +55628,7 @@ class Subspace {
+@@ -55434,9 +55642,14 @@ class Subspace {
+@@ -55463,12 +55676,20 @@ class Subspace {
+@@ -62876,6 +63097,7 @@ const state = {
+@@ -67482,7 +67704,15 @@ function syncMonsterMeshes(dt) {
+@@ -68167,6 +68397,7 @@ function respawnAtArrival() {
+diff --git a/builds/demo73/assets/1361/manifest.json b/builds/demo73/assets/1361/manifest.json
+@@ -198,20 +198,20 @@
+@@ -311,8 +311,8 @@
+@@ -431,8 +431,8 @@
+diff --git a/builds/demo73/assets/1361/nova-fox.phext b/builds/demo73/assets/1361/nova-fox.phext
+@@ -55184,13 +55184,21 @@ function inDungeon(x, z) {
+@@ -55198,6 +55206,38 @@ const TRAVERSAL_CELLS = 10; // EE 1023: the traversal lend's reach, in Life cell
+@@ -55876,6 +55916,7 @@ class Subspace {
+@@ -55927,14 +55968,37 @@ class Subspace {
+@@ -56270,7 +56334,20 @@ class Subspace {
+@@ -56306,28 +56383,81 @@ class Subspace {
+@@ -56336,7 +56466,10 @@ class Subspace {
+@@ -56354,7 +56487,7 @@ class Subspace {
+@@ -56363,7 +56496,8 @@ class Subspace {
+@@ -56448,6 +56582,15 @@ class Subspace {
+@@ -56555,6 +56698,55 @@ class Subspace {
+@@ -56596,7 +56788,10 @@ class Subspace {
+@@ -56757,6 +56952,15 @@ class Subspace {
+@@ -56764,11 +56968,11 @@ class Subspace {
+@@ -56806,6 +57010,9 @@ class Subspace {
+@@ -56819,6 +57026,7 @@ class Subspace {
+@@ -56832,9 +57040,14 @@ class Subspace {
+@@ -56861,12 +57074,20 @@ class Subspace {
+@@ -64246,6 +64467,7 @@ const state = {
+@@ -68852,7 +69074,15 @@ function syncMonsterMeshes(dt) {
+@@ -69537,6 +69767,7 @@ function respawnAtArrival() {
+diff --git a/builds/demo73/assets/1361/nova-fox.phext.gz b/builds/demo73/assets/1361/nova-fox.phext.gz
+diff --git a/builds/demo73/game3.js b/builds/demo73/game3.js
+@@ -164,6 +164,7 @@ const state = {
+@@ -4770,7 +4771,15 @@ function syncMonsterMeshes(dt) {
+@@ -5455,6 +5464,7 @@ function respawnAtArrival() {
+diff --git a/builds/demo73/index.html b/builds/demo73/index.html
+@@ -54978,17 +54978,57 @@ function inDungeon(x, z) {
+@@ -55670,6 +55710,7 @@ class Subspace {
+@@ -55721,14 +55762,37 @@ class Subspace {
+@@ -56048,10 +56112,13 @@ class Subspace {
+@@ -56064,7 +56131,17 @@ class Subspace {
+@@ -56096,32 +56173,85 @@ class Subspace {
+@@ -56130,7 +56260,10 @@ class Subspace {
+@@ -56148,16 +56281,17 @@ class Subspace {
+@@ -56240,6 +56374,15 @@ class Subspace {
+@@ -56344,6 +56487,55 @@ class Subspace {
+@@ -56390,7 +56582,10 @@ class Subspace {
+@@ -56551,6 +56746,15 @@ class Subspace {
+@@ -56558,11 +56762,11 @@ class Subspace {
+@@ -56587,8 +56791,10 @@ class Subspace {
+@@ -56599,7 +56805,8 @@ class Subspace {
+@@ -56613,6 +56820,7 @@ class Subspace {
+@@ -56626,9 +56834,14 @@ class Subspace {
+@@ -56655,12 +56868,20 @@ class Subspace {
+@@ -64068,6 +64289,7 @@ const state = {
+@@ -68674,7 +68896,15 @@ function syncMonsterMeshes(dt) {
+@@ -69359,6 +69589,7 @@ function respawnAtArrival() {
+diff --git a/builds/demo73/lite.html b/builds/demo73/lite.html
+@@ -78,7 +78,7 @@
+diff --git a/builds/demo73/test3.mjs b/builds/demo73/test3.mjs
+@@ -31,6 +31,10 @@ import {
+@@ -384,7 +388,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -685,7 +689,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -693,7 +697,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -1642,8 +1646,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -3323,8 +3327,10 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -3335,10 +3341,10 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -3474,16 +3480,16 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -3516,18 +3522,18 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+@@ -7554,5 +7560,421 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+diff --git a/builds/demo73/world.js b/builds/demo73/world.js
+@@ -309,17 +309,57 @@ export function inDungeon(x, z) {
+@@ -1001,6 +1041,7 @@ export class Subspace {
+@@ -1052,14 +1093,37 @@ export class Subspace {
+@@ -1379,10 +1443,13 @@ export class Subspace {
+@@ -1395,7 +1462,17 @@ export class Subspace {
+@@ -1427,32 +1504,85 @@ export class Subspace {
+@@ -1461,7 +1591,10 @@ export class Subspace {
+@@ -1479,16 +1612,17 @@ export class Subspace {
+@@ -1571,6 +1705,15 @@ export class Subspace {
+@@ -1675,6 +1818,55 @@ export class Subspace {
+@@ -1721,7 +1913,10 @@ export class Subspace {
+@@ -1882,6 +2077,15 @@ export class Subspace {
+@@ -1889,11 +2093,11 @@ export class Subspace {
+@@ -1918,8 +2122,10 @@ export class Subspace {
+@@ -1930,7 +2136,8 @@ export class Subspace {
+@@ -1944,6 +2151,7 @@ export class Subspace {
+@@ -1957,9 +2165,14 @@ export class Subspace {
+@@ -1986,12 +2199,20 @@ export class Subspace {
+=== tuning diff: grep context Arrival|rift|portal|door|placement|clear|guard|spawn ===
+8: // readers — the hunt and the Vision can never drift apart.
+18:+const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+22:+const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+67:     this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
+69:+    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
+72:     this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
+82:+      // scroll-spawn monster in Nova may not be placed within the
+83:+      // engage radius (24 cells) of the Arrival cell: boot builds
+87:+      // band); if no tried cell clears the radius, the spawn is
+89:+      // unchanged (their Arrivals are not the login threshold).
+90:+      let placeOk = true;
+96:+          placeOk = false;
+97:+          for (let k = 0; k < 40 && !placeOk; k++) {
+100:+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+109:-      this.spawnMonster(realmId, gx, gy, riseKind);
+110:+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+113:       this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+117:     // monster drifts back to where it rose and rests there. The
+138:+    // F-GAME-43: the login guard's life — it ends the first tick
+140:+    let guardOn = false;
+146:+      guardOn = !!this.loginGuard;
+154:       if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+177:+      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged && !heldOff && !guardOn &&
+191:+      // memory gone, it drifts home; the reaper may sink it there).
+228:+      // and not while the login guard holds.
+229:+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+250:         // steps — pursuit here and the drift home below alike, so
+269:+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+281:+    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
+284:           (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+292:+      // search, drift home, the guardian's stalk alike — the
+307:+  // never-engaged thing again: it drifts home in the hunt's own
+318:+    m.guardTicks = 0;
+326:+  // F-GAME-43 (EE 1368): the login guard. Armed by the view at
+327:+  // spawn (game3.js, beside the Arrival placement): for up to
+328:+  // LOGIN_GUARD_TICKS the fox's threshold is safe — engagements
+335:+    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+339:+    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+340:+      "the fox arrives under guard — the threshold holds while he finds his feet");
+378:+    // guardian's slam is NOT here and takes no gate: it is an
+393:       const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+396:         ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+400:   // SHUTTERED — guarded, dim, and strikes glance off it. The fight
+402:   //   guard    — it keeps its post by the stone, asleep to the fox.
+420:   // Phases derive from hp (guardianPhase): the fight tightens as
+474:+sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
+475: state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
+481:       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+495:@@ -68167,6 +68397,7 @@ function respawnAtArrival() {
+499:+  sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2)); // F-GAME-43: the guard re-raises at respawn too (cellOfBlock inlined: the suite's respawn extraction harness does not carry the name) — a respawn inside a pack must not re-latch instantly (shipped code cleared nothing here)
+576:+const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+580:+const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+623: function guardianPhase(m) {
+624:   if (!m || m.kind !== "guardian") return 0;
+628:     this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
+630:+    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
+633:     this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
+651:+      let placeOk = true;
+657:+          placeOk = false;
+658:+          for (let k = 0; k < 40 && !placeOk; k++) {
+661:+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+670:-      this.spawnMonster(realmId, gx, gy, riseKind);
+671:+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+674:       this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+686:+    let guardOn = false;
+692:+      guardOn = !!this.loginGuard;
+716:+      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged && !heldOff && !guardOn &&
+758:+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+803:+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+813:+    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
+816:           (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+845:+    m.guardTicks = 0;
+862:+    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+866:+    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+867:+      "the fox arrives under guard — the threshold holds while he finds his feet");
+925:       const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+928:         ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+993:+sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
+994: state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
+1000:       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+1014:@@ -69537,6 +69767,7 @@ function respawnAtArrival() {
+1018:+  sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2)); // F-GAME-43: the guard re-raises at respawn too (cellOfBlock inlined: the suite's respawn extraction harness does not carry the name) — a respawn inside a pack must not re-latch instantly (shipped code cleared nothing here)
+1033:+sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
+1034: state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
+1040:       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+1054:@@ -5455,6 +5464,7 @@ function respawnAtArrival() {
+1058:+  sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2)); // F-GAME-43: the guard re-raises at respawn too (cellOfBlock inlined: the suite's respawn extraction harness does not carry the name) — a respawn inside a pack must not re-latch instantly (shipped code cleared nothing here)
+1069: // readers — the hunt and the Vision can never drift apart.
+1079:+const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+1083:+const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+1128:     this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
+1130:+    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
+1133:     this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
+1143:+      // scroll-spawn monster in Nova may not be placed within the
+1144:+      // engage radius (24 cells) of the Arrival cell: boot builds
+1148:+      // band); if no tried cell clears the radius, the spawn is
+1150:+      // unchanged (their Arrivals are not the login threshold).
+1151:+      let placeOk = true;
+1157:+          placeOk = false;
+1158:+          for (let k = 0; k < 40 && !placeOk; k++) {
+1161:+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+1170:-      this.spawnMonster(realmId, gx, gy, riseKind);
+1171:+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1174:       this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1178:     // monster drifts back to where it rose and rests there. The
+1199:+    // F-GAME-43: the login guard's life — it ends the first tick
+1201:+    let guardOn = false;
+1207:+      guardOn = !!this.loginGuard;
+1215:       if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1238:+      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged && !heldOff && !guardOn &&
+1252:+      // memory gone, it drifts home; the reaper may sink it there).
+1289:+      // and not while the login guard holds.
+1290:+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+1311:         // steps — pursuit here and the drift home below alike, so
+1330:+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+1342:+    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
+1345:           (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1353:+      // search, drift home, the guardian's stalk alike — the
+1368:+  // never-engaged thing again: it drifts home in the hunt's own
+1379:+    m.guardTicks = 0;
+1387:+  // F-GAME-43 (EE 1368): the login guard. Armed by the view at
+1388:+  // spawn (game3.js, beside the Arrival placement): for up to
+1389:+  // LOGIN_GUARD_TICKS the fox's threshold is safe — engagements
+1396:+    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+1400:+    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+1401:+      "the fox arrives under guard — the threshold holds while he finds his feet");
+1439:+    // guardian's slam is NOT here and takes no gate: it is an
+1454:       const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+1457:         ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+1461:   // SHUTTERED — guarded, dim, and strikes glance off it. The fight
+1463:   //   guard    — it keeps its post by the stone, asleep to the fox.
+1481:   // Phases derive from hp (guardianPhase): the fight tightens as
+1535:+sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
+1536: state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
+1542:       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+1556:@@ -69359,6 +69589,7 @@ function respawnAtArrival() {
+1560:+  sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2)); // F-GAME-43: the guard re-raises at respawn too (cellOfBlock inlined: the suite's respawn extraction harness does not carry the name) — a respawn inside a pack must not re-latch instantly (shipped code cleared nothing here)
+1574: const TRAIL_FLAVOR = ["reticulating splines", "charging batteries", "greasing the gears", "polishing the portals", "counting backwards from infinity", "untangling the cables", "feeding the hamsters", "sharpening the pencils", "inflating the tires", "brewing the coffee", "sorting the mail", "winding the clockwork", "dusting the shelves", "aligning the stars", "tuning the instruments", "oiling the hinges", "stacking the crates", "herding the electrons", "shuffling the deck", "tightening the bolts", "waxing the moon", "folding the laundry", "priming the pump", "sweeping the hangar", "labeling the boxes", "testing the echoes", "raising the periscope", "calibrating the compass"];
+1586:+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+1589:   guardianPhase, guardianStrikeDamage,
+1595:   const m = s.spawnMonster("nova", 32, gy, "surface"); // west edge of scroll (1,0)
+1605:-  const m = s.spawnMonster("nova", 70, 12, "surface");
+1606:+  const m = s.spawnMonster("nova", 42, 12, "surface"); // EE 1368 re-stage: 30 cells from the fox — beyond the haunt, inside the 36-cell hard break (at EE 1023’s 58 cells the F-GAME-42 break now fires on the first tick, by design)
+1662:-    const m2 = s.spawnMonster("nova", 11, 10, "surface"); // no contact of its own
+1663:+    const m2 = s.spawnMonster("nova", 14, 10, "surface"); // no contact of its own — 25 cells from the fox (outside the sphere, so it never engages and the F-GAME-42 break never touches it), 4 behind the hunter’s post-step cell (inside the pack radius)
+1664:     const m1 = s.spawnMonster("nova", 19, 10, "surface"); // aggroed: contact at any range
+1695:-      const mm = s2.spawnMonster("nova", 200, 200, "surface");
+1697:+      const mm = s2.spawnMonster("nova", 14 + (i % 8), 14 + Math.floor(i / 8), "surface");
+1722:+    const m = s.spawnMonster("nova", 12, 12, "surface");
+1768:+    const m = s.spawnMonster("nova", 10, 10, "surface");
+1800:+    const m = s.spawnMonster("nova", 20, 20, "surface");
+1816:+    const m = s.spawnMonster("nova", 30, 30, "surface");
+1839:+    const m = s.spawnMonster("nova", 30, 30, "surface");
+1863:+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+1869:+    check("F-GAME-41: the guardian's stalk aims at the fox's current cell \u2014 no intercept drag on its heading",
+1888:+    const m = s.spawnMonster("nova", 30, 30, "surface");
+1898:+    const g = s.spawnMonster("nova", 30, 34, "guardian");
+1900:+    check("F-GAME-41: the guardian's shadow-spit is arc-gated too \u2014 0 behind, full in front",
+1903:+      (() => { const u = s.spawnMonster("nova", 34, 30, "surface"); u.heading = null; return fire(u, 0, 32, 30) === 1; })());
+1910:+    check("F-GAME-41: the slam is no tracked strike \u2014 the guardian's repertoire carries no slam action",

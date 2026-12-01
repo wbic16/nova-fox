@@ -1,0 +1,222 @@
+=== yawFacing def ===
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:140:export function yawFacing(fromX, fromZ, toX, toZ) {
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:140:export function yawFacing(fromX, fromZ, toX, toZ) {
+=== F52 unit pins on arrival yaw in test3.mjs ===
+18:  arrivalBeatId, yawFacing, arrivalLineFor,
+693:    ca({ realm: "workshop", pos: { x: 8.5, z: 8.5 }, yaw: Math.PI / 2 },
+695:    ca({ realm: "workshop", pos: { x: 8.5, z: 8.5 }, yaw: -Math.PI / 2 },
+697:    ca({ realm: "workshop", pos: { x: 8.5, z: 8.5 }, yaw: 0 },
+699:    ca({ realm: "nova", pos: { x: 8.5, z: 8.5 }, yaw: Math.PI / 2 },
+2738:    type: "observe", x: 8.5, y: 21, z: 8.5, realm: "nova", yaw: 0,
+2880:      yaw: 0, broke: false, level: 1, dist: 2, inHall: false,
+2885:    const line = banterEvent(bs, obs({ x: 12, y: 21, z: 12, yaw: Math.PI }), T0 + 21000 + 11 * 60000 + 46000);
+2891:    const ctrl = banterEvent(bs2, obs({ x: 12, y: 21, z: 12, yaw: 0.2 }), T0 + 21000 + 11 * 60000 + 46000);
+2984:      yaw: 0, broke: false, level: 1, dist: 2, inHall: false,
+8883:  check("A2 arrows: no yaw snap on arrow presses (mouse-look owns the looking)",
+8884:    !gA2.includes("state.yaw += 0.32") && !gA2.includes("state.yaw -= 0.32"));
+9848:  const tgtState = { weapon: null, realm: "r", pitch: 0, yaw: 0 };
+11387:    check("F-GAME-41: the mesh yaw conversion \u2014 east heading yaws 0, cell-north yaws +90 deg, cell-south -90 deg",
+11392:    check("F-GAME-41: syncMonsterMeshes derives the mesh rotation from the subspace heading; the wisp keeps the old yaw",
+11548:      applyEuler(e) { const c = Math.cos(e.yaw), sn = Math.sin(e.yaw); const x = this.x * c + this.z * sn, z = -this.x * sn + this.z * c; this.x = x; this.z = z; return this; }
+11550:    class Eu { constructor(p, y) { this.yaw = y; } }
+11554:      { Vector3: V3, Euler: Eu }, { weapon: null, pitch: 0, yaw: 0, realm: "nova" },
+11618:    check("F-GAME-44 (EE 1446) (b): the hemisphere gate stands in checkMonsterContact (the fox's own forward: -sin/-cos of yaw)",
+11625:      const st = { dead: false, realm: "nova", yaw: 0, hp: 20, pos: { x: 0, y: 20, z: 0 } };
+11627:      let mp = { x: 0, y: 20, z: -1 }; // dead ahead at yaw 0 (forward is -z)
+11647:      c.setMp({ x: 0, y: 20, z: 1 }); // directly behind at yaw 0
+11651:      c.st.yaw = Math.PI; // the fox turns: the same thing is in front now
+11674:      c.setMp({ x: 0, y: 20, z: 0.05 }); // a hair behind at yaw 0
+12373:          (-Math.sin(p.yaw)) * (8.5 - p.x) + (-Math.cos(p.yaw)) * (8.5 - p.z) > 3); })());
+12613://   orientation = Euler(pitch, yaw, roll, "YXZ") with the standing
+12615://     (-cos(pitch)*sin(yaw), sin(pitch), -cos(pitch)*cos(yaw)).
+12625:  const coneAngle = (fox, yaw, p) => {
+12627:    const fx = -cp * Math.sin(yaw), fy = Math.sin(PITCH), fz = -cp * Math.cos(yaw);
+12638:    stepJoyBody.includes("joyAnchor(state.pos, state.yaw)") &&
+12643:  // across a yaw sweep — forward component POSITIVE (front-quarter,
+12649:    const yaw = i * Math.PI / 32;
+12650:    const a = joyAnchor(pos0, yaw);
+12652:    const fwd = dx * -Math.sin(yaw) + dz * -Math.cos(yaw);
+12653:    const rgt = dx * Math.cos(yaw) + dz * -Math.sin(yaw);
+12657:  check("F-GAME-62: the anchor offset is the shipped front-quarter (forward +2.8, right +0.95, up +2.35) at every yaw",
+12659:  // Pin 1: anchor-in-cone across yaw — the 8 compass points plus a
+12663:    const yaw = i * Math.PI / 180;
+12664:    worstRest = Math.max(worstRest, coneAngle(pos0, yaw, joyAnchor(pos0, yaw)));
+12666:  check("F-GAME-62: Joy's anchor lies inside the camera cone at every yaw (compass + 1-degree sweep, standing)",
+12671:  // speed 6.8 blocks/s for 8 s, and (b) the fox yaws at a constant
+12677:  // rig geometry at that step's fox position/yaw.
+12680:    let fox = { x: 0, y: 20, z: 0 }, yaw = 0;
+12681:    let joy = joyAnchor(fox, yaw);
+12686:        fox = { x: fox.x - Math.sin(yaw) * RUN_SPEED * DT, y: 20, z: fox.z - Math.cos(yaw) * RUN_SPEED * DT };
+12688:        yaw += (mode === "turnL" ? TURN_RATE : -TURN_RATE) * DT;
+12690:      const a = joyAnchor(fox, yaw);
+12694:      worst = Math.max(worst, coneAngle(fox, yaw, joy));
+13853:// ---------- F-GAME-52 slice 1 (EE 1617): arrival tells the truth ----------
+13898:  check("portal-arrival: yawFacing faces the return ring within a small tolerance, for departure headings all around the compass",
+13899:    [0, Math.PI / 2, -Math.PI / 4, 2.3, Math.PI].every((yaw0) => {
+13903:      const rx = lx + 3.4 * Math.sin(yaw0), rz = lz + 3.4 * Math.cos(yaw0);
+13904:      const yaw = yawFacing(lx, lz, rx, rz);
+13905:      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+13909:  check("portal-arrival (source): the via-link landing position is byte-identical to the shipped landing (pos.set on land.landX/landZ stands verbatim) and the turn writes yaw only, from the ring's own position",
+13911:    doCrossSrc.includes("state.yaw = yawFacing(land.landX, land.landZ, land.x, land.z);"));
+13912:  check("portal-arrival (source): the rescue's silence is threaded at the seam — openRift stores silent on the link, crossThroughRift passes it to doCross, and the arrival beat/toast and the yaw turn are both guarded by it",
+13921:    !rescueSrc.includes("state.yaw") && rescueSrc.includes("{ silent: true }"));
+// ---------- F-GAME-52 slice 1 (EE 1617): arrival tells the truth ----------
+// Per-realm arrival lines, the arrival line as the last word at the
+// arrival instant, arrival facing the way home, and the rescue's
+// preserved silence (F-GAME-56). Pure legs run the world.js helpers;
+// view legs are source pins, stated as such.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const realmIds = REALMS.map((r) => r.id);
+  check("portal-arrival: REALMS carries 14 realms", realmIds.length === 14);
+  check("portal-arrival: arrival beat selected per destination realm (nova keeps BEAT-cross-nova, ashfall keeps BEAT-cross-ashfall)",
+    arrivalBeatId("nova") === "BEAT-cross-nova" && arrivalBeatId("ashfall") === "BEAT-cross-ashfall");
+  check("portal-arrival: every realm's arrival beat is its own (14 distinct beats)",
+    new Set(realmIds.map((id) => arrivalBeatId(id))).size === 14 &&
+    realmIds.every((id) => arrivalBeatId(id) === "BEAT-cross-" + id));
+  const beatLine = (id) => {
+    const m = game.match(new RegExp(`"${arrivalBeatId(id)}": "([^"]*)"`));
+    return m ? m[1] : null;
+  };
+  check("portal-arrival: BEAT_LINES carries an arrival line for all 14 realms",
+    realmIds.every((id) => typeof beatLine(id) === "string" && beatLine(id).length > 0));
+  check("portal-arrival: every arrival line names its realm first",
+    realmIds.every((id) => beatLine(id).startsWith(realmById(id).name)));
+  check("portal-arrival: a panel realm speaks its own line (logos)",
+    beatLine("logos").startsWith("Logos Prime") && beatLine("logos") !== beatLine("nova"));
+  check("portal-arrival: the Workshop line carries no safety promise",
+    !/cannot find you|Home Base and safety|safe here/i.test(beatLine("workshop")));
+  check("portal-arrival: BEAT-cross-nova's safety promise is spoken for NO non-Nova arrival (only Nova's line carries it)",
+    realmIds.filter((id) => id !== "nova").every((id) =>
+      !beatLine(id).includes("The monsters cannot find you here") &&
+      !beatLine(id).includes("Home Base and safety")));
+  const doCrossSrc = game.slice(game.indexOf("function doCross"), game.indexOf("function flashPortal"));
+  check("portal-arrival (source): doCross selects the arrival beat per destination realm and the binary nova-for-everything branch is gone",
+    doCrossSrc.includes("arrivalBeatId(state.realm)") &&
+    !doCrossSrc.includes('state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova"'));
+  check("portal-arrival (source): the arrival announcement is in EVENT_KEEP for every realm (durable, never stale)",
+    realmIds.every((id) => game.includes(`"${arrivalBeatId(id)}"`)) &&
+    game.slice(game.indexOf("EVENT_KEEP"), game.indexOf("]),", game.indexOf("EVENT_KEEP"))).includes("BEAT-cross-jenny-codex"));
+  check("portal-arrival (source): #comms at the arrival instant is the arrival announcement — doCross fires no Morse explore lesson (no joyMorseOnExplore call in doCross at all)",
+    !doCrossSrc.includes("joyMorseOnExplore"));
+  check("portal-arrival (source): the Morse lesson keeps its other triggers (the explore call and dialArrive's enter call stand)",
+    game.includes('joyMorseOnExplore("explore")') &&
+    game.slice(game.indexOf("function dialArrive")).includes('joyMorseOnExplore("enter")'));
+  check("portal-arrival: the via-link announcement names the ring home; a non-link arrival is the realm's line alone",
+    arrivalLineFor("LINE", true) === "LINE The ring home stands before you." &&
+    arrivalLineFor("LINE", false) === "LINE");
+  check("portal-arrival: yawFacing faces the return ring within a small tolerance, for departure headings all around the compass",
+    [0, Math.PI / 2, -Math.PI / 4, 2.3, Math.PI].every((yaw0) => {
+      // riftEnd behind:true — the ring stands 3.4 blocks behind the
+      // landing relative to the departure heading.
+      const lx = 8.5, lz = 8.5;
+      const rx = lx + 3.4 * Math.sin(yaw0), rz = lz + 3.4 * Math.cos(yaw0);
+      const yaw = yawFacing(lx, lz, rx, rz);
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const dx = rx - lx, dz = rz - lz, d = Math.hypot(dx, dz);
+      return (fx * dx + fz * dz) / d > 0.999; // within ~2.6 degrees
+    }));
+  check("portal-arrival (source): the via-link landing position is byte-identical to the shipped landing (pos.set on land.landX/landZ stands verbatim) and the turn writes yaw only, from the ring's own position",
+    doCrossSrc.includes("state.pos.set(land.landX,\n        surfaceStandY(state.realm, land.landX, land.landZ),\n        land.landZ);") &&
+    doCrossSrc.includes("state.yaw = yawFacing(land.landX, land.landZ, land.x, land.z);"));
+  check("portal-arrival (source): the rescue's silence is threaded at the seam — openRift stores silent on the link, crossThroughRift passes it to doCross, and the arrival beat/toast and the yaw turn are both guarded by it",
+    game.includes("crosses: 0, silent: !!opts.silent") &&
+    game.includes("silent: !!link.silent") &&
+    doCrossSrc.includes("const silentArrival = !!opts.silent;") &&
+    doCrossSrc.includes("if (!silentArrival) {") &&
+    doCrossSrc.includes("if (!opts.silent) {"));
+  const rescueSrc = game.slice(game.indexOf("function rescueArrive"), game.indexOf("function hurtPlayer"));
+  check("portal-arrival (source): the rescue arrival itself (rescueArrive, F-GAME-56) fires no arrival beat, writes no toast, and does not turn the fox",
+    !rescueSrc.includes("playBeat") && !rescueSrc.includes("toast(") &&
+    !rescueSrc.includes("state.yaw") && rescueSrc.includes("{ silent: true }"));
+}
+=== demo141 (pre-F52, nf-repo old lineage) doCross viaLink yaw? ===
+-- /home/wbic16/nf-repo/builds/demo141 exists: NO
+-- /home/wbic16/nf-repo/builds/demo142 exists: NO
+-- /home/wbic16/nf-repo/builds/demo126 exists: YES
+0
+851:  await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+ea1fa551581bb6a1b6ad9aba45c29c3c927e87a4f549bc3ac37bf556dbfcbb47  /home/wbic16/nf-repo/builds/demo126/cdp_test3.mjs
+00252e1c29a391e0a2d7e9b69752a9d998f312dd85d7ec86790c24102e1433c6  /home/wbic16/nf-repo/builds/demo126/game3.js
+=== cdp standing return lines in demo145 (exact) ===
+851:  await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+877:  const faceTheRing = async () => evalJs(`(() => {
+903:  await faceTheRing();
+938:  await faceTheRing();
+  // below walk the way a human walks — off-center, and uphill —
+  // and both must cross. (Invulnerable again: traversal is what
+  // is under test here, not combat.)
+  // (Its own try, like the form section's, so a failure here still
+  // lets the sections below run instead of ending the whole run.)
+  try {
+  await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+  const faceTheRing = async () => evalJs(`(() => {
+    const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+    if (!r) return true; // no ring stands (e.g. folded by a fall-respawn): leave yaw as it lies
+    NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+    return true;
+  })()`);
+  // (a) The veer: open on the flat Arrival meadow, turn ~21° off
+  // the ring, and walk. The path clips the disc ~1.2 blocks
+  // off-center — through the visible portal, outside the old
+  // trigger.
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the veer leg");
+  const veerLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  check("portal regression: the veer leg's rift opens",
+    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+      `NOVA_FOX3.portalState().linkId !== ${veerLinkBefore}`,
+      6000, "veer rift opens"));
+  await evalJs("NOVA_FOX3.state.yaw += 0.37"); // ~21 degrees off the ring
+  await walkThroughRift("ashfall");
+  check("portal regression: a ~20° veer through the disc crosses (defect 1)",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "veer crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await faceTheRing();
+  await walkThroughRift("nova");
+  check("portal regression: the veer door takes the fox home again",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "veer return"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  // (b) The slope: at block (10, 29) facing -z the ground climbs
+  // 13 -> 14 -> 15 -> 16, so the ring planted 3.4 ahead stands on
+  // ground 3 blocks above the opener's — dead-center, and the old
+  // height gate refused it by construction (rise 3 > tolerance 2.4).
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the veer door
+  await sleep(300);
+  await evalJs("NOVA_FOX3.teleportTo(10, 29)");
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope leg");
+  const slopeSetup = await evalJs(`(() => {
+    const feetHere = NOVA_FOX3.surfaceY(10, 29) - 1;
+    const ringGround = NOVA_FOX3.surfaceY(10, 26) - 1;
+    return { feetHere, ringGround, rise: ringGround - feetHere };
+  })()`);
+  check("portal regression: the slope leg's ground really rises 3 to the ring",
+    slopeSetup.rise === 3, JSON.stringify(slopeSetup));
+  const slopeLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  check("portal regression: the slope rift opens on the ring's own ground",
+    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+      `NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+      6000, "slope rift opens") &&
+    (await evalJs("NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+    `feetY=${await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")}`);
+  await walkThroughRift("ashfall");
+  check("portal regression: an uphill walk-through crosses (defect 2)",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await faceTheRing();
+  await walkThroughRift("nova");
+  check("portal regression: the slope door takes the fox home again",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "slope return"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the slope door
+  await sleep(300);
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+=== Jenkins 127 identification from prior windows ===

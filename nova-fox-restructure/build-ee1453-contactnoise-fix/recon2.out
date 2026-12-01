@@ -1,0 +1,125 @@
+=== test b section 9078-9126 ===
+     1	  }
+     2	
+     3	  // (b) The front-hemisphere dwell in checkMonsterContact, real body.
+     4	  {
+     5	    const src = game.slice(game.indexOf("function checkMonsterContact()"), game.indexOf("const contactDwell"));
+     6	    check("F-GAME-44 (EE 1446) (b): the hemisphere gate stands in checkMonsterContact (the fox's own forward: -sin/-cos of yaw)",
+     7	      src.includes("fx * (p.x - state.pos.x) + fz * (p.z - state.pos.z) <= 0"));
+     8	    const contactFn = new Function("state", "sub", "familiarSeen", "monsterWorldPos", "contactDwell", "performance", "hurtPlayer", "monsterActionDamage", "setGuardianEncounter", "playBeat", "toast", "BEAT_LINES", "sfx", "realmName", "cellOfBlock",
+     9	      src + "; return checkMonsterContact();");
+    10	    const stage = () => {
+    11	      const dwell = new Map();
+    12	      const perf = { t: 0, now() { return this.t; } };
+    13	      const st = { dead: false, realm: "nova", yaw: 0, hp: 20, pos: { x: 0, y: 20, z: 0 } };
+    14	      const m = { id: 7, alive: true, realmId: "nova", kind: "surface", gx: 0, gy: 0 };
+    15	      let mp = { x: 0, y: 20, z: -1 }; // dead ahead at yaw 0 (forward is -z)
+    16	      const hurts = [];
+    17	      const run = () => contactFn(st,
+    18	        { monsters: [m], _monsterStepBack() {}, log() {} },
+    19	        () => true, () => mp, dwell, perf,
+    20	        (d) => { hurts.push(d); st.hp -= d; }, () => 1,
+    21	        () => {}, () => {}, () => {}, {}, { contactNoise() {} }, () => "Nova",
+    22	        (b) => Math.floor(b / 2));
+    23	      return { dwell, perf, st, hurts, run, setMp: (v) => { mp = v; } };
+    24	    };
+    25	    {
+    26	      const c = stage();
+    27	      c.run(); // t=0: the dwell starts
+    28	      const started = c.dwell.has(7) && c.hurts.length === 0;
+    29	      c.perf.t = 400; c.run(); // past the 350 ms telegraph: the touch lands
+    30	      check("F-GAME-44 (EE 1446) (b): contact in front dwells and deals exactly as before",
+    31	        started && JSON.stringify(c.hurts) === "[1]", `hurts=${JSON.stringify(c.hurts)}`);
+    32	    }
+    33	    {
+    34	      const c = stage();
+    35	      c.setMp({ x: 0, y: 20, z: 1 }); // directly behind at yaw 0
+    36	      c.run(); c.perf.t = 1000; c.run(); // a full second at closest approach
+    37	      check("F-GAME-44 (EE 1446) (b): contact directly behind deals nothing — and the dwell never runs there",
+    38	        c.hurts.length === 0 && c.dwell.size === 0, `hurts=${JSON.stringify(c.hurts)} dwell=${c.dwell.size}`);
+    39	      c.st.yaw = Math.PI; // the fox turns: the same thing is in front now
+    40	      c.run(); // the dwell starts (t=1000)
+    41	      c.perf.t = 1400; c.run();
+    42	      check("F-GAME-44 (EE 1446) (b): once the fox turns, the same thing can reach him",
+    43	        JSON.stringify(c.hurts) === "[1]", `hurts=${JSON.stringify(c.hurts)}`);
+    44	    }
+    45	  }
+    46	
+    47	  // (c) monsterWorldPos stands on the edited ground: real body, real Subspace.
+    48	  {
+    49	    const src = game.slice(game.indexOf("function monsterWorldPos(m)"), game.indexOf("function cuteMotion"));
+=== cdp exact 960-1010 with linenos ===
+960:   // must have been FEATURED first (feedback #8). And v5: the landed
+961:   // hit sounds the synthesized contact noise (feedback #24).
+962:   // #24 hardening: capture the dwell monster's identity BEFORE the
+963:   // HP wait, so the drop (and the noise it sounds) can be attributed
+964:   // to this exact contact in the leg's evidence below.
+965:   const dwellMonster = await evalJs(`(() => {
+966:     const a = { x: 8.5, z: 8.5 };
+967:     const m = NOVA_FOX3.sub.monsters.find(
+968:       (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+969:         Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+970:     if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+971:     return m ? { kind: m.kind, id: m.id, gx: m.gx, gy: m.gy } : null;
+972:   })()`);
+973:   // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+974:   // when the audio context exists — sfx.contactNoise() returns
+975:   // early while sfx.ctx is null, and the context is created by
+976:   // sfx.unlock() on the note/mouse/touch gesture paths, not by
+977:   // keyboard play alone (Jenkins #36, investigator cluster B:
+978:   // HP dropped, the stat never moved, ctx null). Establish the
+979:   // precondition the played way: one real tune note through the
+980:   // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+981:   // the gesture a player makes — no direct unlock call.
+982:   await key("1", "Digit1");
+983:   const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+984:   const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+985:   const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+986:   check("monster contact drops HP (outside the ward)", dropped,
+987:     `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+988:   const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+989:   console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+990:   console.log("  .. fight #24: damage source: dwell contact with",
+991:     dwellMonster ? `${dwellMonster.kind} #${dwellMonster.id} at (${dwellMonster.gx}, ${dwellMonster.gy})` : "no surface monster found",
+992:     "ctx:", ctxAtHit);
+993:   // #24 hardening: POLL the counter with waitFor, symmetric with the
+994:   // HP drop above — the drop is learned on waitFor's 250 ms poll and
+995:   // the game sounds the noise in the same contact pass, so a single
+996:   // snapshot races the increment (the Jenkins #54 noises 0 -> 0
+997:   // flake). Bounded at 10 s, well inside the leg's 30 s window.
+998:   const noiseLanded = await waitFor(
+999:     "NOVA_FOX3.sfxStats().contactNoises > " + noisesBefore, 10000, "contact noise");
+1000:   // One value, tested and reported: sampled once, after the wait.
+1001:   const noisesAfter = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+1002:   check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+1003:     noiseLanded && noisesAfter > noisesBefore,
+1004:     `ctx=${ctxAtHit} src=${dwellMonster ? dwellMonster.kind + "#" + dwellMonster.id : "none"} noises ${noisesBefore} -> ${noisesAfter}`);
+1005:   check("the surface kind was featured before it could hurt (intro)",
+1006:     await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+1007:   const hpPair = await evalJs(`(() => ({
+1008:     hp: NOVA_FOX3.state.hp,
+1009:     text: document.getElementById('hpnum').textContent,
+1010:   }))()`);
+=== cdp URL/port refs ===
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+830:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+1126:        `http://127.0.0.1:${PORT}/json/version`)).json();
+1496:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+=== build3 lite check ===
+27:# demo30: --lite emits, in the same run, the Full artifact (index.html,
+28:# exactly the construction below) AND lite.html + assets/<EE>/ — the
+30:LITE = "--lite" in sys.argv
+203:    line/block comments, single/double strings, template literals
+204:    with ${ } nesting, and regex literals, so a // inside any of
+306:lite_js = None
+308:    lite_files = dict(raw)
+309:    lite_js = (
+313:            {"ee": EE, "base": f"assets/{EE}/", "files": lite_files}) + ";\n"
+315:    print(f"lite: {len(lite_files)} voice files as raw assets under assets/{EE}/")
+=== test header counts ===
+3076:  // ids: submit-ts base36 + 4 random base36 chars, randomness passed in
+4929:  check("dial: an unlocked fox may shift again, once the write gap has passed",
+5290:  // A2-NARR re-pin: this pin once passed on the mere presence of
+10125:console.log(`\n${pass} passed, ${fail} failed`);

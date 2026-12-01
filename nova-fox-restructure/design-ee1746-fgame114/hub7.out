@@ -1,0 +1,454 @@
+=== guardian fight tick 3350-3650 ===
+    const rep = MONSTER_ACTIONS[m.kind] || [];
+    if (!rep.length) return; // the wisp learns nothing
+    if ((m.guardTicks || 0) > 0) m.guardTicks--;
+    m.fightTicks = (m.fightTicks || 0) + 1;
+    const stage = monsterFightStage(m.kind, m.fightTicks);
+    if (stage !== (m.fightStage || 0)) {
+      m.fightStage = stage;
+      this.fightEvents.push({ type: "monsterAction", action: "morph",
+        monsterId: m.id, kind: m.kind, damage: 0, stage,
+        gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+      this.log("morph", realmById(m.realmId).name,
+        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+    }
+    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken) - 1; // first action lands ON the interval-th fight tick (F-GAME-96: the cadence reads hits taken)
+    if (this.tickCount < m.nextActionTick) return;
+    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken); // F-GAME-96: cadence escalation
+    const action = rep[(m.actionSeq || 0) % rep.length];
+    m.actionSeq = (m.actionSeq || 0) + 1;
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
+    const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+    // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+    // spit, shadow-spit) connects only with the fox inside
+    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+    // strike tick. A monster with no heading yet has never
+    // hunted; it faces its fox by the old rule (error 0). The
+    // guardian's slam is NOT here and takes no gate: it is an
+    // own-cell 3x3 ground AoE applied in the view (game3.js),
+    // avoided by not standing adjacent, not by out-facing it.
+    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+    if (action === "lunge") {
+      // A strike-range action: it connects within two cells. It does
+      // NOT step the thing in subspace — monster movement has one
+      // discipline (the hunt's steps, the snare's split, the husk's
+      // pace), pinned exactly by the suite, and an action that
+      // smuggled extra steps would break all three. The view
+      // carries the lunge's motion (the mesh darts on the event).
+      if (dist <= 2 && inArc) ev.damage = monsterActionDamage(m, 1); // F-GAME-41: distance AND facing
+      this.fightEvents.push(ev);
+    } else if (action === "spit" || action === "shadow-spit") {
+      const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11; // THE REACH: its spit reaches only nine, like the husk's and the withe's — it must close and cross; the 10-11 band is safe footing against it // THE WITHE: its spit falls short like the husk's — range 9; the 10-11 band is safe footing against it
+      if (dist <= range && inArc) { // F-GAME-41: distance AND facing
+        ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+        this.fightEvents.push(ev);
+      }
+    } else if (action === "guard" || action === "brace") {
+      m.guardTicks = 3; // braced for the next three ticks; one glance spends it
+      this.fightEvents.push(ev);
+    } else if (action === "roar") {
+      this.fightEvents.push(ev); // no damage: the sound of growing bolder
+    }
+  }
+  drainFightEvents() {
+    const evs = this.fightEvents;
+    this.fightEvents = [];
+    return evs;
+  }
+
+  // --- the Shadow (EE 1037, item 3) ------------------------------------------
+  // The Unexpected Hall's guardian becomes a real fight. In the
+  // world's terms: the Shadow bears the Heart at its chest, and the
+  // Heart is its weak point (canon — Joy's barrow line: "Find the
+  // Shadow, strike at the Heart"). Most of the time the Heart is
+  // SHUTTERED — guarded, dim, and strikes glance off it. The fight
+  // is a wheel the fox learns to read:
+  //   guard    — it keeps its post by the stone, asleep to the fox.
+  //   stalk    — woken, it comes at the fox (no intercept —
+  //              F-GAME-41: like the hunters, it aims at the
+  //              fox's current cell through its capped heading)
+  //              until it stands in slam reach.
+  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+  //              still, eyes flaring. The tell is long on purpose:
+  //              the lesson is *move*.
+  //   slam     — one tick: it falls on its own cell and the cells
+  //              beside it. game3 reads slamTick and applies the
+  //              hurt (game3 owns all player hurt); a fox who
+  //              moved a cell, jumped, or dashed is not there.
+  //   exposed  — the slam spends it: 3 ticks (2 in phase 3) with
+  //              the chest-Heart flared full. Strikes land true.
+  //   wind/rush (phase 2+) — after an exposure it lowers, locks its
+  //              line from its (capped) heading at rush start —
+  //              never re-aimed mid-rush — and rushes up to 4 cells
+  //              along it; then it is exposed again, briefly.
+  // Phases derive from hp (guardianPhase): the fight tightens as
+  // the Shadow loses it. If the fox leaves the hall's reach the
+  // wheel sleeps back to guard; the wounds persist.
+  _guardianTick(m, pcx, pcy) {
+    if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    const b = m.boss;
+    const phase = guardianPhase(m);
+    const distC = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+    if (b.state === "guard") {
+      if (distC <= 6) {
+        b.state = "stalk"; b.t = 0;
+        m.engaged = true; m.phase = 0;
+        m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow wakes — the fight for the Heart begins");
+      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+      }
+      return;
+    }
+    if (distC > 8 && b.state === "stalk") {
+      b.state = "guard"; b.t = 0; // the fox is gone from the hall's reach
+      m.hitsTaken = 0; // F-GAME-96: the guardian's fight has ended — its escalation resets as _disengage resets the others' (death likewise ends it)
+      return;
+    }
+    b.t++;
+    if (b.state === "stalk") {
+      // F-GAME-41: NO INTERCEPT in the stalk either (an extension
+      // beyond the EE 1328 delta, which left the Shadow its own
+      // intercept) — it aims at the fox's current cell, through
+      // the same capped heading as the generic hunt.
+      this._turnMonster(m, pcx, pcy);
+      // F-GAME-51: the stalk is ONE integration at stalk pace —
+      // steering aims at the fox's cell itself and the bounded
+      // acceleration (A = 1) does the curving the aim cell used
+      // to fake. Slam reach below reads the derived cell, as
+      // shipped.
+      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+      const nd = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+      if (nd <= 1) {
+        b.state = "telegraph"; b.t = 0;
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow rears — its slam is coming");
+      }
+    } else if (b.state === "telegraph") {
+      this._monsterSettle(m); // F-GAME-51: held — it plants its feet and its velocity dies inside the tell
+      if (b.t >= (phase === 3 ? 1 : 2)) {
+        b.state = "slam"; b.t = 0;
+        b.slamTick = this.tickCount;
+        b.slamCell = { gx: m.gx, gy: m.gy };
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow falls — the slam lands");
+      }
+    } else if (b.state === "slam") {
+      this._monsterSettle(m); // F-GAME-51: held
+      b.state = "exposed"; b.t = 0;
+    } else if (b.state === "exposed") {
+      this._monsterSettle(m); // F-GAME-51: held
+      if (b.t >= (phase === 3 ? 2 : 3)) {
+        // The wheel alternates its spends: a slam's exposure is
+        // followed (phase 2+) by the rush; a rush's exposure is
+        // followed by the stalk, so the slam always comes round
+        // again — neither attack is the whole fight.
+        if (phase >= 2 && !b.afterRush) { b.state = "wind"; b.t = 0; }
+        else { b.state = "stalk"; b.t = 0; b.afterRush = false; }
+      }
+    } else if (b.state === "wind") {
+      // F-GAME-41: while it winds, the Shadow turns at the cap
+      // like everything else; the rush direction is taken from
+      // that heading at rush start and locked — no mid-rush
+      // re-aim (the rush below reads rushDir only).
+      this._turnMonster(m, pcx, pcy);
+      this._monsterSettle(m); // F-GAME-51: held — the rush starts from a body at rest
+      if (b.t >= 1) {
+        b.rushDir = { x: Math.round(Math.cos(m.heading)), y: Math.round(Math.sin(m.heading)) };
+        b.rushTravelled = 0;
+        b.state = "rush"; b.t = 0;
+      }
+    } else if (b.state === "rush") {
+      // F-GAME-51: steering suspended. The desired velocity is
+      // rushDir x min(4, MONSTER_SPEED_CEILING) (EE 1427/1429) with
+      // A = GUARDIAN_RUSH_ACCEL — rushDir locked
+      // from the heading at rush start, never re-aimed. The rush
+      // accumulates travelled distance and ends at 4 cells or
+      // when the constraint pass fully blocks it; then exposed,
+      // as shipped. The fox's cell refuses it (F-GAME-44) through
+      // the same enterable() as every other motion.
+      const d = b.rushDir || { x: 0, y: 0 };
+      this._monsterKinematics(m);
+      // EE 1427: on the final tick the desired speed is the
+      // distance REMAINING of the 4-cell travel, so the travel
+      // cap stays exact at the capped speed — the rush takes
+      // the ticks it takes. A tick that moves nothing (the
+      // constraint pass let only the in-cell axis through) is a
+      // constraint-block too: the rush ends, exposed.
+      const remain = 4 - (b.rushTravelled || 0);
+      let dvx = d.x * Math.min(4, MONSTER_SPEED_CEILING, remain);
+      let dvy = d.y * Math.min(4, MONSTER_SPEED_CEILING, remain);
+      const dvLen = Math.hypot(dvx, dvy);
+      if (dvLen > remain && dvLen > 1e-12) { dvx *= remain / dvLen; dvy *= remain / dvLen; }
+      const res = this._monsterMove(m, m.px + dvx * 4, m.py + dvy * 4, 0,
+        { desired: { x: dvx, y: dvy }, accel: GUARDIAN_RUSH_ACCEL });
+      b.rushTravelled = (b.rushTravelled || 0) + res.moved;
+      if (res.blocked || res.moved < 1e-9 || b.rushTravelled >= 4 - 1e-9) {
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow rushes — and spends itself");
+        b.state = "exposed"; b.t = 0; b.afterRush = true;
+      }
+    }
+  }
+
+  // --- gravity ---------------------------------------------------------------
+  // v5 (feedback #25): down is remembered per WORLD, not per page.
+  // A flip anywhere in a realm is the realm's down everywhere in
+  // it, from then on — the memory lives on the realm, and every
+  // scroll of the realm is kept in step with it. (PHYSICS Law 3
+  // frames the naming as per-room; the per-world ruling is the
+  // wider memory, and the law's text is Will's to amend — see
+  // V5-REPORT.md.) Scrolls created before any flip still carry
+  // their own gravDir, which gravityOf honors until the realm's
+  // first flip sets the realm memory.
+
+  gravityOf(realmId, sx, sy) {
+    const remembered = this.realmGravity.get(realmId);
+    if (remembered !== undefined) return remembered;
+    const s = this.getScroll(realmId, sx, sy, false);
+    return s ? s.gravDir : 1;
+  }
+  flipGravity(realmId, sx, sy) {
+    const next = -this.gravityOf(realmId, sx, sy);
+    this.realmGravity.set(realmId, next);
+    for (const s of this.scrolls.values()) {
+      if (s.realmId === realmId) s.gravDir = next;
+    }
+    this.log("warp", realmById(realmId).name,
+      `down is now ${next > 0 ? "down" : "up"} across the whole realm — the world remembers`);
+    return next;
+  }
+  // Attune this view to a gravity the SHARED chart declares (the
+  // gravity scroll, demo10): the realm's down as read back from
+  // subspace, applied without a flip's inscription — reading is not
+  // writing. Every scroll of the realm is kept in step, exactly as
+  // a flip keeps them. Returns true when the realm's down actually
+  // changed under this call.
+  applyRealmGravity(realmId, dir) {
+    const next = dir < 0 ? -1 : 1;
+    const changed = this.realmGravity.get(realmId) !== next;
+    this.realmGravity.set(realmId, next);
+    for (const s of this.scrolls.values()) {
+      if (s.realmId === realmId) s.gravDir = next;
+    }
+    return changed;
+  }
+
+  // --- overrides (scars and other inscribed block edits) ----------------------
+
+  setOverride(realmId, x, y, z, block) {
+    if (!this.overrides.has(realmId)) this.overrides.set(realmId, new Map());
+    this.overrides.get(realmId).set(`${x},${y},${z}`, block);
+  }
+  getOverride(realmId, x, y, z) {
+    const m = this.overrides.get(realmId);
+    return m ? m.get(`${x},${y},${z}`) : undefined;
+  }
+
+  // --- the chisel: granular deformation (feedback #10) ------------------
+  // A block is not all-or-nothing any more. Each chisel stroke shapes
+  // it down a level (the view draws it shrunk by its level); the
+  // third stroke breaks it, and the breaking is an inscription — an
+  // AIR override the generator honors forever. Shaping is written
+  // too: levels live here, in the world truth, not in the view.
+  chiselLevel(realmId, x, y, z) {
+    const m = this.chisel.get(realmId);
+    return m ? m.get(`${x},${y},${z}`) || 0 : 0;
+  }
+  // EE 1023 (item 1): rift links REGISTER in subspace. While a link
+  // stands, the tick steps the far end's scroll alongside the
+  // player's neighborhood — the two ends of a rift are stitched in
+  // the simulation, so the world across the door stays alive while
+  // the door stands. (Before EE 1023 a rift was a view-layer object
+  // only; subspace now accommodates it.) Ends arrive in the view's
+  // riftEnd shape; their scrolls are precomputed here.
+  noteRiftLink(id, a, b) {
+    this.riftLinks.set(id, {
+      aRealm: a.realmId, asx: scrollOfBlock(a.landX), asy: scrollOfBlock(a.landZ),
+      bRealm: b.realmId, bsx: scrollOfBlock(b.landX), bsy: scrollOfBlock(b.landZ),
+    });
+  }
+  clearRiftLink(id) {
+    this.riftLinks.delete(id);
+  }
+
+  // EE 1034 (item 5): the dragon flag. Beat 2's dragon, when it
+  // dies, sets this. EE 1338: flight's gate no longer reads it —
+  // purchase unlocks flight; the flag keeps its other meanings
+  // (the dial's range gate still reads it). Nothing in this
+  // build calls it in normal play; that absence is correct (the
+  // dragon is Christmas), and the setter is wal-logged like
+  // every world fact.
+  setDragonKilled(v) {
+    this.dragonKilled = !!v;
+    if (v) this.log("dragon", "the chart",
+      "the dragon is dead");
+  }
+
+  // EE 1034 (item 1): adopt the chart's resolved standing wormholes.
+  // Returns the keys whose presence or shape changed, so the view
+  // can rebuild exactly the chunks those tunnels touch.
+  applyTunnels(tunnels) {
+    const before = this.tunnels;
+    this.tunnels = new Map((tunnels || []).map((t) => [t.key, t]));
+    const changed = [];
+    for (const [k, t] of this.tunnels) {
+      if (!before.has(k) || before.get(k).ts !== t.ts) changed.push(k);
+    }
+    for (const k of before.keys()) if (!this.tunnels.has(k)) changed.push(k);
+    return changed;
+=== test 9800-9950 (wall pin?) ===
+        Math.hypot(hv.vx, hv.vy) <= MONSTER_CEILING_HARDCORE + 1e-9,
+        `|v|=${Math.hypot(hv.vx, hv.vy)}`);
+    } finally { setMonsterCeilingMode("normal"); }
+
+    // F-GAME-42 scoping: disengage breaks the fight at the ruled
+    // ranges with escalation active, and the escalation resets.
+    const sd = new Subspace();
+    sd.getScroll("nova", 0, 0);
+    sd.monsters.length = 0;
+    const d = sd.spawnMonster("nova", 12, 12, "surface");
+    sd.strikeMonster(d, { x: 10, y: 12 });
+    sd.strikeMonster(d, { x: 10, y: 12 });
+    const foxFar = { realmId: "nova", bx: 121, bz: 25 }; // cell (60,12): 48 cells off, beyond the 1.5x hard break
+    sd.tick(foxFar);
+    check("f96: the hard-range disengage breaks the fight and resets the escalation to zero",
+      !d.engaged && d.hitsTaken === 0 && monsterAccelFor(d) === 1.0,
+      `engaged=${d.engaged} hits=${d.hitsTaken}`);
+    const sd2 = new Subspace();
+    sd2.getScroll("nova", 0, 0);
+    sd2.monsters.length = 0;
+    const d2 = sd2.spawnMonster("nova", 12, 12, "surface");
+    sd2.strikeMonster(d2, { x: 10, y: 12 });
+    d2.hitsTaken = AGGRESSION_MAX_HITS; // full escalation, fleeing fox
+    const foxFlee = { realmId: "nova", bx: 81, bz: 25 }; // cell (40,12), already past the 24-cell radius
+    let brokeAt = -1;
+    for (let i = 1; i <= 12; i++) {
+      foxFlee.bx += 6; // the fox runs: +3 cells a tick, faster than any pursuit the ceiling allows
+      sd2.tick(foxFlee);
+      if (!d2.engaged && brokeAt < 0) brokeAt = i;
+    }
+    check("f96: fleeing past the engage radius breaks pursuit within DISENGAGE_TICKS at full escalation, and the escalation resets",
+      brokeAt > 0 && brokeAt <= DISENGAGE_TICKS && d2.hitsTaken === 0,
+      `brokeAt=${brokeAt} hits=${d2.hitsTaken}`);
+
+    // Terrain clamp: a staged >3 ground jump (an override wall) —
+    // recoil toward it never crosses; the body stays on passable ground.
+    const sw = new Subspace();
+    sw.getScroll("nova", 0, 0);
+    sw.monsters.length = 0;
+    const hBase = heightAt("nova", 41, 41);
+    sw.setOverride("nova", 43, hBase + 6, 41, BLOCK.STONE); // the east neighbour column now stands 6 above
+    const w = sw.spawnMonster("nova", 20, 20, "surface");
+    sw.strikeMonster(w, { x: 18, y: 20 }); // the blow comes from the west: recoil drives it east, at the wall
+    const foxW = { realmId: "nova", bx: 37, bz: 41 }; // cell (18,20)
+    let crossed = false;
+    for (let i = 0; i < 6; i++) { sw.tick(foxW); if (w.gx > 20) crossed = true; }
+    check("f96: recoil into a >3 ground jump clamps — the thing never crosses and stays on passable ground",
+      !crossed && w.gx <= 20 && Math.abs(sw.groundHeightAt("nova", w.gx * 2 + 1, w.gy * 2 + 1) - hBase) <= 3,
+      `gx=${w.gx} gy=${w.gy}`);
+
+    // The guardian: halved impulse, Hall-wall clamp (F-GAME-76 ground).
+    const s9 = new Subspace();
+    s9.getScroll("nova", 0, 0);
+    s9.monsters.length = 0;
+    const g = s9.spawnMonster("nova", 30, 19, "guardian"); // the Hall interior's east edge (bx 61; the wall refuses bx 63)
+    s9.strikeMonster(g, { x: 28, y: 19 });
+    check("f96: the guardian's recoil impulse is halved (the rooted boss) and its hit counts",
+      Math.abs(Math.hypot(g.vx, g.vy) - STRIKE_RECOIL_IMPULSE * STRIKE_RECOIL_BOSS_FACTOR) < 1e-9 &&
+      g.hitsTaken === 1,
+      `|v|=${Math.hypot(g.vx, g.vy)} hits=${g.hitsTaken}`);
+    let inHall = true;
+    for (let i = 0; i < 6; i++) {
+      s9._monsterMove(g, 40, 19, 2); // driven east at the wall, as a stalk toward a fox beyond it would drive it
+      const bx = g.gx * 2 + 1, bz = g.gy * 2 + 1;
+      if (!(bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 && bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1)) inHall = false;
+    }
+    check("f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior",
+      inHall && g.gx <= 30, `gx=${g.gx} gy=${g.gy}`);
+
+    // The wisp exemption: no impulse, no fight to escalate.
+    const sx = new Subspace();
+    sx.getScroll("nova", 0, 0);
+    sx.monsters.length = 0;
+    const wx = sx.spawnMonster("nova", 15, 15, "wisp");
+    sx.strikeMonster(wx, { x: 13, y: 15 });
+    check("f96: the training wisp takes no recoil impulse (it waits where it was set)",
+      (wx.vx || 0) === 0 && (wx.vy || 0) === 0 && wx.alive && wx.px === 15,
+      `vx=${wx.vx} px=${wx.px}`);
+  }
+
+  // Low-HP white-out: the pure curve.
+  check("lowhp: no white at full or half health",
+    lowHpWhite(20, 20).opacity === 0 && lowHpWhite(10, 20).on === false);
+  check("lowhp: the white starts below a quarter and deepens as HP falls",
+    lowHpWhite(5, 20).on === false && lowHpWhite(4, 20).opacity > 0 &&
+    lowHpWhite(2, 20).opacity > lowHpWhite(4, 20).opacity &&
+    lowHpWhite(0, 20).opacity >= 0.85, JSON.stringify([lowHpWhite(4, 20), lowHpWhite(0, 20)]));
+  check("lowhp: the threshold is a quarter of full health", LOW_HP_FRAC === 0.25);
+
+  // View-side pins: hurt noise, recoil flinch, morph scale, red flash,
+  // white-out wiring, fight-event drain, scaled contact/slam damage.
+  check("view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)",
+    game.includes("monsterHurt(kind)") && game.includes("sfx.monsterHurt(m.kind)") &&
+    game.includes("sfx.monsterHurt(best.kind)") && game.includes("(m.hurtSeq || 0) > hurtBefore"));
+  check("view: the mesh flinches on recoilTicks and grows with the morph stage",
+    game.includes("m.recoilTicks / RECOIL_TICKS") && game.includes("(m.fightStage || 0) * 0.26"));
+  check("view: fight events drain in the physics tick and land as hurt",
+    game.includes("stepFightEvents()") && game.includes("sub.drainFightEvents()") &&
+    game.includes("if (!presented) stepFightEvents();"));
+  check("view: contact and slam damage scale with the morph stage",
+    game.includes("hurtPlayer(monsterActionDamage(m, 2)") && game.includes("hurtPlayer(monsterActionDamage(g, 4)"));
+  check("view: the hit flash is a full-screen red wash, struck at 0.9",
+    page.includes("rgba(205,22,32,0.5)") && game.includes('el.style.opacity = "0.9"') &&
+    game.includes("flashDamage();"));
+  check("view: the low-HP white-out overlay stands and syncHud drives it from the pure curve",
+    page.includes('id="lowhp"') && game.includes("lowHpWhite(state.hp, state.maxHp)") &&
+    page.includes("rgba(255,255,255,0.92)"));
+
+  // F-GROK-9: the four fight-feel fixes.
+  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 10, 10, "surface");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.strikeMonster(m); // first landed strike: hp 3 -> 2, and it aggroes
+    for (let i = 0; i < 4; i++) s.tick(fox);
+    check("F-GROK-9 (a): a struck glimmer reaches Kindled (stage 1) still alive, with strikes still to go",
+      m.alive && m.fightStage === 1 && m.hp === 2,
+      `alive=${m.alive} stage=${m.fightStage} hp=${m.hp} ticks=${m.fightTicks}`);
+    check("F-GROK-9 (d): a dead creature's queued fight events are purged in subspace",
+      worldSrc.includes("this.fightEvents = this.fightEvents.filter((ev) => ev.monsterId !== m.id)"));
+  }
+  check("F-GROK-9 (b): the contact-range strike tell stands in the page and flashes on landed strikes",
+    page.includes('id="hitmark"') && game.includes("function flashStrikeTell()") &&
+    game.includes("flashStrikeTell(); // F-GROK-9 (b)"));
+  check("F-GROK-9 (c): the low-HP wash carries no transition lag — neither in the page nor in syncHud",
+    !/#lowhp\s*\{[^}]*transition:\s*opacity/.test(page) &&
+    game.includes('el.style.transition = "none"; el.style.opacity = String(lw.opacity)'));
+  check("F-GROK-9 (d): fight events from a dead creature speak nothing, and its status word is owner-bound",
+    game.includes("if (!m || !m.alive || ev.realmId !== state.realm) continue;") &&
+    game.includes('damagePopup("it braces", "#8d99b0", ev.monsterId)') &&
+    game.includes("function clearOrphanPopup()") && game.includes("clearOrphanPopup();"));
+}
+
+
+// ---------- A2-SKYSSO: the sky has atmosphere, stars, galaxies ----------
+{
+  const stars = starField();
+  check("sky: starfield is built at the pinned count", stars.length === SKY_STAR_COUNT && SKY_STAR_COUNT >= 800, String(stars.length));
+  check("sky: starfield is deterministic", JSON.stringify(starField()) === JSON.stringify(stars));
+  check("sky: every star sits on the dome", stars.every((s) => Math.abs(Math.hypot(s.x, s.y, s.z) - SKY_DOME_RADIUS) < 0.01));
+  check("sky: stars cover the upper sky in normal view", stars.filter((s) => s.y > 0).length > stars.length * 0.4);
+  check("sky: galaxies are named and several", SKY_GALAXIES.length >= 5 && SKY_GALAXIES.every((g) => g.name && g.size > 0 && g.arms >= 2 && Array.isArray(g.pos) && g.pos.length === 3));
+  const gp = allGalaxyPoints();
+  check("sky: galaxy points are built", gp.length === SKY_GALAXIES.length * 140, String(gp.length));
+  check("sky: galaxy subspace points stay within their galaxy's physical size", SKY_GALAXIES.every((g) =>
+    galaxySubspacePoints(g).every((pt) => Math.hypot(pt.pos[0] - g.pos[0], pt.pos[1] - g.pos[1], pt.pos[2] - g.pos[2]) <= g.size * 1.05)));
+  check("sky: galaxy projected points sit on the dome", gp.every((pt) => Math.abs(Math.hypot(pt.x, pt.y, pt.z) - SKY_DOME_RADIUS) < 0.01));
+  // EE 1286 (Will: stars render from a view of subspace) + F-GROK-13

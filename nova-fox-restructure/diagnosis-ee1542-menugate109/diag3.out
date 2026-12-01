@@ -1,0 +1,109 @@
+=== menu gate checks in demo100 harness ===
+2247:  check("menu: quit closes the menu and lands on the title",
+2268:  check("menu: a new game asks first — nothing is wiped yet",
+2272:  check("menu: keeping playing disarms the gate, record intact",
+2283:  check("menu: confirming starts over — the old record and name are gone",
+2287:  check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
+quit_line=2247
+  const wpMenu = await evalJs("(() => { const r = NOVA_FOX3.worldPhext(); return { scrolls: r.scrolls, genesis: r.text.includes('the world is loaded') }; })()");
+  check("menu: the export is this session's world, inscription log included",
+    wpMenu.scrolls >= 13 && wpMenu.genesis === true, `${wpMenu.scrolls} scrolls`);
+
+  await evalJs("document.getElementById('menu-quit').click()");
+  check("menu: quit closes the menu and lands on the title",
+    await evalJs("NOVA_FOX3.menuState().open") === false &&
+    await evalJs("NOVA_FOX3.state.splash") === true &&
+    (await evalJs("document.getElementById('splash').style.display")) === "flex");
+  await evalJs("document.getElementById('splash-btn').click()");
+  await sleep(200);
+
+  // The new game, last — confirming reloads the page.
+  // A2-HARNESS (fix batch #4): the standings premise goes through
+  // the game's own state, not localStorage alone: recordStandings()
+  // (5 s interval) overwrites localStorage from the in-memory
+  // standings object, so a localStorage-only premise is raced by
+  // the next tick (in #38, 4242 was replaced by the stale
+  // in-memory best ~4 s in). NOVA_FOX3.standings IS that object —
+  // write best through it and mirror to localStorage, so every
+  // later tick re-writes 4242 instead of destroying the premise.
+  await evalJs("NOVA_FOX3.standings.best = 4242; " +
+    "localStorage.setItem('nova-phox-standings', JSON.stringify({ ...NOVA_FOX3.standings, best: 4242, score: 4242 }))");
+  await evalJs("localStorage.setItem('nova-phox-name', JSON.stringify('e2e-old-name'))");
+  await key("Escape", "Escape");
+  await evalJs("document.getElementById('menu-newgame').click()");
+  check("menu: a new game asks first — nothing is wiped yet",
+    await evalJs("NOVA_FOX3.menuState().newGameArmed") === true &&
+    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+  await evalJs("document.getElementById('menu-confirm-no').click()");
+  check("menu: keeping playing disarms the gate, record intact",
+    await evalJs("NOVA_FOX3.menuState().newGameArmed") === false &&
+    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+  await evalJs("document.getElementById('menu-newgame').click()");
+  await evalJs("document.getElementById('menu-confirm-yes').click()");
+  let rebooted = false;
+  for (let i = 0; i < 60 && !rebooted; i++) {
+    await sleep(250);
+    try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* reloading */ }
+  }
+  await sleep(800);
+  check("menu: confirming starts over — the old record and name are gone",
+    rebooted === true &&
+    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== 4242 &&
+    (await evalJs("NOVA_FOX3.saveJson().name")) !== "e2e-old-name");
+  check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
+    await evalJs("localStorage.getItem('nova-phox-bindings')") !== null &&
+    await evalJs("localStorage.getItem('nova-phox-settings')") !== null &&
+    await evalJs("localStorage.getItem('nova-phox-controls')") !== null);
+  check("menu: the fresh game wakes at the first guide beat",
+    await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+  // ---- demo16: speedrun mode — play, record, stream ----------------
+  // Arm a run through the game's own handle, start its clock with a
+  // real key held down, finish it standing at the stone (the quest
+  // is already done by here — the finish is a place, tested every
+  // frame, so the run still counts), and read the recording back.
+  await evalJs("NOVA_FOX3.speedrun.arm()");
+  check("speedrun: arming a run stands the fox at Arrival, clock waiting",
+    await evalJs("NOVA_FOX3.speedrun.phase()") === "armed" &&
+    await evalJs("NOVA_FOX3.state.realm") === "nova");
+  await keyDown("w", "KeyW");
+=== check() definition ===
+const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+=== key() definition ===
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+=== A2-HARNESS premise comment ===
+2259:  // the next tick (in #38, 4242 was replaced by the stale
+2262:  // later tick re-writes 4242 instead of destroying the premise.
+2263:  await evalJs("NOVA_FOX3.standings.best = 4242; " +
+2264:    "localStorage.setItem('nova-phox-standings', JSON.stringify({ ...NOVA_FOX3.standings, best: 4242, score: 4242 }))");
+2270:    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+2274:    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+2285:    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== 4242 &&
+=== DONE ===

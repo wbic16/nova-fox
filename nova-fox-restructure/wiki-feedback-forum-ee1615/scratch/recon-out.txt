@@ -1,0 +1,551 @@
+=== date / EE ===
+Mon Nov 30 02:26:01 AM UTC 2026
+1796005561
+=== app git ===
+emise/wiki-repair-ee1537
+d81a7c3 Wiki fragment router (EE 1543): the Feedback page's fragment target is its coordinate address, not the door-owned slug (shell/door loop in a real browser); query join merges into targets that already carry a query
+b0afa6c Wiki feedback pending lane (EE 1543): a signed-out submission lands as a PENDING note in the private feedback book (trap field + per-sender rate limit), every form outcome lands back on the Feedback page (thank-you / friendly notice), signed-in lane unchanged (session + CSRF)
+c938332 Wiki fragment router (EE 1539): reader pages route #coordinate fragments to slug URLs, preserving the query string
+e255fbb Wiki feedback submit path (EE 1538): POST /wiki/feedback/submit avoids the public feedback door; sent=1 honoured on coordinate address
+4135e5d Wiki reader repair (EE 1537): slug URLs, feedback form, All Pages + search, editor-only Edit link
+dd0626b Merge pull request #94 from wbic16/emise/scroll-sync-diff-merge
+cd4db6c Merge pull request #110 from wbic16/emise/emise-font-v4
+346baa0 Merge pull request #111 from wbic16/emise/console-sso-audience
+ccfcb91 SSO: register the console audience
+d605ebc Penny V1 — web/emise.woff2 (the Emise v5 build renamed; supersedes v5 on this branch)
+origin	git@github.com:wbic16/phext-lattice.git (fetch)
+origin	git@github.com:wbic16/phext-lattice.git (push)
+=== app files ===
+total 928
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 29 11:12 .
+drwxrwxr-x 4 wbic16 wbic16   4096 Nov 29 11:12 ..
+-rw-rw-r-- 1 wbic16 wbic16 816727 Nov 29 12:08 phext_edit.rs
+-rw-rw-r-- 1 wbic16 wbic16  41549 Nov 29 11:12 phext_nav.rs
+-rw-rw-r-- 1 wbic16 wbic16   8640 Nov 29 11:12 phext_tts.rs
+-rw-rw-r-- 1 wbic16 wbic16  64481 Nov 29 11:12 uml6d_edit.rs
+17753 src/bin/phext_edit.rs
+e2e_local.rs
+image_support.rs
+real_phext.rs
+sync_roundtrip.rs
+./tests
+=== grep keywords in phext_edit.rs ===
+4:/// the 9D lattice with sentron topology, search, and scroll editing.
+112:    sentron: ApiSentron,
+263:struct AppState {
+276:    example_wiki: Option<Arc<DemoCatalog>>,
+278:    /// `--private`): canonical file names (e.g. `feedback.phext`)
+296:    /// Rate limiter for unsigned (pending) feedback submissions —
+297:    /// see `PendingFeedbackLimiter`. In-memory only: a restart
+299:    feedback_pending: PendingFeedbackLimiter,
+319:        AppState { lattice, nav, overview, default_file: file_path.clone(), file_path, dirty: false, phext_dir: None, example_wiki: None, private_books: Vec::new(), home_file: None, home_coord: None, mcp_oauth, mcp_lattice_cache: Vec::new(), heat_cache: std::collections::HashMap::new(), feedback_pending: PendingFeedbackLimiter::new() }
+441:    fn hosted_phext(&self, name: &str) -> Option<std::path::PathBuf> {
+442:        hosted_phext_file(self.phext_dir.as_deref(), &self.file_path, name)
+445:    /// Whether `file_name` (e.g. `feedback.phext`) is listed private.
+459:    fn is_private_name(&self, name: &str) -> bool {
+817:fn catalog_seed(catalog: &DemoCatalog) -> ApiSeed {
+838:    let sentron = Sentron::build(&pos, lattice.index());
+840:    for axon in sentron.structural_axons() {
+850:    for axon in sentron.sequential_axons() {
+886:        sentron: ApiSentron {
+887:            center: format!("{}", sentron.center),
+888:            size: sentron.size(),
+889:            structural_reach: sentron.structural_reach,
+890:            sequential_reach: sentron.sequential_reach,
+964:struct DemoCatalog {
+972:impl DemoCatalog {
+996:    fn load_example_wiki(raw: Vec<u8>) -> Self {
+1426:    demo: &DemoCatalog,
+1440:    wiki: &DemoCatalog,
+1452:/// sentron, no editor chrome. The bytes rendered are the catalog's,
+1490:fn reader_page_url(book: &str, page: &ReaderPage) -> String {
+1506:fn reader_fragment_url(book: &str, page: &ReaderPage) -> String {
+1507:    if page.slug == "feedback" {
+1510:        reader_page_url(book, page)
+1515:/// its slug address, as a JSON object. Built from `reader_pages`
+1525:        let url = serde_json::to_string(&reader_fragment_url(book, page)).unwrap_or_else(|_| "\"\"".to_string());
+1536:/// feedback door above all, which arrives as
+1541:/// string (`?sent=1`, `?from=game&ee=N`) across the hop. An empty
+1555:/// Edit link rides only on an editor's session, the feedback form
+1556:/// carries the session's CSRF token, `sent` marks the
+1557:/// thank-you landing after a feedback submit, and `notice` marks
+1558:/// a friendly not-sent landing (`empty`, `busy`, or `error`), so
+1561:struct ReaderView {
+1565:    sent: bool,
+1566:    notice: Option<&'static str>,
+1572:fn reader_pages(catalog: &DemoCatalog) -> Vec<ReaderPage> {
+1638:fn reader_page(catalog: &DemoCatalog, book: &str, coord: libphext::phext::Coordinate, view: &ReaderView) -> String {
+1639:    let pages = reader_pages(catalog);
+1680:            let href = html_escape(&reader_page_url(book, p));
+1699:    let feedback_html = if pages.iter().find(|p| p.coord == current).map(|p| p.slug.as_str()) == Some("feedback") {
+1700:        feedback_form_html(book, view)
+1735:main form.feedback label {{ display: block; margin: 0.8rem 0; }}
+1736:main form.feedback input, main form.feedback textarea {{ width: 100%; font: inherit; }}
+1757:{edit_html}{body}{feedback_html}</main>
+1766:/// button, posting to `/{book}/feedback/submit` — under the reader's
+1767:/// prefix route, never the exact `/wiki/feedback` address, which the
+1773:/// every write), and a signed-out note lands as a PENDING note in
+1775:/// nowhere (see `submit_feedback`). A hidden trap field rides
+1780:fn feedback_form_html(book: &str, view: &ReaderView) -> String {
+1782:    if view.sent {
+1783:        out.push_str("<p class=\"thanks\"><strong>Thank you!</strong> Your note is in the feedback book — we read every one.</p>\n");
+1785:    match view.notice {
+1787:            out.push_str("<p class=\"thanks\"><strong>Almost!</strong> Your note needs a fox name and a few words — nothing was sent. Please write both, then send again.</p>\n");
+1790:            out.push_str("<p class=\"thanks\"><strong>Thank you!</strong> Lots of notes are arriving at once, so yours was not sent. Please wait a little while, then send it again.</p>\n");
+1804:        r##"<form class="feedback" action="/{book}/feedback/submit" method="post">
+1807:<p style="display:none" aria-hidden="true"><label>Leave this field empty<br><input name="website" tabindex="-1" autocomplete="off"></label></p>
+1808:{csrf}<p><button type="submit">Send feedback</button></p>
+1977:/// else (the feedback door among it) keeps its address.
+1985:                return reader_page_url(book, page);
+2038:fn reader_generated_page(book: &str, site_title: &str, doc_title: &str, view: &ReaderView, main_html: &str, router: &str) -> String {
+2096:/// slug address. Generated from `reader_pages` on each request, so
+2098:fn reader_index_page(catalog: &DemoCatalog, book: &str, view: &ReaderView) -> String {
+2099:    let pages = reader_pages(catalog);
+2103:        let href = html_escape(&reader_page_url(book, page));
+2116:fn reader_search_page(catalog: &DemoCatalog, book: &str, query: &str, view: &ReaderView) -> String {
+2117:    let pages = reader_pages(catalog);
+2137:            let href = html_escape(&reader_page_url(book, page));
+2155:/// The feedback form's friendly not-sent landing, from the
+2156:/// `notice` query parameter: only the three known keys are
+2157:/// honoured; anything else is no notice at all.
+2158:fn feedback_notice(path: &str) -> Option<&'static str> {
+2159:    match query_param(path, "notice").as_deref() {
+2168:fn reader_view(gate: &Gate, headers: &HashMap<String, String>, sent: bool, notice: Option<&'static str>) -> ReaderView {
+2170:        Some(session) => ReaderView {
+2174:            sent,
+2175:            notice,
+2177:        None => ReaderView { sent, notice, ..ReaderView::default() },
+2182:/// (`+` is a space, `%XX` decodes) — the feedback form's encoding.
+2195:/// Bounds how fast unsigned (pending) feedback may arrive, per
+2202:struct PendingFeedbackLimiter {
+2210:impl PendingFeedbackLimiter {
+2212:        PendingFeedbackLimiter {
+2253:fn pending_feedback_key(headers: &HashMap<String, String>, stream: &std::net::TcpStream) -> String {
+2270:/// Append one feedback note as a new scroll of the feedback book:
+2272:/// the fox name, a blank line, and the note. A pending note (sent
+2273:/// without a sign-in) carries a PENDING first line saying so, so
+2277:fn append_feedback_note(path: &std::path::Path, name: &str, note: &str, pending: bool) -> Result<libphext::phext::Coordinate, String> {
+2278:    let mut lattice = MappedLattice::open(path).map_err(|e| format!("cannot open the feedback book: {e}"))?;
+2285:            return Err("the feedback book has no free scroll".to_string());
+2289:        format!("PENDING — sent without a sign-in, waiting for a read\n{name}\n\n{note}\n")
+2294:        return Err("the feedback book refused the note".to_string());
+2296:    lattice.save().map_err(|e| format!("cannot save the feedback book: {e}"))?;
+2300:/// POST /wiki/feedback/submit — one note into the private feedback
+2301:/// book. The legacy POST /wiki/feedback spelling is answered too for
+2303:/// the public vhost's exact-match feedback door redirects every
+2304:/// method at `/wiki/feedback`, while `/wiki/feedback/submit` rides
+2314:/// editor's write. A signed-out note lands as a PENDING note: the
+2318:/// `PendingFeedbackLimiter`). Either way the player lands back on
+2321:fn submit_feedback(
+2330:        (st.is_private_name("feedback"), st.hosted_phext("feedback"))
+2333:        send_response(stream, 403, "text/plain; charset=utf-8", b"the feedback book is not under the private-book write policy on this server", CacheClass::NoStore, headers, false);
+2337:        send_response(stream, 404, "text/plain; charset=utf-8", b"no feedback book is hosted here", CacheClass::NoStore, headers, false);
+2344:    if form.get("website").map(|s| !s.trim().is_empty()).unwrap_or(false) {
+2345:        send_redirect(stream, "/wiki/feedback?sent=1", headers);
+2365:                send_redirect(stream, "/wiki/feedback?notice=empty", headers);
+2368:            match append_feedback_note(&target, &name, &note, false) {
+2369:                Ok(_) => send_redirect(stream, "/wiki/feedback?sent=1", headers),
+2370:                Err(_) => send_redirect(stream, "/wiki/feedback?notice=error", headers),
+2375:                send_redirect(stream, "/wiki/feedback?notice=empty", headers);
+2378:            let key = pending_feedback_key(headers, stream);
+2381:                st.feedback_pending.admit(&key)
+2384:                send_redirect(stream, "/wiki/feedback?notice=busy", headers);
+2387:            match append_feedback_note(&target, &name, &note, true) {
+2388:                Ok(_) => send_redirect(stream, "/wiki/feedback?sent=1", headers),
+2389:                Err(_) => send_redirect(stream, "/wiki/feedback?notice=error", headers),
+2397:/// and the feedback submit at POST `/<book>/feedback/submit` (the
+2398:/// legacy POST `/<book>/feedback` spelling is answered too). Only the
+2404:/// feedback form.
+2405:fn handle_reader_routes(
+2416:    // The feedback submit is three segments deep
+2417:    // (`/<book>/feedback/submit`); it is answered before the
+2419:    // spelling (`POST /<book>/feedback`) is answered too, for
+2423:        && (segments.as_slice() == [EXAMPLE_WIKI_NAME, "feedback", "submit"]
+2424:            || segments.as_slice() == [EXAMPLE_WIKI_NAME, "feedback"])
+2426:        submit_feedback(stream, reader, headers, state, gate);
+2440:        st.example_wiki.clone()
+2445:    let view = reader_view(gate, headers, query_param(path, "sent").as_deref() == Some("1"), feedback_notice(path));
+2452:        let pages = reader_pages(&catalog);
+2456:            .map(|p| reader_page(&catalog, book, p.coord, &view))
+2472:    catalog: &DemoCatalog,
+2564:    let cookie = headers.get("cookie").map(String::as_str).unwrap_or("");
+2565:    match gate.oauth().read_session(cookie) {
+2720:                    CacheClass::Shell => "Vary: Cookie\r\n",
+2734:        CacheClass::Shell => "Vary: Cookie\r\n",
+2787:/// Path without the query string. Fragments are not sent by the browser.
+2879:/// the site-wide default for this one response. The MCP consent page is
+2883:/// site-wide `form-action 'self'` therefore vetoed every consent
+2967:/// name files (`feedback.phext`); a bare book name (`feedback`) is
+3008:    demo: &DemoCatalog,
+3016:    // responses alongside the session cookie. There is no OPTIONS preflight.
+3098:    // `/wiki/search`, POST `/wiki/feedback/submit`) answer here, before the
+3100:    // segments deep (three for the feedback submit), which
+3103:    if handle_reader_routes(stream, &mut reader, &method, &path, &headers, state, gate) {
+3109:            (st.hosted_phext(&link.name).is_some(), st.is_private_name(&link.name))
+3143:                    st.example_wiki.clone()
+3152:                // `sent=1` is honoured on this coordinate address
+3154:                // `?c=<feedback coord>&sent=1` address names the
+3156:                // public feedback door's redirect lands on), and it
+3158:                let view = reader_view(gate, &headers, query_param(&path, "sent").as_deref() == Some("1"), feedback_notice(&path));
+3159:                let page = reader_page(&catalog, &link.name, coord, &view);
+3239:        let wiki = state.lock().unwrap().example_wiki.clone();
+3270:    // feedback — while every other book keeps the editor list. The
+3333:                state.hosted_phext(name.trim())
+3373:                    state.hosted_phext(name.trim())
+3399:                state.hosted_phext(name.trim())
+3426:                match state.hosted_phext(requested)
+3814:// an editor session cookie, and the session's CSRF token in the
+3818:// such as ChatGPT and Claude.ai present a per-user, expiring Bearer
+3836:/// How a /mcp caller was admitted. The editor-cookie path carries the
+3838:/// the scopes granted to the token that was presented.
+3997:    // server does not speak cannot talk past it unnoticed. Every
+4371:    /// presenting the same assertion twice is a replay.
+4564:    /// Rotate a refresh token. Presenting an already-rotated token is a
+4727:/// the consent screen. Hosted MCP clients such as ChatGPT publish no
+5233:/// The authorize route's redirect answers under the consent policy:
+5235:/// browser evaluates it against the consent page's `form-action`.
+5236:/// When the answer closes out a consent form POST (`continue_page`
+5261:            Some((heading, detail, client_name)) => oauth_send_consent_redirect(
+5272:/// target may be answered with a bare 302 from a consent form POST —
+5288:/// The cross-origin answer to a consent form POST: a small page
+5296:/// consent page with nothing visibly happening. A fresh GET
+5300:/// that do follow them. The page ships under the consent CSP (whose
+5302:/// consent page, and is never stored. Everything interpolated is
+5330:/// Answer a consent form outcome that hands the browser back to the
+5334:fn oauth_send_consent_redirect(
+5461:/// The consent page's styling: the site's own palette and button
+5478:/// The continue page's additions to the consent styling: the anchor
+5480:/// consent page's approve button, so the tap target reads as the
+5484:/// The consent page's Content-Security-Policy: the site-wide policy
+5525:                // A failed POST is still the tail of the consent
+5642:            &McpOAuthError::new(403, "access_denied", "The consent form's CSRF token did not match."),
+5723:    oauth_send_consent_redirect(
+6145:            // presentation: reject it before the code is consumed. A
+6605:    let target = state.hosted_phext(bare).ok_or_else(|| format!("phext not found: {name}"))?;
+6863:/// own Set-Cookie header — the only place the new session exists before
+6867:    let cookie = reply
+6870:        .filter(|(name, _)| *name == "Set-Cookie")
+6875:    headers.insert("cookie".to_string(), format!("phext_session={cookie}"));
+7298:    // requires of session writes. Local mode has no cookie to protect.
+7760:fn hosted_phext_file(
+7796:/// TEI sibling of `hosted_phext_file`, with the same symlink discipline:
+8094:        let demo = DemoCatalog::load();
+8123:        let demo = DemoCatalog::load();
+8344:        let args = argv(&["--dir", "/tmp/x", "--private", "feedback", "--private", "notes.phext"]);
+8345:        let books = private_books_from(&args, Some("feedback.phext, extra ,"));
+8348:            vec!["feedback.phext".to_string(), "extra.phext".to_string(), "notes.phext".to_string()]
+8391:        let session = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+8422:            "Cookie: phext_session={}\r\nX-CSRF-Token: {TEST_CSRF}\r\n",
+8423:            Oauth::test_session_cookie()
+8633:    /// A session cookie for the scripted Google identity (an editor in
+8635:    fn google_session_cookie(gate: &Gate) -> String {
+8640:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+8643:        cb.insert("cookie".into(), pending);
+8647:        back.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+8651:    fn csrf_of(port: u16, cookie_header: &str) -> String {
+8652:        let (code, body) = http(port, "GET", "/api/session", cookie_header);
+8666:        let github = format!("Cookie: phext_session={}\r\nX-CSRF-Token: {TEST_CSRF}\r\n", Oauth::test_session_cookie());
+8671:        let github_cookie_only = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+8672:        let (code, body) = http(port, "GET", "/api/session", &github_cookie_only);
+8679:        let (code, body) = http(port, "GET", &format!("/api/submissions/{id}/download"), &github_cookie_only);
+8684:        let google_cookie = google_session_cookie(&gate);
+8685:        let google = format!("Cookie: {google_cookie}\r\nX-CSRF-Token: {}\r\n", csrf_of(port, &format!("Cookie: {google_cookie}\r\n")));
+8692:        let (code, body) = http(port, "GET", "/api/session", &github_cookie_only);
+8701:    /// A session cookie for the scripted X identity (@jaivinwylde,
+8703:    fn x_session_cookie(gate: &Gate) -> String {
+8709:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+8712:        cb.insert("cookie".into(), pending);
+8716:        back.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+8755:        let x_cookie = x_session_cookie(&gate);
+8756:        let csrf = csrf_of(port, &format!("Cookie: {x_cookie}\r\n"));
+8757:        let x = format!("Cookie: {x_cookie}\r\nX-CSRF-Token: {csrf}\r\n");
+8771:        let x_cookie = x_session_cookie(&gate);
+8772:        let cookie_only = format!("Cookie: {x_cookie}\r\n");
+8773:        let csrf = csrf_of(port, &cookie_only);
+8774:        let x = format!("Cookie: {x_cookie}\r\nX-CSRF-Token: {csrf}\r\n");
+8777:        let (code, body) = http(port, "GET", "/api/session", &cookie_only);
+8782:        let (code, body) = http(port, "GET", "/api/claim", &cookie_only);
+8802:        let github = format!("Cookie: phext_session={}\r\nX-CSRF-Token: {TEST_CSRF}\r\n", Oauth::test_session_cookie());
+8809:    /// A session cookie for a scripted X identity chosen by code
+8811:    /// @wbic16 himself), minted like `x_session_cookie`.
+8812:    fn x_session_cookie_for(gate: &Gate, code: &str) -> String {
+8817:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+8820:        cb.insert("cookie".into(), pending);
+8824:        back.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+8838:        let github = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+8843:        let google_cookie = google_session_cookie(&gate);
+8844:        let google = format!("Cookie: {google_cookie}\r\n");
+8852:        let owner_cookie = x_session_cookie_for(&gate, "ok-owner");
+8853:        let owner = format!("Cookie: {owner_cookie}\r\n");
+8866:        let x_cookie = x_session_cookie(&gate);
+8867:        let x_csrf = csrf_of(port, &format!("Cookie: {x_cookie}\r\n"));
+8868:        let x = format!("Cookie: {x_cookie}\r\nX-CSRF-Token: {x_csrf}\r\n");
+8875:        let github = format!("Cookie: phext_session={}\r\nX-CSRF-Token: {TEST_CSRF}\r\n", Oauth::test_session_cookie());
+8888:        let callback = format!("Cookie: phext_oauth={pending}\r\n");
+8895:        let google_cookie = google_session_cookie(&gate);
+8896:        let google = format!("Cookie: {google_cookie}\r\n");
+8907:    /// return the session cookie it seals. Unlike the gate.route
+8910:    fn http_sign_in_cookie(port: u16, provider: &str, code: &str) -> String {
+8915:        let callback = format!("Cookie: phext_oauth={pending}\r\n");
+8933:        let google_cookie = http_sign_in_cookie(port, "google", "ok");
+8934:        let (code, body) = http(port, "GET", "/api/session", &format!("Cookie: {google_cookie}\r\n"));
+8941:        let x_cookie = http_sign_in_cookie(port, "x", "ok-new");
+8942:        let (code, body) = http(port, "GET", "/api/session", &format!("Cookie: {x_cookie}\r\n"));
+8959:        let x_cookie = http_sign_in_cookie(port, "x", "ok-new");
+8960:        let (code, body) = http(port, "GET", "/api/session", &format!("Cookie: {x_cookie}\r\n"));
+9493:        let cookie = Oauth::test_session_cookie();
+9494:        let session = format!("Cookie: phext_session={cookie}\r\nx-csrf-token: {TEST_CSRF}\r\n");
+9523:        let outsider = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+9530:        let cookie = Oauth::test_session_cookie();
+9531:        let session = format!("Cookie: phext_session={cookie}\r\nx-csrf-token: {TEST_CSRF}\r\n");
+9546:        let cookie = Oauth::test_session_cookie();
+9547:        let session = format!("Cookie: phext_session={cookie}\r\nx-csrf-token: {TEST_CSRF}\r\n");
+9602:        eprintln!("  PHEXT_PRIVATE_BOOKS  Comma-separated private books, e.g. feedback.phext (same as --private)");
+9718:    let wiki_hosted = if app_state.is_private_name(EXAMPLE_WIKI_NAME) {
+9721:        app_state.hosted_phext(EXAMPLE_WIKI_NAME)
+9726:                let catalog = DemoCatalog::load_example_wiki(bytes);
+9731:                app_state.example_wiki = Some(Arc::new(catalog));
+9756:    let demo = Arc::new(DemoCatalog::load());
+10103:     add frame-src https://www.youtube-nocookie.com to the CSP in src/oauth.rs
+10472:  had zero upvotes when the snapshot was taken. No ranking: the list shuffles on
+10557:  <li><b>Sign-in cookie.</b> After you sign in, your account ID, username, name and verified
+10558:    email go into a signed, HttpOnly cookie in your own browser. It expires after 14 days, or
+10580:  <li>Sign out at any time from the status bar. This deletes the sign-in cookie.</li>
+10727:// zero upvotes when the snapshot was taken (07:21 CST) — 1,636
+10829:<meta property="og:type" content="website">
+10889:/* ── Left panel: sentron + navtree ── */
+10905:#sentron-panel, #navtree-panel { flex: 1; overflow-y: auto; padding: 10px 12px; }
+10909:#sentron-panel .header { color: var(--dim); margin-bottom: 6px; font-size: 12px; }
+10910:#sentron-panel .group-label { color: var(--dim); margin-top: 6px; font-size: 11px; }
+11193:   furniture (panel close, More-sheet header): present in the
+11210:     the bar, and feedback messages are mirrored into a transient
+11222:  #mobile-actions #btn-sentron { flex-grow: 1.3; }
+11295:  #sentron-panel .header { overflow-wrap: anywhere; }
+11360:    <button type="button" id="btn-sentron" onclick="showPanel('sentron')" title="Sentron — the lattice around this scroll">◉ Sentron</button>
+11373:      <button type="button" class="tab active" id="tab-sentron" role="tab" aria-selected="true" aria-controls="sentron-panel" tabindex="0" onclick="showPanel('sentron')">◉ Sentron</button>
+11377:    <div id="sentron-panel" role="tabpanel" aria-labelledby="tab-sentron"></div>
+11470:let activePanel = 'sentron';
+11489:  // sight when feedback fires. The strip is display:none on desktop
+11524:  const sentron = name === 'sentron';
+11525:  $('sentron-panel').style.display = sentron ? 'block' : 'none';
+11526:  $('navtree-panel').style.display = sentron ? 'none' : 'block';
+11527:  $('tab-sentron').className = 'tab' + (sentron ? ' active' : '');
+11528:  $('tab-navtree').className = 'tab' + (sentron ? '' : ' active');
+11529:  $('tab-sentron').setAttribute('aria-selected', sentron ? 'true' : 'false');
+11530:  $('tab-navtree').setAttribute('aria-selected', sentron ? 'false' : 'true');
+11531:  $('tab-sentron').tabIndex = sentron ? 0 : -1;
+11532:  $('tab-navtree').tabIndex = sentron ? -1 : 0;
+11565:    const tab = activePanel === 'navtree' ? $('tab-navtree') : $('tab-sentron');
+11589:  const tabs = ['sentron', 'navtree'];
+11661:  if (!raw) return { present: false, malformed: false, coord: DEFAULT_COORD };
+11663:  if (!coord) return { present: true, malformed: true, coord: DEFAULT_COORD };
+11664:  return { present: true, malformed: false, coord };
+11765:  const s = nav.sentron;
+11767:  let html = `<div class="header">◉ sentron [${s.size}/40] reach: ${s.structural_reach}↔${s.sequential_reach}</div>`;
+11800:  $('sentron-panel').innerHTML = html;
+12401:  else if (k === 't') { showPanel(activePanel === 'navtree' ? 'sentron' : 'navtree'); e.preventDefault(); }
+12429:// Sign-in state lives in an HttpOnly cookie; /api/session reports it and the CSRF token.
+12432:  // older version of this page saved, so it can never be sent again.
+12640:  if (parsed.present) {
+12876:        AppState, DemoCatalog, ABOUT_HTML, BACKGROUND_WEBP, BANNER_WEBP, BUILD_SLOT, BUILD_STAMP,
+12915:            handle_request(&mut stream, &state, &gate, &DemoCatalog::load());
+13453:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+13456:        cb.insert("cookie".into(), pending);
+13463:            .filter(|(n, _)| *n == "Set-Cookie")
+13466:            .expect("session cookie sealed");
+13468:        auth.insert("cookie".into(), session);
+13486:        // of the day's zero-upvote launches, named in the header.
+13573:    fn shell_links_the_example_wiki_from_the_sign_in_screen() {
+13583:    fn example_wiki_carries_a_start_here_strip_for_first_time_visitors() {
+13702:        let cookie = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+13705:            &format!("GET /api/status HTTP/1.1\r\nHost: edit.phext.io\r\n{cookie}Connection: close\r\n\r\n"),
+13712:            &format!("GET /api/does-not-exist HTTP/1.1\r\nHost: edit.phext.io\r\n{cookie}Connection: close\r\n\r\n"),
+14082:        // words of the node's representative scroll plus the page
+14206:        // "the text should be centered, and presented as crisp,
+14307:        handle_request, public_asset, AppState, DemoCatalog, Gate, ABOUT_HTML, APPLE_TOUCH_PNG,
+14348:        assert!(INDEX_HTML.contains("<meta property=\"og:type\" content=\"website\">"));
+14436:                handle_request(&mut stream, &state_bg, &gate_bg, &DemoCatalog::load());
+14704:        // here; the escape file is simply absent, and the assertions still require
+14731:                handle_request(&mut stream, &state, &gate, &DemoCatalog::load());
+14885:        let cookie = Oauth::test_session_cookie();
+14886:        let auth = format!("Cookie: phext_session={cookie}\r\n");
+14897:                "POST /api/open HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nCookie: phext_session={cookie}\r\nx-csrf-token: {TEST_CSRF}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{target}",
+14912:                "POST /api/goto HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nCookie: phext_session={cookie}\r\nx-csrf-token: {TEST_CSRF}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{coord}",
+14977:    fn hosted_phext_file_does_not_follow_links_out_of_the_directory() {
+14980:        assert!(hosted_phext_file(Some(&dir_s), "", "jonas")
+14983:        assert!(hosted_phext_file(Some(&dir_s), "", "escape").is_none());
+14984:        assert!(hosted_phext_file(Some(&dir_s), "", "..").is_none());
+14985:        assert!(hosted_phext_file(Some(&dir_s), "", "../secret").is_none());
+14986:        assert!(hosted_phext_file(Some(&dir_s), "", "secret").is_none());
+14987:        assert!(hosted_phext_file(Some(&dir_s), "", "nope").is_none());
+14989:            hosted_phext_file(Some(&dir_s), "", "terms").is_none(),
+14997:        assert!(hosted_phext_file(None, &outside, "secret").is_some());
+14998:        assert!(hosted_phext_file(None, &outside, "jonas").is_none());
+15027:        assert!(html.contains("width=device-width"), "viewport meta is still present");
+15107:        let cookie = format!("phext_session={}", Oauth::test_session_cookie());
+15108:        HashMap::from([("cookie".into(), cookie)])
+15153:        let demo = DemoCatalog::load();
+15158:        assert!(origin.sentron.axons.iter().any(|a| a.name == "Library"));
+15220:        let demo = Arc::new(DemoCatalog::load());
+15265:        let cookie = format!("phext_session={}", Oauth::test_session_cookie());
+15268:            &format!("GET /api/nav HTTP/1.1\r\nHost: localhost\r\nCookie: {cookie}\r\nConnection: close\r\n\r\n"),
+15292:    fn signed_out_example_wiki_is_public_and_other_files_are_readable_but_not_writable() {
+15309:        let hosted = app.hosted_phext(EXAMPLE_WIKI_NAME).expect("wiki is hosted");
+15311:        app.example_wiki = Some(Arc::new(DemoCatalog::load_example_wiki(bytes)));
+15314:        let demo = Arc::new(DemoCatalog::load());
+15451:        let hosted = app.hosted_phext(EXAMPLE_WIKI_NAME).expect("wiki is hosted");
+15453:        app.example_wiki = Some(Arc::new(DemoCatalog::load_example_wiki(bytes)));
+15456:        let demo = Arc::new(DemoCatalog::load());
+15486:        let cookie = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+15487:        let request = format!("GET /wiki/ HTTP/1.1\r\nHost: localhost\r\n{cookie}Connection: close\r\n\r\n");
+15500:            ("Feedback", "feedback"),
+15524:    /// private feedback book, served with the given editor list.
+15539:            "# Feedback\n\nLeave feedback and playtesting notes here, in your own words.\n".to_string(),
+15545:            "the feedback book\n".to_string(),
+15547:        std::fs::write(dir.path().join("feedback.phext"), fb.to_phext_bytes()).unwrap();
+15555:        let hosted = app.hosted_phext(EXAMPLE_WIKI_NAME).expect("wiki is hosted");
+15557:        app.example_wiki = Some(Arc::new(DemoCatalog::load_example_wiki(bytes)));
+15558:        app.private_books = vec!["feedback.phext".to_string()];
+15561:        let demo = Arc::new(DemoCatalog::load());
+15571:    fn reader_slug_pages_index_search_and_feedback_form() {
+15573:        // is signed in but NOT an editor — the feedback policy's
+15576:        let feedback_path = dir.path().join("feedback.phext");
+15577:        let cookie = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+15584:        let request = format!("GET /wiki/whats-new HTTP/1.1\r\nHost: localhost\r\n{cookie}Connection: close\r\n\r\n");
+15599:        assert!(body.contains("href=\"/wiki/feedback\""), "{body}");
+15609:        assert!(body.contains("href=\"/wiki/feedback\""), "{body}");
+15622:        let (status, body) = exchange(port, "GET /wiki/feedback HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+15624:        assert!(body.contains("class=\"feedback\""), "{body}");
+15627:        assert!(body.contains("Send feedback"), "{body}");
+15631:        assert!(body.contains("name=\"website\""), "{body}");
+15633:        // prefix route — never the exact /wiki/feedback address,
+15634:        // which the public vhost's feedback door redirects for
+15636:        assert!(body.contains("action=\"/wiki/feedback/submit\""), "{body}");
+15637:        assert!(!body.contains("action=\"/wiki/feedback\""), "{body}");
+15640:        // in the private feedback book as a PENDING scroll — held
+15644:        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+15647:        assert!(body.contains("/wiki/feedback?sent=1"), "{body}");
+15648:        let book = String::from_utf8_lossy(&std::fs::read(&feedback_path).unwrap()).into_owned();
+15649:        assert!(book.contains("PENDING — sent without a sign-in"), "{book}");
+15655:        let before = std::fs::read(&feedback_path).unwrap();
+15656:        let form = "fox_name=Bot&note=spammy&website=http%3A%2F%2Fexample.invalid";
+15657:        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+15660:        assert!(body.contains("sent=1"), "{body}");
+15661:        assert_eq!(std::fs::read(&feedback_path).unwrap(), before);
+15664:        // not-sent landing, and the book is untouched.
+15666:        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+15669:        assert!(body.contains("notice=empty"), "{body}");
+15670:        assert_eq!(std::fs::read(&feedback_path).unwrap(), before);
+15676:            let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\nX-Real-IP: 198.51.100.23\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+15679:            assert!(body.contains("sent=1"), "{body}");
+15681:        let before = std::fs::read(&feedback_path).unwrap();
+15683:        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\nX-Real-IP: 198.51.100.23\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+15686:        assert!(body.contains("notice=busy"), "{body}");
+15687:        assert_eq!(std::fs::read(&feedback_path).unwrap(), before);
+15692:        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\n{cookie}Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+15695:        assert_eq!(std::fs::read(&feedback_path).unwrap(), before);
+15698:        // feedback book as a new scroll, name first, and the answer
+15701:        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\n{cookie}Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+15704:        assert!(body.contains("/wiki/feedback?sent=1"), "{body}");
+15705:        let book = String::from_utf8_lossy(&std::fs::read(&feedback_path).unwrap()).into_owned();
+15708:        assert!(book.contains("the feedback book"), "the earlier scroll survives: {book}");
+15709:        // The signed-in note carries no PENDING mark: the count is
+15712:        assert_eq!(book.matches("PENDING — sent without a sign-in").count(), 6, "{book}");
+15715:        let request = format!("GET /wiki/feedback?sent=1 HTTP/1.1\r\nHost: localhost\r\n{cookie}Connection: close\r\n\r\n");
+15722:        // feedback door's redirect lands on), served signed-out.
+15723:        let (status, body) = exchange(port, "GET /wiki/?c=1.1.1/1.1.3/1.1.1&sent=1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+15728:        // Without sent=1 the same coordinate address shows no
+15737:    fn pending_feedback_limiter_bounds_per_sender_and_window() {
+15738:        let mut limiter = PendingFeedbackLimiter::new();
+15755:        let cookie = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+15756:        let request = format!("GET /wiki/whats-new HTTP/1.1\r\nHost: localhost\r\n{cookie}Connection: close\r\n\r\n");
+15784:            "# Feedback\n\nLeave feedback and playtesting notes here, in your own words.\n".to_string(),
+15786:        let catalog = DemoCatalog::load_example_wiki(fixture.to_phext_bytes());
+15787:        let pages = reader_pages(&catalog);
+15789:        let view = ReaderView::default();
+15790:        let html = reader_page(&catalog, "wiki", front, &view);
+15794:        // including the game's feedback door target.
+15802:        // (b) The emitted map is exactly reader_pages() rendered as
+15804:        let start = html.find("var m=").expect("router map present") + "var m=".len();
+15809:            expected.insert(page.coord.to_string(), serde_json::Value::String(reader_fragment_url("wiki", page)));
+15817:        let feedback = parse_coordinate("1.1.1/1.1.3/1.1.1").unwrap();
+15818:        let html = reader_page(&catalog, "wiki", feedback, &view);
+15837:    fn example_wiki_routes_404_when_no_wiki_is_hosted() {
+15848:        let demo = Arc::new(DemoCatalog::load());
+15895:        let demo = DemoCatalog::load();
+15911:            "Cookie: phext_session={}\r\nX-CSRF-Token: {TEST_CSRF}\r\n",
+15912:            Oauth::test_session_cookie()
+15959:        // A session cookie without the CSRF token is refused on a POST,
+15961:        let cookie_only = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+15962:        let (code, _raw) = rpc(port, &cookie_only, init);
+16340:        let cookie_only = format!(
+16341:            "Cookie: phext_session={}\r\n",
+16342:            Oauth::test_session_cookie()
+16348:            &cookie_only,
+16922:    fn oauth_unspecified_scope_offers_read_and_write_at_consent() {
+16926:        // but only after the consent page names both permissions.
+16956:    fn oauth_authorize_login_return_and_consent_deny() {
+16979:        // Signed in: the consent page renders, styled like the site.
+16987:        // The consent page's own policy keeps the widened
+16996:            .expect("consent response carries a CSP");
+17016:        let cookie_only = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+17021:            &cookie_only,
+17036:    fn oauth_consent_continue_page_cross_origin_and_same_origin() {
+17040:        let cookie_only = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+17061:            &cookie_only,
+17099:            &cookie_only,
+17318:        let cookie_only = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+17319:        let (code, raw) = http_request(port, "POST", "/oauth/authorize", &cookie_only, &form, Some("application/x-www-form-urlencoded"));
+17413:        let demo = Arc::new(DemoCatalog::load());
+17459:    fn editor_cookie() -> String {
+17460:        format!("phext_session={}", Oauth::test_session_cookie())
+17469:            req += &format!("Cookie: {}\r\n", editor_cookie());
+17482:        let cookie = if auth { format!("Cookie: {}\r\n", editor_cookie()) } else { String::new() };
+17483:        let req = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{cookie}Connection: close\r\n\r\n");
+17489:            "POST {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nCookie: {}\r\nx-csrf-token: {TEST_CSRF}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+17490:            editor_cookie(),
+17606:            "POST /api/images HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nCookie: {}\r\nx-csrf-token: {TEST_CSRF}\r\nX-Filename: big.png\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+17607:            editor_cookie(),
+17707:    fn toc_body_walks_a_hosted_phext() {
+=== wikibox repo ===
+exo
+e5d77b5 Wiki feedback without sign-in (EE 1543): Feedback page, front page, and feedback book home no longer send players to sign in; unsigned notes arrive in the book marked PENDING
+f08f358 Wiki learn-the-game pages (EE 1537): six new pages, Friends of the Fox fold, Feedback form text
+dde867e Wiki front image (EE 1535): remove the exo-dreams heart per Will's instruction; fox-and-fractured-heart replacement in the same slot
+cd001b8 Wiki imagery (EE 1243): Gumroad cover leads the front page, heart moves to the rescue passage; imagery standard recorded
+93c2af4 Wiki no-tech pass (EE ): a game wiki talks about the game, not the tech
+nova-fox:
+build-wiki.py
+launch
+nova-fox-front.webp
+nova-fox-wiki.service
+oauth.env.example
+verify-hub.py
+verify-sso.py
+
+nova-fox/launch:
+install.sh
+patch-fox-vhost.py
+RUNBOOK.md
+367 nova-fox/build-wiki.py
+2:"""Build the Nova Fox wiki phexts (wiki.phext + feedback.phext).
+67:Welcome to the Nova Fox wiki \\u2014 the guide to the game. Read everything here without signing in, and leave feedback whenever you like \\u2014 no sign-in needed. Sign in only to help tend the pages.
+88:- [Feedback](#1.1.1/1.1.3/1.1.1) \\u2014 leave a note about the game, in your own words.
+93:Reading never needs a sign-in, and neither does feedback \\u2014 the form is right on the Feedback page. To help tend a page, use the sign-in link at the top of the page \\u2014 it brings you right back here.
+112:FEEDBACK_PAGE = """# Feedback
+313:Where things stand: Novakor is not open yet. No money moves here today, and there are no sponsorship buttons on this page \\u2014 on purpose. The gathering side of the loop exists now: ideas and ratings grow out of Feedback and the ideas players leave inside the game. And the proof side exists too: What's New shows what the loop has already delivered.
+333:FEEDBACK_BOOK_HOME = """# Feedback
+335:Welcome \\u2014 this is where Nova Fox feedback lives. Every note here is read, alongside the ideas players leave inside the game.
+337:Players add notes with the form on the wiki's Feedback page \\u2014 no sign-in needed. A note sent without a sign-in arrives here with PENDING at the top, so it is easy to tell apart from a signed-in note. Nothing in this book is ever shown on the wiki.
+347:    "1.1.1/1.1.3/1.1.1": FEEDBACK_PAGE,
+358:feedback = {"1.1.1/1.1.1/1.1.1": FEEDBACK_BOOK_HOME}
+360:for name, scrolls in (("wiki.phext", wiki), ("feedback.phext", feedback)):
+=== live books pull (read-only scp from awsbox) ===
+wiki pulled
+feedback pulled
+total 1576
+-rw-rw-r-- 1 wbic16 wbic16    1089 Nov 29 20:26 feedback.phext
+-rw------- 1 wbic16 wbic16 1608061 Nov 29 20:26 wiki.phext
+b5a732648e3b7ec816ddcbde4ab3118bb352da331de3594039d6eec0d72a31c2  /home/wbic16/recon-ee1615/feedback.phext
+8bbd01230ea1172acc1db9e485fd2153db891b3d827829c0fe523e07e1dc9c7d  /home/wbic16/recon-ee1615/wiki.phext
+=== DONE ===

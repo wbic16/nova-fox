@@ -1,0 +1,449 @@
+=== INSPECT test3 conflict structure ===
+--- merged test3 total lines: 13622
+M+9039      1	    s.monsters.length = 0;
+M+9039      2	    const g = s.spawnMonster("nova", 27, 19, "guardian");
+M+9039      3	    const foxFar = { realmId: "nova", bx: 21, bz: 21 };
+M+9039      4	    for (let i = 0; i < 8; i++) s.tick(foxFar);
+M+9039      5	    check("monster: the guardian's fight clock sleeps until the encounter wakes it",
+M+9039      6	      (g.fightTicks || 0) === 0 && s.drainFightEvents().length === 0, `ticks=${g.fightTicks}`);
+M+9039      7	  }
+M+9039      8	
+M+9039      9	  // Recoil + the brace glance.
+M+9039     10	  {
+M+9039     11	    const s = new Subspace();
+M+9039     12	    s.getScroll("nova", 0, 0);
+M+9039     13	    s.monsters.length = 0;
+M+9039     14	    const m = s.spawnMonster("nova", 12, 12, "surface");
+M+9039     15	    s.strikeMonster(m);
+M+9039     16	    check("monster: a landed strike recoils it and counts the hurt",
+M+9039     17	      m.recoilTicks === RECOIL_TICKS && m.hurtSeq === 1 && m.hp === 2,
+M+9039     18	      `recoil=${m.recoilTicks} hurt=${m.hurtSeq} hp=${m.hp}`);
+M+9039     19	    const fox = { realmId: "nova", bx: 21, bz: 21 };
+M+9039     20	    s.tick(fox);
+M+9039     21	    check("monster: the recoil counts down on ticks", m.recoilTicks === RECOIL_TICKS - 1,
+M+9039     22	      `recoil=${m.recoilTicks}`);
+M+9039     23	    const h = s.spawnMonster("nova", 14, 12, "husk");
+M+9039     24	    h.guardTicks = 3;
+M+9039     25	    const hpBefore = h.hp;
+M+9039     26	    check("monster: a braced husk turns the strike — no damage, brace spent, no recoil",
+M+9039     27	      s.strikeMonster(h) === false && h.hp === hpBefore && h.guardTicks === 0 && (h.recoilTicks || 0) === 0);
+M+9039     28	  }
+M+9039     29	
+M+9039     30	<<<<<<< /tmp/ee1625/merged-test3.mjs
+M+9039     31	  // F-GAME-95 (EE 1610): the strike-applied animation — a landed strike
+M+9039     32	  // makes the MONSTER visibly react; a miss/glance makes nothing react.
+M+9039     33	  {
+M+9039     34	    check("F-GAME-95: the reaction's constants are named, in the F-GAME-83 style",
+M+9039     35	      STRIKE_FLINCH_TICKS === 12 && STRIKE_FLINCH_OFFSET === 0.38 && STRIKE_FLINCH_TILT_RAD === 0.30 && STRIKE_FLINCH_PULSE === 0.16 && STRIKE_FLINCH_BOSS_FACTOR === 0.5,
+M+9039     36	      `ticks=${STRIKE_FLINCH_TICKS} off=${STRIKE_FLINCH_OFFSET} tilt=${STRIKE_FLINCH_TILT_RAD} pulse=${STRIKE_FLINCH_PULSE} boss=${STRIKE_FLINCH_BOSS_FACTOR}`);
+M+9039     37	=======
+M+9039     38	  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+M+9039     39	  // strike displaces the body in the physics state (impulse -> the
+M+9039     40	  // integrator carries it, terrain-clamped) and escalates the struck
+M+9039     41	  // thing's accel + cadence per hit, capped, reset at fight end; the
+M+9039     42	  // ceilings and F-GAME-42's disengage stand at every hit count.
+M+9039     43	  {
+M+9039     44	    check("f96: recoil/aggression constants stand and the ruled ceilings are unchanged",
+M+9039     45	      STRIKE_RECOIL_IMPULSE === 2.0 && STRIKE_RECOIL_BOSS_FACTOR === 0.5 &&
+M+9039     46	      AGGRESSION_MAX_HITS === 4 && AGGRESSION_ACCEL_PER_HIT === 0.25 &&
+M+9039     47	      Math.abs(MONSTER_CEILING_NORMAL - 1.939275) < 1e-9 &&
+M+9039     48	      Math.abs(MONSTER_CEILING_HARDCORE - 3.16875) < 1e-9);
+M+9039     49	
+M+9039     50	    // Landed strike: impulse in the blow's direction, no teleport at
+M+9039     51	    // the strike instant, measurable displacement on the next tick.
+M+9039     52	>>>>>>> /tmp/ee1625/other-test3.mjs
+M+9039     53	    const s = new Subspace();
+M+9039     54	    s.getScroll("nova", 0, 0);
+M+9039     55	    s.monsters.length = 0;
+M+9039     56	    const m = s.spawnMonster("nova", 12, 12, "surface");
+M+9039     57	<<<<<<< /tmp/ee1625/merged-test3.mjs
+M+9039     58	    check("F-GAME-95: no reaction before any strike (a swing at air changes nothing)",
+M+9039     59	      (m.strikeFlinchTicks || 0) === 0 && strikeFlinchPose(m.strikeFlinchTicks, m.kind).active === false);
+M+9039     60	    s.strikeMonster(m);
+M+9039     61	    check("F-GAME-95: a landed strike (the real strikeMonster path) starts the reaction at full, alongside the hurt count",
+M+9039     62	      m.strikeFlinchTicks === STRIKE_FLINCH_TICKS && m.hurtSeq === 1,
+M+9039     63	      `flinch=${m.strikeFlinchTicks} hurt=${m.hurtSeq}`);
+M+9039     64	    const full = strikeFlinchPose(STRIKE_FLINCH_TICKS, "surface");
+M+9039     65	    check("F-GAME-95: the pose at full matches the named constants exactly",
+M+9039     66	      full.active && full.frac === 1 && full.offset === STRIKE_FLINCH_OFFSET && full.tilt === STRIKE_FLINCH_TILT_RAD && full.scalePulse === 1 + STRIKE_FLINCH_PULSE,
+M+9039     67	      JSON.stringify(full));
+M+9039     68	    const fox = { realmId: "nova", bx: 21, bz: 21 };
+M+9039     69	    for (let i = 0; i < STRIKE_FLINCH_TICKS / 2; i++) s.tick(fox);
+M+9039     70	    const half = strikeFlinchPose(m.strikeFlinchTicks, m.kind);
+M+9039     71	    check("F-GAME-95: the reaction counts down one per tick and decays linearly (half at half-time)",
+M+9039     72	      m.strikeFlinchTicks === STRIKE_FLINCH_TICKS / 2 && half.frac === 0.5 && half.offset === STRIKE_FLINCH_OFFSET * 0.5 && half.tilt === STRIKE_FLINCH_TILT_RAD * 0.5,
+M+9039     73	      `flinch=${m.strikeFlinchTicks} pose=${JSON.stringify(half)}`);
+M+9039     74	    for (let i = 0; i < STRIKE_FLINCH_TICKS / 2; i++) s.tick(fox);
+M+9039     75	    check("F-GAME-95: the reaction ends at zero — pose inactive, exactly at rest",
+M+9039     76	      m.strikeFlinchTicks === 0 && strikeFlinchPose(0, m.kind).active === false && strikeFlinchPose(0, m.kind).offset === 0 && strikeFlinchPose(0, m.kind).tilt === 0 && strikeFlinchPose(0, m.kind).scalePulse === 1,
+M+9039     77	      `flinch=${m.strikeFlinchTicks}`);
+M+9039     78	    const h = s.spawnMonster("nova", 14, 12, "husk");
+M+9039     79	    h.guardTicks = 3;
+M+9039     80	    s.strikeMonster(h);
+M+9039     81	    check("F-GAME-95: a glanced strike (braced) produces NO reaction",
+M+9039     82	      (h.strikeFlinchTicks || 0) === 0 && h.hurtSeq === 0, `flinch=${h.strikeFlinchTicks} hurt=${h.hurtSeq}`);
+M+9039     83	    const g = s.spawnMonster("nova", 27, 19, "guardian");
+M+9039     84	    s.strikeMonster(g);
+M+9039     85	    const bossPose = strikeFlinchPose(g.strikeFlinchTicks, g.kind);
+M+9039     86	    check("F-GAME-95: the guardian (boss) reacts too, at the named half magnitude",
+M+9039     87	      g.strikeFlinchTicks === STRIKE_FLINCH_TICKS && bossPose.offset === STRIKE_FLINCH_OFFSET * STRIKE_FLINCH_BOSS_FACTOR && bossPose.tilt === STRIKE_FLINCH_TILT_RAD * STRIKE_FLINCH_BOSS_FACTOR,
+M+9039     88	      `flinch=${g.strikeFlinchTicks} pose=${JSON.stringify(bossPose)}`);
+M+9039     89	    const w = s.spawnMonster("nova", 8, 8, "wisp");
+M+9039     90	    s.strikeMonster(w);
+M+9039     91	    const wBefore = w.strikeFlinchTicks;
+M+9039     92	    s.tick(fox);
+M+9039     93	    check("F-GAME-95: the wisp reacts and its timer counts down too (every kind)",
+M+9039     94	      wBefore === STRIKE_FLINCH_TICKS && w.strikeFlinchTicks === STRIKE_FLINCH_TICKS - 1, `before=${wBefore} after=${w.strikeFlinchTicks}`);
+M+9039     95	  }
+M+9039     96	
+M+9039     97	  // F-GAME-95 physics isolation: the timer/pose never move a body.
+M+9039     98	  {
+M+9039     99	    const mk = (flinch) => {
+M+9039    100	      const s = new Subspace();
+M+9039    101	      s.getScroll("nova", 0, 0);
+M+9039    102	      s.monsters.length = 0;
+M+9039    103	      const m = s.spawnMonster("nova", 12, 12, "surface");
+M+9039    104	      m.strikeFlinchTicks = flinch;
+M+9039    105	      return { s, m };
+M+9039    106	    };
+M+9039    107	    const a = mk(STRIKE_FLINCH_TICKS), b = mk(0);
+M+9039    108	    const fox = { realmId: "nova", bx: 21, bz: 21 };
+M+9039    109	    let identical = true;
+M+9039    110	    for (let i = 0; i < STRIKE_FLINCH_TICKS + 4; i++) {
+M+9039    111	      a.s.tick(fox); b.s.tick(fox);
+M+9039    112	      if (a.m.px !== b.m.px || a.m.py !== b.m.py || a.m.vx !== b.m.vx || a.m.vy !== b.m.vy || a.m.gx !== b.m.gx || a.m.gy !== b.m.gy) identical = false;
+M+9039    113	    }
+M+9039    114	    check("F-GAME-95: monster physics (px/py/vx/vy/gx/gy) are identical with and without the reaction over the same ticks",
+M+9039    115	      identical, `a=${a.m.px},${a.m.py},${a.m.vx},${a.m.vy} b=${b.m.px},${b.m.py},${b.m.vx},${b.m.vy}`);
+M+9039    116	    check("F-GAME-95: view — the mesh carries the reaction (pose read, mesh-only offset/tilt/pulse), and the fox swing scale is untouched",
+M+9039    117	      game.includes("strikeFlinchPose(m.strikeFlinchTicks || 0, m.kind)") && game.includes("mesh.rotation.z = sfPose.tilt") && game.includes("mesh.scale.multiplyScalar(sfPose.scalePulse)") && game.includes("const ATTACK_ANIM_SCALE = 0.5;"));
+M+9039    118	=======
+M+9039    119	    const fox = { realmId: "nova", bx: 21, bz: 25 }; // the fox's cell is (10,12), west of the thing
+M+9039    120	    s.strikeMonster(m, { x: 10, y: 12 });
+M+9039    121	    check("f96: a landed strike kicks the velocity away from the blow and writes no position at the strike instant (impulse, not teleport)",
+M+9039    122	      m.vx > 1.9 && Math.abs(m.vy) < 1e-9 && m.px === 12 && m.py === 12 && m.hitsTaken === 1 &&
+M+9039    123	      m.recoilTicks === RECOIL_TICKS,
+M+9039    124	      `vx=${m.vx} vy=${m.vy} px=${m.px} hits=${m.hitsTaken}`);
+M+9039    125	    const pxBefore = m.px;
+M+9039    126	    s.tick(fox);
+M+9039    127	    check("f96: the recoil displaces the body measurably away from the blow on the next tick",
+M+9039    128	      m.px > pxBefore + 0.3, `px ${pxBefore} -> ${m.px}`);
+M+9039    129	    check("f96: speed after the recoil tick stays under the active ceiling",
+M+9039    130	      Math.hypot(m.vx, m.vy) <= MONSTER_SPEED_CEILING + 1e-9,
+M+9039    131	      `|v|=${Math.hypot(m.vx, m.vy)} ceiling=${MONSTER_SPEED_CEILING}`);
+M+9039    132	
+M+9039    133	    // Glance: nothing displaces, no hit counts.
+M+9039    134	    const sg = new Subspace();
+M+9039    135	    sg.getScroll("nova", 0, 0);
+M+9039    136	    sg.monsters.length = 0;
+M+9039    137	    const hg = sg.spawnMonster("nova", 14, 12, "husk");
+M+9039    138	    hg.guardTicks = 3;
+M+9039    139	    sg.strikeMonster(hg, { x: 12, y: 12 });
+M+9039    140	    check("f96: a glance displaces nothing and counts no hit",
+M+9039    141	      (hg.vx || 0) === 0 && (hg.vy || 0) === 0 && (hg.hitsTaken || 0) === 0 && hg.px === 14,
+M+9039    142	      `vx=${hg.vx} hits=${hg.hitsTaken}`);
+M+9039    143	
+M+9039    144	    // Aggression rises per landed hit (accel dial + the read-back).
+M+9039    145	    const sa = new Subspace();
+M+9039    146	    sa.getScroll("nova", 0, 0);
+M+9039    147	    sa.monsters.length = 0;
+M+9039    148	    const ua = sa.spawnMonster("nova", 20, 20, "husk");
+M+9039    149	    const a0 = monsterAccelFor(ua);
+M+9039    150	    sa.strikeMonster(ua, { x: 18, y: 20 });
+M+9039    151	    const a1 = monsterAccelFor(ua);
+M+9039    152	    sa.strikeMonster(ua, { x: 18, y: 20 });
+M+9039    153	    const a2 = monsterAccelFor(ua);
+M+9039    154	    check("f96: aggression rises per landed hit — the accel dial and the metric both move",
+M+9039    155	      a0 === 0.5 && a1 === 0.625 && a2 === 0.75 && ua.hitsTaken === 2 &&
+M+9039    156	      monsterAggression(ua).level === 2 && monsterAggression(ua).accelFactor === 1.5 &&
+M+9039    157	      monsterAggression(ua).intervalCut === 2,
+M+9039    158	      `a=${a0}/${a1}/${a2} hits=${ua.hitsTaken}`);
+M+9039    159	
+M+9039    160	    // Cadence dial, pure and through the fight clock; the cap.
+M+9039    161	    check("f96: strike cadence shortens per hit taken, floored at 3, capped at AGGRESSION_MAX_HITS",
+M+9039    162	      monsterActionInterval("surface", 0) === 5 && monsterActionInterval("surface", 0, 1) === 4 &&
+M+9039    163	      monsterActionInterval("surface", 0, 2) === 3 && monsterActionInterval("surface", 0, 99) === 3 &&
+M+9039    164	      monsterActionInterval("guardian", 0, 2) === 4 && monsterActionInterval("guardian", 0, 4) === 3);
+M+9039    165	    check("f96: accel escalation caps at AGGRESSION_MAX_HITS (x2.0) and never past it",
+M+9039    166	      monsterAccelFor({ kind: "surface", hitsTaken: 4 }) === 2.0 &&
+M+9039    167	      monsterAccelFor({ kind: "surface", hitsTaken: 99 }) === 2.0 &&
+M+9039    168	      aggressionLevel({ hitsTaken: 99 }) === AGGRESSION_MAX_HITS);
+M+9039    169	    const sc = new Subspace();
+M+9039    170	    sc.getScroll("nova", 0, 0);
+M+9039    171	    sc.monsters.length = 0;
+M+9039    172	    const c1 = sc.spawnMonster("nova", 30, 30, "surface");
+M+9039    173	    const c2 = sc.spawnMonster("nova", 34, 30, "surface");
+M+9039    174	    c2.hitsTaken = 2;
+M+9039    175	    sc.tickCount = 100;
+M+9039    176	    c1.nextActionTick = 0; c2.nextActionTick = 0;
+M+9039    177	    sc._fightTick(c1, 30, 30); sc._fightTick(c2, 30, 30);
+M+9039    178	    check("f96: an escalated thing's next action is scheduled sooner (the cadence in the fight clock)",
+M+9039    179	      c1.nextActionTick === 104 && c2.nextActionTick === 102,
+M+9039    180	      `${c1.nextActionTick} vs ${c2.nextActionTick}`);
+M+9039    181	
+M+9039    182	    // Ceilings at and past the cap, both modes.
+M+9039    183	    const sv = new Subspace();
+M+9039    184	    sv.getScroll("nova", 0, 0);
+M+9039    185	    sv.monsters.length = 0;
+M+9039    186	    const v = sv.spawnMonster("nova", 12, 12, "surface");
+M+9039    187	    v.hitsTaken = 99; // past the cap before the blow lands
+M+9039    188	    sv.strikeMonster(v, { x: 10, y: 12 });
+M+9039    189	    let ceilOk = Math.hypot(v.vx, v.vy) <= MONSTER_CEILING_NORMAL + 1e-9;
+M+9039    190	    for (let i = 0; i < 6; i++) { sv.tick(fox); if (Math.hypot(v.vx, v.vy) > MONSTER_CEILING_NORMAL + 1e-9) ceilOk = false; }
+M+9039    191	    check("f96: speed never exceeds the NORMAL ceiling at/past the aggression cap (kick + hunt ticks)",
+M+9039    192	      ceilOk, `|v|=${Math.hypot(v.vx, v.vy)}`);
+M+9039    193	    setMonsterCeilingMode("hardcore");
+M+9039    194	    try {
+M+9039    195	      const sh = new Subspace();
+M+9039    196	      sh.getScroll("nova", 0, 0);
+M+9039    197	      sh.monsters.length = 0;
+M+9039    198	      const hv = sh.spawnMonster("nova", 12, 12, "surface");
+M+9039    199	      hv.hitsTaken = AGGRESSION_MAX_HITS;
+M+9039    200	      sh.strikeMonster(hv, { x: 10, y: 12 });
+M+9039    201	      check("f96: in hardcore the kick reads the HARDCORE ceiling (2.0 lands whole, under 3.16875)",
+M+9039    202	        Math.abs(Math.hypot(hv.vx, hv.vy) - STRIKE_RECOIL_IMPULSE) < 1e-9 &&
+M+9039    203	        Math.hypot(hv.vx, hv.vy) <= MONSTER_CEILING_HARDCORE + 1e-9,
+M+9039    204	        `|v|=${Math.hypot(hv.vx, hv.vy)}`);
+M+9039    205	    } finally { setMonsterCeilingMode("normal"); }
+M+9039    206	
+M+9039    207	    // F-GAME-42 scoping: disengage breaks the fight at the ruled
+M+9039    208	    // ranges with escalation active, and the escalation resets.
+M+9039    209	    const sd = new Subspace();
+M+9039    210	    sd.getScroll("nova", 0, 0);
+M+9039    211	    sd.monsters.length = 0;
+M+9039    212	    const d = sd.spawnMonster("nova", 12, 12, "surface");
+M+9039    213	    sd.strikeMonster(d, { x: 10, y: 12 });
+M+9039    214	    sd.strikeMonster(d, { x: 10, y: 12 });
+M+9039    215	    const foxFar = { realmId: "nova", bx: 121, bz: 25 }; // cell (60,12): 48 cells off, beyond the 1.5x hard break
+M+9039    216	    sd.tick(foxFar);
+M+9039    217	    check("f96: the hard-range disengage breaks the fight and resets the escalation to zero",
+M+9039    218	      !d.engaged && d.hitsTaken === 0 && monsterAccelFor(d) === 1.0,
+M+9039    219	      `engaged=${d.engaged} hits=${d.hitsTaken}`);
+M+9039    220	    const sd2 = new Subspace();
+M+9039    221	    sd2.getScroll("nova", 0, 0);
+M+9039    222	    sd2.monsters.length = 0;
+M+9039    223	    const d2 = sd2.spawnMonster("nova", 12, 12, "surface");
+M+9039    224	    sd2.strikeMonster(d2, { x: 10, y: 12 });
+M+9039    225	    d2.hitsTaken = AGGRESSION_MAX_HITS; // full escalation, fleeing fox
+M+9039    226	    const foxFlee = { realmId: "nova", bx: 81, bz: 25 }; // cell (40,12), already past the 24-cell radius
+M+9039    227	    let brokeAt = -1;
+M+9039    228	    for (let i = 1; i <= 12; i++) {
+M+9039    229	      foxFlee.bx += 6; // the fox runs: +3 cells a tick, faster than any pursuit the ceiling allows
+M+9039    230	      sd2.tick(foxFlee);
+M+9039    231	      if (!d2.engaged && brokeAt < 0) brokeAt = i;
+M+9039    232	    }
+M+9039    233	    check("f96: fleeing past the engage radius breaks pursuit within DISENGAGE_TICKS at full escalation, and the escalation resets",
+M+9039    234	      brokeAt > 0 && brokeAt <= DISENGAGE_TICKS && d2.hitsTaken === 0,
+M+9039    235	      `brokeAt=${brokeAt} hits=${d2.hitsTaken}`);
+M+9039    236	
+M+9039    237	    // Terrain clamp: a staged >3 ground jump (an override wall) —
+M+9039    238	    // recoil toward it never crosses; the body stays on passable ground.
+M+9039    239	    const sw = new Subspace();
+M+9039    240	    sw.getScroll("nova", 0, 0);
+M+9039    241	    sw.monsters.length = 0;
+M+9039    242	    const hBase = heightAt("nova", 41, 41);
+M+9039    243	    sw.setOverride("nova", 43, hBase + 6, 41, BLOCK.STONE); // the east neighbour column now stands 6 above
+M+9039    244	    const w = sw.spawnMonster("nova", 20, 20, "surface");
+M+9039    245	    sw.strikeMonster(w, { x: 18, y: 20 }); // the blow comes from the west: recoil drives it east, at the wall
+M+9039    246	    const foxW = { realmId: "nova", bx: 37, bz: 41 }; // cell (18,20)
+M+9039    247	    let crossed = false;
+M+9039    248	    for (let i = 0; i < 6; i++) { sw.tick(foxW); if (w.gx > 20) crossed = true; }
+M+9039    249	    check("f96: recoil into a >3 ground jump clamps — the thing never crosses and stays on passable ground",
+M+9039    250	      !crossed && w.gx <= 20 && Math.abs(sw.groundHeightAt("nova", w.gx * 2 + 1, w.gy * 2 + 1) - hBase) <= 3,
+M+9039    251	      `gx=${w.gx} gy=${w.gy}`);
+M+9039    252	
+M+9039    253	    // The guardian: halved impulse, Hall-wall clamp (F-GAME-76 ground).
+M+9039    254	    const s9 = new Subspace();
+M+9039    255	    s9.getScroll("nova", 0, 0);
+M+9039    256	    s9.monsters.length = 0;
+M+9039    257	    const g = s9.spawnMonster("nova", 30, 19, "guardian"); // the Hall interior's east edge (bx 61; the wall refuses bx 63)
+M+9039    258	    s9.strikeMonster(g, { x: 28, y: 19 });
+M+9039    259	    check("f96: the guardian's recoil impulse is halved (the rooted boss) and its hit counts",
+M+9039    260	      Math.abs(Math.hypot(g.vx, g.vy) - STRIKE_RECOIL_IMPULSE * STRIKE_RECOIL_BOSS_FACTOR) < 1e-9 &&
+M+9039    261	      g.hitsTaken === 1,
+M+9039    262	      `|v|=${Math.hypot(g.vx, g.vy)} hits=${g.hitsTaken}`);
+M+9039    263	    let inHall = true;
+M+9039    264	    for (let i = 0; i < 6; i++) {
+M+9039    265	      s9._monsterMove(g, 40, 19, 2); // driven east at the wall, as a stalk toward a fox beyond it would drive it
+M+9039    266	      const bx = g.gx * 2 + 1, bz = g.gy * 2 + 1;
+M+9039    267	      if (!(bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 && bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1)) inHall = false;
+M+9039    268	    }
+M+9039    269	    check("f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior",
+M+9039    270	      inHall && g.gx <= 30, `gx=${g.gx} gy=${g.gy}`);
+M+9039    271	
+M+9039    272	    // The wisp exemption: no impulse, no fight to escalate.
+M+9039    273	    const sx = new Subspace();
+M+9039    274	    sx.getScroll("nova", 0, 0);
+M+9039    275	    sx.monsters.length = 0;
+M+9039    276	    const wx = sx.spawnMonster("nova", 15, 15, "wisp");
+M+9039    277	    sx.strikeMonster(wx, { x: 13, y: 15 });
+M+9039    278	    check("f96: the training wisp takes no recoil impulse (it waits where it was set)",
+M+9039    279	      (wx.vx || 0) === 0 && (wx.vy || 0) === 0 && wx.alive && wx.px === 15,
+M+9039    280	      `vx=${wx.vx} px=${wx.px}`);
+M+9039    281	>>>>>>> /tmp/ee1625/other-test3.mjs
+M+9039    282	  }
+M+9039    283	
+M+9039    284	  // Low-HP white-out: the pure curve.
+M+9039    285	  check("lowhp: no white at full or half health",
+M+9039    286	    lowHpWhite(20, 20).opacity === 0 && lowHpWhite(10, 20).on === false);
+M+9039    287	  check("lowhp: the white starts below a quarter and deepens as HP falls",
+M+9039    288	    lowHpWhite(5, 20).on === false && lowHpWhite(4, 20).opacity > 0 &&
+M+9039    289	    lowHpWhite(2, 20).opacity > lowHpWhite(4, 20).opacity &&
+M+9039    290	    lowHpWhite(0, 20).opacity >= 0.85, JSON.stringify([lowHpWhite(4, 20), lowHpWhite(0, 20)]));
+M+9039    291	  check("lowhp: the threshold is a quarter of full health", LOW_HP_FRAC === 0.25);
+M+9039    292	
+M+9039    293	  // View-side pins: hurt noise, recoil flinch, morph scale, red flash,
+M+9039    294	  // white-out wiring, fight-event drain, scaled contact/slam damage.
+M+9039    295	  check("view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)",
+M+9039    296	    game.includes("monsterHurt(kind)") && game.includes("sfx.monsterHurt(m.kind)") &&
+M+9039    297	    game.includes("sfx.monsterHurt(best.kind)") && game.includes("(m.hurtSeq || 0) > hurtBefore"));
+M+9039    298	  check("view: the mesh flinches on recoilTicks and grows with the morph stage",
+M+9039    299	    game.includes("m.recoilTicks / RECOIL_TICKS") && game.includes("(m.fightStage || 0) * 0.26"));
+M+9039    300	  check("view: fight events drain in the physics tick and land as hurt",
+M+9039    301	    game.includes("stepFightEvents()") && game.includes("sub.drainFightEvents()") &&
+M+9039    302	    game.includes("if (!presented) stepFightEvents();"));
+M+9039    303	  check("view: contact and slam damage scale with the morph stage",
+M+9039    304	    game.includes("hurtPlayer(monsterActionDamage(m, 2)") && game.includes("hurtPlayer(monsterActionDamage(g, 4)"));
+M+9039    305	  check("view: the hit flash is a full-screen red wash, struck at 0.9",
+M+9039    306	    page.includes("rgba(205,22,32,0.5)") && game.includes('el.style.opacity = "0.9"') &&
+M+9039    307	    game.includes("flashDamage();"));
+M+9039    308	  check("view: the low-HP white-out overlay stands and syncHud drives it from the pure curve",
+M+9039    309	    page.includes('id="lowhp"') && game.includes("lowHpWhite(state.hp, state.maxHp)") &&
+M+9039    310	    page.includes("rgba(255,255,255,0.92)"));
+M+9039    311	
+M+9039    312	  // F-GROK-9: the four fight-feel fixes.
+M+9039    313	  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+M+9039    314	  {
+M+9039    315	    const s = new Subspace();
+M+9039    316	    s.getScroll("nova", 0, 0);
+M+9039    317	    s.monsters.length = 0;
+M+9039    318	    const m = s.spawnMonster("nova", 10, 10, "surface");
+M+9039    319	    const fox = { realmId: "nova", bx: 21, bz: 21 };
+M+9039    320	    s.strikeMonster(m); // first landed strike: hp 3 -> 2, and it aggroes
+M+9039    321	    for (let i = 0; i < 4; i++) s.tick(fox);
+=== other (demo130) F96 block region ===
+8816:  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+=== current (demo137) F95/F96/F93/F94/PRESENCE markers ===
+45:  STRIKE_FLINCH_TICKS, STRIKE_FLINCH_OFFSET, STRIKE_FLINCH_TILT_RAD, STRIKE_FLINCH_PULSE, STRIKE_FLINCH_BOSS_FACTOR, strikeFlinchPose, // F-GAME-95
+9069:  // F-GAME-95 (EE 1610): the strike-applied animation — a landed strike
+9072:    check("F-GAME-95: the reaction's constants are named, in the F-GAME-83 style",
+9079:    check("F-GAME-95: no reaction before any strike (a swing at air changes nothing)",
+9082:    check("F-GAME-95: a landed strike (the real strikeMonster path) starts the reaction at full, alongside the hurt count",
+9086:    check("F-GAME-95: the pose at full matches the named constants exactly",
+9092:    check("F-GAME-95: the reaction counts down one per tick and decays linearly (half at half-time)",
+9096:    check("F-GAME-95: the reaction ends at zero — pose inactive, exactly at rest",
+9102:    check("F-GAME-95: a glanced strike (braced) produces NO reaction",
+9107:    check("F-GAME-95: the guardian (boss) reacts too, at the named half magnitude",
+9114:    check("F-GAME-95: the wisp reacts and its timer counts down too (every kind)",
+9118:  // F-GAME-95 physics isolation: the timer/pose never move a body.
+9135:    check("F-GAME-95: monster physics (px/py/vx/vy/gx/gy) are identical with and without the reaction over the same ticks",
+9137:    check("F-GAME-95: view — the mesh carries the reaction (pose read, mesh-only offset/tilt/pulse), and the fox swing scale is untouched",
+13209:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+13271:// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+13277:  console.log("\n== F-GAME-93: F1 aggro diagnostic ==");
+13300:  check("F-GAME-93: the listed set equals the aggro set (alive, this realm, engaged||aggro -- the idle, the other-realm and the dead are absent)",
+13303:  check("F-GAME-93: displayed distances match computed positions (horizontal blocks, monsterWorldPos formula)",
+13308:  check("F-GAME-93: rows are sorted nearest-first and the boss row names its boss state",
+13311:  check("F-GAME-93: moving the fox changes the displayed distances (live, not a snapshot)",
+13314:  check("F-GAME-93: empty when nothing is aggro, and the empty text reads plainly",
+13317:  check("F-GAME-93: the readout text names each monster, its id and its distance in blocks",
+13321:  check("F-GAME-93 (source): F1 toggles in the game keydown with the browser default preventDefaulted, before binding capture",
+13324:  check("F-GAME-93 (source): F1 is reserved against remapping a verb onto it",
+13326:  check("F-GAME-93 (source): F1 occurs only at its diagnostic sites (quoted: toggle + console pass-through; the reserve site is the r.F1 property form pinned above)",
+13328:  check("F-GAME-93 (source): the readout refreshes on the frame beside battleStep and renders nothing while off",
+13329:    game.includes("renderAggroDiag(); // F-GAME-93") &&
+13331:  check("F-GAME-93 (source): the console capture handler never swallows F1",
+13332:    game.includes('if (e.code === "F1") return; // F-GAME-93'));
+13333:  check("F-GAME-93 (source): the overlay stands in page3.html hidden, in the hudpanel idiom, and the help line names F1",
+13336:  check("F-GAME-93 (source): NOVA_FOX3 exposes the diagnostic rows and toggle for probes",
+13341:// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+13350:  check("F-GAME-94 pin: spawn records maxHp beside hp (surface 3, the bar's scale)",
+13353:  check("F-GAME-94 pin (show rule): no bar before a fight — not engaged, not aggroed, undamaged",
+13357:  check("F-GAME-94 pin (show rule): the bar stands once engaged, full at spawn hp",
+13363:  check("F-GAME-94 pin: one paw strike — fill 2/3, two filled segments, 2 hits left",
+13368:  check("F-GAME-94 pin: two paw strikes — 1 filled segment vs 2 before (2-vs-1 hits is unmistakable)",
+13371:  check("F-GAME-94 pin: the bar's hits-remaining reads the weapon in hand (Small Sword damage at this head)",
+13378:  check("F-GAME-94 pin: a damage-2 weapon reads 2 hits left on a full husk (hp 4)",
+13382:  check("F-GAME-94 pin: one damage-2 blow — husk fill halves, 1 hit left",
+13387:  check("F-GAME-94 pin (clear rule): the bar is gone the strike the monster dies",
+13394:  check("F-GAME-94 pin (clear rule): disengage clears the bar (engaged latch released)",
+13402:  check("F-GAME-94 pin (clear rule): fight over (disengaged, grudge cooled) — no bar, even wounded",
+13409:  check("F-GAME-94 pin: the training wisp shows its bar after the first landed strike",
+13416:  check("F-GAME-94 pin: the guardian spawns at hp 30 / maxHp 30 and its bar stands in the fight",
+13418:  check("F-GAME-94 pin (prominence rule): the boss bar is twice a normal bar in both dimensions and rides higher",
+13423:  check("F-GAME-94 pin: ten paw strikes on the guardian — fill 20/30, phase 2 at the exact third, 20 hits left",
+13428:  check("F-GAME-94 pin (source): the view renders one world-anchored bar sprite per fighting monster from the pure rule",
+13431:  check("F-GAME-94 pin (source): the boss bar is HUD-anchored in the page and mirrored from the same rule in syncHud",
+13434:  check("F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty",
+=== base F95/F96 markers ===
+=== EOF tails: last 15 lines each ===
+--- base tail ---
+  check("XS-2 pin (write-path inspection): the game3 melt glue writes nothing to the shared record",
+    xs2Glue.length > 500 && !xs2Glue.includes("geometryLine") && !xs2Glue.includes("queueEcoLine") &&
+    !xs2Glue.includes("outbox"));
+  check("XS-2 pin (source): a melt remeshes each changed chunk ONCE through the standing dirty-chunk path",
+    xs2Glue.includes("seenChunks") && xs2Glue.includes("dirtyChunks.add(k)"));
+  check("XS-2 pin (F-GAME-86 cue): the melt fires the shipped cue through the SAME counter — one increment site, cap unchanged",
+    meltVerbSrc.includes("sandMeltCue();") &&
+    (gameSrc.match(/sandMeltCuesShown\+\+/g) || []).length === 1 &&
+    SAND_MELT_CUE_CAP === 2 &&
+    (gameSrc.match(/function sandMeltCue\(\)/g) || []).length === 1);
+}
+
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- base EOF block headers near end ---
+1387:// --- wg9: nature (F-GAME-9) -------------------------------------------------
+6104:    gameSrc.includes('flicker: { name: "THE WHISTLER"') && // F-GAME-90: the redesign renames him on his own card (re-pinned EE 1589, assertion unchanged in kind)
+6116:// --- THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned --
+6118:  console.log("\n== THE WHISTLER (flicker redesign, F-GAME-90) ==");
+--- other tail ---
+  check("XS-2 pin (write-path inspection): the game3 melt glue writes nothing to the shared record",
+    xs2Glue.length > 500 && !xs2Glue.includes("geometryLine") && !xs2Glue.includes("queueEcoLine") &&
+    !xs2Glue.includes("outbox"));
+  check("XS-2 pin (source): a melt remeshes each changed chunk ONCE through the standing dirty-chunk path",
+    xs2Glue.includes("seenChunks") && xs2Glue.includes("dirtyChunks.add(k)"));
+  check("XS-2 pin (F-GAME-86 cue): the melt fires the shipped cue through the SAME counter — one increment site, cap unchanged",
+    meltVerbSrc.includes("sandMeltCue();") &&
+    (gameSrc.match(/sandMeltCuesShown\+\+/g) || []).length === 1 &&
+    SAND_MELT_CUE_CAP === 2 &&
+    (gameSrc.match(/function sandMeltCue\(\)/g) || []).length === 1);
+}
+
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- other EOF block headers near end ---
+1387:// --- wg9: nature (F-GAME-9) -------------------------------------------------
+6104:    gameSrc.includes('flicker: { name: "THE WHISTLER"') && // F-GAME-90: the redesign renames him on his own card (re-pinned EE 1589, assertion unchanged in kind)
+6116:// --- THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned --
+6118:  console.log("\n== THE WHISTLER (flicker redesign, F-GAME-90) ==");
+8816:  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+--- current tail ---
+  const game94 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const page94 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  check("F-GAME-94 pin (source): the view renders one world-anchored bar sprite per fighting monster from the pure rule",
+    game94.includes("function syncHpBarSprite(m)") && game94.includes("monsterHpBar(m, foxWeaponDamage())") &&
+    game94.includes("hpBarSprites") && game94.includes("barSeen"));
+  check("F-GAME-94 pin (source): the boss bar is HUD-anchored in the page and mirrored from the same rule in syncHud",
+    page94.includes('id="bossbar"') && page94.includes('id="boss-fill"') && page94.includes('id="boss-hpnum"') &&
+    game94.includes('$("boss-fill")') && game94.includes('$("boss-hpnum")'));
+  check("F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty",
+    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&
+    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- current EOF block headers near end ---
+13387:  check("F-GAME-94 pin (clear rule): the bar is gone the strike the monster dies",
+13394:  check("F-GAME-94 pin (clear rule): disengage clears the bar (engaged latch released)",
+13402:  check("F-GAME-94 pin (clear rule): fight over (disengaged, grudge cooled) — no bar, even wounded",
+13409:  check("F-GAME-94 pin: the training wisp shows its bar after the first landed strike",
+13416:  check("F-GAME-94 pin: the guardian spawns at hp 30 / maxHp 30 and its bar stands in the fight",
+13418:  check("F-GAME-94 pin (prominence rule): the boss bar is twice a normal bar in both dimensions and rides higher",
+13423:  check("F-GAME-94 pin: ten paw strikes on the guardian — fill 20/30, phase 2 at the exact third, 20 hits left",
+13428:  check("F-GAME-94 pin (source): the view renders one world-anchored bar sprite per fighting monster from the pure rule",
+13431:  check("F-GAME-94 pin (source): the boss bar is HUD-anchored in the page and mirrored from the same rule in syncHud",
+13434:  check("F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty",

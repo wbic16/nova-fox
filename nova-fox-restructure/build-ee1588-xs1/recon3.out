@@ -1,0 +1,876 @@
+=== BLOCK 35-60 ===
+export const WORLD_H = 64; // block columns are y in [0, WORLD_H)
+export const CHUNK = 16; // chunk edge, in blocks
+export const SCROLL = 64; // scroll edge, in blocks (4x4 chunks)
+export const LIFE_N = 32; // Life grid edge, in cells (1 cell = 2 blocks)
+export const CEIL_Y = 46; // riftstone vault underside when gravity flips
+
+export const BLOCK = {
+  AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, WOOD: 4, LEAF: 5,
+  ASH: 6, REDROCK: 7, BASALT: 8, EMBER: 9, BRICK: 10,
+  DEEPSTONE: 11, SCAR: 12, CRYSTAL: 13, VAULT: 14, BEDROCK: 15,
+  SANDSTONE: 16,
+  // v5 (feedback #10): two more faces for the world to wear. MOSS
+  // caps Nova Prime's lush patches; SHALE bands Ashfall's strata.
+  MOSS: 17, SHALE: 18,
+};
+const SOLID = new Set(Object.values(BLOCK).filter((v) => v !== 0));
+export function isSolid(b) {
+  return SOLID.has(b);
+}
+
+// ---------- realms ------------------------------------------------------
+// Nova Prime is home. The other ten take the names of the first ten
+// ranch nodes (wiring.phext record order) — REVIEW-1 #12. Only the
+// first two are open in this demo slice; the rest are named and shut.
+
+// ---------- realms ------------------------------------------------------
+=== derivedPalette 250,335 ===
+  willow: { fogNear: 30, fogFar: 100, hemiI: 0.85, sunI: 1.45 },
+  plain: { fogNear: 32, fogFar: 108, hemiI: 0.95, sunI: 1.7 },
+  trust: { fogNear: 28, fogFar: 92, hemiI: 0.75, sunI: 1.3 },
+};
+// The coordinate -> color rule (design \§2.1, exact): read
+// c = realmCoord(id) as triplets T1=(c0,c1,c2), T2=(c3,c4,c5),
+// T3=(c6,c7,c8). k(v) = ((v-1) mod 15 + 1) x 17 for v >= 1, k(0) = 0;
+// K(triplet) is the (R,G,B) byte triple of k() over the triplet.
+// accent=K(T1) raw; accent2=K(T2) raw; hemiSky=mix(K(T3),white,0.45);
+// sun=mix(K(T3),white,0.68); fog=dark(K(T1),0.16) (per-channel floor);
+// hemiGround=dark(K(T2),0.14); tint=mix(K(T1),white,0.72); atlas hue =
+// HSL hue of accent in degrees (0 if grey); atlas sat = 1.0 if accent
+// is grey, else clamp(HSL sat of accent, 0.85, 1.10); void stays
+// 0x000000. Nova derives neutral grey \— NO home exception; the rule
+// is pure. Unknown realm -> derive from Nova's coordinate.
+function coordKeyByte(v) {
+  return v >= 1 ? (((v - 1) % 15) + 1) * 17 : 0;
+}
+function coordTripletHex(trip) {
+  return ((coordKeyByte(trip[0]) << 16) | (coordKeyByte(trip[1]) << 8)
+    | coordKeyByte(trip[2])) >>> 0;
+}
+function darkHex(hex, f) {
+  return ((Math.floor(((hex >> 16) & 255) * f) << 16)
+    | (Math.floor(((hex >> 8) & 255) * f) << 8)
+    | Math.floor((hex & 255) * f)) >>> 0;
+}
+function hslHueSat(hex) {
+  const r = ((hex >> 16) & 255) / 255, gg = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255;
+  const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+  if (d === 0) return { hue: 0, sat: 0, grey: true };
+  const l = (mx + mn) / 2;
+  const sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+  let hue;
+  if (mx === r) hue = ((gg - b) / d + (gg < b ? 6 : 0)) * 60;
+  else if (mx === gg) hue = ((b - r) / d + 2) * 60;
+  else hue = ((r - gg) / d + 4) * 60;
+  return { hue, sat, grey: false };
+}
+export function derivedPaletteFor(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  const nc = REALM_PALETTES[realmId] || HOME_PALETTE;
+  const k1 = coordTripletHex([c[0], c[1], c[2]]);
+  const k2 = coordTripletHex([c[3], c[4], c[5]]);
+  const k3 = coordTripletHex([c[6], c[7], c[8]]);
+  const hs = hslHueSat(k1);
+  return {
+    void: 0x000000,
+    fog: darkHex(k1, 0.16), fogNear: nc.fogNear, fogFar: nc.fogFar,
+    hemiSky: mixHex(k3, 0xffffff, 0.45), hemiGround: darkHex(k2, 0.14),
+    hemiI: nc.hemiI,
+    sun: mixHex(k3, 0xffffff, 0.68), sunI: nc.sunI,
+    accent: k1, accent2: k2,
+    hue: hs.grey ? 0 : hs.hue,
+    sat: hs.grey ? 1.0 : Math.max(0.85, Math.min(1.10, hs.sat)),
+    tint: mixHex(k1, 0xffffff, 0.72),
+  };
+}
+export function paletteFor(realmId) {
+  return derivedPaletteFor(realmId);
+}
+
+// The Workshop's palette (EE ~1395-1397) — a RULED EXCEPTION to the
+// coordinate -> color rule: derivedPaletteFor must NOT supply the
+// Workshop's colors (its coordinate would derive a grey scheme like
+// any other). The Workshop is all light or all dark, a pure function
+// of the fox's own lights state (a view property, game3.js — never
+// a world fact): every color field is 0xffffff with the lights on,
+// 0x000000 with them off; the atlas hue is 0 with the grey-rule
+// saturation (a grey accent -> sat 1.0) in both registers; and the
+// lighting magnitudes (fogNear/fogFar/hemiI/sunI) are HOME_PALETTE's
+// in both registers, so the fox's lamp and emissive accents still
+// read in the dark. The record shape is paletteFor's.
+export function workshopPalette(lightsOn) {
+  const c = lightsOn ? 0xffffff : 0x000000;
+  return {
+    void: c, fog: c, fogNear: HOME_PALETTE.fogNear, fogFar: HOME_PALETTE.fogFar,
+    hemiSky: c, hemiGround: c, hemiI: HOME_PALETTE.hemiI,
+    sun: c, sunI: HOME_PALETTE.sunI,
+    accent: c, accent2: c,
+    hue: 0, sat: 1.0, tint: c,
+  };
+}
+// The initial-lights seam (EE ~1396): at each entry the Workshop's
+// lights are ON iff the OS reports a light preference. Pure in the
+// preference, so the suite can drive both registers; game3.js reads
+=== baseBlockAt 3850,3960 ===
+export function baseBlockAt(sub, realmId, x, y, z, h = heightAt(realmId, x, z)) {
+  if (y < 0 || y >= WORLD_H) return BLOCK.AIR;
+  if (y === 0) return BLOCK.BEDROCK;
+  // The vault caps every column alike when down is up — the dungeon
+  // shaft included (IP-3, 2026-11-26): the shaft's carve below would
+  // otherwise punch a hole through the vault exactly over the shaft,
+  // and a fox walking the vault would fall out of the world there.
+  // Under normal gravity this is inert — no vault exists to cap with.
+  if ((y === CEIL_Y || y === CEIL_Y + 1) && y > h &&
+      sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0) {
+    return BLOCK.VAULT;
+  }
+  // The Workshop (EE ~1395): one block material throughout — the
+  // floor and everything under it are the one block; above the
+  // floor, air. (The inverted-gravity vault cap above still caps
+  // it, as it caps every realm.)
+  if (realmId === "workshop") {
+    return y > h ? BLOCK.AIR : BLOCK.STONE;
+  }
+  // The dungeon is carved into Nova Prime's hill country.
+  if (realmId === DUNGEON.realm && inDungeon(x, z)) {
+    const db = dungeonBlockAt(x, y, z, h);
+    if (db !== null) return db;
+  }
+  // P-5: the realm's recorded generation character (REALM_GEN) —
+  // the strata, surface and subsurface reads below all speak it.
+  const g = realmGenParams(realmId);
+  if (y > h) {
+    // The riftstone vault: generated only where the place's gravity
+    // is turned — the ceiling exists because subspace says down is up.
+    const sx = scrollOfBlock(x), sy = scrollOfBlock(z);
+    if (sub.gravityOf(realmId, sx, sy) < 0 && (y === CEIL_Y || y === CEIL_Y + 1)) {
+      return BLOCK.VAULT;
+    }
+    return BLOCK.AIR;
+  }
+  if (realmId === "ashfall") {
+    if (y === h) return BLOCK.ASH;
+    if (y >= h - 2) return BLOCK.REDROCK;
+    // v5 (feedback #10): shale bands cut the strata, so a cliff
+    // face reads as geology, not wallpaper. P-5: the bands are the
+    // realm's recorded character now (strataBand) — Ashfall's are
+    // its historical period 11, rows 4–5, exactly as before.
+    if (strataBand(realmId, y)) return BLOCK.SHALE;
+    return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+  }
+  // Trust Fall wears the strata form in its own red (item 3) —
+  // and, since P-5, its own bands: period 9, seed-derived phase,
+  // no longer Ashfall's geology copied verbatim. The REDROCK cap
+  // and the two layers under it are untouched, so Trust's surface
+  // and near-surface columns stand exactly as they did.
+  if (realmId === "trust") {
+    if (y === h) return BLOCK.REDROCK;
+    if (y >= h - 2) return BLOCK.REDROCK;
+    if (strataBand(realmId, y)) return BLOCK.SHALE;
+    return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+  }
+  if (y === h) {
+    // v5 (feedback #10, #16): the meadow has character now — lush
+    // patches wear moss, dry flats wear sandstone, and the two
+    // noises disagree enough that the patches wander organically.
+    // EE 995 (item 3): the thresholds and caps are per-realm —
+    // Ni-Knight is stone-flagged, Logos wears sandstone (gold
+    // mesas), Delta's river bed is sandstone, Elven shade is
+    // moss-dominant. P-5: the caps and thresholds are the realm's
+    // recorded mix (REALM_GEN) — the same values, one record —
+    // and the meadow reads are clustered by the patch field.
+    const seed = realmById(realmId).seed;
+    if (g.mix === "flags") {
+      return (x + z) % 17 === 0 ? BLOCK.BRICK : BLOCK.STONE;
+    }
+    if (g.mix === "sand") return BLOCK.SANDSTONE;
+    if (g.mix === "pale") {
+      // Halycon's pale flats: sandstone dusted with shale where
+      // the patch field rides high. (EE 995 left Halycon's surface
+      // byte-identical to Logos'; P-5 parts the mixes measurably.)
+      return patchField(realmId, x, z) > 0.55
+        ? BLOCK.SHALE : BLOCK.SANDSTONE;
+    }
+    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+    // The worn path (nova): the walk from the arrival pad to the
+    // Hall's shaft, worn into the dress. Surface only.
+    if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+    // The meadow mix, clustered (P-5): the slow patch field
+    // (cell 26) breathes on both thresholds, so moss gathers
+    // into meadows and dry sandstone into flats — no two
+    // stretches alike, and none of it static.
+    const patch = patchField(realmId, x, z) - 0.5;
+    const lush = vnoise(`${seed}|lush`, x, z, 9);
+    if (lush > g.lushT + patch * 0.3) return BLOCK.MOSS;
+    const dry = vnoise(`${seed}|dry`, x, z, 14);
+    if (dry > g.dryT - patch * 0.3) return BLOCK.SANDSTONE;
+    return BLOCK.GRASS;
+  }
+  if (y >= h - 3) {
+    if (g.mix === "flags") return BLOCK.STONE;
+    if (g.mix === "sand" || g.mix === "pale") return BLOCK.SANDSTONE;
+    return BLOCK.DIRT;
+  }
+  return BLOCK.STONE;
+}
+
+// The dungeon overlay. Returns a block, or null for "carve air here"
+// handled by the caller via the CARVE sentinel: we return -1 for air
+// that must override terrain.
+const CARVE = -1;
+function dungeonBlockAt(x, y, z, surfaceH) {
+  const D = DUNGEON;
+  const inShaft =
+    x >= D.shaftX && x < D.shaftX + 3 && z >= D.shaftZ && z < D.shaftZ + 3;
+  const inHall = x > D.x0 && x < D.x1 && z > D.z0 && z < D.z1;
+=== buildChunkMesh 4570,4740 ===
+function buildChunkMesh(cx, cz, data, opts = {}) {
+  // opts.realmId / opts.atlas / opts.register serve the portal view
+  // (feedback #27): a chunk meshed for ANOTHER realm reads that
+  // realm's chisel map and base generation, wears that realm's
+  // atlas, and keeps its materials out of the main-scene registry.
+  const meshRealm = opts.realmId || state.realm;
+  const group = new THREE.Group();
+  const buckets = { opaque: [], glow: [] };
+  const geo = {
+    opaque: { pos: [], norm: [], uv: [], col: [], idx: [] },
+    glow: { pos: [], norm: [], uv: [], col: [], idx: [] },
+  };
+  const x0 = cx * CHUNK, z0 = cz * CHUNK;
+  // The chisel's levels for THIS chunk, resolved once into local
+  // keys — the mesh loop asks per block and must not pay a
+  // string-keyed realm-map lookup (plus its allocation) for every
+  // one of 16k blocks on every rebuild (v5, feedback #8).
+  const chiselHere = new Map();
+  const realmChisel = sub.chisel.get(meshRealm);
+  if (realmChisel) {
+    for (const [key, lv] of realmChisel) {
+      const [bx, by, bz] = key.split(",").map(Number);
+      const lx = bx - x0, lz = bz - z0;
+      if (lx >= 0 && lz >= 0 && lx < CHUNK && lz < CHUNK) {
+        chiselHere.set(`${lx},${by},${lz}`, lv);
+      }
+    }
+  }
+  const blockAt = (x, y, z) => {
+    if (x >= x0 && x < x0 + CHUNK && z >= z0 && z < z0 + CHUNK) {
+      return chunkBlock(data, x - x0, y, z - z0);
+    }
+    if (meshRealm !== state.realm) return baseBlockAt(sub, meshRealm, x, y, z);
+    return getBlockWorld(x, y, z);
+  };
+  for (let y = 0; y < WORLD_H; y++) {
+    for (let lz = 0; lz < CHUNK; lz++) {
+      for (let lx = 0; lx < CHUNK; lx++) {
+        const b = chunkBlock(data, lx, y, lz);
+        if (b === BLOCK.AIR) continue;
+        const wx = x0 + lx, wz = z0 + lz;
+        const tiles = BLOCK_TILES[b] || BLOCK_TILES[BLOCK.STONE];
+        const bucket = GLOW_BLOCKS.has(b) ? geo.glow : geo.opaque;
+        // The chisel's degrees (feedback #10): a shaped block is
+        // drawn shrunk toward its center by its level — granular
+        // deformation you can see, from the world truth (world.js).
+        const chLv = chiselHere.get(`${lx},${y},${lz}`) || 0;
+        const inset = chLv * 0.13;
+        for (let f = 0; f < 6; f++) {
+          const face = FACES[f];
+          const nb = blockAt(wx + face.dir[0], y + face.dir[1], wz + face.dir[2]);
+          // Every block is solid: a face shows only where it meets air.
+          if (nb !== BLOCK.AIR) continue;
+          const tileIdx = tiles[face.tile];
+          const u0 = (tileIdx % ATLAS_COLS) / ATLAS_COLS;
+          const v0 = 1 - (Math.floor(tileIdx / ATLAS_COLS) + 1) / ATLAS_ROWS;
+          const du = 1 / ATLAS_COLS, dv = 1 / ATLAS_ROWS;
+          const base = bucket.pos.length / 3;
+          const shade = FACE_SHADE[f];
+          for (const c of face.corners) {
+            bucket.pos.push(
+              wx + c[0] + (0.5 - c[0]) * inset,
+              y + c[1] + (0.5 - c[1]) * inset,
+              wz + c[2] + (0.5 - c[2]) * inset);
+            bucket.norm.push(...face.dir);
+            bucket.col.push(shade, shade, shade);
+          }
+          bucket.uv.push(u0, v0 + dv, u0 + du, v0 + dv, u0 + du, v0, u0, v0);
+          bucket.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+        }
+      }
+    }
+  }
+  for (const kind of ["opaque", "glow"]) {
+    const bk = geo[kind];
+    if (!bk.idx.length) continue;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(bk.pos, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(bk.norm, 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(bk.uv, 2));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(bk.col, 3));
+    geometry.setIndex(bk.idx);
+    const tex = opts.atlas || atlasForRealm(meshRealm);
+    const mat = kind === "glow"
+      ? new THREE.MeshLambertMaterial({
+          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+          emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55,
+        })
+      : new THREE.MeshLambertMaterial({
+          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+        });
+    if (opts.register !== false) chunkMats.add(mat);
+    const mesh = new THREE.Mesh(geometry, mat);
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+    buckets[kind] = mesh;
+  }
+  return group;
+}
+
+// A chunk's generated form depends on: its scroll's gravity, the
+// Life density of its cells (crystal growth), and the pressure along
+// its seams (neighbor-scroll growth). Signature those inputs cheaply;
+// regenerate only when they actually change. (Regenerating on every
+// tick regardless was a storm that starved the frame rate.)
+function chunkSignature(cx, cz) {
+  // Generation inputs, v3: the growth levels of the chunk's cells
+  // (quantized — the ramp is slow, so a chunk re-derives a handful
+  // of times while a feature creeps in, not every tick) + gravity.
+  const gx0 = cx * (CHUNK / 2), gz0 = cz * (CHUNK / 2); // cells are 2 blocks
+  let growth = 0;
+  for (let gy = gz0; gy < gz0 + CHUNK / 2; gy++)
+    for (let gx = gx0; gx < gx0 + CHUNK / 2; gx++)
+      growth += Math.round(sub.growthAt(state.realm, gx, gy) * 6);
+  const { sx, sy } = {
+    sx: scrollOfBlock(cx * CHUNK), sy: scrollOfBlock(cz * CHUNK),
+  };
+  const grav = sub.gravityOf(state.realm, sx, sy);
+  let chiselN = 0;
+  const cm = sub.chisel.get(state.realm);
+  if (cm) {
+    for (const key of cm.keys()) {
+      const [x, , z] = key.split(",").map(Number);
+      if (Math.floor(x / CHUNK) === cx && Math.floor(z / CHUNK) === cz) chiselN++;
+    }
+  }
+  return `${growth}|${grav}|${chiselN}`;
+}
+
+function ensureChunk(cx, cz, remeshOnly = false) {
+  const key = chunkKey(cx, cz);
+  let e = chunkStore.get(key);
+  if (!e) {
+    const data = genChunk(sub, state.realm, cx, cz);
+    const group = buildChunkMesh(cx, cz, data);
+    scene.add(group);
+    chunkStore.set(key, { data, group, sig: chunkSignature(cx, cz) });
+    // Neighbors are NOT invalidated: a face of ours that should have
+    // been culled by a neighbor's late-arriving feature ends up
+    // embedded inside that feature — invisible. (Invalidating them
+    // caused a boot-time rebuild storm.)
+    return true;
+  }
+  if (remeshOnly) {
+    const group = buildChunkMesh(cx, cz, e.data);
+    scene.remove(e.group);
+    disposeGroup(e.group);
+    e.group = group;
+    scene.add(group);
+  }
+  return false;
+}
+
+function regenerateChunk(cx, cz) {
+  const key = chunkKey(cx, cz);
+  const e = chunkStore.get(key);
+  if (!e) return ensureChunk(cx, cz);
+  e.data = genChunk(sub, state.realm, cx, cz);
+  e.sig = chunkSignature(cx, cz);
+  const group = buildChunkMesh(cx, cz, e.data);
+  scene.remove(e.group);
+  disposeGroup(e.group);
+  e.group = group;
+  scene.add(group);
+}
+
+function disposeGroup(group) {
+  group.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) { chunkMats.delete(o.material); o.material.dispose(); }
+  });
+=== playBeat area 1300,1500 ===
+//     (pointerdown / keydown, capture phase) unlocks the voice.
+//  3. THE CHOP (fixed EE 178; Will, 2026-11-22: "audio is glitchy —
+//     it doesn't play properly — I did hear it though"). EE 177's
+//     rule was "a live beat interrupts whatever is speaking", and a
+//     scripted CDP probe under the default autoplay policy showed
+//     what that costs in real play: the wake beat was paused at
+//     currentTime 0 by the next beat fired from the SAME click that
+//     unlocked it (0.00 s of 15.84 s heard); N-02 got 1.58 s of
+//     14.02 s before the next click chopped it; the flip and border
+//     beats fired by a single G press annihilated each other at
+//     ct=0; the queued arrival beat was silently discarded. The
+//     voice is now a QUEUE, not a preemption: beats speak one at a
+//     time, in trigger order, each heard through to its end, with a
+//     short breath between them. A trigger for the beat already
+//     speaking or already waiting is a duplicate and is dropped.
+//     Event beats (BEAT-*) comment on a moment: one that has waited
+//     longer than EVENT_MAX_AGE_MS behind the guide's spine is
+//     stale when reached and is let go — except the durable place
+//     announcements (EVENT_KEEP), which stay true. Guide beats
+//     (N-*) are the spine and never expire. Nothing interrupts the
+//     voice except stop() (mute, or the player dismissing the
+//     guide to explore on their own).
+const narration = {
+  cache: new Map(),
+  assets: new Map(),    // Lite (demo30): beat ID -> {status, url, promise}
+  voiceDown: new Set(), // Lite: beats whose voice file failed — text carries them
+  assetWait: false,     // Lite: the queue head is waiting on a fetch
+  prefetching: false,
+  unlocked: false, // a real user gesture has been seen
+  held: false,     // the tab is unwatched: the voice holds (2026-11-26)
+  queue: [],       // [{id, at, event}] waiting to speak, trigger order
+  speaking: null,  // the element currently talking
+  speakingId: null,
+  speakingEntry: null, // the queue entry the speaking element came from
+  gapTimer: 0,     // the breath between beats, while scheduled
+  endedIds: [],    // beats heard through to their end, in order
+  BREATH_MS: 240,
+  OPENING_RATE: 1.4, // EE 1023 (item 4): the opening lines play ~40% faster
+  EVENT_MAX_AGE_MS: 10000,
+  EVENT_KEEP: new Set([ // durable announcements; never stale
+    "BEAT-cross-ashfall", "BEAT-cross-nova", "BEAT-pocket",
+    "BEAT-barrow", "BEAT-quest",
+  ]),
+  lite() {
+    return typeof NF_LITE !== "undefined" ? NF_LITE : null;
+  },
+  ready(id) {
+    if (typeof NARRATION_AUDIO !== "undefined" && NARRATION_AUDIO[id]) return true;
+    // Lite: a beat is ready to queue when the manifest carries it and
+    // its voice has not already failed — the file itself is fetched
+    // by ensureAsset and speak() waits for it (see below). A failed
+    // beat is never queued again; its baked text carries the moment.
+    const L = this.lite();
+    return !!L && !!L.files[id] && !this.voiceDown.has(id);
+  },
+  // Lite: fetch one voice file from this ship's own asset directory,
+  // verify it (byte count, then sha256 when WebCrypto is at hand),
+  // and hold it as an object URL. One retry; a second failure marks
+  // the beat voice-down and resolves null — never throws, never
+  // blocks: the game treats voice as an enhancement layer (§6).
+  ensureAsset(id) {
+    const L = this.lite();
+    if (!L) return Promise.resolve(null);
+    const prev = this.assets.get(id);
+    if (prev) return prev.promise;
+    const info = L.files[id];
+    const st = { status: "fetching", url: null, promise: null };
+    const attempt = (n) => fetch(L.base + info.file).then((r) => {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.arrayBuffer();
+    }).then((buf) => {
+      if (buf.byteLength !== info.bytes) throw new Error("size mismatch");
+      if (!(window.crypto && crypto.subtle)) return buf;
+      return crypto.subtle.digest("SHA-256", buf).then((h) => {
+        const hex = [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+        if (hex !== info.sha256) throw new Error("hash mismatch");
+        return buf;
+      });
+    }).catch((e) => { if (n < 1) return attempt(n + 1); throw e; });
+    st.promise = attempt(0).then((buf) => {
+      st.status = "ready";
+      st.url = URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }));
+      return st.url;
+    }).catch(() => {
+      st.status = "failed";
+      this.voiceDown.add(id);
+      return null;
+    });
+    this.assets.set(id, st);
+    return st.promise;
+  },
+  // Lite: prefetch the guide spine behind the progress element. The
+  // bar counts real fetched bytes of this set (the manifest's own
+  // sizes); the film warms the HTTP cache at idle. Only the resolved
+  // scheme's N-03 variant is prefetched — the other is on-trigger.
+  prefetchGuide() {
+    const L = this.lite();
+    if (!L || this.prefetching) return;
+    this.prefetching = true;
+    const variant = (typeof state !== "undefined" && state.scheme === "AWEF")
+      ? "N-03-AWEF" : "N-03-WASD";
+    const ids = ["N-01", "N-02", variant, "N-04", "N-05", "N-06", "N-07", "N-08", "N-09"]
+      .filter((id) => L.files[id]);
+    const total = ids.reduce((s, id) => s + L.files[id].bytes, 0);
+    let done = 0;
+    this.progress(0, total);
+    ids.forEach((id) => {
+      this.ensureAsset(id).then(() => {
+        done += L.files[id].bytes;
+        this.progress(done, total);
+      });
+    });
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 4000));
+    idle(() => {
+      // A2-LOAD item 4: the video hyperlink is dropped — no intro
+      // film/poster is prefetched or linked from here any more.
+    });
+  },
+  progress(done, total) {
+    const wrap = document.getElementById("nf-progress");
+    if (!wrap) return;
+    if (total <= 0) { wrap.hidden = true; return; }
+    const bar = document.getElementById("nf-progress-bar");
+    const note = document.getElementById("nf-progress-note");
+    if (done >= total) {
+      // Complete is a state, not a disappearance: show the full bar
+      // briefly, then retire. Every increment was a real byte.
+      // A2-LOAD item 1: at least 5000 ms of visibility in total —
+      // a fast arrival must not flash the bar past unnoticed.
+      wrap.hidden = false;
+      if (bar) bar.style.width = "100%";
+      if (note) note.textContent = "Joy's voice has arrived";
+      const shownAt = this.progressShownAt || Date.now();
+      const waitMs = Math.max(900, 5000 - (Date.now() - shownAt));
+      setTimeout(() => { wrap.hidden = true; this.progressShownAt = 0; }, waitMs);
+      return;
+    }
+    if (!this.progressShownAt) this.progressShownAt = Date.now();
+    wrap.hidden = false;
+    if (bar) bar.style.width = Math.round((done / total) * 100) + "%";
+    if (note) note.textContent = "Joy's voice is arriving… " + Math.round((done / total) * 100) + "%";
+  },
+  element(id) {
+    let a = this.cache.get(id);
+    if (!a) {
+      let src = (typeof NARRATION_AUDIO !== "undefined") ? NARRATION_AUDIO[id] : null;
+      if (!src) {
+        const st = this.assets.get(id);
+        if (st && st.status === "ready") src = st.url;
+      }
+      if (!src) return null; // Lite: voice still arriving — speak() waits on ensureAsset
+      a = new window.Audio(src); // NOT bare Audio — see above
+      a.preload = "auto";
+      a.volume = SETTINGS.narration; // the audio panel's narration level
+      a.addEventListener("ended", () => this.onEnded(a));
+      a.addEventListener("error", () => this.onEnded(a));
+      this.cache.set(id, a);
+    }
+    return a;
+  },
+  play(id) {
+    if (!this.ready(id) || sfx.muted) return false;
+    if (id === this.speakingId) return false;               // already saying it
+    if (this.queue.some((q) => q.id === id)) return false;  // already waiting
+    this.queue.push({
+      id, at: performance.now(), event: id.startsWith("BEAT-"),
+    });
+    if (!this.unlocked || this.held) return false; // queued, not spent — the gesture (or the return) speaks it
+    this.pump();
+    return true;
+  },
+  pump() {
+    if (!this.unlocked || this.held || this.speaking || this.gapTimer || this.assetWait) return;
+    const now = performance.now();
+    this.queue = this.queue.filter((q) =>
+      !q.event || this.EVENT_KEEP.has(q.id) ||
+      now - q.at <= this.EVENT_MAX_AGE_MS);
+    const next = this.queue.shift();
+    if (next) this.speak(next);
+  },
+  speak(entry) {
+    try {
+      const a = this.element(entry.id);
+      if (!a) {
+        // Lite: the beat's voice file has not landed yet. Fetch it and
+        // let this entry speak when it arrives; if the fetch failed,
+        // the beat is dropped — its text already carried the moment,
+        // and a lost voice never wedges the queue.
+        this.assetWait = true;
+        this.ensureAsset(entry.id).then(() => {
+          this.assetWait = false;
+          if (this.voiceDown.has(entry.id)) { this.breath(); return; }
+          this.queue.unshift(entry);
+          this.pump();
+        });
+        return true;
+      }
+      this.speaking = a;
+      this.speakingId = entry.id;
+      this.speakingEntry = entry;
+      a.currentTime = 0;
+=== playBeat fn 1640,1760 ===
+      pending: this.queue.map((q) => q.id),
+      speaking: this.speakingId,
+      paused: this.speaking ? this.speaking.paused : true,
+      currentTime: this.speaking ? this.speaking.currentTime : 0,
+      ended: [...this.endedIds],
+      skipped: [...this.skippedIds],
+    };
+  },
+};
+function playBeat(id) {
+  return narration.play(id);
+}
+// The first real gesture unlocks the voice. Capture phase, so the
+// queue starts speaking ahead of the gesture's own handlers; a beat
+// the gesture itself triggers (the guide button advancing) simply
+// takes its place in line behind whatever is speaking.
+for (const ev of ["pointerdown", "keydown"]) {
+  // F-GROK-11: the synthesized audio unlocks on the same first
+  // gesture as the narration -- a keyboard start (any key, e.g.
+  // ArrowUp alone) must leave sfx.ctx running, not silent until a
+  // note key, the dial, or a click happens by.
+  window.addEventListener(ev, () => { narration.unlock(); sfx.unlock(); }, true);
+}
+// ---------- the unwatched tab (2026-11-26) ---------------------------------
+// Will: "audio should stop when the tab isn't active." Every sound
+// the game makes stops while the tab is hidden — stopped, not
+// muted-while-playing: the voice holds (narration.hold, above),
+// the synthesized engine's clock freezes (ctx.suspend halts the
+// wind loop, the LFO and every scheduled tone where it stands),
+// and the Arrival film pauses. On return the engine resumes and
+// the voice takes its interrupted line from the top; the film
+// resumes only if this hold was what paused it — a film the
+// player paused themselves stays paused.
+let filmHeldPause = false;
+function audioHold() {
+  narration.hold();
+  if (sfx.ctx && sfx.ctx.state === "running") {
+    sfx.heldSuspend = true;
+    sfx.ctx.suspend();
+  }
+  const v = $("intro-video");
+  if (v && !v.paused && !v.ended) { filmHeldPause = true; v.pause(); }
+}
+function audioRelease() {
+  narration.release();
+  if (sfx.heldSuspend) {
+    sfx.heldSuspend = false;
+    if (sfx.ctx && sfx.ctx.state === "suspended") sfx.ctx.resume();
+  }
+  if (filmHeldPause) {
+    filmHeldPause = false;
+    const v = $("intro-video");
+    if (v && $("intro-viewer").style.display === "block") {
+      const pr = v.play();
+      if (pr && typeof pr.catch === "function") pr.catch(() => {});
+    }
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) audioHold(); else audioRelease();
+});
+window.addEventListener("pagehide", audioHold);
+window.addEventListener("pageshow", () => { if (!document.hidden) audioRelease(); });
+// Guide step -> the recorded beat that speaks it (NARRATION.md IDs).
+// The v3-only steps (fight, gesture) have no recorded beat yet: they
+// are text-only for now, and PLAN.md says so.
+const GUIDE_BEATS = {
+  wake: "N-01", rifts: "N-02", move: "N-03", numbers: "N-04",
+  bridge: "N-05", ashfall: "N-06", gravity: "N-07", quest: "N-08",
+  done: "N-09", fight: null, gesture: null, handover: null, mark: null,
+};
+
+// The event beats' lines (NARRATION.md — Will's final script): the
+// words Joy speaks when the world's events fire. The toast at each
+// fire site shows the very line the recording speaks, so a beat
+// that cannot play still reads true. BEAT-border-down is SILENT
+// and BEAT-strike-hold has NO DIALOGUE under the script: neither
+// has an entry here, and their fire sites show nothing. BEAT-contact
+// is retired (feedback #24) — its line lives in NARRATION.md only,
+// and the game never triggers it.
+const BEAT_LINES = {
+  "BEAT-arrival": "Nova Prime! Welcome Home, Fox. Your items are on the left.",
+  "BEAT-cross-ashfall": "Ashfall Haven...the rock here remembers the fire that forged the cinders.",
+  "BEAT-cross-nova": "Nova Prime! Home Base and safety. The monsters cannot find you here.",
+  "BEAT-pocket": "Whoa, Fox! This place is entirely new! That tune was powerful.",
+  "BEAT-stay": "This is ours.",
+  "BEAT-flip-up": "Gravity inversion in progress. Reality has shifted, permanently.",
+  "BEAT-flip-down": "Gravity restored.",
+  "BEAT-border-up": "Inverted Gravity Detected.",
+  "BEAT-barrow": "The Unexpected Hall, Fox. Find the Shadow, strike at the Heart. Your vision alone can fix it.",
+  "BEAT-quest": "This ... is the (gasp) Nova Heart, Fox! You've earned this - take the hat. It's yours, for good!",
+  "BEAT-guardian-contact": "This guardian is confused, Fox. You must strike back. Strike, now!",
+  "BEAT-strike-kill": "It is done.",
+  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+  "BEAT-death": "Oh no!! Fox, hold on. I'm getting you out of here. Stay with me...please.",
+  "BEAT-fall": "Fall home, fox.",
+  "BEAT-wash": "wash your hands!",
+  "BEAT-sandmelt": "whoa! you made sand melt!",
+  "BEAT-dance": "dance. music.",
+  "BEAT-giver-seren-offer": "Seren: I am the pathfinder who keeps track of travelers overdue for Homecoming. Three travelers have not yet come home, Fox — meet 3 of them, then come back to me.",
+  "BEAT-giver-seren-complete": "Seren: Three travelers met, and on their way home. Thank you, Fox — no one overdue is forgotten.",
+};
+
+// ---------- persistence helpers --------------------------------------------
+const LS = {
+  get(k, d) {
+    try {
+      const v = localStorage.getItem(k);
+      return v === null ? d : JSON.parse(v);
+    } catch (e) { return d; }
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ }
+  },
+};
+const playerName = LS.get("nova-phox-name", null) || (() => {
+  const n = "fox-" + Math.floor(1000 + Math.random() * 9000);
+  LS.set("nova-phox-name", n);
+  return n;
+})();
+
+=== sandmelt site 1850,1900 ===
+let banterInputAt = performance.now();
+let banterLastMoveAt = performance.now();
+let banterLastTurnAt = -Infinity;
+let banterLastYaw = null;
+let banterLastGlimpseAt = -Infinity;
+const banterVis = new Map();       // monsterId -> currently in a glimpse
+const banterVisSince = new Map();  // monsterId -> glimpse start (ms)
+const banterStruck = new Set();    // monsterIds struck during this glimpse
+let banterAirStart = 0, banterAirX = 0, banterAirY = 0, banterAirZ = 0;
+let banterAirFired = false;
+let banterLastFlipAt = -Infinity;
+let banterSeqNotes = [];           // the ordered notes of the tune being played
+let banterLastNoteAt = 0;
+let banterHallVisited = false, banterHallEnterAt = 0, banterWasAbove = false;
+let banterApproachArmed = false;
+// F-GAME-85 (EE 1553): Joy's water cue — the entry-edge latch for
+// Delta Wood's river channel (armed outside, fires on entry, re-arms
+// on exit; the pure step is riverEntryStep in world.js). No
+// per-session cap was ruled for this cue; the latch governs.
+let washHandsArmed = true;
+// F-GAME-86 (EE 1553): Joy's sand cue — ONE shared per-session
+// counter for both shaping verbs (tryChisel + tryShapeStrike),
+// capped by SAND_MELT_CUE_CAP (world.js). Module-level: module load
+// is the session, and it is NEVER persisted — a fresh session may
+// hear the cue again.
+let sandMeltCuesShown = 0;
+function sandMeltCue() {
+  if (!sandMeltCueAllowed(sandMeltCuesShown)) return;
+  sandMeltCuesShown++;
+  playBeat("BEAT-sandmelt");
+  toast(BEAT_LINES["BEAT-sandmelt"], 4000);
+}
+let banterIdlePeak = 0, banterLastPauseMs = 0, banterPauseEndAt = -Infinity;
+for (const evName of ["keydown", "pointerdown", "wheel", "touchstart"]) {
+  window.addEventListener(evName, () => { banterInputAt = performance.now(); }, { passive: true });
+}
+window.addEventListener("pointermove", (e) => {
+  if (e.buttons > 0) banterInputAt = performance.now();
+}, { passive: true });
+window.addEventListener("pagehide", () => banterPersist());
+// The observation stream: a few times a second the engine hears
+// where the fox is, how still, and what the ground ahead is doing.
+let banterObsAt = 0;
+function banterObserveTick(now) {
+  if (now - banterObsAt < 200) return;
+  banterObsAt = now;
+  const hSpeed = Math.hypot(state.vel.x, state.vel.z);
+  if (hSpeed > 1) banterLastMoveAt = now;
+  if (banterLastYaw !== null && Math.abs(state.yaw - banterLastYaw) > 0.45) {
+    banterLastTurnAt = now;
+  }
+=== GUIDE_BEATS 8830,8920 ===
+  if (step.id === "bridge" || step.id === "ashfall") {
+    state.notes = [];
+    clearTimeout(state.notesTimer);
+    syncHud();
+  }
+  panel.style.display = "block";
+  refreshJoyPortraits(true);
+  // F-1: while the opening exchange runs, the way out of it is
+  // not a ghost — the dismiss stands lit until the handover.
+  {
+    const d = $("guide-dismiss");
+    if (d) d.classList.toggle("skip-on", !step.jit && step.id !== "done");
+  }
+  let beat = GUIDE_BEATS[step.id];
+  if (step.id === "move") {
+    // N-03 was recorded in both schemes (NARRATION.md): the fox
+    // hears the variant matching the keys under their hands.
+    beat = state.scheme === "AWEF" ? "N-03-AWEF" : "N-03-WASD";
+  }
+  if (beat && state.lastGuideBeat !== beat) {
+    state.lastGuideBeat = beat;
+    playBeat(beat);
+  }
+  const lines = step.id === "move"
+    ? [MOVE_LINES[state.scheme] || MOVE_LINES.WASD]
+    : step.lines;
+  $("guide-lines").innerHTML = lines.map((l) => `<p>${l}</p>`).join("");
+  const btn = $("guide-btn");
+  if (step.button) {
+    btn.style.display = "inline-block";
+    btn.textContent = step.button;
+  } else {
+    btn.style.display = "none";
+  }
+  $("guide-hint").textContent = step.hint || "";
+  updateObjective();
+}
+// EE 995 (item 1): Joy's lesson is a per-GAME thing, not a
+// per-load thing — "intro should only play once per game." The
+// guide's place is kept on this machine beside the introduced set
+// (the same pattern); a reload or a continue resumes where the
+// lesson left off — finished stays finished — and only a new game
+// (which clears the key, see NEW_GAME_KEYS) plays it again.
+function saveGuide() {
+  try {
+    localStorage.setItem("nova-phox-guide",
+      JSON.stringify({ step: state.guideStep, done: state.guideDone }));
+  } catch (e) { /* private mode: the lesson simply runs per load */ }
+}
+function restoreGuide() {
+  try {
+    const g = JSON.parse(localStorage.getItem("nova-phox-guide") || "null");
+    if (!g) return;
+    state.guideStep = Math.max(0, Math.min(g.step | 0, GUIDE.length));
+    state.guideDone = !!g.done || state.guideStep >= GUIDE.length;
+  } catch (e) { /* an unreadable record starts the lesson fresh */ }
+}
+function guideAdvance() {
+  const leaving = guideCurrent();
+  if (leaving && leaving.id === "handover") {
+    state.exploreMoved0 = state.movedTotal; // the exploration clock starts
+    banterGoLive(); // and Joy's ambient voice with it
+  }
+  state.guideStep++;
+  if (state.guideStep >= GUIDE.length) state.guideDone = true;
+  saveGuide();
+  // F-1, as reconciled by A2-NARR: the voice steps with the
+  // guide — syncToGuide lets go only of beats already heard or
+  // player-skipped; the new step's beat (played by renderGuide)
+  // queues behind any unheard spine beat still speaking/waiting.
+  {
+    const nstep = guideCurrent();
+    let nbeat = nstep ? GUIDE_BEATS[nstep.id] : null;
+    if (nstep && nstep.id === "move") {
+      nbeat = state.scheme === "AWEF" ? "N-03-AWEF" : "N-03-WASD";
+    }
+    narration.syncToGuide(nbeat);
+  }
+  renderGuide();
+  syncHud();
+}
+function guideNotify(kind) {
+  // Movement/jump are polled in the frame loop; discrete events land here.
+  const step = guideCurrent();
+  if (!step || !step.until) return;
+  if (step.until()) guideAdvance();
+}
+function updateObjective() {
+  const el = $("objective");
+  if (sub.questDone) {
+    el.textContent = "The map is yours now. Explore.";
+=== chunk store / ensureChunk vars ===
+3350:  const chunks = new Set();
+=== tick loop ===
+6098:  requestAnimationFrame(() => {
+6110:  requestAnimationFrame(() => {
+8210:  requestAnimationFrame(() => {
+12123:function animate() {
+12378:requestAnimationFrame(() => requestAnimationFrame(() => bootProgress.complete()));
+12644:      requestAnimationFrame(tick);
+12647:    requestAnimationFrame(tick);

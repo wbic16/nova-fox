@@ -1,0 +1,16 @@
+      stepProfile({ surface: "sand" }).freq < stepProfile({ surface: "stone" }).freq);
+    check("afx: swing and hit profiles vary per instance and stay near the shipped voices",
+      swingProfile({ seq: 1 }).freq !== swingProfile({ seq: 2 }).freq &&
+      Math.abs(swingProfile({ seq: 1 }).freq - 2000) < 200 &&
+      Math.abs(hitProfile({ seq: 1 }).freq - 1400) < 200);
+    const m1 = meetProfile("joy", "first"), m2 = meetProfile("joy", "first");
+    check("afx: a meeting profile is the same for the same traveler on every return",
+      m1.semiA === m2.semiA && m1.semiB === m2.semiB && m1.first === true);
+    const gsrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    check("afx wiring: landings sequence by their own counter, not the dance beat count (F-GAME-106)",
+      game.includes("seq: inDance ? afxDanceBeats : ++afxLandSeq") && game.includes("let afxHopSeq = 0, afxLandSeq = 0"));
+    check("afx wiring: landings sound through the profile — the impact-9 gate is gone (F-GAME-106)",
+      gsrc.includes("hopLandProfile({ impact:") && !gsrc.includes("Math.abs(prevVy) > 9) sfx.land()"));
+    check("afx wiring: liftoff and steps ride their profiles (F-GAME-106)",
+      gsrc.includes("hopLiftProfile({ vy: 8.8") && gsrc.includes("stepProfile({ surface: afxSurfaceHere()"));
+    check("afx wiring: the pulse sounds on send, inside mpPulse (F-GAME-107)",

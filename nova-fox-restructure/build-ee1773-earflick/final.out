@@ -1,0 +1,114 @@
+HEAD=07369836a7a2ccac2c01de9a1aa102662d1c3018
+BRANCH=ee1773-earflick
++ cd /home/wbic16/nf-build-ee1773
+++ git rev-parse HEAD
++ echo HEAD=07369836a7a2ccac2c01de9a1aa102662d1c3018
+++ git branch --show-current
++ echo BRANCH=ee1773-earflick
++ git status --porcelain
+?? builds/demo175/
+ORIGIN_EXO=07369836a7a2ccac2c01de9a1aa102662d1c3018
++ cd /home/wbic16/nf-repo
+++ git rev-parse origin/exo
++ echo ORIGIN_EXO=07369836a7a2ccac2c01de9a1aa102662d1c3018
+++ git ls-remote origin exo
+LSREMOTE=07369836a7a2ccac2c01de9a1aa102662d1c3018	refs/heads/exo
++ echo 'LSREMOTE=07369836a7a2ccac2c01de9a1aa102662d1c3018	refs/heads/exo'
++ cd /home/wbic16/nf-build-ee1773/builds/demo175
++ sha256sum index.html lite.html game3.js test3.mjs world.js build3.py page3.html _built_module3.mjs
+4b3cd43d1f0f22f7d4f5ed3a4b0963ab8fc754c168b6d8ff1b7dd56894978053  index.html
+1ce2670ad73892565addfb0370c1f5d388579c0b0ac3090eb989070f00ed9f46  lite.html
+4d037d1c09e4b2c1665828985202762d41ac650a35910f47571a094c71231af6  game3.js
+5f9f09fbd5f92c0970483fa2ccda38770c55885c1db0fb6850e194014c7d1926  test3.mjs
+5b2202ca6627a81cb03e852411dc745ef15e9a913e8bcc8a02a674051b606f25  world.js
+821e5fba367b539a2a24ece69df2b7ca42651ac8e1510154f78f0451abf1c537  build3.py
+151a4954bc9dc543ce92ba5bf317b1ee9b066e1167851f1a62efaf28a6b6abf8  page3.html
+b019a6698591189ac7af3b31ded25d97f25ea0b08917dd39a5057dd771ae6a1c  _built_module3.mjs
++ ls -l index.html lite.html game3.js test3.mjs
+-rw-rw-r-- 1 wbic16 wbic16  719191 Nov 30 14:51 game3.js
+-rw-rw-r-- 1 wbic16 wbic16 6662563 Nov 30 14:51 index.html
+-rw-rw-r-- 1 wbic16 wbic16   10870 Nov 30 14:51 lite.html
+-rw-rw-r-- 1 wbic16 wbic16  912166 Nov 30 14:49 test3.mjs
++ grep -c NF_SHIP_EE:1768 index.html lite.html game3.js
+index.html:1
+lite.html:1
+game3.js:1
++ grep -o 'NF_SHIP_EE:[0-9]*' game3.js index.html lite.html
++ sort
+      1 game3.js:NF_SHIP_EE:1768
+      1 index.html:NF_SHIP_EE:1768
+      1 lite.html:NF_SHIP_EE:1768
+index.html:3
+lite.html:1
+game3.js:3
+--- diff vs demo174 (snapshot excluded) ---
+Files /home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs and /home/wbic16/nf-build-ee1773/builds/demo175/_built_module3.mjs differ
+Files /home/wbic16/nf-ship-ee1768/builds/demo174/game3.js and /home/wbic16/nf-build-ee1773/builds/demo175/game3.js differ
+Files /home/wbic16/nf-ship-ee1768/builds/demo174/index.html and /home/wbic16/nf-build-ee1773/builds/demo175/index.html differ
+Files /home/wbic16/nf-ship-ee1768/builds/demo174/lite.html and /home/wbic16/nf-build-ee1773/builds/demo175/lite.html differ
+Files /home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs and /home/wbic16/nf-build-ee1773/builds/demo175/test3.mjs differ
+build3.py IDENTICAL
+page3.html IDENTICAL
+world.js IDENTICAL
+--- demo174 untouched ---
+59b31efc8d0ba1b6047fa6c4ac034843485127aef4d10107bce6f7eb73cb1df2  /home/wbic16/nf-ship-ee1768/builds/demo174/index.html
+2ef2ff2748c2ab695c902867d9aeea190a293c49fbfa5916581eecdcdee069e8  /home/wbic16/nf-ship-ee1768/builds/demo174/game3.js
+ddc985b6efc65b0d30feb4146a4115bba05cac7425b79bea31c017982eb1dd67  /home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs
+--- game diff ---
+7648c7648
+<       if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+---
+>       if (ev.action === "spit" || ev.action === "shadow-spit") { sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 }); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+8186c8186
+<   if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+---
+>   if ((m.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(m.kind); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+8322c8322
+<   if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+---
+>   if ((best.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(best.kind); if (best.kind === "mesa") best._lastSoundAt = performance.now(); } // A2-MONSTER: the hurt noise, on a landed strike only
+--- test diff ---
+8936a8937,8960
+>   check("prince: ear-flick writer — a connecting spit writes the sound ledger (stepFightEvents)",
+>     (() => { const i = gameSrcP.indexOf("sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 })");
+>       return i >= 0 && gameSrcP.slice(i - 120, i + 260).includes('ev.action === "spit"') &&
+>         gameSrcP.slice(i - 120, i + 260).includes("m._lastSoundAt = performance.now();"); })());
+>   check("prince: ear-flick writer — a landed strike writes the sound ledger (applyStrikeHit)",
+>     (() => { const i = gameSrcP.indexOf("function applyStrikeHit");
+>       return i >= 0 && gameSrcP.slice(i, i + 2500).includes("sfx.monsterHurt(m.kind)") &&
+>         gameSrcP.slice(i, i + 2500).includes("m._lastSoundAt = performance.now();"); })());
+>   check("prince: ear-flick writer — a landed strike writes the sound ledger (tryStrike, best form)",
+>     (() => { const i = gameSrcP.indexOf("function tryStrike");
+>       return i >= 0 && gameSrcP.slice(i, i + 8000).includes("sfx.monsterHurt(best.kind)") &&
+>         gameSrcP.slice(i, i + 8000).includes("best._lastSoundAt = performance.now();"); })());
+>   check("prince: ear-flick writers are mesa-gated at every site",
+>     (() => { const a = gameSrcP.indexOf("sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 })");
+>       const b = gameSrcP.indexOf("function applyStrikeHit");
+>       const c = gameSrcP.indexOf("function tryStrike");
+>       return a >= 0 && b >= 0 && c >= 0 &&
+>         gameSrcP.slice(a - 120, a + 260).includes('if (m.kind === "mesa") m._lastSoundAt = performance.now();') &&
+>         gameSrcP.slice(b, b + 2500).includes('if (m.kind === "mesa") m._lastSoundAt = performance.now();') &&
+>         gameSrcP.slice(c, c + 8000).includes('if (best.kind === "mesa") best._lastSoundAt = performance.now();'); })());
+>   check("prince: ear-flick writers use the performance.now() clock — never Date.now() or the audio clock",
+>     gameSrcP.includes("m._lastSoundAt = performance.now();") && gameSrcP.includes("best._lastSoundAt = performance.now();") &&
+>     (gameSrcP.match(/_lastSoundAt = performance\.now\(\);/g) || []).length === 3 &&
+>     !gameSrcP.includes("_lastSoundAt = Date.now()") && !gameSrcP.includes("_lastSoundAt = sfx.ctx.currentTime"));
++ uniq -c
++ grep -c NF_SHIP_EE index.html lite.html game3.js
++ echo '--- diff vs demo174 (snapshot excluded) ---'
++ diff -rq /home/wbic16/nf-ship-ee1768/builds/demo174 /home/wbic16/nf-build-ee1773/builds/demo175 -x assets
++ head -40
++ cmp /home/wbic16/nf-ship-ee1768/builds/demo174/build3.py build3.py
++ echo 'build3.py IDENTICAL'
++ cmp /home/wbic16/nf-ship-ee1768/builds/demo174/page3.html page3.html
++ echo 'page3.html IDENTICAL'
++ cmp /home/wbic16/nf-ship-ee1768/builds/demo174/world.js world.js
++ echo 'world.js IDENTICAL'
++ echo '--- demo174 untouched ---'
++ sha256sum /home/wbic16/nf-ship-ee1768/builds/demo174/index.html /home/wbic16/nf-ship-ee1768/builds/demo174/game3.js /home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs
++ echo '--- game diff ---'
++ diff /home/wbic16/nf-ship-ee1768/builds/demo174/game3.js game3.js
++ true
++ echo '--- test diff ---'
++ diff /home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs test3.mjs
++ true

@@ -1,0 +1,374 @@
+=== hunt tick 1860-1895 ===
+        // FACTORS on that desired velocity — the same average pace
+        // over any window, exact continuously instead of by
+        // integer carry. (snaredSteps / huskSteps / braceholdSteps
+        // stay exported and pinned as pure functions; movement
+        // reads the factor.)
+        let pace = steps;
+        if (m.kind === "husk") pace = steps * SNARE_FACTOR; // Item #6: slow by nature — half pace, and half spool (A = 0.5)
+        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above (the burst pace, or 0 on the stop) — the snare's factor must not re-split it */ }
+        else if (snared) pace = steps * SNARE_FACTOR;
+        // ONE integration toward the target — the fox's cell, or
+        // the flicker's captured burst target. The constraint pass
+        // inside _monsterMove holds the F-GAME-44 bubble: the body
+        // presses to the adjacent cell and settles there, still
+        // wanting — it never stops wanting against a living target.
+        this._monsterMove(m, tx, ty, pace, { hunt: true });
+        // EE 1088 (P-3): contact is remembered — the fox's cell is
+        // the pack's last known place, shared with the pack.
+        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") && m.lastKnown &&
+                 (m.mode === "hunt" || m.mode === "search")) {
+        // EE 1088 (P-3): the trail has gone cold — search the last
+        // known place briefly, then give up and go home.
+        if (m.kind === "flicker") {
+          // THE FLICKER searches on its transit beat too: bursts and stops.
+          const cyc = flickerCycleTicks(snared);
+          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+          m._flickerBursting = bursting;
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+        } else {
+          this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
+        }
+      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+        // F-GAME-51: the drift home is ONE integration at the
+=== brace glance ===
+2234:    m.guardTicks = 0;
+2329:      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+2419:    if ((m.guardTicks || 0) > 0) {
+2420:      const rearArc = m.kind === "bracehold" && strikerCell &&
+2422:      if (!rearArc) {
+2423:        m.guardTicks = 0;
+2425:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : "dark thing"} braces — the strike glances off`);
+2467:    // it — a status word ("it braces") must never outlive its creature.
+2484:  // (a brace raises guardTicks), and its view half —
+2490:    if ((m.guardTicks || 0) > 0) m.guardTicks--;
+2535:      m.guardTicks = 3; // braced for the next three ticks; one glance spends it
+      const rearArc = m.kind === "bracehold" && strikerCell &&
+        facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+      if (!rearArc) {
+        m.guardTicks = 0;
+        this.log("guard", realmById(m.realmId).name,
+          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : "dark thing"} braces — the strike glances off`);
+        return false;
+      }
+    }
+    m.hp--;
+    // A2-MONSTER: every landed strike recoils the thing — the view
+    // flinches its mesh on recoilTicks (the countdown lives
+    // here; movement does not — the hunt's discipline is pinned). hurtSeq lets the view sound
+    // the hurt noise exactly when a strike truly landed.
+    m.recoilTicks = RECOIL_TICKS;
+    m.hurtSeq = (m.hurtSeq || 0) + 1;
+    if (m.hp > 0) {
+      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+      // phase pinned, there to be struck at — and hunts the fox
+      // past its haunt until the grudge cools (the monster step
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group. Item #6: the husk is
+        // solitary — its blow calls no pack (and, its kind not
+        // being "surface", a pack call never reaches it either).
+        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") for (const o of this.monsters) {
+          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+              o.realmId !== m.realmId) continue;
+          const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+          if (pdx * pdx + pdy * pdy > 64) continue;
+=== game3 hurt/morph ===
+  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+  // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+  // noise when struck" — the recoil lives in subspace (recoilTicks);
+  // this is its voice, from the same synthesized kit, per kind: a
+  // glimmer yelps high, a husk crackles low (banked embers popping),
+  // the Keeper groans deep, the wisp chirps pale. No assets.
+  monsterHurt(kind) {
+    if (!this.ctx || this.muted) return;
+    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+    if (kind === "flicker") {
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "stratum") {
+      // THE STRATUM: a dry layered crack — band splitting from band.
+      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+    } else if (kind === "undercut") {
+      // THE UNDERCUT: a low wet scrape — the cut answering back.
+      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+    } else if (kind === "wisp") {
+      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+    } else {
+      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+    }
+  },
+  monsterMorph(kind) {
+    // The morph sounds: a rising strain, kind-low for the husk.
+    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+    // no voice, and the parenthetical is never fed to any speech.
+    if (!this.ctx || this.muted) return;
+    this.stats.winds++;
+    const t = this.ctx.currentTime;
+    // The gust: brown noise (the ambient wind's integrator) given an
+    // arc, breathing through a band that opens and closes.
+    const dur = 5.5;
+    const len = Math.floor(dur * this.ctx.sampleRate);
+=== game3 mesh ===
+4620:function buildMonsterMesh(kind) {
+4770:const MONSTER_INTROS = {
+4786:  const intro = MONSTER_INTROS[introKindKey(kind)];
+4791:  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+4803:function introKindKey(kind) {
+4945:      mesh = buildMonsterMesh(m.kind);
+5026:      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+6973:    const mesh = buildMonsterMesh(m.kind);
+8583:// side (+x) of buildMonsterMesh() -- the design page's named
+// the view's half of "they turn red when attacked".
+const monsterHitAt = new Map();
+const RED_HOT = new THREE.Color(0xff2418);
+
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+    heart.position.set(0.56, 1.12, 0);
+    heart.rotation.y = Math.PI / 2;
+    g.add(heart);
+    g.userData.heartMesh = heart;
+  }
+  if (kind === "husk") {
+    // Item #6 (THE CINDER HUSK): a glimmer that burned and did not
+    // go out — near-black body, ember-orange studs, emissive crack
+    // seams, a low steady light, one step larger than a glimmer.
+    g.scale.setScalar(1.3);
+    dark.color.set(0x0b0908); dark.emissive.set(0xff4400); dark.emissiveIntensity = 0.35;
+    studMat.color.set(0x2a1408); studMat.emissive.set(0xff6a00); studMat.emissiveIntensity = 1.1;
+    const seamMat = mat(0x1a0d06, 0xff5500, 1.6);
+    for (const [sy2, sz2, len] of [[0.95, 0.12, 0.7], [0.8, -0.26, 0.45], [1.15, -0.05, 0.3]]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.07), seamMat);
+      seam.position.set(0.54, sy2, sz2);
+      g.add(seam);
+    }
+    const glow = new THREE.PointLight(0xff5a1a, 0.55, 7); // low and steady, never bright
+    glow.position.y = 1.0;
+    g.add(glow);
+  }
+  if (kind === "bracehold") {
+    // THE BRACEHOLD: squat and wide, planted on a flat terrace-step
+    // plinth of its realm's stone; the studs read in a level row
+    // like a terrace edge; low steady eyes. No PointLight of its
+    // own — the husk owns the low light; this thing owns stillness.
+    g.scale.setScalar(1.1);
+    dark.color.set(0x0d0f14); dark.emissive.set(0x2a1e08); dark.emissiveIntensity = 0.3;
+    body.scale.set(1.35, 0.72, 1.15); // squat and wide
+    body.position.y = 0.78;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.5), legMat);
+    plinth.position.y = 0.11;
+    g.add(plinth);
+    studMat.color.set(0x3a332a); studMat.emissive.set(0x8a6a2a); studMat.emissiveIntensity = 0.5;
+  }
+  if (kind === "flicker") {
+    // THE FLICKER: a glimmer that never learned to stay — the dark
+    // body stretched long, pale silver-white studs, flare eyes above.
+    // Its light is a brief strobe at each stop (syncMonsterMeshes),
+    // dark while it runs: NO steady PointLight here.
+    g.scale.setScalar(0.8);
+    dark.color.set(0x0a1230);
+    studMat.color.set(0xdfe8ee); studMat.emissive.set(0xcfe8ff); studMat.emissiveIntensity = 1.4;
+    body.scale.set(1.5, 1.0, 0.9); // elongated bricks
+    body.position.y = 0.95;
+  }
+  if (kind === "undercut") {
+    // THE UNDERCUT: a long, low dark-thing hugging the channel bed —
+    // the body stretched long and sunk low, a pale scored line along
+    // its flank at the carve's depth, eyes set just above the bed's
+    // edge. No PointLight of its own — the husk owns the low light;
+    // this thing owns the cut.
+    g.scale.setScalar(0.95);
+    dark.color.set(0x0a0f14);
+    body.scale.set(1.6, 0.55, 0.9); // long and low
+    body.position.y = 0.55;
+    const scoreMat = mat(0x2a2f28, 0xcfd8c2, 0.8);
+    const score = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.05), scoreMat);
+    score.position.set(0, 0.62, 0.47);
+    g.add(score);
+  }
+  if (kind === "stratum") {
+    // THE STRATUM: a layered strata-slab body — stacked bands of
+    // stone-flesh, each band a slightly different shade, eyes set
+    // steady along the top band (the shared eye pair above). No
+    // glow of its own and NO PointLight — the husk owns the low
+    // light; this thing owns the bands.
+    dark.color.set(0x11131a);
+    body.scale.set(1.15, 0.9, 1.0); // a slab, wider than it is tall
+    body.position.y = 0.82;
+    const bandShades = [0x1a1d26, 0x232733, 0x171a21];
+    bandShades.forEach((shade, i) => {
+      const bandMat = mat(shade, 0x0a1020, 0.25);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(1.22 - i * 0.07, 0.16, 1.06 - i * 0.05), bandMat);
+      band.position.y = 0.52 + i * 0.3;
+      g.add(band);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+};
+function startIntro(kind) {
+=== game3 rift lists ===
+7237:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum") || m.realmId !== state.realm) continue;
+7511:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum") || m.realmId !== state.realm) continue;
+=== game3 eye ===
+4653:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4654:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+=== test imports ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  guardianPhase, guardianStrikeDamage,
+=== stratum test section ===
+6317:  console.log("\n== THE UNDERCUT ==");
+6562:// --- THE STRATUM (monster stream, EE 1461 design) ---------------------------
+6564:  console.log("\n== THE STRATUM ==");
+6805:    gameSrc.includes('stratum: { name: "THE STRATUM"') &&

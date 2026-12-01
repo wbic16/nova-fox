@@ -1,0 +1,95 @@
+=== VERIFY EE1576 demo111 START ===
+now=2026-11-29T15:44:09-06:00 EE_NOW=1575
+node_check_exit=0
+--- diff -rq demo110 vs demo111 ---
+Files builds/demo110/cdp_test3.mjs and builds/demo111/cdp_test3.mjs differ
+diffrq_exit=1
+diff_lines=26
+--- builds/demo110/cdp_test3.mjs	2026-11-29 15:14:38.145982724 -0600
++++ builds/demo111/cdp_test3.mjs	2026-11-29 15:43:59.999283502 -0600
+@@ -2172,7 +2172,22 @@
+     await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+   const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+   await keyDown("w", "KeyW");
+-  await sleep(900);
++  // EE1576 (EE1575 diagnosis S7): the fixed 900 ms hold was a
++  // frame-delivery bet, not a resume test -- under SwiftShader pace
++  // a 900 ms wall window can contain a single animate() frame, and
++  // one dt-clamped frame from rest displaces exactly 0.42 blocks
++  // (accel 42 x dt 0.1 x dt 0.1), short of the 0.5 threshold
++  // (Jenkins #117). Hold W and poll state.pos until the fox has
++  // genuinely moved > 0.5 or the suite's own 60 s patience
++  // (walkThroughRift / crossHomeToNova / touch crossing) expires;
++  // W is released before resumePos2 is read. Pacing fix only --
++  // the assertion below stays byte-unchanged.
++  const resumeT0 = Date.now();
++  while (Date.now() - resumeT0 < 60000) {
++    const resumePoll = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
++    if (Math.hypot(resumePoll.x - resumePos.x, resumePoll.z - resumePos.z) > 0.5) break;
++    await sleep(100);
++  }
+   await keyUp("w", "KeyW");
+   const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+   check("console: play resumes unbroken after it closes",
+--- game byte hashes demo110 vs demo111 ---
+game3.js IDENTICAL bcdcbc0f6c373dc563e321b5f267b13f25c9aa5ba66d3df85df805919f2ae233
+world.js IDENTICAL c18b59ff31877f797e6dfab0961879a6826823b69e9cf1f2e6c1d17a44265146
+test3.mjs IDENTICAL 61fd3e4f66d6cbff1e346aafeea19817bf41301bbe1d4a72dccaabceb8536fb3
+build3.py IDENTICAL 9e8757976c29bde3bcc39b481ae8de3c64b52dfeab006d99d1e248c08bd7d2dc
+index.html IDENTICAL 4bcd3c323545c9654a18f13a04a636f125dfb0100f00e4c34e249e97bceb4213
+page3.html IDENTICAL 0a540f97cfd6a6a440e82501782abbfbfdd0e35e2dd30789b2849ec69c06cf1b
+--- NF_SHIP_EE demo111 ---
+      1 NF_SHIP_EE:1562
+--- assertion byte-check ---
+2193:  check("console: play resumes unbroken after it closes",
+    Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+assertion_line_present
+    `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+detail_line_present
+--- leg context demo111 ---
+2173:  const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2183:  // W is released before resumePos2 is read. Pacing fix only --
+2185:  const resumeT0 = Date.now();
+2186:  while (Date.now() - resumeT0 < 60000) {
+2187:    const resumePoll = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2188:    if (Math.hypot(resumePoll.x - resumePos.x, resumePoll.z - resumePos.z) > 0.5) break;
+2192:  const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2194:    Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+2195:    `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+2178:   // one dt-clamped frame from rest displaces exactly 0.42 blocks
+2179:   // (accel 42 x dt 0.1 x dt 0.1), short of the 0.5 threshold
+2180:   // (Jenkins #117). Hold W and poll state.pos until the fox has
+2181:   // genuinely moved > 0.5 or the suite's own 60 s patience
+2182:   // (walkThroughRift / crossHomeToNova / touch crossing) expires;
+2183:   // W is released before resumePos2 is read. Pacing fix only --
+2184:   // the assertion below stays byte-unchanged.
+2185:   const resumeT0 = Date.now();
+2186:   while (Date.now() - resumeT0 < 60000) {
+2187:     const resumePoll = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2188:     if (Math.hypot(resumePoll.x - resumePos.x, resumePoll.z - resumePos.z) > 0.5) break;
+2189:     await sleep(100);
+2190:   }
+2191:   await keyUp("w", "KeyW");
+2192:   const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2193:   check("console: play resumes unbroken after it closes",
+2194:     Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+2195:     `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+2196:   // =====================================================================
+2197:   // THE ESC MENU (demo13, 2026-11-26): every row's real behavior —
+2198:   // open/close, keyboard navigation, the honest LAN state, the
+2199:   // binding store (capture, swap, refusal, reset), the real video
+2200:   // and audio settings, the .phext save, the merge's honest states,
+2201:   // quit-to-title, and the new-game confirm gate (last: it reloads).
+2202:   await key("Escape", "Escape");
+2203:   check("menu: Esc opens the menu",
+2204:     await evalJs("NOVA_FOX3.menuState().open") === true &&
+2205:     (await evalJs("document.getElementById('menu').style.display")) === "block");
+--- fixed hold gone from this leg (sleep(900) count total, expect only the other leg at ~1734) ---
+1734:  await sleep(900);
+?? builds/demo111/
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+=== VERIFY DONE ===

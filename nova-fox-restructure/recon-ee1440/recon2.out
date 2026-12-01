@@ -1,0 +1,200 @@
+=== A. DUNGEON record (world.js 325-345) ===
+
+// ---------- the quest (Nova Prime): the Deep Stone ----------------------
+// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+// a hall under the hill, a glowing deep stone at its far end, and a
+// guardian the subspace keeps there.
+
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+=== B. guardianPhase + shutter (world.js 405-470) ===
+  return Math.atan2(Math.cos(heading), Math.sin(heading)) - Math.PI / 2;
+}
+
+// EE 1037 (item 3): the Shadow's phase, from its wounds alone —
+// phase 1 unwounded-ish (hp 5–6), phase 2 at hp <= 4 (it learns
+// the rush), phase 3 at hp <= 2 (shorter tells, shorter mercy).
+export function guardianPhase(m) {
+  if (!m || m.kind !== "guardian") return 0;
+  return m.hp <= 2 ? 3 : m.hp <= 4 ? 2 : 1;
+}
+
+// EE 1037 (item 3): what a strike against the Shadow is WORTH, in
+// hit points of damage — the Heart gate, pure so the suite pins it
+// and the view quotes it. Exposed Heart: the weapon's damage, +1
+// for a charged blow (item 4). Shuttered Heart: a charged blow
+// cracks the shutter for 1; anything else glances — 0. Non-guardian
+// things are not gated: the weapon's damage stands.
+
+// ---------- Attempt 2 (A2-MONSTER): the fight clock ---------------------
+// Will (Play 1): "monster fights are no fun — write RPG-style actions
+// for the enemies that apply on timer ticks, have them morph and grow
+// more dangerous." The fight clock lives here, in subspace, beside
+// the hunt: while a thing is ENGAGED (or aggroed) with the fox in its
+// realm, its fight ticks accrue; on its action interval it performs
+// the next action in its kind's repertoire (a deterministic cycle —
+// every client reads the same fight); at its kind's thresholds it
+// MORPHS — a visible stage change the view renders larger and hotter
+// — and grows more dangerous: action damage rises with the stage,
+// the action interval shortens, and at the final stage its pursuit
+// gains a step. The wisp is exempt from all of it: it cannot hurt
+// you, learns no actions, and never morphs. The husk never summons
+// and never calls a pack — it is solitary (Item #6) — and no kind
+// summons here at all: a struck glimmer's pack already answers
+// through the strike share, and a second caller would double it.
+export const FIGHT_STAGE_TICKS = {
+  surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+  husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+  bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+  wisp: [],
+};
+export const FIGHT_STAGE_NAMES = {
+  surface: ["Glimpse-true", "Kindled", "Unbound"],
+  husk: ["Banked", "Cracked", "Molten"],
+  flicker: ["Still", "Stirred", "Alight"],
+  bracehold: ["Settled", "Rooted", "Entrenched"],
+  guardian: ["Keeper", "Woken", "Heart-Bared"],
+  wisp: ["Pale"],
+};
+export const MONSTER_ACTIONS = {
+  surface: ["lunge", "spit", "guard"],
+  husk: ["spit", "lunge", "brace"],
+  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+  guardian: ["shadow-spit", "roar"],
+  wisp: [],
+};
+export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+export function monsterFightStage(kind, fightTicks) {
+  const th = FIGHT_STAGE_TICKS[kind] || [];
+  let s = 0;
+  for (const t of th) if ((fightTicks || 0) >= t) s++;
+  return s;
+}
+=== C. shutter mentions ===
+world.js:419:// for a charged blow (item 4). Shuttered Heart: a charged blow
+world.js:420:// cracks the shutter for 1; anything else glances — 0. Non-guardian
+world.js:2073:      // number is not the difficulty; the shuttered Heart is.
+game3.js:4584:    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+game3.js:4689:// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+game3.js:5998://     cracks the Shadow's shuttered Heart short of its fall.
+game3.js:6001://     and the ward strikes it as you pass. A glance (the shuttered
+game3.js:6214:      damagePopup("its heart is shuttered", "#8d99b0");
+game3.js:6272:  // EE 1037 (item 3): the Shadow's Heart is shuttered except in its
+game3.js:6276:  // its point everywhere else, and cracks the shutter itself.
+game3.js:6281:    damagePopup("its heart is shuttered", "#8d99b0");
+game3.js:8655:    ["Charged strike", `hold ${keyName(BIND.strike)} past the gather and release — +1 damage, and the blow that cracks a shuttered Heart.`],
+=== D. shaft fill (world.js 2965,2995) ===
+  if (realmId !== DUNGEON.realm) return null;
+  const d = DUNGEON;
+  // The Deep Stone and the pedestal it stands on: the goal is not
+  // geometry.
+  if (x === d.deepStone.x && z === d.deepStone.z &&
+      (y === d.deepStone.y || y === d.deepStone.y - 1)) return "deepstone";
+  // The Hall's volume — its built structure and its interior air.
+  // The Hall is a built place, not terrain.
+  if (x >= d.x0 && x <= d.x1 && z >= d.z0 && z <= d.z1 &&
+      y >= d.floorY && y <= d.ceilY) return "hall";
+  // The entrance shaft: a solid fill above the ceiling seals the
+  // only route down. Carving the shaft's walls seals nothing.
+  if (block !== BLOCK.AIR &&
+      Math.abs(x - d.shaftX) <= 1 && Math.abs(z - d.shaftZ) <= 1 &&
+      y > d.ceilY) return "sealed-route";
+  return null;
+}
+
+// ---------- fight skills, tier 2: the world skills (EE 1087 batch, P-4) -----
+// Tier 1 (demo35) drew on the fox; tier 2 draws each skill from a
+// world system — the geometry record, the realm's declared gravity,
+// the spectral flute. The pure arithmetic lives here, beside the
+// systems themselves; the view (game3.js) holds the stamps and the
+// verbs. Nothing in this section writes to any scroll: the feint is
+// read-only by construction, the snare is a field on the monster,
+// and the shaping strike writes through P-1's geometry path in the
+// view, gated by the pure gate below.
+
+// The shaping strike's combat rate limit: one block mid-fight can
+// never out-dig the shaping tools. A chisel stroke at the grand
+// brush writes 16 geometry lines at a click; the strike writes ONE
+=== E. dungeonBlockAt shaft spiral (world.js 3515,3560) ===
+// The dungeon overlay. Returns a block, or null for "carve air here"
+// handled by the caller via the CARVE sentinel: we return -1 for air
+// that must override terrain.
+const CARVE = -1;
+function dungeonBlockAt(x, y, z, surfaceH) {
+  const D = DUNGEON;
+  const inShaft =
+    x >= D.shaftX && x < D.shaftX + 3 && z >= D.shaftZ && z < D.shaftZ + 3;
+  const inHall = x > D.x0 && x < D.x1 && z > D.z0 && z < D.z1;
+  if (inShaft && y > D.ceilY) {
+    // The way down: open air, with one foothold brick per level
+    // walking the shaft's perimeter — a spiral you can climb back up,
+    // one jump at a time. The center stays open for the drop.
+    if (y >= surfaceH) return CARVE;
+    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+    const PERIM = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+    const pi = (((href - y) % 8) + 8) % 8;
+    const [px, pz] = PERIM[pi];
+    if (x - D.shaftX === px && z - D.shaftZ === pz) return BLOCK.BRICK;
+    return CARVE;
+  }
+  if (x === D.x0 || x === D.x1 || z === D.z0 || z === D.z1) {
+    if (y > D.floorY && y <= D.ceilY + 1) return BLOCK.BRICK; // hall walls
+    return null;
+  }
+  if (inHall) {
+    if (y === D.floorY) return BLOCK.BRICK; // hall floor
+    if (y === D.ceilY + 1) return BLOCK.BRICK; // hall ceiling (rock above)
+    if (y > D.floorY && y <= D.ceilY) {
+      // The deep stone on its pedestal.
+      if (x === D.deepStone.x && z === D.deepStone.z) {
+        if (y === D.deepStone.y - 1) return BLOCK.STONE;
+        if (y === D.deepStone.y) return BLOCK.DEEPSTONE;
+      }
+      // A few pillars, deterministic.
+      if ((x - D.x0) % 8 === 4 && (z - D.z0) % 9 === 5) return BLOCK.BRICK;
+      return CARVE;
+    }
+  }
+  return null;
+}
+
+// How hard the neighbor across the nearest border is pressing in:
+// the alive fraction of the neighbor scroll's edge line adjacent to
+// this cell's scroll, when the cell is within 2 cells of that border.
+const _edgeCol = (scroll, col) => {
+=== F. boss state / guardian death ===
+world.js:444:  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+world.js:452:  guardian: ["Keeper", "Woken", "Heart-Bared"],
+world.js:495:  const exposed = !!(m.boss && m.boss.state === "exposed");
+world.js:1662:        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+world.js:2075:      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+world.js:2211:  // the view drains (the boss.slamTick idiom, generalized).
+world.js:2301:    if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+world.js:2302:    const b = m.boss;
+world.js:2310:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+world.js:2334:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+world.js:2342:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+world.js:2374:      this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+game3.js:4698:  const st = m.boss ? m.boss.state : "guard";
+game3.js:5751:// blow (boss.slamTick, boss.slamCell — the cell it read when the fall
+game3.js:5786:  if (g && g.boss && g.boss.slamTick > slamSeenTick) {
+game3.js:5787:    slamSeenTick = g.boss.slamTick;
+game3.js:5801:    const sc = g.boss.slamCell;
+game3.js:12324:      boss: g.boss ? { state: g.boss.state, slamTick: g.boss.slamTick } : null,

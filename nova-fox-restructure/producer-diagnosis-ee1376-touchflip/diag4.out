@@ -1,0 +1,202 @@
+=== cdp_test3.mjs 1300-1500 (touch section start) ===
+        { configurable: true, get: () => ${h} });
+      document.dispatchEvent(new Event("visibilitychange"));
+    })()`);
+  };
+  // The voice must be at rest before the hold can be observed:
+  // whatever the road here left speaking or queued drains first.
+  await waitFor("NOVA_FOX3.narration.state().speaking === null && " +
+    "NOVA_FOX3.narration.state().pending.length === 0", 90000, "the voice at rest");
+  await evalJs("NOVA_FOX3.openIntroViewer()");
+  await sleep(300);
+  check("the status board stands in the viewer for the visibility test (no video element)",
+    (await evalJs("document.getElementById('intro-viewer').style.display")) === "block" &&
+    (await evalJs("document.getElementById('intro-video')")) === null &&
+    (await evalJs("!!document.getElementById('intro-board')")) === true &&
+    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("Status"));
+  // N-03 speaks in the fox's scheme variant (demo22): resolve
+  // the take this player hears and drive the hold test with it.
+  const n03 = await evalJs(
+    "NOVA_FOX3.state.scheme === 'AWEF' ? 'N-03-AWEF' : 'N-03-WASD'");
+  await evalJs(`NOVA_FOX3.narration.play('${n03}')`);
+  check("a fresh beat speaks for the visibility test, and gets past its opening",
+    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
+      "NOVA_FOX3.narration.state().currentTime > 2", 10000, "N-03 well in"),
+    JSON.stringify(await evalJs("NOVA_FOX3.narration.state()")));
+  await setHidden(true);
+  await sleep(250);
+  check("hidden tab: the voice holds — the beat is back at the queue's head, whole",
+    await evalJs("NOVA_FOX3.narration.state().held") === true &&
+    await evalJs("NOVA_FOX3.narration.state().speaking") === null &&
+    await evalJs("NOVA_FOX3.narration.state().pending[0]") === n03);
+  check("hidden tab: the engine's clock is suspended — stopped, not muted",
+    await evalJs("NOVA_FOX3.audioState().ctx") === "suspended" &&
+    await evalJs("NOVA_FOX3.audioState().heldSuspend") === true);
+  check("hidden tab: no film element appears and the status board stays in the viewer",
+    await evalJs("document.getElementById('intro-video')") === null &&
+    (await evalJs("document.getElementById('intro-viewer').style.display")) === "block" &&
+    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("Status"));
+  await setHidden(false);
+  check("return: the held beat speaks again, from its start — not mid-line",
+    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
+      "NOVA_FOX3.narration.state().currentTime < 1.5", 8000, "N-03 from its start"));
+  check("return: the engine's clock runs again",
+    await waitFor("NOVA_FOX3.audioState().ctx === 'running'", 5000, "ctx running"));
+  check("return: the status board is still presented — no film resumed in its place",
+    (await evalJs("document.getElementById('intro-video')")) === null &&
+    (await evalJs("document.getElementById('intro-viewer').style.display")) === "block" &&
+    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("Status"));
+  await evalJs("NOVA_FOX3.closeIntroViewer()");
+  await sleep(200);
+
+  // TOUCH (Will, 2026-11-26): "mobile needs a way to play." Every
+  // verb, through real touch events: the stick walks, a drag on
+  // the world looks, the buttons jump and flip, an armed drag
+  // draws and flutes.
+  // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+  // for today is spent under the once-a-day ruling, and the flip
+  // button needs a realm whose day is fresh. Cross by the bridge
+  // tune first, as a player does.
+  // A2-HARNESS (fix batch #2, A): the board section above opened
+  // the status board (B) and nothing since has closed it — the
+  // board's enlarged panel covers every point worldPoint probes,
+  // so each probe came back panel-owned, the world drags were
+  // swallowed by the touch-UI subtrees, and the drawn triangle
+  // was never recorded (Jenkins #36, investigator cluster A:
+  // with the board closed every probe fraction returns the
+  // canvas). Close it here, at the section head, through the
+  // game's own toggle path — the same btn-board click the form
+  // and roadmap sections use — if it stands open.
+  await evalJs(`(() => { const b = document.getElementById('board');
+    if (b.style.display === 'block') document.getElementById('btn-board').click(); return true; })()`);
+  await sleep(300);
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  await walkThroughRift("ashfall");
+  check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold any standing rift
+  await sleep(400);
+  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the touch tests");
+  const canvasC = await evalJs(`(() => {
+    const r = document.querySelector('#stage canvas').getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+  })()`);
+  // World-drag probe points (portal-fix pass, EE 954): a drag
+  // that STARTS on a UI panel is ignored by the game on purpose
+  // (its document touchstart handler skips the TOUCH_UI subtrees)
+  // — and in this small viewport the canvas center sits inside
+  // #bottombar, so the old world-drag legs never reached the
+  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+  // canvas itself owns, in its upper reaches, clear of every
+  // panel. Only the start point matters: moves are tracked by
+  // touch identifier wherever they wander.
+  const worldPoint = async (fx, fy) => evalJs(`(() => {
+    const cv = document.querySelector('#stage canvas');
+    const r = cv.getBoundingClientRect();
+    const tries = [[${fx}, ${fy}], [0.5, 0.3], [0.5, 0.2], [0.36, 0.3], [0.64, 0.3], [0.5, 0.42]];
+    for (const [tx, ty] of tries) {
+      const x = Math.round(r.left + r.width * tx);
+      const y = Math.round(r.top + r.height * ty);
+      if (document.elementFromPoint(x, y) === cv) return { x, y };
+    }
+    return null;
+  })()`);
+  const wpFound = await worldPoint(0.5, 0.3);
+  check("touch: a world-owned probe point exists for the drag legs",
+    !!wpFound, `canvas center=${JSON.stringify(canvasC)}`);
+  const wp = wpFound || canvasC;
+  await touchEv("touchStart", [[canvasC.x, canvasC.y]]);
+  await touchEv("touchEnd", []);
+  check("touch: the first touch raises the touch controls",
+    await evalJs("NOVA_FOX3.touchState().touch") === true &&
+    await evalJs("getComputedStyle(document.getElementById('touchui')).display") === "block");
+  const centerOf = async (id) => evalJs(`(() => {
+    const r = document.getElementById('${id}').getBoundingClientRect();
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), r: r.width / 2 };
+  })()`);
+  const tap = async (id) => {
+    const c = await centerOf(id);
+    await touchEv("touchStart", [[c.x, c.y]]);
+    await sleep(60);
+    await touchEv("touchEnd", []);
+  };
+  const stick = await centerOf("stick");
+  const movedBefore = await evalJs("NOVA_FOX3.state.movedTotal");
+  await touchEv("touchStart", [[stick.x, Math.round(stick.y - stick.r * 0.9)]]);
+  await sleep(4000);
+  await touchEv("touchEnd", []);
+  check("touch: the stick walks the fox",
+    (await evalJs("NOVA_FOX3.state.movedTotal")) > movedBefore + 0.5,
+    `movedTotal ${movedBefore} -> ${await evalJs("NOVA_FOX3.state.movedTotal")}`);
+  const yawBefore = await evalJs("NOVA_FOX3.state.yaw");
+  await touchEv("touchStart", [[wp.x, wp.y]]);
+  await touchEv("touchMove", [[wp.x - 60, wp.y]]);
+  await touchEv("touchMove", [[wp.x - 130, wp.y]]);
+  await touchEv("touchEnd", []);
+  check("touch: a drag on the world turns the fox",
+    Math.abs((await evalJs("NOVA_FOX3.state.yaw")) - yawBefore) > 0.25,
+    `yaw ${yawBefore} -> ${await evalJs("NOVA_FOX3.state.yaw")}`);
+  const jumpedBefore = await evalJs("NOVA_FOX3.state.jumped");
+  // A2-HARNESS (fix batch #4): the touch jump verb is gated on
+  // state.onGround — a tap landing mid-fall is silently dropped
+  // and the counter can never move. Wait until the fox is
+  // grounded before the tap; if the counter still has not moved
+  // within ~5 s and the fox is grounded, re-tap once.
+  await waitFor("NOVA_FOX3.state.onGround", 10000, "grounded for the touch jump");
+  await tap("t-jump");
+  if (!(await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 5000, "touch jump (first tap)")) &&
+      (await evalJs("NOVA_FOX3.state.onGround"))) {
+    await tap("t-jump");
+  }
+  check("touch: the jump button jumps",
+    await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 20000, "touch jump"));
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "landed after the touch jump");
+  await tap("t-flip");
+  check("touch: the flip button turns down upside down",
+    await waitFor("NOVA_FOX3.state.gravDir === -1", 20000, "touch flip"));
+  check("touch: the fox lands on the new ceiling",
+    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing (touch)"),
+    await evalJs("NOVA_FOX3.state.pos.y"));
+  // F12 re-pin (EE 1339), same ruling as the G legs above: the
+  // second tap lands inside the 120 s correction window (the
+  // ceiling landing above takes seconds), so it CORRECTS the
+  // fox's own shift — down is restored, the correction names
+  // itself, and the day is spent either way: no second shift,
+  // no toggle loop (a third tap would be refused). The window
+  // must still stand open; if it has closed this leg fails
+  // loudly instead of silently re-pinning a refusal.
+  check("touch: the correction window stands open over the fox's own fresh shift",
+    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+  await tap("t-flip");
+  check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+    await evalJs("NOVA_FOX3.gravityState().allowed") === false &&
+    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+    await evalJs("NOVA_FOX3.gravityState().known") >= 2 &&
+    (await evalJs("document.getElementById('comms').textContent")).includes("Correction"),
+    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+  await tap("t-draw");
+  check("touch: the draw button arms the second instrument",
+    await evalJs("NOVA_FOX3.touchState().mode") === "draw");
+  // The drawn triangle is anchored on the probed world point
+  // (its apex): the old fixed vertices sat low in this small
+  // viewport, inside #bottombar's band, so the stroke's first
+  // touch was panel-owned and the stroke was never recorded.
+  const tTriVerts = [
+    [wp.x, wp.y],
+    [wp.x + 130, wp.y + 150],
+    [wp.x - 130, wp.y + 150],
+    [wp.x, wp.y],
+  ];
+  const tTriPts = [];
+  for (let v = 0; v < tTriVerts.length - 1; v++) {
+    const [x0, y0] = tTriVerts[v], [x1, y1] = tTriVerts[v + 1];
+    for (let i = 0; i < 10; i++) {
+      tTriPts.push([Math.round(x0 + (x1 - x0) * (i / 10)), Math.round(y0 + (y1 - y0) * (i / 10))]);

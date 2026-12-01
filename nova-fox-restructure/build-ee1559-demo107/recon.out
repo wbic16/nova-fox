@@ -1,0 +1,178 @@
+=== RECON EE1559 demo107 START ===
+now=2026-11-29T13:48:58-06:00 unix=1795981738 EE_NOW=1559
+branch=exo
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0
+head=6e951a050e5b9fbe7647d7ca6b957c141596c9f4
+origin_exo=6e951a050e5b9fbe7647d7ca6b957c141596c9f4
+lsremote_exo=6e951a050e5b9fbe7647d7ca6b957c141596c9f4	refs/heads/exo
+tracked_dirty=0
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+REBASE BUILD-QUEUE.md: 0
+REBASE JOY-BANTER-DRAFT-EMISE.md: 0
+REBASE JOY-BANTER.md: 0
+REBASE MR-ENTRY.md: 0
+REBASE README.md: 0
+REBASE_NEEDED_TOTAL=0
+demo107_on_exo_ls_tree:
+demo107 NOT on exo HEAD
+demo107_dir_exists:
+ls: cannot access 'builds/demo107': No such file or directory
+demo106_on_exo:
+demo106 NOT on exo HEAD
+branches ee1555:
+ebe0ef45d4e58e3be7cb693d0ce72f09caf4da3a	refs/heads/ee1555-hum-cue
+demo105_index_sha=9d75ed75b244ef63c39cee12096d2675cedebf6bf59f9a15f93c33952d59a8af  builds/demo105/index.html
+demo105_bytes=6380274
+NF_SHIP demo105:
+      1 NF_SHIP_EE:1532
+--- narration leg ---
+387:  check("narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+     1	    await evalJs("NOVA_FOX3.paletteNow().fog") === derivedNova.fog &&
+     2	    await evalJs("NOVA_FOX3.homePalette().accent") === derivedNova.accent);
+     3	  check("HP is numeric in the HUD from the first frame",
+     4	    (await evalJs("document.getElementById('hpnum').textContent")) === "HP 20 / 20");
+     5	  check("the ward holds at spawn (feedback #4)",
+     6	    await evalJs("NOVA_FOX3.isWarded()") === true &&
+     7	    (await evalJs("document.getElementById('wardline').style.display")) === "block");
+     8	  check("narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+     9	    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 25 &&
+    10	    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest')") &&
+    11	    await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
+    12	  check("the save state is labeled in the HUD (waiting or saving, never silent)",
+    13	    (await evalJs("document.getElementById('syncline').textContent")).includes("marks"));
+    14	  check("score line is in the HUD",
+    15	    (await evalJs("document.getElementById('scoreline').textContent")).includes("score"));
+    16	  check("guide opens on the wake step",
+    17	    await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+    18	  check("the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)",
+    19	    (await evalJs("document.querySelector('#guide .who').textContent")) === "Joy — your aperture shift" &&
+    20	    (await evalJs("document.getElementById('guide-lines').textContent")).includes("Wake up, Fox! The rifts have opened. I'm Joy, your aperture shift."));
+    21	  check("narration queues the wake beat while playback is locked (no gesture yet)",
+--- fox vision legs context ---
+608:  // the nearest familiarSeen monster along the ray, so a surface
+1804:  const oopDiag = await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (!m) return { missing: true, pass: false }; m.engaged = false; m.aggro = false; m.phase = 1; const vis = NOVA_FOX3.sub.monsterVisible(m); const fam = NOVA_FOX3.familiarSeen(${guardianId}); return { engaged: m.engaged, bossState: m.boss ? m.boss.state : null, vis, fam, pass: !vis && !fam }; })()`);
+1805:  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+1807:    `engaged=${oopDiag.engaged} bossState=${oopDiag.bossState} monsterVisible=${oopDiag.vis} familiarSeen=${oopDiag.fam}`);
+1813:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1817:  check("fox vision: a familiar beyond subspace range stays dark",
+1818:    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+1836:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.engaged = false; m.aggro = false; m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+     1	  check("fox vision: the deep room is the Hall",
+     2	    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+     3	  const guardianId = await evalJs(`(() => {
+     4	    let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+     5	    if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+     6	    return g.id;
+     7	  })()`);
+     8	  // EE1547 pin (EE1546 diagnosis S7; EE1502 S6 second failure of
+     9	  // this name, Jenkins #99/#110): this leg pins m.phase = 1 inside
+    10	  // its reading evaluate but never pinned the Keeper's engagement —
+    11	  // the fox stands at Chebyshev distance 2 from the Keeper's post,
+    12	  // inside its wake radius, so one 650 ms tick in the placement ->
+    13	  // check gap sets engaged = true and monsterVisible returns true
+    14	  // regardless of phase. Put the Keeper back into the leg's premise
+    15	  // state first, exactly as the glimpses leg below does (clear
+    16	  // engaged/aggro, glimpse phase). EE1551 (EE1550 diagnosis S6):
+    17	  // the EE1547 pin ran as a SEPARATE evaluate and reset the boss
+    18	  // record to "guard" — the one state whose next 650 ms tick
+    19	  // re-engages (guard->stalk at distC 2); a tick landing in the
+    20	  // pin->check CDP round-trip gap made Jenkins #111 fail with
+    21	  // engaged=true bossState=stalk. The pin is now folded into the
+    22	  // reading evaluate below — one synchronous evaluate (find ->
+    23	  // pin -> read), so no tick can interleave — and the "guard"
+    24	  // reset is dropped entirely.
+    25	  const oopDiag = await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (!m) return { missing: true, pass: false }; m.engaged = false; m.aggro = false; m.phase = 1; const vis = NOVA_FOX3.sub.monsterVisible(m); const fam = NOVA_FOX3.familiarSeen(${guardianId}); return { engaged: m.engaged, bossState: m.boss ? m.boss.state : null, vis, fam, pass: !vis && !fam }; })()`);
+    26	  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+    27	    oopDiag.pass === true,
+    28	    `engaged=${oopDiag.engaged} bossState=${oopDiag.bossState} monsterVisible=${oopDiag.vis} familiarSeen=${oopDiag.fam}`);
+    29	  await key("n", "KeyN");
+    30	  await sleep(200);
+    31	  check("fox vision: N inside the Hall wakes the sense",
+    32	    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+    33	  check("fox vision: the Keeper stands revealed in a dark phase",
+    34	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+    35	  check("fox vision: the revealed Keeper lights up in the view",
+    36	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+    37	  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+    38	  check("fox vision: a familiar beyond subspace range stays dark",
+    39	    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+    40	  await key("n", "KeyN");
+    41	  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+    42	  // in its glimpse state — but engaged things do not fade
+    43	  // (world.js monsterVisible: engaged => always seen), and the
+    44	  // Keeper engages during this section's own waits above (it
+    45	  // stalks the fox in the Hall), so with the sense down it would
+    46	  // stay seen and the glimpse could never be "restored"
+    47	  // (Jenkins #36, investigator cluster C). Put the measured
+    48	  // Keeper back into the leg's premise state — not engaged —
+    49	  // through the same evaluate state surface this section already
+    50	  // uses for it (the m.phase assignments on the monster object
+    51	  // above): clear engaged/aggro and set the glimpse phase.
+    52	  // EE1551: pin folded into the first check evaluate below (one
+    53	  // synchronous evaluate), the same single-evaluate hardening as
+    54	  // the out-of-phase leg above; the monsterLit waitFor conjunct
+    55	  // is unchanged.
+    56	  check("fox vision: putting the sense down restores the glimpses",
+    57	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.engaged = false; m.aggro = false; m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+    58	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+    59	  await key("n", "KeyN");
+    60	  await sleep(200);
+    61	  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+--- slope leg ---
+2105:    check("console: slope probe runs on a real rise",
+2116:    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2120:    check("console: slope probe crosses on a standable rise (the carve)",
+2123:    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+     1	      }
+     2	    }
+     3	    return { flat, steep };
+     4	  })()`);
+     5	      if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+     6	    }
+     7	    await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+     8	    await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+     9	    const slopeOut = await conRun("rift-slope");
+    10	    await evalJs("localStorage.removeItem('nova-phox-token')");
+    11	    check("console: slope probe runs on a real rise",
+    12	      slopeOut.includes("steepest rise"),
+    13	      slopeOut.trim().split("\n").pop());
+    14	    // F-GROK-10 (Grok's play report, section 6): the slope leg
+    15	    // stands on a STANDABLE rise (terrain.steep above is a rise
+    16	    // in [2.4, 4.0] across the 3.4-block gap, not the first
+    17	    // cliff >= 2.6). Grok's replacement assertions, as written:
+    18	    // the anchoring regression assert (the ring's feetY IS the
+    19	    // ring's own ground), the crossing, no pre-carve story.
+    20	    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+    21	    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+    22	    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+    23	      !!slopeFeet && !!slopeRingGround &&
+    24	      Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+    25	      slopeOut.trim().split("\n").pop());
+    26	    check("console: slope probe crosses on a standable rise (the carve)",
+    27	      /PASS\s+crossed/.test(slopeOut),
+    28	      slopeOut.trim());
+    29	    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+    30	      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+    31	      !slopeOut.includes("anchored to the ground where the tune was played"),
+    32	      slopeOut.trim().split("\n").pop());
+    33	  }
+    34	  await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+    35	  const runallOut = await conRun("runall");
+    36	  await evalJs("localStorage.removeItem('nova-phox-token')");
+    37	  check("console: runall summarizes real counts, geometry among them",
+    38	    /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+    39	    runallOut.includes("geometry: pass"),
+    40	    runallOut.trim().split("\n").pop());
+    41	  await key("`", "Backquote");
+    42	  await sleep(200);
+    43	  check("console: Backquote closes it again",
+    44	    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+    45	  const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+    46	  await keyDown("w", "KeyW");
+=== RECON DONE ===

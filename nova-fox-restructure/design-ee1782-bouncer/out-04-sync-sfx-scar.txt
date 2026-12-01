@@ -1,0 +1,653 @@
+===== sync functions game3.js =====
+2360:function syncSchemeControls() {
+3253:function syncCollectMeshes() {
+3334:function syncGiverMeshes() {
+5104:function syncHpBarSprite(m) {
+5241:    // (syncCaptain drives them from captainGripClose).
+5274:    // (syncCaptain's lagged head carries them); he never blinks.
+5303:    // (syncCaptain, from captainMouthOpen). Behind it, teeth —
+5322:    // nose: a small soft plane at the mouth, driven by syncCaptain
+5324:    // fog is syncCaptain's to fade, not the glimpse fade's.
+5345:    g.userData.captainFace = headG; // the face itself: syncCaptain never re-expresses it (captainFaceFor)
+5401:    // belly is the breath's target (syncHoneybear swells it);
+5441:    // glimpse fade's mat list never holds them; syncHoneybear
+5443:    // (6 degrees, never correcting) is syncHoneybear's to wear
+5472:    // its own group so the gaze (syncHoneybear) can wear the
+5543:    // at each stop (syncMonsterMeshes), dark while it runs:
+5673:    // slightly uneven. Held past disengage by syncWhistler.
+5695:    // links, +30% long — animated against his turn by syncWhistler.
+5965:    // stag who wears it: a head group (syncPrince turns it at the
+5994:      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.16), mat(0x241a0e, 0x100a02, 0.2)); // a deer ear, flicked by syncPrince
+6008:    const princeBreath = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.18), mat(0xdff2ff, 0x9fc8e8, 0.25)); // breath, visible in cold realms only (syncPrince)
+6125:function syncGuardianHeart(m, mesh, now) {
+6215:function syncWhistler(m, mesh, now, dt) {
+6266:// wears them. F-GAME-97 composition: syncCaptain writes ONLY the
+6273:function syncCaptain(m, mesh, now, dt) {
+6350:// the mesh wears them. F-GAME-97 composition: syncHoneybear writes
+6366:function syncHoneybear(m, mesh, now, dt) {
+6415:function syncLongEars(m, mesh, now, dt) {
+6473:function syncPrince(m, mesh, now, dt) {
+6505:function syncMonsterMeshes(dt) {
+6620:      if (m.kind === "flicker") syncWhistler(m, mesh, now, dt); // THE WHISTLER: blink, grin, tail, stillness, slide
+6682:      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+6683:      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+6684:      if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
+6685:      if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
+6755:function syncGummyMeshes(dt) {
+6982:function syncItemMeshes(now) {
+7412:// red burn (monsterHitAt, in syncMonsterMeshes) is unreadable when
+7571:function syncStrikeHint() {
+7875:// per frame from syncMonsterMeshes, which already walks the living.
+8321:  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+9473:function syncViewports() {
+10751:function syncHud() {
+10859:function syncReadout() {
+12223:function syncMenuConfirm() {
+12317:function syncHardcoreMenuItem() {
+12591:// lerp discipline syncMonsterMeshes keeps, over the relay's
+13809:  syncMonsterMeshes(dt);
+===== buildMonsterMesh branches =====
+5131:function buildMonsterMesh(kind) {
+6564:      mesh = buildMonsterMesh(m.kind);
+8806:    const mesh = buildMonsterMesh(m.kind);
+10477:// side (+x) of buildMonsterMesh() -- the design page's named
+344:    if (kind === "flicker") {
+348:    } else if (kind === "bracehold") {
+352:    } else if (kind === "stratum") {
+356:    } else if (kind === "thicket") {
+360:    } else if (kind === "withe") {
+364:    } else if (kind === "bloom") {
+368:    } else if (kind === "reach") {
+372:    } else if (kind === "pale") {
+376:    } else if (kind === "pillar") {
+380:    } else if (kind === "mesa") {
+384:    } else if (kind === "moss") {
+388:    } else if (kind === "undercut") {
+392:    } else if (kind === "husk") {
+395:    } else if (kind === "guardian") {
+398:    } else if (kind === "wisp") {
+407:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "mesa" ? 136 : kind === "moss" ? 124 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+408:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "mesa" ? 550 : kind === "moss" ? 440 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+4886:    const mat = kind === "glow"
+5163:    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+5164:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "pillar" ? 0xf0c860 : kind === "mesa" ? 0xd9a441 : kind === "moss" ? 0x7fae5a : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+5165:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "pillar" ? 1.2 : kind === "mesa" ? 1.4 : kind === "moss" ? 1.25 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+5166:  if (kind === "guardian") eyeMat.userData.isEye = true;
+5172:  if (kind === "wisp") {
+5177:  if (kind === "guardian") {
+5355:  if (kind === "surface") {
+5502:  if (kind === "husk") {
+5519:  if (kind === "bracehold") {
+5533:  if (kind === "flicker") {
+5719:  if (kind === "undercut") {
+5734:  if (kind === "stratum") {
+5751:  if (kind === "thicket") {
+5768:  if (kind === "withe") {
+5786:  if (kind === "bloom") {
+5806:  if (kind === "reach") {
+5824:  if (kind === "pale") {
+5843:  if (kind === "pillar") {
+5944:  if (kind === "mesa") {
+6027:  if (kind === "moss") {
+6103:  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+6104:  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+6105:  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+6106:  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+6107:  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+6108:  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+6109:  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+6110:  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+6111:  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+6112:  if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+6113:  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+6114:  if (kind === "moss") return "moss"; // THE MOSS: its intro card fires under its own name
+6115:  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+6173:  const y = m.kind === "guardian"
+6184:  if (m.kind === "pillar") return; // THE LONG-EARS (F-GAME-90 slice 4): no charm motion — his body is pillar-still; only the ears and the eyes move
+6192:      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+6544:        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+6550:        if (m.kind === "surface" && bNow - (honeybearHumAt.get(m.id) || -Infinity) > 9000) {
+6578:    if (m.kind === "wisp") target = 1;
+6613:      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+6616:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // THE WHISTLER breathes NEVER — the flicker's scale carries no breath factor (F-GAME-90: idle is absolute stillness) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+6619:      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+6620:      if (m.kind === "flicker") syncWhistler(m, mesh, now, dt); // THE WHISTLER: blink, grin, tail, stillness, slide
+6650:      if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+6682:      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+6683:      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+6684:      if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
+6685:      if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
+6810:  if (it.kind === "lance") {
+6825:  } else if (it.kind === "sword") {
+6827:  } else if (it.kind === "muffin") {
+7032:  if (def.kind === "muffin") { state.hp = Math.min(state.maxHp, state.hp + (def.heal || MUFFIN_HEAL)); }
+7033:  if (def.kind === "lance") { state.ownsLance = true; state.weapon = "lance"; }
+7038:  if (def.kind === "sword") {
+7042:  if (def.kind === "swift") state.charms.swift = true;
+7043:  if (def.kind === "bright") state.charms.bright = true;
+7044:  if (def.kind === "ward") { state.charms.ward = true; state.wardCharge = 1; }
+7600:    (m) => m.kind === "guardian" && m.realmId === state.realm);
+7645:    if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
+7648:      if (ev.action === "spit" || ev.action === "shadow-spit") { sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 }); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+7658:    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+7702:      if (m.kind === "wisp") return; // the training thing cannot hurt you
+7707:      if (m.kind === "guardian") setGuardianEncounter(true);
+7736:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+7757:        if (m.kind === "guardian") {
+7767:          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+7790:      if (!m.alive || m.realmId !== state.realm || m.kind === "wisp") continue;
+7829:      name: m.kind === "guardian" ? "guardian (the Shadow)" : m.kind,
+8169:    if (m.kind === "guardian" || m.kind === "wisp" || m.kind === "husk") continue; // Item #6: the husk is deaf — the snare cannot touch it
+8186:  if ((m.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(m.kind); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+8190:    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+8191:    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+8192:    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+8201:    if (m.kind === "wisp") {
+8205:      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+8243:    const gated = m.kind === "guardian"
+8309:  const baseLanded = best.kind === "guardian"
+8322:  if ((best.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(best.kind); if (best.kind === "mesa") best._lastSoundAt = performance.now(); } // A2-MONSTER: the hurt noise, on a landed strike only
+8326:    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+8327:    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+8328:    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+8337:    if (best.kind === "wisp") {
+8341:      toast(BEAT_LINES[best.kind === "guardian"
+8864:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+9664:    if (target.kind === "blade-guide") {
+9680:    } else if (target.kind === "call") {
+9687:    } else if (target.kind === "weave") {
+9689:    } else if (target.kind === "round") {
+9907:  if (cue.kind === "prompt" || cue.kind === "sos") joyMorsePrompt = cue.symbol;
+9987:  if (intent.kind === "mag" || intent.kind === "freq") {
+9988:    const mag = intent.kind === "mag" ? intent.index : state.dialMag;
+9989:    const freq = intent.kind === "freq" ? intent.index : state.dialFreq;
+9995:  if (intent.kind === "home") {
+10047:      ? (intent.kind === "home" ? "home — Nova Prime"
+10048:        : intent.kind === "realm" || intent.kind === "coord" ? intent.name
+10049:        : intent.kind === "mag" ? MAG_STOPS[intent.index].name
+10050:        : intent.kind === "freq" ? FREQ_STOPS[intent.index].name : "")
+10769:      const gd = sub.monsters.find((mm) => mm.alive && mm.kind === "guardian" && mm.realmId === state.realm);
+11605:      if (s.kind === "circle") {
+11607:      } else if (s.kind === "rect") {
+11609:      } else if (s.kind === "tri") {
+11614:      } else if (s.kind === "star") {
+14944:    const g = sub.monsters.find((m) => m.kind === "guardian");
+14964:    if (kind === "ward") { state.charms.ward = true; state.wardCharge = 1; }
+14965:    else if (kind === "swift") state.charms.swift = true;
+14966:    else if (kind === "bright") state.charms.bright = true;
+14979:    muffins: sub.items.filter((it) => it.kind === "muffin")
+===== sfx object + monster voices =====
+205:const sfx = {
+341:  monsterHurt(kind) {
+343:    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+405:  monsterMorph(kind) {
+410:  whistlerWhistle() {
+446:  captainRoar() {
+448:    // own resonance (captainRoarHz, world.js).
+450:    this.stats.captainRoars = (this.stats.captainRoars || 0) + 1;
+451:    this.tone(captainRoarHz(), { type: "sawtooth", peak: 0.3, decay: 1.1, slide: -8 });
+461:  honeybearHum() {
+465:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+470:    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+471:    const phrase = honeybearHumPhrase();
+473:      const hz = honeybearHumNoteHz(i);
+480:  longearsTick() {
+482:    // inside 6 cells (the sync gates on longearsTickAudible), a
+485:    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+488:    this.stats.longearsTicks = (this.stats.longearsTicks || 0) + 1;
+489:    const offsets = longearsTickOffsetsMs();
+494:  princeBranchSnap(trueBearingDeg) {
+497:    // position by ~40 degrees (princeBranchSnapPanDeg, world.js).
+498:    // The sync is the once-only gate (princeBranchSnapShouldFire);
+501:    this.stats.princeBranchSnaps = (this.stats.princeBranchSnaps || 0) + 1;
+502:    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+6214:const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
+6272:const captainRoarAt = new Map(); // monster id -> last roar (ms)
+6337:  const roarAt = captainRoarAt.get(m.id);
+6365:const honeybearHumAt = new Map(); // monster id -> last hum (ms)
+6414:const longearsTickAt = new Map(); // monster id -> last ticking (ms)
+6454:  if (longearsTickAudible(distCells) && now - (longearsTickAt.get(m.id) || -Infinity) > LONGEARS_TICK_CYCLE_MS) {
+6455:    longearsTickAt.set(m.id, now);
+6456:    sfx.longearsTick();
+6497:  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+6501:    sfx.princeBranchSnap(bearingDeg);
+6544:        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+6545:          whistlerWhistleAt.set(m.id, bNow);
+6546:          sfx.whistlerWhistle();
+6550:        if (m.kind === "surface" && bNow - (honeybearHumAt.get(m.id) || -Infinity) > 9000) {
+6551:          honeybearHumAt.set(m.id, bNow);
+6552:          sfx.honeybearHum();
+6644:        const sfx2 = target3.x - state.pos.x, sfz2 = target3.z - state.pos.z;
+7641:      sfx.monsterMorph(ev.kind);
+7645:    if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
+8186:  if ((m.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(m.kind); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+8322:  if ((best.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(best.kind); if (best.kind === "mesa") best._lastSoundAt = performance.now(); } // A2-MONSTER: the hurt noise, on a landed strike only
+===== SCAR / drops =====
+-- world.js SCAR
+24:// pops in or out of existence. Inscriptions (overrides, scars,
+44:  DEEPSTONE: 11, SCAR: 12, CRYSTAL: 13, VAULT: 14, BEDROCK: 15,
+901:// they are already only a scar and a memory.
+1929:// the block overrides (scars), and the inscription log. The game view
+2105:  // inscribed — written outlasts shown, for gear as for scars.
+2398:    // keeps only what was written in it (scars stay; a cleared
+3342:  // the place keeps the scar — an override the generator will honor
+3414:    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+3415:    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+3417:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+3418:        : "struck out of the world; the place keeps the scar");
+3668:  // --- overrides (scars and other inscribed block edits) ----------------------
+3957:  nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+4649:// carriable, cap-counted, scar-only drops are untouched; this is
+4736:// solitary, carriable, cap-counted, scar-only drops, visibility
+5704:  // player's own scar still wins on their own client).
+5742://   scar (a thing struck out) ........  50
+5753:  cross: 100, tune: 25, scar: 50, pickup: 40, break: 10,
+-- world.js drop
+2857:      const parC = Math.max(-(honey ? Aeff * HONEYBEAR_DECEL_FACTOR : Aeff), Math.min(Aeff, par)); // THE HONEYBEAR: heavy decel on the non-hunt gait — the backward clamp is DECEL_FACTOR x his own (already honey-slow) rate, so he stops like a dropped weight while starting like wading
+4583:// stops like a dropped weight. The accel factor scales the rate
+4594:export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+4649:// carriable, cap-counted, scar-only drops are untouched; this is
+4736:// solitary, carriable, cap-counted, scar-only drops, visibility
+5375:    // one jump at a time. The center stays open for the drop.
+5590:  // dropped where the hash drops them, and one standing stone per
+5829:// show them, words are dropped, never queued — the trail must never
+5879:    this.dropped = 0; // words let go because the cap was full
+5889:      if (this.q.length >= this.cap) { this.dropped++; continue; }
+-- game3.js SCAR
+1379://     ct=0; the queued arrival beat was silently discarded. The
+2551:// v5 (UPDATE-CHECK-1): the queue used to silently DISCARD past 500
+3970:  BRICK: 12, DEEPSTONE: 13, SCAR: 14, CRYSTAL: 15, VAULT: 16, BEDROCK: 17,
+4187:  tile(TILE.SCAR, "#05060d", ["#0a0e1c", "#000000", "#121a2e"], 40);
+4236:  [BLOCK.SCAR]: [TILE.SCAR, TILE.SCAR, TILE.SCAR],
+5027:  // Rebuild a few explicitly-dirtied chunks (scars, new neighbors).
+8177:// in (kill word, beats, banter, the scarred chunk), factored so the
+10273:    // The wisp's scar was written silently and the chisel was never
+10275:    // no one was looking. This beat stages it: look at the scar,
+10280:      "Look at the ground where the wisp fell. See the dark scar? It's still there. This place remembers every mark made in it.",
+-- game3.js drop
+661:    // low sine dropping, and the room's noise under it.
+1383://     speaking or already waiting is a duplicate and is dropped.
+1488:      // A2-LOAD item 4: the video hyperlink is dropped — no intro
+1560:        // the beat is dropped — its text already carried the moment,
+1625:  // UNHEARD spine beat is neither dropped from the queue nor cut
+2560:let outboxDropped = LS.get("nova-phox-outbox-dropped", 0);
+2564:  LS.set("nova-phox-outbox-dropped", outboxDropped);
+2741:  // read-only. A 401 means the token aged out — drop it and say so
+3159:// gateway's accepted queued shape instead of dropping it. A retry
+5056:  // Drop far chunks.
+7393:  // Play 1 "inverted gravity dropped me into The Nothing", on the
+9616:      // respawnAtArrival would fold it and drop you at Arrival.
+12092:    // v5: the fold and the drop count ride in the copy too — a copy
+12094:    folded: [...outboxFolded], dropped: outboxDropped,
+12128:      LS.set("nova-phox-outbox-dropped", Number.isFinite(data.dropped) ? data.dropped : 0);
+12352:  "nova-phox-outbox", "nova-phox-outbox-folded", "nova-phox-outbox-dropped",
+12385:// drops, the game continues solo without a word of error noise;
+13025:    // F-GAME-113: a press inside the Earlier Nova Foxes drop-down
+13026:    // belongs to the drop-down, on the same rule as the card.
+15182:    queued: outbox.length, folded: outboxFolded.length, dropped: outboxDropped,
+15185:  trailState: () => ({ live: trail.live, fed: trail.fed, dropped: trail.dropped }),
+-- test3.mjs SCAR
+764:// --- striking a monster: edited out, scar persists in generation --------
+775:  check("scar override recorded", s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+777:  check("scar is in the regenerated chunk",
+778:    chunkBlock(chunk, bx - 16, by, bz - 16) === BLOCK.SCAR);
+932:  check("a scar scores 50 (90 total)", totalScore(s) === 90);
+979:  check("the dead are reaped, but the scar stays written",
+980:    !s3.monsters.includes(m3) && s3.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+2606:    "It's gone. And the scar stays.",
+4262:  // scar have none.
+4269:  check("P-2: bedrock, deepstone and scar are not materials",
+4271:    !materialDef(BLOCK.SCAR));
+6032:  // Carriable, nativeness kept; shown longer; the scar, and only the scar.
+6050:    check("husk: on death it leaves the scar, and only the scar",
+6051:      !h.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+6052:    check("husk: fallen abroad, its scar line names Ashfall as where it rose",
+6053:      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Ashfall Haven")));
+6220:    check("flicker: on death it leaves the scar, and only the scar",
+6221:      !f.alive && s.getOverride("ashfall", bx, by, bz) === BLOCK.SCAR);
+6222:    check("flicker: fallen abroad, its scar line names Nova Prime as where it rose",
+6223:      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Nova Prime")));
+6858:  // Carriable, nativeness kept; shown longer; the scar, and only
+6859:  // the scar — a carried bracehold's scar names its native realm.
+6873:    check("bracehold: on death it leaves the scar, and only the scar",
+6874:      !b.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+6875:    check("bracehold: fallen abroad, its scar line names Ni-Knight as where it rose",
+6876:      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Ni-Knight")));
+6883:    check("bracehold: a Logos-born bracehold's scar abroad names Logos Prime",
+6884:      s3.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Logos Prime")));
+7116:  // Carriable, nativeness kept; the scar, and only the scar — a
+7117:  // carried undercut's scar names Delta Wood.
+7128:    check("undercut: on death it leaves the scar, and only the scar",
+7129:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+7130:    check("undercut: fallen abroad, its scar line names Delta Wood as where it rose",
+7131:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Delta Wood")));
+7364:  // Carriable, nativeness kept; the scar, and only the scar — a
+7365:  // carried stratum's scar names Trust Fall.
+7376:    check("stratum: on death it leaves the scar, and only the scar",
+7377:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+7378:    check("stratum: fallen abroad, its scar line names Trust Fall as where it rose",
+7379:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Trust Fall")));
+7606:    check("thicket: on death it leaves the scar, and only the scar",
+7607:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+7608:    check("thicket: fallen abroad, its scar line names Elven Path as where it rose",
+7609:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Elven Path")));
+7829:    check("withe: on death it leaves the scar, and only the scar",
+7830:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+7831:    check("withe: fallen abroad, its scar line names Best Willow as where it rose",
+7832:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Best Willow")));
+8050:    check("bloom: on death it leaves the scar, and only the scar",
+8051:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+8052:    check("bloom: fallen abroad, its scar line names Orchid Flow as where it rose",
+8053:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Orchid Flow")));
+8280:    check("reach: on death it leaves the scar, and only the scar",
+8281:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+8282:    check("reach: fallen abroad, its scar line names Plain View as where it rose",
+8283:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Plain View")));
+8500:    check("pale: on death it leaves the scar, and only the scar",
+8501:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+8502:    check("pale: fallen abroad, its scar line names Halycon Vector as where it rose",
+8503:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Halycon Vector")));
+8746:    check("pillar: on death it leaves the scar, and only the scar",
+8747:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+8748:    check("pillar: fallen abroad, its scar line names Ni-Knight as where it rose",
+8749:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Ni-Knight")));
+9215:    check("mesa: on death it leaves the scar, and only the scar",
+9216:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+9217:    check("mesa: fallen abroad, its scar line names Logos Prime as where it rose",
+9218:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Logos Prime")));
+9467:    check("moss: on death it leaves the scar, and only the scar",
+9468:      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+9469:    check("moss: fallen abroad, its scar line names Elven Path as where it rose",
+9470:      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Elven Path")));
+-- test3.mjs drop
+1894:    check("ladder: a loaded ladder drops unknown rungs and coerces the way in",
+1928:// between read words, the feed drops rather than queues past its
+1962:  // The cap: a flood of reads drops words instead of queueing them.
+1965:  check("trail: the feed drops past its cap rather than queueing",
+1966:    flood.pending <= 40 && flood.dropped > 0 && flood.fed === 40,
+1967:    `pending ${flood.pending}, dropped ${flood.dropped}, fed ${flood.fed}`);
+1975:  check("trail: the tokenizer keeps words, drops noise, clips the long",
+2245:  check("form: the loader drops an over-ceiling form from a save, silently whole",
+2295:  check("form: the loader drops an unfit form from a save",
+3138:        serializeIdea({ id: "d4", name: "fox-e", ts: 2, title: "dropped", body: "b" }),
+3418:  check("F-GROK-14: the bore light rides at the fox's eye and leaves with the transit — stepped in transitStep, dropped in disposeTransitMeshes",
+3508:    game.includes('#audio-panel, #ideas, #crafting, #authprompt, #variants";')); // EE ~1395: the crafting panel joins TOUCH_UI's exempt class, like #ideas; F-GAME-98 (EE 1631): the sign-in card joins the same class; F-GAME-113 (EE 1649): the Earlier Nova Foxes drop-down joins it — re-pinned in place, the class's intent unchanged
+4313:  check("P-2: a loaded pack drops unknown types and bad counts",
+4923:  check("P-6: a loaded solver state is sanitised (remainder clamped, junk dropped)",
+5111:  check("dial: each parser keeps its own lines and drops the malformed",
+5141:  check("dial: the instrument survives a save round-trip and drops bad realms",
+5187:  check("dial: a dirty deck drops unknown symbols, clamps boxes, and keeps all 36",
+5479:// gravity dropped me into The Nothing just like Libby btw" — on a
+6592:    check("honeybear: _monsterMove spools him honey-slow (0.55), slower on the hitch step (0.30), and he stops like a dropped weight (full stop in one settle)",
+9511:  check("A2 move: the splash keydown falls through -- the same press still counts (F-GAME-98: the dismissal spares keys aimed at the sign-in card, inline, no return; F-GAME-113 re-pin: keys aimed at the variants drop-down are spared on the same inline rule)",
+9585:  // Item 4: the video hyperlink is dropped.
+10272:// a duplicate and is dropped. These pins execute the REAL method
+13250:  check("F-GAME-60: the shaft center stays open for the drop, floor layer intact under the shaft",
+13792:    check("F-GAME-84 S1 pin: a corrupt record sanitises (unknown giver drops, counts clamp)",
+13841:  check("D1 pin (c): a score drop floats nothing (no negative floater)",
+14053:  check("XS-2 pin: a meltable sand slope exists in Logos (drop >= 2 to a neighbour)", !!slope);
+14934:// F-GAME-113 — earlier Nova Foxes on the main menu, in a drop-down
+14960:  check("F-GAME-113: no pin is the current build itself — the drop-down lists earlier foxes only",
+14962:  check("F-GAME-113: the menu carries the drop-down — select, delta line, play button, in player words",
+14985:  check("F-GAME-113: the splash steps aside for the drop-down as it does for the sign-in card (mouse, keys, touch)",
+15057:  check("F-GAME-115: the sink enforces the session cap and counts the drops",
+15058:    acc.filter(Boolean).length === 5 && sinkCap.stats().dropped === 2);
+15066:  check("F-GAME-117: a sick gateway drops the batch whole — no partial, no retry storm",
+15067:    sinkSick.stats().dropped === 2 && sinkSick.stats().failures === 1 && sinkSick.stats().batches === 0);
+===== carriable / cap =====
+47:  // caps Nova Prime's lush patches; SHALE bands Ashfall's strata.
+175:// jump the shape affords); its FACETS carry the difference's
+260:// below. These records carry only the visibility/lighting magnitudes
+483:export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+488:export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+494:// composition, PURSUIT_CAP_CELLS) survive as limits on the
+518:// carry the velocity, so every recoil step passes _monsterMove's
+526:// current fight; the escalation level is capped at
+536:export const AGGRESSION_MAX_HITS = 4; // the named escalation cap: hits past the fourth add nothing
+537:export const AGGRESSION_ACCEL_PER_HIT = 0.25; // accel-rate gain per hit taken, up to the cap (x2.0 at the cap)
+550:  // THE CAPTAIN (F-GAME-90 slice 2): the guardian's rate also carries
+551:  // the limp — captainAccelFactor (defined with the Captain measures
+557:    * (m && m.kind === "guardian" ? captainAccelFactor(m._captainStride || 0) : 1);
+579:// normal ceiling (1.939275): the pursuit cap's effective
+580:// value is min(PURSUIT_CAP_CELLS, ceiling) = the ceiling —
+581:// EE 1429 shaves F-GAME-33's cap of 2 slightly (in hardcore
+606:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+612:// over cells). Pursuit turns it toward the fox at a capped rate
+621:export function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
+624:  if (Math.abs(d) <= cap) return desired;
+625:  return heading + Math.sign(d) * cap;
+663:// target captured from the fox's cell and held — re-captured only
+664:// when the fox has moved COMMIT_RECAPTURE_CELLS from the captured
+666:// where it re-captures every tick: direct aim as shipped). STALKER'S
+673:export const COMMIT_RECAPTURE_CELLS = 2;
+798:  // capped at AGGRESSION_MAX_HITS and floored at the shipped 3.
+1373:// The sand cue's per-session cap (Will: "at most once or twice per
+1374:// session"; the value 2 follows the BREAKTHROUGH_POPUP_CAP precedent,
+1377:export const SAND_MELT_CUE_CAP = 2;
+1379:  return shownCount < SAND_MELT_CUE_CAP;
+1390:// cold/warm only: the ambient cap sits below the melt threshold, so
+1398:export const THERMAL_AMBIENT_CAP = 1;   // warmth from presence alone tops out here
+1485:// are a Map of "x,z" -> warmth in (0, THERMAL_AMBIENT_CAP].
+1494:// THERMAL_WARM_PER_TICK up to the ambient cap; every other held cell
+1510:      if (curW !== THERMAL_AMBIENT_CAP) {
+1511:        field.cells.set(key, Math.min(THERMAL_AMBIENT_CAP,
+1673:// driven PAST the melt threshold (the ambient cap never does this),
+2004:    // monster only while the realm holds fewer than the cap.
+2010:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+2135:  // this.gummies, never this.monsters. They carry no hp, no fight
+2152:  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+2160:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+2484:      // aggro, and at the pursuit cap that exemption held a fleeing
+2516:      let facedThisTick = false; // F-GAME-97: single-turn discipline — the heading turns at most once per tick, at the F-GAME-41 cap
+2530:        // step) and can never jink or reverse faster than the cap.
+2536:        // captured at the burst's start (no mid-burst re-aim, no
+2538:        // next burst captures afresh). Once engaged with the fox
+2562:        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — as a DESIRED-velocity ceiling (F-GAME-51): v' = v + a never overshoots the desired velocity, so the cap is a true |v| invariant and escape at a run stays real (the pace factors below only ever take pace away)
+2565:        // flicker's heading bends toward its CAPTURED target cell
+2571:        // heading still turns at the cap so facing and travel
+2573:        this._turnMonster(m, flickerTransit ? pcx : tx, flickerTransit ? pcy : ty); // F-GAME-97: FACING turns toward the fox's own cell — for a bursting flicker that is NOT its movement aim (the burst still runs at the captured target below; movement never read the heading), so an engaged thing's front tracks the fox even in transit
+2580:        // integer carry. (snaredSteps / huskSteps / braceholdSteps
+2589:        // the flicker's captured burst target. The constraint pass
+2612:                Math.hypot(pcx - m.commitTx, pcy - m.commitTy) >= COMMIT_RECAPTURE_CELLS || f97dist <= 2) {
+2658:      // fox, at the same cap, never twice in a tick. It never
+2674:    // radius, so it arrives as an encounter, not an ambush); the local hunt is capped at five so a
+2693:        // realm's standing bound caps the rise as it caps the
+2695:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+2794:        // inside it — momentum may carry the body past the centre
+2855:      const perpCap = sp * MONSTER_TURN_RAD_PER_TICK;
+2856:      if (perpMag > perpCap && perpMag > 1e-12) { perpx *= perpCap / perpMag; perpy *= perpCap / perpMag; }
+2862:      // at the cap — that is _turnMonster's business, not the
+2898:    // can reach the 1.94-cell ceiling (rush spool, recoil carry),
+2931:    // THE CAPTAIN: the stride ledger advances by the distance the
+2935:    // accelerates toward them (see the Captain block below).
+2936:    if (m.kind === "guardian") captainAdvanceStride(m, movedCells);
+2990:  // player by RECOIL_IMPULSE, and the next integrations carry the
+3087:  // realm carrying neither edits nor a record returns heightAt
+3114:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+3182:  // by at most the turn cap. A monster with no heading yet (it has
+3234:      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+3243:      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+3250:      // and the burst target captured at the burst's start.
+3294:  // Carrying (Will, 2026-11-24): "monsters start out native to
+3302:  // carrying never rewrites it. 'surface' things and cinder husks
+3303:  // (Item #6) are carriable — wisps wait where they were set, and
+3305:  carryMonster(m, toRealmId, gx, gy) {
+3319:    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+3499:  //              fox's current cell through its capped heading)
+3511:  //              line from its (capped) heading at rush start —
+3544:      // the same capped heading as the generic hunt.
+3581:      // F-GAME-41: while it winds, the Shadow turns at the cap
+3605:      // cap stays exact at the capped speed — the rush takes
+3632:  // V5-REPORT.md.) Scrolls created before any flip still carry
+4015:// vector { x, z } captured when the transit began. `along` blocks
+4029:// not reach. Interior is AIR; floor, cap, walls and the far end
+4152:// (b) no per-player daily cap beyond the gateway's insert budget
+4196:// carry. A stroke's yield is the block that STANDS at the cell.
+4392:// FLICKER_STOP_TICKS x 650 ms = 3.9 s — inside this cap by design.
+4420:// THE CAPTAIN (F-GAME-90 slice 2, EE 1689 design): the guardian
+4423:// bulk, belly, peg leg, captain's posture, at guardian scale in the
+4433:export const CAPTAIN_HEAD_BASE_D = 0.68; // the proportional head diameter for this bulk, local units
+4434:export const CAPTAIN_HEAD_SCALE = 0.92; // head 8% too small: the stated drift
+4435:export function captainHeadD() { return CAPTAIN_HEAD_BASE_D * CAPTAIN_HEAD_SCALE; }
+4436:export const CAPTAIN_TOTAL_H = 1.9; // total standing height, local units (before the shipped 1.7 guardian scale)
+4440:// stride 100%, on the peg stride 62%. A stride is CAPTAIN_STRIDE_CELLS
+4441:// of distance the body actually travelled (captainAdvanceStride is
+4451:export const CAPTAIN_STRIDE_CELLS = 1.0; // one stride = one cell of travelled distance
+4452:export const CAPTAIN_LIMP_WHOLE_FACTOR = 1.0; // accel on the whole-leg stride: 100%
+4453:export const CAPTAIN_LIMP_PEG_FACTOR = 0.62; // accel on the peg stride: 62%
+4454:export function captainStrideIsPeg(strideIndex) { return ((strideIndex || 0) % 2) === 1; } // strides alternate; the odd strides are the peg's
+4455:export function captainAccelFactor(strideIndex) {
+4456:  return captainStrideIsPeg(strideIndex) ? CAPTAIN_LIMP_PEG_FACTOR : CAPTAIN_LIMP_WHOLE_FACTOR;
+4458:export function captainAdvanceStride(m, movedCells) {
+4459:  if (!m || !(movedCells > 0)) return m ? (m._captainStride || 0) : 0;
+4460:  m._captainStrideAcc = (m._captainStrideAcc || 0) + movedCells;
+4461:  while (m._captainStrideAcc >= CAPTAIN_STRIDE_CELLS) {
+4462:    m._captainStrideAcc -= CAPTAIN_STRIDE_CELLS;
+4463:    m._captainStride = (m._captainStride || 0) + 1;
+4465:  return m._captainStride || 0;
+4467:// --- He NEVER blinks (the roster's blink rule: only the Captain
+4470:export function captainBlinkState(tMs) { return { leftClosed: false, rightClosed: false }; }
+4473:// head wears the heading from CAPTAIN_HEAD_LAG_MS ago; the moment
+4475:export const CAPTAIN_HEAD_LAG_MS = 500; // a half-second, exactly as designed
+4476:export function captainHeadYaw(bodyYaw, laggedYaw, bodyTurning) {
+4481:// nothing, slowly. The clock is pure; the view (syncCaptain) starts
+4483:export const CAPTAIN_STILL_MS = 3000; // a full 3 s, exactly as designed
+4484:export function captainStillActive(msSincePhaseChange) {
+4486:    && msSincePhaseChange >= 0 && msSincePhaseChange < CAPTAIN_STILL_MS;
+4488:// The Captain's own gesture clock (his legs swing on it; it freezes
+4491:export function captainGesturePhase(phase, moving, dtS) {
+4494:export function captainGripClose(msSincePhaseChange) {
+4496:  return Math.min(1, msSincePhaseChange / CAPTAIN_STILL_MS); // fully closed exactly as the still phase ends
+4500:export function captainFaceFor(heartBared) {
+4504:export const CAPTAIN_MOUTH_OPEN_MS = 700; // the roar's open window
+4505:export function captainMouthOpen(msSinceRoar) {
+4507:  if (msSinceRoar >= CAPTAIN_MOUTH_OPEN_MS) return 0;
+4514:export const CAPTAIN_NOTE_INTERVAL_SEMITONES = -7; // a perfect fifth below
+4515:export const CAPTAIN_NOTE_HOLD_MS = 2600; // held, not phrased
+4516:export const CAPTAIN_NOTE_GAIN = 0.1;
+4517:export function captainNoteHz() { return whistleNoteHz(0) * Math.pow(2, CAPTAIN_NOTE_INTERVAL_SEMITONES / 12); }
+4519:export const CAPTAIN_STEP_CYCLE_MS = 1300; // two world ticks (650 ms) per full step cycle
+4520:export const CAPTAIN_PEG_LATE_FRACTION = 1 / 16; // a sixteenth late, exactly as designed
+4521:export function captainPegStrikeDelayMs(stepCycleMs) { return stepCycleMs * CAPTAIN_PEG_LATE_FRACTION; }
+4525:// Captain's OWN constant, not the Whistler's flat-fifth constant.
+4526:export const CAPTAIN_HALL_RESONANCE_HZ = 98; // the Hall's own low resonance, Hz
+4527:export const CAPTAIN_ROAR_CENTS = -50; // a quarter-tone under
+4528:export function captainRoarHz() { return CAPTAIN_HALL_RESONANCE_HZ * Math.pow(2, CAPTAIN_ROAR_CENTS / 1200); }
+4544:// +20% relative, the Captain's 8% too small, his 10% too large).
+4598:// the Whistler's nor the Captain's clock is reused here.
+4649:// carriable, cap-counted, scar-only drops are untouched; this is
+4736:// solitary, carriable, cap-counted, scar-only drops, visibility
+5264:  // The vault caps every column alike when down is up — the dungeon
+5268:  // Under normal gravity this is inert — no vault exists to cap with.
+5275:  // floor, air. (The inverted-gravity vault cap above still caps
+5276:  // it, as it caps every realm.)
+5309:  // no longer Ashfall's geology copied verbatim. The REDROCK cap
+5322:    // EE 995 (item 3): the thresholds and caps are per-realm —
+5325:    // moss-dominant. P-5: the caps and thresholds are the realm's
+5828:// The feed is capped: when reads arrive faster than the trail can
+5874:  constructor(cap = 220) {
+5876:    this.cap = cap;
+5879:    this.dropped = 0; // words let go because the cap was full
+5889:      if (this.q.length >= this.cap) { this.dropped++; continue; }
+6337:export const DANCE_CUE_CAP = 2;
+6363:  return !!(g && g.episodeActions >= HUM_DANCE_ACTIONS && !g.firedThisEpisode && g.sessionShown < DANCE_CUE_CAP);
+6366:// accompanied action: after HUM_EPISODE_NOTE_CAP notes Joy rests for
+6368:// acts. Across a session she sings at most HUM_SESSION_NOTE_CAP
+6373:// the DANCE_CUE_CAP discipline, applied to the hum itself.
+6374:export const HUM_EPISODE_NOTE_CAP = 16;
+6375:export const HUM_SESSION_NOTE_CAP = 48;
+6377:  return !!(g && !g.silenced && g.episodeNotes < HUM_EPISODE_NOTE_CAP && g.sessionNotes < HUM_SESSION_NOTE_CAP);
+===== test pin count =====
+2536
+1445:        total++;
+1449:      const frac = n / total;
+3103:  // ids: submit-ts base36 + 4 random base36 chars, randomness passed in
+4449:  acc = 0; let total = 0;
+4450:  for (let i = 0; i < 20; i++) { const [w, a] = snareStepSplit(acc, 3); total += w; acc = a; }
+4451:  check("P-4: snared, speed 3 averages exactly half over twenty ticks", total === 30, `${total}`);
+5095:  check("dial: an unlocked fox may shift again, once the write gap has passed",
+5456:  // A2-NARR re-pin: this pin once passed on the mere presence of
+6272:  check("whistler: head-to-body is 1:2.2 (total / head diameter)",
+8084:    // the realm cap holds the sweep total at 32, so the sweep is 8x8
+10698:    check("MW-2: state priority is a total order FIGHT > TRANSIT > BASE",
+10757:    let manOk = true, total = 0;
+10763:        total += data.length;
+10767:    check("MW-1: the set totals 7,807,978 bytes and the manifest agrees",
+10768:      total === 7807978 && man.totalBytes === total, `total=${total}`);
+11500:// TWO entries on purpose: any hardcoded total fails these pins).
+11507:  check("collect: the registry index parses — header total and entry rows (k, id, record coord, realm)",
+11508:    idx.total === 2 && idx.entries.length === 2 && idx.entries[0].id === "theia" &&
+11511:  check("collect: the registry total comes from the header, never a roster literal",
+11512:    parseCollectRegistryIndex("collectibles-registry|609|ee1340\n").total === 609);
+11550:    check("collect: the board line reads its total from the caller (registry read-back), not a literal",
+11566:  check("collect: no roster total is hardcoded in the encounter block (the registry is the truth)",
+11638:    check("collect: read-back loads the registry from the gateway surface (rows + total)",
+12800:    check("F-GAME-51 (8): the rush travels <= 4 cells total along its locked line (gy never changes), at <= the active (EE 1429 normal) ceiling",
+13652:  // (a) BOUND: across episodes the session total is capped too, then she rests.
+13655:  check("F-GAME-92 pin: session hum total capped at HUM_SESSION_NOTE_CAP", sessNotes === HUM_SESSION_NOTE_CAP && HUM_SESSION_NOTE_CAP === 48);
+13751:    check("F-GAME-84 S1 pin: completion inscribes at the giver weight via totalScore",
+13752:      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime — Seren", detail: "x" }] }) === SCORE_WEIGHTS.giver);
+13844:  // inscription path (totalScore reads the WAL) \u2014 is where the
+15139:console.log(`\n${pass} passed, ${fail} failed`);
+===== phase / visibility =====
+387:// motes, the water phase, and windState() for the sand-grain
+678:// EE 1037 (item 3): the Shadow's phase, from its wounds alone —
+679:// phase 1 unwounded-ish (hp 21–30), phase 2 at hp <= 20 (it learns
+680:// the rush), phase 3 at hp <= 10 (shorter tells, shorter mercy).
+898:// cell (pcx, pcy)? Range only — phase is the whole point: the
+899:// Vision sees a familiar in EVERY phase, which is what "night
+988:    use: "Worn, it works on its own: dark things hold their visible phase longer, so you see them coming.",
+1222:// character (REALM_GEN.strataPeriod); the phase is derived from the
+1226:// and seed-derived phase are its own geology now.
+1230:  const phase = realmId === "ashfall" ? 4
+1233:  return m === phase || m === (phase + 1) % period;
+2255:  //   3. Visibility phases advance (a monster is *there* — visible and
+2256:  //      dangerous — one phase in three: its slice agreeing with yours).
+2434:      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+2460:      // surface thing of the dark — its phase pins to visible,
+2468:        m.phase = 0;
+3254:      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+3268:      // charged Lance strikes on the exposed Heart, phases
+3327:    // Item #6: the husk does not phase-dance — it stays shown for
+3328:    // two phases of three (the Bright Charm's longer glimpse is
+3330:    if (m.kind === "husk") return m.phase !== 2;
+3331:    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+3332:    if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+3333:    if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+3334:    if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+3336:    // glimpses — the phase mechanism inverted from the glimmer,
+3337:    // showing only on phase 2. Visibility only, never invulnerability.
+3338:    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+3339:    return m.phase === 0;
+3380:      // phase pinned, there to be struck at — and hunts the fox
+3387:        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+3400:          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+3501:  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+3508:  //   exposed  — the slam spends it: 3 ticks (2 in phase 3) with
+3510:  //   wind/rush (phase 2+) — after an exposure it lowers, locks its
+3520:    const phase = guardianPhase(m);
+3525:        m.engaged = true; m.phase = 0;
+3551:      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+3560:      if (b.t >= (phase === 3 ? 1 : 2)) {
+3572:      if (b.t >= (phase === 3 ? 2 : 3)) {
+3574:        // followed (phase 2+) by the rush; a rush's exposure is
+3577:        if (phase >= 2 && !b.afterRush) { b.state = "wind"; b.t = 0; }
+4329:// (the realm seed and its coordinates, the phase/role hash idiom),
+4355:// kind id stays "flicker" — its phase behaviour, fight tables, accel
+4370:// together; while he is out of phase the eyes stay open, unblinking.
+4400:export function whistlerGesturePhase(phase, moving, dtS) {
+4401:  return moving ? phase + dtS * 7 : phase;
+4426:// exactly. The kind id stays "guardian" — its phases (exact-thirds,
+4479:// --- The still phase: between phases he stands still a full 3 s,
+4482:// it at each phase change (guardianPhase) and wears it.
+4489:// whole in the still phase). His own helper — the Whistler's gesture
+4491:export function captainGesturePhase(phase, moving, dtS) {
+4492:  return moving ? phase + dtS * 7 : phase;
+4496:  return Math.min(1, msSincePhaseChange / CAPTAIN_STILL_MS); // fully closed exactly as the still phase ends
+4538:// tables, pack aggro, snare behaviour and phase discipline are
+4599:export function honeybearGesturePhase(phase, moving, dtS, stepIndex) {
+4600:  return moving && !honeybearStepIsHitch(stepIndex) ? phase + dtS * 6 : phase;
+4609:// goes faint. The shipped phase-visibility stands (this helper
+4648:// 1-in-4 before the bracehold branch, phase!=2 visibility,
+4737:// phase 0 only, and NO MONSTER_ACCEL entry are all untouched; this
+5308:  // and, since P-5, its own bands: period 9, seed-derived phase,

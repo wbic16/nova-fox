@@ -1,0 +1,199 @@
+=== tuning world diff: transit/rift/player-movement/speed keywords ===
+8: // readers — the hunt and the Vision can never drift apart.
+25:+export const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
+71:     this.transitPocket = null; // EE 995: the wormhole's room (items 5+6) — set by beginTransit (restored, Attempt 2)
+72:     this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
+117:     // monster drifts back to where it rose and rests there. The
+191:+      // memory gone, it drifts home; the reaper may sink it there).
+221:-        // to arrive on the intercept line; close in, it walks.
+236:+        // cells); close in, it walks.
+250:         // steps — pursuit here and the drift home below alike, so
+272:     // intervals while the fox walks a realm — not only when a
+280:-    if (player && !this.transitPocket) {
+281:+    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
+292:+      // search, drift home, the guardian's stalk alike — the
+307:+  // never-engaged thing again: it drifts home in the hunt's own
+=== all world diff hunks summary lines (+/- code, no test) ===
+-export const FAMILIAR_RANGE_CELLS = 48;
++export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
++export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
++export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
++export const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
++export const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
++export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
++export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
++export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
++export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+-export const RISE_MIN_CELLS = 34; // a rise lands beyond the farthest sight (4 chunks = 32 cells)
++export const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
++// F-GAME-41 (EE 1364): monster heading — a state every hunting
++// and steps along it, so a monster's path curves and can never
++// facing both read the same heading.
++export function angleWrap(a) {
++export function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
++  if (heading === null || heading === undefined || !isFinite(heading)) return desired;
++  const d = angleWrap(desired - heading);
++  if (Math.abs(d) <= cap) return desired;
++  return heading + Math.sign(d) * cap;
++export function headingAimCell(m, dist = 8) {
++  return { x: Math.round(m.gx + Math.cos(m.heading) * dist),
++           y: Math.round(m.gy + Math.sin(m.heading) * dist) };
++export function facingErrorRad(m, tx, ty) {
++  if (m.heading === null || m.heading === undefined || !isFinite(m.heading)) return 0;
++  return Math.abs(angleWrap(Math.atan2(ty - m.gy, tx - m.gx) - m.heading));
++// The mesh's yaw for a subspace heading: the view's convention is
++// atan2(dx, dz) - PI/2 over world axes, and a cell heading's
++export function monsterMeshYaw(heading) {
++  return Math.atan2(Math.cos(heading), Math.sin(heading)) - Math.PI / 2;
++      if (realmId === "nova") {
++        if (!clears(gx, gy)) {
++            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
++      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
++    if (player && this.loginGuard) {
++      if (gdx * gdx + gdy * gdy > FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS ||
++      if (m.kind === "surface" || m.kind === "husk") {
++        if ((m.reengageTicks || 0) > 0) {
++          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+-      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged &&
++      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged && !heldOff && !guardOn &&
++        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
++      if ((m.kind === "surface" || m.kind === "husk") && (m.engaged || m.aggro)) {
++        if (ddx * ddx + ddy * ddy > hard * hard) {
++        } else if (ddx * ddx + ddy * ddy > rr * rr) {
++          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
++      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+-      if (ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) {
+-        // it aims at where the fox is going (his cell plus his last
+-        if (m.engaged || m.aggro) {
++      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
++        // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
++        // his last tick's travel); a thing now aims at the cell
++        // F-GAME-41: the aim is then bent through the heading —
++        // the heading turns toward the fox's cell by at most
++        // MONSTER_TURN_RAD_PER_TICK and the steps run at an aim
++        // cell along the heading, so the path curves smoothly
++        // (wall-slides preserved: _monsterStep still chooses the
++        this._turnMonster(m, tx, ty);
++        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
++        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+-        for (let step = 0; step < steps; step++) this._monsterStep(m, tx, ty);
++        // The steps run along the heading but stop ON the fox's
++        // cell: the aim cell sets the direction, never a licence
++        for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
+-      if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy);
++      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+-    if (player && !this.transitPocket) {
++    if (player && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds
++      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
++      if ((m.kind === "surface" || m.kind === "husk") && m.engaged) this._disengage(m);
++  // F-GAME-41 (EE 1364): turn the monster's heading toward a cell
++  // by at most the turn cap. A monster with no heading yet (it has
++  // never hunted) takes the desired heading whole — that is its
++  _turnMonster(m, tx, ty) {
++    if (tx === m.gx && ty === m.gy) return;
++    m.heading = turnHeadingToward(m.heading, desired);
++      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
++    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
++    // strike tick. A monster with no heading yet has never
+-      if (dist <= 2) ev.damage = monsterActionDamage(m, 1);
++      if (dist <= 2 && inArc) ev.damage = monsterActionDamage(m, 1); // F-GAME-41: distance AND facing
+-      if (dist <= range) {
++      if (dist <= range && inArc) { // F-GAME-41: distance AND facing
++  //              F-GAME-41: like the hunters, it aims at the
++  //              fox's current cell through its capped heading)
++  //              line from its (capped) heading at rush start —
++  //              never re-aimed mid-rush — and rushes up to 4 cells
++        m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
++      // intercept) — it aims at the fox's current cell, through
++      // the same capped heading as the generic hunt.
++      this._turnMonster(m, pcx, pcy);
++      const aim = (m.gx === pcx && m.gy === pcy) ? { x: pcx, y: pcy } : headingAimCell(m, 8);
+-      for (let s = 0; s < steps; s++) this._monsterStep(m, pcx + pv.x, pcy + pv.y);
++      for (let s = 0; s < steps; s++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === pcx && m.gy === pcy) break; }
+-      if (b.t >= 1) { b.state = "rush"; b.t = 0; }
++      // that heading at rush start and locked — no mid-rush
++      // re-aim (the rush below reads rushDir only).
++      this._turnMonster(m, pcx, pcy);
+=== sections between nova return (line ~891 in cdp) and touch: check names from console59 in order ===
+[2026-11-28T21:32:55.829Z]   ok  out of range, the rift folds
+[2026-11-28T21:32:55.829Z]   ok  portal regression: the veer leg's rift opens
+[2026-11-28T21:32:55.829Z]   ok  portal regression: a ~20° veer through the disc crosses (defect 1)
+[2026-11-28T21:32:55.829Z]   ok  portal regression: the veer door takes the fox home again
+[2026-11-28T21:32:55.829Z]   ok  portal regression: the slope leg's ground really rises 3 to the ring
+[2026-11-28T21:32:55.829Z]   ok  portal regression: the slope rift opens on the ring's own ground
+[2026-11-28T21:32:55.829Z]   ok  portal regression: an uphill walk-through crosses (defect 2)
+[2026-11-28T21:32:55.829Z]   ok  portal regression: the slope door takes the fox home again
+[2026-11-28T21:32:55.829Z]   ok  the tune 2-2-2 opens its rift (repeats are valid)
+[2026-11-28T21:32:55.829Z]   ok  a pocket rift also carries a live view of its far page (feedback #27)
+[2026-11-28T21:32:55.829Z]   ok  a pocket door spans no subspace distance — the smallest ring stands
+[2026-11-28T21:32:55.829Z]   ok  a shift-drag plays the flute (notes sound)
+[2026-11-28T21:32:55.829Z]   ok  monster contact drops HP (outside the ward)
+[2026-11-28T21:32:55.829Z]   .. fight #24: audio ctx at the hit: running
+[2026-11-28T21:32:55.829Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+[2026-11-28T21:32:55.829Z]   ok  the surface kind was featured before it could hurt (intro)
+[2026-11-28T21:32:55.829Z]   ok  the HUD's numeric HP drops with it
+[2026-11-28T21:32:55.829Z]   ok  reaching the Deep Stone completes the quest
+[2026-11-28T21:32:55.829Z]   ok  the hat is granted (inscribed)
+[2026-11-28T21:32:55.829Z]   ok  the quest fanfare is a chip melody (feedback #13)
+[2026-11-28T21:32:55.829Z]   ok  guide reaches its closing beat
+[2026-11-28T21:32:55.829Z]   ok  strike hint: nothing stands before the guardian is met
+[2026-11-28T21:32:55.829Z]   ok  strike hint: the Shadow is there to be met
+[2026-11-28T21:32:55.829Z]   ok  strike hint: the guardian's touch raises the encounter
+[2026-11-28T21:32:55.829Z]   ok  strike hint: the cap stands and names the assigned binding (WASD: F)
+[2026-11-28T21:32:55.829Z]   ok  strike hint: reassigning the scheme re-letters the cap (AWEF: the click)
+[2026-11-28T21:32:55.829Z]   ok  strike hint: and back again (WASD: F)
+[2026-11-28T21:32:55.829Z]   ok  strike hint: running away ends the encounter, and the cap fades on its own
+[2026-11-28T21:32:55.829Z]   ok  strike hint: the Shadow is there to be met again
+[2026-11-28T21:32:55.829Z]   ok  strike hint: re-entering the encounter raises the cap again
+[2026-11-28T21:32:55.829Z]   ok  strike hint: the Shadow falls to the fox's own strike
+[2026-11-28T21:32:55.829Z]   ok  strike hint: the vanquish ends the encounter, and the cap fades
+[2026-11-28T21:32:55.829Z]   ok  the board opens (B) and shows your own standing
+[2026-11-28T21:32:55.829Z]   ok  the board states the shared chart's status plainly
+[2026-11-28T21:32:55.829Z]   ok  your score is the log's arithmetic (crossings + scar + pickups + quest)
+[2026-11-28T21:32:55.829Z]   ok  economy: a fresh fox plays free, purse empty
+[2026-11-28T21:32:55.829Z]   ok  economy: the board carries the written record and the purse
+[2026-11-28T21:32:55.829Z]   ok  economy: an hour of play drips 20 flux into the purse
+[2026-11-28T21:32:55.829Z]   ok  economy: the purse shows on the inventory line
+[2026-11-28T21:32:55.829Z]   ok  ladder: the shop renders Beat 1 rungs and names the Christmas bands
+[2026-11-28T21:32:55.829Z]   ok  ladder: ten conversions through the panel mint ten credits
+[2026-11-28T21:32:55.829Z]   ok  ladder: buying the pip through its button charges 5, once, and records the rung
+[2026-11-28T21:32:55.829Z]   ok  ladder: an owned rung offers no second buy button
+[2026-11-28T21:32:55.829Z]   ok  ladder: a Beat 2 rung is refused through the shop's own path, purse untouched
+[2026-11-28T21:32:55.829Z]   ok  ladder: the save copy carries the ladder
+[2026-11-28T21:32:55.829Z]   ok  the guide retires when told to explore
+[2026-11-28T21:32:55.829Z]   ok  no intro film remains in the build (the video element is dropped)
+[2026-11-28T21:32:55.829Z]   ok  the memory screen stands at Arrival
+[2026-11-28T21:32:55.829Z]   ok  the viewer opens with the status board (no video element, board text present)
+[2026-11-28T21:32:55.829Z]   ok  the viewer closes — the status board is closable
+[2026-11-28T21:32:55.829Z]   ok  the local save is v3 and carries the folded queue and the purse
+[2026-11-28T21:32:55.829Z]   ok  the outbox state is readable and undistorted
+[2026-11-28T21:32:55.829Z]   ok  clean UI: the key wall is an optional component, off by default
+[2026-11-28T21:32:55.829Z]   ok  clean UI: the standing realm title is optional, off by default
+[2026-11-28T21:32:55.829Z]   ok  clean UI: quest, score and sync lines are optional, off by default
+[2026-11-28T21:32:55.829Z]   ok  clean UI: the portrait is on screen by default (F-GROK-12)
+[2026-11-28T21:32:55.829Z]   ok  clean UI: what play requires stays — hearts, chord, objective, instrument
+[2026-11-28T21:32:55.829Z]   ok  clean UI: the extras toggle brings them all back, and the choice persists
+[2026-11-28T21:32:55.829Z]   ok  clean UI: and the toggle tucks them away again
+[2026-11-28T21:32:55.829Z]   ok  the status board stands in the viewer for the visibility test (no video element)
+[2026-11-28T21:32:55.829Z]   ok  a fresh beat speaks for the visibility test, and gets past its opening
+[2026-11-28T21:32:55.829Z]   ok  hidden tab: the voice holds — the beat is back at the queue's head, whole
+[2026-11-28T21:32:55.829Z]   ok  hidden tab: the engine's clock is suspended — stopped, not muted
+[2026-11-28T21:32:55.829Z]   ok  hidden tab: no film element appears and the status board stays in the viewer
+[2026-11-28T21:32:55.829Z]   ok  return: the held beat speaks again, from its start — not mid-line
+[2026-11-28T21:32:55.829Z]   ok  return: the engine's clock runs again
+[2026-11-28T21:32:55.829Z]   ok  return: the status board is still presented — no film resumed in its place
+[2026-11-28T21:32:55.829Z]   ok  the touch tests cross to Ashfall (a fresh realm for the flip button)
+[2026-11-28T21:32:55.829Z]   ok  touch: a world-owned probe point exists for the drag legs
+[2026-11-28T21:32:55.829Z]   ok  touch: the first touch raises the touch controls
+[2026-11-28T21:32:55.829Z]   ok  touch: the stick walks the fox
+=== cdp lines 900-1370: teleport / position resets ===
+55:    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+67:  await key("1", "Digit1");
+87:  // The quest: the Deep Stone (debug teleport into the deep room —
+89:  await evalJs("NOVA_FOX3.state.pos.set(60.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+106:  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+114:    NOVA_FOX3.state.pos.set(g.gx * 2 + 1.5, 5.01, g.gy * 2 + 1.5);
+136:  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+153:      const dx = S.state.pos.x - gx, dz = S.state.pos.z - gz;
+156:        S.state.pos.set(gx + (dx / d) * 2.2, 5.01, gz + (dz / d) * 2.2);
+159:      S.state.yaw = Math.atan2(-(gx - S.state.pos.x), -(gz - S.state.pos.z));

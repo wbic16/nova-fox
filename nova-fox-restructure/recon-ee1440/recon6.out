@@ -1,0 +1,99 @@
+=== A. dialArrive body ===
+function dialArrive(realmId, opts = {}) {
+  if (state.dead) return;
+  const from = state.realm;
+  if (from !== realmId) {
+    state.realm = realmId;
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    respawnAtArrival();
+    enterRealmGravity(realmId);
+    applyRealmSky();
+    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+    monsterMeshes.clear();
+    banterVis.clear();
+    banterAirStart = 0;
+    if (realmId === "nova" || realmId === "ashfall") {
+      playBeat(realmId === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
+    }
+    guideNotify("realm");
+    applyDialReading();
+    joyMorseOnExplore("enter");
+  } else {
+    respawnAtArrival();
+    applyDialReading();
+  }
+  flashPortal();
+  syncHud();
+  syncReadout();
+  toast(opts.line || (opts.home
+    ? "S.O.S — the dial brings you home."
+    : `The dial reads ${realmName(realmId)}.`), 4200);
+  renderDial();
+}
+=== B. interpretLock lock gates (gdial.js) ===
+4:// once the dial's full range is unlocked. The unlock is the flight
+190:// What a locked pattern means.
+241:// both are true, exactly as flightUnlocked does. The game passes
+244:export function dialRangeUnlocked(paid, dragonKilled) {
+250:export function proposeDial(magIndex, freqIndex, unlocked) {
+254:  if (!unlocked && (mag !== FREE_MAG || freq !== FREE_FREQ)) {
+255:    return { ok: false, reason: "locked", mag: FREE_MAG, freq: FREE_FREQ };
+331:// the daily cap holds for a free fox; an unlocked fox may shift
+333:export function shiftGate(records, realmId, player, day, unlocked, now) {
+335:  if (!dailyShiftOpen(records, realmId, player, day) && !unlocked) {
+369:export function dialReading(inst, realmId, unlocked) {
+371:  if (!unlocked) return { mag: FREE_MAG, freq: FREE_FREQ, locked: true };
+372:  if (!rec) return { mag: FREE_MAG, freq: FREE_FREQ, locked: false };
+373:  return { mag: rec.mag, freq: rec.freq, locked: false };
+380:export function applyDialRecords(inst, records, player, unlocked) {
+381:  if (!unlocked) return inst;
+=== C. doJump body ===
+function doJump() {
+  if (state.onGround && !state.dead) {
+    state.vel.y = 8.8 * state.gravDir;
+    state.onGround = false;
+    state.jumped++;
+    sfx.jump();
+    banterAirStart = performance.now();
+    banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+    banterAirFired = false;
+    banterFire({ type: "jump",
+      pauseBeforeMs: banterLastPauseMs,
+      sincePauseEndMs: banterPauseEndAt > 0 ? performance.now() - banterPauseEndAt : Infinity });
+    guideNotify("jump");
+  }
+}
+=== D. surfaceY in world.js ===
+=== E. openRift placement checks ===
+function openRift(target) {
+  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+  closeRift();
+  const dest = portalDestInfo(target);
+  // Both ends planted now (Will, 2026-11-24: not a 1-way trip):
+  // the near end at the fox's ground, the far end at the landing
+  // the tune names — a realm's Arrival, or a page's center.
+  // No feetY override (portal fix, EE 954): the near end's ground
+  // is the ring's own ground, computed by riftEnd from the ring's
+  // position — anchoring it to the opener's feet made rings opened
+  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw);
+  const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+    state.yaw, undefined, true);
+  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+  motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+  showRiftEnd("a");
+  sfx.portal();
+  toast(target.type === "realm"
+    ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+    : target.type === "portal"
+      ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
+          call: "A rift opens — and somewhere far away, it rings. Walk through.",
+          weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
+          round: "A rift opens — round, and returning. Walk through.",
+          workshop: "A rift opens — The Workshop waits beyond it. Walk through." }[target.kind]
+        || "A rift opens — a far-off place in this world. Walk through."
+    : "A rift opens — a far-off place in this world. Walk through.", 6000);
+}

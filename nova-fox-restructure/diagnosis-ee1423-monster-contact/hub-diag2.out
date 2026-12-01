@@ -1,0 +1,376 @@
+=== waitFor definition ===
+248:async function waitFor(expr, timeoutMs, label) {
+        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+    }, 30000);
+    pending.set(id, {
+      label: method,
+      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      reject: (e) => { clearTimeout(timer); reject(e); },
+    });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+  });
+}
+async function evalJs(expression) {
+  const r = await send("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  });
+  if (!r || !r.result) {
+    // A CDP error response carries no result; naming it beats the
+    // old crash ("Cannot read properties of undefined").
+    throw new Error("page evaluate returned no result for: " +
+      expression.slice(0, 80));
+  }
+  if (r.exceptionDetails) {
+    throw new Error("page exception: " +
+      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+  }
+  return r.result.value;
+}
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+    `walk through rift to ${targetRealm}`);
+  await keyUp("w", "KeyW");
+  return crossed;
+}
+async function crossHomeSnap(tag) {
+  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+    realm: st.realm,
+    pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+    yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+    dead: !!st.dead, gravDir: st.gravDir }; })()`);
+  console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+  return s;
+=== monster contact check implementation L940-1010 ===
+rel      1	    for (const y of [84, 64, 104, 44, 124]) {
+rel      2	      const el = document.elementFromPoint(400, y);
+rel      3	      if (el && el.tagName === "CANVAS") return y;
+rel      4	    }
+rel      5	    return 0;
+rel      6	  })()`);
+rel      7	  await mouse("mousePressed", 400, fluteY, "left", 1, 8);
+rel      8	  const fluteSteps = Math.max(3, Math.floor((fluteY - 12) / 18));
+rel      9	  for (let i = 1; i <= fluteSteps; i++) {
+rel     10	    await mouse("mouseMoved", 400, fluteY - i * 18, "none", 1, 8);
+rel     11	    await sleep(60);
+rel     12	  }
+rel     13	  await mouse("mouseReleased", 400, Math.max(4, fluteY - fluteSteps * 18), "left", 0, 8);
+rel     14	  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+rel     15	  check("a shift-drag plays the flute (notes sound)",
+rel     16	    (await evalJs("NOVA_FOX3.state.notesPlayed")) >= notesBeforeFlute + 2,
+rel     17	    `before=${notesBeforeFlute} after=${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+rel     18	
+rel     19	  // A monster's contact costs HP — outside the ward, after the first
+rel     20	  // jump, exactly the danger the fight beat prepared for. Its kind
+rel     21	  // must have been FEATURED first (feedback #8). And v5: the landed
+rel     22	  // hit sounds the synthesized contact noise (feedback #24).
+rel     23	  // #24 hardening: capture the dwell monster's identity BEFORE the
+rel     24	  // HP wait, so the drop (and the noise it sounds) can be attributed
+rel     25	  // to this exact contact in the leg's evidence below.
+rel     26	  const dwellMonster = await evalJs(`(() => {
+rel     27	    const a = { x: 8.5, z: 8.5 };
+rel     28	    const m = NOVA_FOX3.sub.monsters.find(
+rel     29	      (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+rel     30	        Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+rel     31	    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+rel     32	    return m ? { kind: m.kind, id: m.id, gx: m.gx, gy: m.gy } : null;
+rel     33	  })()`);
+rel     34	  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+rel     35	  // when the audio context exists — sfx.contactNoise() returns
+rel     36	  // early while sfx.ctx is null, and the context is created by
+rel     37	  // sfx.unlock() on the note/mouse/touch gesture paths, not by
+rel     38	  // keyboard play alone (Jenkins #36, investigator cluster B:
+rel     39	  // HP dropped, the stat never moved, ctx null). Establish the
+rel     40	  // precondition the played way: one real tune note through the
+rel     41	  // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+rel     42	  // the gesture a player makes — no direct unlock call.
+rel     43	  await key("1", "Digit1");
+rel     44	  const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+rel     45	  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+rel     46	  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+rel     47	  check("monster contact drops HP (outside the ward)", dropped,
+rel     48	    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+rel     49	  const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+rel     50	  console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+rel     51	  console.log("  .. fight #24: damage source: dwell contact with",
+rel     52	    dwellMonster ? `${dwellMonster.kind} #${dwellMonster.id} at (${dwellMonster.gx}, ${dwellMonster.gy})` : "no surface monster found",
+rel     53	    "ctx:", ctxAtHit);
+rel     54	  // #24 hardening: POLL the counter with waitFor, symmetric with the
+rel     55	  // HP drop above — the drop is learned on waitFor's 250 ms poll and
+rel     56	  // the game sounds the noise in the same contact pass, so a single
+rel     57	  // snapshot races the increment (the Jenkins #54 noises 0 -> 0
+rel     58	  // flake). Bounded at 10 s, well inside the leg's 30 s window.
+rel     59	  const noiseLanded = await waitFor(
+rel     60	    "NOVA_FOX3.sfxStats().contactNoises > " + noisesBefore, 10000, "contact noise");
+rel     61	  // One value, tested and reported: sampled once, after the wait.
+rel     62	  const noisesAfter = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+rel     63	  check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+rel     64	    noiseLanded && noisesAfter > noisesBefore,
+rel     65	    `ctx=${ctxAtHit} src=${dwellMonster ? dwellMonster.kind + "#" + dwellMonster.id : "none"} noises ${noisesBefore} -> ${noisesAfter}`);
+rel     66	  check("the surface kind was featured before it could hurt (intro)",
+rel     67	    await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+rel     68	  const hpPair = await evalJs(`(() => ({
+rel     69	    hp: NOVA_FOX3.state.hp,
+rel     70	    text: document.getElementById('hpnum').textContent,
+rel     71	  }))()`);
+--- absolute lines 950-1000 ---
+950:     await sleep(60);
+951:   }
+952:   await mouse("mouseReleased", 400, Math.max(4, fluteY - fluteSteps * 18), "left", 0, 8);
+953:   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+954:   check("a shift-drag plays the flute (notes sound)",
+955:     (await evalJs("NOVA_FOX3.state.notesPlayed")) >= notesBeforeFlute + 2,
+956:     `before=${notesBeforeFlute} after=${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+957: 
+958:   // A monster's contact costs HP — outside the ward, after the first
+959:   // jump, exactly the danger the fight beat prepared for. Its kind
+960:   // must have been FEATURED first (feedback #8). And v5: the landed
+961:   // hit sounds the synthesized contact noise (feedback #24).
+962:   // #24 hardening: capture the dwell monster's identity BEFORE the
+963:   // HP wait, so the drop (and the noise it sounds) can be attributed
+964:   // to this exact contact in the leg's evidence below.
+965:   const dwellMonster = await evalJs(`(() => {
+966:     const a = { x: 8.5, z: 8.5 };
+967:     const m = NOVA_FOX3.sub.monsters.find(
+968:       (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+969:         Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+970:     if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+971:     return m ? { kind: m.kind, id: m.id, gx: m.gx, gy: m.gy } : null;
+972:   })()`);
+973:   // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+974:   // when the audio context exists — sfx.contactNoise() returns
+975:   // early while sfx.ctx is null, and the context is created by
+976:   // sfx.unlock() on the note/mouse/touch gesture paths, not by
+977:   // keyboard play alone (Jenkins #36, investigator cluster B:
+978:   // HP dropped, the stat never moved, ctx null). Establish the
+979:   // precondition the played way: one real tune note through the
+980:   // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+981:   // the gesture a player makes — no direct unlock call.
+982:   await key("1", "Digit1");
+983:   const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+984:   const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+985:   const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+986:   check("monster contact drops HP (outside the ward)", dropped,
+987:     `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+988:   const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+989:   console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+990:   console.log("  .. fight #24: damage source: dwell contact with",
+991:     dwellMonster ? `${dwellMonster.kind} #${dwellMonster.id} at (${dwellMonster.gx}, ${dwellMonster.gy})` : "no surface monster found",
+992:     "ctx:", ctxAtHit);
+993:   // #24 hardening: POLL the counter with waitFor, symmetric with the
+994:   // HP drop above — the drop is learned on waitFor's 250 ms poll and
+995:   // the game sounds the noise in the same contact pass, so a single
+996:   // snapshot races the increment (the Jenkins #54 noises 0 -> 0
+997:   // flake). Bounded at 10 s, well inside the leg's 30 s window.
+998:   const noiseLanded = await waitFor(
+999:     "NOVA_FOX3.sfxStats().contactNoises > " + noisesBefore, 10000, "contact noise");
+1000:   // One value, tested and reported: sampled once, after the wait.
+=== #77 console lines 85-135 ===
+[2026-11-29T03:51:17.077Z]   ok  walking through the drawn rift crosses the realm
+[2026-11-29T03:51:17.077Z]   ok  the gesture is marked used
+[2026-11-29T03:51:17.077Z]   ok  guide advances to the quest beat (every verb in hand)
+[2026-11-29T03:51:17.077Z]   ok  keys still cross home after the gesture (through the rift)
+[2026-11-29T03:51:17.077Z]   ok  the bridge rift opens as a standing link
+[2026-11-29T03:51:17.077Z]   ok  the standing door reports its subspace span: entry to corridor, 18
+[2026-11-29T03:51:17.077Z]   ok  the bridge ring is sized and faceted by its jump (~1.557, 36 facets)
+[2026-11-29T03:51:17.077Z]   ok  ring geometry tracks the difference: near pair smaller, far pair larger
+[2026-11-29T03:51:17.077Z]   ok  the door outlives the old 25-second fold — it stands in range
+[2026-11-29T03:51:17.077Z]   ok  crossing through the standing door reaches Ashfall
+[2026-11-29T03:51:17.077Z]   ok  the door still stands on the far side — the same link
+[2026-11-29T03:51:17.077Z]   ok  the near monster crossed and now lives in Ashfall, Nova-born
+[2026-11-29T03:51:17.077Z]   ok  the far monster stayed home
+[2026-11-29T03:51:17.077Z]   ok  the same door takes you home — no tune replayed
+[2026-11-29T03:51:17.077Z]   ok  one link, two crossings
+[2026-11-29T03:51:17.077Z]   ok  out of range, the rift folds
+[2026-11-29T03:51:17.077Z]   ok  portal regression: the veer leg's rift opens
+[2026-11-29T03:51:17.077Z]   ok  portal regression: a ~20° veer through the disc crosses (defect 1)
+[2026-11-29T03:51:17.077Z]   ok  portal regression: the veer door takes the fox home again
+[2026-11-29T03:51:17.077Z]   ok  portal regression: the slope leg's ground really rises 3 to the ring
+[2026-11-29T03:51:17.077Z]   ok  portal regression: the slope rift opens on the ring's own ground
+[2026-11-29T03:51:17.077Z]   ok  portal regression: an uphill walk-through crosses (defect 2)
+[2026-11-29T03:51:17.077Z]   ok  portal regression: the slope door takes the fox home again
+[2026-11-29T03:51:17.077Z]   ok  the tune 2-2-2 opens its rift (repeats are valid)
+[2026-11-29T03:51:17.077Z]   ok  a pocket rift also carries a live view of its far page (feedback #27)
+[2026-11-29T03:51:17.077Z]   ok  a pocket door spans no subspace distance — the smallest ring stands
+[2026-11-29T03:51:17.077Z]   ok  a shift-drag plays the flute (notes sound)
+[2026-11-29T03:51:17.077Z]   .. timeout waiting for: monster contact
+[2026-11-29T03:51:17.077Z] FAIL  monster contact drops HP (outside the ward) hp=18
+[2026-11-29T03:51:17.077Z]   .. fight #24: audio ctx at the hit: running
+[2026-11-29T03:51:17.077Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+[2026-11-29T03:51:17.077Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+[2026-11-29T03:51:17.077Z]   ok  the surface kind was featured before it could hurt (intro)
+[2026-11-29T03:51:17.077Z]   ok  the HUD's numeric HP drops with it
+[2026-11-29T03:51:17.077Z]   ok  reaching the Deep Stone completes the quest
+[2026-11-29T03:51:17.077Z]   ok  the hat is granted (inscribed)
+[2026-11-29T03:51:17.077Z]   ok  the quest fanfare is a chip melody (feedback #13)
+[2026-11-29T03:51:17.077Z]   ok  guide reaches its closing beat
+[2026-11-29T03:51:17.077Z]   ok  strike hint: nothing stands before the guardian is met
+[2026-11-29T03:51:17.077Z]   ok  strike hint: the Shadow is there to be met
+[2026-11-29T03:51:17.077Z]   ok  strike hint: the guardian's touch raises the encounter
+[2026-11-29T03:51:17.077Z]   ok  strike hint: the cap stands and names the assigned binding (WASD: F)
+[2026-11-29T03:51:17.077Z]   ok  strike hint: reassigning the scheme re-letters the cap (AWEF: the click)
+[2026-11-29T03:51:17.077Z]   ok  strike hint: and back again (WASD: F)
+[2026-11-29T03:51:17.077Z]   ok  strike hint: running away ends the encounter, and the cap fades on its own
+[2026-11-29T03:51:17.077Z]   ok  strike hint: the Shadow is there to be met again
+[2026-11-29T03:51:17.077Z]   ok  strike hint: re-entering the encounter raises the cap again
+[2026-11-29T03:51:17.077Z]   ok  strike hint: the Shadow falls to the fox's own strike
+[2026-11-29T03:51:17.077Z]   ok  strike hint: the vanquish ends the encounter, and the cap fades
+[2026-11-29T03:51:17.077Z]   ok  the board opens (B) and shows your own standing
+[2026-11-29T03:51:17.077Z]   ok  the board states the shared chart's status plainly
+=== #76 console lines 85-135 ===
+[2026-11-29T03:35:32.030Z]   ok  walking through the drawn rift crosses the realm
+[2026-11-29T03:35:32.030Z]   ok  the gesture is marked used
+[2026-11-29T03:35:32.030Z]   ok  guide advances to the quest beat (every verb in hand)
+[2026-11-29T03:35:32.030Z]   ok  keys still cross home after the gesture (through the rift)
+[2026-11-29T03:35:32.030Z]   ok  the bridge rift opens as a standing link
+[2026-11-29T03:35:32.030Z]   ok  the standing door reports its subspace span: entry to corridor, 18
+[2026-11-29T03:35:32.030Z]   ok  the bridge ring is sized and faceted by its jump (~1.557, 36 facets)
+[2026-11-29T03:35:32.030Z]   ok  ring geometry tracks the difference: near pair smaller, far pair larger
+[2026-11-29T03:35:32.030Z]   ok  the door outlives the old 25-second fold — it stands in range
+[2026-11-29T03:35:32.030Z]   ok  crossing through the standing door reaches Ashfall
+[2026-11-29T03:35:32.030Z]   ok  the door still stands on the far side — the same link
+[2026-11-29T03:35:32.030Z]   ok  the near monster crossed and now lives in Ashfall, Nova-born
+[2026-11-29T03:35:32.030Z]   ok  the far monster stayed home
+[2026-11-29T03:35:32.030Z]   ok  the same door takes you home — no tune replayed
+[2026-11-29T03:35:32.030Z]   ok  one link, two crossings
+[2026-11-29T03:35:32.030Z]   ok  out of range, the rift folds
+[2026-11-29T03:35:32.030Z]   ok  portal regression: the veer leg's rift opens
+[2026-11-29T03:35:32.030Z]   ok  portal regression: a ~20° veer through the disc crosses (defect 1)
+[2026-11-29T03:35:32.030Z]   ok  portal regression: the veer door takes the fox home again
+[2026-11-29T03:35:32.030Z]   ok  portal regression: the slope leg's ground really rises 3 to the ring
+[2026-11-29T03:35:32.030Z]   ok  portal regression: the slope rift opens on the ring's own ground
+[2026-11-29T03:35:32.030Z]   ok  portal regression: an uphill walk-through crosses (defect 2)
+[2026-11-29T03:35:32.030Z]   ok  portal regression: the slope door takes the fox home again
+[2026-11-29T03:35:32.030Z]   ok  the tune 2-2-2 opens its rift (repeats are valid)
+[2026-11-29T03:35:32.030Z]   ok  a pocket rift also carries a live view of its far page (feedback #27)
+[2026-11-29T03:35:32.030Z]   ok  a pocket door spans no subspace distance — the smallest ring stands
+[2026-11-29T03:35:32.030Z]   ok  a shift-drag plays the flute (notes sound)
+[2026-11-29T03:35:32.030Z]   ok  monster contact drops HP (outside the ward)
+[2026-11-29T03:35:32.030Z]   .. fight #24: audio ctx at the hit: running
+[2026-11-29T03:35:32.030Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+[2026-11-29T03:35:32.030Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+[2026-11-29T03:35:32.030Z]   ok  the surface kind was featured before it could hurt (intro)
+[2026-11-29T03:35:32.030Z]   ok  the HUD's numeric HP drops with it
+[2026-11-29T03:35:32.030Z]   ok  reaching the Deep Stone completes the quest
+[2026-11-29T03:35:32.030Z]   ok  the hat is granted (inscribed)
+[2026-11-29T03:35:32.030Z]   ok  the quest fanfare is a chip melody (feedback #13)
+[2026-11-29T03:35:32.030Z]   ok  guide reaches its closing beat
+[2026-11-29T03:35:32.030Z]   ok  strike hint: nothing stands before the guardian is met
+[2026-11-29T03:35:32.030Z]   ok  strike hint: the Shadow is there to be met
+[2026-11-29T03:35:32.030Z]   ok  strike hint: the guardian's touch raises the encounter
+[2026-11-29T03:35:32.030Z]   ok  strike hint: the cap stands and names the assigned binding (WASD: F)
+[2026-11-29T03:35:32.030Z]   ok  strike hint: reassigning the scheme re-letters the cap (AWEF: the click)
+[2026-11-29T03:35:32.030Z]   ok  strike hint: and back again (WASD: F)
+[2026-11-29T03:35:32.030Z]   ok  strike hint: running away ends the encounter, and the cap fades on its own
+[2026-11-29T03:35:32.030Z]   ok  strike hint: the Shadow is there to be met again
+[2026-11-29T03:35:32.030Z]   ok  strike hint: re-entering the encounter raises the cap again
+[2026-11-29T03:35:32.030Z]   ok  strike hint: the Shadow falls to the fox's own strike
+[2026-11-29T03:35:32.030Z]   ok  strike hint: the vanquish ends the encounter, and the cap fades
+[2026-11-29T03:35:32.030Z]   ok  the board opens (B) and shows your own standing
+[2026-11-29T03:35:32.030Z]   ok  the board states the shared chart's status plainly
+[2026-11-29T03:35:32.030Z]   ok  your score is the log's arithmetic (crossings + scar + pickups + quest)
+=== #75 console lines 85-135 ===
+[2026-11-29T02:53:01.888Z]   ok  walking through the drawn rift crosses the realm
+[2026-11-29T02:53:01.888Z]   ok  the gesture is marked used
+[2026-11-29T02:53:01.888Z]   ok  guide advances to the quest beat (every verb in hand)
+[2026-11-29T02:53:01.888Z]   ok  keys still cross home after the gesture (through the rift)
+[2026-11-29T02:53:01.888Z]   ok  the bridge rift opens as a standing link
+[2026-11-29T02:53:01.888Z]   ok  the standing door reports its subspace span: entry to corridor, 18
+[2026-11-29T02:53:01.888Z]   ok  the bridge ring is sized and faceted by its jump (~1.557, 36 facets)
+[2026-11-29T02:53:01.888Z]   ok  ring geometry tracks the difference: near pair smaller, far pair larger
+[2026-11-29T02:53:01.888Z]   ok  the door outlives the old 25-second fold — it stands in range
+[2026-11-29T02:53:01.888Z]   ok  crossing through the standing door reaches Ashfall
+[2026-11-29T02:53:01.888Z]   ok  the door still stands on the far side — the same link
+[2026-11-29T02:53:01.888Z]   ok  the near monster crossed and now lives in Ashfall, Nova-born
+[2026-11-29T02:53:01.888Z]   ok  the far monster stayed home
+[2026-11-29T02:53:01.888Z]   ok  the same door takes you home — no tune replayed
+[2026-11-29T02:53:01.888Z]   ok  one link, two crossings
+[2026-11-29T02:53:01.888Z]   ok  out of range, the rift folds
+[2026-11-29T02:53:01.888Z]   ok  portal regression: the veer leg's rift opens
+[2026-11-29T02:53:01.888Z]   ok  portal regression: a ~20° veer through the disc crosses (defect 1)
+[2026-11-29T02:53:01.888Z]   ok  portal regression: the veer door takes the fox home again
+[2026-11-29T02:53:01.888Z]   ok  portal regression: the slope leg's ground really rises 3 to the ring
+[2026-11-29T02:53:01.888Z]   ok  portal regression: the slope rift opens on the ring's own ground
+[2026-11-29T02:53:01.888Z]   ok  portal regression: an uphill walk-through crosses (defect 2)
+[2026-11-29T02:53:01.888Z]   ok  portal regression: the slope door takes the fox home again
+[2026-11-29T02:53:01.888Z]   ok  the tune 2-2-2 opens its rift (repeats are valid)
+[2026-11-29T02:53:01.888Z]   ok  a pocket rift also carries a live view of its far page (feedback #27)
+[2026-11-29T02:53:01.888Z]   ok  a pocket door spans no subspace distance — the smallest ring stands
+[2026-11-29T02:53:01.888Z]   ok  a shift-drag plays the flute (notes sound)
+[2026-11-29T02:53:01.888Z]   ok  monster contact drops HP (outside the ward)
+[2026-11-29T02:53:01.888Z]   .. fight #24: audio ctx at the hit: running
+[2026-11-29T02:53:01.888Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+[2026-11-29T02:53:01.888Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+[2026-11-29T02:53:01.888Z]   ok  the surface kind was featured before it could hurt (intro)
+[2026-11-29T02:53:01.888Z]   ok  the HUD's numeric HP drops with it
+[2026-11-29T02:53:01.888Z]   ok  reaching the Deep Stone completes the quest
+[2026-11-29T02:53:01.888Z]   ok  the hat is granted (inscribed)
+[2026-11-29T02:53:01.888Z]   ok  the quest fanfare is a chip melody (feedback #13)
+[2026-11-29T02:53:01.888Z]   ok  guide reaches its closing beat
+[2026-11-29T02:53:01.888Z]   ok  strike hint: nothing stands before the guardian is met
+[2026-11-29T02:53:01.888Z]   ok  strike hint: the Shadow is there to be met
+[2026-11-29T02:53:01.888Z]   ok  strike hint: the guardian's touch raises the encounter
+[2026-11-29T02:53:01.888Z]   ok  strike hint: the cap stands and names the assigned binding (WASD: F)
+[2026-11-29T02:53:01.888Z]   ok  strike hint: reassigning the scheme re-letters the cap (AWEF: the click)
+[2026-11-29T02:53:01.888Z]   ok  strike hint: and back again (WASD: F)
+[2026-11-29T02:53:01.888Z]   ok  strike hint: running away ends the encounter, and the cap fades on its own
+[2026-11-29T02:53:01.888Z]   ok  strike hint: the Shadow is there to be met again
+[2026-11-29T02:53:01.888Z]   ok  strike hint: re-entering the encounter raises the cap again
+[2026-11-29T02:53:01.888Z]   ok  strike hint: the Shadow falls to the fox's own strike
+[2026-11-29T02:53:01.888Z]   ok  strike hint: the vanquish ends the encounter, and the cap fades
+[2026-11-29T02:53:01.888Z]   ok  the board opens (B) and shows your own standing
+[2026-11-29T02:53:01.888Z]   ok  the board states the shared chart's status plainly
+[2026-11-29T02:53:01.888Z]   ok  your score is the log's arithmetic (crossings + scar + pickups + quest)
+=== diff cdp demo81 vs demo82 stat ===
+157a158,166
+> async function crossHomeSnap(tag) {
+>   const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+>     realm: st.realm,
+>     pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+>     yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+>     dead: !!st.dead, gravDir: st.gravDir }; })()`);
+>   console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+>   return s;
+> }
+190a200
+>     await crossHomeSnap(`attempt ${attempt} start`);
+200a211
+>     let reason = "timeout";
+204a216
+>         reason = "crossed";
+207c219
+<       if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+---
+>       if (await evalJs("!!NOVA_FOX3.state.dead")) { reason = "dead"; break; }
+210c222
+<           !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+---
+>           !(await evalJs("!!NOVA_FOX3.state.transit"))) { reason = "folded"; break; }
+213a226
+>     await crossHomeSnap(`attempt ${attempt} exit crossed=${crossed} reason=${reason}`);
+DIAG2_DONE

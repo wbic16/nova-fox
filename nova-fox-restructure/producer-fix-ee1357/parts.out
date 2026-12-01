@@ -1,0 +1,66 @@
+--- lines 335-375 numbered ---
+335: parts = [
+336:     "// ===== three.js r160 (vendored; export block -> THREE namespace) =====",
+337:     three,
+338:     "// ===== the WASM core (embedded base64) =====",
+339:     read("nova_core_b64.js"),
+340:     "// ===== narration audio (embedded base64, by beat ID) =====",
+341:     narration_js,
+342:     "// ===== the intro film (embedded base64) =====",
+343:     intro_js,
+344:     "// ===== subspace + generator (source: world.js) =====",
+345:     world,
+346:     "// ===== the economy: entitlement, ledgers, faucets (source: economy.js) =====",
+347:     economy,
+348:     "// ===== the solver: contribute cycles, earn credits (source: solver.js) =====",
+349:     solver,
+350:     "// ===== player forms: the phext a fox wears (source: forms.js) =====",
+351:     re.sub(r"^export ", "", read("forms.js"), flags=re.M),
+352:     "// ===== speedrun mode: the run, its recording, its stream (source: speedrun.js) =====",
+353:     speedrun,
+354:     "// ===== Joy's banter: the hundred lines + trigger engine (source: banter.js) =====",
+355:     banter,
+356:     "// ===== control schemes: preference, flip, N-03 variants (source: scheme.js) =====",
+357:     scheme,
+358:     "// ===== player ideas: the telling door's chart lines (source: ideas.js) =====",
+359:     re.sub(r"^export ", "", read("ideas.js"), flags=re.M),
+360:     "// ===== collectibles: the Homecoming chart logic (source: collectibles.js) =====",
+361:     re.sub(r"^export ", "", read("collectibles.js"), flags=re.M),
+362:     "// ===== the X factor: welcome + credit-flag surfaces (source: xfactor.js) =====",
+363:     re.sub(r"^export ", "", read("xfactor.js"), flags=re.M),
+364:     "// ===== the gravity dial: Morse, magnitude, frequency (source: gdial.js) =====",
+365:     re.sub(r"^export ", "", read("gdial.js"), flags=re.M),
+366:     "// ===== the feedback door: to the wiki, with the stamp (source: feedback.js) =====",
+367:     re.sub(r"^export ", "", read("feedback.js"), flags=re.M),
+368:     "// ===== the ship log: recent builds, as shipped (data: SHIPLOG.md baked; helpers: shiplog.js) =====",
+369:     shiplog_js + re.sub(r"^export ", "", read("shiplog.js"), flags=re.M),
+370:     "// ===== multiplayer presence: echolocation, strength in numbers, the healing pulse (source: mp.js) =====",
+371:     re.sub(r"^export ", "", read("mp.js"), flags=re.M),
+372:     "// ===== game (source: game3.js) =====",
+373:     music_js + read("game3.js"),
+374: ]
+375: module = "\n".join(parts)
+--- lines 418-435 numbered ---
+418:     assert "\n".join(stripped_parts) == lite_module, \
+419:         "per-part strip assembly differs from the whole-module strip"
+420:     PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+421:                   "economy", "solver", "forms", "speedrun", "banter",
+422:                   "scheme", "ideas", "gdial", "feedback", "shiplog", "mp", "game"]
+423:     module_coords = []
+424:     module_names = {}
+425:     _ci = 0
+426:     for _i, _t in enumerate(stripped_parts):
+427:         _c = f"1.1.2/1.1.{_i + 1}/1.1.1"
+428:         module_coords.append(_c)
+429:         if _t:
+430:             module_names[_c] = PART_NAMES[_ci]
+431:             _ci += 1
+432:         else:
+433:             module_names[_c] = "join"
+434:     assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
+435:     shell_text = stamp(read("page3.html"))
+--- python parse parts count ---
+PART_NAMES raw: PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+                  "economy", "solver", "forms", "speedrun", "banter",
+                  "scheme", "ideas", "gdial", "feedback", "shiplog", "mp", "game"]
+PART_NAMES count: 17 ['three', 'wasm-core', 'narration', 'intro', 'world', 'economy', 'solver', 'forms', 'speedrun', 'banter', 'scheme', 'ideas', 'gdial', 'feedback', 'shiplog', 'mp', 'game']

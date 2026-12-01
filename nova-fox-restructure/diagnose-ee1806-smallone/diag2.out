@@ -1,0 +1,137 @@
+EE_NOW=1807 load=27.83 31.29 32.69 17/1392 4148786
+--- contactNoise function game3 179 ---
+668:  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+681:  contactNoise() {
+683:    this.stats.contactNoises++;
+7965:        else sfx.contactNoise();
+--- extract contactNoise def ---
+LN=681
+    });
+  },
+  // v5 (feedback #24): the contact cue that replaced the retired
+  // spoken line — a short, low burst of noise when a hit lands.
+  // Not a voice, not a word: just the sound of being reached.
+  contactNoise() {
+    if (!this.ctx || this.muted) return;
+    this.stats.contactNoises++;
+    this.noise({ peak: 0.34, decay: 0.22, freq: 240, type: "lowpass" });
+    this.noise({ peak: 0.16, decay: 0.1, freq: 900 });
+  },
+  // EE 1034 (item 3): the battle cues — quiet, from this same
+  // kit. In: two low tones, close together. Out: one soft
+  // falling tone. Underneath, while combat lasts: two detuned
+  // sines at the edge of hearing.
+  slam() {
+    // EE 1037 (item 3): the Shadow's fall — weight, not volume: a
+    // low sine dropping, and the room's noise under it.
+    this.noise({ peak: 0.3, decay: 0.28, freq: 220 });
+    this.tone(52, { type: "sine", peak: 0.22, decay: 0.34, slide: -14 });
+  },
+  battleIn() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleIns++;
+    this.tone(98, { type: "sine", peak: 0.12, decay: 0.5 });
+    this.tone(147, { type: "sine", peak: 0.08, decay: 0.6, delay: 0.09 });
+  },
+  battleOut() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleOuts++;
+    this.tone(147, { type: "sine", peak: 0.07, decay: 0.5, slide: -49 });
+--- diff 178 vs 179 around contactNoise ---
+game3_contactNoise_diff_lines_above (empty=unchanged)
+world_contact_diff_above
+--- waitFor implementation in cdp ---
+152:  const crossed = await waitFor(
+280:async function waitFor(expr, timeoutMs, label) {
+477:    await waitFor("(() => { const s = NOVA_FOX3.narration.state(); " +
+506:    await waitFor("NOVA_FOX3.state.jumped >= 1 && NOVA_FOX3.state.firstJumpDone", 8000, "first jump landing"),
+511:    await waitFor("NOVA_FOX3.guideCurrent().id === 'numbers'", 8000, "numbers beat"),
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+
+try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => {
+    // A dead connection must settle every waiter, by name — an
+    // unrejected pending promise is the exit-13 abort above.
+    for (const p of pending.values()) {
+      p.reject(new Error(
+        `CDP connection closed while waiting for ${p.label}`));
+    }
+    pending.clear();
+  };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) {
+      const p = pending.get(m.id);
+--- history of this flake in code comments ---
+1047:  // keyboard play alone (Jenkins #36, investigator cluster B:
+1066:  // snapshot races the increment (the Jenkins #54 noises 0 -> 0
+1472:  // was never recorded (Jenkins #36, investigator cluster A:
+1861:  // (Jenkins #36, investigator cluster C). Put the measured
+2048:    // and the slope legs below never run (Jenkins #36,
+--- dwell/contact invocation site ---
+/home/wbic16/nf-build-ee1797/builds/demo179/game3.js:668:  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+/home/wbic16/nf-build-ee1797/builds/demo179/game3.js:681:  contactNoise() {
+/home/wbic16/nf-build-ee1797/builds/demo179/game3.js:683:    this.stats.contactNoises++;
+/home/wbic16/nf-build-ee1797/builds/demo179/game3.js:7965:        else sfx.contactNoise();
+game3.js call sites: 681:  contactNoise() {
+7965:        else sfx.contactNoise();
+world.js call sites: 
+== /home/wbic16/nf-build-ee1797/builds/demo179/game3.js:7965 ==
+      if (performance.now() - dwellSince < 350) continue;
+      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+        ? "The guardian reaches you. Strike it back — click, or F."
+        : null);
+      // It recoils to a distance — in subspace, where it lives —
+      // whether or not the blow landed, so a turned-aside thing does
+      // not camp on the fox and re-trigger every frame.
+      const away = { x: Math.sign(m.gx - cellOfBlock(Math.floor(state.pos.x))) || 1,
+                     y: Math.sign(m.gy - cellOfBlock(Math.floor(state.pos.z))) || 0 };
+      sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
+      if (state.hp < before) {
+        // The spoken line is for a hit that LANDS. (Playtest 1 /
+        // Will, 2026-11-22: the beat used to fire on every contact
+        // attempt — dozens of repeats of the same line in one
+        // session. A landed hit is an event; a blocked one is not.)
+        // BEAT-contact is RETIRED from the spoken rotation (feedback
+        // #24, Will: the line "should just be a noise"): an ordinary
+        // thing's landed hit cues with the damage flash, the hurt
+        // sound, and — v5 completes the replacement — a short burst
+        // of synthesized noise, the contact cue itself. No voice,
+        // no toast. The guardian keeps its own spoken line; it is
+        // one named foe, not a repeat.
+        if (m.kind === "guardian") {
+          playBeat("BEAT-guardian-contact");
+          // S-1 (EE 1100): the line SHOWS, like every other beat's.
+          // This was the one fire site with no toast, and the beat
+          // is not among the ruled text-exempt (border-down silent,
+          // strike-hold no dialogue, contact sound-only).
+          toast(BEAT_LINES["BEAT-guardian-contact"]);
+        }
+        else sfx.contactNoise();
+        sub.log("contact", realmName(state.realm),
+          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+      }
+    }
+  }
+}
+
+// EE 1034 (item 3): contact must DWELL before it can land —
+// the telegraph a fox can read and step out of. First-touch
+// times by monster id; an entry dies the frame the touch does.
+--- invuln / dwell gating near caller ---
+100:  invulnUntil: 0,
+7382:    state.invulnUntil = Math.max(state.invulnUntil, dnow + 300);
+7699:  if (now < state.invulnUntil || state.dead) return;
+7709:    state.invulnUntil = now + 1200;
+7717:  state.invulnUntil = now + 1200;
+=== DIAG2 DONE ===

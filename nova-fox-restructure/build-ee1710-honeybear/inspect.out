@@ -1,0 +1,146 @@
+89a8b67a67213c2acaf45362b72cecab4a56885fd432fecf5376b803ec42eec9  /home/wbic16/nf-ship-ee1705/builds/demo162/index.html
+aaed1bf5834911859be1c3c23cd8569c0347f3bdbfa859f01a443b9d5d8b6ad6  /home/wbic16/nf-ship-ee1705/builds/demo162/game3.js
+019ceaba9562a20b606d0afcb04dd7ab9a0fece2654b49d38d6fe5a277d993ad  /home/wbic16/nf-ship-ee1705/builds/demo162/world.js
+d1804bb4cf99093689c307c2cf206a218a996afb0746287bf39942aaa8b66032  /home/wbic16/nf-ship-ee1705/builds/demo162/test3.mjs
+821e5fba367b539a2a24ece69df2b7ca42651ac8e1510154f78f0451abf1c537  /home/wbic16/nf-ship-ee1705/builds/demo162/build3.py
+1364b484b4be5ffa9706918d384deafac18539e58dea15079a0927b71377398a  /home/wbic16/nf-ship-ee1705/builds/demo162/page3.html
+6e24016f011a67d93b696d9680a5c54d1785c381f0619755c1e08e01f7686856  /home/wbic16/nf-ship-ee1705/builds/demo162/_built_module3.mjs
+ced9aee67f8ff718257d37ae2b0472d3910e6aa49e68c381c30765c0da29e533  /home/wbic16/nf-ship-ee1705/builds/demo162/lite.html
+      1 NF_SHIP_EE:1705
+      1 NF_SHIP_EE:1705
+#!/bin/bash
+# copy-tree.sh — copy a Nova Fox demo tree WITHOUT its generated
+# per-epoch snapshot dirs (GATE-RULES rule 6, EE 1631). The new tree's
+# own build regenerates exactly one snapshot dir: its own EE.
+# Usage: copy-tree.sh builds/demo141 builds/demo142
+set -euo pipefail
+src=${1:?usage: copy-tree.sh <src-tree> <dst-tree>}
+dst=${2:?usage: copy-tree.sh <src-tree> <dst-tree>}
+[ -d "$src" ] || { echo "no such tree: $src" >&2; exit 1; }
+[ ! -e "$dst" ] || { echo "destination exists: $dst" >&2; exit 1; }
+left=$(find "$src/assets" -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+' 2>/dev/null | wc -l)
+rsync -a --exclude 'assets/[0-9]*/' "$src/" "$dst/"
+echo "copy-tree: $src -> $dst (left behind $left generated snapshot dirs; new tree size $(du -sh "$dst" | cut -f1))"
+== surface world ==
+368:// bed — no water surface existed anywhere in the game. The
+370:// surface sits one block below the uncarved bank (the carve is
+456:  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+497:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+595:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+700:  surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+704:  undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+718:  surface: ["Glimpse-true", "Kindled", "Unbound"],
+736:  surface: ["lunge", "spit", "guard"],
+738:  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+745:  reach: ["lunge", "spit", "guard"], // THE REACH: lunge first, spit second — the surface/flicker cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its role and its range, not its cycle; all three verbs already exist
+753:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6, mesa: 6, moss: 6 };
+834:  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+866:// footprint (its surface stands at 20-24, far above the ceiling
+1237:// to the Hall's shaft mouth, worn into the surface dress — a pure
+1349:// The layered surface height: every consumer of heightAt — chunk
+1372:// EXOSAND-GEOMETRY-DESIGN.md \u00a72.1/\u00a76 XS-1. Every sand-bearing surface
+1393:// surface cell (y = heightAt) as baseBlockAt dresses it \u2014 sandstone
+1394:// is the sand-state surface of the REALM_GEN mix/strata vocabulary
+1429:// brightness, so warmth shifts a surface TOWARD the accent's hue at
+1613:// here so stand/monster reads have one melt-aware surface to read.
+1663:// and every meltable sand-bearing surface cell in MELT_RADIUS
+1666:// the yielded surface blocks, exactly as a muffin-taking expresses
+1999:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+2026:      // a surface thing rises a husk instead when the scroll's own
+2031:          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+2033:            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+2035:            ? "stratum" // THE STRATUM: a Trust Fall scroll that would rise a surface thing rises a stratum instead when its hash says so (one in four — see stratumRises)
+2037:            ? "moss" // THE MOSS: an Elven Path scroll that would rise a surface thing rises a moss instead when its hash says so (one in four — see mossRises); placed BEFORE the thicket branch, so in Elven the thicket's effective rise is 3/16 and the surface fallback 9/16 — every other realm's chain is untouched
+2039:            ? "thicket" // THE THICKET: an Elven Path scroll that would rise a surface thing rises a thicket instead when its hash says so (one in four — see thicketRises)
+2041:            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+2043:            ? "bloom" // THE BLOOM: an Orchid Flow scroll that would rise a surface thing rises a bloom instead when its hash says so (one in four — see bloomRises)
+2045:            ? "reach" // THE REACH: a Plain View scroll that would rise a surface thing rises a reach instead when its hash says so (one in four — see reachRises)
+2047:            ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+2049:            ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effective rate is 3/16 while Logos keeps 1/4
+2051:            ? "mesa" // THE MESA: a Logos Prime scroll that would rise a surface thing rises a mesa instead when its hash says so (one in four — see mesaRises); placed BEFORE the bracehold branch, so in Logos the bracehold's effective rate is 3/16 while Ni-Knight keeps its pillar-set 3/16 — the two terrace realms end symmetric
+2053:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+2140:  // meadow realm, subject to the realm's standing surface bound
+2141:  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+2149:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+2441:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2449:      // surface thing of the dark — its phase pins to visible,
+2454:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && !m.engaged && !heldOff && !guardOn &&
+2489:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && (m.engaged || m.aggro)) {
+2610:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+2613:      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") && m.lastKnown &&
+2676:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar" && m.kind !== "mesa") || m.realmId !== player.realmId) continue;
+2684:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+2689:          this.spawnMonster(player.realmId, gx, gy, "surface");
+2707:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2922:    // Surface things walk the surface AS EDITED: a step is fine if
+2930:  // EE 1088 (P-3): the surface height of one block column in the
+2947:      else if (y > h) continue; // open air above the generated surface
+2957:  // EE 1088 (P-3): how many living surface things a realm holds —
+2962:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+2977:      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+3023:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.engaged) this._disengage(m);
+3078:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+3104:      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+3120:      // EE 1034 (item 3): one surface thing in three is a STALKER —
+3122:      role: kind === "surface"
+3150:  // carrying never rewrites it. 'surface' things and cinder husks
+3240:        // being "surface", a pack call never reaches it either).
+3241:        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+3242:          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+3740:// gravity fall that has passed the plane where its landing surface
+3757:// landing lands there — the same feet plane surfaceStandY names in
+3795://     pointing INTO the tunnel; floorY: the gravity surface's top
+3871:  // Height against the gravity surface at the mouth: rel 0 is the
+3872:  // surface block itself, rel grows AWAY from the surface (up into
+4054:  // filling buries them. The surface block and the air above it.
+4160:// surface thing — one in four, hashed on the scroll's own identity
+4374:// bracehold instead of a surface thing — one in four, hashed on the
+4381:// instead of a surface thing — one in four, hashed on the scroll's
+4388:// of a surface thing — one in four, hashed on the scroll's own
+4395:// of a surface thing — one in four, hashed on the scroll's own
+4402:// of a surface thing — one in four, hashed on the scroll's own
+4409:// of a surface thing — one in four, hashed on the scroll's own
+4416:// of a surface thing — one in four, hashed on the scroll's own
+4423:// of a surface thing — one in four, hashed on the scroll's own
+4430:// of a surface thing — one in four, hashed on the scroll's own
+4437:// of a surface thing — one in four, hashed on the scroll's own
+4444:// of a surface thing — one in four, hashed on the scroll's own
+4624:// height stream and of the surface stream, with the surface mix —
+4628:// character can never drift silently. (The surface stream reads
+4652:  return { heights: fnv1a(hs), surface: fnv1a(ss), mix };
+4792:  // the strata, surface and subsurface reads below all speak it.
+4816:  // and the two layers under it are untouched, so Trust's surface
+4817:  // and near-surface columns stand exactly as they did.
+4841:      // the patch field rides high. (EE 995 left Halycon's surface
+4873:function dungeonBlockAt(x, y, z, surfaceH) {
+4885:    // surface. Above the ceiling alone it started 7 levels over the
+4892:    // order to the next perimeter column whose own surface still
+4893:    // covers the level (surfaceH > y): pegged to a column the
+4911:      // breaks one step from the surface — so the advance keeps
+5333:// player surface names or explains the trail; it is set dressing.
+5877:// play (the Hall exit, a surface roam) still hums end to end; what
+== accel ==
+497:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+507:// carry the velocity, so every recoil step passes _monsterMove's
+517:// the accel rate (monsterAccelFor, below) and the strike cadence
+536:export function monsterAccelFor(m) {
+538:  // thing, hitsTaken 0, reads exactly the shipped MONSTER_ACCEL).
+545:  return (MONSTER_ACCEL[m.kind] ?? 1.0) * (1 + AGGRESSION_ACCEL_PER_HIT * aggressionLevel(m))
+563:// ACTIVE ceiling inside _monsterMove — the one point every
+581:export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+582:export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+583:export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+589:  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+2579:        // inside _monsterMove holds the F-GAME-44 bubble: the body
+2607:        this._monsterMove(m, aimTx, aimTy, movePace, { hunt: true });
+2641:        this._monsterMove(m, m.hx, m.hy, homePace);
+2744:  _monsterMove(m, tx, ty, pace, opts = {}) {
+2746:    const A = opts.accel !== undefined ? opts.accel : monsterAccelFor(m);
+2843:    return this._monsterMove(m, 0, 0, 0, { desired: { x: 0, y: 0 } });
+3072:    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
+3378:        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+3399:      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+3462:      const res = this._monsterMove(m, m.px + dvx * 4, m.py + dvy * 4, 0,
+4274:// fed _monsterMove's post-constraint moved distance), so the limp
+4277:// still passes _monsterMove's constraint pass (_monsterEnterable:
+4280:// inside monsterAccelFor, upstream of the desired-velocity ceiling

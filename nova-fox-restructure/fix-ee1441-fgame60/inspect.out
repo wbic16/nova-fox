@@ -1,0 +1,264 @@
+=== NF_SHIP_EE in game3/world/test ===
+game3.js:23:const NF_SHIP_EE = "NF_SHIP_EE:1440";
+game3.js:24:const SHIP_EE = NF_SHIP_EE.split(":")[1];
+game3.js:11684:  nfPrint(`Nova Fox — EE ${SHIP_EE}: the epoch this build shipped within (stamp token ${NF_SHIP_EE}, standing in #ee-line).`);
+test3.mjs:2001:  const stamps = html.match(/NF_SHIP_EE:\d+/g) || [];
+test3.mjs:5147:    (page.match(/NF_SHIP_EE:/g) || []).length === 1 && page.includes("NOVA_FOX3"));
+test3.mjs:5460:  const eeM = full.match(/NF_SHIP_EE:(\d+)/);
+test3.mjs:5477:    !fbSrc.includes("NF_SHIP_EE"));
+test3.mjs:5490:  const stamps = html.match(/NF_SHIP_EE:\d+/g) || [];
+test3.mjs:5642:    (moduleSrc.match(/NF_SHIP_EE:/g) || []).length === 1);
+test3.mjs:6553:  const eeA2 = (gA2.match(/NF_SHIP_EE:(\d+)/) || [])[1];
+test3.mjs:7424:  const eeM = mwGame.match(/NF_SHIP_EE:(\d+)/);
+test3.mjs:7742:  const eeM = game.match(/NF_SHIP_EE:(\d+)/);
+index.html:64628:const NF_SHIP_EE = "NF_SHIP_EE:1440";
+index.html:64629:const SHIP_EE = NF_SHIP_EE.split(":")[1];
+index.html:76289:  nfPrint(`Nova Fox — EE ${SHIP_EE}: the epoch this build shipped within (stamp token ${NF_SHIP_EE}, standing in #ee-line).`);
+lite.html:7:<!-- NF_SHIP_EE:1440 -->
+=== dungeonBlockAt ===
+346:export const DUNGEON = {
+355:  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+581:export function inTheHall(x, y, z) {
+583:    y < DUNGEON.ceilY && y > DUNGEON.floorY - 2;
+650:  ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },
+906:  const bx = DUNGEON.shaftX + 1, bz = DUNGEON.shaftZ + 1;
+948:      x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
+949:      z >= DUNGEON.z0 - 2 && z <= DUNGEON.z1 + 2) {
+996:  if (x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
+997:      z >= DUNGEON.z0 - 2 && z <= DUNGEON.z1 + 2) return true;
+1070:  if (realmId === DUNGEON.realm && inDungeon(x, z)) return false;
+1105:      if (id === DUNGEON.realm && inDungeon(x, z)) continue;
+1144:      if (id === DUNGEON.realm && inDungeon(x, z)) continue;
+1301:    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+1302:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+2092:      return bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 &&
+2093:        bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1;
+2403:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+2778:    const d = DUNGEON.deepStone;
+3201:  if (realmId !== DUNGEON.realm) return null;
+3202:  const d = DUNGEON;
+3578:    x >= DUNGEON.x0 - 5 && x <= DUNGEON.x1 + 5 &&
+3579:    z >= DUNGEON.z0 - 5 && z <= DUNGEON.z1 + 5 &&
+3580:    !(x >= DUNGEON.x0 - 2 && x <= DUNGEON.x1 + 2 &&
+3581:      z >= DUNGEON.z0 - 2 && z <= DUNGEON.z1 + 2);
+3606:  if (realmId === DUNGEON.realm) {
+3607:    const sx = DUNGEON.shaftX + 1, sz = DUNGEON.shaftZ + 1;
+3609:    const goal = [DUNGEON.deepStone.x - 2, DUNGEON.deepStone.y, DUNGEON.deepStone.z];
+3640:    for (let x = DUNGEON.x0 - 2; x <= DUNGEON.x1 + 2; x += 4) {
+3641:      ring.push([x, DUNGEON.z0 - 2, 0, -1], [x, DUNGEON.z1 + 2, 0, 1]);
+3643:    for (let z = DUNGEON.z0 - 2; z <= DUNGEON.z1 + 2; z += 4) {
+3644:      ring.push([DUNGEON.x0 - 2, z, -1, 0], [DUNGEON.x1 + 2, z, 1, 0]);
+3684:  if (realmId === DUNGEON.realm && inDungeon(x, z)) {
+3685:    const db = dungeonBlockAt(x, y, z, h);
+3770:function dungeonBlockAt(x, y, z, surfaceH) {
+3771:  const D = DUNGEON;
+3780:    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+3892:      if (isCellCenter && realmId !== "workshop" && !(realmId === DUNGEON.realm && inDungeon(x, z))) {
+3923:      if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+3972:      if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+4004:        if (realmId === DUNGEON.realm && inDungeon(gx, gz)) continue;
+=== sed dungeon ===
+// lighting magnitudes (fogNear/fogFar/hemiI/sunI) are HOME_PALETTE's
+// in both registers, so the fox's lamp and emissive accents still
+// read in the dark. The record shape is paletteFor's.
+export function workshopPalette(lightsOn) {
+  const c = lightsOn ? 0xffffff : 0x000000;
+  return {
+    void: c, fog: c, fogNear: HOME_PALETTE.fogNear, fogFar: HOME_PALETTE.fogFar,
+    hemiSky: c, hemiGround: c, hemiI: HOME_PALETTE.hemiI,
+    sun: c, sunI: HOME_PALETTE.sunI,
+    accent: c, accent2: c,
+    hue: 0, sat: 1.0, tint: c,
+  };
+}
+// The initial-lights seam (EE ~1396): at each entry the Workshop's
+// lights are ON iff the OS reports a light preference. Pure in the
+// preference, so the suite can drive both registers; game3.js reads
+// matchMedia("(prefers-color-scheme: light)").matches into it.
+export function workshopLightsInitial(prefersLight) {
+  return !!prefersLight;
+}
+
+// ---------- the quest (Nova Prime): the Deep Stone ----------------------
+// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+// a hall under the hill, a glowing deep stone at its far end, and a
+// guardian the subspace keeps there.
+
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+---
+      return patchField(realmId, x, z) > 0.55
+        ? BLOCK.SHALE : BLOCK.SANDSTONE;
+    }
+    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+    // The worn path (nova): the walk from the arrival pad to the
+    // Hall's shaft, worn into the dress. Surface only.
+    if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+    // The meadow mix, clustered (P-5): the slow patch field
+    // (cell 26) breathes on both thresholds, so moss gathers
+    // into meadows and dry sandstone into flats — no two
+    // stretches alike, and none of it static.
+    const patch = patchField(realmId, x, z) - 0.5;
+    const lush = vnoise(`${seed}|lush`, x, z, 9);
+    if (lush > g.lushT + patch * 0.3) return BLOCK.MOSS;
+    const dry = vnoise(`${seed}|dry`, x, z, 14);
+    if (dry > g.dryT - patch * 0.3) return BLOCK.SANDSTONE;
+    return BLOCK.GRASS;
+  }
+  if (y >= h - 3) {
+    if (g.mix === "flags") return BLOCK.STONE;
+    if (g.mix === "sand" || g.mix === "pale") return BLOCK.SANDSTONE;
+    return BLOCK.DIRT;
+  }
+  return BLOCK.STONE;
+}
+
+// The dungeon overlay. Returns a block, or null for "carve air here"
+// handled by the caller via the CARVE sentinel: we return -1 for air
+// that must override terrain.
+const CARVE = -1;
+function dungeonBlockAt(x, y, z, surfaceH) {
+  const D = DUNGEON;
+  const inShaft =
+    x >= D.shaftX && x < D.shaftX + 3 && z >= D.shaftZ && z < D.shaftZ + 3;
+  const inHall = x > D.x0 && x < D.x1 && z > D.z0 && z < D.z1;
+  if (inShaft && y > D.ceilY) {
+    // The way down: open air, with one foothold brick per level
+    // walking the shaft's perimeter — a spiral you can climb back up,
+    // one jump at a time. The center stays open for the drop.
+    if (y >= surfaceH) return CARVE;
+    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+    const PERIM = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+    const pi = (((href - y) % 8) + 8) % 8;
+    const [px, pz] = PERIM[pi];
+    if (x - D.shaftX === px && z - D.shaftZ === pz) return BLOCK.BRICK;
+    return CARVE;
+  }
+  if (x === D.x0 || x === D.x1 || z === D.z0 || z === D.z1) {
+    if (y > D.floorY && y <= D.ceilY + 1) return BLOCK.BRICK; // hall walls
+    return null;
+  }
+  if (inHall) {
+    if (y === D.floorY) return BLOCK.BRICK; // hall floor
+    if (y === D.ceilY + 1) return BLOCK.BRICK; // hall ceiling (rock above)
+    if (y > D.floorY && y <= D.ceilY) {
+      // The deep stone on its pedestal.
+      if (x === D.deepStone.x && z === D.deepStone.z) {
+        if (y === D.deepStone.y - 1) return BLOCK.STONE;
+        if (y === D.deepStone.y) return BLOCK.DEEPSTONE;
+      }
+      // A few pillars, deterministic.
+      if ((x - D.x0) % 8 === 4 && (z - D.z0) % 9 === 5) return BLOCK.BRICK;
+      return CARVE;
+    }
+  }
+  return null;
+}
+
+// How hard the neighbor across the nearest border is pressing in:
+// the alive fraction of the neighbor scroll's edge line adjacent to
+// this cell's scroll, when the cell is within 2 cells of that border.
+const _edgeCol = (scroll, col) => {
+  let n = 0;
+  for (let i = 0; i < LIFE_N; i++) n += scroll.grid[i * LIFE_N + col];
+  return n / LIFE_N;
+};
+const _edgeRow = (scroll, row) => {
+  let n = 0;
+  for (let i = 0; i < LIFE_N; i++) n += scroll.grid[row * LIFE_N + i];
+  return n / LIFE_N;
+};
+export function borderPressure(sub, realmId, gx, gy, cache) {
+  const sx = Math.floor(gx / LIFE_N), sy = Math.floor(gy / LIFE_N);
+  const lx = gx - sx * LIFE_N, ly = gy - sy * LIFE_N;
+  let pressure = 0;
+  const get = (nsx, nsy, side, fn) => {
+    const key = `${nsx},${nsy},${side}`;
+    if (cache && cache.has(key)) return cache.get(key);
+    const nb = sub.getScroll(realmId, nsx, nsy, false);
+    const v = nb ? fn(nb) : 0;
+    if (cache) cache.set(key, v);
+    return v;
+  };
+  if (lx <= 1) pressure = Math.max(pressure, get(sx - 1, sy, "e", (s) => _edgeCol(s, LIFE_N - 1)));
+  if (lx >= LIFE_N - 2) pressure = Math.max(pressure, get(sx + 1, sy, "w", (s) => _edgeCol(s, 0)));
+  if (ly <= 1) pressure = Math.max(pressure, get(sx, sy - 1, "s", (s) => _edgeRow(s, LIFE_N - 1)));
+  if (ly >= LIFE_N - 2) pressure = Math.max(pressure, get(sx, sy + 1, "n", (s) => _edgeRow(s, 0)));
+  return pressure;
+}
+
+// Full chunk generation: base + Life-grown features + inscribed
+// overrides. Pure in (subspace state, chunk coords): the same state
+// always generates the same chunk, byte for byte.
+export function genChunk(sub, realmId, cx, cz) {
+  const data = new Uint8Array(CHUNK * CHUNK * WORLD_H);
+  const pressureCache = new Map();
+  const idx = (lx, y, lz) => (y * CHUNK + lz) * CHUNK + lx;
+  const put = (lx, y, lz, b) => {
+    if (lx < 0 || lz < 0 || lx >= CHUNK || lz >= CHUNK || y < 0 || y >= WORLD_H) return;
+    data[idx(lx, y, lz)] = b;
+  };
+=== game3 rift ===
+167:state.pos.set(ARRIVAL.nova.x + 0.5, heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01, ARRIVAL.nova.z + 0.5);
+963://   openRift landing (link established) -> onset ramp begins,
+968://   Retarget (openRift folds the old link first): old motif out
+1836:  const groundHere = heightAt(state.realm, bx, bz);
+1837:  const groundAhead = heightAt(state.realm,
+1842:  const startGroundY = heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01;
+1845:    minAround = Math.min(minAround, heightAt(state.realm, bx + ox, bz + oz));
+3421:// the ring's ground (riftEnd's feetY: feet rest at feetY + 1 on
+4092:  const groundY = heightAt("nova", bx, bz) + 1;
+4147:  const groundY = heightAt("nova", bx, bz) + 1;
+4766:    : heightAt(m.realmId, bx, bz) + 1;
+4980:  return { x: bx + 0.5, y: heightAt(g.realmId, bx, bz) + 1, z: bz + 0.5 };
+5087:    : heightAt(it.realmId, it.bx, it.bz) + 1;
+5597:  // heightAt + 1.01, so a normal placement is unchanged. (Before
+6588:// range." The rules live in world.js (inTheHall, foxVisionToggle,
+6597:    inTheHall(state.pos.x, state.pos.y, state.pos.z);
+6668:// ONE door with TWO ends — a link. openRift plants both ends at
+6705:// a time (openRift folds any other), so at most one portal view
+6833:  const anchorY = heightAt(d.realmId, d.bx, d.bz) + 1.01 + 1.62;
+6880:// heightAt, feet rest a hair above its face. Inverted, the surface
+6882:// plane. standFeetY keeps riftEnd's convention (feet rest at
+6883:// feetY + 1) on both surfaces, so riftStep's dy reads ~0 for a fox
+6888:function standFeetY(realmId, x, z) {
+6891:  return heightAt(realmId, Math.floor(x), Math.floor(z));
+6896:  return heightAt(realmId, Math.floor(x), Math.floor(z)) + 1.01;
+6898:function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
+6905:      ? feetY : standFeetY(realmId, x, z),
+6971:function openRift(target) {
+6972:  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+6979:  // is the ring's own ground, computed by riftEnd from the ring's
+6982:  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw);
+6983:  const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+7288:function riftStep(now, dt) {
+7361:  openRift(target);
+7373:  // openRift), applies the destination's sky, and leaves the
+7474:    state.pos.set(cx + 0.5, heightAt(state.realm, cx, cz) + 1.01, cz + 0.5);
+9814:  // its portal up where the fox stands (openRift plants both ends
+10911:  openRift({ type: "realm", realmId: row.dataset.portal });
+10918:  openRift({ type: "realm", realmId: row.dataset.portal });
+11285:  else if (!state.dead) riftStep(now, dt);
+11587:const NF_TRIGGER2 = 1.25; // riftStep's crossing test in this build:
+11589:                          // If the traversal fix changes riftStep,
+11732:// instrument path (playNote -> playChord -> openRift) — the same
+11744:// riftStep do the walking — until he crosses, the rift folds,
+11748:// printed is the closest riftStep itself ever saw — the quantity
+11846:  const g0 = heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z));
+11852:    const gR = heightAt(state.realm, Math.floor(rx), Math.floor(rz));
+11862:  nfPrint(`  steepest rise from here, measured off heightAt: ${spot.rise.toFixed(2)} blocks across the 3.4-block gap (ground ${spot.g0} → ${spot.gR}).`);
+12027:    heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01,
+12691:  surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },

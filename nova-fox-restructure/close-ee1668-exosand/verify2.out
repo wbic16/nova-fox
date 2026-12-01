@@ -1,0 +1,260 @@
+=== ExoSand MICRO-OPT block section ===
+// ---------- ExoSand MICRO-OPT + GRAINS (EE 1648): profile-proven wins, behaviour identical ----------
+// Will's directions: "consider micro optimizations for exo sand" and
+// "procedural voxel grains". The profile (EXOSAND-MICRO-OPT.md) is the
+// judge: every win below is pinned for EQUIVALENCE with the shipped
+// behaviour first and for its budget second, so the win cannot
+// silently regress or quietly change the game.
+{
+  const sub = new Subspace();
+  let slope = null;
+  for (let x = -40; x < 60 && !slope; x++) for (let z = -40; z < 60; z++) {
+    if (!isSandBearingAt(sub, "logos", x, z) || meltRefusal(sub, "logos", x, z)) continue;
+    const h = sub.groundHeightAt("logos", x, z);
+    const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => sub.groundHeightAt("logos", x + dx, z + dz));
+    if (Math.min(...ns) <= h - 2) slope = { x, z, h };
+  }
+  check("MICRO pin: the Logos melt slope is found (the profile site)", !!slope);
+
+  // The height cache inside isSandBearingAt is the optimisation's
+  // whole risk, so it is pinned against the direct computation.
+  let agree = true;
+  for (const r of ["nova", "logos", "ashfall"]) {
+    for (let x = -32; x < 48 && agree; x += 3) for (let z = -32; z < 48; z += 3) {
+      const h = heightAt(r, x, z);
+      const direct = baseBlockAt(sub, r, x, h, z, h) === BLOCK.SANDSTONE;
+      if (isSandBearingAt(sub, r, x, z) !== direct) agree = false;
+    }
+  }
+  check("MICRO pin: the cached sand judgement agrees with the direct heightAt+baseBlockAt computation everywhere sampled", agree);
+
+  // Grains: a pure function of the full address, in its named bounds.
+  const gA = WORLD.sandGrainMix("logos", slope.x, slope.h, slope.z);
+  const gB = WORLD.sandGrainMix("logos", slope.x, slope.h, slope.z);
+  check("GRAIN pin: the mix is a pure function of the address (same address, same grains, every call)",
+    JSON.stringify(gA) === JSON.stringify(gB));
+  check("GRAIN pin: the mix rides within its named bounds (jitter, plus the glint lift at most)",
+    gA.every((v) => v >= 1 - WORLD.GRAIN_TINT_JITTER - 1e-12 &&
+      v <= 1 + WORLD.GRAIN_TINT_JITTER + WORLD.GRAIN_GLINT_LIFT + 1e-12));
+  check("GRAIN pin: the hash is the address format — the realm seed (its 9D coordinate's name), the grain tag, the local position",
+    WORLD.sandGrainHash("logos", 3, 4, 5) ===
+      WORLD.kernels.hash(WORLD.realmById("logos").seed + "|grain|3,4,5"));
+  let realmDiffers = false, packOk = true;
+  for (let i = 0; i < 64; i++) {
+    if (JSON.stringify(WORLD.sandGrainMix("nova", i, 20, i)) !==
+        JSON.stringify(WORLD.sandGrainMix("logos", i, 20, i))) realmDiffers = true;
+    const pk = WORLD.sandGrainPacking("logos", i, 20, i);
+    if (!(Number.isInteger(pk) && pk >= 0 && pk <= 3)) packOk = false;
+  }
+  check("GRAIN pin: two realms give two different grain fields (the address carries the realm)", realmDiffers);
+  check("GRAIN pin: packing is a class in 0..3", packOk);
+
+  // The hoisted exclusion set must answer exactly as the shipped scan.
+  const mkSeeded = (n) => {
+    const s = new Subspace();
+    if (!s.geo) s.geo = new Map();
+    const m = new Map();
+    for (let i = 0; i < n; i++) m.set(`${1000 + i},30,${2000 + i}`, 1);
+    s.geo.set("logos", m);
+    if (!s.chisel) s.chisel = new Map();
+    const c = new Map();
+    for (let i = 0; i < Math.floor(n / 2); i++) c.set(`${3000 + i},30,${4000 + i}`, 1);
+    s.chisel.set("logos", c);
+    return s;
+  };
+  const seeded = mkSeeded(300);
+  seeded.geo.get("logos").set(slope.x + "," + slope.h + "," + slope.z, BLOCK.STONE);
+  const cols = WORLD.meltExcludedColumns(seeded, "logos");
+  let exclAgree = true;
+  for (let x = slope.x - 6; x <= slope.x + 6 && exclAgree; x++) {
+    for (let z = slope.z - 6; z <= slope.z + 6; z++) {
+      if (meltExcluded(seeded, "logos", x, z, cols) !== meltExcluded(seeded, "logos", x, z)) exclAgree = false;
+      if (meltRefusal(seeded, "logos", x, z, cols) !== meltRefusal(seeded, "logos", x, z)) exclAgree = false;
+    }
+  }
+  check("MICRO pin: the hoisted exclusion set answers identically to the per-cell scan (record entries and the slope's own carve footprint)", exclAgree);
+
+  // A threaded melt is the same melt.
+  const sA = mkSeeded(300), sB = mkSeeded(300);
+  const fA = newThermalField(), lA = newMeltLayer();
+  const fB = newThermalField(), lB = newMeltLayer();
+  const colsB = WORLD.meltExcludedColumns(sB, "logos");
+  const wA = meltWouldFlow(lA, fA, sA, "logos", slope.x + 0.5, slope.z + 0.5);
+  const wB = meltWouldFlow(lB, fB, sB, "logos", slope.x + 0.5, slope.z + 0.5, colsB);
+  const rA = applyMelt(lA, fA, sA, "logos", slope.x + 0.5, slope.z + 0.5);
+  const rB = applyMelt(lB, fB, sB, "logos", slope.x + 0.5, slope.z + 0.5, colsB);
+  check("MICRO pin: a threaded melt is the same melt (wouldFlow, the changed set in order, the layer state)",
+    wA === wB && JSON.stringify(rA.changed) === JSON.stringify(rB.changed) &&
+    JSON.stringify([...lA.cells.entries()].sort()) === JSON.stringify([...lB.cells.entries()].sort()));
+
+  // Perf pins: the budgets sit between the shipped line and the
+  // optimised line with >3x headroom over the optimised EE 1648 hub
+  // measurements (thermal: 8.1 ms per 1k active-cell ticks before,
+  // ~1 after, budget 3; melt at a 1,500-entry record: ~29 ms
+  // before, ~3.5 after, budget 12).
+  const fP = newThermalField();
+  for (let i = 0; i < 24; i++) thermalTick(fP, sub, "logos", slope.x + 0.5, slope.z + 0.5);
+  const active = Math.max(fP.cells.size, 1);
+  const t0 = performance.now();
+  for (let i = 0; i < 240; i++) thermalTick(fP, sub, "logos", slope.x + 0.5, slope.z + 0.5);
+  const per1k = (performance.now() - t0) / (240 * active) * 1000;
+  check(`PERF pin: thermal tick budget — under 3 ms per 1k active-cell ticks (measured ${per1k.toFixed(2)})`,
+    per1k < 3, `per1k=${per1k.toFixed(2)} active=${active}`);
+  const meltTimes = [];
+  for (let i = 0; i < 7; i++) {
+    const s = mkSeeded(1000);
+    const f = newThermalField(), l = newMeltLayer();
+    const c = WORLD.meltExcludedColumns(s, "logos");
+    const a = performance.now();
+    meltWouldFlow(l, f, s, "logos", slope.x + 0.5, slope.z + 0.5, c);
+    applyMelt(l, f, s, "logos", slope.x + 0.5, slope.z + 0.5, c);
+    meltTimes.push(performance.now() - a);
+  }
+  meltTimes.sort((a, b) => a - b);
+  const meltMedian = meltTimes[3];
+  check(`PERF pin: a melt press against a 1,500-entry record costs under 12 ms end to end (measured ${meltMedian.toFixed(2)})`,
+    meltMedian < 12, `median=${meltMedian.toFixed(2)}`);
+}
+
+// ---------- atmosphere slice 3: the winds of change (F-GAME-112, EE 1649) ----------
+{
+  check("atmo-112: wind deterministic — same realm, same tick, same wind", JSON.stringify(windFor("delta", 12345)) === JSON.stringify(windFor("delta", 12345)));
+  check("atmo-112: the wind is the realm's own", JSON.stringify(windFor("nova", 100)) !== JSON.stringify(windFor("delta", 100)));
+  let minS = 1, maxS = 0, everStrong = false;
+  for (let t = 0; t <= 65536; t += 256) { const w = windFor("elven", t); minS = Math.min(minS, w.strength); maxS = Math.max(maxS, w.strength); if (w.strength > 0.3) everStrong = true; }
+  check("atmo-112: strength breathes inside [0.05, 1]", minS >= 0.05 && maxS <= 1 && maxS - minS > 0.3);
+  check("atmo-112: never still for a whole turning", everStrong);
+  check("atmo-112: direction turns slowly across the cycle", windFor("elven", 0).azimuthDeg !== windFor("elven", 32768).azimuthDeg);
+  check("atmo-112: gust flag is the threshold, exactly", [0, 1000, 5000, 20000, 40000, 60000].every((t) => windFor("orchid", t).gust === (windFor("orchid", t).strength >= WIND_GUST_AT)));
+  check("atmo-112: direction is a unit vector", [0, 999, 31337].every((t) => { const w = windFor("plain", t); return Math.abs(Math.hypot(w.dirX, w.dirZ) - 1) < 0.01; }));
+}
+// ---------- atmosphere slice 2: water (F-GAME-111, EE 1649) ----------
+{
+  check("atmo-111: no water surface outside delta", REALMS.every((r) => r.id === "delta" || waterSurfaceY(r.id, 8, 8) === null));
+  let cell = null;
+  for (let x = 0; x < 128 && !cell; x++) for (let z = 0; z < 128; z++) {
+    const y = waterSurfaceY("delta", x, z);
+    if (y !== null) { cell = { x, z, y }; break; }
+  }
+  check("atmo-111: the river has a surface in the start regions", !!cell);
+  if (cell) {
+    const bed = heightAt("delta", cell.x, cell.z);
+    check("atmo-111: surface never sinks below the carved bed", cell.y >= bed);
+    let deep = null;
+    for (let x = 0; x < 128 && !deep; x++) for (let z = 0; z < 128; z++) {
+      if (deltaRiver("delta", x, z) >= 0.84) { deep = { x, z, y: waterSurfaceY("delta", x, z), bed: heightAt("delta", x, z) }; break; }
+    }
+    check("atmo-111: mid-stream the surface stands clear of the bed", !!deep && deep.y > deep.bed);
+    check("atmo-111: surface sits below the uncarved bank", cell.y < bed + Math.round(3 * deltaRiver("delta", cell.x, cell.z)));
+    check("atmo-111: waterSurfaceY deterministic", waterSurfaceY("delta", cell.x, cell.z) === cell.y);
+  }
+  const cells = [waterCellsForChunk("delta", 0, 0), waterCellsForChunk("delta", 1, 0),
+    waterCellsForChunk("delta", 0, 1), waterCellsForChunk("delta", 2, 2), waterCellsForChunk("delta", 3, 1)].flat();
+  check("atmo-111: chunk cells agree with the point function", cells.every((c) => waterSurfaceY("delta", c.x, c.z) === c.y && c.depth >= WATER_MIN_DEPTH));
+  check("atmo-111: foam marks exactly the shallows", cells.every((c) => c.foam === (c.depth < WATER_FOAM_DEPTH)));
+  check("atmo-111: a dry realm chunk has no water cells", waterCellsForChunk("nova", 0, 0).length === 0);
+}
+// ---------- atmosphere slice 1: lighting (F-GAME-110, EE 1649) ----------
+{
+  const ids = REALMS.map((r) => r.id);
+  const vecs = new Set(ids.map((id) => sunDirFor(id).position.join(",")));
+  check("atmo-110: sun direction is the realm's own (distinct vectors)", vecs.size >= ids.length - 2);
+  check("atmo-110: sun elevation stays in the day band 26..62", ids.every((id) => { const e = sunDirFor(id).elevationDeg; return e >= 26 && e <= 62; }));
+  check("atmo-110: sunDirFor deterministic", JSON.stringify(sunDirFor("delta")) === JSON.stringify(sunDirFor("delta")));
+  check("atmo-110: unknown realm falls back to Nova's sun", JSON.stringify(sunDirFor("nope")) === JSON.stringify(sunDirFor("nova")));
+  check("atmo-110: day grade in bounds 0.85..1.15", ids.every((id) => { const g = sunGradeFor(id); return g >= 0.85 && g <= 1.15; }));
+  check("atmo-110: grade rises with elevation", ids.every((id) => Math.abs(sunGradeFor(id) - (0.88 + 0.24 * ((sunDirFor(id).elevationDeg - 26) / 36))) < 0.002));
+}
+
+// =====================================================================
+// F-GAME-113 — earlier Nova Foxes on the main menu, in a drop-down
+// (Will, EE 1649): pin the deploys with key feature deltas — not
+// every deploy — and list them on the main menu as alternate
+// variants to play. A variant loads that release's own staged
+// bytes (hash-pinned here against the registry of record), and
+// the trip must not cost the player their current-build saves:
+// every era writes the same store keys (nova-phox-* + nf.scheme),
+// so the host quarantines the stores at the menu door.
+// =====================================================================
+{
+  const page113 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const game113 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const built113 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const registry113 = JSON.parse(readFileSync(new URL("./variants-registry.json", import.meta.url), "utf8"));
+  const pins113 = registry113.pins;
+  check("F-GAME-113: the registry pins the key-delta ships — ten, EE 1405..1630, newest first",
+    pins113.length === 10 && pins113[0].ee === "1630" && pins113[9].ee === "1405" &&
+    pins113.every((p, i) => i === 0 || Number(pins113[i - 1].ee) > Number(p.ee)));
+  check("F-GAME-113: every pin carries its staged bytes' hashes (slot index, full, phext) and its stage route",
+    pins113.every((p) => /^[0-9a-f]{64}$/.test(p.slotIndexSha256) && /^[0-9a-f]{64}$/.test(p.fullSha256) &&
+      /^[0-9a-f]{64}$/.test(p.phextSha256) && p.loadRoute === `variants/${p.ee}/index.html` &&
+      p.name.length > 0 && p.delta.length > 0));
+  const stamp113 = (game113.match(/NF_SHIP_EE:(\d+)/) || [])[1];
+  check("F-GAME-113: no pin is the current build itself — the drop-down lists earlier foxes only",
+    !!stamp113 && pins113.every((p) => p.ee !== stamp113));
+  check("F-GAME-113: the menu carries the drop-down — select, delta line, play button, in player words",
+    page113.includes('id="variant-pick"') && page113.includes('id="variant-go"') &&
+    page113.includes('id="variant-delta"') && page113.includes("Earlier Nova Foxes") &&
+    page113.includes("play this one") && page113.includes('id="variants"'));
+  const host113 = page113.slice(page113.indexOf("/* NF-VARIANT-HOST-BEGIN */"),
+    page113.indexOf("/* NF-VARIANT-HOST-END */"));
+  check("F-GAME-113: the page's embedded pins are the registry's pins, field for field",
+    (() => {
+      const at = host113.indexOf("var PINS = ");
+      const emb = JSON.parse(host113.slice(at + "var PINS = ".length, host113.indexOf(";", at)));
+      const proj = pins113.map((p) => ({ ee: p.ee, name: p.name, delta: p.delta, route: p.loadRoute,
+        slotIndexSha256: p.slotIndexSha256, fullSha256: p.fullSha256, phextSha256: p.phextSha256 }));
+      return JSON.stringify(emb) === JSON.stringify(proj);
+    })());
+  check("F-GAME-113: the host touches only the game's own keys and its nfhost: namespace — never a blanket clear",
+    host113.includes('k.indexOf("nova-phox-") === 0') && host113.includes('k === "nf.scheme"') &&
+    host113.includes('"nfhost:"') && !host113.includes("localStorage.clear(") &&
+    !page113.includes("localStorage.clear("));
+  check("F-GAME-113: reconciliation stands in <head> — ahead of the splash markup and of the game bundle in the built page",
+    page113.indexOf("NF-VARIANT-HOST-BEGIN") > -1 &&
+    page113.indexOf("NF-VARIANT-HOST-BEGIN") < page113.indexOf('<div id="splash">') &&
+    built113.indexOf("NF-VARIANT-HOST-BEGIN") > -1 &&
+    built113.indexOf("NF-VARIANT-HOST-BEGIN") < built113.indexOf("three.js r160"));
+  check("F-GAME-113: the splash steps aside for the drop-down as it does for the sign-in card (mouse, keys, touch)",
+    game113.includes('e.target.closest("#variants")') &&
+    game113.includes('"#audio-panel, #ideas, #crafting, #authprompt, #variants"'));
+  // The store seam, run: the host script against a stub store.
+  const store113 = (() => {
+    const m = new Map();
+    return {
+      get length() { return m.size; },
+      key: (i) => [...m.keys()][i] ?? null,
+      getItem: (k) => (m.has(k) ? m.get(k) : null),
+      setItem: (k, v) => m.set(k, String(v)),
+      removeItem: (k) => m.delete(k),
+    };
+  })();
+  const win113 = { localStorage: store113, addEventListener: () => {} };
+  new Function("window", "document", host113)(win113, undefined);
+  const hostApi113 = win113.NF_VARIANT_HOST;
+  store113.setItem("nova-phox-save", "CURRENT-SAVE");
+  store113.setItem("nova-phox-world", "CURRENT-WORLD");
+  store113.setItem("nf.scheme", "wasd");
+  store113.setItem("someone-elses-key", "untouched");
+  store113.setItem("nfhost:variant:1603", JSON.stringify({ "nova-phox-save": "WHISTLER-SAVE" }));
+  check("F-GAME-113: entering a variant hands it its own store and sets the current store aside whole",
+=== counts in block from line 14011 to next top-level block header ===
+block_start_line_1based: 14011
+block_end_line_1based_exclusive: 14128
+block_lines: 117
+block 'check(': 11
+block 'assert': 0
+block 'pin': 14
+block 'ExoSand': 1
+block 'sandGrain': 6
+14026 check("MICRO pin: the Logos melt slope is found (the profile site)", !!slope);
+14038 check("MICRO pin: the cached sand judgement agrees with the direct heightAt+baseBlockAt computation everywhere sampled", agree);
+14043 check("GRAIN pin: the mix is a pure function of the address (same address, same grains, every call)",
+14045 check("GRAIN pin: the mix rides within its named bounds (jitter, plus the glint lift at most)",
+14048 check("GRAIN pin: the hash is the address format — the realm seed (its 9D coordinate's name), the grain tag, the local position",
+14058 check("GRAIN pin: two realms give two different grain fields (the address carries the realm)", realmDiffers);
+14059 check("GRAIN pin: packing is a class in 0..3", packOk);
+14084 check("MICRO pin: the hoisted exclusion set answers identically to the per-cell scan (record entries and the slope's own carve footprint)", exclAgree);
+14095 check("MICRO pin: a threaded melt is the same melt (wouldFlow, the changed set in order, the layer state)",
+14110 check(`PERF pin: thermal tick budget — under 3 ms per 1k active-cell ticks (measured ${per1k.toFixed(2)})`,
+14124 check(`PERF pin: a melt press against a 1,500-entry record costs under 12 ms end to end (measured ${meltMedian.toFixed(2)})`,

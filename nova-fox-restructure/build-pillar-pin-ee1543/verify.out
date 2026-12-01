@@ -1,0 +1,130 @@
+=== VERIFY EE1543 BUILD ===
+2026-11-29T11:53:59-06:00
+EE_NOW 1542
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0
+HEAD=0cc9027b9e1162e278384f63aa605745214ad86e
+origin_exo=0cc9027b9e1162e278384f63aa605745214ad86e
+ls_remote:
+0cc9027b9e1162e278384f63aa605745214ad86e	refs/heads/exo
+branch=exo
+tracked_dirty=0
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+--- REBASE-NEEDED top-level md ---
+BUILD-QUEUE.md 0
+JOY-BANTER-DRAFT-EMISE.md 0
+JOY-BANTER.md 0
+MR-ENTRY.md 0
+README.md 0
+REBASE_TOTAL=0
+--- demo100 index ---
+-rw-rw-r-- 1 wbic16 wbic16 6280784 Nov 29 11:13 builds/demo100/index.html
+8941428b72735f8a70f60e0b1bb8883dd82da827eed3dc50f9fb48fa7cac7fe5  builds/demo100/index.html
+6280784 builds/demo100/index.html
+      1 NF_SHIP_EE:1532
+--- demo trees ---
+builds/demo78
+builds/demo79
+builds/demo8
+builds/demo80
+builds/demo81
+builds/demo82
+builds/demo85
+builds/demo86
+builds/demo88
+builds/demo9
+builds/demo90
+builds/demo91
+builds/demo92
+builds/demo93
+builds/demo94
+builds/demo95
+builds/demo96
+builds/demo97
+builds/demo98
+builds/demo99
+demo101 FREE
+demo102 FREE
+demo103 FREE
+demo104 FREE
+demo105 FREE
+--- 4242 occurrences in demo100 cdp_test3.mjs ---
+2259:  // the next tick (in #38, 4242 was replaced by the stale
+2262:  // later tick re-writes 4242 instead of destroying the premise.
+2263:  await evalJs("NOVA_FOX3.standings.best = 4242; " +
+2264:    "localStorage.setItem('nova-phox-standings', JSON.stringify({ ...NOVA_FOX3.standings, best: 4242, score: 4242 }))");
+2270:    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+2274:    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+2285:    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== 4242 &&
+--- menu leg excerpt ---
+  check("menu: saving the world says what it wrote",
+    (await evalJs("document.getElementById('menu-note').textContent")).includes("the world is written out"));
+  const wpMenu = await evalJs("(() => { const r = NOVA_FOX3.worldPhext(); return { scrolls: r.scrolls, genesis: r.text.includes('the world is loaded') }; })()");
+  check("menu: the export is this session's world, inscription log included",
+    wpMenu.scrolls >= 13 && wpMenu.genesis === true, `${wpMenu.scrolls} scrolls`);
+
+  await evalJs("document.getElementById('menu-quit').click()");
+  check("menu: quit closes the menu and lands on the title",
+    await evalJs("NOVA_FOX3.menuState().open") === false &&
+    await evalJs("NOVA_FOX3.state.splash") === true &&
+    (await evalJs("document.getElementById('splash').style.display")) === "flex");
+  await evalJs("document.getElementById('splash-btn').click()");
+  await sleep(200);
+
+  // The new game, last — confirming reloads the page.
+  // A2-HARNESS (fix batch #4): the standings premise goes through
+  // the game's own state, not localStorage alone: recordStandings()
+  // (5 s interval) overwrites localStorage from the in-memory
+  // standings object, so a localStorage-only premise is raced by
+  // the next tick (in #38, 4242 was replaced by the stale
+  // in-memory best ~4 s in). NOVA_FOX3.standings IS that object —
+  // write best through it and mirror to localStorage, so every
+  // later tick re-writes 4242 instead of destroying the premise.
+  await evalJs("NOVA_FOX3.standings.best = 4242; " +
+    "localStorage.setItem('nova-phox-standings', JSON.stringify({ ...NOVA_FOX3.standings, best: 4242, score: 4242 }))");
+  await evalJs("localStorage.setItem('nova-phox-name', JSON.stringify('e2e-old-name'))");
+  await key("Escape", "Escape");
+  await evalJs("document.getElementById('menu-newgame').click()");
+  check("menu: a new game asks first — nothing is wiped yet",
+    await evalJs("NOVA_FOX3.menuState().newGameArmed") === true &&
+    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+  await evalJs("document.getElementById('menu-confirm-no').click()");
+  check("menu: keeping playing disarms the gate, record intact",
+    await evalJs("NOVA_FOX3.menuState().newGameArmed") === false &&
+    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+  await evalJs("document.getElementById('menu-newgame').click()");
+  await evalJs("document.getElementById('menu-confirm-yes').click()");
+  let rebooted = false;
+  for (let i = 0; i < 60 && !rebooted; i++) {
+    await sleep(250);
+    try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* reloading */ }
+  }
+  await sleep(800);
+  check("menu: confirming starts over — the old record and name are gone",
+    rebooted === true &&
+    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== 4242 &&
+    (await evalJs("NOVA_FOX3.saveJson().name")) !== "e2e-old-name");
+  check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
+    await evalJs("localStorage.getItem('nova-phox-bindings')") !== null &&
+    await evalJs("localStorage.getItem('nova-phox-settings')") !== null &&
+    await evalJs("localStorage.getItem('nova-phox-controls')") !== null);
+  check("menu: the fresh game wakes at the first guide beat",
+    await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+  // ---- demo16: speedrun mode — play, record, stream ----------------
+  // Arm a run through the game's own handle, start its clock with a
+  // real key held down, finish it standing at the stone (the quest
+  // is already done by here — the finish is a place, tested every
+  // frame, so the run still counts), and read the recording back.
+  await evalJs("NOVA_FOX3.speedrun.arm()");
+  check("speedrun: arming a run stands the fox at Arrival, clock waiting",
+    await evalJs("NOVA_FOX3.speedrun.phase()") === "armed" &&
+--- scoreNow def ---
+builds/demo100/game3.js:13070:  isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+builds/demo100/cdp_test3.mjs:1157:    await evalJs("NOVA_FOX3.scoreNow()") >= 1000,
+builds/demo100/cdp_test3.mjs:1158:    await evalJs("String(NOVA_FOX3.scoreNow())"));
+=== DONE ===

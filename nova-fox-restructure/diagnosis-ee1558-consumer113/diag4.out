@@ -1,0 +1,474 @@
+=== DIAG4 SLOPE START ===
+--- slope leg demo105 ---
+2105:    check("console: slope probe runs on a real rise",
+2116:    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2120:    check("console: slope probe crosses on a standable rise (the carve)",
+2123:    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2110-    // in [2.4, 4.0] across the 3.4-block gap, not the first
+2111-    // cliff >= 2.6). Grok's replacement assertions, as written:
+2112-    // the anchoring regression assert (the ring's feetY IS the
+2113-    // ring's own ground), the crossing, no pre-carve story.
+2114-    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+2115-    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2116-    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2117-      !!slopeFeet && !!slopeRingGround &&
+2118-      Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+2119-      slopeOut.trim().split("\n").pop());
+2120:    check("console: slope probe crosses on a standable rise (the carve)",
+2121-      /PASS\s+crossed/.test(slopeOut),
+2122-      slopeOut.trim());
+2123-    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2124-      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2125-      !slopeOut.includes("anchored to the ground where the tune was played"),
+2126-      slopeOut.trim().split("\n").pop());
+2127-  }
+2128-  await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2129-  const runallOut = await conRun("runall");
+2130-  await evalJs("localStorage.removeItem('nova-phox-token')");
+2131-  check("console: runall summarizes real counts, geometry among them",
+2132-    /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+2133-    runallOut.includes("geometry: pass"),
+2134-    runallOut.trim().split("\n").pop());
+2135-  await key("`", "Backquote");
+2136-  await sleep(200);
+2137-  check("console: Backquote closes it again",
+2138-    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+2139-  const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2140-  await keyDown("w", "KeyW");
+2141-  await sleep(900);
+2142-  await keyUp("w", "KeyW");
+2143-  const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2144-  check("console: play resumes unbroken after it closes",
+2145-    Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+2146-    `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+2147-  // =====================================================================
+2148-  // THE ESC MENU (demo13, 2026-11-26): every row's real behavior —
+2149-  // open/close, keyboard navigation, the honest LAN state, the
+2150-  // binding store (capture, swap, refusal, reset), the real video
+2151-  // and audio settings, the .phext save, the merge's honest states,
+2152-  // quit-to-title, and the new-game confirm gate (last: it reloads).
+2153-  await key("Escape", "Escape");
+2154-  check("menu: Esc opens the menu",
+2155-    await evalJs("NOVA_FOX3.menuState().open") === true &&
+2156-    (await evalJs("document.getElementById('menu').style.display")) === "block");
+2157-  await key("Escape", "Escape");
+2158-  check("menu: Esc closes it again",
+2159-    await evalJs("NOVA_FOX3.menuState().open") === false);
+2160-  await key("Escape", "Escape");
+2161-  await key("ArrowDown", "ArrowDown");
+2162-  await key("ArrowDown", "ArrowDown");
+2163-  check("menu: the arrow keys move the selection",
+2164-    await evalJs("document.querySelectorAll('#menu .menuitem')[2].classList.contains('sel')") === true);
+2165-  // A2-HARNESS: the Enter leg below is about the Save .phext row,
+2166-  // but the selection stands at index 2 (Open to LAN) here — a
+2167-  // fixed Down count from index 0 names the wrong row. Select the
+2168-  // save row by its identity instead: read the index of the row
+2169-  // whose id is menu-savephext (its panelControls id) and of the
+2170-  // current selection from the menu itself, and walk the
+2171-  // selection onto it with the arrow keys.
+2172-  const saveSteps = await evalJs(`(() => {
+2173-    const items = [...document.querySelectorAll('#menu .menuitem')];
+2174-    const target = items.findIndex((b) => b.id === 'menu-savephext');
+2175-    const current = items.findIndex((b) => b.classList.contains('sel'));
+2176-    return target >= 0 && current >= 0
+2177-      ? (target - current + items.length) % items.length : -1;
+2178-  })()`);
+2179-  for (let i = 0; i < saveSteps; i++) await key("ArrowDown", "ArrowDown");
+2180-  await key("Enter", "Enter");
+--- slope leg demo103 identical? ---
+SLOPE_LEG_IDENTICAL
+--- game deltas: audio game3/world hunks touching movement/slope/carve ---
+13446 /tmp/audio-game3.diff
+6:@@ -0,0 +1,13440 @@
+11:+// gravity, monsters, and the quest all live in the Subspace; the view
+13:+// and obeys the gravity the current scroll declares.
+38:+// frame — never from the Lite narration prefetch (that driver needs
+117:+  invertFxT0: -1e9, // when the last real gravity inversion began (demo10)
+124:+  dialMag: 2, dialFreq: 0, // the gravity dial: Standard + Still until a reading says otherwise
+135:+  // P-4 (tier 2): the gravity feint's stamps, and the shaping
+269:+  // The gravity dial's voice: the same oscillator, stacked as
+1695:+  bridge: "N-05", ashfall: "N-06", gravity: "N-07", quest: "N-08",
+1821:+// Delta Wood's river channel (armed outside, fires on entry, re-arms
+1822:+// on exit; the pure step is riverEntryStep in world.js). No
+1826:+// counter for both shaping verbs (tryChisel + tryShapeStrike),
+2119:+  { id: "flip", label: "Flip gravity", def: "KeyG" },
+2227:+  gravityCoord: "1.1.1/1.1.5/1.1.1", // the gravity scroll: grav| shifts (a realm's down) and gdial| instrument lines (one fox's magnitude and frequency). Same owner, append-only.
+2228:+  formCoord: "1.1.1/1.1.6/1.1.1", // the forms scroll: the shapes foxes wear (demo6; coordinate reassigned at integration — demo6 and demo10 both claimed 1.1.1/1.1.5/1.1.1; gravity kept it, forms moved to 1.1.6)
+2239:+  gravityRows: [], // gravity records actually read back from the shared chart
+2622:+        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+2626:+        BACKEND.gravityRows = parseGravityScroll(text);
+2631:+    } catch (e) { /* gravity keeps its last honest state */ }
+2720:+// ---------- gravity on the shared chart (demo10) ----------------------------
+2721:+// Will's ruling (2026-11-26): gravity is stored in subspace on a
+2723:+// shift a realm's gravity only once per day per realm. The store is
+2724:+// the gravity scroll on the shared chart: every shift appends one
+2725:+// record (world.js: gravityShiftLine), a realm's down is its latest
+2734:+// Every gravity record this fox can honestly know: the scroll as
+2740:+function gravityKnownRecords() {
+2743:+    if (seg.coord !== BACKEND.gravityCoord) continue;
+2746:+  const all = [...BACKEND.gravityRows, ...queued];
+2763:+  const latest = latestGravityByRealm(gravityKnownRecords());
+2791:+// surfaceStandY's (the realm's generated ground, gravity-aware),
+3000:+      // height over the generated terrain (gravity-aware).
+3126:+      `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+3130:+      BACKEND.gravityRows = parseGravityScroll(text);
+3146:+// the way gravity reconciles (demo10's discipline): this fox's
+3190:+// append-only, reconciled on read-back exactly the way gravity and
+3542:+    gdir: sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)),
+4524:+// A chunk's generated form depends on: its scroll's gravity, the
+4532:+  // of times while a feature creeps in, not every tick) + gravity.
+4541:+  const grav = sub.gravityOf(state.realm, sx, sy);
+4776:+    // its flank at the carve's depth, eyes set just above the bed's
+5048:+    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+5556:+// ---------- player physics (the view obeys subspace gravity) ----------------
+5640:+  return false; // stepped up and moved; gravity settles us
+5646:+  const g = sub.gravityOf(state.realm, sx, sy);
+5663:+  // hand points the other way — the strafe sign follows gravity.
+5695:+  // along the facing (the dash's rule). What it lends is gravity,
+5696:+  // applied at the gravity term below, not velocity here.
+5726:+  // (EE 1034, item 5) the gravity term is replaced: hold the
+5727:+  // jump key to rise AWAY from the gravity surface (in an
+5736:+    // flight already holds the gravity term's place.
+5742:+    // P-4: the feint — personal gravity tilted toward the dodge
+5758:+    const pull = gravityStep(state.dialMag, state.dialFreq, state.gravDir, performance.now() / 1000);
+5774:+  // world guarantees (world.js gravityFallArrest): an inverted fall
+5778:+    : gravityFallArrest(state.gravDir, state.pos.y, state.vel.y, state.flying);
+5817:+  // F-GAME-85 (EE 1553): the water cue polls here, at the footstep
+5819:+  // river is Delta Wood's channel: deltaRiver() > 0 is the channel,
+5820:+  // and the entry-edge latch (riverEntryStep) fires Joy's line once
+5825:+    const riverStep = riverEntryStep(washHandsArmed, inRiver);
+5826:+    washHandsArmed = riverStep.armed;
+5827:+    if (riverStep.fire) {
+5890:+  // A2-GRAV fixture fix (F-GAME-4): placement is gravity-aware. The
+5891:+  // stand height is surfaceStandY's — the same gravity-aware helper
+5892:+  // the rift landings use: under the realm's inverted gravity
+5893:+  // (sub.gravityOf === -1) the fox is placed at the VAULT standing
+5895:+  // ceiling; under normal gravity surfaceStandY is exactly the old
+5897:+  // this, respawn always used the normal-gravity surface: inside
+5900:+  // Play 1 "inverted gravity dropped me into The Nothing", on the
+5907:+  // The placed state agrees with the realm's gravity from the
+5909:+  // (sub.gravityOf at the Arrival scroll), so the per-frame
+5912:+  state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(a.x), scrollOfBlock(a.z));
+6432:+//     of a thing of the dark: ONE block carved mid-fight through
+6441:+//   the GRAVITY FEINT — a dodge on borrowed gravity: queued here,
+6442:+//     applied at the movement step's gravity term through
+6466:+function tryShapeStrike() {
+6731:+// 8): Will ruled "single click to carve, not 3x" — one stroke now
+6732:+// carves through, and the break is an inscription, as it always was. v5: the chisel works at the brush's size
+6739:+function tryChisel() {
+6753:+    let geoRefusal = null; const carved = [];
+6758:+      // not carved and not recorded, and its refusal names itself.
+6766:+      // the record path (override cleared, a carve line queued
+4903 /tmp/audio-world.diff
+6:@@ -0,0 +1,4897 @@
+988:+// Delta Wood's river: the same noise read by heightAt (which carves
+1051:+//   (d) standing tunnel/carve footprints and the transit pocket:
+1087:+// generation, baseBlockAt's default, the stand paths, carve floor
+1157:+// gate the pass itself applies (density \u00d7 grove noise, slope,
+1176:+// gate, \u00b11), outside the dungeon, and on gentle ground (slope
+2241:+    return 0; // a column carved to the bedrock: the bedrock holds
+2886:+    // EE 1023 (item 8): single click to carve. One stroke now does
+2896:+      "carved through in a single stroke — the mark stays");
+3075:+  // realities meeting in the carved walls.
+3114:+// — a single-end match is not enough (EE 1119): the slope link's
+3116:+// mouth, so an either-end rule served the slope link a tunnel
+3117:+// whose Nova end was the Arrival mouth, not the slope ring, and
+3152:+  // carved walls' MATERIAL, not in any overlay. The lining is a
+3248:+//   <block> is the resulting BLOCK id: 0 (AIR) is a carve; a
+3303:+// placed type. Where the record is silent, or has carved the cell
+3306:+// base-only, so a placed block re-filling a carved ground cell
+3318:+// the inversion"). Judged BEFORE an edit is carved or recorded; a
+3321:+// edit's resulting block: AIR for a carve, solid for a raise/fill.
+3847:+  // shaft included (IP-3, 2026-11-26): the shaft's carve below would
+3862:+  // The dungeon is carved into Nova Prime's hill country.
+3945:+// The dungeon overlay. Returns a block, or null for "carve air here"
+3970:+    // per-column carve would take, the top steps never existed.
+4257:+  // inscribed overrides (a carve inside a tunnel still wins: it
+4284:+  // (a geometry carve through a bore's lining is a later, shared
+13415 /tmp/attack-game3.diff
+6:@@ -0,0 +1,13409 @@
+3869:+// 50%". Every swing visual renders at ATTACK_ANIM_SCALE x its EE 1532
+3871:+// (0.55 x ATTACK_ANIM_SCALE = 0.275) and the swoosh arc's per-frame
+3876:+const ATTACK_ANIM_SCALE = 0.5;
+3917:+    inner.scale.setScalar(0.55 * ATTACK_ANIM_SCALE); // F-GAME-83: 0.275 - half the EE 1532 held-sword size
+4766:+    // its flank at the carve's depth, eyes set just above the bed's
+5038:+    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+6407:+//     of a thing of the dark: ONE block carved mid-fight through
+6704:+// 8): Will ruled "single click to carve, not 3x" — one stroke now
+6705:+// carves through, and the break is an inscription, as it always was. v5: the chisel works at the brush's size
+6725:+    let geoRefusal = null; const carved = [];
+6730:+      // not carved and not recorded, and its refusal names itself.
+6738:+      // the record path (override cleared, a carve line queued
+6741:+      // placed block re-filling a carved ground cell yielded the
+6747:+        broke++; carved.push([bx, by, bz]);
+6758:+          broke++; carved.push([bx, by, bz]);
+6782:+    if (carved.length) {
+6784:+      for (const [bx, by, bz] of carved) {
+6845:+    damagePopup("your pack is empty — carve a block first", "#93a7cc");
+6864:+    damagePopup("your pack is empty — carve a block first, then place it", "#93a7cc");
+7335:+  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+7347:+  // as before (the EE 954 slope rule stands untouched).
+7543:+  // reach a carved tube only at a graze, the fox's lamp is his own
+7551:+  // the carved blocks themselves; the tunnel stays geometry, only
+7654:+// earshot of the carved mouth.
+8561:+      "Now make one of your own. Aim at any block and press C — that's your chisel. One stroke carves it through — and that break stays, too.",
+9208:+    ["Shaping strike", `${keyName(BIND.shapeStrike)} — one block, carved mid-fight, written into the world's shared shape for every fox. It gathers its breath between strikes, and the Hall, the arrival ground, and the Deep Stone refuse it by name.`],
+11966:+        swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size
+12233:+// In this build the veer and slope legs are EXPECTED to fail —
+12455:+// but runall reaches these legs directly and veer/slope
+12515:+  if (!nfLegGate("rift-slope")) return "notrun";
+12516:+  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+12545:+  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+12565:+  "rift-slope": { usage: "rift-slope — open uphill on the steepest rise at hand, walk dead-center", probe: true, gated: true, run: () => nfLegSlope() },
+--- full audio game3 diff ---
+diff --git a/builds/demo104/game3.js b/builds/demo104/game3.js
+new file mode 100644
+index 0000000..b92f063
+--- /dev/null
++++ b/builds/demo104/game3.js
+@@ -0,0 +1,13440 @@
++// Nova Fox demo3 — view + input + game loop.
++//
++// Three.js renders a first-person voxel world GENERATED from subspace
++// state (world.js). This file holds no world truth: terrain, features,
++// gravity, monsters, and the quest all live in the Subspace; the view
++// meshes what genChunk() derives, reports events back for inscription,
++// and obeys the gravity the current scroll declares.
++//
++// The veil binds everything in-fiction: chart, rift, tune, page, the
++// dark. The readout panel is demo instrumentation for Will, labelled
++// as such — it may name machinery the fiction never mentions.
++
++// ---------- the ship stamp: the version is an epoch ---------------------
++// Nova Fox versions derive from the Exocortical Epoch they ship
++// within (Will, 2026-11-26). The epoch: EE 1 opened at unix
++// 1795327200 (2026-11-22 00:00 CST), each epoch runs 420 seconds,
++// EE = floor((now − 1795327200) / 420) + 1. The token below is the
++// ONE place the version lives in the source: at staging time its
++// digits are rewritten to the then-current epoch, and the staged
++// file is hashed after stamping. The stamp stands nowhere on
++// screen — hovering the standing realm title speaks it, as hover
++// text; on touch, a tap on the title toggles it.
++const NF_SHIP_EE = "NF_SHIP_EE:1532";
++const SHIP_EE = NF_SHIP_EE.split(":")[1];
++document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
++
++// ---------- the Full boot progress (F-GAME-5) ---------------------------
++// The Full build's own loading bar: #nf-progress is driven HERE, from
++// the boot's real milestones — the module waking, the wasm core's
++// init, the subspace's construction, the renderer's creation, the
++// arrival neighborhood's chunk generation, and the first painted
++// frame — never from the Lite narration prefetch (that driver needs
++// NF_LITE, which this build does not define, so it never runs here
++// and the bar once stayed hidden for the whole load). The fill is
++// the boot's own state; BOOT_MIN_VISIBLE_MS is only a minimum-
++// visibility hold on top of it — the Lite loader's
++// LOADER_MIN_VISIBLE_MS discipline: a fast boot must not flash the
++// bar past unnoticed. The element stands at z-index 60, above the
++// opening menu (#splash, z-index 40), never hidden behind it.
++const BOOT_MIN_VISIBLE_MS = 5000;
++const bootProgress = {
++  shownAt: 0,
++  frac: 0,
++  show(frac, note) {
++    this.frac = Math.max(this.frac, frac);
++    const wrap = document.getElementById("nf-progress");
++    if (!wrap) return;
++    if (!this.shownAt) this.shownAt = Date.now();
++    wrap.hidden = false;
++    const bar = document.getElementById("nf-progress-bar");
++    if (bar) bar.style.width = Math.round(this.frac * 100) + "%";
++    const noteEl = document.getElementById("nf-progress-note");
++    if (noteEl) noteEl.textContent = note;
++    window.__nfBootProgress = { frac: this.frac, note, shownAt: this.shownAt };
++  },
++  complete() {
++    this.show(1, "the world is here");
++    // The hold runs from completion, not from first show: the
++    // boot's synchronous stretches (chunk generation above all)
++    // block the main thread, so a hold measured from first show
++    // can expire while the bar is still unpainted — time no poll
++    // can see. From completion, the bar is guaranteed a full
++    // BOOT_MIN_VISIBLE_MS of observable visibility before it
++    // retires (total visibility is therefore always >= the hold).
++    const waitMs = BOOT_MIN_VISIBLE_MS;
++    setTimeout(() => {
++      // If Joy's voice has taken the bar over (the Lite prefetch
++      // drives the same element), it owns the retirement, not us.
++      const noteEl = document.getElementById("nf-progress-note");
++      if (noteEl && noteEl.textContent !== "the world is here") return;
++      const wrap = document.getElementById("nf-progress");
++      if (wrap) wrap.hidden = true;
++    }, waitMs);
++  },
++};
++bootProgress.show(0.05, "Nova Fox is waking\u2026");
++{ const bpWrap = document.getElementById("nf-progress");
++  if (bpWrap) bpWrap.addEventListener("click", () => { if (window.__splashDismiss) window.__splashDismiss(); }); }
++
++// ---------- boot ------------------------------------------------------
++
++const wasmBytes = Uint8Array.from(atob(NOVA_CORE_WASM_B64), (c) =>
++  c.charCodeAt(0)
++);
++await kernels.init(wasmBytes);
++bootProgress.show(0.2, "the core is awake\u2026");
++
++const sub = new Subspace();
++bootProgress.show(0.35, "the world is remembered\u2026");
++
++const state = {
++  realm: "nova",
++  pos: new THREE.Vector3(8.5, 20, 8.5), // feet
++  vel: new THREE.Vector3(),
++  yaw: Math.PI * 0.75, // face the meadow, the Hall's hill beyond
++  pitch: -0.05,
++  onGround: false,
++  gravDir: 1,
++  hp: 20, maxHp: 20,
++  invulnUntil: 0,
++  notes: [], // note numbers collected toward a chord
++  notesTimer: null,
++  lastPortal: null, // EE 1339: the last portal-code crossing {code, kind}, if any
++  pocketChord: null, // the tune of the pocket page we stand in, if any
++  pocketScroll: null, // {sx, sy} of that pocket page
++  lastScrollKey: "",
++  movedTotal: 0,
++  jumped: 0,
++  notesPlayed: 0,
++  flips: 0,
++  invertFxT0: -1e9, // when the last real gravity inversion began (demo10)
++  invertFxOn: false, // the degauss treatment is on screen right now
++  guideStep: 0,
++  guideDone: false,
++  transit: null, // the rift crossing in progress, or null (EE 1034: a tunnel walk, in the world itself)
++  // v3 state
++  flying: false, // EE 1034 (item 5), re-ruled EE 1338: flight — gated by flightUnlocked (purchase unlocks flight)
++  dialMag: 2, dialFreq: 0, // the gravity dial: Standard + Still until a reading says otherwise
++  dialOpen: false, dialPattern: "", dialTapAt: 0, dialDownAt: 0, dialWalkMark: 0,
++  weapon: null, // null = bare strike; "lance" = the Star Lance
++  ownsSword: false, // EE 1023 (item 5): picked up, whether or not in hand
++  ownsLance: false,
++  charms: { swift: false, ward: false, bright: false },
++  wardCharge: 0, // the Ward Charm's one turned blow
++  // EE 1037 (item 4): the fight skills — the dash and the charged
++  // strike. dashUntil/dashCdUntil are performance.now() stamps;
++  // the charge lives between a strike press and its release.
++  dashUntil: 0, dashCdUntil: 0, dashDirX: 0, dashDirZ: 0, dashQueued: false,
++  // P-4 (tier 2): the gravity feint's stamps, and the shaping
++  // strike's rate-limit counters (the gate itself is world.js's
++  // shapeStrikeAllowed; the view keeps the counters).
++  feintUntil: 0, feintCdUntil: 0, feintQueued: false, feintDirX: 0, feintDirZ: 0,
++  shapeLastMs: 0, shapeWindowStart: 0, shapeWindowCount: 0,
++  charging: false, chargeStart: 0, chargeReady: false, swingCharged: false,
++  firstJumpDone: false, // invulnerable until the first jump lands (feedback #4)
++  wispKills: 0,
++  gestureUsed: false,
++  introKind: null,
++  introUntil: 0,
++  warpT0: 0, // when the warp announcement last fired (demo18)
++  realmSince: 0, // when the fox entered the realm it stands in (demo18)
++  swingT: 1, // swing-arc animation clock (1 = idle)
++  lastGuideBeat: null,
++  introduced: new Set(JSON.parse((() => {
++    try { return localStorage.getItem("nova-phox-introduced") || "[]"; }
++    catch (e) { return "[]"; }
++  })())),
++  bobPhase: 0,
++  dead: false,
++  // v5 state
++  brush: 0, // index into BRUSHES (world.js) — the chisel's size (feedback #4)
++  matSel: 0, // P-2: the BLOCK id the place verb will set (0 = none chosen yet)
++  scheme: "WASD", // control scheme (feedback #5); the other is AWEF
++  lamp: false, // the fox's own light (feedback #12)
++  workshopLights: false, // EE ~1396/1397: The Workshop's lights — a view property like the lamp, never a world fact; set at each Workshop entry from the OS preference, then owned by the Workshop-lights toggle
++  viewportLook: null, // F-GAME-57/58: the viewport being looked through ({ vp, view }), while the look stands
++  viewportCrossAt: 0, // F-GAME-57: the last viewport step-through (its cooldown keeps one crossing one crossing)
++  foxVision: false, // Fox Vision: the Hall sense (Will, 2026-11-26)
++  flute: null, // a shift-drag in progress (feedback #6)
++  splash: true, // the logo panel is up (feedback #15)
++  extras: false, // optional UI components shown (2026-11-26); off by default
++  introOpen: false, // the Arrival screen's film is showing (feedback #14)
++  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
++  exploreMoved0: 0, // movedTotal when the guide handed the game over
++  jitShown: new Set(), // just-in-time guide steps already surfaced (#19)
++};
++
++// Spawn: Nova Prime, on the surface of the arrival column.
++state.pos.set(ARRIVAL.nova.x + 0.5, heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01, ARRIVAL.nova.z + 0.5);
++sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
++state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
++ensureNeighborhood(state.realm, 0, 0);
++// The training wisp (feedback #2): a pale, harmless thing set in the
++// spawn meadow for learning the strike on. It never hunts, never hurts.
++state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
++
++function playerScroll() {
++  return {
++    sx: scrollOfBlock(Math.floor(state.pos.x)),
++    sy: scrollOfBlock(Math.floor(state.pos.z)),
++  };
++}
++function ensureNeighborhood(realmId, sx, sy) {
++  for (let dy = -1; dy <= 1; dy++)
++    for (let dx = -1; dx <= 1; dx++) sub.getScroll(realmId, sx + dx, sy + dy, true);
++}
++
++// ---------- small helpers ----------------------------------------------
++
++const $ = (id) => document.getElementById(id);
++function toast(text, ms = 6500) {
++  const el = $("comms");
++  el.textContent = text;
++  el.style.opacity = "1";
++  clearTimeout(toast._t);
++  toast._t = setTimeout(() => { el.style.opacity = "0"; }, ms);
++}
++function realmName(id) {
++  return realmById(id).name;
++}
++
++// ---------- audio (all synthesized; the world speaks) --------------------
++
++const NOTE_SCALE = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17]; // semitones
++const sfx = {
++  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
++  heldSuspend: false, // the unwatched-tab hold froze the clock (2026-11-26)
++  unlock() {
++    if (this.ctx) {
++      if (this.ctx.state === "suspended") this.ctx.resume();
++      return;
++    }
++    try {
++      const AC = window.AudioContext || window.webkitAudioContext;
++      this.ctx = new AC();
++      this.master = this.ctx.createGain();
++      this.master.gain.value = SETTINGS.master;
++      this.master.connect(this.ctx.destination);
++      // Ambient wind: looped noise through a low filter, barely there.
++      const len = this.ctx.sampleRate * 2;
++      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
++      const d = buf.getChannelData(0);
++      let last = 0;
++      for (let i = 0; i < len; i++) {
++        const white = Math.random() * 2 - 1;
++        last = (last + 0.02 * white) / 1.02;
++        d[i] = last * 3.2;
++      }
++      const src = this.ctx.createBufferSource();
++      src.buffer = buf; src.loop = true;
++      const filt = this.ctx.createBiquadFilter();
++      filt.type = "lowpass"; filt.frequency.value = 420;
++      this.windGain = this.ctx.createGain();
++      this.windGain.gain.value = 0.05;
++      src.connect(filt).connect(this.windGain).connect(this.master);
++      src.start();
++      const lfo = this.ctx.createOscillator();
++      const lfoGain = this.ctx.createGain();
++      lfo.frequency.value = 0.07; lfoGain.gain.value = 0.02;
++      lfo.connect(lfoGain).connect(this.windGain.gain);
++      lfo.start();
++    } catch (e) {
++      this.ctx = null; // audio failed; the game goes on
++    }
+=== DIAG4 DONE ===

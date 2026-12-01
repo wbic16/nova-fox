@@ -1,0 +1,247 @@
+=== CONSUMER EE1657 STAGE ===
+now=2026-11-30T01:37:39-06:00 EE_NOW=1660
+SHIP_EE=1659
+=== HUB BUILT HASHES ===
+060ae6457a9946373716922d67fc4a188ca0c9918d9db20a0ca86c57bda2f1d1  index.html
+34e9576361fd14ffef026bde2640f8a0a37ce3416ad9a0007b0acd58f840c765  lite.html
+4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb  assets/cover.jpg
+8f090e1255c6c27494f3260075f9a15772e1d2a250c6af822d9a81db3c6cdb11  assets/1659/nova-fox.phext
+18991010f59c5b62dad46f4e49a53ca9f14bb1820aaf06fd8d14872ad799a022  assets/1659/nova-fox.phext.gz
+51301f2f8756b8d290009b168241f59b99a4272f4b2a23f23b224d596dd70eba  assets/1659/manifest.json
+assets_files=56
+=== WEBROOT BEFORE ===
+dba8cbcf0820ec9e00b519dff1a66df7520f30c6dd87b702fdec6898e642b4cc  /sites/web/fox.phext.io/index.html
+aa8a6a152dbb952a073ab4eb09c17b83f160533262ffdf1826a4a6f0fa9b8fdb  /sites/web/fox.phext.io/nova-fox-full.html
+1648
+1654
+cover.jpg
+NO_VARIANTS_WEBROOT
+wb_before_done
+=== INSTALL.SH CONTENT (does it carry variants/?) ===
+#!/bin/bash
+# Nova Phox launch for fox.phext.io + the phext.tech API locations.
+#
+# Run on awsbox as wbic16; the script sudo's the root steps (Will's
+# password is asked once or twice). Follows the docs.phext.io
+# launch pattern (~/docs-phext-launch/deploy.sh):
+#
+#   1. webroot /sites/web/fox.phext.io + the complete staged build
+#      ($LAUNCH/site/: index.html, nova-fox-full.html, assets/ tree —
+#      EE 1363 fix: the Lite loader fetches assets/<EE>/ and
+#      assets/cover.jpg, so installing index.html alone 404s them)
+#   2. HTTP bootstrap vhost -> certbot webroot -> HTTPS site vhost
+#   3. phext.tech vhost patch: /api/v2/ and /api/game-login proxy
+#      to the nova-phox gateway (127.0.0.1:18942, a user service
+#      that is already running — see ~/nova-phox/)
+#   4. nginx -t gates every reload; the patch rolls back on failure
+#   5. smoke checks at the end
+#
+# Exit: 0 ok · 3 fox.phext.io DNS does not resolve to this box ·
+#       1 other failure
+set -u
+
+SITE=fox.phext.io
+WEBROOT=/sites/web/fox.phext.io
+PUBIP=44.248.235.76
+LAUNCH="$HOME/fox-phext-launch"
+PHEXT_VHOST=/etc/nginx/sites-available/phext.tech
+
+say() { echo "[fox] $*"; }
+die() { echo "[fox] FATAL: $*" >&2; exit 1; }
+
+# --- 0. DNS sanity: never ask certbot for a name that isn't us.
+RESOLVED=$(getent hosts "$SITE" | awk '{print $1}' | head -1)
+say "DNS: $SITE -> ${RESOLVED:-<none>} (this box: $PUBIP)"
+if [ "$RESOLVED" != "$PUBIP" ]; then
+  echo "[fox] FATAL: $SITE does not resolve to this box yet." >&2
+  exit 3
+fi
+
+# --- 0.5. The wiki is part of this launch (EE 1230): its instance is a
+#         wbic16 user service on 127.0.0.1:8082 and its public routes ride
+#         inside the fox vhost template installed in step 2 (the
+#         nova-fox-wiki-read / nova-fox-wiki-write blocks in
+#         nginx/fox.phext.io.site — the same blocks
+#         ~/nova-fox-wiki-launch/patch-fox-vhost.py installs, so that
+#         patch sees its markers and no-ops). Assert the instance is
+#         live before installing: never ship a game whose feedback
+#         door lands dead (F-GAME-73, EE 1531).
+systemctl --user is-active nova-fox-wiki.service >/dev/null \
+  || die "nova-fox-wiki.service is not running — systemctl --user start nova-fox-wiki first, then re-run"
+curl -s --max-time 5 http://127.0.0.1:8082/api/wiki/status >/dev/null \
+  || die "the wiki instance is not answering on 127.0.0.1:8082 — the feedback door would land dead"
+say "wiki instance live on 127.0.0.1:8082 (nova-fox-wiki.service); its routes ride the vhost template"
+
+# --- 1. Webroot + game (complete staged build: loader, full version,
+#         and the whole assets/ tree the loader fetches at startup).
+sudo mkdir -p "$WEBROOT/.well-known/acme-challenge"
+[ -f "$LAUNCH/site/index.html" ] || die "missing $LAUNCH/site/index.html"
+[ -f "$LAUNCH/site/nova-fox-full.html" ] || die "missing $LAUNCH/site/nova-fox-full.html"
+[ -d "$LAUNCH/site/assets" ] || die "missing $LAUNCH/site/assets/"
+sudo cp "$LAUNCH/site/index.html" "$WEBROOT/index.html"
+sudo cp "$LAUNCH/site/nova-fox-full.html" "$WEBROOT/nova-fox-full.html"
+sudo mkdir -p "$WEBROOT/assets"
+sudo cp -a "$LAUNCH/site/assets/." "$WEBROOT/assets/"
+sudo chown -R www-data:www-data "$WEBROOT"
+sudo chmod 755 "$WEBROOT" "$WEBROOT/.well-known" "$WEBROOT/.well-known/acme-challenge"
+sudo chmod 644 "$WEBROOT/index.html" "$WEBROOT/nova-fox-full.html"
+# Mirror the established webroot assets discipline (www-data, dirs
+# 775, files 664 — as the manually installed assets/1333/ tree sits).
+sudo find "$WEBROOT/assets" -type d -exec chmod 775 {} +
+sudo find "$WEBROOT/assets" -type f -exec chmod 664 {} +
+say "game installed at $WEBROOT/index.html ($(stat -c%s "$WEBROOT/index.html") bytes)"
+say "full version installed at $WEBROOT/nova-fox-full.html ($(stat -c%s "$WEBROOT/nova-fox-full.html") bytes)"
+say "assets installed under $WEBROOT/assets/ ($(sudo find "$WEBROOT/assets" -type f | wc -l) files)"
+
+# --- 2. Bootstrap vhost, then the certificate, then the real site.
+sudo cp "$LAUNCH/nginx/fox.phext.io.bootstrap" /etc/nginx/sites-available/fox.phext.io
+sudo ln -sf /etc/nginx/sites-available/fox.phext.io /etc/nginx/sites-enabled/fox.phext.io
+sudo nginx -t || die "nginx -t failed on the bootstrap vhost"
+sudo systemctl reload nginx
+say "bootstrap vhost live; requesting certificate"
+sudo certbot certonly --webroot -w "$WEBROOT" -d "$SITE" \
+  --non-interactive --agree-tos --register-unsafely-without-email \
+  || die "certbot failed for $SITE"
+sudo cp "$LAUNCH/nginx/fox.phext.io.site" /etc/nginx/sites-available/fox.phext.io
+sudo nginx -t || die "nginx -t failed on the HTTPS vhost"
+sudo systemctl reload nginx
+say "HTTPS vhost live for $SITE"
+
+# --- 3. phext.tech: the Nova Phox API locations.
+BACKUPS=$(ls "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | wc -l)
+sudo python3 "$LAUNCH/patch-phext-tech.py" || die "phext.tech patch failed"
+if ! sudo nginx -t; then
+  NEWEST=$(ls -t "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | head -1)
+  COUNT=$(ls "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | wc -l)
+  if [ -n "$NEWEST" ] && [ "$COUNT" -gt "$BACKUPS" ]; then
+    sudo cp "$NEWEST" "$PHEXT_VHOST"
+    sudo nginx -t && say "phext.tech rolled back to $NEWEST"
+  fi
+  die "nginx -t failed after the phext.tech patch — rolled back"
+fi
+sudo systemctl reload nginx
+say "phext.tech now proxies /api/v2/ and /api/game-login to the nova-phox gateway"
+
+# --- 4. Smoke checks.
+say "smoke checks:"
+code=$(curl -s -o /tmp/fox-smoke.html -w '%{http_code}' --max-time 10 "https://$SITE/")
+grep -qi "Nova" /tmp/fox-smoke.html && TITLE=ok || TITLE=MISSING
+echo "  https://$SITE/            -> $code (title: $TITLE)"
+ver=$(curl -s --max-time 10 https://phext.tech/api/v2/version)
+echo "  https://phext.tech/api/v2/version -> $ver"
+board=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/v2/select?p=nova-phox-world&c=1.1.1/1.1.2/1.1.1")
+echo "  board select             -> $board (want 200)"
+ins=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST --data-binary 'smoke' "https://phext.tech/api/v2/insert?p=nova-phox-world&c=1.1.1/1.1.1/1.1.1")
+echo "  insert without a token   -> $ins (want 401)"
+login=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/game-login?back=https://fox.phext.io/")
+echo "  game-login (signed out)  -> $login (want 302 to phext.tech sign-in)"
+# EE 1363 fix: the loader's startup fetches must also be live. Derive
+# the package and cover paths from the installed index.html (its
+# packageUrl value and cover img src) so these checks track future
+# builds instead of hardcoding an EE.
+PKG=$(sed -n 's/.*"packageUrl": "\([^"]*\)".*/\1/p' "$WEBROOT/index.html" | head -1)
+COVER=$(sed -n 's/.*<img id="nf-cover-poster" src="\([^"]*\)".*/\1/p' "$WEBROOT/index.html" | head -1)
+[ -n "$PKG" ] || die "smoke: could not parse packageUrl from $WEBROOT/index.html"
+[ -n "$COVER" ] || die "smoke: could not parse cover img src from $WEBROOT/index.html"
+pkgcode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://$SITE/$PKG")
+echo "  https://$SITE/$PKG -> $pkgcode (want 200)"
+[ "$pkgcode" = 200 ] || die "smoke: package fetch failed — https://$SITE/$PKG returned HTTP $pkgcode (the Lite loader cannot load without it)"
+covercode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$SITE/$COVER")
+echo "  https://$SITE/$COVER -> $covercode (want 200)"
+[ "$covercode" = 200 ] || die "smoke: cover fetch failed — https://$SITE/$COVER returned HTTP $covercode"
+# F-GAME-73 (EE 1531): the wiki must survive every game install — the
+# vhost template carries its routes, and these checks die if they are
+# not live after the install, so a dead feedback door can never ship
+# silently again.
+wikicode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$SITE/wiki/")
+echo "  https://$SITE/wiki/      -> $wikicode (want 200)"
+[ "$wikicode" = 200 ] || die "smoke: wiki failed — https://$SITE/wiki/ returned HTTP $wikicode (the game's feedback door lands there)"
+wikistat=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$SITE/api/wiki/status")
+echo "  /api/wiki/status          -> $wikistat (want 200)"
+[ "$wikistat" = 200 ] || die "smoke: wiki catalog failed — /api/wiki/status returned HTTP $wikistat"
+door=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$SITE/wiki/feedback?from=game&ee=0")
+echo "  /wiki/feedback (the door) -> $door (want 302 to the wiki shell at the Feedback scroll)"
+[ "$door" = 302 ] || die "smoke: feedback door failed — /wiki/feedback returned HTTP $door (want 302)"
+[ "$code" = 200 ] && [ "$ver" = "0.6.0" ] && [ "$board" = 200 ] && [ "$ins" = 401 ] && [ "$login" = 302 ] && [ "$pkgcode" = 200 ] && [ "$covercode" = 200 ] && [ "$wikicode" = 200 ] && [ "$wikistat" = 200 ] && [ "$door" = 302 ] \
+  && say "SMOKE PASS — Nova Phox is live at https://$SITE/" \
+  || say "SMOKE: something above is off — read the lines before believing this"
+install_cat_done
+mkdir_pipeline_done
+scp_lite_pipeline_done
+scp_full_pipeline_done
+scp_assets_pipeline_done
+scp_cover_pipeline_done
+=== STAGE VARIANTS (10 pins from ~/nf-variants) ===
+variant 1405 hub_files=56
+scp_variant_1405_done
+variant 1458 hub_files=56
+scp_variant_1458_done
+variant 1562 hub_files=58
+scp_variant_1562_done
+variant 1578 hub_files=59
+scp_variant_1578_done
+variant 1581 hub_files=59
+scp_variant_1581_done
+variant 1598 hub_files=59
+scp_variant_1598_done
+variant 1603 hub_files=59
+scp_variant_1603_done
+variant 1616 hub_files=59
+scp_variant_1616_done
+variant 1621 hub_files=59
+scp_variant_1621_done
+variant 1630 hub_files=59
+scp_variant_1630_done
+=== SLOT VERIFY + fullUrl PATCH ===
+fullUrl_before="fullUrl": "index.html"
+fullUrl_after="fullUrl": "nova-fox-full.html"
+packageUrl="packageUrl": "assets/1659/nova-fox.phext.gz"
+RESOLVES assets/cover.jpg
+RESOLVES assets/1659/nova-fox.phext.gz
+RESOLVES nova-fox-full.html
+RESOLVES index.html
+RESOLVES assets/1659/manifest.json
+RESOLVES assets/1659/nova-fox.phext
+assets_files=56
+=== SLOT HASHES ===
+a4ff2a8cff01077c2c2d4028042226488d0e03b605059c69b8a19e0c14e51196  index.html
+060ae6457a9946373716922d67fc4a188ca0c9918d9db20a0ca86c57bda2f1d1  nova-fox-full.html
+8f090e1255c6c27494f3260075f9a15772e1d2a250c6af822d9a81db3c6cdb11  assets/1659/nova-fox.phext
+18991010f59c5b62dad46f4e49a53ca9f14bb1820aaf06fd8d14872ad799a022  assets/1659/nova-fox.phext.gz
+51301f2f8756b8d290009b168241f59b99a4272f4b2a23f23b224d596dd70eba  assets/1659/manifest.json
+4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb  assets/cover.jpg
+      1 NF_SHIP_EE:1659
+      1 NF_SHIP_EE:1659
+<title>Nova Fox (EE1659)</title>
+=== VARIANTS IN SLOT ===
+variant 1405 files=56 index_sha=3e58ed8d275c042f06f3afa5d7b4f9f17387e4d191e4e439c6ba00d60dad9dce full_sha=3ce145506502c7797a4af1e26e624f83eddb7ca89eea1551e17aa52f82911871
+variant 1458 files=56 index_sha=701872441fb2bf2cbebe7123b65ef814df8c8438851bc1c78db067a472a06b33 full_sha=0589816ffcf0bda7ab6e79867a14b58a7ac3ac97844f776c87567d48bd8910e7
+variant 1562 files=58 index_sha=f371a82f2e34036dcfb031f3e2f11490b5eb5ae7e7db5a01a4afd169ce7890fb full_sha=248e3d16eb1236b82b1002d5682122a081bd95cfd218a7d997341634d992f75a
+variant 1578 files=59 index_sha=4ff38125996349cbf4fb49ae168f94101b4ea474903a269162c125c4a2e1c002 full_sha=abda56384ab09b251bb5d57e5cf209a9c98a2584b3f78c37d968907b1c456f18
+variant 1581 files=59 index_sha=9b1944ce9cd03c2404146bbaa6025ed9a326ab9b3a5dbb8763feceea05b4824f full_sha=3113f6d451500a9a80e508532f670906ee46c2acbd7e9362d81d8ef3d56d056e
+variant 1598 files=59 index_sha=b6e63d9873b7d710b442310d13bc7934ba5ab6c28cf1070b706c250fae2ac4d6 full_sha=463a39b756acba4b0014697cccb63fa28b912ca834d2401d68a04bee1dcc057e
+variant 1603 files=59 index_sha=b235406fda5695b7d38c286d65f08c19aa48079d6f05ab1e45f285c9a6082db0 full_sha=fb663f85301f0ab593546279e68c04ca966962eb33b674a4abbc372f1fd77ecb
+variant 1616 files=59 index_sha=81683ce332d591cece1e2457f8e77894e9b63d0a2877a84c35fbeebf08d66a2f full_sha=45eb0077bcaa94cc1efd4b74509ecc736feed732a2863a340a700aff7ba1f66b
+variant 1621 files=59 index_sha=1ba25b61fdd98a057f33c706fedfa1660f0649045b537d77189d1801e1639814 full_sha=4bbd621c6f0ed99d4e9b899da25730b31be1358730229513711fe4e2a9db8fa3
+variant 1630 files=59 index_sha=6347db02795dc644bfdc109859a92e2c00fe9bbd15b3cea427c4bd7061ca5872 full_sha=39a3e32d8744eb8853d24d9d68722ac72cae08cfcd79078f9ada0595501e726b
+6ea8dbd93bc2556ee6be01e47d86143c6302b4fa9adffac6359a9825dd83deec  /home/wbic16/fox-phext-launch/install.sh
+=== WEBROOT AFTER (must equal BEFORE) ===
+dba8cbcf0820ec9e00b519dff1a66df7520f30c6dd87b702fdec6898e642b4cc  /sites/web/fox.phext.io/index.html
+aa8a6a152dbb952a073ab4eb09c17b83f160533262ffdf1826a4a6f0fa9b8fdb  /sites/web/fox.phext.io/nova-fox-full.html
+1648
+1654
+cover.jpg
+NO_VARIANTS_WEBROOT
+awsbox_verify_pipeline_done
+=== HUB VARIANT HASHES (for slot comparison) ===
+variant 1405 index_sha=3e58ed8d275c042f06f3afa5d7b4f9f17387e4d191e4e439c6ba00d60dad9dce full_sha=3ce145506502c7797a4af1e26e624f83eddb7ca89eea1551e17aa52f82911871
+variant 1458 index_sha=701872441fb2bf2cbebe7123b65ef814df8c8438851bc1c78db067a472a06b33 full_sha=0589816ffcf0bda7ab6e79867a14b58a7ac3ac97844f776c87567d48bd8910e7
+variant 1562 index_sha=f371a82f2e34036dcfb031f3e2f11490b5eb5ae7e7db5a01a4afd169ce7890fb full_sha=248e3d16eb1236b82b1002d5682122a081bd95cfd218a7d997341634d992f75a
+variant 1578 index_sha=4ff38125996349cbf4fb49ae168f94101b4ea474903a269162c125c4a2e1c002 full_sha=abda56384ab09b251bb5d57e5cf209a9c98a2584b3f78c37d968907b1c456f18
+variant 1581 index_sha=9b1944ce9cd03c2404146bbaa6025ed9a326ab9b3a5dbb8763feceea05b4824f full_sha=3113f6d451500a9a80e508532f670906ee46c2acbd7e9362d81d8ef3d56d056e
+variant 1598 index_sha=b6e63d9873b7d710b442310d13bc7934ba5ab6c28cf1070b706c250fae2ac4d6 full_sha=463a39b756acba4b0014697cccb63fa28b912ca834d2401d68a04bee1dcc057e
+variant 1603 index_sha=b235406fda5695b7d38c286d65f08c19aa48079d6f05ab1e45f285c9a6082db0 full_sha=fb663f85301f0ab593546279e68c04ca966962eb33b674a4abbc372f1fd77ecb
+variant 1616 index_sha=81683ce332d591cece1e2457f8e77894e9b63d0a2877a84c35fbeebf08d66a2f full_sha=45eb0077bcaa94cc1efd4b74509ecc736feed732a2863a340a700aff7ba1f66b
+variant 1621 index_sha=1ba25b61fdd98a057f33c706fedfa1660f0649045b537d77189d1801e1639814 full_sha=4bbd621c6f0ed99d4e9b899da25730b31be1358730229513711fe4e2a9db8fa3
+variant 1630 index_sha=6347db02795dc644bfdc109859a92e2c00fe9bbd15b3cea427c4bd7061ca5872 full_sha=39a3e32d8744eb8853d24d9d68722ac72cae08cfcd79078f9ada0595501e726b
+=== STAGE DONE ===

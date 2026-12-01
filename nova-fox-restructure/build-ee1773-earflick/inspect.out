@@ -1,0 +1,243 @@
+game3.js:6486:  const snd = m._lastSoundAt || 0;
+--- spit site ---
++ cd /home/wbic16/nf-build-ee1773/builds/demo175
++ grep -n _lastSoundAt game3.js test3.mjs world.js
++ echo '--- spit site ---'
++ sed -n 7635,7660p game3.js
+function stepFightEvents() {
+  for (const ev of sub.drainFightEvents()) {
+    const m = sub.monsters.find((mm) => mm.id === ev.monsterId);
+    if (!m || !m.alive || ev.realmId !== state.realm) continue; // F-GROK-9 (d): an event whose creature is dead (or gone) speaks nothing
+    const p = monsterWorldPos(m);
+    if (ev.action === "morph") {
+      sfx.monsterMorph(ev.kind);
+      damagePopup(`${FIGHT_STAGE_NAMES[ev.kind][ev.stage]} — it grows more dangerous`, "#ffb37f", ev.monsterId);
+      continue;
+    }
+    if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
+    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.damage > 0 && Math.abs(state.pos.y - p.y) <= FIGHT_HEIGHT_TOLERANCE) {
+      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+    } else if (ev.action === "lunge") {
+      damagePopup("it lunges — wide", "#d8f4ff", ev.monsterId);
+    }
+  }
+}
+let slamSeenTick = -1, slamRing = null, slamRingUntil = 0;
+function stepGuardianSlam(now) {
+  const g = sub.monsters.find(
+    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+  if (g && g.boss && g.boss.slamTick > slamSeenTick) {
+    slamSeenTick = g.boss.slamTick;
+--- applyStrikeHit ---
+8179:function applyStrikeHit(m, landed) {
+8250:    applyStrikeHit(m, mpLanded(gated)); // MP-1: strength in numbers rides the ward-strike too
+8285:function tryStrike(opts = {}) {
++ echo '--- applyStrikeHit ---'
++ grep -n 'applyStrikeHit\|function tryStrike' game3.js
++ sed -n 8179,8215p game3.js
+function applyStrikeHit(m, landed) {
+  let killed = false;
+  const hurtBefore = m.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(m.id, performance.now());
+  // A2-MONSTER: recoil is set in subspace by the landed strike; the
+  // hurt noise sounds only if a strike truly landed (not a glance).
+  if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+  if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(m.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(m);
+    const cx = Math.floor(p.x / CHUNK), cz = Math.floor(p.z / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    if (m.kind === "wisp") {
+      state.wispKills++;
+      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+    } else {
+      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+    }
+    guideNotify("strike");
+    onMonsterDefeated(m); // XS-2: THE defeat -> flux seam (economy creditDefeatFlux)
+  } else {
+    sfx.strikeHit();
+    playBeat("BEAT-strike-hold");
+    banterStruck.add(m.id);
+    damagePopup(`-${landed} · it holds`, "#d8f4ff");
+  }
+  syncReadout();
+--- tryStrike ---
+    syncHud();
+    return true; // the strike WAS this click's verb — no chisel follows
+  }
+  let killed = false;
+  const hurtBefore = best.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+  if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+  if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(best.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(best);
+    const cx = Math.floor(p.x / CHUNK), cz = Math.floor(p.z / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    if (best.kind === "wisp") {
+      state.wispKills++;
+      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+    } else {
+      toast(BEAT_LINES[best.kind === "guardian"
+        ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+    }
+    guideNotify("strike");
+    onMonsterDefeated(best); // XS-2: THE defeat -> flux seam (economy creditDefeatFlux)
+  } else {
+    sfx.strikeHit();
+    playBeat("BEAT-strike-hold");
+    banterStruck.add(best.id);
+    damagePopup(`-${landed} · it holds`, "#d8f4ff");
+    // BEAT-strike-hold: NO DIALOGUE under the final script — the
+    // sound of the hit does the talking (the popup still lands).
+  }
+  syncReadout();
+  syncHud();
+--- prince test block ---
++ echo '--- tryStrike ---'
++ sed -n 8315,8355p game3.js
++ echo '--- prince test block ---'
++ grep -n prince: test3.mjs
+8904:  check("prince: left antler exactly one point more than right and left odd",
+8907:  check("prince: head faces fox at constant 12 deg/s at any distance",
+8912:  check("prince: two specular points per eye",
+8914:  check("prince: shadow 10 degrees off the realm sun",
+8918:  check("prince: no approach — reposition only on a ring crossing",
+8922:  check("prince: reposition only inside a blind interval (never where the fox can watch)",
+8927:  check("prince: reposition never through walls, occupied ground, or onto the fox",
+8930:  check("prince: branch-snap exactly once and panned ~40 degrees off position",
+8934:  check("prince: ear flicks 0.5 s after their causing sound",
+8937:  check("prince: breath cold-realms only at 0.8x resting rate",
+8941:  check("prince: fight tables untouched — kind mesa, hp/stages/actions/base/spit/accel stand",
+8946:  check("prince: mesh source — stag head, individual antlers, doubled speculars, off-sun shadow",
+8949:  check("prince: sync source — head at 12 deg/s, snap once, ear delay, cold breath",
+8953:  check("prince: earlier redesign measures not reused in the Prince sources",
+8956:  check("prince: intro card renamed on his own card with the watching teaching",
+{
+  console.log("\n== THE PRINCE (mesa redesign) ==");
+  const worldSrcP = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+  const gameSrcP = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("prince: left antler exactly one point more than right and left odd",
+    PRINCE_ANTLER_POINTS_LEFT === PRINCE_ANTLER_POINTS_RIGHT + 1 && PRINCE_ANTLER_POINTS_LEFT % 2 === 1 &&
+    princeAntlerPoints("left") === PRINCE_ANTLER_POINTS_LEFT && princeAntlerPoints("right") === PRINCE_ANTLER_POINTS_RIGHT);
+  check("prince: head faces fox at constant 12 deg/s at any distance",
+    PRINCE_HEAD_TURN_DEG_PER_S === 12 && Math.abs(princeHeadTurnRadPerS() - 12 * Math.PI / 180) < 1e-12 &&
+    Math.abs((princeHeadYaw(0, Math.PI / 2, 1) - 0) - 12 * Math.PI / 180) < 1e-9 &&
+    Math.abs((princeHeadYaw(0, Math.PI / 2, 0.5)) - 6 * Math.PI / 180) < 1e-9 &&
+    princeHeadYaw(0, 0.05, 1) === 0.05);
+  check("prince: two specular points per eye",
+    PRINCE_SPECULAR_PER_EYE === 2 && princeSpecularCount(2) === 4 && gameSrcP.includes("PRINCE_SPECULAR_PER_EYE"));
+  check("prince: shadow 10 degrees off the realm sun",
+    PRINCE_SHADOW_SUN_OFFSET_DEG === 10 &&
+    Math.abs(princeShadowAzimuthDeg("logos") - ((sunDirFor("logos").azimuthDeg + 10) % 360)) < 1e-9 &&
+    gameSrcP.includes("princeShadowAzimuthDeg"));
+  check("prince: no approach — reposition only on a ring crossing",
+    PRINCE_RING_WIDTH_CELLS === 4 && princeRingIndex(3.9) === 0 && princeRingIndex(4) === 1 &&
+    princeRingCrossed(3.9, 4) === true && princeRingCrossed(4.1, 7.9) === false &&
+    princeRepositionAllowed({ prevDistCells: 5, nextDistCells: 6, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => true, occupied: [] }) === false);
+  check("prince: reposition only inside a blind interval (never where the fox can watch)",
+    princeFoxCanWatch({ x: 0, y: 0 }, 0, { x: 5, y: 0 }) === true &&
+    princeFoxCanWatch({ x: 0, y: 0 }, 0, { x: -5, y: 0 }) === false &&
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => true, occupied: [] }) === true &&
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: 3, y: 0 }, passable: () => true, occupied: [] }) === false);
+  check("prince: reposition never through walls, occupied ground, or onto the fox",
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => false, occupied: [] }) === false &&
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => true, occupied: [{ x: -3, y: 0 }] }) === false);
+  check("prince: branch-snap exactly once and panned ~40 degrees off position",
+    PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG === 40 && princeBranchSnapPanDeg(10) === 50 &&
+    (() => { const mm = {}; const a = princeBranchSnapShouldFire(mm); princeMarkBranchSnapFired(mm); return a === true && princeBranchSnapShouldFire(mm) === false; })() &&
+    gameSrcP.includes("princeBranchSnapShouldFire") && gameSrcP.includes("princeBranchSnapPanDeg"));
+  check("prince: ear flicks 0.5 s after their causing sound",
+    PRINCE_EAR_FLICK_DELAY_MS === 500 && princeEarFlickAt(1000) === 1500 &&
+    princeEarFlickDue(1000, 1499) === false && princeEarFlickDue(1000, 1500) === true && princeEarFlickDue(null, 9999) === false);
+  check("prince: breath cold-realms only at 0.8x resting rate",
+    PRINCE_BREATH_RATE_FACTOR === 0.8 && princeBreathPeriodMs() === PRINCE_RESTING_BREATH_MS / 0.8 &&
+    princeBreathVisible("logos") === false && PRINCE_COLD_REALMS.every((r) => princeBreathVisible(r)) &&
+    princeBreathScale("logos", 1234) === 1 && princeBreathScale(PRINCE_COLD_REALMS[0], princeBreathPeriodMs() / 4) > 1);
+  check("prince: fight tables untouched — kind mesa, hp/stages/actions/base/spit/accel stand",
+    JSON.stringify(FIGHT_STAGE_TICKS.mesa) === JSON.stringify([8, 18]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.mesa) === JSON.stringify(["Sanded", "Stepped", "Tabled"]) &&
+    JSON.stringify(MONSTER_ACTIONS.mesa) === JSON.stringify(["guard", "lunge", "spit"]) &&
+    FIGHT_ACTION_BASE_TICKS.mesa === 6 && MONSTER_ACCEL.mesa === undefined && monsterAccelFor({ kind: "mesa" }) === 1.0);
+  check("prince: mesh source — stag head, individual antlers, doubled speculars, off-sun shadow",
+    gameSrcP.includes("princeAntlerPoints(side)") && gameSrcP.includes("g.userData.princeHead") &&
+    gameSrcP.includes("g.userData.princeAntlers") && gameSrcP.includes("g.userData.princeSpeculars") && gameSrcP.includes("g.userData.princeShadow"));
+  check("prince: sync source — head at 12 deg/s, snap once, ear delay, cold breath",
+    gameSrcP.includes("function syncPrince") && gameSrcP.includes("princeHeadYaw(cur, targetYaw, dt)") &&
+    gameSrcP.includes("princeEarFlickDue") && gameSrcP.includes("princeBreathVisible(state.realm)") &&
+    gameSrcP.includes('if (m.kind === "mesa") syncPrince(m, mesh, now, dt);'));
+  check("prince: earlier redesign measures not reused in the Prince sources",
+    !worldSrcP.slice(worldSrcP.indexOf("THE PRINCE (F-GAME-90 slice 5"), worldSrcP.indexOf("THE PRINCE (F-GAME-90 slice 5") + 9000).match(/split blink|held grin|whistle|limp|never-blink|head scale|stitch|gaze offset|fourth-step|mis-gapped|two-tick/) &&
+    gameSrcP.includes('mesa: { name: "THE PRINCE"'));
+  check("prince: intro card renamed on his own card with the watching teaching",
+    gameSrcP.includes('mesa: { name: "THE PRINCE"') && gameSrcP.includes("they are watching you, which is different, and worse"));
+}
+
+// --- THE MESA (monster stream, EE 1584 design) -----------------------------
+{
+  console.log("\n== THE MESA ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+
+  check("mesa: the rise hash is deterministic on the scroll's identity",
+    mesaRises("logos", 3, 5) === mesaRises("logos", 3, 5) &&
+    mesaRises("logos", 3, 5) === (kernels.hash("logos|mesa|3,5") % 4 === 0) &&
+    mesaRises("logos", 7, 2) === (kernels.hash("logos|mesa|7,2") % 4 === 0));
+  {
+--- precedents ---
+    dcSrc.includes("code: target.code, kind: target.kind };") &&
+    dcSrc.includes('if (target.type === "realm") {') &&
+    dcSrc.includes("state.realm = target.realmId;") &&
+    dcSrc.includes("state.lastPortal = { code: target.code, kind: target.kind };"));
+  check("F-GAME-52: the four kind effects fire in the realm branch, before the pocket branch — no portal target reaches the pocket branch",
+      const i = builtHtml.indexOf("async function enterRealmGravity");
+      return i >= 0 &&
+        builtHtml.slice(i, i + 200).includes("state.realmSince = performance.now()");
+    })());
+  check("warp: Joy's flip beats are untouched by the announcement layer",
+    g.includes("sub.noteRiftLink(state.riftLink.id, a, b)") && g.includes("sub.clearRiftLink(state.riftLink.id)"));
+  check("monsters turn red when attacked, and charm when nothing is wrong",
+    g.includes("monsterHitAt") && g.includes("RED_HOT") && g.includes("function cuteMotion("));
+  check("the opening lines run ~40% faster, with no gap after them",
+    g.includes("OPENING_RATE: 1.4") && g.includes('id.startsWith("N-") ? 0 : undefined'));
+8903:  const gameSrcP = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+8913:    PRINCE_SPECULAR_PER_EYE === 2 && princeSpecularCount(2) === 4 && gameSrcP.includes("PRINCE_SPECULAR_PER_EYE"));
+8917:    gameSrcP.includes("princeShadowAzimuthDeg"));
+8933:    gameSrcP.includes("princeBranchSnapShouldFire") && gameSrcP.includes("princeBranchSnapPanDeg"));
+8947:    gameSrcP.includes("princeAntlerPoints(side)") && gameSrcP.includes("g.userData.princeHead") &&
+8948:    gameSrcP.includes("g.userData.princeAntlers") && gameSrcP.includes("g.userData.princeSpeculars") && gameSrcP.includes("g.userData.princeShadow"));
+8950:    gameSrcP.includes("function syncPrince") && gameSrcP.includes("princeHeadYaw(cur, targetYaw, dt)") &&
+8951:    gameSrcP.includes("princeEarFlickDue") && gameSrcP.includes("princeBreathVisible(state.realm)") &&
+8952:    gameSrcP.includes('if (m.kind === "mesa") syncPrince(m, mesh, now, dt);'));
+8955:    gameSrcP.includes('mesa: { name: "THE PRINCE"'));
+8957:    gameSrcP.includes('mesa: { name: "THE PRINCE"') && gameSrcP.includes("they are watching you, which is different, and worse"));
++ sed -n 8900,8970p test3.mjs
++ echo '--- precedents ---'
++ sed -n 530,534p test3.mjs
++ sed -n 2207,2211p test3.mjs
++ sed -n 3435,3439p test3.mjs
++ grep -n gameSrcP test3.mjs
++ head -20

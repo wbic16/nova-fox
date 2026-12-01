@@ -1,0 +1,198 @@
+=== EOF structure ===
+--- base total lines=13166 last 8 lines ---
+  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",$
+    gameSrc.includes("function sandSkillToastText()") &&$
+    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&$
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));$
+}$
+$
+console.log(`\n${pass} passed, ${fail} failed`);$
+process.exit(fail ? 1 : 0);$
+--- base block starts near EOF ---
+13103:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+--- other total lines=13400 last 8 lines ---
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");$
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",$
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);$
+  }$
+}$
+$
+console.log(`\n${pass} passed, ${fail} failed`);$
+process.exit(fail ? 1 : 0);$
+--- other block starts near EOF ---
+13104:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+13167:// --- F-GAME-97: threat presentation — facing, stance, approach ----------------
+13178:  console.log("\n== F-GAME-97: threat presentation (facing / stance / approach) ==");
+--- current total lines=13621 last 8 lines ---
+    game94.includes('$("boss-fill")') && game94.includes('$("boss-hpnum")'));$
+  check("F-GAME-94 pin (source): the bar wears the fox HP idiom M-bM-^@M-^T hearts cyan filled, deep blue empty",$
+    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&$
+    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));$
+}$
+$
+console.log(`\n${pass} passed, ${fail} failed`);$
+process.exit(fail ? 1 : 0);$
+--- current block starts near EOF ---
+13390:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+13452:// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+13522:// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+--- merged total lines=13856 last 8 lines ---
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",$
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);$
+  }$
+>>>>>>> /tmp/ee1627/other-test3.mjs$
+}$
+$
+console.log(`\n${pass} passed, ${fail} failed`);$
+process.exit(fail ? 1 : 0);$
+--- merged block starts near EOF ---
+13391:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+13454:// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+13524:// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+13622:// --- F-GAME-97: threat presentation — facing, stance, approach ----------------
+13633:  console.log("\n== F-GAME-97: threat presentation (facing / stance / approach) ==");
+--- current: lines around F93 start and F94 start and EOF ---
+13452:// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+13522:// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+  // #4 — the teaching names the key (source inspection, stated as such: the toast is a view surface)
+  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+    gameSrc.includes("function sandSkillToastText()") &&
+    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+}
+
+// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+// Will: "Include a diagnostic I can access by pressing F1 to display
+// distance to active agro monsters." Behavioural pins run the game's
+// own aggroDiagRowsFor / aggroDiagText, extracted from game3.js, on a
+// staged monster set; the wiring pins are source checks, stated as such.
+{
+  console.log("\n== F-GAME-93: F1 aggro diagnostic ==");
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+--- current last 30 lines numbered ---
+     1	  // The boss: present, and the prominence rule holds.
+     2	  const g = s.spawnMonster("nova", 22, 22, "guardian");
+     3	  g.engaged = true;
+     4	  const gb = monsterHpBar(g);
+     5	  const nb = monsterHpBar(h, 2);
+     6	  check("F-GAME-94 pin: the guardian spawns at hp 30 / maxHp 30 and its bar stands in the fight",
+     7	    g.hp === 30 && g.maxHp === 30 && !!gb && gb.boss === true && gb.frac === 1 && gb.segments.length === 30);
+     8	  check("F-GAME-94 pin (prominence rule): the boss bar is twice a normal bar in both dimensions and rides higher",
+     9	    gb.width === 2 * nb.width && gb.height === 2 * nb.height && gb.yOffset > nb.yOffset &&
+    10	    MONSTER_HP_BAR.bossWidth === 2 * MONSTER_HP_BAR.width && MONSTER_HP_BAR.bossHeight === 2 * MONSTER_HP_BAR.height);
+    11	  for (let i = 0; i < 10; i++) s.strikeMonster(g);
+    12	  const gMid = monsterHpBar(g);
+    13	  check("F-GAME-94 pin: ten paw strikes on the guardian — fill 20/30, phase 2 at the exact third, 20 hits left",
+    14	    g.hp === 20 && !!gMid && gMid.frac === 20 / 30 && gMid.hitsRemaining === 20 && guardianPhase(g) === 2);
+    15	  // Rendering (source pins, stated as such).
+    16	  const game94 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    17	  const page94 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+    18	  check("F-GAME-94 pin (source): the view renders one world-anchored bar sprite per fighting monster from the pure rule",
+    19	    game94.includes("function syncHpBarSprite(m)") && game94.includes("monsterHpBar(m, foxWeaponDamage())") &&
+    20	    game94.includes("hpBarSprites") && game94.includes("barSeen"));
+    21	  check("F-GAME-94 pin (source): the boss bar is HUD-anchored in the page and mirrored from the same rule in syncHud",
+    22	    page94.includes('id="bossbar"') && page94.includes('id="boss-fill"') && page94.includes('id="boss-hpnum"') &&
+    23	    game94.includes('$("boss-fill")') && game94.includes('$("boss-hpnum")'));
+    24	  check("F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty",
+    25	    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&
+    26	    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));
+    27	}
+    28	
+    29	console.log(`\n${pass} passed, ${fail} failed`);
+    30	process.exit(fail ? 1 : 0);
+--- other last 30 lines numbered ---
+     1	    const a = s2.spawnMonster("nova", 26, 10, "stratum"); a.aggro = true;
+     2	    for (let k = 1; k <= 24; k++) { s2.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxN = Math.max(maxN, Math.hypot(a.vx, a.vy)); }
+     3	    setMonsterCeilingMode("hardcore");
+     4	    const s3 = mkSub();
+     5	    const b = s3.spawnMonster("nova", 26, 10, "stratum"); b.aggro = true;
+     6	    for (let k = 1; k <= 24; k++) { s3.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxH = Math.max(maxH, Math.hypot(b.vx, b.vy)); }
+     7	    setMonsterCeilingMode("normal");
+     8	    check("f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875",
+     9	      maxN <= MONSTER_CEILING_NORMAL + 1e-9 && maxH <= MONSTER_CEILING_HARDCORE + 1e-9, `maxN=${maxN.toFixed(3)} maxH=${maxH.toFixed(3)}`);
+    10	  }
+    11	
+    12	  // APPROACH/FACING — disengagement returns presentation to shipped.
+    13	  {
+    14	    const s = mkSub();
+    15	    const m = s.spawnMonster("nova", 17, 10, "stratum");
+    16	    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    17	    s.tick(fox); s.tick(fox);
+    18	    s._disengage(m);
+    19	    check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+    20	      m.engaged === false && m.commitTx === null && m.commitTicks === 0 &&
+    21	      m.stalkPaused === false && (m.stalkPauseTicks || 0) === 0 && monsterThreatStance(m).active === false,
+    22	      `commit=${m.commitTx} stalkPaused=${m.stalkPaused}`);
+    23	    const fresh = s.spawnMonster("nova", 40, 40, "surface");
+    24	    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+    25	      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);
+    26	  }
+    27	}
+    28	
+    29	console.log(`\n${pass} passed, ${fail} failed`);
+    30	process.exit(fail ? 1 : 0);
+--- base last 30 ---
+     1	  for (let x = -40; x < 60 && !grassCell; x++) for (let z = -40; z < 60; z++) {
+     2	    if (surfB("nova", x, z) !== BLOCK.GRASS) continue;
+     3	    let iso = true;
+     4	    for (let dx = -5; dx <= 5 && iso; dx++) for (let dz = -5; dz <= 5; dz++) {
+     5	      if (surfB("nova", x + dx, z + dz) === BLOCK.SANDSTONE) { iso = false; break; }
+     6	    }
+     7	    if (iso) grassCell = { x, z };
+     8	  }
+     9	  const fP = newThermalField(); const lP = newMeltLayer();
+    10	  const gridBefore = [];
+    11	  for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) gridBefore.push(sub.groundHeightAt("logos", slope.x + x, slope.z + z));
+    12	  check("EE1609 pin: meltWouldFlow answers true on a meltable sand slope and false on non-sand ground",
+    13	    meltWouldFlow(lP, fP, sub, "logos", slope.x + 0.5, slope.z + 0.5) === true &&
+    14	    !!grassCell && meltWouldFlow(lP, fP, sub, "nova", grassCell.x + 0.5, grassCell.z + 0.5) === false);
+    15	  check("EE1609 pin: meltWouldFlow is pure — ground, layer, and field are unchanged by asking",
+    16	    JSON.stringify(gridBefore) === JSON.stringify((() => { const g = []; for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) g.push(sub.groundHeightAt("logos", slope.x + x, slope.z + z)); return g; })()) &&
+    17	    lP.cells.size === 0 && lP.events === 0 && fP.cells.size === 0);
+    18	  const meltVerbSrc2 = gameSrc.slice(gameSrc.indexOf("function trySandMelt"), gameSrc.indexOf("function tryShapeStrike"));
+    19	  check("EE1609 pin (source): the no-flow press is free and says why — meltability precedes spend in trySandMelt and the popup names sand as the requirement",
+    20	    meltVerbSrc2.indexOf("meltWouldFlow") < meltVerbSrc2.indexOf("trySpendFlux") &&
+    21	    meltVerbSrc2.includes("it takes sand under your paws to melt"));
+    22	  // #4 — the teaching names the key (source inspection, stated as such: the toast is a view surface)
+    23	  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+    24	    gameSrc.includes("function sandSkillToastText()") &&
+    25	    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&
+    26	    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+    27	}
+    28	
+    29	console.log(`\n${pass} passed, ${fail} failed`);
+    30	process.exit(fail ? 1 : 0);
+--- merged conflict boundaries exact ---
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));$
+}$
+$
+<<<<<<< /tmp/ee1627/merged-test3.mjs$
+// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================$
+// Will: "Include a diagnostic I can access by pressing F1 to display$
+// distance to active agro monsters." Behavioural pins run the game's$
+    page94.includes('id="bossbar"') && page94.includes('id="boss-fill"') && page94.includes('id="boss-hpnum"') &&$
+    game94.includes('$("boss-fill")') && game94.includes('$("boss-hpnum")'));$
+  check("F-GAME-94 pin (source): the bar wears the fox HP idiom M-bM-^@M-^T hearts cyan filled, deep blue empty",$
+    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&$
+    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));$
+=======$
+$
+// --- F-GAME-97: threat presentation M-bM-^@M-^T facing, stance, approach ----------------$
+// Will's F-GAME-53 verification verdict (EE 1616): "Enemies often face$
+// away and don't present a threatening stance - they are too cute /$
+// soft / weak. The movement dynamics earlier were just straight up$
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");$
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",$
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);$
+  }$
+>>>>>>> /tmp/ee1627/other-test3.mjs$
+}$
+$
+console.log(`\n${pass} passed, ${fail} failed`);$
+process.exit(fail ? 1 : 0);$
+--- counts inside conflict sides ---
+13453 '<<<<<<< /tmp/ee1627/merged-test3.mjs'
+13620 '======='
+13852 '>>>>>>> /tmp/ee1627/other-test3.mjs'
+=== DONE ===

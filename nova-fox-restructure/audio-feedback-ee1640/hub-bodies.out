@@ -1,0 +1,800 @@
+===== game3.js 3011-3072 =====
+async function collectPost(entry, queued) {
+  const id = entry.id;
+  if (collectPosting.has(id) || collectState.grants[id] != null) return null;
+  collectPosting.add(id);
+  try {
+    const token = gameToken();
+    if (!token || !BACKEND.online) throw new Error("no live session");
+    const r = await fetch(`${BACKEND.base}/api/v2/collect`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(collectRequestBody(id, !!queued)),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (r.status === 404) return null; // unknown character: refused; nothing queues against a refusal
+    if (!r.ok) throw new Error("collect " + r.status);
+    const ans = await r.json();
+    const st = applyCollectAnswer(collectState, id, ans);
+    if (st) {
+      collectMirror(); collectPersistQueue();
+      if (st === "already-home") {
+        const rec = collectRecords.get(id);
+        if (rec) toast(collectBeatText(rec, "returning", ans.ee), 8000);
+      }
+    }
+    return st;
+  } catch (e) {
+    if (queueCollect(collectState, id)) collectPersistQueue();
+    return "queued";
+  } finally { collectPosting.delete(id); }
+}
+// The meeting itself: the beat plays once per variant per session
+// (a first meeting, a coming-home meeting, a returning friend).
+// Only a first meeting posts; a returning friend is met, not
+// re-collected, and a queued meeting lands via the flush.
+function collectMeet(entry) {
+  const variant = collectVariantFor(collectState, entry.id);
+  if (collectBeaten.get(entry.id) === variant) return null;
+  collectBeaten.set(entry.id, variant);
+  const rec = collectRecords.get(entry.id);
+  if (rec) toast(collectBeatText(rec, variant, collectState.grants[entry.id]), 9000);
+  if (variant !== "first") return null;
+  return collectPost(entry, false);
+}
+// The approach trigger, run in the frame loop: the nearest
+// standing meeting inside COLLECT_MEET_RANGE fires. A character
+// whose record has not been read back yet is not met early — the
+// beat is sourced from the record, so the record comes first.
+function collectTick() {
+  if (!BACKEND.collectRows.length) return null;
+  collectEnsureRecords(state.realm);
+  const near = nearestMeeting(collectPlacements(state.realm), state.pos.x, state.pos.z);
+  const nearId = near ? near.placement.id : null;
+  if (nearId === collectNearId) return null; // standing inside a meeting does not re-fire it
+  collectNearId = nearId;
+  if (!near) return null;
+  const entry = collectEntriesForRealm(state.realm).find((e) => e.id === near.placement.id);
+  if (!entry || !collectRecords.has(entry.id)) return null;
+  return collectMeet(entry);
+}
+// Queued meetings post on reconnect, oldest first, each in the
+// queued shape; the landing EE is the gateway's, assigned then.
+async function collectFlushQueue() {
+===== game3.js 3150-3245 =====
+
+// QUEST-GIVERS-S1-BEGIN
+// ---------- quest givers (EE 1576, F-GAME-84 slice S1: the shared
+// system + Seren, the proving giver) --------------------------------
+// The shared loop (QUEST-GIVERS-DESIGN.md sections 2 + 6.3), built
+// once for all givers: a giver stands in the world the way a
+// Homecoming character stands (buildCollectMesh idiom, stood via
+// surfaceStandY), approach offers the quest (playBeat + the
+// BEAT_LINES toast; the quest accepts on that same approach — no
+// new dialog UI), one active giver-quest at a time, progress is a
+// per-quest value in ONE LS record (nova-phox-quest-givers, in
+// NEW_GAME_KEYS), and completion on return to the giver inscribes
+// via sub.log under the ONE giver op (world.js SCORE_WEIGHTS
+// "giver", tuning 75 — below the Heart piece). The pure state
+// machine is questgivers.js; this glue owns persistence, meshes,
+// beats, and the HUD. collectibles.js / economy.js / identity.js /
+// banter.js are read-only here: progress READS collectState.grants
+// (new first meetings land there via collectMeet/applyCollectAnswer)
+// and never edits a counter's home module. "Overdue" = unmet
+// (design gap G3). Reward is the score inscription only — no
+// defeat->flux hook exists to ride (gap G1), and none is wired.
+let qgState = loadQuestGiverState(LS.get(QG_LS_KEY, null));
+function persistQuestGivers() { LS.set(QG_LS_KEY, qgState); }
+const qgMeshes = new Map(); // giver id -> THREE.Group
+let qgNearId = null; // the giver whose range the fox currently stands in
+
+function buildGiverMesh(giver) {
+  // The Homecoming figure idiom itself: buildCollectMesh over a
+  // registry-shaped entry (realm name so the palette is the
+  // giver's own realm's; the id hash picks the figure's colour).
+  const r = realmById(giver.realm);
+  return buildCollectMesh({ id: "giver-" + giver.id, realm: r ? r.name : undefined });
+}
+function syncGiverMeshes() {
+  const seen = new Set();
+  for (const giver of QUEST_GIVERS) {
+    if (giver.realm !== state.realm) continue;
+    seen.add(giver.id);
+    let mesh = qgMeshes.get(giver.id);
+    if (!mesh) {
+      mesh = buildGiverMesh(giver);
+      qgMeshes.set(giver.id, mesh);
+      scene.add(mesh);
+    }
+    mesh.position.set(giver.bx + 0.5, surfaceStandY(state.realm, giver.bx, giver.bz) - 0.01, giver.bz + 0.5);
+    mesh.rotation.y = Math.atan2(state.pos.x - (giver.bx + 0.5), state.pos.z - (giver.bz + 0.5)) - Math.PI / 2;
+  }
+  for (const [id, mesh] of qgMeshes) {
+    if (!seen.has(id)) { scene.remove(mesh); qgMeshes.delete(id); }
+  }
+}
+// Progress rides the grants delta from quest start: fold the live
+// count in whenever it moved (persist + repaint the objective).
+function qgSyncProgressNow() {
+  if (qgSyncProgress(qgState, qgGrantsCount(collectState.grants))) {
+    persistQuestGivers();
+    updateObjective();
+  }
+}
+// The proximity tick, parallel to collectTick(): edge-triggered
+// like collectNearId (an approach fires once, standing inside does
+// not re-fire), at the same COLLECT_MEET_RANGE.
+function giverTick() {
+  qgSyncProgressNow();
+  const near = qgNearestGiver(QUEST_GIVERS, state.realm, state.pos.x, state.pos.z, COLLECT_MEET_RANGE);
+  const step = qgEdgeStep(qgNearId, near ? near.giver.id : null);
+  qgNearId = step.nearId;
+  if (!step.fired) return null;
+  const giver = giverById(step.fired);
+  if (!giver) return null;
+  const decision = qgApproach(qgState, giver.id);
+  if (decision.action === "offer") {
+    if (!qgAccept(qgState, giver.id, qgGrantsCount(collectState.grants))) return null;
+    persistQuestGivers();
+    playBeat(giver.offerBeat);
+    toast(BEAT_LINES[giver.offerBeat], 9000);
+    updateObjective();
+    return "offer";
+  }
+  if (decision.action === "complete") {
+    const res = qgComplete(qgState, giver.id);
+    if (!res.done) return null;
+    if (res.firstTime) sub.log(QG_OP, `${realmName(giver.realm)} — ${giver.name}`, "a quest is completed: bring them home — travelers overdue for Homecoming, met");
+    persistQuestGivers();
+    playBeat(giver.completeBeat);
+    toast(BEAT_LINES[giver.completeBeat], 9000);
+    updateObjective();
+    return "complete";
+  }
+  return null; // busy (another giver-quest active) or in flight: the offer waits
+}
+// QUEST-GIVERS-S1-END
+
+// X-SURFACES-BEGIN
+// ---------- the X factor on the game surface (EE 1350) ----------------
+// X-FACTOR-DESIGN.md sections 4 + 5.4(c): the game-surface halves
+===== game3.js 4460-4560 =====
+  state.introOpen = true;
+  if (document.exitPointerLock) document.exitPointerLock();
+}
+function closeIntroViewer() {
+  $("intro-viewer").style.display = "none";
+  state.introOpen = false;
+}
+
+// ---------- the telling door (demo8, EE 953 design) ---------------------------
+// A standing door in Nova Prime on the taught path near Arrival —
+// fixed scenery, NOT a rift: rifts are player-opened travel links,
+// one at a time; this door never moves and carries nobody
+// anywhere. It stands east of Arrival, on the way a new fox is
+// taught to walk (the Deep Stone lies east), as a frame with a
+// warm light in it. Walking up to it offers the telling panel;
+// looking at it and clicking opens the panel too, and its hover
+// line speaks its name in the game's hover idiom.
+let tellingDoor = null, tellingDoorGlow = null;
+function buildTellingDoor() {
+  tellingDoor = new THREE.Group();
+  const bx = 13, bz = 10; // blocks, Nova Prime scroll (0,0), east of Arrival
+  const groundY = heightAt("nova", bx, bz) + 1;
+  const frameMat = new THREE.MeshLambertMaterial({ color: 0x3a2c1c });
+  const postGeo = new THREE.BoxGeometry(0.26, 3.1, 0.26);
+  for (const side of [-1, 1]) {
+    const post = new THREE.Mesh(postGeo, frameMat);
+    post.position.set(side * 0.95, 1.55, 0);
+    tellingDoor.add(post);
+  }
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.26, 0.26), frameMat);
+  lintel.position.set(0, 3.1, 0);
+  tellingDoor.add(lintel);
+  const step = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.12, 0.7), frameMat);
+  step.position.set(0, 0.06, 0);
+  tellingDoor.add(step);
+  // The warm light in the doorway: a soft pane that never opens.
+  tellingDoorGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.64, 2.84),
+    new THREE.MeshBasicMaterial({
+      color: 0xffb84d, transparent: true, opacity: 0.5, side: THREE.DoubleSide,
+    }));
+  tellingDoorGlow.position.set(0, 1.55, 0);
+  tellingDoor.add(tellingDoorGlow);
+  const lamp = new THREE.PointLight(0xffc37a, 14, 11, 1.8);
+  lamp.position.set(0, 1.9, 0.4);
+  tellingDoor.add(lamp);
+  tellingDoor.position.set(bx + 0.5, groundY, bz + 0.5);
+  // Face the spawn clearing, so the waking fox sees its light.
+  tellingDoor.rotation.y = Math.atan2(
+    (ARRIVAL.nova.x + 0.5) - (bx + 0.5), (ARRIVAL.nova.z + 0.5) - (bz + 0.5));
+  scene.add(tellingDoor);
+}
+const _doorRay = new THREE.Raycaster();
+function tellingDoorAimed() {
+  if (!tellingDoor || state.realm !== "nova" || !tellingDoor.visible) return false;
+  _doorRay.setFromCamera({ x: 0, y: 0 }, camera);
+  const hit = _doorRay.intersectObject(tellingDoor, true);
+  return hit.length > 0 && hit[0].distance < 7;
+}
+// The door's nearness, polled from animate(): the first approach
+// carries the teaching as a toast (once, ever, on this machine);
+// walking up to the door offers the panel, once per approach —
+// stepping away and back offers it again.
+let doorArmed = true, doorToastDone = LS.get("nova-phox-idea-door-met", false);
+function doorStep() {
+  const line = $("doorline");
+  if (!tellingDoor) { if (line) line.style.display = "none"; return; }
+  tellingDoor.visible = state.realm === "nova";
+  if (state.realm !== "nova") { if (line) line.style.display = "none"; return; }
+  const d = camera.position.distanceTo(tellingDoor.position);
+  // Hover: the door names itself while it is what you are looking at.
+  const aimed = d < 7 && tellingDoorAimed();
+  if (line) {
+    line.style.display = aimed ? "block" : "none";
+    if (aimed) line.textContent = "the telling door — leave an idea for the world";
+  }
+  if (d > 4.5) doorArmed = true;
+  if (d < 3.4 && !doorToastDone) {
+    doorToastDone = true;
+    LS.set("nova-phox-idea-door-met", true);
+    toast("The telling door. Leave an idea for the world — the world listens, and answers by changing.", 8000);
+  }
+  const panel = $("ideas");
+  if (d < 2.3 && doorArmed && panel && panel.style.display !== "block") {
+    doorArmed = false;
+    toggleIdeas(true);
+  }
+}
+
+// ---------- crafting tables (EE ~1395) --------------------------------------
+// Fixtures in the Workshop's arrival scroll, in the telling door's
+// idiom: the fox uses one by clicking it, or by pressing the strike
+// verb (F) while facing it — canvasClickAction and the strike
+// dispatch consult craftingTableAimed() first, exactly as they
+// consult tellingDoorAimed(). A table is "aimed" when a table spot
+// (world.js craftingTableSpotsFor — the Workshop's only spots)
+// stands within reach in the fox's facing cone. Using one opens
+// the crafting panel: the materials the fox carries — the
+// dig-carry record (heldMaterials: what the chisel breaks, you
+// carry). No recipes are implemented, because none are in the
+// record. Tables exist only in the Workshop: the aimed check and
+===== game3.js 11480-11540 =====
+    mp.selfId = msg.id; mp.connected = true; mp.retryMs = 2000;
+  }
+  if (msg.t === "pulse") { mpHouseNote(mp.house, msg, now); mpOnPulse(msg, now); return; }
+  if (msg.t === "house") { mpHouseApply(mp.house, msg, mp.selfId, now); return; }
+  if (msg.t === "s") mpHouseNote(mp.house, msg, now);
+  if (msg.t === "full") { mpDisconnect(); mp.retryAt = now + 30000; return; }
+  const evts = mpRosterApply(mp.roster, msg, mp.selfId, now);
+  for (const id of evts.parted) mpRemoveMesh(id);
+}
+
+// A pulse I hear: the ring shows from the fox who sent it, their
+// mesh glints, and the pure judge decides what it does to MY fox —
+// the receiver is the authority over its own heart. The floater
+// names the healer, in the damage floater's own idiom.
+function mpOnPulse(msg, now) {
+  mpSpawnRing(msg.p);
+  const mesh = mp.meshes.get(msg.id);
+  if (mesh) mesh.userData.glintUntil = now + 900;
+  const verdict = mpPulseJudge(mp.selfId,
+    [state.pos.x, state.pos.y, state.pos.z], msg, mp.lastPulseBy, now, mp.house);
+  if (!verdict.ok) return;
+  mp.lastPulseBy.set(msg.id, now);
+  if (state.dead) return;
+  const before = state.hp;
+  state.hp = Math.min(state.maxHp, state.hp + verdict.heal);
+  if (state.hp > before) {
+    mp.lastHeal = { from: verdict.name, at: now, amount: state.hp - before };
+    damagePopup(`+1 heart — ${verdict.name}'s pulse`, "#ff9db0");
+    sfx.chime();
+    syncHud();
+  }
+}
+
+// The player's own pulse: the pressable echolocation beat. Its
+// cooldown is judged here on the sending side (mpPulseReady) and
+// again on every receiving side (mpPulseJudge) — the rate is
+// bounded no matter what a client sends. Solo, the ring still
+// sounds; there is simply nobody in it to heal.
+function mpPulse() {
+  const now = performance.now();
+  if (!mpPulseReady(mp.lastPulseSentAt, now)) return false;
+  mp.lastPulseSentAt = now;
+  mp.pulsesSent++;
+  mpSpawnRing([state.pos.x, state.pos.y, state.pos.z]);
+  if (mp.connected && mp.ws) {
+    try { mp.ws.send(mpEncodePulse([state.pos.x, state.pos.y, state.pos.z])); }
+    catch (e) { /* the close will tell */ }
+  }
+  return true;
+}
+
+function mpSpawnRing(p) {
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xffc2d1, transparent: true, opacity: 0.85,
+    side: THREE.DoubleSide, depthWrite: false });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.0, 48), mat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(p[0], p[1] - 0.9, p[2]);
+  scene.add(ring);
+  mp.rings.push({ mesh: ring, t0: performance.now() });
+}
+===== game3.js 12180-12540 =====
+        let d = Math.abs(dir - prevDir);
+        if (d > Math.PI) d = 2 * Math.PI - d;
+        if (d > 0.8 && refractory === 0) { corners++; refractory = 1; }
+        else if (refractory > 0) refractory--;
+      }
+      prevDir = dir;
+    }
+  }
+  // Seam turn: the walk is cyclic — count the turn at the start
+  // point between the closing edge (prevDir) and the first edge
+  // (firstDir), under the identical wrap, threshold, and refractory
+  // rules. A mid-edge start is near-collinear there and counts
+  // nothing; a vertex start counts that vertex's true turn once.
+  if (prevDir !== null && firstDir !== null) {
+    let d = Math.abs(prevDir - firstDir);
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    if (d > 0.8 && refractory === 0) corners++;
+  }
+  if (corners <= 2) return "circle";
+  if (corners === 3) return "triangle";
+  return "diamond";
+}
+// The jump, one verb for every input path (Space, the touch
+// button) — the guide's until() hears it the same way either way.
+function doJump() {
+  if (state.onGround && !state.dead) {
+    state.vel.y = 8.8 * state.gravDir;
+    state.onGround = false;
+    state.jumped++;
+    sfx.jump(); humNoteFoxAction();
+    banterAirStart = performance.now();
+    banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+    banterAirFired = false;
+    banterFire({ type: "jump",
+      pauseBeforeMs: banterLastPauseMs,
+      sincePauseEndMs: banterPauseEndAt > 0 ? performance.now() - banterPauseEndAt : Infinity });
+    guideNotify("jump");
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
+    e.preventDefault();
+  }
+  // Typing in the telling door's fields is typing: no game verb
+  // fires from inside them (a title with an "i" in it must not
+  // shut the door it is being written at).
+  if (e.target && (e.target.id === "idea-title" || e.target.id === "idea-body")) {
+    if (e.code === "Escape") e.target.blur();
+    return;
+  }
+  // F-GAME-57/58: while looking through a viewport, any key puts the look down.
+  if (state.viewportLook) { endViewportLook(); return; }
+  sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
+  if (state.splash) dismissSplash(); // any key steps the panel aside (#15) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
+  // F-GAME-93 (EE 1610): F1 toggles the aggro diagnostic. It is
+  // bound to nothing else (checked free against BIND, the note
+  // rows and the keydown switch) and is reserved above, so no
+  // remapped verb can take it. The browser's help default is
+  // preventDefaulted, and the press is spent here -- no game verb
+  // fires from it, held keys untouched.
+  if (e.code === "F1") { e.preventDefault(); toggleAggroDiag(); return; }
+  // The Esc menu's key capture (2026-11-26): while a binding waits
+  // for its key, the next keydown IS the answer — Escape cancels,
+  // a reserved key is refused with its reason, anything else is
+  // assigned (swapping with whatever held it).
+  if (bindingCapture) {
+    e.preventDefault();
+    if (e.code !== "Escape") {
+      const why = RESERVED_BIND_CODES[e.code];
+      if (why) {
+        $("bindings-note").textContent = `${keyName(e.code)} ${why}.`;
+      } else {
+        setBinding(bindingCapture, e.code);
+        $("bindings-note").textContent = "";
+      }
+    }
+    bindingCapture = null;
+    renderBindings();
+    markSelection();
+    return;
+  }
+  // While a menu panel is up, the keyboard works the menu.
+  if (menuIsOpen()) { handleMenuKey(e); return; }
+  keys.add(e.code); // A2-MOVE (Play 1, item 1): registered BEFORE the repeat guard, so a held key whose first press was spent dismissing the splash still walks
+  if (e.repeat) return;
+  if (state.dialOpen && (e.code === "Slash" || e.code === "Escape" || e.code === "Enter"
+      || e.code === "BracketRight" || e.code === "Backslash")) {
+    e.preventDefault();
+    if (e.code === "Escape") { toggleDial(false); return; }
+    if (e.code === "Enter") { dialLock(); return; }
+    if (e.code === "BracketRight") { dialLetterGap(); return; }
+    if (e.code === "Backslash") { dialWordGap(); return; }
+    if (e.code === "Slash") { state.dialDownAt = performance.now(); return; }
+  }
+  // A2-MOVE (Play 1, item 1): ArrowLeft/Right no longer snap the yaw
+  // (0.32 rad per press, fighting the mouse-look) -- they strafe in
+  // updatePlayer, exactly like the scheme's own left/right keys.
+  if (e.code in NUMBER_KEYS) return playNote(NUMBER_KEYS[e.code]);
+  if (e.code === "KeyW") {
+    // W walks. It is also note 2 on the letter row — a quick TAP
+    // (not a stride) sounds it; see the keyup handler.
+    wTap = { t: performance.now(), x: state.pos.x, z: state.pos.z };
+    return;
+  }
+  // In the AWEF scheme, E is a walking key, not a note (feedback #5).
+  if (state.scheme === "AWEF" && e.code === "KeyE") return;
+  // The telling door (demo8): I opens it from anywhere. (The
+  // letter row's note 8 keeps its number-row key, Digit8.)
+  if (e.code === "KeyI") { toggleIdeas(); return; }
+  const li = LETTER_KEYS.indexOf(e.code);
+  if (li >= 0) return playNote(li + 1);
+  // The remappable verbs consult the binding store (Esc menu, 2026-11-26).
+  if (e.code === BIND.jump) { doJump(); return; }
+  if (e.code === BIND.flip) { flipGravityHere(); return; }
+  if (e.code === BIND.pulse) { mpPulse(); return; }
+  if (e.code === BIND.strike) {
+    // Crafting tables (EE ~1395): F while facing a table uses the
+    // table — the fixture interaction, in the telling door's idiom.
+    if (craftingTableAimed()) { toggleCrafting(true); return; }
+    if (viewportAimed()) { useViewport(viewportAimed()); return; }
+    // F-GROK-7: in AWEF, F walks forward AND is the strike binding.
+    // The press strikes when a thing of the dark is already in
+    // strike reach (strikeTarget -- the same targeting the blow
+    // itself uses), and walks on when there is nothing to hit, so
+    // an AWEF fox is never without a keyboard strike and a walking
+    // press is never spent on a swing at air. The click strikes too.
+    const awefWalkStrike = state.scheme === "AWEF" && BIND.strike === "KeyF";
+    if (!awefWalkStrike || strikeTarget()) {
+      // EE 1037 (item 4): the tap lands now, as it always has; the
+      // HOLD is the charge — release past the gather fires charged.
+      if (!e.repeat) { tryStrike(); chargeBegin(); }
+    }
+    return;
+  }
+  if (e.code === BIND.chisel || e.code === "KeyX") { tryChisel(); return; }
+  if (e.code === BIND.place) { tryPlace(); return; }
+  if (e.code === BIND.matCycle) { cycleMaterial(1); return; }
+  if (e.code === BIND.brushDown) { cycleBrush(-1); return; }
+  if (e.code === BIND.brushUp) { cycleBrush(1); return; }
+  if (e.code === BIND.lamp) { toggleLamp(); return; }
+  if (e.code === BIND.workshopLights) { toggleWorkshopLights(); return; }
+  if (e.code === BIND.board) { toggleBoard(); return; }
+  if (e.code === BIND.realms) { toggleRealms(); return; }
+  if (e.code === BIND.log) {
+    const el = $("readout");
+    el.style.display = el.style.display === "none" ? "block" : "none";
+    return;
+  }
+  if (e.code === BIND.equip) { equipWeapon(); return; }
+  if (e.code === BIND.fly) { toggleFlight(); return; }
+  if (e.code === BIND.dash) { tryDash(); return; }
+  if (e.code === BIND.feint) { tryFeint(); return; }
+  if (e.code === BIND.shapeStrike) { tryShapeStrike(); return; }
+  if (e.code === BIND.sandMelt) { trySandMelt(); return; }
+  switch (e.code) {
+    case "Escape":
+      humHush();
+      if (state.introOpen) closeIntroViewer(); else toggleMenu();
+      break;
+    case "KeyC": case "KeyX": tryChisel(); break;
+    case "Comma": cycleBrush(-1); break;
+    case "Period": cycleBrush(1); break;
+    case "KeyV": toggleLamp(); break;
+    case "KeyN": toggleFoxVision(); break;
+    case "Escape":
+      if (state.introOpen) closeIntroViewer();
+      if ($("ideas").style.display === "block") toggleIdeas(false);
+      break;
+    case "KeyB": toggleBoard(); break;
+    case "KeyM": case "Tab": toggleRealms(); break;
+    case "KeyL": {
+      const el = $("readout");
+      el.style.display = el.style.display === "none" ? "block" : "none";
+      break;
+    }
+  }
+});
+let wTap = null;
+document.addEventListener("keyup", (e) => {
+  keys.delete(e.code);
+  if (e.code === "Slash" && state.dialDownAt) {
+    const ms = performance.now() - state.dialDownAt;
+    state.dialDownAt = 0;
+    if (state.dialOpen) dialTap(classifyTap(ms));
+  }
+  if (e.code === BIND.strike) chargeEnd(); // EE 1037 (item 4)
+  if (e.code === "KeyW" && wTap) {
+    const held = performance.now() - wTap.t;
+    const dist = Math.hypot(state.pos.x - wTap.x, state.pos.z - wTap.z);
+    wTap = null;
+    if (held < 200 && dist < 0.5) playNote(2);
+  }
+});
+document.querySelectorAll(".notepad").forEach((el) => {
+  el.addEventListener("click", () => playNote(Number(el.dataset.note) + 1));
+  // A pad answers a touch directly, like every touch control
+  // (2026-11-26 phone fix): click synthesis after a touch is the
+  // browser's courtesy, not a contract — and a tune is three taps
+  // that must each land. preventDefault keeps the tap from ALSO
+  // arriving as a click, so the note sounds exactly once.
+  el.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    sfx.unlock();
+    if (state.splash) { dismissSplash(); return; }
+    playNote(Number(el.dataset.note) + 1);
+  }, { passive: false });
+});
+$("btn-realms").addEventListener("click", () => toggleRealms());
+// Portal panel rows (item 4): a click — or Enter on a focused row —
+// brings that realm's portal up where the fox stands.
+$("realms-list").addEventListener("click", (e) => {
+  const row = e.target.closest("[data-portal]");
+  if (!row) return;
+  toggleRealms(false);
+  openRift({ type: "realm", realmId: row.dataset.portal });
+});
+$("realms-list").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const row = e.target.closest("[data-portal]");
+  if (!row) return;
+  toggleRealms(false);
+  openRift({ type: "realm", realmId: row.dataset.portal });
+});
+$("btn-board").addEventListener("click", () => toggleBoard());
+$("btn-crafting-close").addEventListener("click", () => toggleCrafting(false));
+$("btn-auth-dismiss").addEventListener("click", () => dismissAuthPrompt());
+$("btn-auth-sso").addEventListener("click", () => { location.href = loginUrl(); });
+$("btn-auth-code").addEventListener("click", () => submitAuthCode());
+$("btn-login-save").addEventListener("click", () => {
+  if (gameToken()) { saveNote("you're signed in — your marks save to the shared map as you make them."); return; }
+  saveNote("taking you to sign in — your record and waiting marks stay on this machine and save when you get back.");
+  location.href = loginUrl();
+});
+$("btn-save-local").addEventListener("click", () => downloadLocalSave());
+$("btn-redeem").addEventListener("click", () => redeemKeyFromField());
+$("purse").addEventListener("click", () => toggleBoard()); // EE 1034 (item 4): the purse opens the board
+$("btn-buy-gift").addEventListener("click", () => buyGiftFromPanel());
+$("btn-convert").addEventListener("click", () => convertFromPanel());
+$("btn-solver").addEventListener("click", () => { if (solverSession.running) solverStop(); else solverStart(); });
+$("btn-handdown").addEventListener("click", () => handdownFromPanel());
+$("board-shop").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-rung]");
+  if (b) buyRungFromPanel(b.dataset.rung);
+});
+$("board-materials").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-sell]");
+  if (b) sellMaterialFromPanel(+b.dataset.sell, b.dataset.n === "all" ? "all" : +b.dataset.n);
+});
+$("btn-load-local").addEventListener("click", () => $("file-load-local").click());
+$("file-load-local").addEventListener("change", (e) => {
+  if (e.target.files && e.target.files[0]) loadLocalSave(e.target.files[0]);
+});
+$("btn-guide").addEventListener("click", () => {
+  if (state.guideDone) { state.guideDone = false; state.guideStep = GUIDE.length - 2; saveGuide(); }
+  renderGuide();
+});
+$("btn-sound").addEventListener("click", (e) => {
+  sfx.muted = !sfx.muted;
+  applyMasterVolume();
+  if (sfx.muted) narration.stop(); // sound off means the voice too
+  e.target.textContent = sfx.muted ? "sound: off" : "sound: on";
+});
+$("btn-extras").textContent = state.extras ? "extras: on" : "extras: off";
+$("btn-extras").addEventListener("click", (e) => {
+  state.extras = !state.extras;
+  document.body.classList.toggle("extras", state.extras);
+  saveCtlPrefs();
+  e.target.textContent = state.extras ? "extras: on" : "extras: off";
+});
+$("btn-log").addEventListener("click", () => {
+  const el = $("readout");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+});
+syncSchemeControls();
+$("btn-keys").addEventListener("click", () => {
+  setScheme(otherScheme(state.scheme));
+  toast(state.scheme === "AWEF"
+    ? "Keys: A W E F — F walks forward in this scheme, and strikes when a monster is in reach; the click strikes too."
+    : "Keys: W A S D.", 4000);
+});
+// The same choice on the title panel (demo19): the splash is where a
+// player first lands, so the scheme can be set before the first
+// step is taken. The press is claimed at the button — mousedown and
+// touchstart are stopped here so the document's any-press-steps-
+// aside handlers never see it, and the click itself is stopped so
+// the panel's own click-to-dismiss never fires. Setting the scheme
+// must not start the game by accident.
+{
+  const schemeBtn = $("btn-scheme-splash");
+  if (schemeBtn) {
+    schemeBtn.addEventListener("mousedown", (e) => e.stopPropagation());
+    schemeBtn.addEventListener("touchstart", (e) => e.stopPropagation(),
+      { passive: true });
+    schemeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setScheme(otherScheme(state.scheme));
+      toast(state.scheme === "AWEF"
+        ? "Keys: A W E F — F walks forward in this scheme, and strikes when a monster is in reach; the click strikes too."
+        : "Keys: W A S D.", 4000);
+    });
+  }
+}
+// The version (2026-11-26): the ship stamp speaks two ways, both
+// from the one SHIP_EE above. The number stands on screen at all
+// times in #ee-line, on the title's own line in the title
+// cluster — Will ruled it always visible for play testing, so it
+// never rides the extras toggle and never waits for a hover. The full
+// reading stays as hover text on the standing realm title: a
+// mouse resting on the title fades the tip in beneath the
+// cluster, in the game's own floating dress; on touch, a tap on
+// the title toggles it (the tap is claimed here, so it never
+// falls through to the world's tap-as-click).
+$("ver-line1").textContent = `Nova Fox — EE ${SHIP_EE}`;
+renderShipLog();
+$("ee-line").textContent = `EE ${SHIP_EE}`;
+{
+  const title = $("realm-big"), top = $("topcenter");
+  title.addEventListener("mouseenter", () => top.classList.add("ver-on"));
+  title.addEventListener("mouseleave", () => top.classList.remove("ver-on"));
+  title.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    top.classList.toggle("ver-on");
+  }, { passive: false });
+}
+$("splash").addEventListener("click", () => dismissSplash());
+$("intro-close").addEventListener("click", () => closeIntroViewer());
+$("intro-viewer").addEventListener("click", (e) => {
+  if (e.target === $("intro-viewer")) closeIntroViewer();
+});
+// F-1: an advance input cuts the line being spoken — clicking
+// Joy's lines, or Enter while her panel stands, skips the current
+// guide line's display and voice together.
+$("guide-lines").addEventListener("click", () => { narration.skipLine(); });
+$("guide-lines").addEventListener("click", () => { humHush(); });
+document.addEventListener("keydown", (e) => {
+  if (e.code !== "Enter") return;
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+  humHush();
+  const panel = $("guide");
+  if (panel && panel.style.display !== "none" && !state.guideDone) narration.skipLine();
+});
+$("guide-btn").addEventListener("click", () => {
+  const step = guideCurrent();
+  if (step && step.action === "helm") {
+    sfx.unlock();
+    lockPointer();
+  }
+  if (step && step.button) guideAdvance();
+});
+$("guide-dismiss").addEventListener("click", () => {
+  state.guideDone = true;
+  saveGuide();
+  narration.stop(); // exploring on your own means Emise stops talking
+  banterGoLive(); // — and Joy's ambient voice starts
+  renderGuide();
+  syncHud();
+});
+
+// ---------- touch: a way to play without keys (2026-11-26) -------------------
+// Will: "mobile needs a way to play." Every verb the keyboard and
+===== game3.js 6750-6785 =====
+    if (ev.action === "morph") {
+      sfx.monsterMorph(ev.kind);
+      damagePopup(`${FIGHT_STAGE_NAMES[ev.kind][ev.stage]} — it grows more dangerous`, "#ffb37f", ev.monsterId);
+      continue;
+    }
+    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.damage > 0 && Math.abs(state.pos.y - p.y) <= FIGHT_HEIGHT_TOLERANCE) {
+      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+    } else if (ev.action === "lunge") {
+      damagePopup("it lunges — wide", "#d8f4ff", ev.monsterId);
+    }
+  }
+}
+let slamSeenTick = -1, slamRing = null, slamRingUntil = 0;
+function stepGuardianSlam(now) {
+  const g = sub.monsters.find(
+    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+  if (g && g.boss && g.boss.slamTick > slamSeenTick) {
+    slamSeenTick = g.boss.slamTick;
+    const p = monsterWorldPos(g);
+    if (!slamRing) {
+      slamRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.7, 1.05, 40),
+        new THREE.MeshBasicMaterial({ color: 0xf9dd74, transparent: true,
+          opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+      slamRing.rotation.x = -Math.PI / 2;
+      scene.add(slamRing);
+    }
+    slamRing.position.set(p.x, DUNGEON.floorY + 1.06, p.z);
+    slamRing.visible = true;
+    slamRingUntil = now + 420;
+    sfx.slam();
+    const sc = g.boss.slamCell;
+    const fc = { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) };
+===== game3.js 1890-1965 =====
+// field's own firstWarm edge, in the playBeat + toast idiom of every
+// other event beat. No verb is taught; there is no verb yet.
+let xsThermalField = newThermalField();
+let xsThermalAt = 0;
+const xsTintedChunks = new Set();
+const xsBaseColors = new WeakMap();
+function stepThermal(now) {
+  if (now - xsThermalAt < 120) return;
+  xsThermalAt = now;
+  const ev = thermalTick(xsThermalField, sub, state.realm, state.pos.x, state.pos.z);
+  if (ev.firstWarm) {
+    playBeat("BEAT-warmsand");
+    toast(BEAT_LINES["BEAT-warmsand"], 5000);
+  }
+  applyThermalTint();
+}
+function applyThermalTint() {
+  const warmChunks = new Set();
+  for (const key of xsThermalField.cells.keys()) {
+    const [x, z] = key.split(",").map(Number);
+    warmChunks.add(chunkKey(Math.floor(x / CHUNK), Math.floor(z / CHUNK)));
+  }
+  for (const key of new Set([...warmChunks, ...xsTintedChunks])) {
+    const e = chunkStore.get(key);
+    if (e) tintChunkGroup(e.group);
+  }
+  xsTintedChunks.clear();
+  for (const k of warmChunks) xsTintedChunks.add(k);
+}
+function tintChunkGroup(group) {
+  const multCache = new Map();
+  for (const mesh of group.children) {
+    const geo = mesh.geometry;
+    if (!geo || !geo.getAttribute) continue;
+    const pos = geo.getAttribute("position"), nor = geo.getAttribute("normal"),
+      col = geo.getAttribute("color");
+    if (!pos || !nor || !col) continue;
+    if (!xsBaseColors.has(geo)) xsBaseColors.set(geo, Float32Array.from(col.array));
+    const base = xsBaseColors.get(geo);
+    const faces = Math.floor(pos.count / 4);
+    for (let f = 0; f < faces; f++) {
+      const vi = f * 4;
+      if (nor.getY(vi) !== 1) continue; // top faces: the ground the fox stands on
+      let cx = 0, cz = 0;
+      for (let k = 0; k < 4; k++) { cx += pos.getX(vi + k); cz += pos.getZ(vi + k); }
+      const w = thermalWarmthAt(xsThermalField, Math.floor(cx / 4), Math.floor(cz / 4));
+      let m = null;
+      if (w > 0) {
+        m = multCache.get(w);
+        if (!m) { m = thermalWarmMultiplier(state.realm, w); multCache.set(w, m); }
+      }
+      for (let k = 0; k < 4; k++) {
+        const ci = (vi + k) * 3;
+        col.array[ci] = m ? base[ci] * m[0] : base[ci];
+        col.array[ci + 1] = m ? base[ci + 1] * m[1] : base[ci + 1];
+        col.array[ci + 2] = m ? base[ci + 2] * m[2] : base[ci + 2];
+      }
+    }
+    col.needsUpdate = true;
+  }
+}
+let banterIdlePeak = 0, banterLastPauseMs = 0, banterPauseEndAt = -Infinity;
+for (const evName of ["keydown", "pointerdown", "wheel", "touchstart"]) {
+  window.addEventListener(evName, () => { banterInputAt = performance.now(); }, { passive: true });
+}
+window.addEventListener("pointermove", (e) => {
+  if (e.buttons > 0) banterInputAt = performance.now();
+}, { passive: true });
+window.addEventListener("pagehide", () => banterPersist());
+// The observation stream: a few times a second the engine hears
+// where the fox is, how still, and what the ground ahead is doing.
+let banterObsAt = 0;
+function banterObserveTick(now) {
+  if (now - banterObsAt < 200) return;
+  banterObsAt = now;
+  const hSpeed = Math.hypot(state.vel.x, state.vel.z);

@@ -1,0 +1,316 @@
+=== world.js bracehold/husk/flicker/surface refs ===
+363:export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+435:// you, learns no actions, and never morphs. The husk never summons
+441:  husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+442:  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+443:  bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+449:  husk: ["Banked", "Cracked", "Molten"],
+450:  flicker: ["Still", "Stirred", "Alight"],
+451:  bracehold: ["Settled", "Rooted", "Entrenched"],
+457:  husk: ["spit", "lunge", "brace"],
+458:  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+459:  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+463:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+1199:      // a surface thing rises a husk instead when the scroll's own
+1200:      // hash says so (one in four — see huskRises).
+1201:      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+1202:        ? "husk"
+1203:        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1204:          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+1205:          : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1206:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1573:      const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+1593:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") {
+1606:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && !m.engaged && !heldOff && !guardOn &&
+1631:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") && (m.engaged || m.aggro)) {
+1672:        let flickerTransit = false;
+1673:        if (m.kind === "flicker") {
+1676:            flickerTransit = true;
+1677:            const cyc = flickerCycleTicks(snared);
+1678:            const pos = (m._flickerClock || 0) % cyc;
+1680:            m._flickerBursting = bursting;
+1681:            m._flickerClock = (m._flickerClock || 0) + 1;
+1684:              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+1685:              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+1689:            m._flickerBursting = false;
+1692:        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+1694:        // and the aim are taken AFTER the flicker block above, so a
+1695:        // bursting flicker's heading bends toward its CAPTURED
+1707:        if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
+1708:        else if (m.kind === "bracehold") { steps = braceholdSteps(m, steps); if (snared) steps = snaredSteps(m, steps); } // THE BRACEHOLD: the slowest hunter — the same step-split pace through its OWN ledger; and it HEARS the flute (unlike the husk), so a snare splits its steps again
+1709:        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
+1717:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+1718:      } else if ((m.kind === "surface" || m.kind === "flicker") && m.lastKnown &&
+1722:        if (m.kind === "flicker") {
+1724:          const cyc = flickerCycleTicks(snared);
+1725:          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+1726:          m._flickerBursting = bursting;
+1727:          m._flickerClock = (m._flickerClock || 0) + 1;
+1733:        let homeSteps = m.kind === "husk" ? huskSteps(m, speed)
+1734:          : m.kind === "bracehold" ? (snared ? snaredSteps(m, braceholdSteps(m, speed)) : braceholdSteps(m, speed))
+1736:        if (m.kind === "flicker") {
+1738:          const cyc = flickerCycleTicks(snared);
+1739:          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+1740:          m._flickerBursting = bursting;
+1741:          m._flickerClock = (m._flickerClock || 0) + 1;
+1771:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== player.realmId) continue;
+1802:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") {
+1931:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+1946:      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
+1988:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") && m.engaged) this._disengage(m);
+2060:      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+2061:      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+2074:      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2080:        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+2081:        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+2082:        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+2096:  // carrying never rewrites it. 'surface' things and cinder husks
+2120:    // Item #6: the husk does not phase-dance — it stays shown for
+2123:    if (m.kind === "husk") return m.phase !== 2;
+2124:    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+2128:    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+2145:      const rearArc = m.kind === "bracehold" && strikerCell &&
+2150:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} braces — the strike glances off`);
+2173:        // group is striking the group. Item #6: the husk is
+2176:        if (m.kind === "surface" || m.kind === "flicker") for (const o of this.monsters) {
+2177:          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
+2187:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} is struck and holds (${m.hp} left)`);
+2199:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+2200:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+2224:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+2247:      // discipline (the hunt's steps, the snare's split, the husk's
+2254:      const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+3053:// Item #6 (THE CINDER HUSK): the husk's own pace. It is slow by
+3056:// the husk is deaf, and the two must never share a ledger). Over
+3058:export function huskSteps(m, steps) {
+3059:  const [whole, acc] = snareStepSplit(m._huskAcc, steps);
+3060:  m._huskAcc = acc;
+3064:// Item #6: whether an Ashfall scroll rises a husk instead of a
+3068:export function huskRises(seed, sx, sy) {
+3069:  return kernels.hash(`${seed}|husk|${sx},${sy}`) % 4 === 0;
+3079:export function flickerCycleTicks(snared) {
+3082:export function flickerRises(seed, sx, sy) {
+3083:  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
+3086:// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+3087:// but through its own accumulator (the husk's ledger is the husk's;
+3091:export function braceholdSteps(m, steps) {
+3098:// bracehold instead of a surface thing — one in four, hashed on the
+3099:// scroll's own identity, exactly the huskRises idiom.
+3100:export function braceholdRises(seed, sx, sy) {
+3101:  return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+=== rises functions ===
+  m._huskAcc = acc;
+  return whole;
+}
+
+// Item #6: whether an Ashfall scroll rises a husk instead of a
+// surface thing — one in four, hashed on the scroll's own identity
+// (the realm seed and its coordinates, the phase/role hash idiom),
+// so every derivation of the same scroll agrees.
+export function huskRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|husk|${sx},${sy}`) % 4 === 0;
+}
+
+// THE FLICKER: its fixed, readable beat — never randomized. It bursts
+// for FLICKER_BURST_TICKS ticks, then holds perfectly still for
+// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
+// the tick slows its burst pace to ordinary glimmer pace).
+export const FLICKER_BURST_TICKS = 3;
+export const FLICKER_STOP_TICKS = 6;
+export const FLICKER_SNARED_STOP_TICKS = 10;
+export function flickerCycleTicks(snared) {
+  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+}
+export function flickerRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
+}
+
+// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+// but through its own accumulator (the husk's ledger is the husk's;
+// the snare's is the snare's, and this thing hears the flute, so a
+// snare splits its already-split steps again in the hunt). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function braceholdSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+  m._braceAcc = acc;
+  return whole;
+}
+
+// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+// bracehold instead of a surface thing — one in four, hashed on the
+// scroll's own identity, exactly the huskRises idiom.
+export function braceholdRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+}
+
+export const BRUSHES = [
+  { id: "one", label: "single block", dims: [1, 1, 1] },
+  { id: "flat", label: "2 by 2 by 3", dims: [2, 2, 3] },
+  { id: "wide", label: "3 by 3 by 2", dims: [3, 3, 2] },
+  { id: "grand", label: "4 by 4 by 2", dims: [4, 4, 2] },
+];
+export function brushBlocks(brush, x, y, z, dir) {
+  const [w, h, d] = brush.dims;
+  // The face axis: the aim's dominant component. The face normal
+  // points back toward the player; depth runs the other way.
+  const ax = Math.abs(dir.x), ay = Math.abs(dir.y), az = Math.abs(dir.z);
+  const axis = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2;
+  const into = [0, 0, 0];
+  into[axis] = (axis === 0 ? dir.x : axis === 1 ? dir.y : dir.z) > 0 ? 1 : -1;
+  const tangents = [0, 1, 2].filter((a) => a !== axis);
+  // Centered offsets: odd sizes straddle the target evenly; even
+  // sizes lean one step toward the positive tangent.
+=== fight tables ===
+// every client reads the same fight); at its kind's thresholds it
+// MORPHS — a visible stage change the view renders larger and hotter
+// — and grows more dangerous: action damage rises with the stage,
+// the action interval shortens, and at the final stage its pursuit
+// gains a step. The wisp is exempt from all of it: it cannot hurt
+// you, learns no actions, and never morphs. The husk never summons
+// and never calls a pack — it is solitary (Item #6) — and no kind
+// summons here at all: a struck glimmer's pack already answers
+// through the strike share, and a second caller would double it.
+export const FIGHT_STAGE_TICKS = {
+  surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+  husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+  bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+  wisp: [],
+};
+export const FIGHT_STAGE_NAMES = {
+  surface: ["Glimpse-true", "Kindled", "Unbound"],
+  husk: ["Banked", "Cracked", "Molten"],
+  flicker: ["Still", "Stirred", "Alight"],
+  bracehold: ["Settled", "Rooted", "Entrenched"],
+  guardian: ["Keeper", "Woken", "Heart-Bared"],
+  wisp: ["Pale"],
+};
+export const MONSTER_ACTIONS = {
+  surface: ["lunge", "spit", "guard"],
+  husk: ["spit", "lunge", "brace"],
+  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+  guardian: ["shadow-spit", "roar"],
+  wisp: [],
+};
+export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+export function monsterFightStage(kind, fightTicks) {
+  const th = FIGHT_STAGE_TICKS[kind] || [];
+  let s = 0;
+  for (const t of th) if ((fightTicks || 0) >= t) s++;
+  return s;
+}
+=== _createScroll rise selection ===
+          placeOk = false;
+          for (let k = 0; k < 40 && !placeOk; k++) {
+            const cx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx2|${sx},${sy}|${k}`) % 20);
+            const cy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my2|${sx},${sy}|${k}`) % 20);
+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+          }
+        }
+      }
+      // Item #6 (THE CINDER HUSK): an Ashfall scroll that would rise
+      // a surface thing rises a husk instead when the scroll's own
+      // hash says so (one in four — see huskRises).
+      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+        ? "husk"
+        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+          : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+    }
+    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+        "guardian");
+    }
+    if (sx === 0 && sy === 0 && !this._itemsPlaced.has(realmId)) {
+      this._itemsPlaced.add(realmId);
+      for (const def of Object.values(ITEM_DEFS)) {
+        const spot = ITEM_SPOTS[def.kind];
+        if (spot.realmId !== realmId) continue;
+        this.items.push({
+          id: def.kind, kind: def.kind, realmId,
+          bx: spot.bx, bz: spot.bz, y: spot.y ?? null, taken: false,
+=== spawnMonster ===
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. 'surface' things and cinder husks
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+=== _realmSurfaceCount ===
+372:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+1172:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+1294:  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+1302:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+1779:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+1928:  _realmSurfaceCount(realmId) {
+
+  // EE 1088 (P-3): how many living surface things a realm holds —
+  // the standing bound both automatic sources consult.
+  _realmSurfaceCount(realmId) {
+    let n = 0;
+    for (const m of this.monsters) {
+      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+    }
+    return n;
+  }
+
+  // EE 1088 (P-3): contact, remembered and shared. The fox's cell
+  // becomes the pack's last known place: packmates within the
+  // strike-aggro radius (the pack is the group that already answers
+  // a blow together) are told, so when the trail dies the whole
+  // pack — not just the one who saw him — searches the same ground.
+  _noteSeen(m, pcx, pcy) {
+    m.mode = "hunt";
+    m.lastKnown = { x: pcx, y: pcy };
+    m.searchTicks = 0;
+    for (const o of this.monsters) {
+      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
+          o.realmId !== m.realmId) continue;
+      const dx = o.gx - m.gx, dy = o.gy - m.gy;
+      if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+      o.lastKnown = { x: pcx, y: pcy };
+=== monsterVisible ===
+2116:  monsterVisible(m) {
+=== strikeMonster pack ===
+1278:  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+2134:  strikeMonster(m, strikerCell = null) {

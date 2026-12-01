@@ -1,0 +1,382 @@
+=== DIAG6 PHYSICS DT / CONSOLE GATE / KEY HELPERS ===
+--- animate() head (dt compute/clamp) ---
+function animate() {
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  if (!state.dead && !state.viewportLook) updatePlayer(dt);
+  if (state.transit) transitStep(now, dt); // EE 995: walking the passage
+  else if (!state.dead) riftStep(now, dt);
+  if (!state.dead) viewportStep(now);
+  updateInvertFx(now);
+  // Fox Vision is a Hall sense: leaving the Hall puts it down,
+  // silently, the same quiet with which it refused to wake outside.
+  if (state.foxVision && !playerInHall()) state.foxVision = false;
+  banterObserveTick(now);
+  humTick(now);
+  chunkMaintenance();
+  syncMonsterMeshes(dt);
+  syncGummyMeshes(dt); // wg9: gummy bears render from their own roll
+  syncCollectMeshes(); // EE 1348: the cast stands in their realms
+  collectTick(); // EE 1348: approaching a character plays the meeting
+  mpStep(now, dt); // MP-1: the room, the foxes in it, the pulse
+  syncItemMeshes(now);
+  stepJoy(now, dt); // EE 995 (item 8): Joy keeps her place
+  stepStoneHeart(now); // EE 1037 (item 1): the Heart breathes at the stone
+  stepExoDreams(now, dt); // EE 1037 (items 2+4): hall air, charge, skills
+  stepWaypoint(now); // EE 1023 (item 6): the way to the Hall
+  formStep(dt);
+  // The swing arc (feedback #2): a bright wedge sweeping the view
+  // for a quarter second — the blow is something you SEE.
+  // EE 1023 (item 5): with the Small Sword in hand, the SWORD is
+  // what you see — a held blade that lifts and sweeps on the same
+  // clock; the wedge stands down for it.
+  if (swoosh) {
+    if (state.swingT < 1) {
+      state.swingT = Math.min(1, state.swingT + dt / 0.26);
+      if (state.weapon === "sword" && swordView) {
+        swoosh.visible = false;
+        swordView.visible = true;
+        const t = state.swingT, lift = Math.sin(t * Math.PI);
+        swordView.rotation.z = -0.6 - lift * 1.05;
+        swordView.rotation.x = 0.6 - t * 0.8;
+        swordView.position.y = -0.46 + lift * 0.2;
+      } else {
+        if (swordView) swordView.visible = false;
+        swoosh.visible = true;
+        swoosh.rotation.z = -0.7 + state.swingT * 1.9;
+        swoosh.material.opacity = 0.75 * (1 - state.swingT);
+        const sc = (state.weapon === "lance" ? 1.5 : 1) * (state.swingCharged ? 1.35 : 1);
+        swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size
+      }
+    } else {
+      swoosh.visible = false;
+      if (swordView) swordView.visible = false;
+    }
+  }
+  // The ward, stated while it holds (feedback #4).
+  const wardEl = $("wardline");
+  if (wardEl) {
+    const w = isWarded() && !state.dead;
+    wardEl.style.display = w ? "block" : "none";
+    if (w) wardEl.textContent = !state.firstJumpDone
+      ? "🛡 safe — nothing can hurt you until your first jump lands"
+--- physics step block 5740-5830 ---
+    sfx.noise({ peak: 0.05, decay: 0.18, freq: 900 });
+  }
+  // P-4: the feint begins — along the wish if there is one, else
+  // along the facing (the dash's rule). What it lends is gravity,
+  // applied at the gravity term below, not velocity here.
+  if (state.feintQueued) {
+    state.feintQueued = false;
+    let dx = wishX / wishLen, dz = wishZ / wishLen;
+    if (!(fwd || strafe)) { dx = -sin; dz = -cos; }
+    state.feintDirX = dx; state.feintDirZ = dz;
+    state.feintUntil = performance.now() + FEINT_MS;
+    sfx.noise({ peak: 0.04, decay: 0.14, freq: 1400 });
+  }
+  const run = keys.has("ShiftLeft") || keys.has("ShiftRight");
+  const speed = (run ? 6.8 : 4.4) * (state.charms.swift ? 1.35 : 1)
+    * (invertFxActive(performance.now()) ? INVERT_SLOW : 1);
+  const accel = state.onGround ? 42 : 12;
+  state.vel.x += (wishX / wishLen) * (fwd || strafe ? accel : 0) * dt;
+  state.vel.z += (wishZ / wishLen) * (fwd || strafe ? accel : 0) * dt;
+  // Friction / clamp horizontal speed.
+  const hSpeed = Math.hypot(state.vel.x, state.vel.z);
+  const maxH = (fwd || strafe) ? speed : 0;
+  if (state.onGround && !(fwd || strafe)) {
+    const damp = Math.max(0, 1 - 14 * dt);
+    state.vel.x *= damp; state.vel.z *= damp;
+  } else if (hSpeed > speed) {
+    state.vel.x *= speed / hSpeed; state.vel.z *= speed / hSpeed;
+  }
+  // While the dash lasts, the horizontal velocity IS the dash.
+  if (performance.now() < state.dashUntil) {
+    state.vel.x = state.dashDirX * DASH_SPEED;
+    state.vel.z = state.dashDirZ * DASH_SPEED;
+  }
+  // Gravity — the scroll's word, not the view's. In flight
+  // (EE 1034, item 5) the gravity term is replaced: hold the
+  // jump key to rise AWAY from the gravity surface (in an
+  // inverted realm, rising is toward the ground's far side —
+  // vel.y follows gravDir), release it to hover. Collision is
+  // the same moveAxis machinery either way.
+  const feinting = performance.now() < state.feintUntil;
+  if (state.flying) {
+    const target = (keys.has(BIND.jump) ? 5.5 : 0) * state.gravDir;
+    state.vel.y += (target - state.vel.y) * Math.min(1, dt * 8);
+    // P-4: in flight the feint lends its sideways bias only —
+    // flight already holds the gravity term's place.
+    if (feinting) {
+      state.vel.x += state.feintDirX * FEINT_BIAS * dt;
+      state.vel.z += state.feintDirZ * FEINT_BIAS * dt;
+    }
+  } else if (feinting) {
+    // P-4: the feint — personal gravity tilted toward the dodge
+    // (world.js's feintAccel: the realm's pull, quartered, leaning
+    // sideways along the dodge). Read-only: gravDir is the view's
+    // standing read of the realm's declared down; the feint
+    // writes nothing, anywhere.
+    const fa = feintAccel(state.gravDir, state.feintDirX, state.feintDirZ, true);
+    state.vel.y += fa.ay * dt;
+    // The dash owns horizontal velocity while it lasts — a feint
+    // inside a dash lends its hang, not a second push.
+    if (performance.now() >= state.dashUntil) {
+      state.vel.x += fa.ax * dt;
+      state.vel.z += fa.az * dt;
+    }
+    if (state.vel.y > 26) state.vel.y = 26;
+    if (state.vel.y < -26) state.vel.y = -26;
+  } else {
+    const pull = gravityStep(state.dialMag, state.dialFreq, state.gravDir, performance.now() / 1000);
+    state.vel.y -= pull.perSec * dt;
+    if (state.vel.y > pull.terminal) state.vel.y = pull.terminal;
+    if (state.vel.y < -pull.terminal) state.vel.y = -pull.terminal;
+  }
+  const wasGround = state.onGround;
+  const prevVy = state.vel.y;
+  const hitX = moveHorizontal("x", state.vel.x * dt);
+  const hitZ = moveHorizontal("z", state.vel.z * dt);
+  if (hitX) state.vel.x = 0;
+  if (hitZ) state.vel.z = 0;
+  const falling = Math.sign(state.vel.y) === -state.gravDir && state.vel.y !== 0;
+  const hitY = moveAxis("y", state.vel.y * dt);
+  // A2-GRAV (F-2, the fall itself): if the fall found no surface in
+  // the generated chunk data — a chunk generated before the flip
+  // carries no vault yet — the physics arrests it on the plane the
+  // world guarantees (world.js gravityFallArrest): an inverted fall
+  // lands on the vault's underside instead of rising into the
+  // Nothing. The landing effects below are the ordinary ones.
+  const arrestY = hitY ? null
+    : gravityFallArrest(state.gravDir, state.pos.y, state.vel.y, state.flying);
+  if (arrestY !== null) state.pos.y = arrestY;
+  const landedY = hitY || arrestY !== null;
+  state.onGround = (hitY && falling) || arrestY !== null;
+  if (landedY) {
+--- console toggle block 12315-12400 ---
+// demo5's crossing test is the diagnosed one — and the console's
+// whole job is to make that visible from inside, with numbers,
+// until the traversal fix reconciles into a later tree.
+//
+// Toggle: Backquote (`) — checked free against the keydown switch,
+// LETTER_KEYS and NUMBER_KEYS, and the touch layer. While the
+// console is open, capture-phase handlers keep every keystroke
+// out of the game (no notes sounded, no walking) and the fox's
+// held keys are cleared, so opening it mid-stride stops him.
+// Closing it hands the keys back untouched.
+const NF_TRIGGER2 = 1.25; // riftStep's crossing test in this build:
+                          // dist2 < 1.25, a radius of ~1.118 blocks.
+                          // If the traversal fix changes riftStep,
+                          // it must change this with it — the
+                          // geometry command exists to catch drift.
+const nfCon = {
+  open: false, busy: false, cancel: false, history: [], hIdx: -1,
+  el: $("nfconsole"), out: $("nfconsole-out"), input: $("nfconsole-input"),
+};
+function nfPrint(text, cls = "") {
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = text;
+  nfCon.out.appendChild(line);
+  nfCon.out.scrollTop = nfCon.out.scrollHeight;
+}
+function nfConsoleToggle(force) {
+  const want = force !== undefined ? !!force : !nfCon.open;
+  if (want === nfCon.open) return;
+  // Closing the console cancels a running probe (2026-11-26 phone
+  // fix): a walk let loose by runall must never outlive the pane
+  // that started it — the fox is the player's again the moment
+  // the console goes away.
+  if (!want && nfCon.busy) nfCon.cancel = true;
+  nfCon.open = want;
+  nfCon.el.style.display = want ? "block" : "none";
+  if (want) {
+    keys.clear();
+    wTap = null;
+    if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+    setTimeout(() => nfCon.input.focus(), 0);
+    if (!nfCon.out.childNodes.length)
+      nfPrint("the game's own checks, in the client. help lists them.", "dim");
+  } else {
+    nfCon.input.blur();
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.code === "Backquote") {
+    if (state.splash) return; // any key steps the splash aside first
+    e.preventDefault();
+    e.stopPropagation();
+    nfConsoleToggle();
+    return;
+  }
+  if (!nfCon.open) return;
+  e.stopPropagation(); // the game never sees a console keystroke
+  if (e.code === "Escape") { nfConsoleToggle(false); return; }
+  if (e.target === nfCon.input) {
+    if (e.code === "Enter") {
+      e.preventDefault();
+      const line = nfCon.input.value;
+      nfCon.input.value = "";
+      nfConsoleRun(line);
+    } else if (e.code === "ArrowUp") {
+      e.preventDefault();
+      if (nfCon.hIdx > 0) { nfCon.hIdx--; nfCon.input.value = nfCon.history[nfCon.hIdx] || ""; }
+    } else if (e.code === "ArrowDown") {
+      e.preventDefault();
+      if (nfCon.hIdx < nfCon.history.length) { nfCon.hIdx++; nfCon.input.value = nfCon.history[nfCon.hIdx] || ""; }
+    }
+  }
+}, true);
+document.addEventListener("keyup", (e) => {
+  if (nfCon.open) e.stopPropagation();
+}, true);
+nfCon.el.addEventListener("click", (e) => {
+  if (e.target !== $("nfconsole-close")) nfCon.input.focus();
+});
+$("nfconsole-close").addEventListener("click", () => nfConsoleToggle(false));
+$("btn-console").addEventListener("click", () => nfConsoleToggle());
+// The same controls on touch, first (2026-11-26 phone fix): the
+// close button's click never arrived on a phone at all — the
+// world-touch handler claimed the panel's touches before
+// #nfconsole joined TOUCH_UI, and click synthesis is a courtesy
+// besides. tBtn's preventDefault keeps a tap from also landing
+--- does animate/physics gate on console open? grep nfConsole/isOpen in game ---
+12341:function nfConsoleToggle(force) {
+12367:    nfConsoleToggle();
+12372:  if (e.code === "Escape") { nfConsoleToggle(false); return; }
+12378:      nfConsoleRun(line);
+12394:$("nfconsole-close").addEventListener("click", () => nfConsoleToggle(false));
+12395:$("btn-console").addEventListener("click", () => nfConsoleToggle());
+12402:tBtn("nfconsole-close", () => nfConsoleToggle(false));
+12403:tBtn("btn-console", () => nfConsoleToggle());
+12650:async function nfConsoleRun(line) {
+13488:window.NOVA_FOX3.nfConsole = {
+13489:  open: () => nfConsoleToggle(true),
+13490:  close: () => nfConsoleToggle(false),
+13491:  toggle: () => nfConsoleToggle(),
+13494:  run: (line) => nfConsoleRun(line),
+--- harness key/keyDown/keyUp/sleep helpers ---
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+1868:  async function conRun(line) {
+--- async function key( @ 135 ---
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+    `walk through rift to ${targetRealm}`);
+  await keyUp("w", "KeyW");
+  return crossed;
+}
+--- async function keyDown @ 127 ---
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+--- async function keyUp @ 132 ---
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+    `walk through rift to ${targetRealm}`);
+--- async function conRun @ 1868 ---
+  async function conRun(line) {
+    const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+    await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+    return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+  }
+  await key("`", "Backquote");
+  await sleep(400);
+  check("console: Backquote opens the in-game test console",
+    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+    await evalJs("document.getElementById('nfconsole').style.display") === "block");
+  const leakNotes = await evalJs("NOVA_FOX3.state.notesPlayed");
+  const leakPos = await evalJs("JSON.stringify(NOVA_FOX3.state.pos)");
+  await send("Input.insertText", { text: "where" });
+  await key("Enter", "Enter");
+  await sleep(500);
+  const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+  check("console: a typed command runs and prints a live readout",
+    whereOut.includes("> where") && whereOut.includes("scroll"));
+  check("console: typing never reaches the game (no notes, no walking)",
+    await evalJs("NOVA_FOX3.state.notesPlayed") === leakNotes &&
+    await evalJs("JSON.stringify(NOVA_FOX3.state.pos)") === leakPos,
+    `notes ${leakNotes} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+  // A2-HARNESS: the expected EE is this build's own NF_SHIP_EE
+--- other walk-hold legs in harness (sleep 900 / hypot thresholds) ---
+333:  await sleep(800);
+418:    await sleep(800);
+1734:  await sleep(900);
+1941:              if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+1981:              if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+2050:              if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+2102:              if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+2175:  await sleep(900);
+2179:    Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+2350:  await sleep(800);
+2585:    await sleep(1000);
+2604:    await sleep(1000);
+--- runall in game: does it teleport/reset pos? ---
+12345:  // fix): a walk let loose by runall must never outlive the pane
+12536:// but runall reaches these legs directly and veer/slope
+12539:// rift: the three rift commands and runall's internal reach
+12620:  nfPrint("runall: every in-client check, in order. Every number below is measured in this client, just now.");
+12627:  if (nfCon.cancel) nfPrint("runall: stopped — the legs that did not run are not counted.", "fail");
+12631:  nfPrint(`runall: ${p} passed, ${f} failed, ${n} not run — ${results.map((r) => `${r[0]}: ${r[1]}`).join(" · ")}`, f ? "fail" : "pass");
+12647:  runall: { usage: "runall — geometry, bridge, and all three traversal legs", probe: true, run: () => nfRunAll() },
+12666:  // (nfLegGate), so runall's internal reach — which never
+=== DIAG6 DONE ===

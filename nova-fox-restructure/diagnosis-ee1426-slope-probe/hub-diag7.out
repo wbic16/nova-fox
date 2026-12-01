@@ -1,0 +1,153 @@
+=== riftStep L7263-7345 ===
+7263: function riftStep(now, dt) {
+7264:   const r = state.rift, link = state.riftLink;
+7265:   if (!r || !link) return;
+7266:   pulseRift(now, Math.hypot(state.pos.x - r.x, state.pos.z - r.z));
+7267:   if (r.viewOk) renderPortalView(now);
+7268:   else r.disc.material.opacity = 0.42 + 0.14 * Math.sin(now / 280);
+7269:   const dx = state.pos.x - r.x, dz = state.pos.z - r.z;
+7270:   const dist2 = dx * dx + dz * dz;
+7271:   // The leash (Will, 2026-11-24): the rift stands while the fox is
+7272:   // within range of the end he is at, and folds when he is not.
+7273:   if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+7274:     closeRift();
+7275:     toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+7276:     banterFire({ type: "riftFold" });
+7277:     return;
+7278:   }
+7279:   // The door is not the fox's alone: a thing of the dark that
+7280:   // blunders into the standing ring crosses by itself.
+7281:   for (const m of sub.monsters) {
+7282:     if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
+7283:     if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+7284:     const p = monsterWorldPos(m);
+7285:     const mdx = p.x - r.x, mdz = p.z - r.z;
+7286:     if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+7287:       carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+7288:   }
+7289:   // A crossing arms only once the fox has stepped clear of the
+7290:   // ring he stepped out of — the same door, never a hair trigger.
+7291:   if (!r.armed) {
+7292:     if (dist2 > 4) r.armed = true;
+7293:     return;
+7294:   }
+7295:   const dy = (state.pos.y - 1.01) - r.feetY;
+7296:   // The trigger is the visible disc itself (portal fix, EE 954):
+7297:   // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+7298:   // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+7299:   if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+7300:     beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+7301: }
+7302: 
+7303: function playChord(chord) {
+7304:   const { sx, sy } = playerScroll();
+7305:   // The day's tune (DESIGN.md): today's chord goes to today's page,
+7306:   // whoever plays it, from the home meadow.
+7307:   const daily = dailyPocket(todayStr());
+7308:   let target = chordTarget(sub, state.realm, sx, sy, chord, state.pocketChord);
+7309:   if (state.realm === daily.realmId &&
+7310:       chord.length === daily.chord.length &&
+7311:       chord.every((n, i) => n === daily.chord[i]) &&
+7312:       !(target.type === "realm")) {
+7313:     target = { type: "pocket", realmId: daily.realmId, sx: daily.sx, sy: daily.sy, chord: daily.chord };
+7314:   }
+7315:   banterFire({ type: "chord",
+7316:     seq: banterSeqNotes.length ? [...banterSeqNotes] : [...chord],
+7317:     targetKey: target.type === "realm" ? `realm:${target.realmId}`
+7318:       : target.type === "portal" ? `portal:${target.code}:${target.realmId}:${target.sx},${target.sy}`
+7319:       : target.type === "pocket" ? `pocket:${target.realmId}:${target.sx},${target.sy}`
+7320:       : `stay:${state.realm}:${sx},${sy}`,
+7321:     targetRealm: target.realmId || state.realm,
+7322:     inHall: state.realm === "nova" &&
+7323:       inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+7324:     leavesRealm: target.type === "realm" && target.realmId !== state.realm });
+7325:   banterSeqNotes = [];
+7326:   sub.log("tune", `${realmName(state.realm)} ${sx},${sy}`,
+7327:     `notes ${chord.join("+")} — a tune is played, and written`);
+7328:   if (target.type === "stay") {
+7329:     playBeat("BEAT-stay");
+7330:     toast(BEAT_LINES["BEAT-stay"]);
+7331:     return;
+7332:   }
+7333:   // The tune opens a rift; the crossing itself happens when the
+7334:   // fox walks through it (doCross, below) — steering, Will
+7335:   // 2026-11-22: "render ports for the rifts, don't just jump".
+7336:   openRift(target);
+7337:   syncHud();
+7338:   syncReadout();
+7339: }
+7340: 
+7341: function doCross(target, opts = {}) {
+7342:   flashPortal();
+7343:   // The Workshop (EE ~1395): a workshop portal target crosses as a
+7344:   // REALM crossing to the Workshop — the least-special seam: the
+7345:   // realm branch below already lands a viaLink crossing at the far
+=== NF_TRIGGER2 comment L11550-11570 ===
+11550: //
+11551: // Toggle: Backquote (`) — checked free against the keydown switch,
+11552: // LETTER_KEYS and NUMBER_KEYS, and the touch layer. While the
+11553: // console is open, capture-phase handlers keep every keystroke
+11554: // out of the game (no notes sounded, no walking) and the fox's
+11555: // held keys are cleared, so opening it mid-stride stops him.
+11556: // Closing it hands the keys back untouched.
+11557: const NF_TRIGGER2 = 1.25; // riftStep's crossing test in this build:
+11558:                           // dist2 < 1.25, a radius of ~1.118 blocks.
+11559:                           // If the traversal fix changes riftStep,
+11560:                           // it must change this with it — the
+11561:                           // geometry command exists to catch drift.
+11562: const nfCon = {
+11563:   open: false, busy: false, cancel: false, history: [], hIdx: -1,
+11564:   el: $("nfconsole"), out: $("nfconsole-out"), input: $("nfconsole-input"),
+11565: };
+11566: function nfPrint(text, cls = "") {
+11567:   const line = document.createElement("div");
+11568:   if (cls) line.className = cls;
+11569:   line.textContent = text;
+11570:   nfCon.out.appendChild(line);
+=== crossThroughRift L7016-7060 ===
+7016: function crossThroughRift(carriedPre) {
+7017:   const link = state.riftLink, r = state.rift;
+7018:   const fromEnd = r.end;
+7019:   const other = link[fromEnd === "a" ? "b" : "a"];
+7020:   const carried = carriedPre || computeCarried(r);
+7021:   link.crosses++;
+7022:   if (fromEnd === "a") {
+7023:     doCross(link.target, { viaLink: true, land: other });
+7024:   } else if (other.realmId !== state.realm) {
+7025:     doCross({ type: "realm", realmId: other.realmId },
+7026:       { viaLink: true, land: other });
+7027:   } else {
+7028:     // Home again within one realm: step out at the end you opened.
+7029:     flashPortal();
+7030:     state.pocketChord = null;
+7031:     state.pocketScroll = null;
+7032:     state.pos.set(other.landX,
+7033:       surfaceStandY(state.realm, other.landX, other.landZ),
+7034:       other.landZ);
+7035:     state.vel.set(0, 0, 0);
+7036:     ensureNeighborhood(state.realm,
+7037:       scrollOfBlock(other.landX), scrollOfBlock(other.landZ));
+7038:     syncHud();
+7039:     syncReadout();
+7040:   }
+7041:   for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+7042:   showRiftEnd(fromEnd === "a" ? "b" : "a");
+7043:   motif.onArrival(); // MW-3: on arrival the destination's loop is the base — the guest motif does not resume for this link
+7044: }
+7045: 
+7046: // ---------- walking through the rift (EE 1034, item 1) ---------------------
+7047: // Will (EE 1034): demo31's in-place warp "feels forced/fake — the
+7048: // tunnel mechanism in a prior build was better, but just lacked
+7049: // integration with the world's geometry"; "the warp tunnel you
+7050: // build is permanent"; "wormholes you craft are shared across all
+7051: // players — but if you form a new wormhole between the same two
+7052: // realms, your old one disappears."
+7053: //
+7054: // So the transit is a TUNNEL again — but no detached pocket page.
+7055: // When a rift opens, a wormhole is crafted (or a standing one
+7056: // found) between its ends and inscribed on the tunnel scroll
+7057: // (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+7058: // discipline). genChunk stamps the bore into the world itself: a
+7059: // real passage of blocks, lined half with the home realm's stone
+7060: // and half with the destination's, standing in the world whether
+DIAG7_DONE

@@ -1,0 +1,49 @@
+===== ATMO_LIGHT-conflict-test3.mjs hunks=1
+hunk lines cur=118 base=0 other=11
+--BASE--
+
+--OTHER first6--
+// ---------- atmosphere slice 1: lighting (F-GAME-110, EE 1649) ----------
+{
+  const ids = REALMS.map((r) => r.id);
+  const vecs = new Set(ids.map((id) => sunDirFor(id).position.join(",")));
+  check("atmo-110: sun direction is the realm's own (distinct vectors)", vecs.size >= ids.length - 2);
+  check("atmo-110: sun elevation stays in the day band 26..62", ids.every((id) => { const e = sunDirFor(id).elevationDeg; return e >= 26 && e <= 62; }));
+
+--OTHER last4--
+  check("atmo-110: unknown realm falls back to Nova's sun", JSON.stringify(sunDirFor("nope")) === JSON.stringify(sunDirFor("nova")));
+  check("atmo-110: day grade in bounds 0.85..1.15", ids.every((id) => { const g = sunGradeFor(id); return g >= 0.85 && g <= 1.15; }));
+  check("atmo-110: grade rises with elevation", ids.every((id) => Math.abs(sunGradeFor(id) - (0.88 + 0.24 * ((sunDirFor(id).elevationDeg - 26) / 36))) < 0.002));
+}
+
+--CUR last4--
+  check(`PERF pin: a melt press against a 1,500-entry record costs under 12 ms end to end (measured ${meltMedian.toFixed(2)})`,
+    meltMedian < 12, `median=${meltMedian.toFixed(2)}`);
+}
+
+
+===== HISTORIC-conflict-test3.mjs hunks=1
+hunk lines cur=118 base=0 other=97
+--BASE--
+
+--OTHER first6--
+
+// =====================================================================
+// F-GAME-113 — earlier Nova Foxes on the main menu, in a drop-down
+// (Will, EE 1649): pin the deploys with key feature deltas — not
+// every deploy — and list them on the main menu as alternate
+// variants to play. A variant loads that release's own staged
+
+--OTHER last4--
+    hostApi113.enter(store113, "1458") === null &&
+    hostApi113.reconcile(store113) === true);
+}
+
+
+--CUR last4--
+  check(`PERF pin: a melt press against a 1,500-entry record costs under 12 ms end to end (measured ${meltMedian.toFixed(2)})`,
+    meltMedian < 12, `median=${meltMedian.toFixed(2)}`);
+}
+
+
+DONE

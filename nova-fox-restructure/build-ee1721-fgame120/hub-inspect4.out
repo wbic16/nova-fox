@@ -1,0 +1,303 @@
+--- IP-1 pins ---
+  // The pads answer a touch directly: the same playNote call the
+  // click makes, wired a second time for touchstart.
+  check("touch: the note pads play through touchstart as well as click",
+    (game.match(/playNote\(Number\(el\.dataset\.note\) \+ 1\)/g) || []).length === 2 &&
+    game.includes('el.addEventListener("touchstart", (e) => {'));
+
+  // Rifts stand on the gravity surface (IP-1): standFeetY /
+  // surfaceStandY decide by the realm's own gravity; both link
+  // landings step out through surfaceStandY; the ring hangs
+  // toward the fox's body on either surface.
+  check("rift: standFeetY names the vault plane for an inverted realm",
+    game.includes("return CEIL_Y - 1;") &&
+    game.includes("? feetY : standFeetY(realmId, x, z),"));
+  // A2-GRAV fixture-fix re-pin (F-GAME-4): the count was 3 when only
+  // the definition and the two rift landings called surfaceStandY;
+  // the fixture fix adds exactly its two new gravity-aware call
+  // sites (respawnAtArrival, teleportTo), so the count is 5 — the
+  // assertion's intent (landings take the vault-aware stand) stands.
+  // EE 1348 re-pin: the collectibles encounter adds exactly one
+  // more gravity-aware call site — the standing figures stand
+  // through surfaceStandY — so the count is 6; the intent stands.
+  // EE 1372 re-pin: the identity item's viewports add exactly two
+  // more gravity-aware call sites — the Workshop viewports hang at
+  // the Arrival scroll's stand height (syncViewports) and a
+  // viewport look's eye stands at the shown realm's Arrival stand
+  // (useViewport) — so the count is 8; the intent stands.
+  check("rift: surfaceStandY lands a step-out on the vault, not the ground",
+    game.includes("return CEIL_Y - 0.01;") &&
+    (game.match(/surfaceStandY\(/g) || []).length === 9); // 8 shipped + 1 quest-giver sync (EE 1576, F-GAME-84 S1)
+  check("rift: the ring's center rides toward the fox's body on either surface",
+    game.includes("const ringY = end.feetY + 1 + 0.65 *"));
+
+  // The Deep Stone's reach is the body's span (IP-2), at the quest
+  // check and the speedrun finish alike.
+  check("quest: reach is judged against the body's span, quest and speedrun alike",
+    (game.match(/state\.gravDir \* PHEIGHT/g) || []).length === 2);
+
+  // Small-screen layout: the media query stands in page and build.
+  check("layout: the small-screen corrections stand in page and build",
+    page.includes("@media (max-width: 680px)") && html.includes("@media (max-width: 680px)") &&
+    page.includes("#nfconsole { left: 6px; right: 6px; width: auto; top: 6px; z-index: 40; }"));
+--- tunnel pins ---
+    page.includes("#nfconsole { left: 6px; right: 6px; width: auto; top: 6px; z-index: 40; }"));
+}
+
+// --- EE 1034: wormhole tunnels — records, resolver, geometry --------------
+{
+  const endA = { realmId: "nova", mx: 20, mz: 8, dx: 1, dz: 0, floorY: 12, gdir: 1 };
+  const endB = { realmId: "ashfall", mx: 30, mz: 40, dx: 0, dz: -1, floorY: 9, gdir: 1 };
+  const t1 = makeTunnel("fox-one", endA, endB, 1000);
+  const parsed = parseTunnelScroll(tunnelLine(t1));
+  check("a craft line parses back to its tunnel",
+    parsed.length === 1 && parsed[0].kind === "tun" &&
+    parsed[0].tunnel.crafter === "fox-one" && parsed[0].tunnel.ends.a.mx === 20 &&
+    parsed[0].tunnel.ends.b.realmId === "ashfall" && parsed[0].ts === 1000);
+  const t2 = makeTunnel("fox-one", { ...endA, mx: 44 }, endB, 2000);
+  const t3 = makeTunnel("fox-two", endA, endB, 1500);
+  const records = [...parseTunnelScroll(tunnelLine(t1)),
+                   ...parseTunnelScroll(tunnelLine(t3)),
+                   ...parseTunnelScroll(tunnelLine(t2))];
+  const standing = resolveTunnels(records);
+  check("craft A->B twice: only the second stands for that crafter",
+    standing.filter((t) => t.crafter === "fox-one").length === 1 &&
+    standing.find((t) => t.crafter === "fox-one").ends.a.mx === 44);
+  check("another crafter's A->B stands alongside",
+    standing.some((t) => t.crafter === "fox-two" && t.ends.a.mx === 20));
+  const retired = resolveTunnels([...records,
+    ...parseTunnelScroll(tunnelRetireLine("fox-one", "nova", "ashfall", 3000))]);
+  check("a retirement record removes only the crafter's own tunnel",
+    retired.filter((t) => t.crafter === "fox-one").length === 0 &&
+    retired.some((t) => t.crafter === "fox-two"));
+  check("a standing tunnel serves a ring planted at its mouth",
+    standing.some((t) => t.crafter === "fox-two" && tunnelServes(t, "nova", "ashfall", 20.5, 8.5)));
+  check("no tunnel serves a ring far from every standing mouth",
+    !standing.some((t) => tunnelServes(t, "nova", "ashfall", 90.5, 90.5)));
+
+  // EE 1119: serving a LINK requires BOTH ends to match. A tunnel
+  // whose only one end matches is not served to the link.
+  const linkA = { realmId: "nova", x: 20.5, z: 8.5 };
+  const linkB = { realmId: "ashfall", x: 30.5, z: 40.5 };
+  check("EE 1119: a tunnel matching BOTH link ends is served to the link",
+    tunnelServesLink(t1, linkA, linkB) === true);
+  check("EE 1119: a tunnel whose only ONE end matches is NOT served to the link",
+    tunnelServes(t1, "nova", "ashfall", 20.5, 8.5) === true &&
+    tunnelServesLink(t1, linkA, { realmId: "ashfall", x: 90.5, z: 90.5 }) === false &&
+    tunnelServesLink(t1, { realmId: "nova", x: 90.5, z: 90.5 }, linkB) === false);
+  // The slope/Arrival coincidence: the slope link's Ashfall end
+  // (8.5, 11.9) sits within two blocks of the Arrival tunnel's
+  // Ashfall mouth (8, 11) (dist^2 0.16), but the Arrival tunnel's
+  // Nova end (8, 5) is far from the slope ring (10.5, 26.1), so
+  // the coincidence must resolve to the slope link's own tunnel
+  // (Nova mouth (10, 26), floorY 16), never the Arrival tunnel.
+  const arrivalTun = makeTunnel("fox-arrival",
+    { realmId: "ashfall", mx: 8, mz: 11, dx: 0, dz: 1, floorY: 17, gdir: 1 },
+    { realmId: "nova", mx: 8, mz: 5, dx: 0, dz: 1, floorY: 17, gdir: 1 }, 4000);
+  const slopeTun = makeTunnel("fox-slope",
+    { realmId: "ashfall", mx: 8, mz: 11, dx: 0, dz: 1, floorY: 16, gdir: 1 },
+    { realmId: "nova", mx: 10, mz: 26, dx: 0, dz: 1, floorY: 16, gdir: 1 }, 5000);
+  const slopeA = { realmId: "ashfall", x: 8.5, z: 11.9 };
+  const slopeB = { realmId: "nova", x: 10.5, z: 26.1 };
+  check("EE 1119: the Arrival tunnel single-end-matches the slope link's Ashfall end",
+    tunnelServes(arrivalTun, "ashfall", "nova", slopeA.x, slopeA.z) === true);
+  check("EE 1119: the Arrival tunnel is NOT served to the slope link (Nova ends far apart)",
+    tunnelServesLink(arrivalTun, slopeA, slopeB) === false);
+  check("EE 1119: the slope/Arrival coincidence resolves to the link's own tunnel",
+    tunnelServesLink(slopeTun, slopeA, slopeB) === true &&
+    [arrivalTun, slopeTun].find((t) => tunnelServesLink(t, slopeA, slopeB)) === slopeTun);
+  const gameSrc1119 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("EE 1119: game serving uses tunnelServesLink at both call sites, no either-end OR remains",
+    (gameSrc1119.match(/tunnelServesLink\(t, link\.a, link\.b\)/g) || []).length === 2 &&
+    !gameSrc1119.includes("tunnelServes(t, link.a.realmId") &&
+    !gameSrc1119.includes("tunnelServes(t, a.realmId, b.realmId, link.a.x"));
+
+  // The bore in generation: real blocks, the home realm's lining.
+  const s = new Subspace();
+  s.getScroll("nova", 1, 0);
+  const changed = s.applyTunnels([t1]);
+  check("applyTunnels reports the new bore", changed.includes(t1.key));
+  check("applying the same standing set again changes nothing",
+    s.applyTunnels([t1]).length === 0);
+  const chunk = genChunk(s, "nova", 1, 0);
+  const at = (x, y, z) => chunkBlock(chunk, x - 16, y, z);
+  check("the bore's floor is lining, at the mouth's ground",
+    at(22, 12, 8) === BLOCK.STONE);
+  check("the bore's interior is air the fox walks",
+    at(22, 13, 8) === BLOCK.AIR && at(22, 14, 8) === BLOCK.AIR);
+  check("the bore's wall stands at its side", at(22, 13, 10) === BLOCK.STONE);
+  check("a crystal course rings the bore every five blocks",
+    at(25, 13, 10) === BLOCK.CRYSTAL);
+  check("past the bore's end the world is its own again",
+    tunnelBlockAt(t1, "nova", 20 + TUNNEL_LEN + 2, 13, 8) === null);
+  // Permanence: build -> record -> reload equivalence.
+  const scrollText = [...s.tunnels.values()].map(tunnelLine).join("\n");
+  const s2 = new Subspace();
+  s2.getScroll("nova", 1, 0);
+  s2.applyTunnels(resolveTunnels(parseTunnelScroll(scrollText)));
+  check("build -> record -> reload: the same tunnel stands",
+    s2.tunnels.size === 1 && [...s2.tunnels.values()][0].key === t1.key);
+  const prog = tunnelProgress(t1.ends.a, 20 + TUNNEL_LEN - 2 + 0.5, 8.5);
+  check("progress reads the walk: far along, on the line",
+    !!prog && prog.along === TUNNEL_LEN - 2 && prog.lat === 0);
+  // Inverted: the bore hangs from the vault (surface course at
+  // floorY + 1 — feet rest at feetY + 1 on either surface).
+  const tInv = makeTunnel("fox-one",
+    { realmId: "nova", mx: 20, mz: 8, dx: 1, dz: 0, floorY: 30, gdir: -1 }, endB, 5000);
+  check("an inverted bore's surface course rides the vault",
+    tunnelBlockAt(tInv, "nova", 22, 31, 8) === BLOCK.STONE);
+  check("an inverted bore's interior opens away from the vault",
+    tunnelBlockAt(tInv, "nova", 22, 30, 8) === BLOCK.AIR &&
+    tunnelBlockAt(tInv, "nova", 22, 29, 8) === BLOCK.AIR);
+}
+
+// --- EE 1034: monsters with intent -----------------------------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 12, 12, "surface");
+  const pal = s.spawnMonster("nova", 15, 12, "surface");
+  check("F-GROK-9: a surface thing has hp 3", m.hp === 3);
+  check("the first strike wounds, wakes it, and calls the pack",
+    s.strikeMonster(m) === false && m.alive && m.engaged === true &&
+    pal.aggro === true);
+  check("the second strike holds (F-GROK-9: hp 3)", s.strikeMonster(m) === false && m.alive);
+  check("the third strike kills", s.strikeMonster(m) === true && !m.alive);
+
+  // Roles: some surface things rise as stalkers.
+  const sR = new Subspace();
+  sR.getScroll("nova", 0, 0); sR.getScroll("nova", 1, 0);
+  sR.monsters.length = 0;
+  let stalker = null, hunter = null;
+  for (let i = 0; i < 24 && !(stalker && hunter); i++) {
+    const c = sR.spawnMonster("nova", 4 + (i % 12), 4 + Math.floor(i / 12), "surface");
+--- F-GAME-60 pins ---
+    Array.from({ length: heightAt("nova", D.shaftX + 1, D.shaftZ + 1) - D.floorY },
+      (_, i) => D.floorY + 1 + i).every((y) => !solid(D.shaftX + 1, y, D.shaftZ + 1)) &&
+    [0, 1, 2].every((i) => [0, 1, 2].every((j) =>
+      solid(D.shaftX + i, D.floorY, D.shaftZ + j))));
+
+  // The port: a tune played at the hall floor. game3.js is not
+  // importable headless, so the seam is pinned at its source (the
+  // suite's standing style for game3) and the trigger arithmetic
+  // is pinned on the world's own numbers.
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const openSeg = game.slice(game.indexOf("function openRift"),
+    game.indexOf("function carryMonsterThrough"));
+  check("F-GAME-60: openRift grounds the near rift end at the fox's standing level when he is in the Hall (inTheHall + heightAt evidence, riftEnd feetY seam)",
+    openSeg.includes("inTheHall(state.pos.x, state.pos.y, state.pos.z)") &&
+    openSeg.includes("heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z)) - foxFeetY > 2.4") &&
+    openSeg.includes("underHall ? foxFeetY : undefined"));
+  const foxFeetYHall = Math.floor((D.floorY + 1.01) - 1.01);
+  check("F-GAME-60: a tune at the hall floor plants the near end at the fox's level — riftStep's |dy| < 2.4 trigger can fire (heightAt grounding could not)",
+    foxFeetYHall === D.floorY &&
+    Math.abs((D.floorY + 1.01 - 1.01) - foxFeetYHall) < 2.4 &&
+    heightAt("nova", D.shaftX + 1, D.shaftZ + 1) - foxFeetYHall > 2.4);
+  check("F-GAME-60: above ground the near end is unoverridden — riftEnd still grounds on standFeetY by default",
+    openSeg.includes("underHall ? foxFeetY : undefined") &&
+    game.includes("? feetY : standFeetY(realmId, x, z),"));
+}
+
+
+// --- F-GAME-61: the Hall boss fight is a real challenge ----------------------
+// Will's feedback (EE 1427 playtest, verbatim): "fight was far too
+// easy". Will's played verdict is the fixture's bar and this pin
+// does NOT close it; the pin holds the measurable proxy PROPOSED
+// by recon (fixture F-GAME-61, recon EE 1440 — a proposal, not
+// Will's ruling): under the reference play pattern defined below,
+// time-to-kill >= 60 fight ticks AND the fox takes >= 4 HP of
+// damage before the kill.
+//
+// Reference play pattern (defined exactly for this sim): the fox
+// carries the Star Lance; he stands at slam reach (an adjacent
+// cell to the guardian) for the whole fight and does not dodge;
+// he releases exactly ONE charged strike per exposure window —
+// the charge built during the preceding telegraph/slam
+--- transit pin 4020 ---
+  check("EE 1037: the Heart is drawn once, braided, from Will's material",
+    game.includes("function heartCanvas()") && game.includes("#a14a56") &&
+    game.includes("#f9dd74") && game.includes("heartArtProfile"));
+  check("EE 1037: the strike answers to the Heart's gate",
+    game.includes("guardianStrikeDamage(best, { damage, charged })"));
+  check("EE 1037: the skills stand on the HUD and in the guide",
+    page.includes('id="skills"') && game.includes("function updateSkillsLine") &&
+    game.includes("The Ward, turned outward"));
+  check("EE 1037: the Shadow's slam lands in the view",
+    game.includes("function stepGuardianSlam") && game.includes("slam()"));
+  check("the transit is the carved bore in the world, and the warp is gone",
+    game.includes("function transitStep(now, dt)") && game.includes("tunnelProgress") &&
+    game.includes("ensureTunnelsForLink") &&
+    !game.includes("TRANSIT_SCROLL") && !game.includes("transitPocket") &&
+    !game.includes("buildWarpPass") && !game.includes("uWarp"));
+}
+
+
+// --- P-1: mutable subspace geometry — records, resolver, refusals --------
+{
+  // The grammar round-trips: a carve line and a raise line.
+  const carve = geometryLine("ashfall", 30, 12, 30, BLOCK.AIR, "fox-one", 1234);
+  check("P-1: a geometry line is one append-only record per cell",
+    carve === "geo|ashfall|30,12,30|0|fox-one|1234");
+  const parsed = parseGeometryScroll(carve + "\n" +
+    geometryLine("ashfall", 30, 16, 30, BLOCK.STONE, "fox-two", 2000));
+--- game import tunnel ---
+3493:        scrollOfBlock(e.mx + e.dx * TUNNEL_LEN), scrollOfBlock(e.mz + e.dz * TUNNEL_LEN));
+3494:      const x0 = Math.min(e.mx, e.mx + e.dx * TUNNEL_LEN), x1 = Math.max(e.mx, e.mx + e.dx * TUNNEL_LEN);
+3495:      const z0 = Math.min(e.mz, e.mz + e.dz * TUNNEL_LEN), z1 = Math.max(e.mz, e.mz + e.dz * TUNNEL_LEN);
+8877:  const fx = end.mx + end.dx * (TUNNEL_LEN - 1) + 0.5;
+8878:  const fz = end.mz + end.dz * (TUNNEL_LEN - 1) + 0.5;
+8951:    const along = ((sd.a + now * 0.000012 * sd.sp) % 1) * (TUNNEL_LEN - 2) + 0.5;
+8995:  const p = tunnelProgress(end, state.pos.x, state.pos.z);
+8996:  if (p.along >= TUNNEL_LEN - 3) {
+169:state.pos.set(ARRIVAL.nova.x + 0.5, heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01, ARRIVAL.nova.z + 0.5);
+2115:  const groundHere = heightAt(state.realm, bx, bz);
+2116:  const groundAhead = heightAt(state.realm,
+2121:  const startGroundY = heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01;
+2124:    minAround = Math.min(minAround, heightAt(state.realm, bx + ox, bz + oz));
+4543:  const groundY = heightAt("nova", bx, bz) + 1;
+4598:  const groundY = heightAt("nova", bx, bz) + 1;
+5997:    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+6468:  return { x: bx + 0.5, y: heightAt(g.realmId, bx, bz) + 1, z: bz + 0.5 };
+6575:    : heightAt(it.realmId, it.bx, it.bz) + 1;
+      const s = new Subspace();
+      return s.spawnMonster("nova", 5, 5, "surface").hp === 3 &&
+        s.spawnMonster("nova", 5, 6, "wisp").hp === 2 &&
+        s.spawnMonster("nova", 27, 19, "guardian").hp === 30;
+    })());
+
+  // The ground a monster reads.
+  {
+    const s = new Subspace();
+    check("P-3: the unedited ground reads as generation",
+      s.groundHeightAt("nova", 21, 21) === heightAt("nova", 21, 21) &&
+      s.groundHeightAt("ashfall", 21, 21) === heightAt("ashfall", 21, 21));
+    const bx = 21, bz = 21, h = heightAt("nova", bx, bz);
+    let carved = true;
+    for (let y = h; y > h - 5; y--) {
+      if (!s.chiselBlock("nova", bx, y, bz).ok) carved = false;
+    }
+    check("P-3: a carve lowers the ground a monster reads",
+      carved && s.groundHeightAt("nova", bx, bz) === h - 5,
+      `ground=${s.groundHeightAt("nova", bx, bz)} h=${h}`);
+    const s2 = new Subspace();
+    for (let y = h + 1; y <= h + 4; y++) s2.setOverride("nova", bx, y, bz, BLOCK.STONE);
+    check("P-3: placed blocks raise the ground a monster reads",
+      s2.groundHeightAt("nova", bx, bz) === h + 4,
+      `ground=${s2.groundHeightAt("nova", bx, bz)} h=${h}`);
+    // P-1's layer, composed: the geometry record under the overrides,
+    // exactly genChunk's order — installed by hand in P-1's resolved
+    // shape (realm -> Map "x,y,z" -> block).
+    const s3 = new Subspace();
+    const gx81 = 81, gz81 = 81, h81 = heightAt("nova", gx81, gz81);
+    s3.geo = new Map([["nova", new Map([[`${gx81},${h81},${gz81}`, BLOCK.AIR]])]]);
+    check("P-3: the geometry record is read (a recorded carve lowers the ground)",
+      s3.groundHeightAt("nova", gx81, gz81) === h81 - 1,
+      `ground=${s3.groundHeightAt("nova", gx81, gz81)} h=${h81}`);
+    s3.setOverride("nova", gx81, h81, gz81, BLOCK.STONE);
+    check("P-3: a local override stands over the record (genChunk's order)",
+      s3.groundHeightAt("nova", gx81, gz81) === h81);
+  }
+
+  // Pathing over edited ground: find a level run in the Rolling
+  // Plains (plain: base 12, amp ~1.8 — the realm is nearly flat).

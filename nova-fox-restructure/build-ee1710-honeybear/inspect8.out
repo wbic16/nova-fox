@@ -1,0 +1,122 @@
+=== test imports captain/whistler ===
+26:  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+27:  CAPTAIN_HEAD_BASE_D, CAPTAIN_HEAD_SCALE, captainHeadD, CAPTAIN_TOTAL_H, CAPTAIN_STRIDE_CELLS, CAPTAIN_LIMP_WHOLE_FACTOR, CAPTAIN_LIMP_PEG_FACTOR, captainStrideIsPeg, captainAccelFactor, captainAdvanceStride, captainBlinkState, CAPTAIN_HEAD_LAG_MS, captainHeadYaw, CAPTAIN_STILL_MS, captainStillActive, captainGripClose, captainGesturePhase, captainFaceFor, CAPTAIN_MOUTH_OPEN_MS, captainMouthOpen, CAPTAIN_NOTE_INTERVAL_SEMITONES, CAPTAIN_NOTE_HOLD_MS, CAPTAIN_NOTE_GAIN, captainNoteHz, CAPTAIN_STEP_CYCLE_MS, CAPTAIN_PEG_LATE_FRACTION, captainPegStrikeDelayMs, CAPTAIN_HALL_RESONANCE_HZ, CAPTAIN_ROAR_CENTS, captainRoarHz,
+6141:  check("whistler: head-to-body is 1:2.2 (total / head diameter)",
+6142:    Math.abs(WHISTLER_TOTAL_H / WHISTLER_HEAD_D - WHISTLER_HEAD_TO_BODY_RATIO) < 1e-9 &&
+6143:    WHISTLER_HEAD_TO_BODY_RATIO === 2.2, `ratio=${WHISTLER_TOTAL_H / WHISTLER_HEAD_D}`);
+6144:  check("whistler: arms are +12% (whistlerArmLength = base x 1.12)",
+6145:    WHISTLER_ARM_FACTOR === 1.12 && Math.abs(whistlerArmLength() - WHISTLER_ARM_BASE * 1.12) < 1e-12);
+6146:  check("whistler: tail is +30% and an articulated chain of 6 links, lagging ~0.4 s",
+6147:    WHISTLER_TAIL_FACTOR === 1.3 && Math.abs(whistlerTailLength() - WHISTLER_TAIL_BASE * 1.3) < 1e-12 &&
+6148:    WHISTLER_TAIL_SEGMENTS === 6 && WHISTLER_TAIL_LAG_MS === 400);
+6152:  check("whistler: blink offset is inside the designed 180–260 ms band",
+6153:    WHISTLER_BLINK_OFFSET_MS >= 180 && WHISTLER_BLINK_OFFSET_MS <= 260, `offset=${WHISTLER_BLINK_OFFSET_MS}`);
+6157:    for (let t = 0; t < WHISTLER_BLINK_CYCLE_MS; t += 5) {
+6158:      const b = whistlerBlinkState(t, false);
+6164:    check("whistler: the blink is split — left first, right later, never together in a full cycle",
+6168:    for (let t = 0; t < WHISTLER_BLINK_CYCLE_MS; t += 25) {
+6169:      const b = whistlerBlinkState(t, true);
+6172:    check("whistler: out of phase he does not blink at all (eyes open, unblinking)",
+6177:  check("whistler: grin widened 15% and held exactly 2.5 s past disengage",
+6178:    WHISTLER_GRIN_FACTOR === 1.15 && Math.abs(whistlerGrinWidth() - WHISTLER_GRIN_BASE_W * 1.15) < 1e-12 &&
+6179:    WHISTLER_GRIN_HOLD_MS === 2500 &&
+6180:    whistlerGrinActive(true, null) === true &&
+6181:    whistlerGrinActive(false, 2499) === true &&
+6182:    whistlerGrinActive(false, 2500) === true &&
+6183:    whistlerGrinActive(false, 2501) === false &&
+6184:    whistlerGrinActive(false, null) === false);
+6188:  check("whistler: idle stillness cap is 4 s and the shipped stop (3.9 s) fits inside it",
+6189:    WHISTLER_IDLE_STILL_MAX_MS === 4000 && FLICKER_STOP_TICKS * 650 <= WHISTLER_IDLE_STILL_MAX_MS,
+6191:  check("whistler: the gesture clock freezes while still and resumes mid-gesture (never resets)",
+6192:    whistlerGesturePhase(1.3, false, 0.5) === 1.3 &&
+6193:    whistlerGesturePhase(1.3, true, 0.5) === 1.3 + 3.5 &&
+6194:    whistlerGesturePhase(whistlerGesturePhase(2.0, false, 1.0), true, 0.25) === 2.0 + 1.75);
+6195:  check("whistler: re-entry slide is exactly one frame",
+6196:    WHISTLER_REENTRY_SLIDE_FRAMES === 1 && WHISTLER_REENTRY_SLIDE_CELLS > 0);
+6200:  check("whistler: the whistle's first four notes are true to the tune's semitones",
+6202:  check("whistler: the fifth note is a quarter-tone flat (-50 cents) against its true pitch",
+6206:  check("whistler: after the flat note, silence one beat too long (two beats)",
+6208:  check("whistler: whistle volume does NOT fall off with distance",
+6212:  check("whistler: the flicker's phase behaviour and accel entry stand (monsterVisible + MONSTER_ACCEL untouched)",
+6220:    check("whistler: while bursting he glimpses on phase 2 only (shipped phase rule)",
+6223:    check("whistler: at rest he is fully shown, in every phase (shipped phase rule)",
+6228:  check("whistler: the mesh is built whole in the flicker branch (cleared shared parts, monochrome)",
+6229:    fb.includes("g.clear()") && fb.includes("THE WHISTLER") && fb.includes("WHISTLER_HEAD_D"));
+6230:  check("whistler: bare knuckled hands — four fingers, knuckle spheres, no gloves",
+6233:  check("whistler: teeth in the grin — upper row, slightly uneven heights",
+6234:    fb.includes("toothHeights") && fb.includes("[0.055, 0.07, 0.048, 0.066, 0.052]") && fb.includes("whistlerGrinWidth()"));
+6235:  check("whistler: one eye-shine point per eye, built OUTSIDE the fade's mat list (lit while faded)",
+6237:    fb.includes("whistlerEyes.left") && fb.includes("whistlerEyes.right"));
+6238:  check("whistler: the tail is an articulated chain in the mesh (WHISTLER_TAIL_SEGMENTS links)",
+6239:    fb.includes("WHISTLER_TAIL_SEGMENTS") && fb.includes("whistlerTailLength()") && fb.includes("g.userData.whistlerTail"));
+6240:  check("whistler: button shorts (two white buttons) and oversized shoes are in the mesh",
+6242:  check("whistler: syncWhistler wears the design — split blink, tail lag, grin hold, one-frame slide",
+6244:    gameSrc.includes("whistlerBlinkState(now, !sub.monsterVisible(m))") &&
+6245:    gameSrc.includes("WHISTLER_TAIL_LAG_MS") &&
+6246:    gameSrc.includes("whistlerGrinActive(engagedNow, sinceDis)") &&
+6247:    gameSrc.includes("WHISTLER_REENTRY_SLIDE_FRAMES"));
+6248:  check("whistler: no breath and no charm motion for the flicker (absolute stillness)",
+6251:  check("whistler: the whistle is synthesized in the sfx kit and fired on a glimpse, with a per-thing cooldown",
+6252:    gameSrc.includes("whistlerWhistle()") && gameSrc.includes("whistleNoteHz(i)") &&
+6253:    gameSrc.includes("whistleGainAt(0)") && gameSrc.includes("sfx.whistlerWhistle();") &&
+=== surface fight pins ===
+744:  // Find a row where the surface lets the thing walk west.
+752:  const m = s.spawnMonster("nova", 32, gy, "surface"); // west edge of scroll (1,0)
+766:  const m = s.spawnMonster("nova", 10, 10, "surface");
+769:  check("F-GROK-9: a surface thing holds through two strikes (hp 3)",
+771:  check("the third strike edits a surface thing out", s.strikeMonster(m) === true && !m.alive);
+807:  const m = s.spawnMonster("nova", 10, 10, "surface");
+927:  const m = s.spawnMonster("nova", 12, 12, "surface");
+928:  s.strikeMonster(m); s.strikeMonster(m); s.strikeMonster(m); // F-GROK-9: surface hp 3
+958:  const m = s.spawnMonster("nova", 12, 12, "surface");
+965:  const m2 = s2.spawnMonster("nova", 12, 12, "surface");
+972:  const m3 = s3.spawnMonster("nova", 12, 12, "surface");
+973:  s3.strikeMonster(m3); s3.strikeMonster(m3); s3.strikeMonster(m3); // F-GROK-9: surface hp 3
+986:  const m = s.spawnMonster("nova", 12, 12, "surface");
+989:  check("carrying moves a surface monster across the rift",
+1004:  const d = s.spawnMonster("nova", 14, 14, "surface");
+1005:  s.strikeMonster(d); s.strikeMonster(d); s.strikeMonster(d); // F-GROK-9: surface hp 3
+1056:  const m = s.spawnMonster("nova", 42, 12, "surface"); // EE 1368 re-stage: 30 cells from the fox — beyond the haunt, inside the 36-cell hard break (at EE 1023’s 58 cells the F-GAME-42 break now fires on the first tick, by design)
+2928:      type: "glimpse", monsterId: id, kind: "surface", realm: "nova",
+2999:  // the built file carries the banter: lines, engine, and the surface
+3002:    check("banter: the built file carries the hundred and the line surface",
+3266:  check("surfaces: Logos wears sandstone, Halycon sandstone dusted with shale (P-5), Trust Fall red rock",
+3271:  check("surfaces: Ni-Knight is stone-flagged (stone, brick at the seams)",
+3274:  check("surfaces: Elven shade is moss-dominant (more moss than Nova, same columns)",
+3280:  check("surfaces: Delta's river bed is sandstone",
+3326:    const m = s.spawnMonster("nova", 12, 12, "surface");
+3343:      s2.monsters.some((mm) => mm.alive && mm.kind === "surface"));
+3535:  // Rifts stand on the gravity surface (IP-1): standFeetY /
+3536:  // surfaceStandY decide by the realm's own gravity; both link
+3537:  // landings step out through surfaceStandY; the ring hangs
+3538:  // toward the fox's body on either surface.
+3543:  // the definition and the two rift landings called surfaceStandY;
+3549:  // through surfaceStandY — so the count is 6; the intent stands.
+3555:  check("rift: surfaceStandY lands a step-out on the vault, not the ground",
+3557:    (game.match(/surfaceStandY\(/g) || []).length === 9); // 8 shipped + 1 quest-giver sync (EE 1576, F-GAME-84 S1)
+3558:  check("rift: the ring's center rides toward the fox's body on either surface",
+3668:  // Inverted: the bore hangs from the vault (surface course at
+3669:  // floorY + 1 — feet rest at feetY + 1 on either surface).
+3672:  check("an inverted bore's surface course rides the vault",
+3684:  const m = s.spawnMonster("nova", 12, 12, "surface");
+3685:  const pal = s.spawnMonster("nova", 15, 12, "surface");
+3686:  check("F-GROK-9: a surface thing has hp 3", m.hp === 3);
+3693:  // Roles: some surface things rise as stalkers.
+3699:    const c = sR.spawnMonster("nova", 4 + (i % 12), 4 + Math.floor(i / 12), "surface");
+3703:  check("some surface things rise as stalkers", !!stalker && !!hunter);
+3724:  const h2 = sH.spawnMonster("nova", 14, 14, "surface");
+3738:    const h = sx.spawnMonster("nova", 20, 10, "surface");
+3757:  check("P-3: stats stand as shipped (surface 3 per F-GROK-9, wisp 2, guardian 30 per F-GAME-61)",
+3760:      return s.spawnMonster("nova", 5, 5, "surface").hp === 3 &&
+3833:      const m = s.spawnMonster("plain", gx, gy, "surface");
+3862:      const m = s.spawnMonster("plain", gx, gy, "surface");
+3883:    const m2 = s.spawnMonster("nova", 14, 10, "surface"); // no contact of its own — 25 cells from the fox (outside the sphere, so it never engages and the F-GAME-42 break never touches it), 4 behind the hunter’s post-step cell (inside the pack radius)
+3884:    const m1 = s.spawnMonster("nova", 19, 10, "surface"); // aggroed: contact at any range
+3935:      const mm = s2.spawnMonster("nova", 14 + (i % 8), 14 + Math.floor(i / 8), "surface");
+3980:  // The refusal surfaces, in the game's own words: purchase only,
+3983:  check("flight: the refusal toast surfaces, naming purchase alone",
+4329:    const m = s.spawnMonster("nova", 30, 10, "surface");
+4379:  check("P-5: Ashfall's surface stands exactly as played",
+4380:    FP.ashfall.surface === "3c9a9dc5", FP.ashfall.surface);
+4414:  check("P-5: Ashfall's full columns are byte-identical to the golden; Nova's stand below and above the worn surface",
+4420:    new Set(REALMS.map((r) => `${FP[r.id].heights}/${FP[r.id].surface}`)).size === REALMS.length);

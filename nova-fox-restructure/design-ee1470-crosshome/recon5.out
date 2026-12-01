@@ -1,0 +1,309 @@
+=== cdp Backquote / nfconsole close ===
+1783:  // (Backquote key, typed commands) and the console's own handle;
+1794:    const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+1795:    await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+1796:    return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+1798:  await key("`", "Backquote");
+1800:  check("console: Backquote opens the in-game test console",
+1801:    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+1802:    await evalJs("document.getElementById('nfconsole').style.display") === "block");
+1808:  const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+2073:  await key("`", "Backquote");
+2075:  check("console: Backquote closes it again",
+2076:    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+=== game nfconsole key handling 12030-12130 ===
+12030: // So the checks live here now, in the real client, run by a person
+12031: // standing in the real world. Every command below calls the game's
+12032: // own systems and prints what it measured; nothing is simulated.
+12033: // In this build the veer and slope legs are EXPECTED to fail —
+12034: // demo5's crossing test is the diagnosed one — and the console's
+12035: // whole job is to make that visible from inside, with numbers,
+12036: // until the traversal fix reconciles into a later tree.
+12037: //
+12038: // Toggle: Backquote (`) — checked free against the keydown switch,
+12039: // LETTER_KEYS and NUMBER_KEYS, and the touch layer. While the
+12040: // console is open, capture-phase handlers keep every keystroke
+12041: // out of the game (no notes sounded, no walking) and the fox's
+12042: // held keys are cleared, so opening it mid-stride stops him.
+12043: // Closing it hands the keys back untouched.
+12044: const NF_TRIGGER2 = 1.25; // riftStep's crossing test in this build:
+12045:                           // dist2 < 1.25, a radius of ~1.118 blocks.
+12046:                           // If the traversal fix changes riftStep,
+12047:                           // it must change this with it — the
+12048:                           // geometry command exists to catch drift.
+12049: const nfCon = {
+12050:   open: false, busy: false, cancel: false, history: [], hIdx: -1,
+12051:   el: $("nfconsole"), out: $("nfconsole-out"), input: $("nfconsole-input"),
+12052: };
+12053: function nfPrint(text, cls = "") {
+12054:   const line = document.createElement("div");
+12055:   if (cls) line.className = cls;
+12056:   line.textContent = text;
+12057:   nfCon.out.appendChild(line);
+12058:   nfCon.out.scrollTop = nfCon.out.scrollHeight;
+12059: }
+12060: function nfConsoleToggle(force) {
+12061:   const want = force !== undefined ? !!force : !nfCon.open;
+12062:   if (want === nfCon.open) return;
+12063:   // Closing the console cancels a running probe (2026-11-26 phone
+12064:   // fix): a walk let loose by runall must never outlive the pane
+12065:   // that started it — the fox is the player's again the moment
+12066:   // the console goes away.
+12067:   if (!want && nfCon.busy) nfCon.cancel = true;
+12068:   nfCon.open = want;
+12069:   nfCon.el.style.display = want ? "block" : "none";
+12070:   if (want) {
+12071:     keys.clear();
+12072:     wTap = null;
+12073:     if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+12074:     setTimeout(() => nfCon.input.focus(), 0);
+12075:     if (!nfCon.out.childNodes.length)
+12076:       nfPrint("the game's own checks, in the client. help lists them.", "dim");
+12077:   } else {
+12078:     nfCon.input.blur();
+12079:   }
+12080: }
+12081: document.addEventListener("keydown", (e) => {
+12082:   if (e.code === "Backquote") {
+12083:     if (state.splash) return; // any key steps the splash aside first
+12084:     e.preventDefault();
+12085:     e.stopPropagation();
+12086:     nfConsoleToggle();
+12087:     return;
+12088:   }
+12089:   if (!nfCon.open) return;
+12090:   e.stopPropagation(); // the game never sees a console keystroke
+12091:   if (e.code === "Escape") { nfConsoleToggle(false); return; }
+12092:   if (e.target === nfCon.input) {
+12093:     if (e.code === "Enter") {
+12094:       e.preventDefault();
+12095:       const line = nfCon.input.value;
+12096:       nfCon.input.value = "";
+12097:       nfConsoleRun(line);
+12098:     } else if (e.code === "ArrowUp") {
+12099:       e.preventDefault();
+12100:       if (nfCon.hIdx > 0) { nfCon.hIdx--; nfCon.input.value = nfCon.history[nfCon.hIdx] || ""; }
+12101:     } else if (e.code === "ArrowDown") {
+12102:       e.preventDefault();
+12103:       if (nfCon.hIdx < nfCon.history.length) { nfCon.hIdx++; nfCon.input.value = nfCon.history[nfCon.hIdx] || ""; }
+12104:     }
+12105:   }
+12106: }, true);
+12107: document.addEventListener("keyup", (e) => {
+12108:   if (nfCon.open) e.stopPropagation();
+12109: }, true);
+12110: nfCon.el.addEventListener("click", (e) => {
+12111:   if (e.target !== $("nfconsole-close")) nfCon.input.focus();
+12112: });
+12113: $("nfconsole-close").addEventListener("click", () => nfConsoleToggle(false));
+12114: $("btn-console").addEventListener("click", () => nfConsoleToggle());
+12115: // The same controls on touch, first (2026-11-26 phone fix): the
+12116: // close button's click never arrived on a phone at all — the
+12117: // world-touch handler claimed the panel's touches before
+12118: // #nfconsole joined TOUCH_UI, and click synthesis is a courtesy
+12119: // besides. tBtn's preventDefault keeps a tap from also landing
+12120: // as a click, so the toggle fires exactly once per tap.
+12121: tBtn("nfconsole-close", () => nfConsoleToggle(false));
+12122: tBtn("btn-console", () => nfConsoleToggle());
+12123: tBtn("nfconsole-stop", () => { nfCon.cancel = true; });
+12124: $("nfconsole-stop").addEventListener("click", () => { nfCon.cancel = true; });
+12125: 
+12126: // --- readouts: the facts a playtester needs, read off live state ---------
+12127: function nfCmdWhere() {
+12128:   const { sx, sy } = playerScroll();
+12129:   nfPrint(`${realmName(state.realm)} (${state.realm}) · pos ${state.pos.x.toFixed(1)}, ${state.pos.y.toFixed(1)}, ${state.pos.z.toFixed(1)} · scroll ${sx},${sy} · block ${Math.floor(state.pos.x)}, ${Math.floor(state.pos.y)}, ${Math.floor(state.pos.z)} · facing ${(state.yaw * 180 / Math.PI).toFixed(0)}° · keys: ${state.scheme}`);
+12130: }
+=== game MENU_PANELS list ===
+10242:const MENU_PANELS = ["menu", "bindings-panel", "video-panel", "audio-panel", "collect-panel"];
+10249:  return MENU_PANELS.some((p) => $(p).style.display === "block");
+10252:  for (const p of MENU_PANELS) $(p).style.display = p === id ? "block" : "none";
+10289:  for (const p of MENU_PANELS) {
+13163:      panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+10240: // works the menu instead of the fox (the keydown handler routes
+10241: // here first) — a menu you cannot type through.
+10242: const MENU_PANELS = ["menu", "bindings-panel", "video-panel", "audio-panel", "collect-panel"];
+10243: let panelFocus = { panel: null, index: 0 };
+10244: let bindingCapture = null; // the action awaiting a key, or null
+10245: let newGameArmed = false;
+10246: let mergeArmed = false; // the merge's sign-in step is a second, deliberate click
+10247: 
+10248: function menuIsOpen() {
+=== teleportTo body 13140-13190 ===
+13140:   }),
+13141:   ideaSubmit: (title, body) => submitIdea(title, body),
+13142:   ideaToggle: (force) => toggleIdeas(force),
+13143:   doorPos: () => (tellingDoor ? tellingDoor.position : null),
+13144:   doorAimed: () => tellingDoorAimed(),
+13145:   teleportTo(x, z) {
+13146:     // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+13147:     // of the normal-gravity placement — it now takes the same
+13148:     // gravity-aware stand (surfaceStandY) and the same gravDir
+13149:     // sync as respawnAtArrival, so a debug teleport inside an
+13150:     // inverted realm lands on the vault, not through the floor.
+13151:     state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+13152:     state.vel.set(0, 0, 0);
+13153:     state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(x), scrollOfBlock(z));
+13154:     const { sx, sy } = playerScroll();
+13155:     ensureNeighborhood(state.realm, sx, sy);
+13156:   },
+13157:   surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+13158:   // The Esc menu (2026-11-26): state + the same doors the menu's
+13159:   // own rows take, so tests exercise the real behavior.
+13160:   menuState() {
+13161:     return {
+13162:       open: menuIsOpen(),
+13163:       panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+13164:       newGameArmed,
+13165:     };
+13166:   },
+13167:   toggleMenu: (f) => toggleMenu(f),
+13168:   newGameKeys: () => [...NEW_GAME_KEYS],
+13169:   bindings: () => ({ ...BIND }),
+13170:   bindingFor: (action) => BIND[action],
+13171:   setBinding: (action, code) => { setBinding(action, code); return { ...BIND }; },
+13172:   settings: () => ({ ...SETTINGS }),
+13173:   masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+13174:   renderScaleNow: () => (renderer ? renderer.getPixelRatio() : null),
+13175:   renderRadius: () => RENDER_R,
+13176:   lanState: () => LAN.state(),
+13177:   // MP-1 handle: the room as this client judges it — probes assert
+13178:   // from the client's own state, never the server's log.
+13179:   mpState: () => ({
+13180:     pref: mp.pref, connected: mp.connected, id: mp.selfId, realm: mp.realm,
+13181:     self: { p: [state.pos.x, state.pos.y, state.pos.z], realm: state.realm },
+13182:     remotes: [...mp.roster.values()].map((e) => {
+13183:       const s = mpSampleAt(e, performance.now());
+13184:       return { id: e.id, name: e.name, p: s ? s.p : null, h: s ? s.h : null };
+13185:     }),
+13186:     together: { ...mp.together }, hp: state.hp, dead: state.dead,
+13187:     house: [...mp.house.values()].map((e) => ({ id: e.id, name: e.name, realm: e.realm })),
+13188:     lastHeal: mp.lastHeal, pulsesSent: mp.pulsesSent,
+13189:   }),
+13190:   mpPulse: () => mpPulse(),
+13191:   mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+13192:   openToLan: () => LAN.openToLan(),
+13193:   mergeState: () => ({
+13194:     online: BACKEND.online, hasToken: !!gameToken(),
+13195:     waiting: marksWaiting(), ecoWaiting: ecoOutbox.length,
+13196:   }),
+13197:   mergeToHosted: () => mergeToHosted(),
+13198:   worldPhext: () => downloadWorldPhext(),
+13199:   // W-2: the feedback door — the URL this build would open, and
+13200:   // the door itself, so probes exercise the real path.
+=== riftStep full 7486-7532 ===
+7486:   const r = state.rift;
+7487:   if (!r) return;
+7488:   r.mesh.scale.setScalar(1 + 0.045 * Math.sin(now / 240));
+7489:   sfx.whirr(dist < 12);
+7490: }
+7491: 
+7492: function riftStep(now, dt) {
+7493:   const r = state.rift, link = state.riftLink;
+7494:   if (!r || !link) return;
+7495:   pulseRift(now, Math.hypot(state.pos.x - r.x, state.pos.z - r.z));
+7496:   if (r.viewOk) renderPortalView(now);
+7497:   else r.disc.material.opacity = 0.42 + 0.14 * Math.sin(now / 280);
+7498:   const dx = state.pos.x - r.x, dz = state.pos.z - r.z;
+7499:   const dist2 = dx * dx + dz * dz;
+7500:   // The leash (Will, 2026-11-24): the rift stands while the fox is
+7501:   // within range of the end he is at, and folds when he is not.
+7502:   if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+7503:     closeRift();
+7504:     toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+7505:     banterFire({ type: "riftFold" });
+7506:     return;
+7507:   }
+7508:   // The door is not the fox's alone: a thing of the dark that
+7509:   // blunders into the standing ring crosses by itself.
+7510:   for (const m of sub.monsters) {
+7511:     if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum") || m.realmId !== state.realm) continue;
+7512:     if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+7513:     const p = monsterWorldPos(m);
+7514:     const mdx = p.x - r.x, mdz = p.z - r.z;
+7515:     if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+7516:       carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+7517:   }
+7518:   // A crossing arms only once the fox has stepped clear of the
+7519:   // ring he stepped out of — the same door, never a hair trigger.
+7520:   if (!r.armed) {
+7521:     if (dist2 > 4) r.armed = true;
+7522:     return;
+7523:   }
+7524:   const dy = (state.pos.y - 1.01) - r.feetY;
+7525:   // The trigger is the visible disc itself (portal fix, EE 954):
+7526:   // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+7527:   // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+7528:   if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+7529:     beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+7530: }
+7531: 
+7532: function playChord(chord) {
+=== showRiftEnd rift object 7137-7155 ===
+7137:   mesh.add(ring);
+7138:   mesh.add(disc);
+7139:   // The ring's center rides 0.65 from the fox's foot plane toward
+7140:   // his body — above it on the ground, below it on the vault
+7141:   // (IP-1): an inverted end's ring hangs under the vault where
+7142:   // the fox walks, not down at the ground he cannot reach.
+7143:   const ringY = end.feetY + 1 + 0.65 *
+7144:     (sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)) < 0 ? -1 : 1);
+7145:   mesh.position.set(end.x, ringY, end.z);
+7146:   mesh.lookAt(end.landX, ringY, end.landZ);
+7147:   scene.add(mesh);
+7148:   state.rift = {
+7149:     target: viewTarget, end: which, x: end.x, z: end.z,
+7150:     feetY: end.feetY, mesh, disc, faceYaw: end.faceYaw, viewOk,
+7151:     armed: false, geo,
+7152:   };
+7153:   if (viewOk) renderPortalView(performance.now(), true);
+7154: }
+7155: function openRift(target, opts = {}) {
+=== main loop update gating 11700-11740 ===
+11700:   keys.add("ShiftLeft");
+11701:   $("t-run").classList.add("on");
+11702: }, { passive: false });
+11703: const runOff = () => {
+11704:   keys.delete("ShiftLeft");
+11705:   $("t-run").classList.remove("on");
+11706: };
+11707: $("t-run").addEventListener("touchend", runOff);
+11708: $("t-run").addEventListener("touchcancel", runOff);
+11709: 
+11710: // ---------- the frame loop ---------------------------------------------------------------------
+11711: 
+11712: function eyePos() {
+11713:   const up = state.gravDir > 0 ? 1 : -1;
+11714:   return new THREE.Vector3(state.pos.x, state.pos.y + up * 1.62, state.pos.z);
+11715: }
+11716: 
+11717: let lastT = performance.now();
+11718: let questWasDone = false;
+11719: let inDungeonBefore = false;
+11720: function animate() {
+11721:   const now = performance.now();
+11722:   const dt = Math.min(0.1, (now - lastT) / 1000);
+11723:   lastT = now;
+11724:   if (!state.dead && !state.viewportLook) updatePlayer(dt);
+11725:   if (state.transit) transitStep(now, dt); // EE 995: walking the passage
+11726:   else if (!state.dead) riftStep(now, dt);
+11727:   if (!state.dead) viewportStep(now);
+11728:   updateInvertFx(now);
+11729:   // Fox Vision is a Hall sense: leaving the Hall puts it down,
+11730:   // silently, the same quiet with which it refused to wake outside.
+11731:   if (state.foxVision && !playerInHall()) state.foxVision = false;
+11732:   banterObserveTick(now);
+11733:   chunkMaintenance();
+11734:   syncMonsterMeshes(dt);
+11735:   syncGummyMeshes(dt); // wg9: gummy bears render from their own roll
+11736:   syncCollectMeshes(); // EE 1348: the cast stands in their realms
+11737:   collectTick(); // EE 1348: approaching a character plays the meeting
+11738:   mpStep(now, dt); // MP-1: the room, the foxes in it, the pulse
+11739:   syncItemMeshes(now);
+11740:   stepJoy(now, dt); // EE 995 (item 8): Joy keeps her place
+11741:   stepStoneHeart(now); // EE 1037 (item 1): the Heart breathes at the stone
+11742:   stepExoDreams(now, dt); // EE 1037 (items 2+4): hall air, charge, skills
+11743:   stepWaypoint(now); // EE 1023 (item 6): the way to the Hall
+11744:   formStep(dt);
+11745:   // The swing arc (feedback #2): a bright wedge sweeping the view
+=== Jenkins 88/89 crossHome lines from harvest (local evidence ref) ===
+see harvest-ee1469/jenkins.out

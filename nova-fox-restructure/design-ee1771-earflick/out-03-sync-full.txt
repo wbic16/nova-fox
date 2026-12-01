@@ -1,0 +1,374 @@
+=== syncPrince full ===
+6473:function syncPrince(m, mesh, now, dt) {
+rel      1	
+rel      2	// THE LONG-EARS (F-GAME-90 slice 4, EE 1731): the pillar's
+rel      3	// redesign animation — two ears turning independently, each
+rel      4	// wearing its target's yaw from its own lag ago; the white face
+rel      5	// lit from outside the realm; the eyes closing top-down on the
+rel      6	// left and bottom-up on the right; and the quiet two-tick voice
+rel      7	// inside 6 cells. The body itself is pillar-still: this sync
+rel      8	// writes ONLY the ear pivots' local yaw, the eye lids' scale and
+rel      9	// the face materials' opacity — never the mesh's position,
+rel     10	// rotation or scale — so the shipped stance (F-GAME-97) and the
+rel     11	// recoil/flinch offsets (F-GAME-96) stand exactly as shipped for
+rel     12	// the pillar, with nothing of the Long-Ears' to compose against
+rel     13	// them. His motion is subspace's binary stride (world.js); the
+rel     14	// mesh only ever stands where that motion put the body.
+rel     15	const longearsTickAt = new Map(); // monster id -> last ticking (ms)
+rel     16	function syncLongEars(m, mesh, now, dt) {
+rel     17	  const u = mesh.userData;
+rel     18	  if (!u.longearsEars) return;
+rel     19	  // The off-realm face light: solid whenever the body is present.
+rel     20	  const faceOp = longearsFaceOpacity(u.opacity || 0);
+rel     21	  if (u.longearsFaceMats) u.longearsFaceMats.forEach((mt) => { mt.opacity = faceOp; });
+rel     22	  // The ears: sample the two targets' yaws every frame — one ear
+rel     23	  // on the fox, one on the point BEHIND the fox (on his facing
+rel     24	  // line, LONGEARS_BEHIND_CELLS behind him) — and wear each
+rel     25	  // target's yaw from its own lag ago (the fox ear 0.3 s, the
+rel     26	  // behind ear 0.9 s: longearsLaggedYaw over the histories).
+rel     27	  const p = monsterWorldPos(m);
+rel     28	  const fx = state.pos.x, fz = state.pos.z;
+rel     29	  const fwdX = -Math.sin(state.yaw), fwdZ = -Math.cos(state.yaw);
+rel     30	  const behind = longearsBehindPoint({ x: fx, z: fz }, { x: fwdX, z: fwdZ }, LONGEARS_BEHIND_CELLS * 2);
+rel     31	  const yawFox = Math.atan2(fz - p.z, fx - p.x);
+rel     32	  const yawBehind = Math.atan2(behind.z - p.z, behind.x - p.x);
+rel     33	  u.longearsFoxHist = u.longearsFoxHist || [];
+rel     34	  u.longearsBehindHist = u.longearsBehindHist || [];
+rel     35	  u.longearsFoxHist.push({ t: now, yaw: yawFox });
+rel     36	  u.longearsBehindHist.push({ t: now, yaw: yawBehind });
+rel     37	  for (const hist of [u.longearsFoxHist, u.longearsBehindHist]) {
+rel     38	    while (hist.length > 2 && hist[1].t <= now - (LONGEARS_EAR_BEHIND_LAG_MS + 300)) hist.shift();
+rel     39	  }
+rel     40	  const bodyYaw = m.heading || 0;
+rel     41	  const yF = longearsLaggedYaw(u.longearsFoxHist, now, LONGEARS_EAR_FOX_LAG_MS);
+rel     42	  const yB = longearsLaggedYaw(u.longearsBehindHist, now, LONGEARS_EAR_BEHIND_LAG_MS);
+rel     43	  if (yF !== null && u.longearsEars.fox) u.longearsEars.fox.rotation.y = angleWrap(bodyYaw - yF);
+rel     44	  if (yB !== null && u.longearsEars.behind) u.longearsEars.behind.rotation.y = angleWrap(bodyYaw - yB);
+rel     45	  // The eyes close: left top-down, right bottom-up — the lids
+rel     46	  // were built from those directions; this wears the close.
+rel     47	  const close = longearsEyeClose(now);
+rel     48	  if (u.longearsEyeLids) {
+rel     49	    u.longearsEyeLids.left.scale.y = Math.max(0.001, close.left);
+rel     50	    u.longearsEyeLids.right.scale.y = Math.max(0.001, close.right);
+rel     51	  }
+rel     52	  // The voice: nothing at range — inside 6 cells only, on its
+rel     53	  // own slow cycle, two ticks and never a third.
+rel     54	  const distCells = Math.hypot(fx - p.x, fz - p.z) / 2;
+rel     55	  if (longearsTickAudible(distCells) && now - (longearsTickAt.get(m.id) || -Infinity) > LONGEARS_TICK_CYCLE_MS) {
+rel     56	    longearsTickAt.set(m.id, now);
+rel     57	    sfx.longearsTick();
+rel     58	  }
+rel     59	}
+rel     60	
+rel     61	// THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa's redesign
+rel     62	// animation — the head facing the fox at a constant 12 degrees/s
+rel     63	// at any distance, the ears flicking 0.5 s after their causing
+rel     64	// sound, the breath visible in cold realms only at 0.8x resting,
+rel     65	// the shadow 10 degrees off the realm sun, and the single
+rel     66	// branch-snap, once, panned ~40 degrees off his true position.
+rel     67	// This sync writes ONLY the head group's local yaw, the ears'
+rel     68	// local rotation, the breath's visibility/scale and the shadow's
+rel     69	// yaw — never the mesh's position, so the shipped stance
+rel     70	// (F-GAME-97) and recoil/flinch offsets (F-GAME-96) stand exactly
+rel     71	// as shipped for the mesa. His repositioning is world's decision
+rel     72	// (princeRepositionAllowed), never a mesh movement.
+rel     73	const princeSnapAt = new Map(); // monster id -> snap time (ms)
+rel     74	function syncPrince(m, mesh, now, dt) {
+rel     75	  const u = mesh.userData;
+rel     76	  if (!u.princeHead) return;
+rel     77	  const p = monsterWorldPos(m);
+rel     78	  const targetYaw = Math.atan2(state.pos.z - p.z, state.pos.x - p.x);
+rel     79	  const cur = u.princeHeadYaw === undefined ? targetYaw : u.princeHeadYaw;
+rel     80	  u.princeHeadYaw = princeHeadYaw(cur, targetYaw, dt); // constant 12 degrees/s at any distance
+rel     81	  u.princeHead.rotation.y = angleWrap((m.heading || 0) - u.princeHeadYaw);
+rel     82	  // The shadow wears the offset every frame: its yaw is the realm
+rel     83	  // sun's azimuth plus the Prince's 10 degrees (world.js helper).
+rel     84	  if (u.princeShadow) u.princeShadow.rotation.y = -(princeShadowAzimuthDeg(state.realm) - sunDirFor(state.realm).azimuthDeg) * Math.PI / 180;
+rel     85	  // Sound ledger: any strike/spit sound from this thing is a
+rel     86	  // causing sound; the ears flick 0.5 s after it, never at it.
+rel     87	  const snd = m._lastSoundAt || 0;
+rel     88	  if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); }
+rel     89	  const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
+rel     90	  if (u.princeEars) { const f = flick ? 0.55 : 0; u.princeEars.left.rotation.x = f; u.princeEars.right.rotation.x = f; }
+rel     91	  // Breath: cold realms only, at 0.8x the resting rate.
+rel     92	  if (u.princeBreath) {
+rel     93	    const vis = princeBreathVisible(state.realm);
+rel     94	    u.princeBreath.visible = vis;
+rel     95	    if (vis) { const bs = princeBreathScale(state.realm, now); u.princeBreath.scale.set(bs, bs, bs); }
+rel     96	  }
+rel     97	  // The branch-snap: exactly once per Prince, on first engagement.
+rel     98	  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+rel     99	    princeMarkBranchSnapFired(m);
+rel    100	    princeSnapAt.set(m.id, now);
+rel    101	    const bearingDeg = Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI;
+rel    102	    sfx.princeBranchSnap(bearingDeg);
+rel    103	  }
+rel    104	}
+rel    105	
+rel    106	function syncMonsterMeshes(dt) {
+rel    107	  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+rel    108	  const seen = new Set();
+rel    109	  const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
+rel    110	  const now = performance.now();
+rel    111	  for (const m of sub.monsters) {
+rel    112	    if (!m.alive || m.realmId !== state.realm) continue;
+rel    113	    seen.add(m.id);
+rel    114	    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+rel    115	    // Banter glimpse tracking: a dark thing's phase turning visible
+rel    116	    // is a glimpse; its ending is one too. The wisp stays in the
+rel    117	    // light and is never a familiar.
+rel    118	    if (m.kind !== "wisp") {
+rel    119	      const vis = sub.monsterVisible(m);
+rel    120	      const was = banterVis.get(m.id) || false;
+rel    121	      if (vis && !was) {
+rel    122	        banterVis.set(m.id, true);
+rel    123	        banterVisSince.set(m.id, performance.now());
+rel    124	        const p = monsterWorldPos(m);
+rel    125	        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+rel    126	        const dist = Math.hypot(dx, dz);
+rel    127	        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+rel    128	        const bearing = Math.acos(Math.max(-1, Math.min(1,
+rel    129	          (dx * fx + dz * fz) / (dist || 1)))) * 180 / Math.PI;
+rel    130	        let second = false;
+rel    131	        for (const m2 of sub.monsters) {
+rel    132	          if (m2 !== m && m2.alive && m2.realmId === state.realm &&
+rel    133	              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+rel    134	        }
+rel    135	        const bNow = performance.now();
+rel    136	        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+rel    137	          dist, bearingDeg: bearing, secondVisible: second,
+rel    138	          afterStillMs: bNow - banterLastMoveAt,
+rel    139	          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+rel    140	          turnedRecently: bNow - banterLastTurnAt < 1500,
+rel    141	          longDarkMs: bNow - banterLastGlimpseAt });
+rel    142	        banterLastGlimpseAt = bNow;
+rel    143	        // THE WHISTLER: a glimpse of him comes with the whistle —
+rel    144	        // once per glimpse-cycle per thing, never a chorus.
+rel    145	        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+rel    146	          whistlerWhistleAt.set(m.id, bNow);
+rel    147	          sfx.whistlerWhistle();
+rel    148	        }
+rel    149	        // THE HONEYBEAR: a glimpse of him comes with the hum —
+rel    150	        // once per glimpse-cycle per thing, never a chorus.
+rel    151	        if (m.kind === "surface" && bNow - (honeybearHumAt.get(m.id) || -Infinity) > 9000) {
+rel    152	          honeybearHumAt.set(m.id, bNow);
+rel    153	          sfx.honeybearHum();
+rel    154	        }
+rel    155	      } else if (!vis && was) {
+rel    156	        banterVis.set(m.id, false);
+rel    157	        banterFire({ type: "glimpseEnd", monsterId: m.id,
+rel    158	          durationMs: performance.now() - (banterVisSince.get(m.id) || performance.now()),
+rel    159	          struck: banterStruck.has(m.id) });
+rel    160	        banterStruck.delete(m.id);
+rel    161	      }
+rel    162	    }
+rel    163	    let mesh = monsterMeshes.get(m.id);
+rel    164	    if (!mesh) {
+rel    165	      mesh = buildMonsterMesh(m.kind);
+rel    166	      monsterMeshes.set(m.id, mesh);
+rel    167	      scene.add(mesh);
+rel    168	      const p = monsterWorldPos(m);
+rel    169	      mesh.position.set(p.x, p.y, p.z);
+rel    170	    }
+rel    171	    // Fades, never pops (feedback #6): the glimpse cycle becomes an
+rel    172	    // opacity ramp. The Bright Charm stretches the glimpse — a
+rel    173	    // phase-1 thing shows as a faint shape (0.22) instead of nothing.
+rel    174	    // Fox Vision (Will, 2026-11-26): inside the Hall, a revealed
+rel    175	    // familiar stands at full presence in EVERY phase — the fox
+rel    176	    // sees it, lit, instead of catching its glimpses.
+rel    177	    const revealed = visionReveals(m);
+rel    178	    let target = 0;
+rel    179	    if (m.kind === "wisp") target = 1;
+rel    180	    else if (sub.monsterVisible(m) || revealed) target = 1;
+rel    181	    else if (state.charms.bright && m.phase === 1) target = 0.22;
+rel    182	    const cur = mesh.userData.opacity || 0;
+rel    183	    const next = cur + (target - cur) * Math.min(1, dt * 5);
+rel    184	    mesh.userData.opacity = next;
+rel    185	    mesh.userData.visionLit = revealed;
+rel    186	    for (const mt of mesh.userData.mats) {
+rel    187	      mt.opacity = next;
+rel    188	      // Lit: a revealed familiar burns brighter in every material,
+rel    189	      // so it reads through the Hall's dark instead of merely
+rel    190	      // fading in. The boost scales the material's own emissive —
+rel    191	      // nothing new is painted on the thing.
+rel    192	      mt.emissiveIntensity = (mt.userData.baseEI ?? 1) * (revealed ? 2.4 : 1);
+rel    193	    }
+rel    194	    // EE 1023 (item 3): red when attacked — a struck thing burns
+rel    195	    // hot for a breath; an aggroed one keeps an ember until its
+rel    196	    // grudge cools in subspace.
+rel    197	    const hitAge = now - (monsterHitAt.get(m.id) ?? -Infinity);
+rel    198	    const heat = Math.max(hitAge < 700 ? 1 - hitAge / 700 : 0, m.aggro ? 0.38 : 0);
+rel    199	    for (const mt of mesh.userData.mats) {
+rel    200	      if (!mt.userData.baseColor) continue;
+rel    201	      if (heat > 0) {
+--- exact with abs lines syncPrince region ---
+  6430	  const yawFox = Math.atan2(fz - p.z, fx - p.x);
+  6431	  const yawBehind = Math.atan2(behind.z - p.z, behind.x - p.x);
+  6432	  u.longearsFoxHist = u.longearsFoxHist || [];
+  6433	  u.longearsBehindHist = u.longearsBehindHist || [];
+  6434	  u.longearsFoxHist.push({ t: now, yaw: yawFox });
+  6435	  u.longearsBehindHist.push({ t: now, yaw: yawBehind });
+  6436	  for (const hist of [u.longearsFoxHist, u.longearsBehindHist]) {
+  6437	    while (hist.length > 2 && hist[1].t <= now - (LONGEARS_EAR_BEHIND_LAG_MS + 300)) hist.shift();
+  6438	  }
+  6439	  const bodyYaw = m.heading || 0;
+  6440	  const yF = longearsLaggedYaw(u.longearsFoxHist, now, LONGEARS_EAR_FOX_LAG_MS);
+  6441	  const yB = longearsLaggedYaw(u.longearsBehindHist, now, LONGEARS_EAR_BEHIND_LAG_MS);
+  6442	  if (yF !== null && u.longearsEars.fox) u.longearsEars.fox.rotation.y = angleWrap(bodyYaw - yF);
+  6443	  if (yB !== null && u.longearsEars.behind) u.longearsEars.behind.rotation.y = angleWrap(bodyYaw - yB);
+  6444	  // The eyes close: left top-down, right bottom-up — the lids
+  6445	  // were built from those directions; this wears the close.
+  6446	  const close = longearsEyeClose(now);
+  6447	  if (u.longearsEyeLids) {
+  6448	    u.longearsEyeLids.left.scale.y = Math.max(0.001, close.left);
+  6449	    u.longearsEyeLids.right.scale.y = Math.max(0.001, close.right);
+  6450	  }
+  6451	  // The voice: nothing at range — inside 6 cells only, on its
+  6452	  // own slow cycle, two ticks and never a third.
+  6453	  const distCells = Math.hypot(fx - p.x, fz - p.z) / 2;
+  6454	  if (longearsTickAudible(distCells) && now - (longearsTickAt.get(m.id) || -Infinity) > LONGEARS_TICK_CYCLE_MS) {
+  6455	    longearsTickAt.set(m.id, now);
+  6456	    sfx.longearsTick();
+  6457	  }
+  6458	}
+  6459	
+  6460	// THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa's redesign
+  6461	// animation — the head facing the fox at a constant 12 degrees/s
+  6462	// at any distance, the ears flicking 0.5 s after their causing
+  6463	// sound, the breath visible in cold realms only at 0.8x resting,
+  6464	// the shadow 10 degrees off the realm sun, and the single
+  6465	// branch-snap, once, panned ~40 degrees off his true position.
+  6466	// This sync writes ONLY the head group's local yaw, the ears'
+  6467	// local rotation, the breath's visibility/scale and the shadow's
+  6468	// yaw — never the mesh's position, so the shipped stance
+  6469	// (F-GAME-97) and recoil/flinch offsets (F-GAME-96) stand exactly
+  6470	// as shipped for the mesa. His repositioning is world's decision
+  6471	// (princeRepositionAllowed), never a mesh movement.
+  6472	const princeSnapAt = new Map(); // monster id -> snap time (ms)
+  6473	function syncPrince(m, mesh, now, dt) {
+  6474	  const u = mesh.userData;
+  6475	  if (!u.princeHead) return;
+  6476	  const p = monsterWorldPos(m);
+  6477	  const targetYaw = Math.atan2(state.pos.z - p.z, state.pos.x - p.x);
+  6478	  const cur = u.princeHeadYaw === undefined ? targetYaw : u.princeHeadYaw;
+  6479	  u.princeHeadYaw = princeHeadYaw(cur, targetYaw, dt); // constant 12 degrees/s at any distance
+  6480	  u.princeHead.rotation.y = angleWrap((m.heading || 0) - u.princeHeadYaw);
+  6481	  // The shadow wears the offset every frame: its yaw is the realm
+  6482	  // sun's azimuth plus the Prince's 10 degrees (world.js helper).
+  6483	  if (u.princeShadow) u.princeShadow.rotation.y = -(princeShadowAzimuthDeg(state.realm) - sunDirFor(state.realm).azimuthDeg) * Math.PI / 180;
+  6484	  // Sound ledger: any strike/spit sound from this thing is a
+  6485	  // causing sound; the ears flick 0.5 s after it, never at it.
+  6486	  const snd = m._lastSoundAt || 0;
+  6487	  if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); }
+  6488	  const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
+  6489	  if (u.princeEars) { const f = flick ? 0.55 : 0; u.princeEars.left.rotation.x = f; u.princeEars.right.rotation.x = f; }
+  6490	  // Breath: cold realms only, at 0.8x the resting rate.
+  6491	  if (u.princeBreath) {
+  6492	    const vis = princeBreathVisible(state.realm);
+  6493	    u.princeBreath.visible = vis;
+  6494	    if (vis) { const bs = princeBreathScale(state.realm, now); u.princeBreath.scale.set(bs, bs, bs); }
+  6495	  }
+  6496	  // The branch-snap: exactly once per Prince, on first engagement.
+  6497	  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+  6498	    princeMarkBranchSnapFired(m);
+  6499	    princeSnapAt.set(m.id, now);
+  6500	    const bearingDeg = Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI;
+  6501	    sfx.princeBranchSnap(bearingDeg);
+  6502	  }
+  6503	}
+  6504	
+  6505	function syncMonsterMeshes(dt) {
+  6506	  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  6507	  const seen = new Set();
+  6508	  const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
+  6509	  const now = performance.now();
+  6510	  for (const m of sub.monsters) {
+  6511	    if (!m.alive || m.realmId !== state.realm) continue;
+  6512	    seen.add(m.id);
+  6513	    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+  6514	    // Banter glimpse tracking: a dark thing's phase turning visible
+  6515	    // is a glimpse; its ending is one too. The wisp stays in the
+  6516	    // light and is never a familiar.
+  6517	    if (m.kind !== "wisp") {
+  6518	      const vis = sub.monsterVisible(m);
+  6519	      const was = banterVis.get(m.id) || false;
+  6520	      if (vis && !was) {
+  6521	        banterVis.set(m.id, true);
+  6522	        banterVisSince.set(m.id, performance.now());
+  6523	        const p = monsterWorldPos(m);
+  6524	        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+  6525	        const dist = Math.hypot(dx, dz);
+  6526	        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+  6527	        const bearing = Math.acos(Math.max(-1, Math.min(1,
+  6528	          (dx * fx + dz * fz) / (dist || 1)))) * 180 / Math.PI;
+  6529	        let second = false;
+  6530	        for (const m2 of sub.monsters) {
+  6531	          if (m2 !== m && m2.alive && m2.realmId === state.realm &&
+  6532	              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+  6533	        }
+  6534	        const bNow = performance.now();
+  6535	        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+  6536	          dist, bearingDeg: bearing, secondVisible: second,
+  6537	          afterStillMs: bNow - banterLastMoveAt,
+  6538	          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+  6539	          turnedRecently: bNow - banterLastTurnAt < 1500,
+  6540	          longDarkMs: bNow - banterLastGlimpseAt });
+  6541	        banterLastGlimpseAt = bNow;
+  6542	        // THE WHISTLER: a glimpse of him comes with the whistle —
+  6543	        // once per glimpse-cycle per thing, never a chorus.
+  6544	        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+  6545	          whistlerWhistleAt.set(m.id, bNow);
+  6546	          sfx.whistlerWhistle();
+  6547	        }
+  6548	        // THE HONEYBEAR: a glimpse of him comes with the hum —
+  6549	        // once per glimpse-cycle per thing, never a chorus.
+  6550	        if (m.kind === "surface" && bNow - (honeybearHumAt.get(m.id) || -Infinity) > 9000) {
+  6551	          honeybearHumAt.set(m.id, bNow);
+  6552	          sfx.honeybearHum();
+  6553	        }
+  6554	      } else if (!vis && was) {
+  6555	        banterVis.set(m.id, false);
+  6556	        banterFire({ type: "glimpseEnd", monsterId: m.id,
+  6557	          durationMs: performance.now() - (banterVisSince.get(m.id) || performance.now()),
+  6558	          struck: banterStruck.has(m.id) });
+  6559	        banterStruck.delete(m.id);
+  6560	      }
+=== world.js prince helpers ===
+/home/wbic16/nf-ship-ee1768/builds/demo174/game3.js:498:    // The sync is the once-only gate (princeBranchSnapShouldFire);
+/home/wbic16/nf-ship-ee1768/builds/demo174/game3.js:6487:  if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); }
+/home/wbic16/nf-ship-ee1768/builds/demo174/game3.js:6488:  const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
+/home/wbic16/nf-ship-ee1768/builds/demo174/game3.js:6497:  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+/home/wbic16/nf-ship-ee1768/builds/demo174/game3.js:6498:    princeMarkBranchSnapFired(m);
+/home/wbic16/nf-ship-ee1768/builds/demo174/world.js:4831:export function princeBranchSnapShouldFire(m) { return !!m && !m._princeSnapFired; }
+/home/wbic16/nf-ship-ee1768/builds/demo174/world.js:4832:export function princeMarkBranchSnapFired(m) { if (m) m._princeSnapFired = true; return !!m; }
+/home/wbic16/nf-ship-ee1768/builds/demo174/world.js:4835:export const PRINCE_EAR_FLICK_DELAY_MS = 500; // 0.5 s after the causing sound, exactly as designed
+/home/wbic16/nf-ship-ee1768/builds/demo174/world.js:4836:export function princeEarFlickAt(soundAtMs) { return (soundAtMs || 0) + PRINCE_EAR_FLICK_DELAY_MS; }
+/home/wbic16/nf-ship-ee1768/builds/demo174/world.js:4837:export function princeEarFlickDue(soundAtMs, nowMs) {
+/home/wbic16/nf-ship-ee1768/builds/demo174/world.js:4839:  return (nowMs || 0) >= princeEarFlickAt(soundAtMs);
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:58308:function princeBranchSnapShouldFire(m) { return !!m && !m._princeSnapFired; }
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:58309:function princeMarkBranchSnapFired(m) { if (m) m._princeSnapFired = true; return !!m; }
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:58312:const PRINCE_EAR_FLICK_DELAY_MS = 500; // 0.5 s after the causing sound, exactly as designed
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:58313:function princeEarFlickAt(soundAtMs) { return (soundAtMs || 0) + PRINCE_EAR_FLICK_DELAY_MS; }
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:58314:function princeEarFlickDue(soundAtMs, nowMs) {
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:58316:  return (nowMs || 0) >= princeEarFlickAt(soundAtMs);
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:66324:    // The sync is the once-only gate (princeBranchSnapShouldFire);
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:72313:  if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); }
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:72314:  const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:72323:  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+/home/wbic16/nf-ship-ee1768/builds/demo174/_built_module3.mjs:72324:    princeMarkBranchSnapFired(m);
+/home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs:30:  PRINCE_ANTLER_POINTS_LEFT, PRINCE_ANTLER_POINTS_RIGHT, princeAntlerPoints, PRINCE_HEAD_TURN_DEG_PER_S, princeHeadTurnRadPerS, princeHeadYaw, PRINCE_SPECULAR_PER_EYE, princeSpecularCount, PRINCE_SHADOW_SUN_OFFSET_DEG, princeShadowAzimuthDeg, PRINCE_RING_WIDTH_CELLS, princeRingIndex, princeRingCrossed, PRINCE_WATCH_HALF_ANGLE_DEG, princeFoxCanWatch, princeRepositionAllowed, PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG, PRINCE_BRANCH_SNAP_HZ, PRINCE_BRANCH_SNAP_GAIN, princeBranchSnapPanDeg, princeBranchSnapShouldFire, princeMarkBranchSnapFired, PRINCE_EAR_FLICK_DELAY_MS, princeEarFlickAt, princeEarFlickDue, PRINCE_BREATH_RATE_FACTOR, PRINCE_RESTING_BREATH_MS, PRINCE_COLD_REALMS, princeBreathPeriodMs, princeBreathVisible, princeBreathScale,
+/home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs:8932:    (() => { const mm = {}; const a = princeBranchSnapShouldFire(mm); princeMarkBranchSnapFired(mm); return a === true && princeBranchSnapShouldFire(mm) === false; })() &&
+/home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs:8933:    gameSrcP.includes("princeBranchSnapShouldFire") && gameSrcP.includes("princeBranchSnapPanDeg"));
+/home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs:8935:    PRINCE_EAR_FLICK_DELAY_MS === 500 && princeEarFlickAt(1000) === 1500 &&
+/home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs:8936:    princeEarFlickDue(1000, 1499) === false && princeEarFlickDue(1000, 1500) === true && princeEarFlickDue(null, 9999) === false);
+/home/wbic16/nf-ship-ee1768/builds/demo174/test3.mjs:8951:    gameSrcP.includes("princeEarFlickDue") && gameSrcP.includes("princeBreathVisible(state.realm)") &&
+=== sfx object start ===
+205:const sfx = {
+494:  princeBranchSnap(trueBearingDeg) {
+497:    // position by ~40 degrees (princeBranchSnapPanDeg, world.js).
+498:    // The sync is the once-only gate (princeBranchSnapShouldFire);
+501:    this.stats.princeBranchSnaps = (this.stats.princeBranchSnaps || 0) + 1;
+502:    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+6497:  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+6501:    sfx.princeBranchSnap(bearingDeg);
+6644:        const sfx2 = target3.x - state.pos.x, sfz2 = target3.z - state.pos.z;

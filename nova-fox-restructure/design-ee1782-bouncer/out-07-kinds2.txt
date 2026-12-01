@@ -1,0 +1,262 @@
+=== top-level *.md list ===
+BUILD-QUEUE.md
+JOY-BANTER-DRAFT-EMISE.md
+JOY-BANTER.md
+MR-ENTRY.md
+README.md
+=== REBASE-NEEDED grep -c per file + total ===
+BUILD-QUEUE.md:0
+JOY-BANTER-DRAFT-EMISE.md:0
+JOY-BANTER.md:0
+MR-ENTRY.md:0
+README.md:0
+occurrences total:
+0
+=== pending MR phrases top-level ===
+(end)
+===== world.js lines 3229-3345 =====
+  spawnMonster(realmId, gx, gy, kind) {
+    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      px: gx, py: gy, vx: 0, vy: 0, // F-GAME-51: continuous position + velocity (cells, cells/tick); gx/gy are the DERIVED cell (Math.round of p), written here at spawn placement and by the integrator's sync only
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+      commitTx: null, commitTy: null, commitTicks: 0, // F-GAME-97: the committed approach line (aim cell + ticks left)
+      stalkPauseTicks: 0, stalkPaused: false, // F-GAME-97: the stalker's mid-range pause (ticks left; whether this engagement has taken it)
+      // A2-MONSTER: the fight clock — ticks in this fight, the morph
+      // stage they have earned, the action cycle, brace and recoil.
+      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+      // THE FLICKER: its fixed burst/stop beat — clock, current state,
+      // and the burst target captured at the burst's start.
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, strikeFlinchTicks: 0, hitsTaken: 0, // F-GAME-95: strikeFlinchTicks is the strike-applied reaction timer (visual only; see STRIKE_FLINCH_TICKS); F-GAME-96: hitsTaken counts landed strikes taken in the current fight (the aggression count)
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+        : kind === "bloom" ? "hunter" // THE BLOOM: always a hunter, never a stalker — it comes straight at the fox, alone in the lush
+        : kind === "reach" ? "stalker" // THE REACH: always a stalker, never a hunter — it runs to cut the fox off, across the flat
+        : kind === "pale" ? "hunter" // THE PALE: always a hunter, never a stalker — it comes straight at the fox across the bare flats, alone in the light
+        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+        : kind === "mesa" ? "hunter" // THE MESA: always a hunter, never a stalker — it comes straight at the fox across the steps, alone on the terraces
+        : kind === "moss" ? "stalker" // THE MOSS: always a stalker, never a hunter — it runs to where the fox is going and posts itself in the moss on his line, in plain texture
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. 'surface' things and cinder husks
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+    if (m.kind === "wisp" || m.kind === "guardian") return false;
+    const nativeId = m.nativeRealmId ?? m.realmId;
+    m.realmId = toRealmId;
+    m.gx = gx;
+    m.gy = gy;
+    m.px = gx; m.py = gy; m.vx = 0; m.vy = 0; // F-GAME-51: a carried thing arrives at rest — its continuous state is re-placed with its cell
+    m.hx = gx;
+    m.hy = gy;
+    m.restTicks = 0;
+    m.mode = null; // EE 1088 (P-3): carried through a rift, the trail is cold
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+    return true;
+  }
+  monsterVisible(m) {
+    if (!m.alive) return false;
+    if (m.kind === "wisp") return true; // the training thing stays in the light
+    if (m.engaged) return true; // EE 995: engaged things do not fade
+    // Item #6: the husk does not phase-dance — it stays shown for
+    // two phases of three (the Bright Charm's longer glimpse is
+    // its natural state, inside this same visibility mechanism).
+    if (m.kind === "husk") return m.phase !== 2;
+    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+    if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    // THE FLICKER: shown fully at rest; while bursting it is between
+    // glimpses — the phase mechanism inverted from the glimmer,
+    // showing only on phase 2. Visibility only, never invulnerability.
+    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+    return m.phase === 0;
+  }
+  // A strike that lands: the thing is edited out of the world, and
+  // the place keeps the scar — an override the generator will honor
+  // on every future derivation of that chunk.
+  strikeMonster(m, strikerCell = null) {
+    if (!m.alive) return false;
+===== Rises definitions =====
+4331:export function huskRises(seed, sx, sy) {
+4345:export function flickerRises(seed, sx, sy) {
+4870:export function braceholdRises(seed, sx, sy) {
+4877:export function undercutRises(seed, sx, sy) {
+4884:export function stratumRises(seed, sx, sy) {
+4891:export function thicketRises(seed, sx, sy) {
+4898:export function witheRises(seed, sx, sy) {
+4905:export function bloomRises(seed, sx, sy) {
+4912:export function reachRises(seed, sx, sy) {
+4919:export function paleRises(seed, sx, sy) {
+4926:export function pillarRises(seed, sx, sy) {
+4933:export function mesaRises(seed, sx, sy) {
+4940:export function mossRises(seed, sx, sy) {
+4331:export function huskRises(seed, sx, sy) {
+4332-  return kernels.hash(`${seed}|husk|${sx},${sy}`) % 4 === 0;
+4333-}
+4334-
+4345:export function flickerRises(seed, sx, sy) {
+4346-  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
+4347-}
+4348-
+4877:export function undercutRises(seed, sx, sy) {
+4878-  return kernels.hash(`${seed}|undercut|${sx},${sy}`) % 4 === 0;
+4879-}
+4880-
+4884:export function stratumRises(seed, sx, sy) {
+4885-  return kernels.hash(`${seed}|stratum|${sx},${sy}`) % 4 === 0;
+4886-}
+4887-
+4940:export function mossRises(seed, sx, sy) {
+4941-  return kernels.hash(`${seed}|moss|${sx},${sy}`) % 4 === 0;
+4942-}
+4943-
+4891:export function thicketRises(seed, sx, sy) {
+4892-  return kernels.hash(`${seed}|thicket|${sx},${sy}`) % 4 === 0;
+4893-}
+4894-
+4898:export function witheRises(seed, sx, sy) {
+4899-  return kernels.hash(`${seed}|withe|${sx},${sy}`) % 4 === 0;
+4900-}
+4901-
+4905:export function bloomRises(seed, sx, sy) {
+4906-  return kernels.hash(`${seed}|bloom|${sx},${sy}`) % 4 === 0;
+4907-}
+4908-
+4912:export function reachRises(seed, sx, sy) {
+4913-  return kernels.hash(`${seed}|reach|${sx},${sy}`) % 4 === 0;
+4914-}
+4915-
+4919:export function paleRises(seed, sx, sy) {
+4920-  return kernels.hash(`${seed}|pale|${sx},${sy}`) % 4 === 0;
+4921-}
+4922-
+4926:export function pillarRises(seed, sx, sy) {
+4927-  return kernels.hash(`${seed}|pillar|${sx},${sy}`) % 4 === 0;
+4928-}
+4929-
+4933:export function mesaRises(seed, sx, sy) {
+4934-  return kernels.hash(`${seed}|mesa|${sx},${sy}`) % 4 === 0;
+4935-}
+4936-
+4870:export function braceholdRises(seed, sx, sy) {
+4871-  return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+4872-}
+4873-
+===== wisp seeding =====
+652:  if (!m || m.kind === "wisp") return rest; // the wisp never engages; it keeps its shipped face
+852:  const fighting = !!(m.engaged || m.aggro || (m.kind === "wisp" && hp < maxHp));
+2427:      if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+3307:    if (m.kind === "wisp" || m.kind === "guardian") return false;
+3325:    if (m.kind === "wisp") return true; // the training thing stays in the light
+3378:      if (m.kind !== "wisp") this._monsterStrikeRecoil(m, strikerCell);
+3384:      if (m.kind !== "wisp") {
+===== gravityStep / dial world.js =====
+===== redesign measure block headers 4340-5020 =====
+10:// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned
+81:// THE CAPTAIN (F-GAME-90 slice 2, EE 1689 design): the guardian
+191:// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+299:// THE LONG-EARS (F-GAME-90 slice 4, EE 1731 design): the pillar
+390:// THE PRINCE (F-GAME-90 slice 5, EE 1760 design): the mesa redesigned
+===== mesh Y / position in syncMonsterMeshes =====
+64:      mesh.position.set(p.x, p.y, p.z);
+79:    mesh.userData.opacity = next;
+82:      mt.opacity = next;
+87:      mt.emissiveIntensity = (mt.userData.baseEI ?? 1) * (revealed ? 2.4 : 1);
+107:      const target3 = new THREE.Vector3(p.x, p.y, p.z);
+108:      mesh.position.lerp(target3, 1 - Math.pow(0.001, dt));
+109:      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+110:      mesh.position.y += bob;
+121:        const rx = target3.x - state.pos.x, rz = target3.z - state.pos.z;
+125:        mesh.position.x = target3.x + (rx / rl) * k;
+126:        mesh.position.z = target3.z + (rz / rl) * k;
+133:      // ONLY: every write here is to the mesh (position offset from
+134:      // target3, rotation.z, scale), never to the monster's subspace
+135:      // position, velocity, or accel. Distinct from the fox's swing
+140:        const sfx2 = target3.x - state.pos.x, sfz2 = target3.z - state.pos.z;
+142:        mesh.position.x += (sfx2 / sfl) * sfPose.offset;
+143:        mesh.position.z += (sfz2 / sfl) * sfPose.offset;
+152:        mesh.rotation.y = monsterMeshYaw(m.heading);
+154:        mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+166:      // the flinch pulse; the shift adds to the mesh position the
+174:          mesh.position.x += Math.cos(m.heading) * stance97.shift;
+175:          mesh.position.z += Math.sin(m.heading) * stance97.shift;
+===== check counts =====
+check( occurrences test3.mjs: 2472
+check( occurrences world+game3: 0 / 0
+===== prime numbers in world.js =====
+47:  // caps Nova Prime's lush patches; SHALE bands Ashfall's strata.
+56:// Nova Prime is home. The other ten take the names of the first ten
+61:// Nova Prime is home. The other ten take the names of the first ten
+87:  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+90:  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+199:// The bridge tune: the one chord the guide teaches. In Nova Prime it
+246:// Exactly ten entries, one per ranch-named realm. Nova Prime is
+447:// ---------- the quest (Nova Prime): the Deep Stone ----------------------
+448:// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+958:// Star Lance waits in Nova Prime's spawn scroll, in plain sight of
+1168:// Nova Prime and Ashfall Haven keep their exact historical formulas
+1174:// measures below are the EE 995 values verbatim — Nova Prime and
+2042:          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+2062:            ? "mesa" // THE MESA: a Logos Prime scroll that would rise a surface thing rises a mesa instead when its hash says so (one in four — see mesaRises); placed BEFORE the bracehold branch, so in Logos the bracehold's effective rate is 3/16 while Ni-Knight keeps its pillar-set 3/16 — the two terrace realms end symmetric
+2064:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+4843:// cold list names the realms whose air shows breath; Logos Prime,
+4867:// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+4930:// THE MESA: whether a Logos Prime scroll rises a mesa instead
+5280:  // The dungeon is carved into Nova Prime's hill country.
+5536:  // Trees (Nova Prime) / dead snags (Ashfall): placed per column from

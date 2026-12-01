@@ -1,0 +1,169 @@
+=== INSPECT EE1567 demo108 cdp START ===
+now=2026-11-29T14:50:32-06:00 EE_NOW=1568
+--- narration leg lines 380-400 (numbered) ---
+     1	    await evalJs("NOVA_FOX3.paletteNow().fog") === derivedNova.fog &&
+     2	    await evalJs("NOVA_FOX3.homePalette().accent") === derivedNova.accent);
+     3	  check("HP is numeric in the HUD from the first frame",
+     4	    (await evalJs("document.getElementById('hpnum').textContent")) === "HP 20 / 20");
+     5	  check("the ward holds at spawn (feedback #4)",
+     6	    await evalJs("NOVA_FOX3.isWarded()") === true &&
+     7	    (await evalJs("document.getElementById('wardline').style.display")) === "block");
+     8	  check("narration is embedded: all 27 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+     9	    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 27 &&
+    10	    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest') && NOVA_FOX3.narration.ready('BEAT-wash') && NOVA_FOX3.narration.ready('BEAT-sandmelt')") &&
+    11	    await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
+    12	  check("the save state is labeled in the HUD (waiting or saving, never silent)",
+    13	    (await evalJs("document.getElementById('syncline').textContent")).includes("marks"));
+    14	  check("score line is in the HUD",
+    15	    (await evalJs("document.getElementById('scoreline').textContent")).includes("score"));
+    16	  check("guide opens on the wake step",
+    17	    await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+    18	  check("the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)",
+    19	    (await evalJs("document.querySelector('#guide .who').textContent")) === "Joy — your aperture shift" &&
+    20	    (await evalJs("document.getElementById('guide-lines').textContent")).includes("Wake up, Fox! The rifts have opened. I'm Joy, your aperture shift."));
+    21	  check("narration queues the wake beat while playback is locked (no gesture yet)",
+--- narration absolute line numbers ---
+385:     await evalJs("NOVA_FOX3.isWarded()") === true &&
+386:     (await evalJs("document.getElementById('wardline').style.display")) === "block");
+387:   check("narration is embedded: all 27 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+388:     await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 27 &&
+389:     await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest') && NOVA_FOX3.narration.ready('BEAT-wash') && NOVA_FOX3.narration.ready('BEAT-sandmelt')") &&
+390:     await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
+391:   check("the save state is labeled in the HUD (waiting or saving, never silent)",
+392:     (await evalJs("document.getElementById('syncline').textContent")).includes("marks"));
+--- grep Joy beats / BEAT-dance in harness ---
+387:  check("narration is embedded: all 27 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+389:    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest') && NOVA_FOX3.narration.ready('BEAT-wash') && NOVA_FOX3.narration.ready('BEAT-sandmelt')") &&
+--- slope leg: grep ---
+1868:  async function conRun(line) {
+1905:    (await conRun("version")).includes(`EE ${shipEE}`),
+1908:    (await conRun("purse")).includes("flux"));
+1910:    (await conRun("gravity")).includes("subspace"));
+1911:  const geoOut = await conRun("geometry");
+1917:    (await conRun("bridge")).includes("PASS"));
+2002:    const veerOut = await conRun("rift-veer");
+2071:    const straightOut = await conRun("rift-straight");
+2116:    const slopeOut = await conRun("rift-slope");
+2118:    check("console: slope probe runs on a real rise",
+2129:    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2141:    const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2142:    check("console: slope probe crosses on a standable rise (the carve)",
+2144:      slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")}`);
+2145:    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2151:  const runallOut = await conRun("runall");
+--- slope leg context (find line then show +-40) ---
+slope_check_line=2142
+     1	          if (gr - g0 > maxRise) maxRise = gr - g0;
+     2	          if (!flat && maxRise <= 1) {
+     3	            let level = true;
+     4	            for (const s of [0.85, 1.7, 2.55, 3.4]) {
+     5	              const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+     6	              if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+     7	            }
+     8	            if (level) flat = { x, z, yaw };
+     9	          }
+    10	        }
+    11	        if (!steep && maxRise >= 2.4 && maxRise <= 4.0) steep = { x, z, rise: maxRise };
+    12	      }
+    13	    }
+    14	    return { flat, steep };
+    15	  })()`);
+    16	      if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+    17	    }
+    18	    await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+    19	    await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+    20	    const slopeOut = await conRun("rift-slope");
+    21	    await evalJs("localStorage.removeItem('nova-phox-token')");
+    22	    check("console: slope probe runs on a real rise",
+    23	      slopeOut.includes("steepest rise"),
+    24	      slopeOut.trim().split("\n").pop());
+    25	    // F-GROK-10 (Grok's play report, section 6): the slope leg
+    26	    // stands on a STANDABLE rise (terrain.steep above is a rise
+    27	    // in [2.4, 4.0] across the 3.4-block gap, not the first
+    28	    // cliff >= 2.6). Grok's replacement assertions, as written:
+    29	    // the anchoring regression assert (the ring's feetY IS the
+    30	    // ring's own ground), the crossing, no pre-carve story.
+    31	    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+    32	    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+    33	    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+    34	      !!slopeFeet && !!slopeRingGround &&
+    35	      Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+    36	      slopeOut.trim().split("\n").pop());
+    37	    // EE1559 (EE1558 diagnosis S4): assertion unchanged; the
+    38	    // failure detail now also carries a fox snapshot taken at
+    39	    // failure time (pos / health / dead, plus velY/onGround as the
+    40	    // fall window) so a mid-probe death is self-diagnosing instead
+    41	    // of an un-instrumented transcript. No dead-cause field is
+    42	    // exposed on NOVA_FOX3.state (hurtPlayer records none), so the
+    43	    // snapshot records the available window and whether the probe
+    44	    // itself reported the went-down line.
+    45	    const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+    46	    check("console: slope probe crosses on a standable rise (the carve)",
+    47	      /PASS\s+crossed/.test(slopeOut),
+    48	      slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")}`);
+    49	    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+    50	      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+    51	      !slopeOut.includes("anchored to the ground where the tune was played"),
+    52	      slopeOut.trim().split("\n").pop());
+    53	  }
+    54	  await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+    55	  const runallOut = await conRun("runall");
+    56	  await evalJs("localStorage.removeItem('nova-phox-token')");
+--- absolute ---
+2097:           if (gr - g0 > maxRise) maxRise = gr - g0;
+2098:           if (!flat && maxRise <= 1) {
+2099:             let level = true;
+2100:             for (const s of [0.85, 1.7, 2.55, 3.4]) {
+2101:               const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+2102:               if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+2103:             }
+2104:             if (level) flat = { x, z, yaw };
+2105:           }
+2106:         }
+2107:         if (!steep && maxRise >= 2.4 && maxRise <= 4.0) steep = { x, z, rise: maxRise };
+2108:       }
+2109:     }
+2110:     return { flat, steep };
+2111:   })()`);
+2112:       if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+2113:     }
+2114:     await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+2115:     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2116:     const slopeOut = await conRun("rift-slope");
+2117:     await evalJs("localStorage.removeItem('nova-phox-token')");
+2118:     check("console: slope probe runs on a real rise",
+2119:       slopeOut.includes("steepest rise"),
+2120:       slopeOut.trim().split("\n").pop());
+2121:     // F-GROK-10 (Grok's play report, section 6): the slope leg
+2122:     // stands on a STANDABLE rise (terrain.steep above is a rise
+2123:     // in [2.4, 4.0] across the 3.4-block gap, not the first
+2124:     // cliff >= 2.6). Grok's replacement assertions, as written:
+2125:     // the anchoring regression assert (the ring's feetY IS the
+2126:     // ring's own ground), the crossing, no pre-carve story.
+2127:     const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+2128:     const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2129:     check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2130:       !!slopeFeet && !!slopeRingGround &&
+2131:       Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+2132:       slopeOut.trim().split("\n").pop());
+2133:     // EE1559 (EE1558 diagnosis S4): assertion unchanged; the
+2134:     // failure detail now also carries a fox snapshot taken at
+2135:     // failure time (pos / health / dead, plus velY/onGround as the
+2136:     // fall window) so a mid-probe death is self-diagnosing instead
+2137:     // of an un-instrumented transcript. No dead-cause field is
+2138:     // exposed on NOVA_FOX3.state (hurtPlayer records none), so the
+2139:     // snapshot records the available window and whether the probe
+2140:     // itself reported the went-down line.
+2141:     const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2142:     check("console: slope probe crosses on a standable rise (the carve)",
+2143:       /PASS\s+crossed/.test(slopeOut),
+2144:       slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")}`);
+2145:     check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2146:       !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2147:       !slopeOut.includes("anchored to the ground where the tune was played"),
+2148:       slopeOut.trim().split("\n").pop());
+2149:   }
+2150:   await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2151:   const runallOut = await conRun("runall");
+2152:   await evalJs("localStorage.removeItem('nova-phox-token')");
+=== INSPECT DONE ===

@@ -1,0 +1,63 @@
+=== F98 CONFLICT REGION (conflict-f98-test3.mjs) ===
+13855:<<<<<<< builds/demo145/test3.mjs
+13856:||||||| /tmp/c1638/f98-base-test3.mjs
+13928:=======
+14055:>>>>>>> /tmp/c1638/f98-other-test3.mjs
+hunk_lines=13855..14055
+    const s3 = mkSub();
+    const b = s3.spawnMonster("nova", 26, 10, "stratum"); b.aggro = true;
+    for (let k = 1; k <= 24; k++) { s3.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxH = Math.max(maxH, Math.hypot(b.vx, b.vy)); }
+    setMonsterCeilingMode("normal");
+    check("f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875",
+      maxN <= MONSTER_CEILING_NORMAL + 1e-9 && maxH <= MONSTER_CEILING_HARDCORE + 1e-9, `maxN=${maxN.toFixed(3)} maxH=${maxH.toFixed(3)}`);
+  }
+
+  // APPROACH/FACING — disengagement returns presentation to shipped.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "stratum");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox);
+    s._disengage(m);
+    check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+      m.engaged === false && m.commitTx === null && m.commitTicks === 0 &&
+      m.stalkPaused === false && (m.stalkPauseTicks || 0) === 0 && monsterThreatStance(m).active === false,
+      `commit=${m.commitTx} stalkPaused=${m.stalkPaused}`);
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);
+  }
+}
+
+<<<<<<< builds/demo145/test3.mjs
+||||||| /tmp/c1638/f98-base-test3.mjs
+// ---------- F-GAME-52 slice 1 (EE 1617): arrival tells the truth ----------
+// Per-realm arrival lines, the arrival line as the last word at the
+// arrival instant, arrival facing the way home, and the rescue's
+// preserved silence (F-GAME-56). Pure legs run the world.js helpers;
+// view legs are source pins, stated as such.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const realmIds = REALMS.map((r) => r.id);
+  check("portal-arrival: REALMS carries 14 realms", realmIds.length === 14);
+  check("portal-arrival: arrival beat selected per destination realm (nova keeps BEAT-cross-nova, ashfall keeps BEAT-cross-ashfall)",
+    arrivalBeatId("nova") === "BEAT-cross-nova" && arrivalBeatId("ashfall") === "BEAT-cross-ashfall");
+--- [hunk middle elided in this excerpt; full file hub-side /tmp/c1638/conflict-f98-test3.mjs] ---
+  check("F-GAME-98 (addendum): the touch path spares the card too (TOUCH_UI names #authprompt)",
+    g98.includes('"#audio-panel, #ideas, #crafting, #authprompt"'));
+  const pg98 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const authDiv98 = (pg98.match(/<div class="overlay hudpanel" id="authprompt" style="([^"]*)"/) || [])[1] || "";
+  check("F-GAME-98 (addendum): the sign-in card renders viewport-centered (left:50%, top:50%, translate(-50%,-50%))",
+    authDiv98.includes("left:50%") && authDiv98.includes("top:50%") && authDiv98.includes("translate(-50%,-50%)"));
+  check("F-GAME-98 (addendum): the card is a real surface while up (container pointer-events auto)",
+    /#authprompt \{ pointer-events: auto; \}/.test(pg98));
+  check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+    built98.includes('closest("#authprompt")') && built98.includes("translate(-50%,-50%)"));
+}
+
+>>>>>>> /tmp/c1638/f98-other-test3.mjs
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+hunk_total_lines=201
+ours_side_lines=0
+=== INSPECT DONE ===

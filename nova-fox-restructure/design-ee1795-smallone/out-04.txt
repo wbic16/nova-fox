@@ -1,0 +1,579 @@
+=== seeding: rise chain + bouncerRises ===
+2041:      // hash says so (one in four — see huskRises).
+2042:      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+2044:        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+2045:          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+2046:          : realmId === "nova" && bouncerRises(r.seed, sx, sy)
+2047:            ? "bouncer" // THE BOUNCER: a Nova Prime scroll that would rise a surface thing rises a bouncer instead when its hash says so (one in four — see bouncerRises); placed AFTER the flicker branch, so in Nova Prime the flicker keeps precedence and the bouncer's effective rise is (4/5)x(1/4) = 1/5 — every other realm's chain is untouched
+2048:          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+2049:            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+2050:            : realmId === "trust" && stratumRises(r.seed, sx, sy)
+2051:            ? "stratum" // THE STRATUM: a Trust Fall scroll that would rise a surface thing rises a stratum instead when its hash says so (one in four — see stratumRises)
+2052:            : realmId === "elven" && mossRises(r.seed, sx, sy)
+2053:            ? "moss" // THE MOSS: an Elven Path scroll that would rise a surface thing rises a moss instead when its hash says so (one in four — see mossRises); placed BEFORE the thicket branch, so in Elven the thicket's effective rise is 3/16 and the surface fallback 9/16 — every other realm's chain is untouched
+2054:            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+2055:            ? "thicket" // THE THICKET: an Elven Path scroll that would rise a surface thing rises a thicket instead when its hash says so (one in four — see thicketRises)
+2056:            : realmId === "willow" && witheRises(r.seed, sx, sy)
+2057:            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+2058:            : realmId === "orchid" && bloomRises(r.seed, sx, sy)
+2059:            ? "bloom" // THE BLOOM: an Orchid Flow scroll that would rise a surface thing rises a bloom instead when its hash says so (one in four — see bloomRises)
+2060:            : realmId === "plain" && reachRises(r.seed, sx, sy)
+2061:            ? "reach" // THE REACH: a Plain View scroll that would rise a surface thing rises a reach instead when its hash says so (one in four — see reachRises)
+2062:            : realmId === "halycon" && paleRises(r.seed, sx, sy)
+2063:            ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+2064:            : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+2065:            ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effective rate is 3/16 while Logos keeps 1/4
+2066:            : realmId === "logos" && mesaRises(r.seed, sx, sy)
+2067:            ? "mesa" // THE MESA: a Logos Prime scroll that would rise a surface thing rises a mesa instead when its hash says so (one in four — see mesaRises); placed BEFORE the bracehold branch, so in Logos the bracehold's effective rate is 3/16 while Ni-Knight keeps its pillar-set 3/16 — the two terrace realms end symmetric
+2068:            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+2069:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+4337:export function huskRises(seed, sx, sy) {
+4351:export function flickerRises(seed, sx, sy) {
+4653:// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 11, pillarRises
+4740:// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 9, mesaRises 1-in-4
+4871:// bouncerRises 1-in-4, placed in the rise chain AFTER flickerRises.
+4942:// scroll's own identity, exactly the huskRises idiom.
+4943:export function braceholdRises(seed, sx, sy) {
+4949:// own identity, exactly the huskRises idiom.
+4950:export function undercutRises(seed, sx, sy) {
+4956:// identity, exactly the huskRises idiom.
+4957:export function stratumRises(seed, sx, sy) {
+4963:// identity, exactly the huskRises idiom.
+4964:export function thicketRises(seed, sx, sy) {
+4970:// identity, exactly the huskRises idiom.
+4971:export function witheRises(seed, sx, sy) {
+4977:// identity, exactly the huskRises idiom.
+4978:export function bloomRises(seed, sx, sy) {
+4984:// identity, exactly the huskRises idiom.
+4985:export function reachRises(seed, sx, sy) {
+4991:// identity, exactly the huskRises idiom.
+4992:export function paleRises(seed, sx, sy) {
+4998:// identity, exactly the huskRises idiom.
+4999:export function pillarRises(seed, sx, sy) {
+5005:// identity, exactly the huskRises idiom.
+5006:export function mesaRises(seed, sx, sy) {
+5012:// identity, exactly the huskRises idiom.
+5013:export function mossRises(seed, sx, sy) {
+5019:// identity, exactly the huskRises idiom (his own salt: |bouncer|).
+5020:export function bouncerRises(seed, sx, sy) {
+bouncerRises_first=2046
+1977:    if (!s && create) s = this._createScroll(realmId, sx, sy);
+1981:  _createScroll(realmId, sx, sy) {
+    if (!s && create) s = this._createScroll(realmId, sx, sy);
+    return s || null;
+  }
+
+  _createScroll(realmId, sx, sy) {
+    const r = realmById(realmId);
+    const seed = kernels.hash(`${r.seed}|scroll|${sx},${sy}`);
+    const foam = kernels.foam(seed, LIFE_N, LIFE_N);
+    let grid = new Uint8Array(LIFE_N * LIFE_N);
+    for (let i = 0; i < foam.length; i++) grid[i] = foam[i] === "=" ? 1 : 0;
+    // Pockets arrive already grown: evolve before anyone enters.
+    for (let i = 0; i < 12; i++) grid = kernels.life(grid, LIFE_N, LIFE_N);
+    const s = {
+      realmId, sx, sy, seed,
+      grid, // Uint8Array LIFE_N*LIFE_N — the scroll's living state
+      gravDir: 1, // +1: down is -y. -1: down is +y (the place remembers)
+      born: this.tickCount,
+    };
+    this.scrolls.set(scrollKey(realmId, sx, sy), s);
+    this.log("scroll", `${r.name} ${sx},${sy}`,
+      `a page of the chart opens (${this.lifeOf(s)} living cells)`);
+    if (this.genesisLife === null) {
+      // Baseline for the escalation law, taken once the spawn
+      // neighborhood exists (the game ensures 3x3 at boot).
+      let total = 0;
+      for (const sc of this.scrolls.values()) total += this.lifeOf(sc);
+      if (this.scrolls.size >= 9) this.genesisLife = total;
+    }
+    // Monsters live in subspace from the start: most scrolls hold one.
+    // EE 1088 (P-3): the realm's standing bound — a scroll opens its
+    // monster only while the realm holds fewer than the cap.
+    if (realmId !== "workshop" && realmId !== "blade-guide" &&
+        // F-GAME-52: no monsters seed on the Blade Guide's ground —
+        // an audience, not a hunting ground (mirrors the Workshop
+        // guard, same reason of record).
+        kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+      let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
+      let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+      // F-GAME-43 (EE 1368): home-realm placement clearing — a
+      // scroll-spawn monster in Nova may not be placed within the
+      // engage radius (24 cells) of the Arrival cell: boot builds
+      // a 3x3 neighbourhood, so an uncleared placement could sit
+      // ~3 cells from the fox's first breath. Relocation follows
+      // the placement hash idiom (fresh salts, same 6-25 in-scroll
+      // band); if no tried cell clears the radius, the spawn is
+      // suppressed — the scroll opens quiet. Other realms are
+      // unchanged (their Arrivals are not the login threshold).
+      let placeOk = true;
+      if (realmId === "nova") {
+        const acx = cellOfBlock(ARRIVAL.nova.x), acy = cellOfBlock(ARRIVAL.nova.z);
+        const clears = (x, y) => (x - acx) * (x - acx) + (y - acy) * (y - acy) >=
+          FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+        if (!clears(gx, gy)) {
+          placeOk = false;
+          for (let k = 0; k < 40 && !placeOk; k++) {
+            const cx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx2|${sx},${sy}|${k}`) % 20);
+            const cy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my2|${sx},${sy}|${k}`) % 20);
+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+          }
+        }
+      }
+      // Item #6 (THE CINDER HUSK): an Ashfall scroll that would rise
+      // a surface thing rises a husk instead when the scroll's own
+      // hash says so (one in four — see huskRises).
+      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+        ? "husk"
+        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+          : realmId === "nova" && bouncerRises(r.seed, sx, sy)
+            ? "bouncer" // THE BOUNCER: a Nova Prime scroll that would rise a surface thing rises a bouncer instead when its hash says so (one in four — see bouncerRises); placed AFTER the flicker branch, so in Nova Prime the flicker keeps precedence and the bouncer's effective rise is (4/5)x(1/4) = 1/5 — every other realm's chain is untouched
+          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+            : realmId === "trust" && stratumRises(r.seed, sx, sy)
+            ? "stratum" // THE STRATUM: a Trust Fall scroll that would rise a surface thing rises a stratum instead when its hash says so (one in four — see stratumRises)
+            : realmId === "elven" && mossRises(r.seed, sx, sy)
+            ? "moss" // THE MOSS: an Elven Path scroll that would rise a surface thing rises a moss instead when its hash says so (one in four — see mossRises); placed BEFORE the thicket branch, so in Elven the thicket's effective rise is 3/16 and the surface fallback 9/16 — every other realm's chain is untouched
+            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+            ? "thicket" // THE THICKET: an Elven Path scroll that would rise a surface thing rises a thicket instead when its hash says so (one in four — see thicketRises)
+            : realmId === "willow" && witheRises(r.seed, sx, sy)
+            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+=== cap count / carriable ===
+606:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+2013:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+2157:  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+2165:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+2700:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+3116:  _realmSurfaceCount(realmId) {
+3311:  carryMonster(m, toRealmId, gx, gy) {
+        // guard, same reason of record).
+        kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+      let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
+      let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+      // F-GAME-43 (EE 1368): home-realm placement clearing — a
+      // scroll-spawn monster in Nova may not be placed within the
+      // engage radius (24 cells) of the Arrival cell: boot builds
+      // a 3x3 neighbourhood, so an uncleared placement could sit
+      // ~3 cells from the fox's first breath. Relocation follows
+      // the placement hash idiom (fresh salts, same 6-25 in-scroll
+      // band); if no tried cell clears the radius, the spawn is
+      // suppressed — the scroll opens quiet. Other realms are
+      // unchanged (their Arrivals are not the login threshold).
+      let placeOk = true;
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+    if (m.kind === "wisp" || m.kind === "guardian") return false;
+    const nativeId = m.nativeRealmId ?? m.realmId;
+    m.realmId = toRealmId;
+    m.gx = gx;
+    m.gy = gy;
+    m.px = gx; m.py = gy; m.vx = 0; m.vy = 0; // F-GAME-51: a carried thing arrives at rest — its continuous state is re-placed with its cell
+    m.hx = gx;
+    m.hy = gy;
+    m.restTicks = 0;
+=== spawnMonster roles / pack / speed ===
+spawnMonster=1938
+    this.monsters = []; // monster records (see spawnMonster)
+    this.overrides = new Map(); // realmId -> Map("x,y,z" -> block)
+    this.wal = []; // inscription segments, in order
+    this.seq = 0;
+    this.tickCount = 0;
+    this.hatGranted = false;
+    this.questDone = false;
+    this.growth = new Map(); // "realm|gx,gy" -> 0..1 growth level (ramps, never snaps)
+    this.chisel = new Map(); // realmId -> Map("x,y,z" -> 1|2) sub-block shaping
+    this.items = []; // placed things (weapon + charms), see ITEM_DEFS
+    this.dailyClaimed = new Set(); // date strings whose daily pocket was reached
+    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+    this._itemsPlaced = new Set(); // realmIds whose (0,0)-scroll items exist
+    this.genesisLife = null; // total alive cells when the first scrolls opened
+    this._monsterSeq = 0;
+    this.gummies = []; // wg9: gummy-bear records (creatures, NOT monsters \u2014 no hp, no fight state)
+    this._gummySeq = 0;
+    this._muffinsPlaced = new Set(); // wg9: realmIds whose muffin items exist
+    this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
+    this.fightEvents = []; // A2-MONSTER: actions/morphs the view applies (hurt, cues)
+    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
+    this._nextSpawnTick = 0; // EE 995: the random-rise clock (item 9)
+    this.transitPocket = null; // EE 995: the wormhole's room (items 5+6) — set by beginTransit (restored, Attempt 2)
+    this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
+    this.tunnels = new Map(); // EE 1034: standing wormholes, key -> record (the chart's resolved set)
+    this.geo = new Map(); // P-1: resolved shared geometry, realmId -> Map("x,y,z" -> block) (the chart's record, replayed)
+    this.dragonKilled = false; // EE 1034: the dragon flag (Beat 2 sets it; nothing here does yet) — EE 1338: no longer a flight gate
+    this.log("genesis", "the chart", "the world is loaded; the dark is counted, not empty");
+  }
+
+  log(op, where, detail) {
+    this.wal.push({ seq: ++this.seq, op, where, detail });
+  }
+
+  // --- scrolls ---------------------------------------------------------
+
+  getScroll(realmId, sx, sy, create = true) {
+    const key = scrollKey(realmId, sx, sy);
+    let s = this.scrolls.get(key);
+    if (!s && create) s = this._createScroll(realmId, sx, sy);
+    return s || null;
+  }
+
+  _createScroll(realmId, sx, sy) {
+    const r = realmById(realmId);
+    const seed = kernels.hash(`${r.seed}|scroll|${sx},${sy}`);
+    const foam = kernels.foam(seed, LIFE_N, LIFE_N);
+    let grid = new Uint8Array(LIFE_N * LIFE_N);
+    for (let i = 0; i < foam.length; i++) grid[i] = foam[i] === "=" ? 1 : 0;
+    // Pockets arrive already grown: evolve before anyone enters.
+    for (let i = 0; i < 12; i++) grid = kernels.life(grid, LIFE_N, LIFE_N);
+    const s = {
+      realmId, sx, sy, seed,
+      grid, // Uint8Array LIFE_N*LIFE_N — the scroll's living state
+      gravDir: 1, // +1: down is -y. -1: down is +y (the place remembers)
+      born: this.tickCount,
+    };
+    this.scrolls.set(scrollKey(realmId, sx, sy), s);
+    this.log("scroll", `${r.name} ${sx},${sy}`,
+      `a page of the chart opens (${this.lifeOf(s)} living cells)`);
+    if (this.genesisLife === null) {
+      // Baseline for the escalation law, taken once the spawn
+      // neighborhood exists (the game ensures 3x3 at boot).
+      let total = 0;
+      for (const sc of this.scrolls.values()) total += this.lifeOf(sc);
+      if (this.scrolls.size >= 9) this.genesisLife = total;
+    }
+    // Monsters live in subspace from the start: most scrolls hold one.
+    // EE 1088 (P-3): the realm's standing bound — a scroll opens its
+    // monster only while the realm holds fewer than the cap.
+    if (realmId !== "workshop" && realmId !== "blade-guide" &&
+        // F-GAME-52: no monsters seed on the Blade Guide's ground —
+        // an audience, not a hunting ground (mirrors the Workshop
+        // guard, same reason of record).
+        kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+=== MONSTER_ACCEL + ceilings + monsterAccelFor ===
+497:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+528:// the accel rate (monsterAccelFor, below) and the strike cadence
+547:export function monsterAccelFor(m) {
+549:  // thing, hitsTaken 0, reads exactly the shipped MONSTER_ACCEL).
+556:  return (MONSTER_ACCEL[m.kind] ?? 1.0) * (1 + AGGRESSION_ACCEL_PER_HIT * aggressionLevel(m))
+592:export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+593:export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+594:export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+600:  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+2762:    const A = opts.accel !== undefined ? opts.accel : monsterAccelFor(m);
+4454:// inside monsterAccelFor, upstream of the desired-velocity ceiling
+4571:// _monsterMove's integration, downstream of monsterAccelFor and
+4594:// model: MONSTER_ACCEL.surface stays 1.0 and the ceilings stand.
+4704:// NON-HUNT gaits only, downstream of monsterAccelFor (which still
+4705:// reads the shipped default 1.0 for this kind — no MONSTER_ACCEL
+4743:// phase 0 only, and NO MONSTER_ACCEL entry are all untouched; this
+4793:// re-timed by this layer, and MONSTER_ACCEL gains no mesa entry
+4794:// (monsterAccelFor still reads the shipped default 1.0), so the
+4869:// cap-counted, visibility default (phase 0 only), NO MONSTER_ACCEL
+=== mesh scale / size precedents in buildMonsterMesh ===
+5146:function buildMonsterMesh(kind) {
+204:const NOTE_SCALE = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17]; // semitones
+306:    const f = 196 * Math.pow(2, NOTE_SCALE[noteIdx] / 12);
+656:      const f = 196 * Math.pow(2, NOTE_SCALE[(n - 1) % 11] / 12);
+4268:// 50%". Every swing visual renders at ATTACK_ANIM_SCALE x its EE 1532
+4270:// (0.55 x ATTACK_ANIM_SCALE = 0.275) and the swoosh arc's per-frame
+4275:const ATTACK_ANIM_SCALE = 0.5;
+4317:    inner.scale.setScalar(0.55 * ATTACK_ANIM_SCALE); // F-GAME-83: 0.275 - half the EE 1532 held-sword size
+4546:      glow.scale.set(d / glow.geometry.parameters.width, d / glow.geometry.parameters.height, 1);
+5138:  rec.sprite.scale.set(bar.width, bar.height, 1);
+5201:    g.scale.setScalar(1.7);
+5213:    belly.scale.set(1.05, 0.92, 1.0);
+5232:      boot.scale.set(1.5, 0.55, 0.9);
+5272:      palm.scale.set(1, 0.8, 1.2);
+5305:      white.scale.set(0.5, 1.1, 0.8);
+5324:    mouthHole.scale.set(1, 0.4, 1);
+5394:      foot.scale.set(1.5, 0.55, 1.0);
+5401:      mainPad.scale.set(1.2, 0.4, 1);
+5406:        toePad.scale.set(1, 0.4, 1);
+5419:    belly.scale.set(1.02, 0.95, 0.98);
+5423:    torsoH.scale.set(1.0, 0.9, 0.95);
+5447:      paw.scale.set(1, 0.85, 1.1);
+5477:    muzzle.scale.set(0.8, 0.7, 1.0);
+5481:    noseH.scale.set(0.6, 0.8, 1.2);
+5494:      dot.scale.set(0.5, 1, 1);
+5521:    g.scale.setScalar(1.3);
+5539:    g.scale.setScalar(1.1);
+5541:    body.scale.set(1.35, 0.72, 1.15); // squat and wide
+5576:      shoe.scale.set(1.45, 0.55, 0.85); // oversized: a full head-width long
+5617:      palm.scale.set(1, 0.8, 1.15);
+5655:    face.scale.set(0.55, 0.78, 0.92);
+5670:      white.scale.set(0.45, 1.25, 0.8);
+5673:      pupil.scale.set(0.4, 1.1, 0.7);
+5693:    mouth.scale.set(1, 0.55, 1);
+5697:    lip.scale.set(1, 0.55, 1);
+5740:    g.scale.setScalar(0.95);
+5742:    body.scale.set(1.6, 0.55, 0.9); // long and low
+5756:    body.scale.set(1.15, 0.9, 1.0); // a slab, wider than it is tall
+5773:    body.scale.set(0.9, 1.05, 0.9);
+5790:    body.scale.set(0.85, 1.1, 0.85);
+5808:    body.scale.set(1.05, 0.75, 1.05);
+5829:    body.scale.set(1.6, 0.45, 0.75);
+5848:    body.scale.set(1.35, 0.55, 1.1);
+5868:    body.scale.set(0.8, 1.45, 0.8);
+5905:    face.scale.set(0.55, 1.05, 0.92);
+5918:      oval.scale.set(0.55, 1.6, 0.9); // a vertical oval
+5968:    body.scale.set(1.5, 0.6, 1.3);
+6051:    body.scale.set(1.15, 0.5, 1.15);
+6073:    body.scale.set(1.35, 0.78, 0.8);
+6219:  heart.scale.setScalar(hs);
+6240:  sp.scale.setScalar(1.15);
+6250:  stoneHeart.scale.setScalar((claimed ? 0.8 : 1.15) * (1 + pulse * 0.06));
+6469:    u.honeybearBelly.scale.set(bb.x * br, bb.y, bb.z * br);
+6577:    if (vis) { const bs = princeBreathScale(state.realm, now); u.princeBreath.scale.set(bs, bs, bs); }
+6750:      mesh.scale.setScalar(s);
+6758:      // (ATTACK_ANIM_SCALE, untouched) and from the recoilTicks offset
+6867:  grp.scale.setScalar(0.85); // roughly fox-cub scale
+7094:  joyMesh.scale.setScalar(joyMesh.scale.x + (target - joyMesh.scale.x) * Math.min(1, dt * 6));
+7805:      slamRing.scale.setScalar(0.6 + k * 2.6);
+9470:  r.mesh.scale.setScalar(1 + 0.045 * Math.sin(now / 240));
+11797:  formSprite.scale.set(0.6 * FORM_LIMITS.boxScaleCeiling, 1.8 * FORM_LIMITS.boxScaleCeiling, 1);
+=== ear geometry: Long-Ears + Prince ears ===
+174:// spawn meadow for learning the strike on. It never hunts, never hurts.
+195:  clearTimeout(toast._t);
+248:    gain.gain.linearRampToValueAtTime(peak, t + 0.012);
+319:    gn.gain.linearRampToValueAtTime(peak, t + 0.09);
+365:      // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+369:      // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+373:      // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+385:      // THE MOSS: a soft mat-tear — damp moss parting as the mat breaks.
+389:      // THE BOUNCER: a spring uncoiling wrong — a bright twang and a papery stripe-tear.
+465:  honeybearHum() {
+466:    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): a hum in the
+467:    // bear's register — the notes arrive in the right order but
+469:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+474:    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+475:    const phrase = honeybearHumPhrase();
+477:      const hz = honeybearHumNoteHz(i);
+479:      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+480:      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+481:      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+484:  longearsTick() {
+485:    // THE LONG-EARS (F-GAME-90 slice 4, EE 1731): nothing at range;
+486:    // inside 6 cells (the sync gates on longearsTickAudible), a
+487:    // very quiet ticking — two ticks, never three, at the ears'
+488:    // lag interval: the tick offsets ARE the two ear lags
+489:    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+492:    this.stats.longearsTicks = (this.stats.longearsTicks || 0) + 1;
+493:    const offsets = longearsTickOffsetsMs();
+495:      this.tone(LONGEARS_TICK_HZ, { type: "sine", peak: LONGEARS_TICK_GAIN, decay: 0.07, delay: offsets[i] / 1000 });
+498:  princeBranchSnap(trueBearingDeg) {
+503:    // this voice sounds the snap at the panned bearing.
+506:    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+527:    // to (syncBouncer fires it BOUNCER_SPRING_LEAD_MS early, the
+567:    f.frequency.linearRampToValueAtTime(880, t + dur * 0.45);
+568:    f.frequency.linearRampToValueAtTime(300, t + dur);
+583:      og.gain.linearRampToValueAtTime(0.11, t0 + 1.1);
+612:    // WHIRRS while the fox is near it (and all through a transit)
+613:    // — two detuned sines at the edge of hearing, the battleDrone
+619:        gn.gain.linearRampToValueAtTime(0.035, this.ctx.currentTime + 0.6);
+629:        wn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.35);
+647:  // the instrument's own eleven notes, for the moments that earn
+673:  // sines at the edge of hearing.
+698:        g.gain.linearRampToValueAtTime(0.03, this.ctx.currentTime + 0.8);
+708:        dn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.4);
+1097://     linear-in-dB over 4 s from the silence floor to nominal.
+1120:// the crossing unmade) clears the transit hold, so the still-
+1212:  onLinkCleared() {
+1368:// THREE mechanisms decide whether a beat is ever heard; each was
+1369:// broken in turn, and each fix is load-bearing:
+1386://     it doesn't play properly — I did hear it though"). EE 177's
+1391://     unlocked it (0.00 s of 15.84 s heard); N-02 got 1.58 s of
+1396://     time, in trigger order, each heard through to its end, with a
+1419:  endedIds: [],    // beats heard through to their end, in order
+1514:      // Complete is a state, not a disappearance: show the full bar
+1637:  // heard. That cut is the PLAYER's own action (guide-lines click
+1640:  // UNHEARD spine beat is neither dropped from the queue nor cut
+1641:  // while speaking — beats speak one at a time, each heard
+1644:  // let go are ones already heard (endedIds) or already skipped
+1688:    if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = 0; }
+1710:    if (this.gapTimer) { clearTimeout(this.gapTimer); this.gapTimer = 0; }
+1817:  "BEAT-cross-halycon": "Halycon Vector — bare ground, and the dark closes in near.",
+1830:  "BEAT-barrow": "The Unexpected Hall, Fox. Find the Shadow, strike at the Heart. Your vision alone can fix it.",
+1831:  "BEAT-quest": "This ... is the (gasp) Nova Heart, Fox! You've earned this - take the hat. It's yours, for good!",
+1834:  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+1944:    clearTimeout(banterLineTimer);
+1999:// hear the cue again.
+2011:// scroll or storage). Per tick the field warms sand-bearing cells
+2012:// near the fox and cools the ones he leaves; the render rides the
+2043:  xsTintedChunks.clear();
+2066:    // build, never per tick, and cold sand wears them too.
+2079:        if (!isSandBearingAt(sub, state.realm, gx, gz)) continue;
+2124:// The observation stream: a few times a second the engine hears
+2237:// Leaving the Workshop ends a rescue visit (the silence clears);
+2247:    clearRescue(identity);
+2391:// and a new game does not clear them.
+2493:// on the public route). An earlier 404 verification (2026-11-22,
+2510:  formCoord: "1.1.1/1.1.6/1.1.1", // the forms scroll: the shapes foxes wear (demo6; coordinate reassigned at integration — demo6 and demo10 both claimed 1.1.1/1.1.5/1.1.1; gravity kept it, forms moved to 1.1.6)
+2524:  ideaRows: [], // ideas actually read back, resolved to their current state
+2542:// Bearer token on inserts only. Reads stay public, exactly as the
+2549:      history.replaceState(null, "", location.pathname + location.search);
+2636:  if (trailTimer !== null) { clearInterval(trailTimer); trailTimer = null; }
+=== LONGEARS / PRINCE ear measures world.js ===
+482:export const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+834:// bar CLEARS on death (alive false) and on disengage: _disengage
+2590:        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+2763:    // THE HONEYBEAR (F-GAME-90 slice 3): the surface kind's rate
+2771:    // forward rate, and the heavy decel (HONEYBEAR_DECEL_FACTOR,
+2783:    // THE LONG-EARS (F-GAME-90 slice 4): the pillar kind's binary
+2815:    // THE LONG-EARS: BINARY motion on the pillar's NON-HUNT gaits
+2825:    // LONGEARS_REST_TICKS of stillness must pass before another can
+2862:      const parC = Math.max(-(honey ? Aeff * HONEYBEAR_DECEL_FACTOR : Aeff), Math.min(Aeff, par)); // THE HONEYBEAR: heavy decel on the non-hunt gait — the backward clamp is DECEL_FACTOR x his own (already honey-slow) rate, so he stops like a dropped weight while starting like wading
+2942:    // THE HONEYBEAR: the step ledger advances by the distance the
+2948:    // THE LONG-EARS: a stride that integrated (or was refused by
+2950:    if (leStride) m._longearsRestTicks = LONGEARS_REST_TICKS;
+3139:      if (o.mode === "search") o.searchTicks = SEARCH_TICKS; // fresh trail: full clock
+3206:      m.searchTicks = SEARCH_TICKS;
+3224:      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+3507:  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+4536:// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+4551:export const HONEYBEAR_HEAD_BASE_D = 0.62; // the proportional head diameter for this body, local units
+4552:export const HONEYBEAR_HEAD_SCALE = 1.10; // head 10% too large: the stated drift
+4553:export function honeybearHeadD() { return HONEYBEAR_HEAD_BASE_D * HONEYBEAR_HEAD_SCALE; }
+4554:export const HONEYBEAR_TOTAL_H = 1.85; // total standing height, local units
+4557:export const HONEYBEAR_HEAD_TILT_DEG = 6; // degrees, exactly as designed
+4558:export function honeybearHeadTiltRad() { return HONEYBEAR_HEAD_TILT_DEG * Math.PI / 180; }
+4563:// step is HONEYBEAR_STEP_CELLS of distance the body actually
+4575:export const HONEYBEAR_STEP_CELLS = 0.6; // one step = 0.6 cells of travelled distance
+4576:export const HONEYBEAR_HITCH_EVERY = 4; // every fourth step hitches
+4577:export function honeybearStepIsHitch(stepIndex) { return (((stepIndex || 0) % HONEYBEAR_HITCH_EVERY) + HONEYBEAR_HITCH_EVERY) % HONEYBEAR_HITCH_EVERY === HONEYBEAR_HITCH_EVERY - 1; } // steps 3, 7, 11, ... are the hitch steps
+4582:  while (m._honeybearStepAcc >= HONEYBEAR_STEP_CELLS) {
+4583:    m._honeybearStepAcc -= HONEYBEAR_STEP_CELLS;
+4595:export const HONEYBEAR_ACCEL_FACTOR = 0.55; // honey-slow: he starts like wading
+4596:export const HONEYBEAR_HITCH_ACCEL_FACTOR = 0.30; // the hitch step barely spools
+4598:  return honeybearStepIsHitch(stepIndex) ? HONEYBEAR_HITCH_ACCEL_FACTOR : HONEYBEAR_ACCEL_FACTOR;
+4600:export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+4610:export const HONEYBEAR_GAZE_OFFSET_DEG = 4; // ~4 degrees past the fox, exactly as designed
+4611:export function honeybearGazeOffsetRad() { return HONEYBEAR_GAZE_OFFSET_DEG * Math.PI / 180; }
+4622:export const HONEYBEAR_BREATH_MS = 3600; // one slow breath
+4623:export function honeybearBreathScale(tMs) { return 1 + 0.045 * Math.sin((tMs || 0) * Math.PI * 2 / HONEYBEAR_BREATH_MS); }
+4627:// phrase is five slots; exactly one slot (HONEYBEAR_HUM_REST_INDEX)
+4630:export const HONEYBEAR_HUM_BASE_HZ = 196; // the bear's register (G3)
+4631:export const HONEYBEAR_HUM_SEMITONES = [0, 4, 7, 4, 0]; // the phrase's notes, in order
+4632:export const HONEYBEAR_HUM_REST_INDEX = 2; // the third slot rests where a note should be
+4633:export const HONEYBEAR_HUM_NOTE_MS = 340;
+4634:export const HONEYBEAR_HUM_GAIN = 0.12;
+4636:  return HONEYBEAR_HUM_SEMITONES.map((semi, i) => i === HONEYBEAR_HUM_REST_INDEX ? null : semi);
+4641:  return HONEYBEAR_HUM_BASE_HZ * Math.pow(2, phrase[slotIndex] / 12);
+4644:// THE LONG-EARS (F-GAME-90 slice 4, EE 1731 design): the pillar
+4662:export const LONGEARS_EAR_FOX_LAG_MS = 300; // 0.3 s, exactly as designed
+4663:export const LONGEARS_EAR_BEHIND_LAG_MS = 900; // 0.9 s, exactly as designed
+4664:export function longearsEarLagMs(ear) { return ear === "behind" ? LONGEARS_EAR_BEHIND_LAG_MS : LONGEARS_EAR_FOX_LAG_MS; }
+4666:export const LONGEARS_BEHIND_CELLS = 3; // the behind ear's mark: 3 cells behind the fox, on his facing line
+4683:export const LONGEARS_FACE_D = 0.62; // the white face's diameter, local units
+4684:export const LONGEARS_LEFT_EYE_CLOSE_DIR = "top-down"; // the left eye closes top-down
+4685:export const LONGEARS_RIGHT_EYE_CLOSE_DIR = "bottom-up"; // the right eye closes bottom-up
+4686:export const LONGEARS_BLINK_CYCLE_MS = 4700; // one slow blink cycle
+4687:export const LONGEARS_BLINK_CLOSE_MS = 280; // the close's own window inside the cycle
+4689:  const ph = (((tMs || 0) % LONGEARS_BLINK_CYCLE_MS) + LONGEARS_BLINK_CYCLE_MS) % LONGEARS_BLINK_CYCLE_MS;
+4690:  const f = ph < LONGEARS_BLINK_CLOSE_MS ? Math.sin(ph / LONGEARS_BLINK_CLOSE_MS * Math.PI) : 0;
+4691:  return { left: f, right: f, leftDir: LONGEARS_LEFT_EYE_CLOSE_DIR, rightDir: LONGEARS_RIGHT_EYE_CLOSE_DIR };
+4712:export const LONGEARS_REST_TICKS = 6; // the stillness between strides, in world ticks
+4722:export const LONGEARS_TICK_RANGE_CELLS = 6; // inside 6 cells, and only inside
+=== bespoke sfx voices ===
+414:  whistlerWhistle() {
+450:  captainRoar() {
+452:    // own resonance (captainRoarHz, world.js).
+454:    this.stats.captainRoars = (this.stats.captainRoars || 0) + 1;
+455:    this.tone(captainRoarHz(), { type: "sawtooth", peak: 0.3, decay: 1.1, slide: -8 });
+465:  honeybearHum() {
+469:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+474:    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+475:    const phrase = honeybearHumPhrase();
+477:      const hz = honeybearHumNoteHz(i);
+484:  longearsTick() {
+486:    // inside 6 cells (the sync gates on longearsTickAudible), a
+489:    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+492:    this.stats.longearsTicks = (this.stats.longearsTicks || 0) + 1;
+493:    const offsets = longearsTickOffsetsMs();
+498:  princeBranchSnap(trueBearingDeg) {
+501:    // position by ~40 degrees (princeBranchSnapPanDeg, world.js).
+502:    // The sync is the once-only gate (princeBranchSnapShouldFire);
+505:    this.stats.princeBranchSnaps = (this.stats.princeBranchSnaps || 0) + 1;
+506:    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+524:  bouncerSpring() {
+531:    this.stats.bouncerSprings = (this.stats.bouncerSprings || 0) + 1;
+6087:    const bouncerSprings = [];
+6098:      bouncerSprings.push(coil);
+6123:    g.userData.bouncerSprings = bouncerSprings;
+6297:const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
+6355:const captainRoarAt = new Map(); // monster id -> last roar (ms)
+6420:  const roarAt = captainRoarAt.get(m.id);
+6448:const honeybearHumAt = new Map(); // monster id -> last hum (ms)
+6497:const longearsTickAt = new Map(); // monster id -> last ticking (ms)
+6537:  if (longearsTickAudible(distCells) && now - (longearsTickAt.get(m.id) || -Infinity) > LONGEARS_TICK_CYCLE_MS) {
+6538:    longearsTickAt.set(m.id, now);
+6539:    sfx.longearsTick();
+6580:  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+6584:    sfx.princeBranchSnap(bearingDeg);
+6601:const bouncerSpringAt = new Map(); // monster id -> last bounce cycle whose spring sounded
+6616:  const due = bouncerSpringDue(now, bouncerSpringAt.get(m.id));
+6618:    bouncerSpringAt.set(m.id, due);
+6619:    sfx.bouncerSpring(); // 180 ms before the landing this bounce ends in
+6662:        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+sfx_line=205
+341:  monsterHurt(kind) {
+343:    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+8305:  if ((m.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(m.kind); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+8441:  if ((best.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(best.kind); if (best.kind === "mesa") best._lastSoundAt = performance.now(); } // A2-MONSTER: the hurt noise, on a landed strike only
+=== intro cards ===
+389:      // THE BOUNCER: a spring uncoiling wrong — a bright twang and a papery stripe-tear.
+499:    // THE PRINCE (F-GAME-90 slice 5, EE 1760): a single branch-snap,
+525:    // THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): the spring of
+5977:    // THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa redesigned
+6063:    // THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): a NEW KIND — a
+6141:const MONSTER_INTROS = {
+6156:  mesa: { name: "THE PRINCE", epithet: "the mesa, kept too long in the dark — some things are not hunting you; they are watching you, which is different, and worse; hold the ten-pace band where its spit cannot reach, and finish it in two strikes on its lunge" }, // THE PRINCE (F-GAME-90 slice 5): the redesign renames him on his own card
+6158:  bouncer: { name: "THE BOUNCER", epithet: "a glimmer that learned to bounce in Nova Prime — he hangs at the top of the bounce too long, lands without bending, and his spring sounds before he lands; strike on the hang, never on the rise" },
+6166:  const intro = MONSTER_INTROS[introKindKey(kind)];
+6196:  if (kind === "bouncer") return "bouncer"; // THE BOUNCER: its intro card fires under its own name
+6267:  if (m.kind === "bouncer") return; // THE BOUNCER (F-GAME-90 §4 item 4): no charm motion — his motion is the bounce itself (syncBouncer), and a charm hop or twirl would double it
+6543:// THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa's redesign
+6588:// THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): the new kind's
+6803:      if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
+6804:      if (m.kind === "bouncer") syncBouncer(m, mesh, now, dt); // THE BOUNCER: 47-frame bounce, 350 ms apex hang, drifting stripes, spring 180 ms early
+15327:  introVideoReady: () => !!window.__INTRO_VIDEO,
+=== visibility ===
+  monsterVisible(m) {
+    if (!m.alive) return false;
+    if (m.kind === "wisp") return true; // the training thing stays in the light
+    if (m.engaged) return true; // EE 995: engaged things do not fade
+    // Item #6: the husk does not phase-dance — it stays shown for
+    // two phases of three (the Bright Charm's longer glimpse is
+    // its natural state, inside this same visibility mechanism).
+    if (m.kind === "husk") return m.phase !== 2;
+    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+    if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    // THE FLICKER: shown fully at rest; while bursting it is between
+    // glimpses — the phase mechanism inverted from the glimmer,
+    // showing only on phase 2. Visibility only, never invulnerability.
+    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+    return m.phase === 0;
+  }
+  // A strike that lands: the thing is edited out of the world, and
+  // the place keeps the scar — an override the generator will honor
+  // on every future derivation of that chunk.
+  strikeMonster(m, strikerCell = null) {
+    if (!m.alive) return false;
+=== hub MONSTER-REDESIGN doc? ===
+AUDIT.md
+DESIGN.md
+DESIGN-PROGRAM.md
+DEV-LOOP-LOG.md
+DEV-LOOP.md
+DIALOG-V5.md
+ECONOMY.md
+FEATURE-AUDIT.md
+FEATURE-STATUS.md
+FEEDBACK-2026-11-22.md
+=== END4 ===

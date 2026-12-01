@@ -1,0 +1,598 @@
+=== fox strike path game3: callers of strikeMonster ===
+6631:    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+8301:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+8439:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+// the fox is snared for SNARE_TICKS from this note; the drag's
+// next note refreshes it. The Shadow keeps its own counsel (its
+// fight is a state machine, not the hunt), and the wisp waits
+// where it was set — neither is snared.
+const SNARE_RADIUS_BLOCKS = 18;
+function fluteSnare() {
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    if (m.kind === "guardian" || m.kind === "wisp" || m.kind === "husk") continue; // Item #6: the husk is deaf — the snare cannot touch it
+    const p = monsterWorldPos(m);
+    const dx = p.x - state.pos.x, dy = p.y - state.pos.y, dz = p.z - state.pos.z;
+    if (dx * dx + dy * dy + dz * dz > SNARE_RADIUS_BLOCKS * SNARE_RADIUS_BLOCKS) continue;
+    m.snareTicks = SNARE_TICKS;
+  }
+}
+// A landed blow's whole consequence — the same flow tryStrike ends
+// in (kill word, beats, banter, the scarred chunk), factored so the
+// dash's ward-strike lands with the same weight as a held strike.
+function applyStrikeHit(m, landed) {
+  let killed = false;
+  const hurtBefore = m.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(m.id, performance.now());
+  // A2-MONSTER: recoil is set in subspace by the landed strike; the
+  // hurt noise sounds only if a strike truly landed (not a glance).
+  if ((m.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(m.kind); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+  if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(m.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(m);
+    const cx = Math.floor(p.x / CHUNK), cz = Math.floor(p.z / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    if (m.kind === "wisp") {
+      state.wispKills++;
+      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+    } else {
+      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+    }
+    guideNotify("strike");
+    onMonsterDefeated(m); // XS-2: THE defeat -> flux seam (economy creditDefeatFlux)
+  } else {
+    sfx.strikeHit();
+    playBeat("BEAT-strike-hold");
+--- second caller ---
+  }
+  return best;
+}
+
+function tryStrike(opts = {}) {
+  if (state.dead) return false;
+  // P-4: while the spectral flute sounds, the strike window is
+  // the snare's price — the hand that would strike is holding
+  // the tune.
+  if (state.flute) { fluteHandsPopup(); return false; }
+  const charged = !!opts.charged; // EE 1037 (item 4)
+  state.swingCharged = charged;
+  showSwing(); humNoteFoxAction();
+  sfx.noise({ peak: 0.08, decay: 0.08, freq: 2000 }); // the swing itself
+  // The weapon decides the arm (feedback #9): bare strike is close
+  // and single; the Star Lance reaches half again as far and lands
+  // twice the word. Either way the blow is VISIBLE — a swept arc in
+  // the view, a flash and a number where it lands.
+  const weapon = state.weapon === "lance" ? ITEM_DEFS.lance
+    : state.weapon === "sword" ? ITEM_DEFS.sword : null;
+  const damage = weapon ? weapon.damage : 1;
+  const best = strikeTarget();
+  if (!best) return false;
+  // EE 1037 (item 3): the Shadow's Heart is shuttered except in its
+  // exposure — the gate lives in subspace (guardianStrikeDamage);
+  // here it becomes the read: a glance is a grey word and a clang,
+  // never the flash of a landed blow. A charged blow (item 4) adds
+  // its point everywhere else, and cracks the shutter itself.
+  const baseLanded = best.kind === "guardian"
+    ? guardianStrikeDamage(best, { damage, charged }) : damage + (charged ? 1 : 0);
+  const landed = mpLanded(baseLanded); // MP-1: strength in numbers
+  if (landed <= 0) {
+    damagePopup("its heart is shuttered", "#8d99b0");
+    sfx.noise({ peak: 0.14, decay: 0.09, freq: 700 });
+    syncHud();
+    return true; // the strike WAS this click's verb — no chisel follows
+  }
+  let killed = false;
+  const hurtBefore = best.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+  if ((best.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(best.kind); if (best.kind === "mesa") best._lastSoundAt = performance.now(); } // A2-MONSTER: the hurt noise, on a landed strike only
+  if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(best.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(best);
+=== strikeTarget + any windup/cooldown/animation delay ===
+function strikeTarget() {
+  const weapon = state.weapon === "lance" ? ITEM_DEFS.lance
+    : state.weapon === "sword" ? ITEM_DEFS.sword : null;
+  const range = weapon ? weapon.range : 4.4;
+  const dir = new THREE.Vector3(0, 0, -1)
+    .applyEuler(new THREE.Euler(state.pitch, state.yaw, 0, "YXZ"));
+  const eye = eyePos();
+  let best = null, bestT = range;
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+    const p = monsterWorldPos(m);
+    const center = new THREE.Vector3(p.x, p.y + 0.95, p.z);
+    const to = center.clone().sub(eye);
+    const t = to.dot(dir);
+    if (t < 0 || t > bestT) continue;
+    const closest = eye.clone().add(dir.clone().multiplyScalar(t));
+    if (closest.distanceTo(center) < 1.3) { best = m; bestT = t; }
+  }
+157:  viewportCrossAt: 0, // F-GAME-57: the last viewport step-through (its cooldown keeps one crossing one crossing)
+4268:// 50%". Every swing visual renders at ATTACK_ANIM_SCALE x its EE 1532
+4270:// (0.55 x ATTACK_ANIM_SCALE = 0.275) and the swoosh arc's per-frame
+4275:const ATTACK_ANIM_SCALE = 0.5;
+4317:    inner.scale.setScalar(0.55 * ATTACK_ANIM_SCALE); // F-GAME-83: 0.275 - half the EE 1532 held-sword size
+6758:      // (ATTACK_ANIM_SCALE, untouched) and from the recoilTicks offset
+8062://     cooldown. Bound like every verb, from the same store.
+8072:const DASH_MS = 220, DASH_SPEED = 15, DASH_CD_MS = 1600, CHARGE_MS = 550;
+8073:const FEINT_MS = 350, FEINT_CD_MS = 2000; // P-4: the feint's breath and its gather (its physics are world.js's feintAccel)
+8081:  state.dashCdUntil = now + DASH_CD_MS;
+8126:  state.feintCdUntil = now + FEINT_CD_MS;
+8726:// No cost, no cooldown: the Hall is the gate. No toast, no beat —
+10854:  const shape = now - state.shapeLastMs < SHAPE_STRIKE_CD_MS
+10855:    ? `shaping · ${((SHAPE_STRIKE_CD_MS - (now - state.shapeLastMs)) / 1000).toFixed(1)}s`
+11589:// short cooldown keeps a double-tap from spending two.
+11606:    return { ok: false, reason: "cooldown" };
+12604:// cooldown is judged here on the sending side (mpPulseReady) and
+13962:        swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size
+15076:    shapeCdLeft: Math.max(0, SHAPE_STRIKE_CD_MS - (performance.now() - state.shapeLastMs)),
+=== world tick duration ===
+world.js:489:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+world.js:590:export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+world.js:591:export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+world.js:4303:// tick runs every 650 ms; 6 ticks is about 3.9 s from the last
+world.js:4398:// FLICKER_STOP_TICKS x 650 ms = 3.9 s — inside this cap by design.
+world.js:4525:export const CAPTAIN_STEP_CYCLE_MS = 1300; // two world ticks (650 ms) per full step cycle
+game3.js:1270:    this.timer = setInterval(() => this._tick(), 100);
+game3.js:2643:trailTimer = setInterval(trailRender, 110);
+game3.js:3683:setInterval(solverTick, 1000);
+game3.js:10220:setInterval(() => { try { flushDialPending(); } catch (e) { /* the gap will open */ } }, 2000);
+game3.js:13169:        mouseHoldTimer = setInterval(() => {
+game3.js:14111:setInterval(() => {
+game3.js:14275:setInterval(() => { backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, 20000);
+game3.js:14276:setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+game3.js:14496:    const backstop = setInterval(() => {
+=== _fightTick action scheduling (monster actions known ahead) ===
+  // thing on that same tick). Fires the next repertoire action when
+  // the schedule comes due; the action's world half happens here
+  // (a brace raises guardTicks), and its view half —
+  // hurt for the fox, sounds, words — is queued as a fight event
+  // the view drains (the boss.slamTick idiom, generalized).
+  _fightTick(m, pcx, pcy) {
+    const rep = MONSTER_ACTIONS[m.kind] || [];
+    if (!rep.length) return; // the wisp learns nothing
+    if ((m.guardTicks || 0) > 0) m.guardTicks--;
+    m.fightTicks = (m.fightTicks || 0) + 1;
+    const stage = monsterFightStage(m.kind, m.fightTicks);
+    if (stage !== (m.fightStage || 0)) {
+      m.fightStage = stage;
+      this.fightEvents.push({ type: "monsterAction", action: "morph",
+        monsterId: m.id, kind: m.kind, damage: 0, stage,
+        gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+      this.log("morph", realmById(m.realmId).name,
+        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+    }
+    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken) - 1; // first action lands ON the interval-th fight tick (F-GAME-96: the cadence reads hits taken)
+    if (this.tickCount < m.nextActionTick) return;
+    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken); // F-GAME-96: cadence escalation
+    const action = rep[(m.actionSeq || 0) % rep.length];
+    m.actionSeq = (m.actionSeq || 0) + 1;
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
+    const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+    // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+    // spit, shadow-spit) connects only with the fox inside
+    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+    // strike tick. A monster with no heading yet has never
+    // hunted; it faces its fox by the old rule (error 0). The
+    // guardian's slam is NOT here and takes no gate: it is an
+    // own-cell 3x3 ground AoE applied in the view (game3.js),
+    // avoided by not standing adjacent, not by out-facing it.
+    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+    if (action === "lunge") {
+      // A strike-range action: it connects within two cells. It does
+      // NOT step the thing in subspace — monster movement has one
+      // discipline (the hunt's steps, the snare's split, the husk's
+529:// (monsterActionInterval). Engage range is deliberately NOT a dial
+797:export function monsterActionInterval(kind, stage, hitsTaken = 0) {
+3449:    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken) - 1; // first action lands ON the interval-th fight tick (F-GAME-96: the cadence reads hits taken)
+export function monsterActionInterval(kind, stage, hitsTaken = 0) {
+  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+  if (!b) return 0;
+  // F-GAME-96: each landed hit taken shortens the wait by a tick,
+  // capped at AGGRESSION_MAX_HITS and floored at the shipped 3.
+  return Math.max(3, b - (stage || 0) - Math.min(AGGRESSION_MAX_HITS, Math.max(0, hitsTaken || 0)));
+}
+// Low-HP white-out (Play 1): below a quarter of full health the
+// screen starts to go white, deepening as the fox fades. Pure, so
+// the suite pins the curve the view (syncHud) renders verbatim.
+export const LOW_HP_FRAC = 0.25;
+export function lowHpWhite(hp, maxHp) {
+  if (!maxHp || maxHp <= 0) return { on: false, opacity: 0 };
+  const frac = Math.max(0, hp) / maxHp;
+  if (frac >= LOW_HP_FRAC) return { on: false, opacity: 0 };
+=== spawnMonster role chain ===
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+        : kind === "bloom" ? "hunter" // THE BLOOM: always a hunter, never a stalker — it comes straight at the fox, alone in the lush
+        : kind === "reach" ? "stalker" // THE REACH: always a stalker, never a hunter — it runs to cut the fox off, across the flat
+        : kind === "pale" ? "hunter" // THE PALE: always a hunter, never a stalker — it comes straight at the fox across the bare flats, alone in the light
+        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+        : kind === "mesa" ? "hunter" // THE MESA: always a hunter, never a stalker — it comes straight at the fox across the steps, alone on the terraces
+        : kind === "bouncer" ? "hunter" // THE BOUNCER: always a hunter, never a stalker — it comes straight at the fox, alone on the bounce
+        : kind === "moss" ? "stalker" // THE MOSS: always a stalker, never a hunter — it runs to where the fox is going and posts itself in the moss on his line, in plain texture
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. 'surface' things and cinder husks
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+=== buildMonsterMesh branch starts + group scales ===
+344:    if (kind === "flicker") {
+348:    } else if (kind === "bracehold") {
+352:    } else if (kind === "stratum") {
+356:    } else if (kind === "thicket") {
+360:    } else if (kind === "withe") {
+364:    } else if (kind === "bloom") {
+368:    } else if (kind === "reach") {
+372:    } else if (kind === "pale") {
+376:    } else if (kind === "pillar") {
+380:    } else if (kind === "mesa") {
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  if (kind === "wisp") {
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+  if (kind === "surface") {
+  if (kind === "husk") {
+    g.scale.setScalar(1.3);
+  if (kind === "bracehold") {
+    g.scale.setScalar(1.1);
+  if (kind === "flicker") {
+  if (kind === "undercut") {
+    g.scale.setScalar(0.95);
+  if (kind === "stratum") {
+  if (kind === "thicket") {
+  if (kind === "withe") {
+  if (kind === "bloom") {
+  if (kind === "reach") {
+  if (kind === "pale") {
+  if (kind === "pillar") {
+    g.userData.longearsFace = faceG;
+    g.userData.longearsFaceMats = longearsFaceMats;
+    g.userData.longearsEyes = longearsEyes;
+    g.userData.longearsEyeLids = longearsEyeLids;
+    g.userData.longearsEars = longearsEars;
+  if (kind === "mesa") {
+    g.userData.princeEars = princeEars;
+  if (kind === "moss") {
+  if (kind === "bouncer") {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+  if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+  if (kind === "moss") return "moss"; // THE MOSS: its intro card fires under its own name
+  if (kind === "bouncer") return "bouncer"; // THE BOUNCER: its intro card fires under its own name
+5936:    const longearsEars = {};
+5951:      if (sd > 0) longearsEars.fox = earG; else longearsEars.behind = earG;
+5957:    g.userData.longearsEars = longearsEars;
+6007:    const princeEars = {};
+6012:      if (sd > 0) princeEars.left = ear; else princeEars.right = ear;
+6037:    g.userData.princeEars = princeEars;
+6500:  if (!u.longearsEars) return;
+6525:  if (yF !== null && u.longearsEars.fox) u.longearsEars.fox.rotation.y = angleWrap(bodyYaw - yF);
+6526:  if (yB !== null && u.longearsEars.behind) u.longearsEars.behind.rotation.y = angleWrap(bodyYaw - yB);
+6572:  if (u.princeEars) { const f = flick ? 0.55 : 0; u.princeEars.left.rotation.x = f; u.princeEars.right.rotation.x = f; }
+=== ear mesh construction (mesa + pillar branches) ===
+248:    gain.gain.linearRampToValueAtTime(peak, t + 0.012);
+319:    gn.gain.linearRampToValueAtTime(peak, t + 0.09);
+567:    f.frequency.linearRampToValueAtTime(880, t + dur * 0.45);
+568:    f.frequency.linearRampToValueAtTime(300, t + dur);
+583:      og.gain.linearRampToValueAtTime(0.11, t0 + 1.1);
+619:        gn.gain.linearRampToValueAtTime(0.035, this.ctx.currentTime + 0.6);
+629:        wn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.35);
+698:        g.gain.linearRampToValueAtTime(0.03, this.ctx.currentTime + 0.8);
+708:        dn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.4);
+2247:    clearRescue(identity);
+5105:  ctx.clearRect(0, 0, W, H);
+5386:    const honeybearLegs = [];
+5411:      honeybearLegs.push(legG);
+5513:    g.userData.honeybearLegs = honeybearLegs;
+6475:  const moved = u.honeybearLastPos ? Math.hypot(p.x - u.honeybearLastPos.x, p.z - u.honeybearLastPos.z) : 0;
+6476:  u.honeybearLastPos = { x: p.x, z: p.z };
+6479:  if (u.honeybearLegs) u.honeybearLegs.forEach((leg, i) => { leg.rotation.z = Math.sin(gp + i * Math.PI) * 0.3; });
+9001:  if (state.riftLink) sub.clearRiftLink(state.riftLink.id); // EE 1023: the stitch ends with the door
+10646:  g.clearRect(0, 0, 72, 72);
+11691:      g.clearRect(0, 0, cv.width, cv.height);
+11774:  g.clearRect(0, 0, W, H);
+11988:  g.clearRect(0, 0, W, H);
+14215:  clearRescue(identity);
+=== wal -> shared log scroll flush ===
+  if (writeHeaders) {
+    // The fold comes back first: when the live queue has drained,
+    // promote the oldest folded marks into it (they were written
+    // earlier; arrival order forgives the commute).
+    if (!outbox.length && outboxFolded.length) {
+      outbox.push(...outboxFolded.splice(0, 1000));
+      persistOutbox();
+    }
+    // Flush queued inscriptions, oldest first, inside the gateway's
+    // rate budget; stop at the first real refusal and stay honest
+    // about what remains queued. A 429 is not a refusal — it sets
+    // the retry clock and the 20-second cycle resumes the drain.
+    while (outbox.length) {
+      if (insertBudget() <= 0) break;
+      const seg = outbox[0];
+      try {
+        const r = await fetch(
+          `${BACKEND.base}/api/v2/insert?p=${BACKEND.phext}&c=${BACKEND.logCoord}`,
+          { method: "POST", headers: writeHeaders,
+            body: `#${seg.seq} ${seg.op} @ ${seg.where} — ${seg.detail} [${seg.by}]`,
+            signal: AbortSignal.timeout(5000) });
+        if (r.status === 401) { LS.set("nova-phox-token", null); break; }
+        if (r.status === 429) { flushRetryAt = Date.now() + 25000; break; }
+        if (!r.ok) { BACKEND.online = false; break; }
+        insertTimes.push(Date.now());
+      } catch (e) { BACKEND.online = false; break; }
+      outbox.shift();
+      persistOutbox();
+    }
+    // Post the standing when it has moved (it spends budget too).
+    const score = totalScore(sub);
+    if (BACKEND.online && gameToken() && score !== BACKEND.lastPostedScore && score > 0 && insertBudget() > 0) {
+      const today = todayStr();
+      const line = `${playerName}|${score}|${today}|${sub.dailyClaimed.has(today) ? 1 : 0}|${Date.now()}`;
+      try {
+        const r = await fetch(
+          `${BACKEND.base}/api/v2/insert?p=${BACKEND.phext}&c=${BACKEND.boardCoord}`,
+          { method: "POST", headers: writeHeaders, body: line, signal: AbortSignal.timeout(5000) });
+        if (r.ok) {
+          insertTimes.push(Date.now());
+          BACKEND.lastPostedScore = score;
+115:  transit: null, // the rift crossing in progress, or null (EE 1034: a tunnel walk, in the world itself)
+1375://     swallowed it. No HTMLAudioElement was ever created; no beat
+2320:// walk WASD, half AWEF. Whatever resolves is written back to BOTH
+2360:// setScheme: the one door every scheme change walks through (the
+2396:  { id: "place", label: "Place block", def: "KeyK" }, // P-2: K plays no note and walks nowhere
+2400:  { id: "workshopLights", label: "Workshop lights", def: "Quote" }, // EE ~1397: Quote is verified unbound — it plays no note (not in NUMBER_KEYS/LETTER_KEYS), walks in no scheme, and no verb or menu reads it; it does NOT ride the lamp verb V (the lamp stays the fox's own light, which must still shine in a dark Workshop)
+2412:  { id: "dance", label: "Dance", def: "Numpad0" }, // F-GAME-105 (GG-S2): the numpad zero key, verified free — in no note set, no scheme walks on it, no verb or menu reads it
+2443:// walking keys, and the keys the menu and the browser already own.
+2455:    r[c] = "already walks — the scheme keys are the keys button's, below";
+2604:    const seg = sub.wal[sub.wal.length - 1];
+2621:for (const seg of sub.wal) trail.feedText(`${seg.where} ${seg.detail}`);
+3905:// cell, the walk direction snapped to its axis (the direction
+3906:// from the landing toward the ring — the way the fox walks in),
+4645:// taught to walk (the Deep Stone lies east), as a frame with a
+4693:// walking up to the door offers the panel, once per approach —
+5384:    // Legs on pivoted groups (the walk lives in the pivot), feet
+5885:    // redesigned per MONSTER-REDESIGN-UNCANNY §3.4 — Oswald's long
+6430:// and not the head, and the hitch in the walk. All timing reads
+6471:  // The walk: legs and arms swing on his own gesture clock,
+6746:        // offset from where the thing stands, not a walk.
+7121:  // Taking: walk into a thing and it is yours (inscribed by world.js).
+7274:  // The walking keys themselves are the chosen scheme's (feedback
+7275:  // #5): WASD, or AWEF for home-row hands (F walks forward there).
+7284:  if ((fwd || strafe) && danceUntil) danceUntil = 0; // F-GAME-105: walking off ends the dance
+7500:  endTransit(); // EE 995: and no walk through it, either
+7593:// no portal kind toast names the place — and walking back through
+7679:// by hand: under WASD the strike lives on F; under AWEF, F walks
+7750:// roof at a fox walking the hill, a surface thing spitting down at
+7926:// typed-command surface whose capture-phase handlers swallow every
+7994:// per frame from syncMonsterMeshes, which already walks the living.
+=== the collect book ===
+function collectBoardLineNow() { return collectBoardLine(collectState, BACKEND.collectTotal); }
+function collectBookLinesNow() {
+  const byId = {};
+  for (const [id, rec] of collectRecords) byId[id] = rec;
+  return collectBookLines(BACKEND.collectRows, byId, collectState);
+}
+function renderCollectBook() {
+  const el = $("collect-book-body");
+  if (!el) return;
+  el.textContent = "";
+  const lines = BACKEND.collectRows.length ? collectBookLinesNow()
+    : ["The book waits for the shared chart to answer — meetings on this machine are kept. "];
+  for (const ln of lines) {
+    const d = document.createElement("div");
+    d.textContent = ln;
+    el.appendChild(d);
+  }
+  const st = $("menu-collect-state");
+  if (st) st.textContent = collectBoardLineNow();
+}
+// COLLECT-ENC-END
+
+// QUEST-GIVERS-S1-BEGIN
+// ---------- quest givers (EE 1576, F-GAME-84 slice S1: the shared
+// system + Seren, the proving giver) --------------------------------
+// The shared loop (QUEST-GIVERS-DESIGN.md sections 2 + 6.3), built
+// once for all givers: a giver stands in the world the way a
+// Homecoming character stands (buildCollectMesh idiom, stood via
+// surfaceStandY), approach offers the quest (playBeat + the
+// BEAT_LINES toast; the quest accepts on that same approach — no
+// new dialog UI), one active giver-quest at a time, progress is a
+// per-quest value in ONE LS record (nova-phox-quest-givers, in
+// NEW_GAME_KEYS), and completion on return to the giver inscribes
+// via sub.log under the ONE giver op (world.js SCORE_WEIGHTS
+// "giver", tuning 75 — below the Heart piece). The pure state
+// machine is questgivers.js; this glue owns persistence, meshes,
+// beats, and the HUD. collectibles.js / economy.js / identity.js /
+// banter.js are read-only here: progress READS collectState.grants
+// (new first meetings land there via collectMeet/applyCollectAnswer)
+// and never edits a counter's home module. "Overdue" = unmet
+// (design gap G3). Reward is the score inscription only — no
+// defeat->flux hook exists to ride (gap G1), and none is wired.
+let qgState = loadQuestGiverState(LS.get(QG_LS_KEY, null));
+function persistQuestGivers() { LS.set(QG_LS_KEY, qgState); }
+const qgMeshes = new Map(); // giver id -> THREE.Group
+let qgNearId = null; // the giver whose range the fox currently stands in
+
+function buildGiverMesh(giver) {
+  // The Homecoming figure idiom itself: buildCollectMesh over a
+  // registry-shaped entry (realm name so the palette is the
+  // giver's own realm's; the id hash picks the figure's colour).
+125:  // EE 1037 (item 4): the fight skills — the dash and the charged
+540:    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+1833:  "BEAT-strike-kill": "It is done.",
+1834:  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+1840:  "BEAT-sandskill": "The fight's flux is yours now, Fox \u2014 that is your Sand Power. Melt the sand where you stand: it will flow, and pool, and hold you.",
+3066:// COLLECT-ENC-BEGIN
+3068:// COLLECTIBLES-DESIGN.md sections 2+3, legs 3+4, under Will's
+3081:BACKEND.collectRegistryCoord = COLLECT_REGISTRY_COORD;
+3221:// standing meeting inside COLLECT_MEET_RANGE fires. A character
+3294:// realm hints (collectBookLines); names arrive by meeting.
+3296:function collectBookLinesNow() {
+3299:  return collectBookLines(BACKEND.collectRows, byId, collectState);
+3305:  const lines = BACKEND.collectRows.length ? collectBookLinesNow()
+3315:// COLLECT-ENC-END
+3377:// not re-fire), at the same COLLECT_MEET_RANGE.
+3380:  const near = qgNearestGiver(QUEST_GIVERS, state.realm, state.pos.x, state.pos.z, COLLECT_MEET_RANGE);
+8055:// ---------- the fight skills (EE 1037, item 4) --------------------------
+8056:// Will: "need actual fight skills for enemies." Three, each grown
+8065://     (a chime; the skills line says so); release and the blow
+8097:// ---------- fight skills, tier 2: the world skills (P-4) --------------------
+8098:// Tier 1 drew on the fox; tier 2 draws each skill from a world
+8136:// The fox's sand skill (world.js: SAND_SKILL_NAME, "Sand Power" —
+8144:// §2.6: the first use is the lesson), and the skill is held from
+8145:// that moment: it stands in the skills line and the field guide
+8146:// like every held skill. The melt itself is a runtime layer in
+8150:let xsSandSkill = newSandSkill();
+8153:// BEAT-sandskill line PLUS the melt verb's current binding label,
+8155:// way updateSkillsLine and the field guide read live bindings —
+8157:function sandSkillToastText() {
+8158:  return BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]";
+8163:  const g = sandSkillGainOnCharge(xsSandSkill);
+8165:    playBeat("BEAT-sandskill");
+8166:    toast(sandSkillToastText(), 8000);
+8175:  if (!xsSandSkill.held) {
+8296:// in (kill word, beats, banter, the scarred chunk), factored so the
+8299:  let killed = false;
+8301:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+8307:  if (killed) {
+8309:    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+8311:    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+=== world.js book of realms (6051 area) ===
+  return out;
+}
+
+// The coordinate scheme (documented in the export's home scroll):
+// 1.1.1/1.1.1/1.1.1 is the home scroll, 1.1.1/1.1.1/1.1.2 the
+// inscription log. Realm i (in REALMS order) stands at book i+2:
+// its realm scroll at 1.1.(i+2)/1.1.1/1.1.1, its marks at
+// .../1.1.2/1.1.1, its monsters and placed things at .../1.1.3/
+// 1.1.1, and each opened page at .../1.2.1/1.(sx+4097).(sy+4097)
+// (the +4097 keeps every component >= 1 for pages west/north of
+// the origin). Returns { text, scrolls, bytes, coords }.
+export function worldToPhext(sub, meta = {}) {
+  const scrolls = new Map();
+  const key = (a) => `${a[0]}.${a[1]}.${a[2]}/${a[3]}.${a[4]}.${a[5]}/${a[6]}.${a[7]}.${a[8]}`;
+  let markCount = 0;
+  for (const m of sub.overrides.values()) markCount += m.size;
+  for (const m of sub.chisel.values()) markCount += m.size;
+  scrolls.set(key([1, 1, 1, 1, 1, 1, 1, 1, 1]), [
+    "# Nova Fox — a world, written out",
+    "",
+    `Player: ${meta.player || "unknown"}`,
+    `Exported: ${meta.exportedAt || ""}`,
+    ...(meta.score !== undefined ? [`Score: ${meta.score}`] : []),
+    `Opened pages: ${sub.scrolls.size} · Marks: ${markCount} · Inscriptions: ${sub.wal.length}`,
+    "",
+    "The coordinate map: 1.1.1/1.1.1/1.1.1 is this scroll;",
+    "1.1.1/1.1.1/1.1.2 is the inscription log — every mark the",
+    "world has taken, in order. Each realm stands at book",
+    "(its place in the game's realm list) + 2: its first scroll",
+    "is the realm itself, 1.1.2 its marks, 1.1.3 its monsters",
+    "and placed things, and its opened pages stand at 1.2.1",
+    "with the page's own coordinates, shifted by 4097 so no",
+    "component falls below 1.",
+    "",
+  ].join("\n"));
+  const logLines = [
+    "# The inscription log",
+    "",
+    `Quest done: ${sub.questDone ? "yes" : "no"} · Deep Stone Hat granted: ${sub.hatGranted ? "yes" : "no"}`,
+    `Days claimed: ${[...sub.dailyClaimed].join(", ") || "none"}`,
+    "",
+  ];
+  for (const seg of sub.wal) logLines.push(`#${seg.seq} ${seg.op} @ ${seg.where} — ${seg.detail}`);
+  logLines.push("");
+  scrolls.set(key([1, 1, 1, 1, 1, 1, 1, 1, 2]), logLines.join("\n"));
+  REALMS.forEach((r, i) => {
+    const book = i + 2;
+    const pages = [...sub.scrolls.values()].filter((s) => s.realmId === r.id);
+    const overrides = sub.overrides.get(r.id);
+    const chisel = sub.chisel.get(r.id);
+    const monsters = sub.monsters.filter((m) => m.realmId === r.id);
+=== daily log op 5893 ===
+  }
+  const chord = [...notes].sort((a, b) => a - b);
+  const dx = (h % 5) - 2 || 1;
+  const dy = ((h >>> 4) % 5) - 2 || -1;
+  return { date: dateStr, chord, sx: dx, sy: dy, realmId: "nova" };
+}
+// Call when the player stands in a scroll: claims the daily feat
+// exactly once per date, inscribed like everything else.
+export function checkDaily(sub, realmId, sx, sy, dateStr) {
+  const d = dailyPocket(dateStr);
+  if (realmId !== d.realmId || sx !== d.sx || sy !== d.sy) return false;
+  if (sub.dailyClaimed.has(dateStr)) return false;
+  sub.dailyClaimed.add(dateStr);
+  sub.log("daily", `${realmById(realmId).name} ${sx},${sy}`,
+    `the day's page (${dateStr}) is reached — tune ${d.chord.join("+")}`);
+  return true;
+}
+
+// ---------- the loading trail -------------------------------------------
+// While the world loads, the load panel carries a quiet trail of
+// words. The trail is not a canned list: it consumes the words of
+=== END5 ===

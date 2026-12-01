@@ -1,0 +1,37 @@
+1229:export function cellOfBlock(b) {
+1333:        const acx = cellOfBlock(ARRIVAL.nova.x), acy = cellOfBlock(ARRIVAL.nova.z);
+1466:    const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1634:    const pcxG = player ? cellOfBlock(player.bx) : 0;
+1635:    const pcyG = player ? cellOfBlock(player.bz) : 0;
+builds/demo96/world.js:1229:export function cellOfBlock(b) {
+builds/demo96/world.js-1230-  return Math.floor(b / 2);
+builds/demo96/world.js-1231-}
+builds/demo96/world.js-1232-function scrollKey(realmId, sx, sy) {
+--- guardian spawn at scroll creation 1355-1370 ---
+        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+            : realmId === "trust" && stratumRises(r.seed, sx, sy)
+            ? "stratum" // THE STRATUM: a Trust Fall scroll that would rise a surface thing rises a stratum instead when its hash says so (one in four — see stratumRises)
+            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+            ? "thicket" // THE THICKET: an Elven Path scroll that would rise a surface thing rises a thicket instead when its hash says so (one in four — see thicketRises)
+            : realmId === "willow" && witheRises(r.seed, sx, sy)
+            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+    }
+    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+        "guardian");
+    }
+    if (sx === 0 && sy === 0 && !this._itemsPlaced.has(realmId)) {
+      this._itemsPlaced.add(realmId);
+      for (const def of Object.values(ITEM_DEFS)) {
+        const spot = ITEM_SPOTS[def.kind];
+        if (spot.realmId !== realmId) continue;
+--- withe rise chain context 1352-1362 ---
+1358:            : realmId === "willow" && witheRises(r.seed, sx, sy)
+1359:            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+3445:export function witheRises(seed, sx, sy) {

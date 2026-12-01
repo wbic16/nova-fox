@@ -1,0 +1,65 @@
+check-world:0
++ cd /home/wbic16/nf-build-ee1761/builds/demo173
++ node --check world.js
++ echo check-world:0
++ node --check game3.js
+check-game:0
++ echo check-game:0
++ node --check test3.mjs
+check-test:0
++ echo check-test:0
++ python3 build3.py
+build:0
++ echo build:0
++ python3 build3.py --lite
+lite:0
++ echo lite:0
++ node test3.mjs
+unit:0
++ echo unit:0
+2520 passed, 0 failed
++ grep -E 'passed,|failed' /tmp/pu.txt
++ tail -3
+ba3e5cce7a82918efbbb0bdf5d1e08543351b910b46325751c0a2c7eb01c0377  index.html
+724bbf168c67539d20feeaf3788af4cccf842ae49d45e428fa35c7a5547c0a7e  lite.html
+d3229b34d2589cd15c5f525395d96cb0b9830d5ba1442bcf695039a5966babf0  _built_module3.mjs
+5b2202ca6627a81cb03e852411dc745ef15e9a913e8bcc8a02a674051b606f25  world.js
++ sha256sum index.html lite.html _built_module3.mjs world.js game3.js test3.mjs build3.py page3.html
+e461800ae835588b4dc37f4a3c3ea53776cc38a24597d64fba9f74037d3946a5  game3.js
+ddc985b6efc65b0d30feb4146a4115bba05cac7425b79bea31c017982eb1dd67  test3.mjs
+821e5fba367b539a2a24ece69df2b7ca42651ac8e1510154f78f0451abf1c537  build3.py
+a147ffe1c06fb647c7755ca7f615d58ff6ecc8e3e9aa0432df267d14dca08c38  page3.html
+6662368 index.html
+index.html:1
+lite.html:1
+game3.js:1
+NF_SHIP_EE:1757
+build3-identical
+page3-identical
+Files ../demo172/_built_module3.mjs and ./_built_module3.mjs differ
+Files ../demo172/game3.js and ./game3.js differ
+Files ../demo172/index.html and ./index.html differ
+Files ../demo172/lite.html and ./lite.html differ
+Files ../demo172/test3.mjs and ./test3.mjs differ
+Files ../demo172/world.js and ./world.js differ
++ stat -c '%s %n' index.html
++ grep -c NF_SHIP_EE:1757 index.html lite.html game3.js
++ grep -o 'NF_SHIP_EE:[0-9]*' index.html
++ head -2
++ cmp build3.py ../demo172/build3.py
++ echo build3-identical
++ cmp page3.html ../demo172/page3.html
++ echo page3-identical
++ diff -rq --exclude=assets ../demo172 .
++ head -30
++ cd /home/wbic16/nf-build-ee1761
++ git status --porcelain
++ head -20
+?? builds/demo173/
++ sha256sum /home/wbic16/nf-ship-ee1757/builds/demo172/index.html /home/wbic16/nf-ship-ee1757/builds/demo172/world.js
+c7fa6d5067d1ee92e350ac245ed93da2ef9a95747762d2040030061dfc600c41  /home/wbic16/nf-ship-ee1757/builds/demo172/index.html
+9a56c614944a0773bb0a038be1add64b0701bc4e32248c6772d7723502c8fbf9  /home/wbic16/nf-ship-ee1757/builds/demo172/world.js
+bba1e5648515553d92170dc7d25e570f029c284a
++ git rev-parse origin/exo
++ git ls-remote origin exo
+bba1e5648515553d92170dc7d25e570f029c284a	refs/heads/exo

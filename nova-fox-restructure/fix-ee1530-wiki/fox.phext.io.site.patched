@@ -1,0 +1,111 @@
+# fox.phext.io — Nova Phox, the game. A single self-contained page
+# (demo3/index.html) served at the root; the world-state backend is
+# phext.tech's /api/v2 (the nova-phox gateway), not this vhost.
+# Installed by ~/fox-phext-launch/install.sh.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name fox.phext.io;
+    server_tokens off;
+    return 301 https://fox.phext.io$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name fox.phext.io;
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/fox.phext.io/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/fox.phext.io/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # ACME renewal: the challenge must stay reachable on the final site.
+    location /.well-known/acme-challenge/ {
+        root /sites/web/fox.phext.io;
+    }
+
+    # nova-fox-wiki-read (installed by nova-fox-wiki-launch/install.sh) —
+    # the Nova Fox wiki (Wikibox / phext-edit) on 127.0.0.1:8082, a
+    # wbic16 user service. Read side: the wiki shell, its public
+    # read-only catalog, the session report, and the sign-in routes.
+    # The catalog refuses writes (405); no editor route is proxied
+    # on this leg.
+    location = /wiki {
+        return 302 /wiki/;
+    }
+
+    location /wiki/ {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /api/wiki/ {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location = /api/session {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /api/auth/ {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # The game's feedback door lands here: on to the wiki shell,
+    # open at the Feedback scroll, the door's query preserved.
+    location = /wiki/feedback {
+        return 302 "/wiki/?$args#1.1.1/1.1.3/1.1.1";
+    }
+
+    # nova-fox-wiki-write (installed by nova-fox-wiki-launch/install.sh) —
+    # the wiki's write side: the editor API and the feedback book's
+    # shell. Installed only once oauth.env carries a sign-in
+    # provider, so the instance is locked (signed-out writes 401).
+    location /api/ {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 16M;
+    }
+
+    location /feedback/ {
+        proxy_pass http://127.0.0.1:8082;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location / {
+        root /sites/web/fox.phext.io;
+        index index.html;
+        try_files $uri $uri/ =404;
+    }
+}

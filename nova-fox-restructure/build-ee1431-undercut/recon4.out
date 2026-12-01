@@ -1,0 +1,426 @@
+=== game3 monsterHurt/Morph ===
+  // noise when struck" — the recoil lives in subspace (recoilTicks);
+  // this is its voice, from the same synthesized kit, per kind: a
+  // glimmer yelps high, a husk crackles low (banked embers popping),
+  // the Keeper groans deep, the wisp chirps pale. No assets.
+  monsterHurt(kind) {
+    if (!this.ctx || this.muted) return;
+    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+    if (kind === "flicker") {
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+    } else if (kind === "wisp") {
+      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+    } else {
+      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+    }
+  },
+  monsterMorph(kind) {
+    // The morph sounds: a rising strain, kind-low for the husk.
+    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+=== buildMonsterMesh ===
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+    heart.position.set(0.56, 1.12, 0);
+    heart.rotation.y = Math.PI / 2;
+    g.add(heart);
+    g.userData.heartMesh = heart;
+  }
+  if (kind === "husk") {
+    // Item #6 (THE CINDER HUSK): a glimmer that burned and did not
+    // go out — near-black body, ember-orange studs, emissive crack
+    // seams, a low steady light, one step larger than a glimmer.
+    g.scale.setScalar(1.3);
+    dark.color.set(0x0b0908); dark.emissive.set(0xff4400); dark.emissiveIntensity = 0.35;
+    studMat.color.set(0x2a1408); studMat.emissive.set(0xff6a00); studMat.emissiveIntensity = 1.1;
+    const seamMat = mat(0x1a0d06, 0xff5500, 1.6);
+    for (const [sy2, sz2, len] of [[0.95, 0.12, 0.7], [0.8, -0.26, 0.45], [1.15, -0.05, 0.3]]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.07), seamMat);
+      seam.position.set(0.54, sy2, sz2);
+      g.add(seam);
+    }
+    const glow = new THREE.PointLight(0xff5a1a, 0.55, 7); // low and steady, never bright
+    glow.position.y = 1.0;
+    g.add(glow);
+  }
+  if (kind === "bracehold") {
+    // THE BRACEHOLD: squat and wide, planted on a flat terrace-step
+    // plinth of its realm's stone; the studs read in a level row
+    // like a terrace edge; low steady eyes. No PointLight of its
+    // own — the husk owns the low light; this thing owns stillness.
+    g.scale.setScalar(1.1);
+    dark.color.set(0x0d0f14); dark.emissive.set(0x2a1e08); dark.emissiveIntensity = 0.3;
+    body.scale.set(1.35, 0.72, 1.15); // squat and wide
+    body.position.y = 0.78;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.5), legMat);
+    plinth.position.y = 0.11;
+    g.add(plinth);
+    studMat.color.set(0x3a332a); studMat.emissive.set(0x8a6a2a); studMat.emissiveIntensity = 0.5;
+  }
+  if (kind === "flicker") {
+    // THE FLICKER: a glimmer that never learned to stay — the dark
+    // body stretched long, pale silver-white studs, flare eyes above.
+    // Its light is a brief strobe at each stop (syncMonsterMeshes),
+    // dark while it runs: NO steady PointLight here.
+    g.scale.setScalar(0.8);
+    dark.color.set(0x0a1230);
+    studMat.color.set(0xdfe8ee); studMat.emissive.set(0xcfe8ff); studMat.emissiveIntensity = 1.4;
+    body.scale.set(1.5, 1.0, 0.9); // elongated bricks
+    body.position.y = 0.95;
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+=== introKindKey ===
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+=== mesh sync kind lists 7000,7280 ===
+// itself for an instant one.
+function computeCarried(r) {
+  const carried = [];
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+      carried.push({ m, mdx, mdz });
+  }
+  // The door is not the fox's alone: a thing of the dark that
+  // blunders into the standing ring crosses by itself.
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
+    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+=== test bracehold full ===
+  check("flicker: its mesh carries no steady PointLight of its own (the strobe is a state flag)",
+    gameSrc.includes("mesh.userData.strobe = !m._flickerBursting") &&
+    (() => { const ms = gameSrc.slice(gameSrc.indexOf("function buildMonsterMesh"), gameSrc.indexOf("const MONSTER_INTROS"));
+      const fb = ms.slice(ms.indexOf('if (kind === "flicker")'));
+      return fb.includes("NO steady PointLight") && !fb.includes("new THREE.PointLight"); })());
+}
+
+
+// --- THE BRACEHOLD (monster stream, EE 1409 design) -------------------------
+{
+  console.log("\n== THE BRACEHOLD ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+
+  // The spawn rule: one in four, hashed on the scroll's own identity.
+  check("bracehold: the rise hash is deterministic on the scroll's identity",
+    braceholdRises("ni-knight", 3, 5) === braceholdRises("ni-knight", 3, 5) &&
+    braceholdRises("logos-prime", 3, 5) === braceholdRises("logos-prime", 3, 5));
+  for (const seed of ["ni-knight", "logos-prime"]) {
+    let rises = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+      if (braceholdRises(seed, sx, sy)) rises++;
+    check(`bracehold: the rise hash says so about one time in four (${seed})`,
+      rises >= 32 && rises <= 96, `rises=${rises}/256`);
+  }
+
+  // Scroll-open spawning: braceholds rise only in the two terrace
+  // realms, and only where the hash says so.
+  for (const [realm, seed] of [["ni-knight", "ni-knight"], ["logos", "logos-prime"]]) {
+    const s = new Subspace();
+    for (let sy = 0; sy < 6; sy++) for (let sx = 0; sx < 6; sx++) s.getScroll(realm, sx, sy);
+    const bs = s.monsters.filter((m) => m.kind === "bracehold");
+    check(`bracehold: braceholds rise in ${realm} scrolls`, bs.length > 0, `braceholds=${bs.length}`);
+    check(`bracehold: every scroll-open bracehold in ${realm} stands where its scroll's hash says so`,
+      bs.every((m) => m.realmId === realm &&
+        braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    check(`bracehold: ${realm} scrolls whose hash says no rise surface things, never braceholds`,
+      s.monsters.filter((m) => m.kind === "surface").every((m) =>
+        !braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+  }
+  {
+    const sN = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sN.getScroll("nova", sx, sy);
+    const sA = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sA.getScroll("ashfall", sx, sy);
+    check("bracehold: no bracehold rises in Nova Prime or Ashfall",
+      !sN.monsters.some((m) => m.kind === "bracehold") &&
+      !sA.monsters.some((m) => m.kind === "bracehold"));
+  }
+
+  // The realm cap counts braceholds exactly as surface things.
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    s.spawnMonster("ni-knight", 10, 10, "bracehold");
+    s.spawnMonster("ni-knight", 12, 10, "bracehold");
+    s.spawnMonster("ni-knight", 14, 10, "surface");
+    check("bracehold: the realm surface count counts braceholds", s._realmSurfaceCount("ni-knight") === 3);
+    const s2 = new Subspace();
+    s2.getScroll("logos", 0, 0);
+    s2.monsters.length = 0;
+    for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+      const b = s2.spawnMonster("logos", 200 + i, 200, "bracehold");
+      b.engaged = true; // engaged things never sink — the realm stays full
+    }
+    const before = s2.monsters.length;
+    s2.getScroll("logos", 7, 7); // a fresh scroll that would otherwise rise one
+    check("bracehold: a realm full of braceholds is at the cap — a new scroll rises nothing",
+      s2.monsters.length === before, `monsters=${s2.monsters.length}`);
+  }
+
+  // Hard: hp 4, every unbraced strike true (no Heart gate).
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 10, 10, "bracehold");
+    check("bracehold: it rises with 4 hp, always a hunter", b.hp === 4 && b.role === "hunter");
+    check("bracehold: the guardian's gate is not its gate (damage stands)",
+      guardianStrikeDamage(b, { damage: 2, charged: false }) === 2 && guardianPhase(b) === 0);
+    check("bracehold: three bare strikes hold, the fourth fells it (sword x4)",
+      s.strikeMonster(b) === false && s.strikeMonster(b) === false &&
+      s.strikeMonster(b) === false && b.alive && s.strikeMonster(b) === true && !b.alive);
+    const b2 = s.spawnMonster("logos", 12, 12, "bracehold");
+    check("bracehold: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)",
+      s.strikeMonster(b2) === false && s.strikeMonster(b2) === false && b2.alive && b2.hp === 2 &&
+      s.strikeMonster(b2) === false && s.strikeMonster(b2) === true && !b2.alive);
+  }
+
+  // The brace: a FRONTAL strike glances exactly once per brace; a
+  // rear-arc strike lands true and does not spend the brace; an
+  // unbraced strike lands true.
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+    b.heading = 0; // facing +x: the cell ahead of it is frontal, behind it is rear-arc
+    b.guardTicks = 3;
+    const hp0 = b.hp;
+    check("bracehold: a braced frontal strike glances — no damage, brace spent, no recoil",
+      s.strikeMonster(b, { x: b.gx + 2, y: b.gy }) === false && b.hp === hp0 &&
+      b.guardTicks === 0 && (b.recoilTicks || 0) === 0);
+    check("bracehold: the glance spends the brace — the next frontal strike lands true",
+      s.strikeMonster(b, { x: b.gx + 2, y: b.gy }) === false && b.hp === hp0 - 1);
+    const b2 = s.spawnMonster("ni-knight", 20, 12, "bracehold");
+    b2.heading = 0; b2.guardTicks = 3;
+    const hp2 = b2.hp;
+    check("bracehold: a braced rear-arc strike lands true and does not spend the brace",
+      s.strikeMonster(b2, { x: b2.gx - 2, y: b2.gy }) === false && b2.hp === hp2 - 1 && b2.guardTicks === 3);
+    const b3 = s.spawnMonster("ni-knight", 28, 12, "bracehold");
+    b3.heading = 0; b3.guardTicks = 3;
+    check("bracehold: with no striker cell named, the braced glance stands (the old rule whole)",
+      s.strikeMonster(b3) === false && b3.hp === 4 && b3.guardTicks === 0);
+  }
+
+  // Fight clock: stages [8,20] Settled/Rooted/Entrenched, actions
+  // brace/spit/lunge (brace first), base 6; brace is its first act.
+  check("bracehold: fight-clock tables — stages [8,20] Settled/Rooted/Entrenched, actions brace/spit/lunge, base 6",
+    JSON.stringify(FIGHT_STAGE_TICKS.bracehold) === JSON.stringify([8, 20]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.bracehold) === JSON.stringify(["Settled", "Rooted", "Entrenched"]) &&
+    JSON.stringify(MONSTER_ACTIONS.bracehold) === JSON.stringify(["brace", "spit", "lunge"]) &&
+    FIGHT_ACTION_BASE_TICKS.bracehold === 6 &&
+    monsterFightStage("bracehold", 7) === 0 && monsterFightStage("bracehold", 8) === 1 &&
+    monsterFightStage("bracehold", 20) === 2 &&
+    monsterActionInterval("bracehold", 0) === 6 && monsterActionInterval("bracehold", 2) === 4);
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 10, 10, "bracehold");
+    const fox = { realmId: "ni-knight", bx: 21, bz: 21 };
+    for (let i = 0; i < 6; i++) s.tick(fox);
+    const evs = s.drainFightEvents().filter((e) => e.monsterId === b.id && e.action !== "morph");
+    check("bracehold: its first fight action is the brace (brace leads the cycle)",
+      evs.length >= 1 && evs[0].action === "brace" && b.guardTicks > 0,
+      `evs=${JSON.stringify(evs.map((e) => e.action))} guard=${b.guardTicks}`);
+    for (let i = 0; i < 14; i++) s.tick(fox);
+    check("bracehold: it morphs on its fight clock — Entrenched at 20 fight ticks",
+      b.fightStage === 2 && b.fightTicks === 20, `stage=${b.fightStage} ticks=${b.fightTicks}`);
+  }
+
+  // Slowest hunter, and it HEARS the flute: half a glimmer's steps
+  // by nature; a snare splits its steps again.
+  const stageBrace = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0); s.getScroll("ni-knight", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("ni-knight", 30, 10, "bracehold");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "ni-knight", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("bracehold: half the steps a glimmer takes — six cells in twelve ticks (the slowest hunter)",
+    stageBrace(0) === 24, `gx=${stageBrace(0)}`);
+  check("bracehold: the snare reaches it — snared, it takes fewer steps still (3 cells in twelve ticks, a quarter pace)",
+    stageBrace(999) === 27 && stageBrace(999) > stageBrace(0), `gx=${stageBrace(999)}`);
+  check("bracehold: the flute's body does NOT skip it (only the husk is deaf)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("bracehold"));
+
+  // Solitary: no pack share in either direction, no shared memory.
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+    const pal = s.spawnMonster("ni-knight", 15, 12, "surface");
+    s.strikeMonster(b);
+    check("bracehold: striking a bracehold does not wake the pack",
+      b.aggro === true && !pal.aggro && !pal.engaged);
+    const s2 = new Subspace();
+    s2.getScroll("ni-knight", 0, 0);
+    s2.monsters.length = 0;
+    const m2 = s2.spawnMonster("ni-knight", 12, 12, "surface");
+    const b2 = s2.spawnMonster("ni-knight", 15, 12, "bracehold");
+    s2.strikeMonster(m2);
+    check("bracehold: a struck glimmer's pack call does not wake the bracehold",
+      m2.aggro === true && !b2.aggro && !b2.engaged);
+    s2._noteSeen(m2, 12, 12);
+    check("bracehold: the pack's shared memory is never told to a bracehold",
+      b2.lastKnown === null && b2.mode === null);
+    const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+    check("bracehold: a bracehold's sighting is never shared to the pack (the hunt's _noteSeen call names surface/flicker only)",
+      worldSrc.includes('if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy);'));
+  }
+
+  // Carriable, nativeness kept; shown longer; the scar, and only
+  // the scar — a carried bracehold's scar names its native realm.
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0); s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+    check("bracehold: it can be carried through a rift, like a surface thing",
+      s.carryMonster(b, "nova", 40, 41) === true && b.realmId === "nova");
+    check("bracehold: carrying never rewrites where it rose", b.nativeRealmId === "ni-knight");
+    b.phase = 1;
+    check("bracehold: it stays shown longer — visible in phase 1, where a glimmer is not",
+      s.monsterVisible(b) === true);
+    for (let i = 0; i < 4; i++) s.strikeMonster(b);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+    check("bracehold: on death it leaves the scar, and only the scar",
+      !b.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+    check("bracehold: fallen abroad, its scar line names Ni-Knight as where it rose",
+      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Ni-Knight")));
+    const s3 = new Subspace();
+    s3.getScroll("logos", 0, 0); s3.getScroll("nova", 0, 0);
+    s3.monsters.length = 0;
+    const b3 = s3.spawnMonster("logos", 12, 12, "bracehold");
+    s3.carryMonster(b3, "nova", 44, 45);
+    for (let i = 0; i < 4; i++) s3.strikeMonster(b3);
+    check("bracehold: a Logos-born bracehold's scar abroad names Logos Prime",
+      s3.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Logos Prime")));
+  }

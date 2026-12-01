@@ -1,0 +1,39 @@
+=== CHROME CHECK ===
+ls: cannot access '/home/wbic16/.cache/ms-playwright/': No such file or directory
+ls: cannot access '/home/wbic16/.cache/ms-playwright/*/chrome-linux64/chrome': No such file or directory
+ls: cannot access '/home/wbic16/.cache/ms-playwright/*/chrome-linux/chrome': No such file or directory
+--- other chromes ---
+/etc/apparmor.d/chrome
+--- harness browser resolution (demo148 cdp) ---
+24:const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+57:const chrome = spawn(CHROME, chromeArgs,
+--- runner script ---
+#!/bin/bash
+# nova-fox-e2e runner - executed by the nova-fox-e2e Jenkins job.
+# Env from job params: TREE, HARNESS, PORT (plus BUILD_NUMBER).
+# Adapts a copy of the tree harness to the hub environment (chrome
+# binary, this tree index URL, dummy policy, private port), runs it,
+# and exits 0 only when the harness summary shows 0 failed.
+set +e
+echo "E2E-BEGIN: TREE=${TREE} HARNESS=${HARNESS} PORT=${PORT} BUILD=${BUILD_NUMBER}"
+TREE_DIR="/home/wbic16/nf-repo/${TREE}"
+WORK="/tmp/nf-e2e-${BUILD_NUMBER}"
+mkdir -p "${WORK}"
+rm -rf /tmp/novafox3-cdp-* /tmp/chrome-profile-* 2>/dev/null
+CHROME=/home/wbic16/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
+POLICY=/home/wbic16/nf-everything/dummy-policy.txt
+sed -e "s|/opt/meta-chromium/chrome|${CHROME}|g" \
+    -e "s|file:///home/hatch/workspace/nova-fox/demo[0-9]*/index.html|file://${TREE_DIR}/index.html|g" \
+    -e "s|/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt|${POLICY}|g" \
+    -e "s|const PORT = [0-9]*;|const PORT = ${PORT};|" \
+    "${TREE_DIR}/${HARNESS}" > "${WORK}/harness.mjs"
+cd "${TREE_DIR}" || exit 2
+NF_CHROME="${CHROME}" NF_URL="file://${TREE_DIR}/index.html" NF_PORT="${PORT}" NF_POLICY="${POLICY}" \
+  node "${WORK}/harness.mjs" > "${WORK}/e2e.log" 2>&1
+cat "${WORK}/e2e.log"
+SUMMARY=$(grep -E "[0-9]+ passed, [0-9]+ failed" "${WORK}/e2e.log" | tail -1)
+echo "E2E-SUMMARY: ${SUMMARY}"
+if [ -z "${SUMMARY}" ]; then echo "E2E: no summary line - harness did not complete"; exit 2; fi
+FAILED=$(echo "${SUMMARY}" | sed -E "s/.* ([0-9]+) failed.*/\1/")
+[ "${FAILED}" = "0" ]
+=== DONE ===

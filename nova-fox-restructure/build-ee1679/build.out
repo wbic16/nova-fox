@@ -1,0 +1,65 @@
+== pre: manifest/fragments hashes ==
+751918157675731b5c2654d5f4ea340b784f3fe263829f6733f7219058fc9648  /home/wbic16/nf-variants/manifest.json
+45f35286eb8f854d2a32d7d627017a4d8b164a119a057316ee86fff0549f8ad4  /home/wbic16/nf-variants/fragments.json
+== worktree ==
+Preparing worktree (new branch 'ee1679-variants-regen')
+HEAD is now at e284483 demo156: stamp NF_SHIP_EE:1665
+e28448347aebe8a37f5e6b790ada04bc7ffe8dc4
+== copy tree demo156 -> demo157 (copy-tree.sh, snapshot dirs excluded) ==
+copy-tree: builds/demo156 -> builds/demo157 (left behind 0 generated snapshot dirs; new tree size 18M)
+cover.jpg
+textures
+three.module.js
+== place regeneration script ==
+-rwxrwx--x 1 wbic16 wbic16 9136 Nov 30 03:49 builds/demo157/regen-variants.py
+== update exactly one test pin ==
+test pin updated: name + its count/range assertion, one pin only
+14199:  check("F-GAME-113: the registry pins the key-delta ships — eleven, EE 1405..1659, newest first",
+== hashes before regen ==
+45f35286eb8f854d2a32d7d627017a4d8b164a119a057316ee86fff0549f8ad4  /home/wbic16/nf-variants/fragments.json
+5f9d4e928d5c7a5813ebfd2da526f32b20931b173a405e6825588beabd28c1bf  builds/demo157/variants-registry.json
+b3092be4dc1c5370ffd73ef8da7dedfc18036aac6118c3a3cb59fa57137f57e3  builds/demo157/page3.html
+== run regeneration script (run 1) ==
+regen-variants: verify OK — 11 pins on all three surfaces, stamp NF_SHIP_EE:1665 is not a pin
+regen-variants: regenerated fragments.json, variants-registry.json, page3.html embedded PINS from the manifest
+== hashes after run 1 ==
+d725407a73ef6d20fc39191629c3b7f8586bd17c127fff5831200afa06b01660  /home/wbic16/nf-variants/fragments.json
+bc94d111aba090d7ebd7b8b5133ceba5e206f21e32cec9664111f59406fd37e4  builds/demo157/variants-registry.json
+f2c54df05479c917868c72070e8331e1ff55d8e446c85e3a5d1f26d9b0b41452  builds/demo157/page3.html
+== run 2 (idempotency) ==
+regen-variants: verify OK — 11 pins on all three surfaces, stamp NF_SHIP_EE:1665 is not a pin
+regen-variants: regenerated fragments.json, variants-registry.json, page3.html embedded PINS from the manifest
+d725407a73ef6d20fc39191629c3b7f8586bd17c127fff5831200afa06b01660  /home/wbic16/nf-variants/fragments.json
+bc94d111aba090d7ebd7b8b5133ceba5e206f21e32cec9664111f59406fd37e4  builds/demo157/variants-registry.json
+f2c54df05479c917868c72070e8331e1ff55d8e446c85e3a5d1f26d9b0b41452  builds/demo157/page3.html
+IDEMPOTENT: run2 changed zero bytes
+== fragments diff vs backup (expect only the appended 1659 pin) ==
+181a182,199
+>   },
+>   {
+>    "ee": "1659",
+>    "name": "Every Realm Its Sun",
+>    "nameKind": "label",
+>    "delta": "Every realm gets its own sun and light, Delta Wood's river runs with water, the winds shift, the sand shows its grains \u2014 and earlier foxes wait in a drop-down.",
+>    "shipCommit": "2bbf88d",
+>    "tree": "demo154",
+>    "liteSha256": "34e9576361fd14ffef026bde2640f8a0a37ce3416ad9a0007b0acd58f840c765",
+>    "slotIndexSha256": "a4ff2a8cff01077c2c2d4028042226488d0e03b605059c69b8a19e0c14e51196",
+>    "fullSha256": "060ae6457a9946373716922d67fc4a188ca0c9918d9db20a0ca86c57bda2f1d1",
+>    "fullBytes": 6558643,
+>    "phextSha256": "8f090e1255c6c27494f3260075f9a15772e1d2a250c6af822d9a81db3c6cdb11",
+>    "phextGzSha256": "18991010f59c5b62dad46f4e49a53ca9f14bb1820aaf06fd8d14872ad799a022",
+>    "assetsManifestSha256": "51301f2f8756b8d290009b168241f59b99a4272f4b2a23f23b224d596dd70eba",
+>    "coverSha256": "4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb",
+>    "assetsFileCount": 56,
+>    "loadRoute": "variants/1659/index.html"
+== manifest untouched? ==
+751918157675731b5c2654d5f4ea340b784f3fe263829f6733f7219058fc9648  /home/wbic16/nf-variants/manifest.json
+manifest byte-identical
+== registry summary ==
+registry pins 11 ['1659', '1630', '1621', '1616', '1603', '1598', '1581', '1578', '1562', '1458', '1405']
+header currentAtPin {'ee': '1648', 'note': "the current build at pin time; the drop-down's home, not a pin"} pinnedAtEE 1649
+1659 first: Every Realm Its Sun | variants/1659/index.html | 060ae6457a9946373716922d67fc4a188ca0c9918d9db20a0ca86c57bda2f1d1
+fragments pins 11 ['1405', '1458', '1562', '1578', '1581', '1598', '1603', '1616', '1621', '1630', '1659']
+== git status (worktree) ==
+?? builds/demo157/

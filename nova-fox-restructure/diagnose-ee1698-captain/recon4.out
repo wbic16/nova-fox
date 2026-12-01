@@ -1,0 +1,116 @@
+--- harness strike-hint section 1095-1180 ---
+    await waitFor("NOVA_FOX3.guideCurrent().id === 'done'", 8000, "closing beat"),
+    await evalJs("NOVA_FOX3.guideCurrent().id"));
+
+  // THE STRIKE HINT (2026-11-26): while the encounter with the
+  // Shadow lasts, the strike binding stands bulging at the view's
+  // edge — the binding as assigned, never lettered by hand — and
+  // fades on its own when the fox runs or the Shadow falls.
+  // Start from quiet ground: step away, so no encounter can stand.
+  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+  await sleep(700);
+  check("strike hint: nothing stands before the guardian is met",
+    await evalJs("NOVA_FOX3.encounterState().guardian") === false &&
+    await evalJs("getComputedStyle(document.getElementById('striker')).display") === "none");
+  const meetShadow = async () => evalJs(`(() => {
+    const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian");
+    if (!g) return false;
+    NOVA_FOX3.state.pos.set(g.gx * 2 + 1.5, 5.01, g.gy * 2 + 1.5);
+    NOVA_FOX3.state.vel.set(0, 0, 0);
+    return true;
+  })()`);
+  check("strike hint: the Shadow is there to be met", await meetShadow() === true);
+  check("strike hint: the guardian's touch raises the encounter",
+    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter"));
+  check("strike hint: the cap stands and names the assigned binding (WASD: F)",
+    await waitFor("document.getElementById('striker').classList.contains('on') && " +
+      "getComputedStyle(document.getElementById('striker')).opacity > 0.9",
+      20000, "cap faded in") &&
+    await evalJs("document.getElementById('striker-cap').textContent") === "F" &&
+    await evalJs("NOVA_FOX3.encounterState().label") === "F");
+  await evalJs("document.getElementById('btn-keys').click()");
+  check("strike hint: reassigning the scheme re-letters the cap (AWEF: the click)",
+    await waitFor("document.getElementById('striker-cap').textContent === 'CLICK'",
+      5000, "cap re-lettered"),
+    await evalJs("document.getElementById('striker-cap').textContent"));
+  await evalJs("document.getElementById('btn-keys').click()");
+  check("strike hint: and back again (WASD: F)",
+    await waitFor("document.getElementById('striker-cap').textContent === 'F'",
+      5000, "cap back to F"));
+  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+  check("strike hint: running away ends the encounter, and the cap fades on its own",
+    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter fled") &&
+    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+      20000, "cap faded away"));
+  // Meet it again, and this time finish it — through the fox's own
+  // strike, aimed by hand each attempt as the Shadow moves.
+  check("strike hint: the Shadow is there to be met again", await meetShadow() === true);
+  check("strike hint: re-entering the encounter raises the cap again",
+    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+  let shadowDown = false;
+  let shadowIters = 0;
+  for (let i = 0; i < 90 && !shadowDown; i++) {
+    shadowIters = i + 1;
+    shadowDown = await evalJs(`(() => {
+      const S = NOVA_FOX3;
+      const g = S.sub.monsters.find((m) => m.kind === "guardian");
+      if (!g || !g.alive) return true;
+      const gx = g.gx * 2 + 1.5, gz = g.gy * 2 + 1.5;
+      const dx = S.state.pos.x - gx, dz = S.state.pos.z - gz;
+      const d = Math.hypot(dx, dz) || 1;
+      if (d > 2.6) { // close to striking distance, off its own square
+        S.state.pos.set(gx + (dx / d) * 2.2, 5.01, gz + (dz / d) * 2.2);
+        S.state.vel.set(0, 0, 0);
+      }
+      S.state.yaw = Math.atan2(-(gx - S.state.pos.x), -(gz - S.state.pos.z));
+      S.state.pitch = 0;
+      S.tryStrike();
+      const g2 = S.sub.monsters.find((m) => m.kind === "guardian");
+      return !g2 || !g2.alive;
+    })()`);
+    if (!shadowDown) await sleep(220);
+  }
+  const shadowDiag = await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return { gHp: g ? g.hp : null, gAlive: g ? g.alive : null, bossState: g && g.boss ? g.boss.state : null, hurtSeq: g ? g.hurtSeq : null, foxHp: NOVA_FOX3.state.hp, foxDead: NOVA_FOX3.state.dead }; })()`);
+  check("strike hint: the Shadow falls to the fox's own strike", shadowDown,
+    `gHp=${shadowDiag.gHp} gAlive=${shadowDiag.gAlive} bossState=${shadowDiag.bossState} hurtSeq=${shadowDiag.hurtSeq} foxHp=${shadowDiag.foxHp} foxDead=${shadowDiag.foxDead} iters=${shadowIters}`);
+  check("strike hint: the vanquish ends the encounter, and the cap fades",
+    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter won") &&
+    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+      20000, "cap faded after the kill"),
+    await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return "gHp=" + (g ? g.hp : null) + " gAlive=" + (g ? g.alive : null) + " bossState=" + (g && g.boss ? g.boss.state : null) + " hurtSeq=" + (g ? g.hurtSeq : null) + " foxHp=" + NOVA_FOX3.state.hp + " foxDead=" + NOVA_FOX3.state.dead + " iters=" + ${shadowIters}; })()`));
+
+  // THE BOARD: your own row, honestly labeled sync state.
+  await key("b", "KeyB");
+  await sleep(400);
+  check("the board opens (B) and shows your own standing",
+    (await evalJs("document.getElementById('board').style.display")) === "block" &&
+    (await evalJs("document.getElementById('board-alltime').textContent")).includes("(you)"));
+--- encounterState def in game3.js ---
+14630:  encounterState: () => ({
+163:  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
+6456:  const fight = state.guardianEncounter ? 1 : (battleOn ? 0.6 : 0);
+7064:  if (state.guardianEncounter === on) return;
+7065:  state.guardianEncounter = on;
+7077:      if (!state.guardianEncounter) el.style.display = "none";
+--- NOVA_FOX3 export keys ---
+14357:window.NOVA_FOX3 = {
+14808:window.NOVA_FOX3.nfConsole = {
+--- guardian object fields (boss state etc.) ---
+7315:      boss: m.boss ? m.boss.state : null,
+7328:    (r.boss ? " (boss: " + r.boss + ")" : "")).join("\n");
+14400:      boss: g.boss ? { state: g.boss.state, slamTick: g.boss.slamTick } : null,
+5784:  const st = m.boss ? m.boss.state : "guard";
+5957:  const face = captainFaceFor(!!(m.boss && m.boss.state === "exposed"));
+7315:      boss: m.boss ? m.boss.state : null,
+14400:      boss: g.boss ? { state: g.boss.state, slamTick: g.boss.slamTick } : null,
+world.js:546:    * (m && m.kind === "guardian" ? captainAccelFactor(m._captainStride || 0) : 1);
+world.js:647:  const f = m.kind === "guardian" ? THREAT_STANCE_BOSS_FACTOR : 1;
+world.js:770:  const f = kind === "guardian" ? STRIKE_FLINCH_BOSS_FACTOR : 1;
+world.js:834:  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+world.js:844:  const boss = m.kind === "guardian";
+world.js:2435:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+world.js:2834:    if (m.kind === "guardian") captainAdvanceStride(m, movedCells);
+world.js:2910:    const impulse = STRIKE_RECOIL_IMPULSE * (m.kind === "guardian" ? STRIKE_RECOIL_BOSS_FACTOR : 1);
+world.js:2917:    if (m.kind === "guardian") {
+world.js:3078:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+=== RECON4 DONE ===

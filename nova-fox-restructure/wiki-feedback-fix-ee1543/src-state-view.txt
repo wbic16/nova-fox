@@ -1,0 +1,214 @@
+########## AppState (255,330) ##########
+    /// What opening this item does: "phext" opens the file itself;
+    /// "tei" converts a TEI-XML file to a chain and opens that;
+    /// "tei-dir" converts a directory of TEI-XML likewise.
+    kind: String,
+}
+
+// ── State ──────────────────────────────────────────────────────────────
+
+struct AppState {
+    lattice: MappedLattice,
+    nav: Navigator,
+    overview: LatticeOverview,
+    file_path: String,
+    /// Phext opened at startup (or `--home`). `/` returns to this file.
+    default_file: String,
+    dirty: bool,
+    /// Directory of phext files available
+    phext_dir: Option<String>,
+    /// The example wiki's public read-only catalog, built at startup
+    /// from the hosted `wiki.phext` (see `EXAMPLE_WIKI_NAME`). `None`
+    /// when no wiki is hosted; the /api/wiki routes then answer 404.
+    example_wiki: Option<Arc<DemoCatalog>>,
+    /// Books the operator listed as private (`PHEXT_PRIVATE_BOOKS`,
+    /// `--private`): canonical file names (e.g. `feedback.phext`)
+    /// whose read surface requires any valid session. Empty — the
+    /// default — changes nothing: every book reads as it always has.
+    private_books: Vec<String>,
+    /// Landing file after sign-in / on a fresh load (--home or PHEXT_HOME)
+    home_file: Option<String>,
+    /// Landing coordinate within the home file (--home-coord or PHEXT_HOME_COORD)
+    home_coord: Option<libphext::phext::Coordinate>,
+    /// OAuth 2.1 state for the MCP endpoint (registered clients,
+    /// authorization codes, and hashed access/refresh tokens). The store
+    /// owns its own lock and file, beside the hosted phext.
+    mcp_oauth: Arc<McpOAuthStore>,
+    /// Hosted phexts opened for MCP tool calls, cached across calls —
+    /// see `McpLatticeCacheEntry`. Most-recently-used is last.
+    mcp_lattice_cache: Vec<McpLatticeCacheEntry>,
+    /// Serialized /api/heatmap responses, keyed by file path + query —
+    /// see `heat_map_json`. Bounded; cleared when full.
+    heat_cache: std::collections::HashMap<String, (u64, std::time::SystemTime, String)>,
+}
+
+impl AppState {
+    fn new(lattice: MappedLattice, file_path: String) -> Self {
+        let buf = lattice.to_phext_bytes();
+        let overview = LatticeOverview::build(&buf, lattice.index());
+
+        let mut nav = Navigator::new();
+        if lattice.has_scroll(&libphext::phext::default_coordinate()) {
+            nav.goto(libphext::phext::default_coordinate());
+        } else {
+            nav.next_populated(lattice.index());
+        }
+
+        let mcp_oauth_path = Path::new(&file_path)
+            .parent()
+            .map(|dir| dir.join("mcp-oauth.json"))
+            .unwrap_or_else(|| PathBuf::from("mcp-oauth.json"));
+        let mcp_oauth = Arc::new(McpOAuthStore::new(mcp_oauth_path));
+        AppState { lattice, nav, overview, default_file: file_path.clone(), file_path, dirty: false, phext_dir: None, example_wiki: None, private_books: Vec::new(), home_file: None, home_coord: None, mcp_oauth, mcp_lattice_cache: Vec::new(), heat_cache: std::collections::HashMap::new() }
+    }
+
+    fn rebuild_overview(&mut self) {
+        let buf = self.lattice.to_phext_bytes();
+        self.overview = LatticeOverview::build(&buf, self.lattice.index());
+    }
+
+    fn nav_json(&self) -> ApiNav {
+        nav_view(&self.lattice, &self.nav, self.overview.total_scrolls, &self.file_path, "/api/media")
+    }
+
+    /// The /api/heatmap body for one hosted phext, cached per
+    /// (path, query) and invalidated by the file's length + mtime:
+    /// building a phext's sky is a full parse, and the page asks again
+    /// on every search. Bounded — the cache clears rather than grows.
+########## ReaderView (1539,1560) ##########
+struct ReaderView {
+    signed_in: bool,
+    can_edit: bool,
+    csrf: String,
+    sent: bool,
+}
+
+/// The wiki's text pages, in address order. A page is a scroll
+/// whose first line is a `#` heading; media scrolls and their
+/// metadata are not pages and never appear.
+fn reader_pages(catalog: &DemoCatalog) -> Vec<ReaderPage> {
+    let mut coords = catalog.lattice.populated_coordinates();
+    coords.sort();
+    let mut pages = Vec::new();
+    for coord in coords {
+        let text = catalog.lattice.read_scroll(&coord).unwrap_or_default();
+        if phext_lattice::media::is_well_formed_binary_scroll(&text) {
+            continue;
+        }
+        if let Some(title) = reader_unescape(&text)
+            .lines()
+            .next()
+########## reader_page form injection (1640,1700) ##########
+    let front_text = reader_unescape(&catalog.lattice.read_scroll(&front).unwrap_or_default());
+    let mut nav: Vec<&ReaderPage> = Vec::new();
+    for target in reader_hash_links(&front_text) {
+        if let Some(page) = pages.iter().find(|p| p.coord == target) {
+            if page.coord != front && !nav.iter().any(|p| p.coord == page.coord) {
+                nav.push(page);
+            }
+        }
+    }
+    for page in &pages {
+        if page.coord != front && !nav.iter().any(|p| p.coord == page.coord) {
+            nav.push(page);
+        }
+    }
+    let mut nav_html = nav
+        .iter()
+        .map(|p| {
+            let href = html_escape(&reader_page_url(book, p));
+            let label = html_escape(&p.title);
+            if p.coord == current {
+                format!("<a class=\"here\" href=\"{href}\">{label}</a>")
+            } else {
+                format!("<a href=\"{href}\">{label}</a>")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" · ");
+    nav_html.push_str(&format!(" · <a href=\"/{book}/all\">All Pages</a>"));
+    let body = render_reader_markdown(&text, book, catalog.media_base, &pages);
+    // The Edit link exists only for a signed-in editor of the book;
+    // anyone else never sees it — hidden, not greyed.
+    let edit_html = if view.can_edit {
+        format!("<p class=\"editlink\"><a href=\"/{book}/?edit=1#{current}\">Edit this page</a></p>\n")
+    } else {
+        String::new()
+    };
+    let feedback_html = if pages.iter().find(|p| p.coord == current).map(|p| p.slug.as_str()) == Some("feedback") {
+        feedback_form_html(book, view)
+    } else {
+        String::new()
+    };
+    let signin_html = if view.signed_in {
+        String::new()
+    } else {
+        format!("<a class=\"signin\" href=\"/{book}/?edit=1\">Sign in</a>")
+    };
+    let doc_title = if title.is_empty() || title == site_title {
+        html_escape(&site_title)
+    } else {
+        format!("{} · {}", html_escape(&title), html_escape(&site_title))
+    };
+    let site = html_escape(&site_title);
+    let router = reader_fragment_router(book, &pages, Some(current));
+    format!(
+        r##"<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{doc_title}</title>
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+########## reader_view (2100,2150) ##########
+            let snippet: String = snippet.chars().take(160).collect();
+            let href = html_escape(&reader_page_url(book, page));
+            let label = html_escape(&page.title);
+            hits.push_str(&format!(
+                "<li><a href=\"{href}\">{label}</a><br>{}</li>\n",
+                html_escape(&snippet)
+            ));
+        }
+        if hits.is_empty() {
+            main_html.push_str(&format!("<p>No page mentions <strong>{}</strong>.</p>\n", html_escape(query)));
+        } else {
+            main_html.push_str(&format!("<ul>\n{hits}</ul>\n"));
+        }
+    }
+    let doc_title = format!("Search · {}", html_escape(&site_title));
+    let router = reader_fragment_router(book, &pages, None);
+    reader_generated_page(book, &site_title, &doc_title, view, &main_html, &router)
+}
+
+/// The reader view for the session asking, if any.
+fn reader_view(gate: &Gate, headers: &HashMap<String, String>, sent: bool) -> ReaderView {
+    match gate.session(headers) {
+        Some(session) => ReaderView {
+            signed_in: true,
+            can_edit: gate.is_editor(&session),
+            csrf: session.csrf.clone(),
+            sent,
+        },
+        None => ReaderView { sent, ..ReaderView::default() },
+    }
+}
+
+/// An `application/x-www-form-urlencoded` body as name/value pairs
+/// (`+` is a space, `%XX` decodes) — the feedback form's encoding.
+fn parse_form_body(body: &str) -> HashMap<String, String> {
+    let mut out = HashMap::new();
+    for pair in body.split('&').filter(|p| !p.is_empty()) {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        out.insert(
+            percent_decode(&key.replace('+', " ")),
+            percent_decode(&value.replace('+', " ")),
+        );
+    }
+    out
+}
+
+/// Append one feedback note as a new scroll of the feedback book:
+/// the first free scroll address from the book's start, holding
+/// the fox name, a blank line, and the note. The book file is
+/// opened, written, and saved through the same MappedLattice the
+/// editor saves with.

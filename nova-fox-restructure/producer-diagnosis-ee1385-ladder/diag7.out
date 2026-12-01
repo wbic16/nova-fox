@@ -1,0 +1,483 @@
+=== economy.js demo77 lines 1,60 ===
+// ---------- the economy (demo4: W2 entitlement + W3 core) --------------------
+// The two-currency model of ECONOMY.md, as ruled:
+//   D1 (Will, 2026-11-26 08:40 CST) — paid players stand on a global
+//     leaderboard ordered by purchase number; the credit generation
+//     skill is the first paid player interaction with the world.
+//   D2 (Will, 2026-11-26 08:46 CST) — one key system, two issuers:
+//     a Gumroad purchase and a credit gift issue the same kind of
+//     unlock, redeemed the same way.
+//   D12 (Will, 2026-11-26 14:00 CST) — Fork B: free players hold
+//     credits from named faucets: daily-prize credits, generator
+//     hand-downs, token -> credit conversion at 50 : 1.
+// This module is pure logic: no DOM, no storage, no clock of its
+// own. The game glue (game3.js) owns persistence and the network;
+// tests drive this file directly, exactly like world.js.
+
+// Rates and prices — every number traces to ECONOMY.md §1.1 / §2
+// or PLAN.md §2; the ones that are drafts say so in place.
+export const ECO_RATES = {
+  // Tokens ("flux"): the free drip, 1 token per 3 minutes of
+  // active play (P1 — ECONOMY's modeling value inside PLAN §2.2's
+  // draft range "one token per few minutes").
+  TOKEN_DRIP_PER_HOUR: 20,
+  // Generator spew: 100 tokens per active hour leave a generator's
+  // play for the world (P2, modeling assumption — ECONOMY names it
+  // the model's most sensitive number).
+  SPEW_TOKENS_PER_HOUR: 100,
+  // The generation skill's earn ratio: 1 credit per 10 tokens
+  // spewed (P3, PLAN §2.2 draft) — derived generator income is
+  // 10 credits per active hour (P4).
+  TOKENS_SPEWED_PER_CREDIT: 10,
+  // Gifting the game: 100 credits (P6, PLAN §2.6 draft price set
+  // against the $6 cash price).
+  GIFT_PRICE_CREDITS: 100,
+  // Fork B conversion: 50 tokens destroyed per 1 credit minted
+  // (P8, PLAN §2.7 draft). The draft also says "capped weekly" but
+  // the cap's size is unruled (ECONOMY P8: "cap size unstated"), so
+  // no cap is enforced here; conversions are counted per week in
+  // the ledger (state.conversionWeeks) so a ruled cap can bind
+  // later without a data migration.
+  CONVERSION_TOKENS_PER_CREDIT: 50,
+  // Daily-prize credits (Fork B): ECONOMY P9 states an expected
+  // value, not a prize size — ≈10 credits/month for a devoted
+  // free player (a daily claim every day), ≈3/month for a casual
+  // (≈9 claims). The prize shape itself is D6/D7, unruled. The
+  // pair below reproduces P9's expectation exactly: a 1-credit
+  // prize won on 1 claim in 3 gives 30 claims -> ≈10/month and
+  // 9 claims -> ≈3/month. The draw is deterministic per
+  // (player, date): it cannot be re-rolled by reloading, and the
+  // daily feat itself is claimable once per day.
+  DAILY_PRIZE_CREDITS: 1,
+  DAILY_PRIZE_WIN_SHARE: 1 / 3,
+  // The Gumroad product, created by Will 2026-11-26:
+  // phext.gumroad.com/l/nova-fox. License verification is
+  // Gumroad's documented POST /v2/licenses/verify.
+  GUMROAD_PRODUCT_PERMALINK: "nova-fox",
+  GUMROAD_VERIFY_URL: "https://api.gumroad.com/v2/licenses/verify",
+};
+
+// The Lance (PLAN §2.5): is the base Lance a power-up, or the
+// guide's tool given in the opening? Carried inside D12 and NOT
+=== economy.js accrue+convert 260,390 ===
+  if (sessionPaid) return { ok: true, via: "paid" }; // the global server's word, W-3
+  const row = Array.isArray(purchaseRows) && playerName
+    ? purchaseRows.find((r) => r && r.name === playerName) : null;
+  if (row) return { ok: true, via: row.source === "x-factor-grant" ? "grant" : "paid" };
+  return { ok: false, via: null };
+}
+
+// ---------- accrual: the drip, the spew, the generation skill -----------------
+// Active play only — the glue decides what "active" means (tab
+// visible, recent input) and passes whole seconds. Fractions carry
+// between calls, so a 5-second tick rhythm loses nothing.
+//
+// X factor (EE 1350, X-FACTOR-DESIGN.md section 5.4(c), D-5 as
+// ruled): the OG credit multiplier is read at the economy's two
+// system-paid bonus surfaces ONLY — this generator accrual and the
+// daily prize below. The multiplier arrives as a parameter from
+// the session read-back (the gateway's credit_multiplier: 2 for
+// OG, 1 otherwise); it is never computed here. It multiplies the
+// CREDITS the generation skill mints — never the flux drip, never
+// the spew (those are not credits, and D-5 names credit bonuses).
+// Hand-downs and flux->credit conversion take no multiplier
+// parameter at all: a transfer and an exchange are not bonuses.
+export function accrue(eco, seconds, creditMultiplier) {
+  const mult = creditMultiplier === 2 ? 2 : 1;
+  const out = { tokensMinted: 0, tokensSpewed: 0, creditsMinted: 0 };
+  if (!(seconds > 0)) return out;
+  // The free drip runs for everyone, generator or not (PLAN §2.2).
+  eco.frac.drip += (ECO_RATES.TOKEN_DRIP_PER_HOUR * seconds) / 3600;
+  const dripWhole = Math.floor(eco.frac.drip);
+  if (dripWhole > 0) {
+    eco.frac.drip -= dripWhole;
+    eco.tokens += dripWhole;
+    eco.lifetime.tokensEarned += dripWhole;
+    out.tokensMinted += dripWhole;
+  }
+  // The generation skill (D1): a paid player's play spews tokens
+  // for the world and earns credits at 1 per 10 spewed (P3/P4).
+  if (isGenerator(eco)) {
+    eco.frac.spew += (ECO_RATES.SPEW_TOKENS_PER_HOUR * seconds) / 3600;
+    const spewWhole = Math.floor(eco.frac.spew);
+    if (spewWhole > 0) {
+      eco.frac.spew -= spewWhole;
+      eco.poolSpewed += spewWhole;
+      eco.lifetime.tokensSpewed += spewWhole;
+      out.tokensSpewed += spewWhole;
+      eco.frac.credit += (spewWhole / ECO_RATES.TOKENS_SPEWED_PER_CREDIT) * mult;
+      const creditWhole = Math.floor(eco.frac.credit);
+      if (creditWhole > 0) {
+        eco.frac.credit -= creditWhole;
+        eco.credits += creditWhole;
+        eco.lifetime.creditsEarned += creditWhole;
+        out.creditsMinted += creditWhole;
+      }
+    }
+  }
+  return out;
+}
+
+// ---------- Fork B faucet 1: daily-prize credits -------------------------------
+// Called by the glue on the day's first daily-pocket claim (the
+// feat itself is once per day — world.js checkDaily). The draw is
+// a pure function of (player, date): the same answer on every
+// machine, every reload.
+export function dailyPrizeDraw(eco, playerName, dateStr, creditMultiplier) {
+  // X factor (EE 1350, D-5): the daily prize is the second of the
+  // two system-paid bonus surfaces — a won prize pays the session
+  // multiplier (read-back credit_multiplier, passed in by the
+  // glue; 2 for OG, 1 otherwise). The DRAW is untouched: the same
+  // (player, date) wins or loses exactly as without the factor.
+  const mult = creditMultiplier === 2 ? 2 : 1;
+  const prize = ECO_RATES.DAILY_PRIZE_CREDITS * mult;
+  if (eco.dailyPrize.date === dateStr) {
+    return { already: true, won: eco.dailyPrize.won, credits: eco.dailyPrize.won ? prize : 0 };
+  }
+  const roll = fnv1a32(`nova-phox|prize|${playerName}|${dateStr}`) / 4294967296;
+  const won = roll < ECO_RATES.DAILY_PRIZE_WIN_SHARE;
+  eco.dailyPrize = { date: dateStr, won };
+  if (won) {
+    eco.credits += prize;
+    eco.lifetime.creditsEarned += prize;
+  }
+  return { already: false, won, credits: won ? prize : 0 };
+}
+
+// ---------- Fork B faucet 2: token -> credit conversion (50 : 1) ---------------
+// X factor (D-5): conversion is an exchange, not a bonus — it is
+// NEVER multiplied. This function takes no multiplier, by design.
+export function convertTokens(eco, wantCredits, date = new Date()) {
+  const affordable = Math.floor(eco.tokens / ECO_RATES.CONVERSION_TOKENS_PER_CREDIT);
+  const n = Math.max(0, Math.min(Math.floor(wantCredits) || 0, affordable));
+  if (n <= 0) return { converted: 0, spent: 0 };
+  const spent = n * ECO_RATES.CONVERSION_TOKENS_PER_CREDIT;
+  eco.tokens -= spent;
+  eco.credits += n;
+  eco.lifetime.creditsEarned += n;
+  eco.lifetime.conversionsMinted += n;
+  const wk = weekKeyOf(date);
+  eco.conversionWeeks[wk] = (eco.conversionWeeks[wk] || 0) + n;
+  return { converted: n, spent };
+}
+
+// ---------- Fork B faucet 3 + the gift: hand-downs and gift keys ---------------
+// Hand-downs move existing credits; they mint none (ECONOMY §2.2).
+// X factor (D-5): a hand-down is a transfer, not a bonus — it is
+// NEVER multiplied, on either side. No multiplier enters here.
+// The transfer rides the shared chart as a ledger line; the
+// recipient's client credits it exactly once, by transfer id.
+export function handdownLine(id, from, to, amount, ts) {
+  return `handdown|${id}|${from}|${to}|${amount}|${ts}`;
+}
+export function sendHanddown(eco, id, fromName, toName, amount, ts) {
+  const n = Math.floor(amount);
+  if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: "amount" };
+  if (eco.credits < n) return { ok: false, reason: "funds" };
+  if (!toName || toName === fromName) return { ok: false, reason: "recipient" };
+  eco.credits -= n;
+  eco.lifetime.creditsSpent += n;
+  eco.lifetime.handdownsSent += n;
+  return { ok: true, line: handdownLine(id, fromName, toName, n, ts) };
+}
+export function applyHanddowns(eco, ledger, myName) {
+  let received = 0;
+  for (const t of ledger.handdowns) {
+    if (t.to !== myName) continue;
+    if (eco.handdownIdsApplied.includes(t.id)) continue;
+    eco.handdownIdsApplied.push(t.id);
+    eco.credits += t.amount;
+    eco.lifetime.creditsEarned += t.amount;
+    eco.lifetime.handdownsReceived += t.amount;
+    received += t.amount;
+  }
+=== economy.js identical demo73 vs demo77? ===
+=== world.js diff demo73->demo77 full ===
+287 /tmp/nf1385/world-diff.txt
+--- builds/demo73/world.js	2026-11-28 15:41:10.601271362 -0600
++++ builds/demo77/world.js	2026-11-28 16:10:19.165634974 -0600
+@@ -394,22 +394,25 @@
+ export const FIGHT_STAGE_TICKS = {
+   surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+   husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
++  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+   guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+   wisp: [],
+ };
+ export const FIGHT_STAGE_NAMES = {
+   surface: ["Glimpse-true", "Kindled", "Unbound"],
+   husk: ["Banked", "Cracked", "Molten"],
++  flicker: ["Still", "Stirred", "Alight"],
+   guardian: ["Keeper", "Woken", "Heart-Bared"],
+   wisp: ["Pale"],
+ };
+ export const MONSTER_ACTIONS = {
+   surface: ["lunge", "spit", "guard"],
+   husk: ["spit", "lunge", "brace"],
++  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+   guardian: ["shadow-spit", "roar"],
+   wisp: [],
+ };
+-export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0 };
++export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5 };
+ export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+ export function monsterFightStage(kind, fightTicks) {
+   const th = FIGHT_STAGE_TICKS[kind] || [];
+@@ -1122,7 +1125,9 @@
+       // a surface thing rises a husk instead when the scroll's own
+       // hash says so (one in four — see huskRises).
+       const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+-        ? "husk" : "surface";
++        ? "husk"
++        : realmId === "nova" && flickerRises(r.seed, sx, sy)
++          ? "flicker" : "surface"; // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+       if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+     }
+     if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+@@ -1522,7 +1527,7 @@
+       // never sink it back WHILE it stays engaged. F-GAME-33:
+       // what has found you stays — until you leave it behind
+       // (the disengage block immediately below).
+-      if ((m.kind === "surface" || m.kind === "husk") && !m.engaged && !heldOff && !guardOn &&
++      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker") && !m.engaged && !heldOff && !guardOn &&
+           ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+         m.engaged = true;
+         m.phase = 0;
+@@ -1577,12 +1582,46 @@
+         // cell along the heading, so the path curves smoothly
+         // (wall-slides preserved: _monsterStep still chooses the
+         // step) and can never jink or reverse faster than the cap.
+-        const tx = pcx, ty = pcy;
+-        this._turnMonster(m, tx, ty);
+-        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
++        let tx = pcx, ty = pcy;
+         let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+         if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
++        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
++        // transit. While hunting at range it bursts toward a target
++        // captured at the burst's start (no mid-burst re-aim, no
++        // erratic turns; correction happens on the stop, when the
++        // next burst captures afresh). Once engaged with the fox
++        // within strike reach it does NOT burst at all — it holds
++        // ground on this same pursuit discipline, sluggish and
++        // circle-strafeable like every monster.
++        let flickerTransit = false;
++        if (m.kind === "flicker") {
++          const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
++          if (!(m.engaged && cheb <= 2)) {
++            flickerTransit = true;
++            const cyc = flickerCycleTicks(snared);
++            const pos = (m._flickerClock || 0) % cyc;
++            const bursting = pos < FLICKER_BURST_TICKS;
++            m._flickerBursting = bursting;
++            m._flickerClock = (m._flickerClock || 0) + 1;
++            if (!bursting) steps = 0;
++            else {
++              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
++              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
++              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
++            }
++          } else {
++            m._flickerBursting = false;
++          }
++        }
+         steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
++        // REBASE EE 1373 (Flicker x tuning composition): the turn
++        // and the aim are taken AFTER the flicker block above, so a
++        // bursting flicker's heading bends toward its CAPTURED
++        // target cell — the burst is never re-aimed mid-burst —
++        // while every other kind turns and aims at the fox's own
++        // cell exactly as F-GAME-33/41 wrote it.
++        this._turnMonster(m, tx, ty);
++        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
+         // P-4: a snared thing takes only its split share of the
+         // steps — pursuit here and the drift home below alike, so
+         // any movement this tick drives (a coming search of the
+@@ -1590,6 +1629,7 @@
+         // field: the snare sits in the shared step computation,
+         // not in any one behaviour.
+         if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
++        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
+         else if (snared) steps = snaredSteps(m, steps);
+         // The steps run along the heading but stop ON the fox's
+         // cell: the aim cell sets the direction, never a licence
+@@ -1597,15 +1637,32 @@
+         for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
+         // EE 1088 (P-3): contact is remembered — the fox's cell is
+         // the pack's last known place, shared with the pack.
+-        if (m.kind === "surface") this._noteSeen(m, pcx, pcy);
+-      } else if (m.kind === "surface" && m.lastKnown &&
++        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
++      } else if ((m.kind === "surface" || m.kind === "flicker") && m.lastKnown &&
+                  (m.mode === "hunt" || m.mode === "search")) {
+         // EE 1088 (P-3): the trail has gone cold — search the last
+         // known place briefly, then give up and go home.
+-        this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
++        if (m.kind === "flicker") {
++          // THE FLICKER searches on its transit beat too: bursts and stops.
++          const cyc = flickerCycleTicks(snared);
++          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
++          m._flickerBursting = bursting;
++          m._flickerClock = (m._flickerClock || 0) + 1;
++          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
++        } else {
++          this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
++        }
+       } else if (m.gx !== m.hx || m.gy !== m.hy) {
+-        const homeSteps = m.kind === "husk" ? huskSteps(m, speed)
++        let homeSteps = m.kind === "husk" ? huskSteps(m, speed)
+           : snared ? snaredSteps(m, speed) : speed;
++        if (m.kind === "flicker") {
++          // THE FLICKER drifts home on the same fixed beat: burst or hold.
++          const cyc = flickerCycleTicks(snared);
++          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
++          m._flickerBursting = bursting;
++          m._flickerClock = (m._flickerClock || 0) + 1;
++          homeSteps = bursting ? (snared ? speed : speed * 2) : 0;
++        }
+         for (let step = 0; step < homeSteps; step++) this._monsterStep(m, m.hx, m.hy);
+       }
+       // A2-MONSTER: the fight clock — an engaged or aggroed thing
+@@ -1633,7 +1690,7 @@
+         const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+         let local = 0;
+         for (const m of this.monsters) {
+-          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk") || m.realmId !== player.realmId) continue;
++          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker") || m.realmId !== player.realmId) continue;
+           const dx = m.gx - pcx, dy = m.gy - pcy;
+           if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+         }
+@@ -1664,7 +1721,7 @@
+           kept.push(m);
+           continue;
+         }
+-        if (m.kind === "surface" || m.kind === "husk") {
++        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker") {
+           if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+           const atHome = m.gx === m.hx && m.gy === m.hy;
+           const msx = Math.floor(m.gx / LIFE_N), msy = Math.floor(m.gy / LIFE_N);
+@@ -1793,7 +1850,7 @@
+   _realmSurfaceCount(realmId) {
+     let n = 0;
+     for (const m of this.monsters) {
+-      if (m.alive && (m.kind === "surface" || m.kind === "husk") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do
++      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way
+     }
+     return n;
+   }
+@@ -1808,7 +1865,7 @@
+     m.lastKnown = { x: pcx, y: pcy };
+     m.searchTicks = 0;
+     for (const o of this.monsters) {
+-      if (o === m || !o.alive || o.kind !== "surface" ||
++      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
+           o.realmId !== m.realmId) continue;
+       const dx = o.gx - m.gx, dy = o.gy - m.gy;
+       if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+@@ -1920,6 +1977,9 @@
+       // A2-MONSTER: the fight clock — ticks in this fight, the morph
+       // stage they have earned, the action cycle, brace and recoil.
+       fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
++      // THE FLICKER: its fixed burst/stop beat — clock, current state,
++      // and the burst target captured at the burst's start.
++      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+       guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+       phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+       alive: true,
+@@ -1932,13 +1992,14 @@
+       // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+       // but see the gate below: most strikes are not true. The
+       // number is not the difficulty; the shuttered Heart is.
+-      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "surface" ? 3 : 2, // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above
++      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+       boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+       // EE 1034 (item 3): one surface thing in three is a STALKER —
+       // it runs to cut the fox off; the rest are hunters.
+       role: kind === "surface"
+         ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+         : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
++        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+         : kind,
+     };
+     this.monsters.push(m);
+@@ -1980,6 +2041,10 @@
+     // two phases of three (the Bright Charm's longer glimpse is
+     // its natural state, inside this same visibility mechanism).
+     if (m.kind === "husk") return m.phase !== 2;
++    // THE FLICKER: shown fully at rest; while bursting it is between
++    // glimpses — the phase mechanism inverted from the glimmer,
++    // showing only on phase 2. Visibility only, never invulnerability.
++    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+     return m.phase === 0;
+   }
+   // A strike that lands: the thing is edited out of the world, and
+@@ -1993,7 +2058,7 @@
+     if ((m.guardTicks || 0) > 0) {
+       m.guardTicks = 0;
+       this.log("guard", realmById(m.realmId).name,
+-        `the ${m.kind === "husk" ? "cinder husk" : "dark thing"} braces — the strike glances off`);
++        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : "dark thing"} braces — the strike glances off`);
+       return false;
+     }
+     m.hp--;
+@@ -2018,8 +2083,8 @@
+         // group is striking the group. Item #6: the husk is
+         // solitary — its blow calls no pack (and, its kind not
+         // being "surface", a pack call never reaches it either).
+-        if (m.kind === "surface") for (const o of this.monsters) {
+-          if (o === m || !o.alive || o.kind !== "surface" ||
++        if (m.kind === "surface" || m.kind === "flicker") for (const o of this.monsters) {
++          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
+               o.realmId !== m.realmId) continue;
+           const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+           if (pdx * pdx + pdy * pdy > 64) continue;
+@@ -2029,7 +2094,7 @@
+         }
+       }
+       this.log("strike", realmById(m.realmId).name,
+-        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : "dark thing"} is struck and holds (${m.hp} left)`);
++        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : "dark thing"} is struck and holds (${m.hp} left)`);
+       return false;
+     }
+     m.alive = false;
+@@ -2041,8 +2106,8 @@
+     const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+     this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+     this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+-      m.kind === "husk" && m.nativeRealmId && m.nativeRealmId !== m.realmId
+-        ? `struck out of the world; the place keeps the scar — the cinder husk rose in ${realmById(m.nativeRealmId).name}`
++      (m.kind === "husk" || m.kind === "flicker") && m.nativeRealmId && m.nativeRealmId !== m.realmId
++        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+         : "struck out of the world; the place keeps the scar");
+     return true;
+   }
+@@ -2066,7 +2131,7 @@
+         monsterId: m.id, kind: m.kind, damage: 0, stage,
+         gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+       this.log("morph", realmById(m.realmId).name,
+-        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
++        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+     }
+     if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage) - 1; // first action lands ON the interval-th fight tick
+     if (this.tickCount < m.nextActionTick) return;
+@@ -2913,6 +2978,20 @@
+   return kernels.hash(`${seed}|husk|${sx},${sy}`) % 4 === 0;
+ }
+ 
++// THE FLICKER: its fixed, readable beat — never randomized. It bursts
++// for FLICKER_BURST_TICKS ticks, then holds perfectly still for
++// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
++// the tick slows its burst pace to ordinary glimmer pace).
++export const FLICKER_BURST_TICKS = 3;
++export const FLICKER_STOP_TICKS = 6;
++export const FLICKER_SNARED_STOP_TICKS = 10;
++export function flickerCycleTicks(snared) {
++  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
++}
++export function flickerRises(seed, sx, sy) {
++  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
++}
++
+ export const BRUSHES = [
+   { id: "one", label: "single block", dims: [1, 1, 1] },
+   { id: "flat", label: "2 by 2 by 3", dims: [2, 2, 3] },

@@ -1,0 +1,32 @@
+  portalState: () => state.rift ? {
+    open: true, view: !!portalView, viewOk: state.rift.viewOk,
+    renders: portalView ? portalView.renders : 0,
+    destRealm: portalView ? portalView.dest.realmId : null,
+    targetType: state.rift.target.type,
+    // the link (Will, 2026-11-24): one door, two ends — a test
+    // can tell the same door crossed twice from two doors.
+    linkId: state.riftLink ? state.riftLink.id : null,
+    crosses: state.riftLink ? state.riftLink.crosses : 0,
+    end: state.rift.end,
+    // the link's subspace span (Leg A): the coordinate difference
+    // the standing door crosses, and the ring geometry it bought.
+    delta: state.rift.geo ? state.rift.geo.delta : null,
+    distance: state.rift.geo ? state.rift.geo.distance : null,
+    ringRadius: state.rift.geo ? state.rift.geo.radius : null,
+    ringSegments: state.rift.geo ? state.rift.geo.segments : null,
+  } : { open: false },
+  portalPixels: () => {
+    if (!portalRT || !portalView) return null;
+    renderPortalView(performance.now(), true);
+    const w = portalRT.width, h = portalRT.height;
+    const buf = new Uint8Array(w * h * 4);
+    renderer.readRenderTargetPixels(portalRT, 0, 0, w, h, buf);
+    const fog = paletteFor(portalView.dest.realmId).fog;
+    const fr = (fog >> 16) & 255, fg = (fog >> 8) & 255, fb = fog & 255;
+    let paleCool = 0, nonFog = 0;
+    for (let i = 0; i < buf.length; i += 4) {
+      const r = buf[i], g = buf[i + 1], b = buf[i + 2];
+      if (b > r + 25 && b > 120) paleCool++;
+      if (Math.abs(r - fr) + Math.abs(g - fg) + Math.abs(b - fb) > 24) nonFog++;
+    }
+    return { paleCool, nonFog, total: w * h };

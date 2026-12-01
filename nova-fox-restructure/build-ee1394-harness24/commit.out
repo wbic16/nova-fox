@@ -1,0 +1,77 @@
+--- final leg L945-995 (demo78) ---
+  // A monster's contact costs HP — outside the ward, after the first
+  // jump, exactly the danger the fight beat prepared for. Its kind
+  // must have been FEATURED first (feedback #8). And v5: the landed
+  // hit sounds the synthesized contact noise (feedback #24).
+  // #24 hardening: capture the dwell monster's identity BEFORE the
+  // HP wait, so the drop (and the noise it sounds) can be attributed
+  // to this exact contact in the leg's evidence below.
+  const dwellMonster = await evalJs(`(() => {
+    const a = { x: 8.5, z: 8.5 };
+    const m = NOVA_FOX3.sub.monsters.find(
+      (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+        Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+    return m ? { kind: m.kind, id: m.id, gx: m.gx, gy: m.gy } : null;
+  })()`);
+  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+  // when the audio context exists — sfx.contactNoise() returns
+  // early while sfx.ctx is null, and the context is created by
+  // sfx.unlock() on the note/mouse/touch gesture paths, not by
+  // keyboard play alone (Jenkins #36, investigator cluster B:
+  // HP dropped, the stat never moved, ctx null). Establish the
+  // precondition the played way: one real tune note through the
+  // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+  // the gesture a player makes — no direct unlock call.
+  await key("1", "Digit1");
+  const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+  check("monster contact drops HP (outside the ward)", dropped,
+    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+  const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+  console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+  console.log("  .. fight #24: damage source: dwell contact with",
+    dwellMonster ? `${dwellMonster.kind} #${dwellMonster.id} at (${dwellMonster.gx}, ${dwellMonster.gy})` : "no surface monster found",
+    "ctx:", ctxAtHit);
+  // #24 hardening: POLL the counter with waitFor, symmetric with the
+  // HP drop above — the drop is learned on waitFor's 250 ms poll and
+  // the game sounds the noise in the same contact pass, so a single
+  // snapshot races the increment (the Jenkins #54 noises 0 -> 0
+  // flake). Bounded at 10 s, well inside the leg's 30 s window.
+  const noiseLanded = await waitFor(
+    "NOVA_FOX3.sfxStats().contactNoises > " + noisesBefore, 10000, "contact noise");
+  // One value, tested and reported: sampled once, after the wait.
+  const noisesAfter = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+  check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+    noiseLanded && noisesAfter > noisesBefore,
+    `ctx=${ctxAtHit} src=${dwellMonster ? dwellMonster.kind + "#" + dwellMonster.id : "none"} noises ${noisesBefore} -> ${noisesAfter}`);
+  check("the surface kind was featured before it could hurt (intro)",
+    await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+  const hpPair = await evalJs(`(() => ({
+    hp: NOVA_FOX3.state.hp,
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0
+head_before=a2534458aba858d91873594c7a94fb23b1ae6de2 origin_exo=a2534458aba858d91873594c7a94fb23b1ae6de2
+tracked_dirty_before=0
+A  builds/demo78/GDIAL-PRODUCER-REPORT.md
+A  builds/demo78/NARRATION.md
+A  builds/demo78/PLAN.md
+A  builds/demo78/SHIPLOG.md
+A  builds/demo78/_built_module3.mjs
+staged_files=591
+non_demo78_staged_above (blank=none)
+ create mode 100644 builds/demo78/test3.mjs
+ create mode 100644 builds/demo78/world.js
+ create mode 100644 builds/demo78/xfactor.js
+commit_exit=0
+head_after=92682420128ac7fb9410793a499fb5cd679754cf
+9268242 demo78: #24 harness hardening — poll contactNoises via waitFor, one tested/reported value, dwell-contact damage-source attribution (cdp_test3.mjs only, copied from demo77)
+a253445 demo77: stamp NF_SHIP_EE:1390
+d3fd6ad demo77 harness: consumer landing of ladder delta fix 354a901 (EE 1386)
+To github.com:wbic16/nova-fox.git
+   a253445..9268242  exo -> exo
+push_exit=0
+lsremote=92682420128ac7fb9410793a499fb5cd679754cf	refs/heads/exo
+=== COMMIT DONE ===

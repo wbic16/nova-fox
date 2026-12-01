@@ -1,0 +1,1476 @@
+>>> STATE lines 85-135
+85: await kernels.init(wasmBytes);
+86: bootProgress.show(0.2, "the core is awake\u2026");
+87: 
+88: const sub = new Subspace();
+89: bootProgress.show(0.35, "the world is remembered\u2026");
+90: 
+91: const state = {
+92:   realm: "nova",
+93:   pos: new THREE.Vector3(8.5, 20, 8.5), // feet
+94:   vel: new THREE.Vector3(),
+95:   yaw: Math.PI * 0.75, // face the meadow, the Hall's hill beyond
+96:   pitch: -0.05,
+97:   onGround: false,
+98:   gravDir: 1,
+99:   hp: 20, maxHp: 20,
+100:   invulnUntil: 0,
+101:   notes: [], // note numbers collected toward a chord
+102:   notesTimer: null,
+103:   lastPortal: null, // EE 1339: the last portal-code crossing {code, kind}, if any
+104:   pocketChord: null, // the tune of the pocket page we stand in, if any
+105:   pocketScroll: null, // {sx, sy} of that pocket page
+106:   lastScrollKey: "",
+107:   movedTotal: 0,
+108:   jumped: 0,
+109:   notesPlayed: 0,
+110:   flips: 0,
+111:   invertFxT0: -1e9, // when the last real gravity inversion began (demo10)
+112:   invertFxOn: false, // the degauss treatment is on screen right now
+113:   guideStep: 0,
+114:   guideDone: false,
+115:   transit: null, // the rift crossing in progress, or null (EE 1034: a tunnel walk, in the world itself)
+116:   // v3 state
+117:   flying: false, // EE 1034 (item 5), re-ruled EE 1338: flight — gated by flightUnlocked (purchase unlocks flight)
+118:   dialMag: 2, dialFreq: 0, // the gravity dial: Standard + Still until a reading says otherwise
+119:   dialOpen: false, dialPattern: "", dialTapAt: 0, dialDownAt: 0, dialWalkMark: 0,
+120:   weapon: null, // null = bare strike; "lance" = the Star Lance
+121:   ownsSword: false, // EE 1023 (item 5): picked up, whether or not in hand
+122:   ownsLance: false,
+123:   charms: { swift: false, ward: false, bright: false },
+124:   wardCharge: 0, // the Ward Charm's one turned blow
+125:   // EE 1037 (item 4): the fight skills — the dash and the charged
+126:   // strike. dashUntil/dashCdUntil are performance.now() stamps;
+127:   // the charge lives between a strike press and its release.
+128:   dashUntil: 0, dashCdUntil: 0, dashDirX: 0, dashDirZ: 0, dashQueued: false,
+129:   // P-4 (tier 2): the gravity feint's stamps, and the shaping
+130:   // strike's rate-limit counters (the gate itself is world.js's
+131:   // shapeStrikeAllowed; the view keeps the counters).
+132:   feintUntil: 0, feintCdUntil: 0, feintQueued: false, feintDirX: 0, feintDirZ: 0,
+133:   shapeLastMs: 0, shapeWindowStart: 0, shapeWindowCount: 0,
+134:   charging: false, chargeStart: 0, chargeReady: false, swingCharged: false,
+135:   firstJumpDone: false, // invulnerable until the first jump lands (feedback #4)
+>>> OPENRIFT lines 6840-6920
+6840: // Steering (Will, 2026-11-22, verbatim): "render ports for the rifts,
+6841: // don't just jump - actually render the rift and let the player walk
+6842: // through" and "don't select worlds with 3 coordinates, just draw the
+6843: // portal with the mouse". So: a played tune — keys or a drawn gesture
+6844: // (both route through playChord) — no longer teleports. It OPENS a
+6845: // rift a few steps ahead of the fox: a ring standing in the world,
+6846: // and the crossing happens when the fox walks through it.
+6847: //
+6848: // Rulings (Will, 2026-11-24): "portals remain open and traversable
+6849: // if the player is within range - it's not a 1-way trip" and
+6850: // "monsters start out native to different regions of subspace, but
+6851: // can be carried across by the rifts players open." So a rift is
+6852: // ONE door with TWO ends — a link. openRift plants both ends at
+6853: // once: the near ring a few steps ahead of the fox, the far ring a
+6854: // few steps ahead of where the fox will land. Crossing walks you
+6855: // through and leaves the door standing behind you, its far end
+6856: // now the near one: the far ring stands at the landing's BACK,
+6857: // so a fox who keeps walking after a crossing walks away from
+6858: // the door, never straight back through it. There is no clock on
+6859: // it: the door's leash is
+6860: // RANGE — it folds when the fox wanders more than RIFT_RANGE
+6861: // blocks from the end he is standing at (30 blocks, the outer
+6862: // band the portal view's cadence already used to judge presence).
+6863: // And the door is not the fox's alone: a thing of the dark near
+6864: // the ring when the fox crosses is carried across with him, and
+6865: // one that blunders into a standing ring crosses by itself —
+6866: // carried things come to live where they land
+6867: // (Subspace.carryMonster, world.js).
+6868: //
+6869: // And the door's FORM is the jump it spans (Will, 2026-11-24 —
+6870: // Leg A: "portals should have geometry, based upon how far apart
+6871: // they are in subspace"; "use the *shape* of CYOA"): each realm
+6872: // sits at a coordinate derived from CYOA's own shape (world.js,
+6873: // REALMS.coord), and the ring's size and facets are computed from
+6874: // the coordinate difference between the door's two realms —
+6875: // riftRingGeometry, a function, never a lookup.
+6876: //
+6877: // Feedback #27 (Will, 2026-11-22 23:09): "portals as actual camera
+6878: // views of the remote region." The disc is a true see-through view:
+6879: // a camera on the far side renders the destination region — its
+6880: // chunks, generated for the far realm and dressed in the far
+6881: // realm's palette; its monsters; its standing things; its marks,
+6882: // which ride along inside the generation — into a render target
+6883: // textured onto the disc. The far camera is the fox's own camera
+6884: // carried through the rift by the standard portal transform (eye
+6885: // offset from the ring, rotated by the heading change, re-anchored
+6886: // where the fox will land), so the view shifts as the fox moves
+6887: // and stepping through feels continuous. The ring wears the
+6888: // destination palette's accent. Only one rift LINK can stand at
+6889: // a time (openRift folds any other), so at most one portal view
+6890: // is ever live. Cadence: every frame within 12 units of the ring, ~120 ms
+6891: // within 30, a still refreshed every 500 ms beyond that. If the far
+6892: // view cannot be built, the disc falls back to the destination
+6893: // tint, as before — a tint, never a hole.
+6894: const RIFT_TINT = {
+6895:   // A2-CARVE (EE 1245, ported from A2-PORTAL): these ARE the realms'
+6896:   // band accents (world.js REALM_PALETTES / paletteFor) — the
+6897:   // pre-ROYGBIV table (ashfall blue, nova deep blue) is why scheme
+6898:   // colors never showed on the disc fallback. A unit pin holds
+6899:   // tint === accent for all eleven realms.
+6900:   // wg7 (F-GAME-7): re-pinned to the coordinate-derived accents
+6901:   // (accent = K(T1) from realmCoord) \u2014 a unit pin holds
+6902:   // tint === paletteFor(id).accent for all eleven realms.
+6903:   nova: 0x111111, ashfall: 0xaaaa11, trust: 0x771111, logos: 0xaaaa33,
+6904:   willow: 0xff1111, elven: 0xaa1111, delta: 0x33aa11, halycon: 0x22aa11,
+6905:   "ni-knight": 0xaaaa22, orchid: 0x11aa11, plain: 0x331111,
+6906: };
+6907: const RIFT_RANGE = 30; // blocks: the leash (see the rift header)
+6908: const RIFT_CARRY_RANGE = 6; // blocks from the ring: carried across with the fox
+6909: let riftSeq = 0; // link ids, so a test can tell one door from the next
+6910: const monsterRiftCooldown = new Map(); // monster id -> when it may next wander through
+6911: let portalRT = null; // THREE.WebGLRenderTarget, made on first rift
+6912: let portalView = null; // {scene, cam, dest, critters, renders, lastRender}
+6913: 
+6914: function portalDestInfo(target) {
+6915:   if (target.type === "realm") {
+6916:     const a = ARRIVAL[target.realmId] || { x: 8, z: 8 };
+6917:     return { realmId: target.realmId, bx: a.x, bz: a.z, sx: 0, sy: 0 };
+6918:   }
+6919:   if (target.type === "point") {
+6920:     // A named ground in a realm: the far end of a standing link,
+>>> OPENRIFT_BODY lines 7155-7330
+7155: function openRift(target, opts = {}) {
+7156:   motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+7157:   closeRift();
+7158:   const dest = portalDestInfo(target);
+7159:   // Both ends planted now (Will, 2026-11-24: not a 1-way trip):
+7160:   // the near end at the fox's ground, the far end at the landing
+7161:   // the tune names — a realm's Arrival, or a page's center.
+7162:   // No feetY override (portal fix, EE 954): the near end's ground
+7163:   // is the ring's own ground, computed by riftEnd from the ring's
+7164:   // position — anchoring it to the opener's feet made rings opened
+7165:   // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+7166:   // F-GAME-60: underground in the Hall, the near end grounds at
+7167:   // the FOX'S standing level, not the ring column's heightAt —
+7168:   // heightAt over the dungeon is the terrain surface far above
+7169:   // the hall floor, so a tune played in the Hall planted its ring
+7170:   // up at the surface and riftStep's |dy| < 2.4 walk-through
+7171:   // trigger could never fire: the taught port was dead. The
+7172:   // evidence is the world's own: inTheHall says the fox is in
+7173:   // the Hall, and heightAt at his column stands far above his
+7174:   // standing feetY. Above ground (and under inverted gravity,
+7175:   // whose standFeetY convention stands as it was) no override
+7176:   // passes: riftEnd grounds the ring on its own column exactly
+7177:   // as before (the EE 954 slope rule stands untouched).
+7178:   const foxFeetY = Math.floor(state.pos.y - 1.01);
+7179:   const underHall = state.realm === DUNGEON.realm &&
+7180:     sub.gravityOf(state.realm, scrollOfBlock(state.pos.x), scrollOfBlock(state.pos.z)) >= 0 &&
+7181:     inTheHall(state.pos.x, state.pos.y, state.pos.z) &&
+7182:     heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z)) - foxFeetY > 2.4;
+7183:   const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw,
+7184:     underHall ? foxFeetY : undefined);
+7185:   const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+7186:     state.yaw, undefined, true);
+7187:   state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+7188:   sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+7189:   ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+7190:   motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+7191:   showRiftEnd("a");
+7192:   sfx.portal();
+7193:   // opts.silent (F-GAME-56): a rescue plants its return rift with
+7194:   // no toast — the place the fox wakes in is never named to him.
+7195:   if (!opts.silent) toast(target.type === "realm"
+7196:     ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+7197:     : target.type === "portal"
+7198:       ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
+7199:           call: "A rift opens — and somewhere far away, it rings. Walk through.",
+7200:           weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
+7201:           round: "A rift opens — round, and returning. Walk through.",
+7202:           workshop: "A rift opens — The Workshop waits beyond it. Walk through." }[target.kind]
+7203:         || "A rift opens — a far-off place in this world. Walk through."
+7204:     : "A rift opens — a far-off place in this world. Walk through.", 6000);
+7205: }
+7206: // Carry one thing of the dark through the standing link: it steps
+7207: // out around the far ring, offset from that ring as it stood to
+7208: // the near one, and never closer than minEmerge — a thing that
+7209: // emerges inside the far ring's own threshold would only blunder
+7210: // straight back.
+7211: function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+7212:   const link = state.riftLink;
+7213:   if (!link) return;
+7214:   const other = link[fromEnd === "a" ? "b" : "a"];
+7215:   let ox = offX, oz = offZ;
+7216:   const len = Math.hypot(ox, oz);
+7217:   if (len < minEmerge) {
+7218:     if (len > 0.01) { ox = ox / len * minEmerge; oz = oz / len * minEmerge; }
+7219:     else { ox = minEmerge; oz = 0; }
+7220:   }
+7221:   sub.carryMonster(m, other.realmId,
+7222:     cellOfBlock(Math.floor(other.x + ox)),
+7223:     cellOfBlock(Math.floor(other.z + oz)));
+7224:   monsterRiftCooldown.set(m.id, performance.now() + 4000);
+7225: }
+7226: // Walk through the standing door. The door stays standing: the
+7227: // end you entered becomes the far end, and the end you stepped
+7228: // out of is at your back, ready to take you back.
+7229: // Carried across with the fox: things of the dark near the ring
+7230: // when it is crossed (Will, 2026-11-24 — the rifts players open
+7231: // are the migration vector). Computed at the step-in for a walk
+7232: // through (the company is chosen at the door), or at the crossing
+7233: // itself for an instant one.
+7234: function computeCarried(r) {
+7235:   const carried = [];
+7236:   for (const m of sub.monsters) {
+7237:     if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum") || m.realmId !== state.realm) continue;
+7238:     const p = monsterWorldPos(m);
+7239:     const mdx = p.x - r.x, mdz = p.z - r.z;
+7240:     if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+7241:       carried.push({ m, mdx, mdz });
+7242:   }
+7243:   return carried;
+7244: }
+7245: function crossThroughRift(carriedPre) {
+7246:   const link = state.riftLink, r = state.rift;
+7247:   const fromEnd = r.end;
+7248:   const other = link[fromEnd === "a" ? "b" : "a"];
+7249:   const carried = carriedPre || computeCarried(r);
+7250:   link.crosses++;
+7251:   if (fromEnd === "a") {
+7252:     doCross(link.target, { viaLink: true, land: other });
+7253:   } else if (other.realmId !== state.realm) {
+7254:     doCross({ type: "realm", realmId: other.realmId },
+7255:       { viaLink: true, land: other });
+7256:   } else {
+7257:     // Home again within one realm: step out at the end you opened.
+7258:     flashPortal();
+7259:     state.pocketChord = null;
+7260:     state.pocketScroll = null;
+7261:     state.pos.set(other.landX,
+7262:       surfaceStandY(state.realm, other.landX, other.landZ),
+7263:       other.landZ);
+7264:     state.vel.set(0, 0, 0);
+7265:     ensureNeighborhood(state.realm,
+7266:       scrollOfBlock(other.landX), scrollOfBlock(other.landZ));
+7267:     syncHud();
+7268:     syncReadout();
+7269:   }
+7270:   for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+7271:   showRiftEnd(fromEnd === "a" ? "b" : "a");
+7272:   motif.onArrival(); // MW-3: on arrival the destination's loop is the base — the guest motif does not resume for this link
+7273: }
+7274: 
+7275: // ---------- walking through the rift (EE 1034, item 1) ---------------------
+7276: // Will (EE 1034): demo31's in-place warp "feels forced/fake — the
+7277: // tunnel mechanism in a prior build was better, but just lacked
+7278: // integration with the world's geometry"; "the warp tunnel you
+7279: // build is permanent"; "wormholes you craft are shared across all
+7280: // players — but if you form a new wormhole between the same two
+7281: // realms, your old one disappears."
+7282: //
+7283: // So the transit is a TUNNEL again — but no detached pocket page.
+7284: // When a rift opens, a wormhole is crafted (or a standing one
+7285: // found) between its ends and inscribed on the tunnel scroll
+7286: // (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+7287: // discipline). genChunk stamps the bore into the world itself: a
+7288: // real passage of blocks, lined half with the home realm's stone
+7289: // and half with the destination's, standing in the world whether
+7290: // or not anyone is crossing. The fox steps into the ring and
+7291: // WALKS the bore; near its far end the crossing executes through
+7292: // crossThroughRift — the same arrival every crossing has always
+7293: // taken — and he steps out of the far ring with the far bore at
+7294: // his back. Walking back out the way he came unmakes the
+7295: // crossing, and nothing else does: no timer, no grip, no screen
+7296: // warp. The far disc and a drift of motes dress the bore's far
+7297: // end — a view, honestly a view, of where the walk leads.
+7298: // Named limit: the bore is straight and axis-aligned, because a
+7299: // curved passage cannot be honest blocks in this engine.
+7300: 
+7301: function beginTransit() {
+7302:   if (state.transit || !state.rift || !state.riftLink) return;
+7303:   const link = state.riftLink, r = state.rift;
+7304:   const fromEnd = r.end;
+7305:   const other = link[fromEnd === "a" ? "b" : "a"];
+7306:   const carried = computeCarried(r);
+7307:   const tunnel = link.tunnel || ensureTunnelsForLink(link);
+7308:   state.flying = false; // the tunnel is walked, not flown
+7309:   state.transit = { link, fromEnd, other, carried, tunnel, t0: performance.now(), crossed: false };
+7310:   motif.onTransitBegin(); // MW-3: the shift folds at transit entry — it never rides the traversal track
+7311:   buildTransitMeshes(state.transit);
+7312:   flashPortal();
+7313:   sfx.portal();
+7314:   sub.log("transit", `${realmName(state.realm)} — the walk through begins`,
+7315:     "the tunnel stands in the world; the crossing waits at its far end");
+7316: }
+7317: 
+7318: // The bore's dressing: the far disc — the ring's own live view,
+7319: // standing at the passage's end, visible the whole walk — and a
+7320: // slow drift of motes, the tunnel's weather. Dressing only: the
+7321: // passage itself is blocks.
+7322: function buildTransitMeshes(T) {
+7323:   disposeTransitMeshes();
+7324:   const tun = T.tunnel;
+7325:   if (!tun) return;
+7326:   const end = tunnelEndAt(tun, state.realm);
+7327:   if (!end) return;
+7328:   const group = new THREE.Group();
+7329:   const fx = end.mx + end.dx * (TUNNEL_LEN - 1) + 0.5;
+7330:   const fz = end.mz + end.dz * (TUNNEL_LEN - 1) + 0.5;
+>>> CHORDTARGET lines 7500-7580
+7500:   // The leash (Will, 2026-11-24): the rift stands while the fox is
+7501:   // within range of the end he is at, and folds when he is not.
+7502:   if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+7503:     closeRift();
+7504:     toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+7505:     banterFire({ type: "riftFold" });
+7506:     return;
+7507:   }
+7508:   // The door is not the fox's alone: a thing of the dark that
+7509:   // blunders into the standing ring crosses by itself.
+7510:   for (const m of sub.monsters) {
+7511:     if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum") || m.realmId !== state.realm) continue;
+7512:     if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+7513:     const p = monsterWorldPos(m);
+7514:     const mdx = p.x - r.x, mdz = p.z - r.z;
+7515:     if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+7516:       carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+7517:   }
+7518:   // A crossing arms only once the fox has stepped clear of the
+7519:   // ring he stepped out of — the same door, never a hair trigger.
+7520:   if (!r.armed) {
+7521:     if (dist2 > 4) r.armed = true;
+7522:     return;
+7523:   }
+7524:   const dy = (state.pos.y - 1.01) - r.feetY;
+7525:   // The trigger is the visible disc itself (portal fix, EE 954):
+7526:   // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+7527:   // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+7528:   if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+7529:     beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+7530: }
+7531: 
+7532: function playChord(chord) {
+7533:   const { sx, sy } = playerScroll();
+7534:   // The day's tune (DESIGN.md): today's chord goes to today's page,
+7535:   // whoever plays it, from the home meadow.
+7536:   const daily = dailyPocket(todayStr());
+7537:   let target = chordTarget(sub, state.realm, sx, sy, chord, state.pocketChord);
+7538:   if (state.realm === daily.realmId &&
+7539:       chord.length === daily.chord.length &&
+7540:       chord.every((n, i) => n === daily.chord[i]) &&
+7541:       !(target.type === "realm")) {
+7542:     target = { type: "pocket", realmId: daily.realmId, sx: daily.sx, sy: daily.sy, chord: daily.chord };
+7543:   }
+7544:   banterFire({ type: "chord",
+7545:     seq: banterSeqNotes.length ? [...banterSeqNotes] : [...chord],
+7546:     targetKey: target.type === "realm" ? `realm:${target.realmId}`
+7547:       : target.type === "portal" ? `portal:${target.code}:${target.realmId}:${target.sx},${target.sy}`
+7548:       : target.type === "pocket" ? `pocket:${target.realmId}:${target.sx},${target.sy}`
+7549:       : `stay:${state.realm}:${sx},${sy}`,
+7550:     targetRealm: target.realmId || state.realm,
+7551:     inHall: state.realm === "nova" &&
+7552:       inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+7553:     leavesRealm: target.type === "realm" && target.realmId !== state.realm });
+7554:   banterSeqNotes = [];
+7555:   sub.log("tune", `${realmName(state.realm)} ${sx},${sy}`,
+7556:     `notes ${chord.join("+")} — a tune is played, and written`);
+7557:   if (target.type === "stay") {
+7558:     playBeat("BEAT-stay");
+7559:     toast(BEAT_LINES["BEAT-stay"]);
+7560:     return;
+7561:   }
+7562:   // F-GAME-56: a player who keys the 168 tune untaught knows it
+7563:   // from the keying — the dial never gated the tune.
+7564:   if (target.type === "portal" && target.code === 168 && !identity.knows168) {
+7565:     noteTuneKeyed(identity, 168);
+7566:     persistIdentity();
+7567:   }
+7568:   // The tune opens a rift; the crossing itself happens when the
+7569:   // fox walks through it (doCross, below) — steering, Will
+7570:   // 2026-11-22: "render ports for the rifts, don't just jump".
+7571:   openRift(target);
+7572:   syncHud();
+7573:   syncReadout();
+7574: }
+7575: 
+7576: // ---------- viewports in the Workshop (F-GAME-57/58) ---------------------------
+7577: // Windows hung in the Workshop's Arrival scroll: one per realm
+7578: // visited in the relevant life (identity.js viewportList — the
+7579: // ended life in the broken rescue visit, the current life in a
+7580: // normal presence), in an arc around the waking point, frames in
+>>> CROSSING lines 7680-7820
+7680:     for (const c of pv.critters) {
+7681:       const p = monsterWorldPos(c.m);
+7682:       c.mesh.position.set(p.x, p.y, p.z);
+7683:       c.mesh.visible = !!c.m.alive;
+7684:     }
+7685:   }
+7686:   pv.cam.quaternion.copy(camera.quaternion);
+7687:   renderer.render(pv.scene, pv.cam);
+7688: }
+7689: // Stepping through (normal presence only): the crossing runs the
+7690: // record's own machinery — openRift plants both ends and the walk
+7691: // through is crossThroughRift, so the return end stands at the
+7692: // destination's Arrival, leading back to the Workshop. In the
+7693: // broken visit this never fires: browse-only.
+7694: function viewportStep(now) {
+7695:   if (state.realm !== "workshop" || identity.rescue || state.viewportLook) return;
+7696:   if (now - (state.viewportCrossAt || 0) < 1500) return;
+7697:   for (const vm of viewportMeshes) {
+7698:     const dx = vm.x - state.pos.x, dz = vm.z - state.pos.z;
+7699:     if (dx * dx + dz * dz < 0.55) {
+7700:       const use = viewportUse(vm.vp, false);
+7701:       if (use.mode !== "portal") return;
+7702:       state.viewportCrossAt = now;
+7703:       openRift({ type: "realm", realmId: use.realmId });
+7704:       crossThroughRift();
+7705:       return;
+7706:     }
+7707:   }
+7708: }
+7709: 
+7710: function doCross(target, opts = {}) {
+7711:   flashPortal();
+7712:   // Portal codes (the EE ~1395 Workshop seam, generalized
+7713:   // F-GAME-52): ANY portal target crosses as a REALM crossing to
+7714:   // the destination realm its target names — the least-special
+7715:   // seam: the realm branch below lands a viaLink crossing at the
+7716:   // far end's ground (the destination's Arrival, planted by
+7717:   // openRift), applies the destination's sky, and leaves the
+7718:   // standing rift behind the fox for the way back. For round the
+7719:   // named realm IS the origin realm — the full realm-entry
+7720:   // ceremony still runs (Arrival landing, sky, gravity, log).
+7721:   // The code/kind ride along so the crossing is recorded as the
+7722:   // portal code's, and the kind's arrival effect fires in the
+7723:   // realm branch (below). After this conversion no portal target
+7724:   // ever reaches the pocket branch.
+7725:   if (target.type === "portal") {
+7726:     target = { type: "realm", realmId: target.realmId,
+7727:       code: target.code, kind: target.kind };
+7728:   }
+7729:   if (target.type === "realm") {
+7730:     const from = state.realm;
+7731:     state.realm = target.realmId;
+7732:     if (from === "workshop" && target.realmId !== "workshop") identityLeaveWorkshop(target.realmId);
+7733:     else identityEnterRealm(target.realmId);
+7734:     sub.log("cross", realmName(state.realm),
+7735:       `the bridge tune carries you from ${realmName(from)}`);
+7736:     state.pocketChord = null;
+7737:     state.pocketScroll = null;
+7738:     if (target.code) {
+7739:       state.lastPortal = { code: target.code, kind: target.kind };
+7740:       sub.log("portal", realmName(state.realm),
+7741:         `portal code ${target.code} (${target.kind}) crossed`);
+7742:     }
+7743:     if (target.realmId === "workshop") {
+7744:       // EE ~1396: at each entry the Workshop's lights initialize
+7745:       // from the OS preference, before applyRealmSky (below)
+7746:       // applies the register; the toggle owns it until the fox
+7747:       // leaves.
+7748:       state.workshopLights = workshopLightsInitial(osPrefersLight());
+7749:     }
+7750:     if (opts.viaLink) {
+7751:       // Through a standing door (Will, 2026-11-24): you step out
+7752:       // at the far end's ground, and the door stays standing —
+7753:       // respawnAtArrival would fold it and drop you at Arrival.
+7754:       const land = opts.land;
+7755:       state.pos.set(land.landX,
+7756:         surfaceStandY(state.realm, land.landX, land.landZ),
+7757:         land.landZ);
+7758:       state.vel.set(0, 0, 0);
+7759:       ensureNeighborhood(state.realm,
+7760:         scrollOfBlock(land.landX), scrollOfBlock(land.landZ));
+7761:     } else {
+7762:       respawnAtArrival();
+7763:     }
+7764:     enterRealmGravity(state.realm);
+7765:     applyRealmSky();
+7766:     for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+7767:     monsterMeshes.clear();
+7768:     playBeat(state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
+7769:     toast(BEAT_LINES[state.realm === "ashfall"
+7770:       ? "BEAT-cross-ashfall" : "BEAT-cross-nova"], 8000);
+7771:     // Portal-kind arrival effects (EE 1339, PORTAL-CODES-DESIGN.md;
+7772:     // relocated F-GAME-52): the four kinds' effects rode the pocket
+7773:     // branch when portal targets were pocket hops; now that every
+7774:     // portal target crosses here as a realm crossing, the effects
+7775:     // fire on arrival in this branch when the crossing carries the
+7776:     // kind — texts and mechanics unchanged. (The pocket state is
+7777:     // already clear in this branch, so the severance's else-arm
+7778:     // lands exactly as written.)
+7779:     if (target.kind === "blade-guide") {
+7780:       // The minimal faithful translation (the note flags it as
+7781:       // translation, not quotation): a steward encounter, not a
+7782:       // place. Aetheris meets the fox on the far side, and the
+7783:       // blade severs one carried thing whose work is done — a
+7784:       // spent Ward Charm if he carries one; otherwise the hold
+7785:       // of the pocket's own tune, cut so no pocket holds him.
+7786:       showPowerup("AETHERIS — THE BLADE GUIDE");
+7787:       if (state.charms.ward && state.wardCharge <= 0) {
+7788:         state.charms.ward = false;
+7789:         toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
+7790:       } else {
+7791:         state.pocketChord = null;
+7792:         state.pocketScroll = null;
+7793:         toast("Aetheris, the Blade Guide, meets you. The blade falls once — the tune that held this place is cut. No pocket holds you here.", 8000);
+7794:       }
+7795:     } else if (target.kind === "call") {
+7796:       // The Call: the place was dormant until called — its scroll
+7797:       // is generated and its neighborhood raised by the arrival
+7798:       // itself (the realm entry, above); the wake is announced as
+7799:       // the passage names it.
+7800:       showPowerup("HELLO, WORLD");
+7801:       toast("The Call is answered — Hello, World. What slept in this place wakes: the lights come up, and the place begins.", 8000);
+7802:     } else if (target.kind === "weave") {
+7803:       toast("You cross by the Weave — a spiral of interlocked, glowing anchors, laid out like a tapestry — and arrive where the threads meet.", 8000);
+7804:     } else if (target.kind === "round") {
+7805:       toast("The Round Rift brings you around full circle — back at your own threshold, one turn older. The loop has teeth: it does not let go unchanged.", 8000);
+7806:     }
+7807:     banterVis.clear(); // the old realm's glimpses end at the seam
+7808:     banterAirStart = 0; // a crossing is not a fall
+7809:     banterFire({ type: "cross", from, to: state.realm,
+7810:       viaLink: !!opts.viaLink, inverted: state.gravDir < 0,
+7811:       ambience: banterAmbience(state.realm), fromAmbience: banterAmbience(from) });
+7812:     guideNotify("realm");
+7813:     applyDialReading();
+7814:     joyMorseOnExplore("enter");
+7815:   } else {
+7816:     sub.getScroll(state.realm, target.sx, target.sy, true);
+7817:     state.pocketChord = target.chord;
+7818:     state.pocketScroll = { sx: target.sx, sy: target.sy };
+7819:     const cx = target.sx * SCROLL + SCROLL / 2, cz = target.sy * SCROLL + SCROLL / 2;
+7820:     state.pos.set(cx + 0.5, heightAt(state.realm, cx, cz) + 1.01, cz + 0.5);
+>>> UPDATEPLAYER lines 5464-5750
+5464: function updatePlayer(dt) {
+5465:   const { sx, sy } = playerScroll();
+5466:   const g = sub.gravityOf(state.realm, sx, sy);
+5467:   if (g !== state.gravDir) {
+5468:     // Down changed under the fox: keep the body's span exactly where
+5469:     // it is and move only the feet to the span's other end. (Without
+5470:     // this, the flipped box extends into the ground it stood on and
+5471:     // the collision clamp ratchets the player through the floor.)
+5472:     state.pos.y -= PHEIGHT * g;
+5473:     state.vel.y = 0;
+5474:     state.gravDir = g;
+5475:     playBeat(g > 0 ? "BEAT-border-down" : "BEAT-border-up");
+5476:     banterLastFlipAt = performance.now();
+5477:     banterFire({ type: "borderFlip", toUp: g < 0 });
+5478:     // BEAT-border-down is SILENT under the final script — no line
+5479:     // fires in the normal case; only inverted down gets a line.
+5480:     if (g <= 0) toast(BEAT_LINES["BEAT-border-up"]);
+5481:   }
+5482:   // Input direction in heading space. When down is up, your right
+5483:   // hand points the other way — the strafe sign follows gravity.
+5484:   // The walking keys themselves are the chosen scheme's (feedback
+5485:   // #5): WASD, or AWEF for home-row hands (F walks forward there).
+5486:   const mv = state.scheme === "AWEF"
+5487:     ? { f: "KeyF", b: "KeyA", l: "KeyW", r: "KeyE" }
+5488:     : { f: "KeyW", b: "KeyS", l: "KeyA", r: "KeyD" };
+5489:   let fwd = 0, strafe = 0;
+5490:   if (keys.has(mv.f) || keys.has("ArrowUp")) fwd += 1;
+5491:   if (keys.has(mv.b) || keys.has("ArrowDown")) fwd -= 1;
+5492:   if (keys.has(mv.r) || keys.has("ArrowRight")) strafe += 1;
+5493:   if (keys.has(mv.l) || keys.has("ArrowLeft")) strafe -= 1;
+5494:   strafe *= state.gravDir;
+5495:   const sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
+5496:   const wishX = (-sin * fwd + cos * strafe);
+5497:   const wishZ = (-cos * fwd - sin * strafe);
+5498:   const wishLen = Math.hypot(wishX, wishZ) || 1;
+5499:   // EE 1037 (item 4): the dash begins — along the wish if there is
+5500:   // one, else along the facing; the burst itself is velocity, set
+5501:   // after the ordinary clamp below, through the same collision.
+5502:   if (state.dashQueued) {
+5503:     state.dashQueued = false;
+5504:     let dx = wishX / wishLen, dz = wishZ / wishLen;
+5505:     if (!(fwd || strafe)) { dx = -sin; dz = -cos; }
+5506:     state.dashDirX = dx; state.dashDirZ = dz;
+5507:     const dnow = performance.now();
+5508:     state.dashUntil = dnow + DASH_MS;
+5509:     state.dashFromX = state.pos.x; state.dashFromZ = state.pos.z;
+5510:     state.invulnUntil = Math.max(state.invulnUntil, dnow + 300);
+5511:     dashHitDone = new Set();
+5512:     sfx.noise({ peak: 0.05, decay: 0.18, freq: 900 });
+5513:   }
+5514:   // P-4: the feint begins — along the wish if there is one, else
+5515:   // along the facing (the dash's rule). What it lends is gravity,
+5516:   // applied at the gravity term below, not velocity here.
+5517:   if (state.feintQueued) {
+5518:     state.feintQueued = false;
+5519:     let dx = wishX / wishLen, dz = wishZ / wishLen;
+5520:     if (!(fwd || strafe)) { dx = -sin; dz = -cos; }
+5521:     state.feintDirX = dx; state.feintDirZ = dz;
+5522:     state.feintUntil = performance.now() + FEINT_MS;
+5523:     sfx.noise({ peak: 0.04, decay: 0.14, freq: 1400 });
+5524:   }
+5525:   const run = keys.has("ShiftLeft") || keys.has("ShiftRight");
+5526:   const speed = (run ? 6.8 : 4.4) * (state.charms.swift ? 1.35 : 1)
+5527:     * (invertFxActive(performance.now()) ? INVERT_SLOW : 1);
+5528:   const accel = state.onGround ? 42 : 12;
+5529:   state.vel.x += (wishX / wishLen) * (fwd || strafe ? accel : 0) * dt;
+5530:   state.vel.z += (wishZ / wishLen) * (fwd || strafe ? accel : 0) * dt;
+5531:   // Friction / clamp horizontal speed.
+5532:   const hSpeed = Math.hypot(state.vel.x, state.vel.z);
+5533:   const maxH = (fwd || strafe) ? speed : 0;
+5534:   if (state.onGround && !(fwd || strafe)) {
+5535:     const damp = Math.max(0, 1 - 14 * dt);
+5536:     state.vel.x *= damp; state.vel.z *= damp;
+5537:   } else if (hSpeed > speed) {
+5538:     state.vel.x *= speed / hSpeed; state.vel.z *= speed / hSpeed;
+5539:   }
+5540:   // While the dash lasts, the horizontal velocity IS the dash.
+5541:   if (performance.now() < state.dashUntil) {
+5542:     state.vel.x = state.dashDirX * DASH_SPEED;
+5543:     state.vel.z = state.dashDirZ * DASH_SPEED;
+5544:   }
+5545:   // Gravity — the scroll's word, not the view's. In flight
+5546:   // (EE 1034, item 5) the gravity term is replaced: hold the
+5547:   // jump key to rise AWAY from the gravity surface (in an
+5548:   // inverted realm, rising is toward the ground's far side —
+5549:   // vel.y follows gravDir), release it to hover. Collision is
+5550:   // the same moveAxis machinery either way.
+5551:   const feinting = performance.now() < state.feintUntil;
+5552:   if (state.flying) {
+5553:     const target = (keys.has(BIND.jump) ? 5.5 : 0) * state.gravDir;
+5554:     state.vel.y += (target - state.vel.y) * Math.min(1, dt * 8);
+5555:     // P-4: in flight the feint lends its sideways bias only —
+5556:     // flight already holds the gravity term's place.
+5557:     if (feinting) {
+5558:       state.vel.x += state.feintDirX * FEINT_BIAS * dt;
+5559:       state.vel.z += state.feintDirZ * FEINT_BIAS * dt;
+5560:     }
+5561:   } else if (feinting) {
+5562:     // P-4: the feint — personal gravity tilted toward the dodge
+5563:     // (world.js's feintAccel: the realm's pull, quartered, leaning
+5564:     // sideways along the dodge). Read-only: gravDir is the view's
+5565:     // standing read of the realm's declared down; the feint
+5566:     // writes nothing, anywhere.
+5567:     const fa = feintAccel(state.gravDir, state.feintDirX, state.feintDirZ, true);
+5568:     state.vel.y += fa.ay * dt;
+5569:     // The dash owns horizontal velocity while it lasts — a feint
+5570:     // inside a dash lends its hang, not a second push.
+5571:     if (performance.now() >= state.dashUntil) {
+5572:       state.vel.x += fa.ax * dt;
+5573:       state.vel.z += fa.az * dt;
+5574:     }
+5575:     if (state.vel.y > 26) state.vel.y = 26;
+5576:     if (state.vel.y < -26) state.vel.y = -26;
+5577:   } else {
+5578:     const pull = gravityStep(state.dialMag, state.dialFreq, state.gravDir, performance.now() / 1000);
+5579:     state.vel.y -= pull.perSec * dt;
+5580:     if (state.vel.y > pull.terminal) state.vel.y = pull.terminal;
+5581:     if (state.vel.y < -pull.terminal) state.vel.y = -pull.terminal;
+5582:   }
+5583:   const wasGround = state.onGround;
+5584:   const prevVy = state.vel.y;
+5585:   const hitX = moveHorizontal("x", state.vel.x * dt);
+5586:   const hitZ = moveHorizontal("z", state.vel.z * dt);
+5587:   if (hitX) state.vel.x = 0;
+5588:   if (hitZ) state.vel.z = 0;
+5589:   const falling = Math.sign(state.vel.y) === -state.gravDir && state.vel.y !== 0;
+5590:   const hitY = moveAxis("y", state.vel.y * dt);
+5591:   // A2-GRAV (F-2, the fall itself): if the fall found no surface in
+5592:   // the generated chunk data — a chunk generated before the flip
+5593:   // carries no vault yet — the physics arrests it on the plane the
+5594:   // world guarantees (world.js gravityFallArrest): an inverted fall
+5595:   // lands on the vault's underside instead of rising into the
+5596:   // Nothing. The landing effects below are the ordinary ones.
+5597:   const arrestY = hitY ? null
+5598:     : gravityFallArrest(state.gravDir, state.pos.y, state.vel.y, state.flying);
+5599:   if (arrestY !== null) state.pos.y = arrestY;
+5600:   const landedY = hitY || arrestY !== null;
+5601:   state.onGround = (hitY && falling) || arrestY !== null;
+5602:   if (landedY) {
+5603:     if (!wasGround && Math.abs(prevVy) > 9) sfx.land();
+5604:     if (!wasGround && banterAirStart > 0) {
+5605:       banterFire({ type: "land",
+5606:         airMs: performance.now() - banterAirStart,
+5607:         inverted: state.gravDir < 0,
+5608:         flipMidAir: banterLastFlipAt > banterAirStart,
+5609:         descent: (banterAirY - state.pos.y) * state.gravDir,
+5610:         horizDist: Math.hypot(state.pos.x - banterAirX, state.pos.z - banterAirZ) });
+5611:       banterAirStart = 0;
+5612:     }
+5613:     state.vel.y = 0;
+5614:   }
+5615:   if (wasGround && !state.onGround) {
+5616:     banterAirStart = performance.now();
+5617:     banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+5618:     banterAirFired = false;
+5619:   }
+5620:   if (!state.onGround && banterAirStart > 0 && !banterAirFired &&
+5621:       performance.now() - banterAirStart >= 2500) {
+5622:     banterAirFired = true;
+5623:     banterFire({ type: "airborne", airMs: performance.now() - banterAirStart });
+5624:   }
+5625:   // Head-bob + weave: the camera rides the stride; strafing leans.
+5626:   const moving = Math.hypot(state.vel.x, state.vel.z);
+5627:   if (state.onGround && moving > 0.6) {
+5628:     const prevPhase = state.bobPhase;
+5629:     state.bobPhase += dt * moving * 1.9;
+5630:     if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) sfx.step();
+5631:     state.movedTotal += moving * dt;
+5632:     if (state.movedTotal - state.dialWalkMark >= 48) {
+5633:       state.dialWalkMark = state.movedTotal;
+5634:       joyMorseOnExplore("explore");
+5635:     }
+5636:   }
+5637:   state._lean = THREE.MathUtils.lerp(state._lean || 0, -strafe * 0.02, 1 - Math.pow(0.001, dt));
+5638:   // The first jump, landed: the ward's second half lifts (feedback #4).
+5639:   if (state.jumped >= 1 && state.onGround) state.firstJumpDone = true;
+5640:   // Fell out of the world entirely (should not happen; bedrock/vault).
+5641:   if (state.pos.y < -12 || state.pos.y > WORLD_H + 14) {
+5642:     playBeat("BEAT-fall");
+5643:     hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+5644:     respawnAtArrival();
+5645:   }
+5646:   // Scroll crossing: your passage is written where pages change.
+5647:   const key = `${state.realm}|${sx},${sy}`;
+5648:   if (state.lastScrollKey && key !== state.lastScrollKey) {
+5649:     sub.log("trail", `${realmName(state.realm)} ${sx},${sy}`,
+5650:       "your passage crosses into a new page");
+5651:     ensureNeighborhood(state.realm, sx, sy);
+5652:     // Leaving the pocket page behind: its tune no longer holds us.
+5653:     if (state.pocketScroll &&
+5654:         (state.pocketScroll.sx !== sx || state.pocketScroll.sy !== sy)) {
+5655:       state.pocketChord = null;
+5656:       state.pocketScroll = null;
+5657:     }
+5658:   }
+5659:   state.lastScrollKey = key;
+5660:   // The day's page (DESIGN.md daily cycle): standing in today's
+5661:   // pocket scroll claims the feat, once, in writing.
+5662:   if (checkDaily(sub, state.realm, sx, sy, todayStr())) {
+5663:     sfx.chime();
+5664:     // v5 (#13): the day's own tune, played back as a melody.
+5665:     sfx.melody(dailyPocket(todayStr()).chord, { gap: 170 });
+5666:     // Fork B (D12): the daily prize draw — a small credit prize,
+5667:     // decided by the day itself, the same on every machine.
+5668:     const prize = dailyPrizeDraw(eco, playerName, todayStr(), xCreditMultiplier());
+5669:     persistEco();
+5670:     toast(prize.won
+5671:       ? `You found the place of the day — and the day's prize is yours: ${prize.credits} credit${prize.credits === 1 ? "" : "s"}, in your purse.`
+5672:       : "You found the place of the day — it's on the board.", 7000);
+5673:     recordStandings();
+5674:     syncHud();
+5675:   }
+5676: }
+5677: 
+5678: // F-2 (EE 1129): the unstick. Whatever the realm's down, however
+5679: // the fox got where it is, Arrival always answers: the same
+5680: // recovery the fall-catch uses, offered as a verb (Esc menu +
+5681: // this hook). It moves the fox, never the world — the realm
+5682: // keeps its down, the day's shift stays spent; only position is
+5683: // paid. Together with the correction window this is the
+5684: // never-strand guarantee: correct in the window, return after it.
+5685: function unstickToArrival() {
+5686:   respawnAtArrival();
+5687:   toast("Back at this realm's Arrival.", 4000);
+5688:   syncHud();
+5689: }
+5690: 
+5691: function respawnAtArrival() {
+5692:   closeRift(); // a carried fox leaves no open rift behind
+5693:   endTransit(); // EE 995: and no walk through it, either
+5694:   const a = ARRIVAL[state.realm];
+5695:   // A2-GRAV fixture fix (F-GAME-4): placement is gravity-aware. The
+5696:   // stand height is surfaceStandY's — the same gravity-aware helper
+5697:   // the rift landings use: under the realm's inverted gravity
+5698:   // (sub.gravityOf === -1) the fox is placed at the VAULT standing
+5699:   // surface (CEIL_Y - 0.01) at the Arrival xz, standing on the
+5700:   // ceiling; under normal gravity surfaceStandY is exactly the old
+5701:   // heightAt + 1.01, so a normal placement is unchanged. (Before
+5702:   // this, respawn always used the normal-gravity surface: inside
+5703:   // an inverted realm the placed fox stood over open floor far
+5704:   // below the vault and ratcheted down through it to y=0 — Will's
+5705:   // Play 1 "inverted gravity dropped me into The Nothing", on the
+5706:   // placement path the fall-arrest does not cover.) Every caller
+5707:   // shares this body: the Esc-menu unstick, the fall-out-of-world
+5708:   // catch, death, the gesture home, dial/cross arrivals.
+5709:   state.pos.set(a.x + 0.5, surfaceStandY(state.realm, a.x, a.z), a.z + 0.5);
+5710:   sub.armLoginGuard(Math.floor(a.x / 2), Math.floor(a.z / 2)); // F-GAME-43: the guard re-raises at respawn too (cellOfBlock inlined: the suite's respawn extraction harness does not carry the name) — a respawn inside a pack must not re-latch instantly (shipped code cleared nothing here)
+5711:   state.vel.set(0, 0, 0);
+5712:   // The placed state agrees with the realm's gravity from the
+5713:   // first frame: gravDir is set from the authoritative source
+5714:   // (sub.gravityOf at the Arrival scroll), so the per-frame
+5715:   // reconcile in updatePlayer sees no disagreement and does not
+5716:   // shift the feet by the body span (PHEIGHT) after placement.
+5717:   state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(a.x), scrollOfBlock(a.z));
+5718:   ensureNeighborhood(state.realm, 0, 0);
+5719: }
+5720: 
+5721: // ---------- damage, death, combat ---------------------------------------------
+5722: 
+5723: // F-GROK-9 (b): the strike tell at CONTACT range. The monster's own
+5724: // red burn (monsterHitAt, in syncMonsterMeshes) is unreadable when
+5725: // the thing's cubes fill the camera — the fox sees the inside of a
+5726: // block. So a landed strike ALSO flashes this: a red ring at the
+5727: // crosshair (#hitmark, page3.html), in flashDamage's idiom — struck
+5728: // hard with no transition, then released to fade over ~700 ms, the
+5729: // same readable moment the mesh burn lasts. It is on screen, not on
+5730: // the monster, so no range can hide it.
+5731: function flashStrikeTell() {
+5732:   const el = $("hitmark");
+5733:   if (!el) return;
+5734:   el.style.transition = "none";
+5735:   el.style.opacity = "1";
+5736:   requestAnimationFrame(() => {
+5737:     el.style.transition = "opacity 0.7s";
+5738:     el.style.opacity = "0";
+5739:   });
+5740: }
+5741: function flashDamage() {
+5742:   // A2-MONSTER (Play 1): "screen should flash red when the player
+5743:   // is hit" — a FULL-screen red flash (#dmg now covers the screen,
+5744:   // page3.html), struck hard and fading, not only a rim vignette.
+5745:   const el = $("dmg");
+5746:   el.style.transition = "none";
+5747:   el.style.opacity = "0.9";
+5748:   requestAnimationFrame(() => {
+5749:     el.style.transition = "opacity 0.7s";
+5750:     el.style.opacity = "0";
+>>> KEYDOWN lines 11185-11345
+11185: document.addEventListener("keydown", (e) => {
+11186:   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
+11187:     e.preventDefault();
+11188:   }
+11189:   // Typing in the telling door's fields is typing: no game verb
+11190:   // fires from inside them (a title with an "i" in it must not
+11191:   // shut the door it is being written at).
+11192:   if (e.target && (e.target.id === "idea-title" || e.target.id === "idea-body")) {
+11193:     if (e.code === "Escape") e.target.blur();
+11194:     return;
+11195:   }
+11196:   // F-GAME-57/58: while looking through a viewport, any key puts the look down.
+11197:   if (state.viewportLook) { endViewportLook(); return; }
+11198:   sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
+11199:   if (state.splash) dismissSplash(); // any key steps the panel aside (#15) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
+11200:   // The Esc menu's key capture (2026-11-26): while a binding waits
+11201:   // for its key, the next keydown IS the answer — Escape cancels,
+11202:   // a reserved key is refused with its reason, anything else is
+11203:   // assigned (swapping with whatever held it).
+11204:   if (bindingCapture) {
+11205:     e.preventDefault();
+11206:     if (e.code !== "Escape") {
+11207:       const why = RESERVED_BIND_CODES[e.code];
+11208:       if (why) {
+11209:         $("bindings-note").textContent = `${keyName(e.code)} ${why}.`;
+11210:       } else {
+11211:         setBinding(bindingCapture, e.code);
+11212:         $("bindings-note").textContent = "";
+11213:       }
+11214:     }
+11215:     bindingCapture = null;
+11216:     renderBindings();
+11217:     markSelection();
+11218:     return;
+11219:   }
+11220:   // While a menu panel is up, the keyboard works the menu.
+11221:   if (menuIsOpen()) { handleMenuKey(e); return; }
+11222:   keys.add(e.code); // A2-MOVE (Play 1, item 1): registered BEFORE the repeat guard, so a held key whose first press was spent dismissing the splash still walks
+11223:   if (e.repeat) return;
+11224:   if (state.dialOpen && (e.code === "Slash" || e.code === "Escape" || e.code === "Enter"
+11225:       || e.code === "BracketRight" || e.code === "Backslash")) {
+11226:     e.preventDefault();
+11227:     if (e.code === "Escape") { toggleDial(false); return; }
+11228:     if (e.code === "Enter") { dialLock(); return; }
+11229:     if (e.code === "BracketRight") { dialLetterGap(); return; }
+11230:     if (e.code === "Backslash") { dialWordGap(); return; }
+11231:     if (e.code === "Slash") { state.dialDownAt = performance.now(); return; }
+11232:   }
+11233:   // A2-MOVE (Play 1, item 1): ArrowLeft/Right no longer snap the yaw
+11234:   // (0.32 rad per press, fighting the mouse-look) -- they strafe in
+11235:   // updatePlayer, exactly like the scheme's own left/right keys.
+11236:   if (e.code in NUMBER_KEYS) return playNote(NUMBER_KEYS[e.code]);
+11237:   if (e.code === "KeyW") {
+11238:     // W walks. It is also note 2 on the letter row — a quick TAP
+11239:     // (not a stride) sounds it; see the keyup handler.
+11240:     wTap = { t: performance.now(), x: state.pos.x, z: state.pos.z };
+11241:     return;
+11242:   }
+11243:   // In the AWEF scheme, E is a walking key, not a note (feedback #5).
+11244:   if (state.scheme === "AWEF" && e.code === "KeyE") return;
+11245:   // The telling door (demo8): I opens it from anywhere. (The
+11246:   // letter row's note 8 keeps its number-row key, Digit8.)
+11247:   if (e.code === "KeyI") { toggleIdeas(); return; }
+11248:   const li = LETTER_KEYS.indexOf(e.code);
+11249:   if (li >= 0) return playNote(li + 1);
+11250:   // The remappable verbs consult the binding store (Esc menu, 2026-11-26).
+11251:   if (e.code === BIND.jump) { doJump(); return; }
+11252:   if (e.code === BIND.flip) { flipGravityHere(); return; }
+11253:   if (e.code === BIND.pulse) { mpPulse(); return; }
+11254:   if (e.code === BIND.strike) {
+11255:     // Crafting tables (EE ~1395): F while facing a table uses the
+11256:     // table — the fixture interaction, in the telling door's idiom.
+11257:     if (craftingTableAimed()) { toggleCrafting(true); return; }
+11258:     if (viewportAimed()) { useViewport(viewportAimed()); return; }
+11259:     // F-GROK-7: in AWEF, F walks forward AND is the strike binding.
+11260:     // The press strikes when a thing of the dark is already in
+11261:     // strike reach (strikeTarget -- the same targeting the blow
+11262:     // itself uses), and walks on when there is nothing to hit, so
+11263:     // an AWEF fox is never without a keyboard strike and a walking
+11264:     // press is never spent on a swing at air. The click strikes too.
+11265:     const awefWalkStrike = state.scheme === "AWEF" && BIND.strike === "KeyF";
+11266:     if (!awefWalkStrike || strikeTarget()) {
+11267:       // EE 1037 (item 4): the tap lands now, as it always has; the
+11268:       // HOLD is the charge — release past the gather fires charged.
+11269:       if (!e.repeat) { tryStrike(); chargeBegin(); }
+11270:     }
+11271:     return;
+11272:   }
+11273:   if (e.code === BIND.chisel || e.code === "KeyX") { tryChisel(); return; }
+11274:   if (e.code === BIND.place) { tryPlace(); return; }
+11275:   if (e.code === BIND.matCycle) { cycleMaterial(1); return; }
+11276:   if (e.code === BIND.brushDown) { cycleBrush(-1); return; }
+11277:   if (e.code === BIND.brushUp) { cycleBrush(1); return; }
+11278:   if (e.code === BIND.lamp) { toggleLamp(); return; }
+11279:   if (e.code === BIND.workshopLights) { toggleWorkshopLights(); return; }
+11280:   if (e.code === BIND.board) { toggleBoard(); return; }
+11281:   if (e.code === BIND.realms) { toggleRealms(); return; }
+11282:   if (e.code === BIND.log) {
+11283:     const el = $("readout");
+11284:     el.style.display = el.style.display === "none" ? "block" : "none";
+11285:     return;
+11286:   }
+11287:   if (e.code === BIND.equip) { equipWeapon(); return; }
+11288:   if (e.code === BIND.fly) { toggleFlight(); return; }
+11289:   if (e.code === BIND.dash) { tryDash(); return; }
+11290:   if (e.code === BIND.feint) { tryFeint(); return; }
+11291:   if (e.code === BIND.shapeStrike) { tryShapeStrike(); return; }
+11292:   switch (e.code) {
+11293:     case "Escape":
+11294:       if (state.introOpen) closeIntroViewer(); else toggleMenu();
+11295:       break;
+11296:     case "KeyC": case "KeyX": tryChisel(); break;
+11297:     case "Comma": cycleBrush(-1); break;
+11298:     case "Period": cycleBrush(1); break;
+11299:     case "KeyV": toggleLamp(); break;
+11300:     case "KeyN": toggleFoxVision(); break;
+11301:     case "Escape":
+11302:       if (state.introOpen) closeIntroViewer();
+11303:       if ($("ideas").style.display === "block") toggleIdeas(false);
+11304:       break;
+11305:     case "KeyB": toggleBoard(); break;
+11306:     case "KeyM": case "Tab": toggleRealms(); break;
+11307:     case "KeyL": {
+11308:       const el = $("readout");
+11309:       el.style.display = el.style.display === "none" ? "block" : "none";
+11310:       break;
+11311:     }
+11312:   }
+11313: });
+11314: let wTap = null;
+11315: document.addEventListener("keyup", (e) => {
+11316:   keys.delete(e.code);
+11317:   if (e.code === "Slash" && state.dialDownAt) {
+11318:     const ms = performance.now() - state.dialDownAt;
+11319:     state.dialDownAt = 0;
+11320:     if (state.dialOpen) dialTap(classifyTap(ms));
+11321:   }
+11322:   if (e.code === BIND.strike) chargeEnd(); // EE 1037 (item 4)
+11323:   if (e.code === "KeyW" && wTap) {
+11324:     const held = performance.now() - wTap.t;
+11325:     const dist = Math.hypot(state.pos.x - wTap.x, state.pos.z - wTap.z);
+11326:     wTap = null;
+11327:     if (held < 200 && dist < 0.5) playNote(2);
+11328:   }
+11329: });
+11330: document.querySelectorAll(".notepad").forEach((el) => {
+11331:   el.addEventListener("click", () => playNote(Number(el.dataset.note) + 1));
+11332:   // A pad answers a touch directly, like every touch control
+11333:   // (2026-11-26 phone fix): click synthesis after a touch is the
+11334:   // browser's courtesy, not a contract — and a tune is three taps
+11335:   // that must each land. preventDefault keeps the tap from ALSO
+11336:   // arriving as a click, so the note sounds exactly once.
+11337:   el.addEventListener("touchstart", (e) => {
+11338:     e.preventDefault();
+11339:     sfx.unlock();
+11340:     if (state.splash) { dismissSplash(); return; }
+11341:     playNote(Number(el.dataset.note) + 1);
+11342:   }, { passive: false });
+11343: });
+11344: $("btn-realms").addEventListener("click", () => toggleRealms());
+11345: // Portal panel rows (item 4): a click — or Enter on a focused row —
+>>> KEYSCHEME lines 2030-2140
+2030:   writeSchemePref();
+2031: }
+2032: // setScheme: the one door every scheme change walks through (the
+2033: // title panel's toggle, the keys button). state.scheme is read live
+2034: // by the movement table, the key handler, the touch stick, and the
+2035: // strike hint, so the new scheme applies the moment this returns —
+2036: // no reload, and no re-lettering code of its own anywhere. If the
+2037: // guide's move lesson is on screen, it re-renders in the new scheme
+2038: // (words and voice alike) via renderGuide below.
+2039: function setScheme(s) {
+2040:   if (!isScheme(s)) return;
+2041:   state.scheme = s;
+2042:   saveCtlPrefs();
+2043:   syncSchemeControls();
+2044:   const step = guideCurrent();
+2045:   if (step && step.id === "move" && !state.guideDone) renderGuide();
+2046: }
+2047: function syncSchemeControls() {
+2048:   const b = $("btn-keys");
+2049:   if (b) b.textContent = `Controls: ${state.scheme}`;
+2050:   const t = $("btn-scheme-splash");
+2051:   if (t) t.textContent = `Controls: ${state.scheme}`;
+2052: }
+2053: 
+2054: // ---------- key bindings + settings: the one store (2026-11-26) -----
+2055: // The Esc menu's remapping panel and settings panels read and write
+2056: // HERE — one obvious place. Bindings map action -> KeyboardEvent
+2057: // code; the keydown dispatch consults BIND, never literals, for
+2058: // every remappable verb. Other builds read the same store through
+2059: // NOVA_FOX3.bindings() (the strike hint's "currently-assigned
+2060: // binding" is BIND.strike). Both stores persist with the game's
+2061: // save discipline: the LS wrapper, nova-phox- keys, on this machine
+2062: // only — like the control prefs, they do not ride in save copies,
+2063: // and a new game does not clear them.
+2064: const BINDING_ACTIONS = [
+2065:   { id: "jump", label: "Jump", def: "Space" },
+2066:   { id: "strike", label: "Strike", def: "KeyF" },
+2067:   { id: "chisel", label: "Chisel", def: "KeyC" },
+2068:   { id: "place", label: "Place block", def: "KeyK" }, // P-2: K plays no note and walks nowhere
+2069:   { id: "matCycle", label: "Choose material", def: "Semicolon" }, // P-2: likewise free
+2070:   { id: "flip", label: "Flip gravity", def: "KeyG" },
+2071:   { id: "lamp", label: "Lamp", def: "KeyV" },
+2072:   { id: "workshopLights", label: "Workshop lights", def: "Quote" }, // EE ~1397: Quote is verified unbound — it plays no note (not in NUMBER_KEYS/LETTER_KEYS), walks in no scheme, and no verb or menu reads it; it does NOT ride the lamp verb V (the lamp stays the fox's own light, which must still shine in a dark Workshop)
+2073:   { id: "brushDown", label: "Brush smaller", def: "Comma" },
+2074:   { id: "brushUp", label: "Brush larger", def: "Period" },
+2075:   { id: "board", label: "The board", def: "KeyB" },
+2076:   { id: "realms", label: "Map of realms", def: "KeyM" },
+2077:   { id: "log", label: "Log", def: "KeyL" },
+2078:   { id: "equip", label: "Equip weapon", def: "KeyZ" },
+2079:   { id: "fly", label: "Fly", def: "KeyH" }, // EE 1034 (item 5): H is no note key and no scheme key
+2080:   { id: "dash", label: "Dash", def: "KeyJ" }, // EE 1037 (item 4): J likewise — no note, no scheme key
+2081:   { id: "feint", label: "Gravity feint", def: "Slash" }, // P-4 (tier 2): K was claimed by P-2's place in the composed stack — Slash is free in the store (consumer composition, build 42; T-1's resolution)
+2082:   { id: "shapeStrike", label: "Shaping strike", def: "BracketRight" }, // P-4 (tier 2): "]" — its left twin plays a note; this one shapes
+2083:   { id: "pulse", label: "Echolocation pulse", def: "Equal" }, // MP-1: "=" — nothing dispatched it; the ping that finds your friends, and heals them
+2084: ];
+2085: const BIND = (() => {
+2086:   const stored = LS.get("nova-phox-bindings", {});
+2087:   const b = {};
+2088:   for (const a of BINDING_ACTIONS) {
+2089:     b[a.id] = typeof stored[a.id] === "string" ? stored[a.id] : a.def;
+2090:   }
+2091:   return b;
+2092: })();
+2093: function saveBindings() { LS.set("nova-phox-bindings", BIND); }
+2094: function setBinding(action, code) {
+2095:   // Two actions that would share a key swap places — a binding is
+2096:   // never silently doubled, and never silently lost.
+2097:   for (const a of BINDING_ACTIONS) {
+2098:     if (a.id !== action && BIND[a.id] === code) BIND[a.id] = BIND[action];
+2099:   }
+2100:   BIND[action] = code;
+2101:   saveBindings();
+2102: }
+2103: function keyName(code) {
+2104:   if (code.startsWith("Key")) return code.slice(3);
+2105:   if (code.startsWith("Digit")) return code.slice(5);
+2106:   return {
+2107:     Space: "Space", Comma: ",", Period: ".", Minus: "−", Slash: "/",
+2108:     Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]",
+2109:     Backquote: "`", Backslash: "\\", Equal: "=",
+2110:   }[code] || code;
+2111: }
+2112: // Keys a binding may not take, and why — the note rows, the scheme's
+2113: // walking keys, and the keys the menu and the browser already own.
+2114: const RESERVED_BIND_CODES = (() => {
+2115:   const r = {};
+2116:   // The instrument's two rows, spelled out (NUMBER_KEYS and
+2117:   // LETTER_KEYS themselves are defined with the instrument, below).
+2118:   for (const c of ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5",
+2119:     "Digit6", "Digit7", "Digit8", "Digit9", "Digit0", "Minus",
+2120:     "KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI",
+2121:     "KeyO", "KeyP", "BracketLeft"]) {
+2122:     r[c] = "already plays a note";
+2123:   }
+2124:   for (const c of ["KeyA", "KeyS", "KeyD"]) {
+2125:     r[c] = "already walks — the scheme keys are the keys button's, below";
+2126:   }
+2127:   r.Escape = "is the menu key";
+2128:   r.Tab = "opens the map of realms";
+2129:   r.Enter = "works the menu";
+2130:   r.ArrowUp = r.ArrowDown = r.ArrowLeft = r.ArrowRight = "work the menu and the looking";
+2131:   r.ShiftLeft = r.ShiftRight = "is run";
+2132:   r.ControlLeft = r.ControlRight = r.AltLeft = r.AltRight =
+2133:     r.MetaLeft = r.MetaRight = "belongs to the browser";
+2134:   return r;
+2135: })();
+2136: // Settings the engine really has: the synthesized sound's master
+2137: // level, the narration elements' level, the render scale the
+2138: // renderer is actually given, and the chunk radius the world
+2139: // actually keeps around the fox.
+2140: const SETTINGS = Object.assign(
+>>> TELEPORT lines grep_placeholder-1
+13145:  teleportTo(x, z) {
+13146:    // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+13140:   }),
+13141:   ideaSubmit: (title, body) => submitIdea(title, body),
+13142:   ideaToggle: (force) => toggleIdeas(force),
+13143:   doorPos: () => (tellingDoor ? tellingDoor.position : null),
+13144:   doorAimed: () => tellingDoorAimed(),
+13145:   teleportTo(x, z) {
+13146:     // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+13147:     // of the normal-gravity placement — it now takes the same
+13148:     // gravity-aware stand (surfaceStandY) and the same gravDir
+13149:     // sync as respawnAtArrival, so a debug teleport inside an
+13150:     // inverted realm lands on the vault, not through the floor.
+13151:     state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+13152:     state.vel.set(0, 0, 0);
+13153:     state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(x), scrollOfBlock(z));
+13154:     const { sx, sy } = playerScroll();
+13155:     ensureNeighborhood(state.realm, sx, sy);
+13156:   },
+13157:   surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+13158:   // The Esc menu (2026-11-26): state + the same doors the menu's
+13159:   // own rows take, so tests exercise the real behavior.
+13160:   menuState() {
+13161:     return {
+13162:       open: menuIsOpen(),
+13163:       panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+13164:       newGameArmed,
+13165:     };
+13166:   },
+13167:   toggleMenu: (f) => toggleMenu(f),
+13168:   newGameKeys: () => [...NEW_GAME_KEYS],
+13169:   bindings: () => ({ ...BIND }),
+13170:   bindingFor: (action) => BIND[action],
+13171:   setBinding: (action, code) => { setBinding(action, code); return { ...BIND }; },
+13172:   settings: () => ({ ...SETTINGS }),
+13173:   masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+13174:   renderScaleNow: () => (renderer ? renderer.getPixelRatio() : null),
+13175:   renderRadius: () => RENDER_R,
+13176:   lanState: () => LAN.state(),
+13177:   // MP-1 handle: the room as this client judges it — probes assert
+13178:   // from the client's own state, never the server's log.
+13179:   mpState: () => ({
+13180:     pref: mp.pref, connected: mp.connected, id: mp.selfId, realm: mp.realm,
+13181:     self: { p: [state.pos.x, state.pos.y, state.pos.z], realm: state.realm },
+13182:     remotes: [...mp.roster.values()].map((e) => {
+13183:       const s = mpSampleAt(e, performance.now());
+13184:       return { id: e.id, name: e.name, p: s ? s.p : null, h: s ? s.h : null };
+13185:     }),
+13186:     together: { ...mp.together }, hp: state.hp, dead: state.dead,
+13187:     house: [...mp.house.values()].map((e) => ({ id: e.id, name: e.name, realm: e.realm })),
+13188:     lastHeal: mp.lastHeal, pulsesSent: mp.pulsesSent,
+13189:   }),
+13190:   mpPulse: () => mpPulse(),
+---
+13141:   ideaSubmit: (title, body) => submitIdea(title, body),
+13142:   ideaToggle: (force) => toggleIdeas(force),
+13143:   doorPos: () => (tellingDoor ? tellingDoor.position : null),
+13144:   doorAimed: () => tellingDoorAimed(),
+13145:   teleportTo(x, z) {
+13146:     // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+13147:     // of the normal-gravity placement — it now takes the same
+13148:     // gravity-aware stand (surfaceStandY) and the same gravDir
+13149:     // sync as respawnAtArrival, so a debug teleport inside an
+13150:     // inverted realm lands on the vault, not through the floor.
+13151:     state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+13152:     state.vel.set(0, 0, 0);
+13153:     state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(x), scrollOfBlock(z));
+13154:     const { sx, sy } = playerScroll();
+13155:     ensureNeighborhood(state.realm, sx, sy);
+13156:   },
+13157:   surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+13158:   // The Esc menu (2026-11-26): state + the same doors the menu's
+13159:   // own rows take, so tests exercise the real behavior.
+13160:   menuState() {
+13161:     return {
+13162:       open: menuIsOpen(),
+13163:       panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+13164:       newGameArmed,
+13165:     };
+13166:   },
+13167:   toggleMenu: (f) => toggleMenu(f),
+13168:   newGameKeys: () => [...NEW_GAME_KEYS],
+13169:   bindings: () => ({ ...BIND }),
+13170:   bindingFor: (action) => BIND[action],
+13171:   setBinding: (action, code) => { setBinding(action, code); return { ...BIND }; },
+13172:   settings: () => ({ ...SETTINGS }),
+13173:   masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+13174:   renderScaleNow: () => (renderer ? renderer.getPixelRatio() : null),
+13175:   renderRadius: () => RENDER_R,
+13176:   lanState: () => LAN.state(),
+13177:   // MP-1 handle: the room as this client judges it — probes assert
+13178:   // from the client's own state, never the server's log.
+13179:   mpState: () => ({
+13180:     pref: mp.pref, connected: mp.connected, id: mp.selfId, realm: mp.realm,
+13181:     self: { p: [state.pos.x, state.pos.y, state.pos.z], realm: state.realm },
+13182:     remotes: [...mp.roster.values()].map((e) => {
+13183:       const s = mpSampleAt(e, performance.now());
+13184:       return { id: e.id, name: e.name, p: s ? s.p : null, h: s ? s.h : null };
+13185:     }),
+13186:     together: { ...mp.together }, hp: state.hp, dead: state.dead,
+13187:     house: [...mp.house.values()].map((e) => ({ id: e.id, name: e.name, realm: e.realm })),
+13188:     lastHeal: mp.lastHeal, pulsesSent: mp.pulsesSent,
+13189:   }),
+13190:   mpPulse: () => mpPulse(),
+13191:   mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+---
+=== keys object ===
+5463:const keys = new Set();
+>>> NFCON_RIFT lines 12180-12360
+12180:   const t = chordTarget(sub, state.realm, sx, sy, [...BRIDGE_CHORD], state.pocketChord);
+12181:   const ok = t.type === "realm" && t.realmId !== state.realm;
+12182:   nfPrint(`  the bridge tune (1, 4, 9) from ${state.realm} scroll ${sx},${sy} resolves, by chordTarget itself, to ${t.type}${t.realmId ? " " + t.realmId : ""}.`);
+12183:   nfPrint(ok ? "  PASS  it names the other open realm." : "  FAIL  it does not name another realm from here.", ok ? "pass" : "fail");
+12184:   return ok ? "pass" : "fail";
+12185: }
+12186: 
+12187: // --- traversal probes: the diagnosis, runnable from where you stand ------
+12188: // Open the bridge rift by playing its tune through the real
+12189: // instrument path (playNote -> playChord -> openRift) — the same
+12190: // path a player's fingers take. The pending-note buffer is
+12191: // cleared first, and the fact is printed: a half-played tune of
+12192: // the player's must not silently join the probe's chord.
+12193: function nfOpenBridgeRift() {
+12194:   state.notes = [];
+12195:   clearTimeout(state.notesTimer);
+12196:   for (const n of BRIDGE_CHORD) playNote(n);
+12197:   return state.rift || null;
+12198: }
+12199: // Walk the fox forward — the forward key in the same keys set
+12200: // updatePlayer reads, so the real physics, collision and
+12201: // riftStep do the walking — until he crosses, the rift folds,
+12202: // he falls, or the clock runs out. His distance to the ring's
+12203: // center is sampled on the game's own animation frames (plus a
+12204: // slow backstop in case frames stall), so the closest approach
+12205: // printed is the closest riftStep itself ever saw — the quantity
+12206: // that decides crossing — not a timer's guess between frames.
+12207: // Resolves with measurements, never a bare verdict.
+12208: function nfWalkProbe(timeoutMs) {
+12209:   return new Promise((resolve) => {
+12210:     const r = state.rift;
+12211:     if (!r) return resolve({ error: "no rift standing" });
+12212:     const fwdCode = state.scheme === "AWEF" ? "KeyF" : "KeyW"; // the scheme's own forward key — canonical AWEF walks forward on F
+12213:     const startRealm = state.realm;
+12214:     const crosses0 = state.riftLink ? state.riftLink.crosses : 0;
+12215:     const ring = { x: r.x, z: r.z, feetY: r.feetY };
+12216:     let minD = Infinity, dyAtMin = null, done = false;
+12217:     const t0 = performance.now();
+12218:     const finish = (flags) => {
+12219:       if (done) return;
+12220:       done = true;
+12221:       keys.delete(fwdCode);
+12222:       resolve({ ...flags, minD, dyAtMin,
+12223:         ms: Math.round(performance.now() - t0), realm: state.realm });
+12224:     };
+12225:     const tick = () => {
+12226:       if (done) return;
+12227:       if (nfCon.cancel) { finish({ cancelled: true }); return; }
+12228:       const dx = state.pos.x - ring.x, dz = state.pos.z - ring.z;
+12229:       const d = Math.hypot(dx, dz);
+12230:       if (d < minD) { minD = d; dyAtMin = (state.pos.y - 1.01) - ring.feetY; }
+12231:       const crossed = state.realm !== startRealm ||
+12232:         (state.riftLink && state.riftLink.crosses > crosses0);
+12233:       const folded = !state.rift && !crossed;
+12234:       if (crossed || folded || state.dead || performance.now() - t0 > timeoutMs) {
+12235:         finish({ crossed, folded, dead: !!state.dead });
+12236:         return;
+12237:       }
+12238:       requestAnimationFrame(tick);
+12239:     };
+12240:     keys.add(fwdCode);
+12241:     requestAnimationFrame(tick);
+12242:     const backstop = setInterval(() => {
+12243:       if (done) { clearInterval(backstop); return; }
+12244:       tick();
+12245:     }, 100);
+12246:   });
+12247: }
+12248: function nfWalkFailLine(w, disc) {
+12249:   if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
+12250:   if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.`;
+12251:   return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.`;
+12252: }
+12253: // S-2b (EE 1105): the gate stands at the LEG, not only at the
+12254: // command. S-2 gated the rift-straight command in the runner,
+12255: // but runall reaches these legs directly and veer/slope
+12256: // carried no gate at all — so the check lives here, in the
+12257: // legs themselves, on every path that walks the fox through a
+12258: // rift: the three rift commands and runall's internal reach
+12259: // alike. A refusal prints by name and returns before anything
+12260: // moves — no rift opens, no step is taken, the fox stands
+12261: // exactly where he stood. The read-only diagnostics never
+12262: // call this; they stay open, as S-2 left them.
+12263: function nfLegGate(name) {
+12264:   if (gameToken()) return true;
+12265:   nfPrint(`  REFUSED  ${name} runs only when you are signed in — it walks a rift in a shared world, so it stands behind the same login token that saves to the shared chart. Sign in, then run it again.`, "fail");
+12266:   return false;
+12267: }
+12268: async function nfLegStraight() {
+12269:   if (!nfLegGate("rift-straight")) return "notrun";
+12270:   nfPrint("rift-straight: the bridge tune, walked dead-center — the control leg, the harness's own pattern.");
+12271:   if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12272:   const r = nfOpenBridgeRift();
+12273:   if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+12274:   nfPrint(`  ring stands ahead at ${r.x.toFixed(1)}, ${r.z.toFixed(1)} · disc radius ${r.geo.disc.toFixed(3)} · ring feetY ${r.feetY.toFixed(2)}. walking…`);
+12275:   const w = await nfWalkProbe(12000);
+12276:   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+12277:   if (w.crossed) {
+12278:     nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)}.`, "pass");
+12279:     return "pass";
+12280:   }
+12281:   nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+12282:   return "fail";
+12283: }
+12284: async function nfLegVeer(deg) {
+12285:   if (!nfLegGate("rift-veer")) return "notrun";
+12286:   nfPrint(`rift-veer: open the bridge rift, turn ${deg}°, walk — the approach a player actually makes.`);
+12287:   if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12288:   const r = nfOpenBridgeRift();
+12289:   if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+12290:   const disc = r.geo.disc;
+12291:   state.yaw += deg * Math.PI / 180;
+12292:   nfPrint(`  veered ${deg}° (a ruler-straight line now misses the ring's center by ~${(3.4 * Math.sin(deg * Math.PI / 180)).toFixed(2)} blocks). walking…`);
+12293:   const w = await nfWalkProbe(12000);
+12294:   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+12295:   if (w.crossed) {
+12296:     nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)} of a ${disc.toFixed(3)} disc.`, "pass");
+12297:     return "pass";
+12298:   }
+12299:   nfPrint(nfWalkFailLine(w, disc), "fail");
+12300:   return "fail";
+12301: }
+12302: function nfFindSlope() {
+12303:   const g0 = heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z));
+12304:   let best = { yaw: state.yaw, rise: -Infinity, g0, gR: g0 };
+12305:   for (let i = 0; i < 36; i++) {
+12306:     const yaw = (i / 36) * Math.PI * 2;
+12307:     const rx = state.pos.x - Math.sin(yaw) * 3.4;
+12308:     const rz = state.pos.z - Math.cos(yaw) * 3.4;
+12309:     const gR = heightAt(state.realm, Math.floor(rx), Math.floor(rz));
+12310:     if (gR - g0 > best.rise) best = { yaw, rise: gR - g0, g0, gR };
+12311:   }
+12312:   return best;
+12313: }
+12314: async function nfLegSlope() {
+12315:   if (!nfLegGate("rift-slope")) return "notrun";
+12316:   nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+12317:   if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12318:   const spot = nfFindSlope();
+12319:   nfPrint(`  steepest rise from here, measured off heightAt: ${spot.rise.toFixed(2)} blocks across the 3.4-block gap (ground ${spot.g0} → ${spot.gR}).`);
+12320:   if (spot.rise < 2.4) {
+12321:     nfPrint("  NOT RUN  no direction from here rises the 2.4 blocks the height gate cares about — stand on a hillside and run it again.", "dim");
+12322:     return "notrun";
+12323:   }
+12324:   state.yaw = spot.yaw;
+12325:   const r = nfOpenBridgeRift();
+12326:   if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+12327:   nfPrint(`  ring feetY is ${r.feetY.toFixed(2)} — the ground at the ring itself is ${spot.gR}. walking…`);
+12328:   const w = await nfWalkProbe(12000);
+12329:   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+12330:   if (w.crossed) {
+12331:     nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s up a ${spot.rise.toFixed(2)}-block rise; closest approach ${w.minD.toFixed(3)}, |dy| there ${Math.abs(w.dyAtMin).toFixed(2)}.`, "pass");
+12332:     return "pass";
+12333:   }
+12334:   nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+12335:   nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.`, "dim");
+12336:   return "fail";
+12337: }
+12338: async function nfRunAll() {
+12339:   nfPrint("runall: every in-client check, in order. Every number below is measured in this client, just now.");
+12340:   const results = [];
+12341:   nfPrint("geometry:"); results.push(["geometry", nfCheckGeometry()]);
+12342:   nfPrint("bridge:"); results.push(["bridge tune", nfCheckBridge()]);
+12343:   results.push(["rift-straight", await nfLegStraight()]);
+12344:   if (!nfCon.cancel) results.push(["rift-veer", await nfLegVeer(20)]);
+12345:   if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+12346:   if (nfCon.cancel) nfPrint("runall: stopped — the legs that did not run are not counted.", "fail");
+12347:   const p = results.filter((r) => r[1] === "pass").length;
+12348:   const f = results.filter((r) => r[1] === "fail").length;
+12349:   const n = results.filter((r) => r[1] === "notrun").length;
+12350:   nfPrint(`runall: ${p} passed, ${f} failed, ${n} not run — ${results.map((r) => `${r[0]}: ${r[1]}`).join(" · ")}`, f ? "fail" : "pass");
+12351:   return f ? "fail" : "pass";
+12352: }
+12353: const NF_COMMANDS = {
+12354:   help: { usage: "help — this list", run: () => { for (const c of Object.values(NF_COMMANDS)) nfPrint(`  ${c.usage}`, "dim"); } },
+12355:   where: { usage: "where — realm, position, scroll, facing", run: () => nfCmdWhere() },
+12356:   gravity: { usage: "gravity — your orientation and the subspace value under you", run: () => nfCmdGravity() },
+12357:   purse: { usage: "purse — flux, credits, tier, lifetime", run: () => nfCmdPurse() },
+12358:   version: { usage: "version — this build's ship EE", run: () => nfCmdVersion() },
+12359:   state: { usage: "state — where + gravity + purse", run: () => { nfCmdWhere(); nfCmdGravity(); nfCmdPurse(); } },
+12360:   portal: { usage: "portal — the standing rift: link, geometry, view pixels", run: () => nfCmdPortal() },
+=== between site1 and site2 in cdp: sections summary ===
+=== cdp lines 1760-1845 ===
+1760:   await key("n", "KeyN");
+1761:   // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+1762:   // in its glimpse state — but engaged things do not fade
+1763:   // (world.js monsterVisible: engaged => always seen), and the
+1764:   // Keeper engages during this section's own waits above (it
+1765:   // stalks the fox in the Hall), so with the sense down it would
+1766:   // stay seen and the glimpse could never be "restored"
+1767:   // (Jenkins #36, investigator cluster C). Put the measured
+1768:   // Keeper back into the leg's premise state — not engaged —
+1769:   // through the same evaluate state surface this section already
+1770:   // uses for it (the m.phase assignments on the monster object
+1771:   // above): clear engaged/aggro and set the glimpse phase.
+1772:   await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; } return !!m; })()`);
+1773:   check("fox vision: putting the sense down restores the glimpses",
+1774:     await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+1775:     await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+1776:   await key("n", "KeyN");
+1777:   await sleep(200);
+1778:   await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+1779:   check("fox vision: leaving the Hall puts the sense down",
+1780:     await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+1781:   // --- the in-game test console (2026-11-26): the checks moved
+1782:   // into the client. Driven here through the real input path
+1783:   // (Backquote key, typed commands) and the console's own handle;
+1784:   // every assertion is on what the console measured and printed,
+1785:   // never on a canned outcome. F-GROK-10: the traversal carve
+1786:   // has landed — the veer and slope legs are expected to CROSS,
+1787:   // and the checks below assert the post-carve behavior Grok's
+1788:   // play report (section 6) measured: a veer through the disc
+1789:   // crosses to Ashfall, and a standable rise crosses with the
+1790:   // ring standing on the ring's own ground. The pre-carve
+1791:   // asserts (FAIL + approach > 1.118 + the old trigger story,
+1792:   // and the anchoring story) are gone.
+1793:   async function conRun(line) {
+1794:     const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+1795:     await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+1796:     return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+1797:   }
+1798:   await key("`", "Backquote");
+1799:   await sleep(400);
+1800:   check("console: Backquote opens the in-game test console",
+1801:     await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+1802:     await evalJs("document.getElementById('nfconsole').style.display") === "block");
+1803:   const leakNotes = await evalJs("NOVA_FOX3.state.notesPlayed");
+1804:   const leakPos = await evalJs("JSON.stringify(NOVA_FOX3.state.pos)");
+1805:   await send("Input.insertText", { text: "where" });
+1806:   await key("Enter", "Enter");
+1807:   await sleep(500);
+1808:   const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+1809:   check("console: a typed command runs and prints a live readout",
+1810:     whereOut.includes("> where") && whereOut.includes("scroll"));
+1811:   check("console: typing never reaches the game (no notes, no walking)",
+1812:     await evalJs("NOVA_FOX3.state.notesPlayed") === leakNotes &&
+1813:     await evalJs("JSON.stringify(NOVA_FOX3.state.pos)") === leakPos,
+1814:     `notes ${leakNotes} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+1815:   // A2-HARNESS: the expected EE is this build's own NF_SHIP_EE
+1816:   // token, read from the built HTML this run loaded — never a
+1817:   // hardcoded epoch. A build stamped with another EE still passes;
+1818:   // a version output naming any other EE still fails. (Falls back
+1819:   // to the token's on-screen stand, #ee-line, when the loaded URL
+1820:   // is not a local file.)
+1821:   const shipEE = (() => {
+1822:     try {
+1823:       const m = readFileSync(fileURLToPath(URL), "utf8")
+1824:         .match(/NF_SHIP_EE:(\d+)/);
+1825:       return m ? m[1] : null;
+1826:     } catch (e) { return null; }
+1827:   })() || (await evalJs("document.getElementById('ee-line').textContent"))
+1828:     .replace(/\D/g, "");
+1829:   check("console: version reports the build's ship EE",
+1830:     (await conRun("version")).includes(`EE ${shipEE}`),
+1831:     `build token EE ${shipEE}`);
+1832:   check("console: purse reads the live economy state",
+1833:     (await conRun("purse")).includes("flux"));
+1834:   check("console: gravity reports the subspace value",
+1835:     (await conRun("gravity")).includes("subspace"));
+1836:   const geoOut = await conRun("geometry");
+1837:   check("console: geometry check passes against the live function",
+1838:     geoOut.includes("PASS") && geoOut.includes("1.5571"), geoOut.trim().split("\n").pop());
+1839:   check("console: the geometry check measures the dead band",
+1840:     geoOut.includes("dead ground"), geoOut.trim());
+1841:   check("console: bridge check resolves the tune live",
+1842:     (await conRun("bridge")).includes("PASS"));
+1843:   // Terrain at hand, measured off the live heightAt (surfaceY):
+1844:   // a flat stance (a level 3.4-block path) and a steep one (a
+1845:   // STANDABLE rise across the gap: steepest rise in [2.4, 4.0]

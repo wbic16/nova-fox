@@ -1,0 +1,106 @@
+=== INSPECT EE1571 demo109 slope leg START ===
+now=2026-11-29T15:14:14-06:00 EE_NOW=1571
+1952:    !!terrain.flat && !!terrain.steep, JSON.stringify(terrain));
+2077:  if (terrain.steep) {
+2112:      if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+2114:    await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+2121:    const foxSnapBefore = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2122:    const slopeOut = await conRun("rift-slope");
+2128:    // stands on a STANDABLE rise (terrain.steep above is a rise
+2148:    check("console: slope probe crosses on a standable rise (the carve)",
+2150:      slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")} | foxSnapBefore pos=${foxSnapBefore.x},${foxSnapBefore.y},${foxSnapBefore.z} hp=${foxSnapBefore.hp}/${foxSnapBefore.maxHp} dead=${foxSnapBefore.dead} velY=${foxSnapBefore.velY} onGround=${foxSnapBefore.onGround} realm=${foxSnapBefore.realm}`);
+--- absolute lines 2100-2160 ---
+2100:             for (const s of [0.85, 1.7, 2.55, 3.4]) {
+2101:               const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+2102:               if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+2103:             }
+2104:             if (level) flat = { x, z, yaw };
+2105:           }
+2106:         }
+2107:         if (!steep && maxRise >= 2.4 && maxRise <= 4.0) steep = { x, z, rise: maxRise };
+2108:       }
+2109:     }
+2110:     return { flat, steep };
+2111:   })()`);
+2112:       if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+2113:     }
+2114:     await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+2115:     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2116:     // EE1567 (EE1566 diagnosis S6 item 2): assertion unchanged; capture a
+2117:     // PRE-PROBE fox snapshot (same fields as slopeSnap below) immediately
+2118:     // before the probe runs, so a recurrence records the fox's ENTRY hp
+2119:     // -- the one datum the post-probe foxSnap exposed as missing.
+2120:     // Detail-only; no assertion weakened.
+2121:     const foxSnapBefore = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2122:     const slopeOut = await conRun("rift-slope");
+2123:     await evalJs("localStorage.removeItem('nova-phox-token')");
+2124:     check("console: slope probe runs on a real rise",
+2125:       slopeOut.includes("steepest rise"),
+2126:       slopeOut.trim().split("\n").pop());
+2127:     // F-GROK-10 (Grok's play report, section 6): the slope leg
+2128:     // stands on a STANDABLE rise (terrain.steep above is a rise
+2129:     // in [2.4, 4.0] across the 3.4-block gap, not the first
+2130:     // cliff >= 2.6). Grok's replacement assertions, as written:
+2131:     // the anchoring regression assert (the ring's feetY IS the
+2132:     // ring's own ground), the crossing, no pre-carve story.
+2133:     const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+2134:     const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2135:     check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2136:       !!slopeFeet && !!slopeRingGround &&
+2137:       Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+2138:       slopeOut.trim().split("\n").pop());
+2139:     // EE1559 (EE1558 diagnosis S4): assertion unchanged; the
+2140:     // failure detail now also carries a fox snapshot taken at
+2141:     // failure time (pos / health / dead, plus velY/onGround as the
+2142:     // fall window) so a mid-probe death is self-diagnosing instead
+2143:     // of an un-instrumented transcript. No dead-cause field is
+2144:     // exposed on NOVA_FOX3.state (hurtPlayer records none), so the
+2145:     // snapshot records the available window and whether the probe
+2146:     // itself reported the went-down line.
+2147:     const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2148:     check("console: slope probe crosses on a standable rise (the carve)",
+2149:       /PASS\s+crossed/.test(slopeOut),
+2150:       slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")} | foxSnapBefore pos=${foxSnapBefore.x},${foxSnapBefore.y},${foxSnapBefore.z} hp=${foxSnapBefore.hp}/${foxSnapBefore.maxHp} dead=${foxSnapBefore.dead} velY=${foxSnapBefore.velY} onGround=${foxSnapBefore.onGround} realm=${foxSnapBefore.realm}`);
+2151:     check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2152:       !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2153:       !slopeOut.includes("anchored to the ground where the tune was played"),
+2154:       slopeOut.trim().split("\n").pop());
+2155:   }
+2156:   await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2157:   const runallOut = await conRun("runall");
+2158:   await evalJs("localStorage.removeItem('nova-phox-token')");
+2159:   check("console: runall summarizes real counts, geometry among them",
+2160:     /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+--- existing evaluate idiom examples (hp / heal / restore) ---
+1032:  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+1033:  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+1035:    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+1056:    hp: NOVA_FOX3.state.hp,
+1144:  const shadowDiag = await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return { gHp: g ? g.hp : null, gAlive: g ? g.alive : null, bossState: g && g.boss ? g.boss.state : null, hurtSeq: g ? g.hurtSeq : null, foxHp: NOVA_FOX3.state.hp, foxDead: NOVA_FOX3.state.dead }; })()`);
+1151:    await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return "gHp=" + (g ? g.hp : null) + " gAlive=" + (g ? g.alive : null) + " bossState=" + (g && g.boss ? g.boss.state : null) + " hurtSeq=" + (g ? g.hurtSeq : null) + " foxHp=" + NOVA_FOX3.state.hp + " foxDead=" + NOVA_FOX3.state.dead + " iters=" + ${shadowIters}; })()`));
+2121:    const foxSnapBefore = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2141:    // failure time (pos / health / dead, plus velY/onGround as the
+2147:    const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2150:      slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")} | foxSnapBefore pos=${foxSnapBefore.x},${foxSnapBefore.y},${foxSnapBefore.z} hp=${foxSnapBefore.hp}/${foxSnapBefore.maxHp} dead=${foxSnapBefore.dead} velY=${foxSnapBefore.velY} onGround=${foxSnapBefore.onGround} realm=${foxSnapBefore.realm}`);
+--- evalJs definition ---
+111:async function evalJs(expression) {
+159:  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+177:  if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+206:  const consoleWasOpen = await evalJs("NOVA_FOX3.nfConsole.isOpen()");
+208:    await evalJs("NOVA_FOX3.nfConsole.close()");
+214:    if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
+215:      await evalJs("NOVA_FOX3.state.gravDir = 1;");
+217:    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+239:      if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+244:      if (await evalJs("!!NOVA_FOX3.state.dead")) { reason = "dead"; break; }
+246:          !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+247:          !(await evalJs("!!NOVA_FOX3.state.transit"))) { reason = "folded"; break; }
+257:    if (consoleWasOpen && !(await evalJs("NOVA_FOX3.nfConsole.isOpen()"))) {
+258:      await evalJs("NOVA_FOX3.nfConsole.open()");
+283:    if (await evalJs(expr)) return true;
+330:    try { booted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+336:    await evalJs("NOVA_FOX3.kernels.usingWasm") === true);
+338:    await evalJs("NOVA_FOX3.state.realm") === "nova");
+345:    await evalJs("Object.keys(NOVA_FOX3.palettes()).length") === 10);
+353:  const novaCoord = await evalJs("NOVA_FOX3.realmCoord('nova')");
+=== INSPECT DONE ===

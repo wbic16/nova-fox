@@ -1,0 +1,206 @@
+=== BUILD3 REST LITE ===
+    assert _stamp_count == 1, f"package carries NF_SHIP_EE x{_stamp_count}, expected exactly 1"
+    phext_bytes = phext_implode(scrolls).encode("utf-8")
+    assert phext_explode(phext_bytes) == scrolls, "phext round-trip mismatch"
+    gz_bytes = _gzip.compress(phext_bytes, compresslevel=9, mtime=0)
+    (adir / "nova-fox.phext").write_bytes(phext_bytes)
+    (adir / "nova-fox.phext.gz").write_bytes(gz_bytes)
+    phext_sha = hashlib.sha256(phext_bytes).hexdigest()
+    man_files["nova-fox.phext"] = {"bytes": len(phext_bytes), "sha256": phext_sha}
+    man_files["nova-fox.phext.gz"] = {"bytes": len(gz_bytes),
+                                      "sha256": hashlib.sha256(gz_bytes).hexdigest()}
+    print(f"package: phext {len(phext_bytes)} B -> gz {len(gz_bytes)} B "
+          f"({len(gz_bytes) / len(phext_bytes):.3f}), {len(scrolls)} scrolls")
+
+    loader_cfg = {"ee": EE, "packageUrl": f"assets/{EE}/nova-fox.phext.gz",
+                  "packageBytes": len(gz_bytes), "phextBytes": len(phext_bytes),
+                  "phextSha256": phext_sha, "scrollCount": len(scrolls),
+                  "fullUrl": "index.html"}
+    _flavor_m = re.search(r"TRAIL_FLAVOR = \[(.*?)\]", world, re.S)
+    flavor = re.findall(r'"([^"]+)"', _flavor_m.group(1)) if _flavor_m else []
+    loader = read("loader3.html")
+    loader = loader.replace("/*__LOADER_CONFIG__*/", json.dumps(loader_cfg))
+    loader = loader.replace("/*__TRAIL_FLAVOR__*/", json.dumps(flavor))
+    loader = stamp(loader)
+    assert loader.count("NF_SHIP_EE:") == 1, "loader must carry the ship stamp exactly once"
+    assert len(loader) < 100_000, f"loader page too big: {len(loader)}"
+    (HERE / "lite.html").write_text(loader, encoding="utf-8")
+    print(f"lite.html (Lite loader): {len(loader)} bytes")
+
+    man_doc = {"ee": EE, "files": man_files,
+               "package": {"phextBytes": len(phext_bytes), "phextSha256": phext_sha,
+                           "gzBytes": len(gz_bytes),
+                           "ratio": round(len(gz_bytes) / len(phext_bytes), 4),
+                           "moduleSha256": hashlib.sha256(lite_module.encode("utf-8")).hexdigest(),
+                           "shell": SHELL_COORD, "modules": module_coords,
+                           "moduleNames": module_names,
+                           "scrolls": {c: {"bytes": len(t.encode("utf-8")),
+                                           "sha256": hashlib.sha256(t.encode("utf-8")).hexdigest()}
+                                       for c, t in sorted(scrolls.items())}}}
+    (adir / "manifest.json").write_text(json.dumps(man_doc, indent=1) + "\n", encoding="utf-8")
+    print(f"assets/{EE}/: {len(man_files)} files + manifest.json")
+=== BUILD3 COVER GREP ALL ===
+/home/wbic16/nf-ship-ee1360/builds/demo73/loader3.html:18:  #nf-cover-poster {
+/home/wbic16/nf-ship-ee1360/builds/demo73/loader3.html:20:    aspect-ratio: 16 / 9; object-fit: cover;
+/home/wbic16/nf-ship-ee1360/builds/demo73/loader3.html:57:    <img id="nf-cover-poster" src="assets/cover.jpg" alt="Nova Fox cover art">
+=== LOADER3 FULL HEAD ===
+18:  #nf-cover-poster {
+20:    aspect-ratio: 16 / 9; object-fit: cover;
+57:    <img id="nf-cover-poster" src="assets/cover.jpg" alt="Nova Fox cover art">
+79:const LOADER_MIN_VISIBLE_MS = 5000; // A2-LOAD item 1: at least 5 seconds of visibility
+81:const LOADER = /*__LOADER_CONFIG__*/;
+86:window.__NF_LOADER = state;
+88:$("nf-load-ee").textContent = "EE " + LOADER.ee;
+89:$("nf-load-full").href = LOADER.fullUrl;
+144:    setPhase("read", scrolls.size / LOADER.scrollCount,
+145:      `reading the world — ${scrolls.size} of ${LOADER.scrollCount} scrolls`);
+164:  const resp = await fetch(LOADER.packageUrl);
+169:      setPhase("fetch", state.fetched / LOADER.packageBytes,
+170:        `fetching the world — ${state.fetched.toLocaleString()} of ${LOADER.packageBytes.toLocaleString()} bytes`);
+182:    setPhase("open", state.opened / LOADER.phextBytes,
+183:      `opening the world — ${state.opened.toLocaleString()} of ${LOADER.phextBytes.toLocaleString()} bytes`);
+190:    if (hex !== LOADER.phextSha256) throw new Error("the package does not match its manifest hash");
+208:  // LOADER_MIN_VISIBLE_MS — a fast fetch must not flash it past.
+210:  if (loaderElapsed < LOADER_MIN_VISIBLE_MS) {
+211:    await new Promise((r) => setTimeout(r, LOADER_MIN_VISIBLE_MS - loaderElapsed));
+214:  // stays lite.html, storage and assets keep their meaning), but
+=== PAGE3 ASSET BASE ===
+=== GIT LS COVER ===
+builds/demo73/assets/1073/banter-01.mp3
+builds/demo73/assets/1073/banter-03.mp3
+builds/demo73/assets/1073/banter-04.mp3
+builds/demo73/assets/1073/banter-07.mp3
+builds/demo73/assets/1073/banter-20.mp3
+builds/demo73/assets/1073/banter-29.mp3
+builds/demo73/assets/1073/banter-36.mp3
+builds/demo73/assets/1073/banter-51.mp3
+builds/demo73/assets/1073/banter-70.mp3
+builds/demo73/assets/1073/banter-81.mp3
+builds/demo73/assets/1073/beat-arrival.mp3
+builds/demo73/assets/1073/beat-barrow.mp3
+builds/demo73/assets/1073/beat-border-up.mp3
+builds/demo73/assets/1073/beat-cross-ashfall.mp3
+builds/demo73/assets/1073/beat-cross-nova.mp3
+builds/demo73/assets/1073/beat-death.mp3
+builds/demo73/assets/1073/beat-fall.mp3
+builds/demo73/assets/1073/beat-flip-down.mp3
+builds/demo73/assets/1073/beat-flip-up.mp3
+builds/demo73/assets/1073/beat-guardian-contact.mp3
+builds/demo73/assets/1073/beat-guardian-kill.mp3
+builds/demo73/assets/1073/beat-pocket.mp3
+builds/demo73/assets/1073/beat-quest.mp3
+builds/demo73/assets/1073/beat-stay.mp3
+builds/demo73/assets/1073/beat-strike-kill.mp3
+builds/demo73/assets/1073/manifest.json
+builds/demo73/assets/1073/n-01.mp3
+builds/demo73/assets/1073/n-02.mp3
+builds/demo73/assets/1073/n-03-awef.mp3
+builds/demo73/assets/1073/n-03-wasd.mp3
+builds/demo73/assets/1073/n-04.mp3
+builds/demo73/assets/1073/n-05.mp3
+builds/demo73/assets/1073/n-06.mp3
+builds/demo73/assets/1073/n-07.mp3
+builds/demo73/assets/1073/n-08.mp3
+builds/demo73/assets/1073/n-09.mp3
+builds/demo73/assets/1073/phext-intro-poster.png
+builds/demo73/assets/1073/phext-intro.mp4
+builds/demo73/assets/1081/banter-01.mp3
+builds/demo73/assets/1081/banter-03.mp3
+builds/demo73/assets/1081/banter-04.mp3
+builds/demo73/assets/1081/banter-07.mp3
+builds/demo73/assets/1081/banter-20.mp3
+builds/demo73/assets/1081/banter-29.mp3
+builds/demo73/assets/1081/banter-36.mp3
+builds/demo73/assets/1081/banter-51.mp3
+builds/demo73/assets/1081/banter-70.mp3
+builds/demo73/assets/1081/banter-81.mp3
+builds/demo73/assets/1081/beat-arrival.mp3
+builds/demo73/assets/1081/beat-barrow.mp3
+builds/demo73/assets/1081/beat-border-up.mp3
+builds/demo73/assets/1081/beat-cross-ashfall.mp3
+builds/demo73/assets/1081/beat-cross-nova.mp3
+builds/demo73/assets/1081/beat-death.mp3
+builds/demo73/assets/1081/beat-fall.mp3
+builds/demo73/assets/1081/beat-flip-down.mp3
+builds/demo73/assets/1081/beat-flip-up.mp3
+builds/demo73/assets/1081/beat-guardian-contact.mp3
+builds/demo73/assets/1081/beat-guardian-kill.mp3
+builds/demo73/assets/1081/beat-pocket.mp3
+builds/demo73/assets/1081/beat-quest.mp3
+builds/demo73/assets/1081/beat-stay.mp3
+builds/demo73/assets/1081/beat-strike-kill.mp3
+builds/demo73/assets/1081/manifest.json
+builds/demo73/assets/1081/n-01.mp3
+builds/demo73/assets/1081/n-02.mp3
+builds/demo73/assets/1081/n-03-awef.mp3
+builds/demo73/assets/1081/n-03-wasd.mp3
+builds/demo73/assets/1081/n-04.mp3
+builds/demo73/assets/1081/n-05.mp3
+builds/demo73/assets/1081/n-06.mp3
+builds/demo73/assets/1081/n-07.mp3
+builds/demo73/assets/1081/n-08.mp3
+builds/demo73/assets/1081/n-09.mp3
+builds/demo73/assets/1081/nova-fox.phext
+builds/demo73/assets/1081/nova-fox.phext.gz
+builds/demo73/assets/1081/phext-intro-poster.png
+builds/demo73/assets/1081/phext-intro.mp4
+builds/demo73/assets/1198/banter-01.mp3
+builds/demo73/assets/1198/banter-03.mp3
+---1361---
+builds/demo73/assets/1361/banter-01.mp3
+builds/demo73/assets/1361/banter-03.mp3
+builds/demo73/assets/1361/banter-04.mp3
+builds/demo73/assets/1361/banter-07.mp3
+builds/demo73/assets/1361/banter-20.mp3
+builds/demo73/assets/1361/banter-29.mp3
+builds/demo73/assets/1361/banter-36.mp3
+builds/demo73/assets/1361/banter-51.mp3
+builds/demo73/assets/1361/banter-70.mp3
+builds/demo73/assets/1361/banter-81.mp3
+builds/demo73/assets/1361/beat-arrival.mp3
+builds/demo73/assets/1361/beat-barrow.mp3
+builds/demo73/assets/1361/beat-border-up.mp3
+builds/demo73/assets/1361/beat-cross-ashfall.mp3
+builds/demo73/assets/1361/beat-cross-nova.mp3
+builds/demo73/assets/1361/beat-death.mp3
+builds/demo73/assets/1361/beat-fall.mp3
+builds/demo73/assets/1361/beat-flip-down.mp3
+builds/demo73/assets/1361/beat-flip-up.mp3
+builds/demo73/assets/1361/beat-guardian-contact.mp3
+builds/demo73/assets/1361/beat-guardian-kill.mp3
+builds/demo73/assets/1361/beat-pocket.mp3
+builds/demo73/assets/1361/beat-quest.mp3
+builds/demo73/assets/1361/beat-stay.mp3
+builds/demo73/assets/1361/beat-strike-kill.mp3
+builds/demo73/assets/1361/manifest.json
+builds/demo73/assets/1361/music/01-nova-prime.ogg
+builds/demo73/assets/1361/music/02-ashfall-haven.ogg
+builds/demo73/assets/1361/music/03-ni-knight.ogg
+builds/demo73/assets/1361/music/04-logos-prime.ogg
+builds/demo73/assets/1361/music/05-elven-path.ogg
+builds/demo73/assets/1361/music/06-orchid-flow.ogg
+builds/demo73/assets/1361/music/07-halycon-vector.ogg
+builds/demo73/assets/1361/music/08-delta-wood.ogg
+builds/demo73/assets/1361/music/09-best-willow.ogg
+builds/demo73/assets/1361/music/10-plain-view.ogg
+builds/demo73/assets/1361/music/11-monster-fight.ogg
+builds/demo73/assets/1361/music/12-rift-traversal.ogg
+builds/demo73/assets/1361/music/manifest.json
+builds/demo73/assets/1361/n-01.mp3
+builds/demo73/assets/1361/n-02.mp3
+builds/demo73/assets/1361/n-03-awef.mp3
+builds/demo73/assets/1361/n-03-wasd.mp3
+builds/demo73/assets/1361/n-04.mp3
+builds/demo73/assets/1361/n-05.mp3
+builds/demo73/assets/1361/n-06.mp3
+builds/demo73/assets/1361/n-07.mp3
+builds/demo73/assets/1361/n-08.mp3
+builds/demo73/assets/1361/n-09.mp3
+builds/demo73/assets/1361/nova-fox.phext
+builds/demo73/assets/1361/nova-fox.phext.gz
+builds/demo73/assets/1361/phext-intro-poster.png
+builds/demo73/assets/1361/phext-intro.mp4
+=== ASSETS 1361 COUNT ===
+41
+13
+53

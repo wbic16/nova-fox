@@ -1,0 +1,185 @@
+=== check() lines 25-45 demo77 ===
+     1	const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+     2	const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+     3	
+     4	let pass = 0, fail = 0;
+     5	function check(name, cond, extra = "") {
+     6	  if (cond) { pass++; console.log(`  ok  ${name}`); }
+     7	  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+     8	}
+     9	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    10	
+    11	const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+    12	const POLICY = process.env.NF_POLICY ||
+    13	  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+    14	const policyExists = existsSync(POLICY);
+    15	const policySha = policyExists
+    16	  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+    17	  : null;
+    18	const chromeArgs = [
+    19	  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+    20	  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+    21	  "--autoplay-policy=no-user-gesture-required",
+=== economy+ladder section lines 1150,1230 demo77 ===
+        }
+        if (r.exceptionDetails) {
+          throw new Error("fresh page exception: " +
+            (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+        }
+        return r.result.value;
+      };
+      let freshBooted = false;
+      for (let i = 0; i < 60 && !freshBooted; i++) {
+        await sleep(250);
+        try { freshBooted = await bEval("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+      }
+      if (!freshBooted) return false;
+      await sleep(500);
+      return await bEval("(() => { const e = NOVA_FOX3.ecoState(); " +
+        "return e.entitlement.status === 'free' && e.tokens === 0 && e.credits === 0; })()") === true;
+    } catch (e) {
+      // A fresh fox that cannot be stood up fails this leg by name
+      // (the check below reads false); it does not pass silently.
+      console.log(`  .. fresh-context error: ${e.message}`);
+      return false;
+    } finally {
+      // Close the fresh fox down and return to the suite's page:
+      // target closed, browser context disposed, socket closed.
+      try { if (bSend && bTargetId) await bSend("Target.closeTarget", { targetId: bTargetId }); } catch (e) {}
+      try { if (bSend && bContextId) await bSend("Target.disposeBrowserContext", { browserContextId: bContextId }); } catch (e) {}
+      try { if (bws) bws.close(); } catch (e) {}
+    }
+  };
+  check("economy: a fresh fox plays free, purse empty",
+    await evalFreshFoxPlaysFree() === true);
+  check("economy: the board carries the written record and the purse",
+    (await evalJs("document.getElementById('board-purchases').textContent")).length > 0 &&
+    (await evalJs("document.getElementById('eco-balances').textContent")).includes("flux"));
+  // A2-LOAD follow-up: accrual is asserted as a DELTA in one page
+  // evaluation (the before-value read through the same NOVA_FOX3
+  // surface), so flux this fox already earned in active play cannot
+  // skew it — and a drip of anything other than 20/hour still fails.
+  check("economy: an hour of play drips 20 flux into the purse",
+    await evalJs("(() => { const before = NOVA_FOX3.ecoState().tokens; " +
+      "const after = NOVA_FOX3.ecoAccrue(3600); return after.tokens - before; })()") === 20);
+  check("economy: the purse shows on the inventory line",
+    (await evalJs("document.getElementById('invline').textContent")).includes("flux"));
+  // THE LADDER SHOP (demo5): the board carries the ladder — Beat 1
+  // buyable, Beat 2 named and priced but not on this shelf — and a
+  // real purchase through the panel's own button charges once.
+  check("ladder: the shop renders Beat 1 rungs and names the Christmas bands",
+    (await evalJs("document.getElementById('board-shop').textContent")).includes("Keepsake Tune Pip") &&
+    (await evalJs("document.getElementById('board-shop').textContent")).includes("Dragonward") &&
+    (await evalJs("document.getElementById('board-shop').textContent")).includes("Christmas"));
+  await evalJs("NOVA_FOX3.ecoAccrue(90000)"); // 25 more hours of drip: 500 flux
+  for (let i = 0; i < 10; i++) await evalJs("document.getElementById('btn-convert').click()");
+  check("ladder: ten conversions through the panel mint ten credits",
+    await evalJs("NOVA_FOX3.ecoState().credits") === 10);
+  await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]').click()");
+  check("ladder: buying the pip through its button charges 5, once, and records the rung",
+    await evalJs("(() => { const e = NOVA_FOX3.ecoState(); " +
+      "return e.credits === 5 && !!e.ladder['keepsake-tune-pip'] && " +
+      "e.ladder['keepsake-tune-pip'].via === 'bought'; })()") === true);
+  check("ladder: an owned rung offers no second buy button",
+    await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]')") === null);
+  check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
+    await evalJs("(() => { const r = NOVA_FOX3.ecoBuyRung('dragonward-helm'); " +
+      "return r.ok === false && r.reason === 'beat' && NOVA_FOX3.ecoState().credits === 5; })()") === true);
+  check("ladder: the save copy carries the ladder",
+    await evalJs("(() => { const s = JSON.parse(NOVA_FOX3.saveJson()); " +
+      "return !!s.economy.ladder['keepsake-tune-pip']; })()") === true);
+  await evalJs("document.getElementById('guide-btn').click()");
+  await sleep(200);
+  check("the guide retires when told to explore",
+    (await evalJs("document.getElementById('guide').style.display")) === "none");
+
+  // THE MEMORY SCREEN (v5, feedback #14; A2-LOAD items 4+5): no
+  // film remains in the build — Will dropped the video hyperlink
+  // and the stone screen at Arrival is now the status board.
+  // Opening it presents the status board in the viewer: no
+  // #intro-video element, #intro-board carries the live status
+  // text, closable.
+  check("no intro film remains in the build (the video element is dropped)",
+    await evalJs("document.getElementById('intro-video')") === null &&
+    await evalJs("NOVA_FOX3.introVideoReady()") === false);
+=== section headers order (grep comments / await sections) ===
+165:  // A2-HARNESS (fix batch #4): retry-until-crossed (up to 3
+294:  // Realm palettes (feedback #27): exactly ten in the table, home
+296:  // Will ruling EE 1320: keep the pure derived rule - Nova goes
+301:  // F-GAME-7 re-pin: the expected home palette is DERIVED here,
+358:  // SCHEME PIN (demo19): first play now resolves the scheme by coin
+379:  // THE LOAD PANEL (v5, feedback #15): the phext logo panel is the
+384:  // THE LOADING TRAIL (2026-11-26): a quiet line of words on the
+396:  // CONTROL SCHEMES (v5, feedback #5; preference demo19): the keys
+409:  // THE LAMP (v5, feedback #12): V toggles the fox's own light.
+426:  // Walk + jump (the move beat), as in v2.
+428:  // NARRATION, ACTUALLY HEARD: the keydown is the first real gesture,
+439:  // NARRATION QUEUE DISCIPLINE (EE 178 — the chop fix): a beat fired
+472:  // THE INSTRUMENT: one number, then the bridge tune by number keys.
+480:  // Portal views (feedback #27): a marker wisp is placed ONLY in
+481:  // Ashfall, ahead of its Arrival along the fox's heading — before
+519:  // The Swift Charm waits by Ashfall's Arrival.
+541:  // THE FIGHT BEAT, just in time: it surfaces when the fox comes
+562:  // A2-HARNESS (fix batch #4): strike-until-kill. tryStrike picks
+567:  // Re-aim at the wisp (the aim computation above) and strike
+597:  // THE MARK (prime directive, experience 2): with the grand brush
+613:  // The Star Lance (feedback #9): the fight beat's own coda — taken
+624:  // G: down turns, the fox lands on the vault, G again restores.
+643:  // ONE SHIFT A DAY (demo10; Will, 2026-11-26), as amended by
+645:  // EE 1338; re-pinned EE 1339): gravity lives in subspace now,
+648:  // CORRECTS the fox's own shift (the realm's latest line is its
+665:  // A correction is a real inversion and announces itself (the
+675:  // The chart answers: another fox's shift, read back through the
+684:  // F12 re-pin knock-on (EE 1339): the correction above already
+702:  // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+707:  // Vertices in draw order, STARTING MID-EDGE (the base's midpoint):
+745:  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+759:  // THE DOOR'S FORM IS ITS JUMP (Will, 2026-11-24 — Leg A): the
+817:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+904:  // REPEATED DIGITS (v5, feedback #9): 2-2-2 is a valid tune.
+918:  // THE SPECTRAL FLUTE (v5, feedback #6): shift-drag across the
+945:  // A monster's contact costs HP — outside the ward, after the first
+957:  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+962:  // HP dropped, the stat never moved, ctx null). Establish the
+986:  // The quest: the Deep Stone (debug teleport into the deep room —
+1000:  // THE STRIKE HINT (2026-11-26): while the encounter with the
+1001:  // Shadow lasts, the strike binding stands bulging at the view's
+1004:  // Start from quiet ground: step away, so no encounter can stand.
+1040:  // Meet it again, and this time finish it — through the fox's own
+1072:  // THE BOARD: your own row, honestly labeled sync state.
+1083:  // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+1085:  // A2-LOAD follow-up: this section runs after ~5 minutes of active
+1087:  // THIS fox's purse — so the fresh-fox claim cannot be read off the
+1184:  // A2-LOAD follow-up: accrual is asserted as a DELTA in one page
+1193:  // THE LADDER SHOP (demo5): the board carries the ladder — Beat 1
+1222:  // THE MEMORY SCREEN (v5, feedback #14; A2-LOAD items 4+5): no
+1225:  // Opening it presents the status board in the viewer: no
+1247:  // THE QUEUE'S HONESTY (v5, UPDATE-CHECK-1): the save copy carries
+1258:  // CLEAN UI (Will, 2026-11-26): "the ui needs to be clean, move
+1289:  // THE UNWATCHED TAB (Will, 2026-11-26): "audio should stop when
+1295:  // Visibility is driven synthetically — the handler reads
+1304:  // The voice must be at rest before the hold can be observed:
+1315:  // N-03 speaks in the fox's scheme variant (demo22): resolve
+1350:  // TOUCH (Will, 2026-11-26): "mobile needs a way to play." Every
+1354:  // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+1358:  // A2-HARNESS (fix batch #2, A): the board section above opened
+1371:  // EE 1379 harness fix (diagnosis EE 1376 §6): the bare tune +
+1381:  // Nova, settle, then play 1-4-9 and walk with the same retry
+1424:  // World-drag probe points (portal-fix pass, EE 954): a drag
+1480:  // A2-HARNESS (fix batch #4): the touch jump verb is gated on
+1500:  // F12 re-pin (EE 1339), same ruling as the G legs above: the
+1522:  // The drawn triangle is anchored on the probed world point
+1562:  // PLAYER FORMS (demo6): the editor is a surface of the board;
+1637:  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+1638:  // The Unexpected Hall the N key is a quiet non-response; inside,
+1644:  // A2-HARNESS: the touch section above crossed the fox to Ashfall
+1681:  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+1684:  // Keeper engages during this section's own waits above (it
+1688:  // Keeper back into the leg's premise state — not engaged —
+1735:  // A2-HARNESS: the expected EE is this build's own NF_SHIP_EE
+1763:  // Terrain at hand, measured off the live heightAt (surfaceY):
+1765:  // STANDABLE rise across the gap: steepest rise in [2.4, 4.0]
+2006:  // THE ESC MENU (demo13, 2026-11-26): every row's real behavior —
+2023:  // A2-HARNESS: the Enter leg below is about the Save .phext row,
+2139:  // The new game, last — confirming reloads the page.
+2140:  // A2-HARNESS (fix batch #4): the standings premise goes through

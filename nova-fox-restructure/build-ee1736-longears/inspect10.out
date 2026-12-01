@@ -1,0 +1,262 @@
+4:// state (world.js). This file holds no world truth: terrain, features,
+130:  // strike's rate-limit counters (the gate itself is world.js's
+151:  brush: 0, // index into BRUSHES (world.js) — the chisel's size (feedback #4)
+428:    // fifth below the Whistler's first note (captainNoteHz, world.js:
+448:    // own resonance (captainRoarHz, world.js).
+465:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+1937:// on exit; the pure step is riverEntryStep in world.js). No
+1942:// capped by SAND_MELT_CUE_CAP (world.js). Module-level: module load
+1954:// field itself lives in world.js (session state beside the world,
+2008:    // (world.js sandGrainMix — a function of the cell's full
+465:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+471:    const phrase = honeybearHumPhrase();
+// Nova Fox demo3 — view + input + game loop.
+//
+// Three.js renders a first-person voxel world GENERATED from subspace
+// state (world.js). This file holds no world truth: terrain, features,
+// gravity, monsters, and the quest all live in the Subspace; the view
+// meshes what genChunk() derives, reports events back for inscription,
+// and obeys the gravity the current scroll declares.
+//
+// The veil binds everything in-fiction: chart, rift, tune, page, the
+// dark. The readout panel is demo instrumentation for Will, labelled
+// as such — it may name machinery the fiction never mentions.
+
+// ---------- the ship stamp: the version is an epoch ---------------------
+// Nova Fox versions derive from the Exocortical Epoch they ship
+// within (Will, 2026-11-26). The epoch: EE 1 opened at unix
+// 1795327200 (2026-11-22 00:00 CST), each epoch runs 420 seconds,
+// EE = floor((now − 1795327200) / 420) + 1. The token below is the
+// ONE place the version lives in the source: at staging time its
+// digits are rewritten to the then-current epoch, and the staged
+// file is hashed after stamping. The stamp stands nowhere on
+// screen — hovering the standing realm title speaks it, as hover
+// text; on touch, a tap on the title toggles it.
+const NF_SHIP_EE = "NF_SHIP_EE:1734";
+const SHIP_EE = NF_SHIP_EE.split(":")[1];
+document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
+
+// ---------- the Full boot progress (F-GAME-5) ---------------------------
+// The Full build's own loading bar: #nf-progress is driven HERE, from
+// the boot's real milestones — the module waking, the wasm core's
+// init, the subspace's construction, the renderer's creation, the
+// arrival neighborhood's chunk generation, and the first painted
+// frame — never from the Lite narration prefetch (that driver needs
+// NF_LITE, which this build does not define, so it never runs here
+// and the bar once stayed hidden for the whole load). The fill is
+// the boot's own state; BOOT_MIN_VISIBLE_MS is only a minimum-
+// visibility hold on top of it — the Lite loader's
+// LOADER_MIN_VISIBLE_MS discipline: a fast boot must not flash the
+// bar past unnoticed. The element stands at z-index 60, above the
+// opening menu (#splash, z-index 40), never hidden behind it.
+const BOOT_MIN_VISIBLE_MS = 5000;
+const bootProgress = {
+  shownAt: 0,
+  frac: 0,
+  show(frac, note) {
+    this.frac = Math.max(this.frac, frac);
+    const wrap = document.getElementById("nf-progress");
+    if (!wrap) return;
+    if (!this.shownAt) this.shownAt = Date.now();
+    wrap.hidden = false;
+    const bar = document.getElementById("nf-progress-bar");
+    if (bar) bar.style.width = Math.round(this.frac * 100) + "%";
+    const noteEl = document.getElementById("nf-progress-note");
+    if (noteEl) noteEl.textContent = note;
+    window.__nfBootProgress = { frac: this.frac, note, shownAt: this.shownAt };
+  },
+  complete() {
+    this.show(1, "the world is here");
+    // The hold runs from completion, not from first show: the
+    // boot's synchronous stretches (chunk generation above all)
+    // block the main thread, so a hold measured from first show
+    // can expire while the bar is still unpainted — time no poll
+    // can see. From completion, the bar is guaranteed a full
+    // BOOT_MIN_VISIBLE_MS of observable visibility before it
+    // retires (total visibility is therefore always >= the hold).
+    const waitMs = BOOT_MIN_VISIBLE_MS;
+    setTimeout(() => {
+      // If Joy's voice has taken the bar over (the Lite prefetch
+      // drives the same element), it owns the retirement, not us.
+      const noteEl = document.getElementById("nf-progress-note");
+      if (noteEl && noteEl.textContent !== "the world is here") return;
+      const wrap = document.getElementById("nf-progress");
+      if (wrap) wrap.hidden = true;
+    }, waitMs);
+  },
+};
+bootProgress.show(0.05, "Nova Fox is waking\u2026");
+{ const bpWrap = document.getElementById("nf-progress");
+  if (bpWrap) bpWrap.addEventListener("click", () => { if (window.__splashDismiss) window.__splashDismiss(); }); }
+
+// ---------- boot ------------------------------------------------------
+=== world honeybear block 4404-4520 ===
+// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+// redesigned per MONSTER-REDESIGN-UNCANNY §3.2 — Shepard's 1926 bear
+// (Winnie-the-Pooh as drawn by E. H. Shepard, public domain 2022):
+// round belly, small ears, dot-eyed, unclothed — the absence of the
+// famous shirt is itself the first wrong note. The wrongness is
+// measured, and the measures live here as named constants + pure
+// helpers so the suite can pin them exactly. The kind id stays
+// "surface" — its hp, stage ticks/names, action repertoire and
+// tables, pack aggro, snare behaviour and phase discipline are
+// untouched; this is its body, gait, timing and voice, rebuilt with
+// care. Teaching addition (§3.2): not everything slow is safe, and
+// not everything familiar is itself.
+// --- Proportion: the head is a child's drawing of the bear — 10%
+// too LARGE (the roster varies its drift: the Whistler's head is
+// +20% relative, the Captain's 8% too small, his 10% too large).
+export const HONEYBEAR_HEAD_BASE_D = 0.62; // the proportional head diameter for this body, local units
+export const HONEYBEAR_HEAD_SCALE = 1.10; // head 10% too large: the stated drift
+export function honeybearHeadD() { return HONEYBEAR_HEAD_BASE_D * HONEYBEAR_HEAD_SCALE; }
+export const HONEYBEAR_TOTAL_H = 1.85; // total standing height, local units
+// --- The tilt: the head is tilted 6 degrees and the tilt NEVER
+// corrects — at every time, in every state, the same 6 degrees.
+export const HONEYBEAR_HEAD_TILT_DEG = 6; // degrees, exactly as designed
+export function honeybearHeadTiltRad() { return HONEYBEAR_HEAD_TILT_DEG * Math.PI / 180; }
+export function honeybearHeadTiltAt(tMs) { return honeybearHeadTiltRad(); } // never corrects: time is not an input to the answer
+// --- The walk: one frame short — a visible hitch every FOURTH
+// step, built from the walk cycle itself (the hitch step's cycle
+// carries one frame fewer), not a stutter effect laid over it. A
+// step is HONEYBEAR_STEP_CELLS of distance the body actually
+// travelled (honeybearAdvanceSteps is fed _monsterMove's
+// post-constraint moved distance), so the hitch scales
+// acceleration/presentation ONLY — it never writes a position,
+// never changes a desired velocity's direction, and every
+// displacement still passes _monsterMove's constraint pass
+// (_monsterEnterable: the F-GAME-44 bubble plus _monsterPassable).
+// Composition (F-GAME-51): per-step accel composes inside
+// _monsterMove's integration, downstream of monsterAccelFor and
+// upstream of the desired-velocity ceiling clamp and the
+// constraint pass — no movement source in this design displaces
+// the body through walls.
+export const HONEYBEAR_STEP_CELLS = 0.6; // one step = 0.6 cells of travelled distance
+export const HONEYBEAR_HITCH_EVERY = 4; // every fourth step hitches
+export function honeybearStepIsHitch(stepIndex) { return (((stepIndex || 0) % HONEYBEAR_HITCH_EVERY) + HONEYBEAR_HITCH_EVERY) % HONEYBEAR_HITCH_EVERY === HONEYBEAR_HITCH_EVERY - 1; } // steps 3, 7, 11, ... are the hitch steps
+export function honeybearWalkCycleFrames(stepIndex) { return honeybearStepIsHitch(stepIndex) ? 3 : 4; } // the hitch step's cycle is one frame short
+export function honeybearAdvanceSteps(m, movedCells) {
+  if (!m || !(movedCells > 0)) return m ? (m._honeybearStep || 0) : 0;
+  m._honeybearStepAcc = (m._honeybearStepAcc || 0) + movedCells;
+  while (m._honeybearStepAcc >= HONEYBEAR_STEP_CELLS) {
+    m._honeybearStepAcc -= HONEYBEAR_STEP_CELLS;
+    m._honeybearStep = (m._honeybearStep || 0) + 1;
+  }
+  return m._honeybearStep || 0;
+}
+// --- Honey-slow accel, heavy decel: he starts like wading and
+// stops like a dropped weight. The accel factor scales the rate
+// inside _monsterMove (0.55 plain, 0.30 on the hitch step); the
+// decel factor multiplies his own rate at the backward clamp, so
+// slowing is DECEL_FACTOR x faster than his own starting — the
+// asymmetry is the feel, and both compose inside the shipped
+// model: MONSTER_ACCEL.surface stays 1.0 and the ceilings stand.
+export const HONEYBEAR_ACCEL_FACTOR = 0.55; // honey-slow: he starts like wading
+export const HONEYBEAR_HITCH_ACCEL_FACTOR = 0.30; // the hitch step barely spools
+export function honeybearAccelFactor(stepIndex) {
+  return honeybearStepIsHitch(stepIndex) ? HONEYBEAR_HITCH_ACCEL_FACTOR : HONEYBEAR_ACCEL_FACTOR;
+}
+export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+// The Honeybear's own gesture clock: advances while he moves,
+// except on a hitch step, when the walk cycle is one frame short
+// and the gesture holds for that frame — his own helper; neither
+// the Whistler's nor the Captain's clock is reused here.
+export function honeybearGesturePhase(phase, moving, dtS, stepIndex) {
+  return moving && !honeybearStepIsHitch(stepIndex) ? phase + dtS * 6 : phase;
+}
+// --- The gaze: when he looks at the fox he looks slightly PAST
+// him — a constant offset of ~4 degrees, always.
+export const HONEYBEAR_GAZE_OFFSET_DEG = 4; // ~4 degrees past the fox, exactly as designed
+export function honeybearGazeOffsetRad() { return HONEYBEAR_GAZE_OFFSET_DEG * Math.PI / 180; }
+export function honeybearGazeYaw(heading) { return (heading || 0) + honeybearGazeOffsetRad(); }
+// --- The solid head: where the glimmer shimmers, his outline
+// shimmers EXCEPT the head — the head stays solid while the body
+// goes faint. The shipped phase-visibility stands (this helper
+// decides no visibility); it is the presentation split, head vs
+// body: any body presence at all carries a fully solid head.
+export function honeybearHeadOpacity(bodyOpacity) { return bodyOpacity > 0 ? 1 : 0; }
+// --- Breath: it moves the BELLY, not the head — a slow swell the
+// view applies to the belly mesh only; the head group is never
+// scaled or bobbed by it.
+export const HONEYBEAR_BREATH_MS = 3600; // one slow breath
+export function honeybearBreathScale(tMs) { return 1 + 0.045 * Math.sin((tMs || 0) * Math.PI * 2 / HONEYBEAR_BREATH_MS); }
+// --- Sound: a hum in the bear's register — the right tune family,
+// the notes arriving in the right order but with the gaps wrong:
+// the rests are where the notes should be, ONCE per phrase. The
+// phrase is five slots; exactly one slot (HONEYBEAR_HUM_REST_INDEX)
+// is a rest where a note should be, and the remaining notes keep
+// their order and pitch.
+export const HONEYBEAR_HUM_BASE_HZ = 196; // the bear's register (G3)
+export const HONEYBEAR_HUM_SEMITONES = [0, 4, 7, 4, 0]; // the phrase's notes, in order
+export const HONEYBEAR_HUM_REST_INDEX = 2; // the third slot rests where a note should be
+export const HONEYBEAR_HUM_NOTE_MS = 340;
+export const HONEYBEAR_HUM_GAIN = 0.12;
+export function honeybearHumPhrase() {
+  return HONEYBEAR_HUM_SEMITONES.map((semi, i) => i === HONEYBEAR_HUM_REST_INDEX ? null : semi);
+}
+export function honeybearHumNoteHz(slotIndex) {
+  const phrase = honeybearHumPhrase();
+  if (slotIndex < 0 || slotIndex >= phrase.length || phrase[slotIndex] === null) return null;
+  return HONEYBEAR_HUM_BASE_HZ * Math.pow(2, phrase[slotIndex] / 12);
+}
+
+
+// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+// but through its own accumulator (the husk's ledger is the husk's;
+// the snare's is the snare's, and this thing hears the flute, so a
+// snare splits its already-split steps again in the hunt). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function braceholdSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+  m._braceAcc = acc;
+=== test honeybear tail 6640-6690 ===
+  }
+
+  // View-source pins: the care is IN the mesh and the sync.
+  check("honeybear: the mesh is built whole in the surface branch (cleared shared parts, Honeybear measures)",
+    sb.includes("g.clear()") && sb.includes("THE HONEYBEAR") && sb.includes("honeybearHeadD()") && sb.includes("HONEYBEAR_TOTAL_H"));
+  check("honeybear: stitch-vs-dot eyes — one eye a point, the other an X of two crossed bars",
+    sb.includes("the dot eye: a point") && sb.includes("the stitch eye: an X where the other is a point") &&
+    sb.includes("g.userData.honeybearEyes") && sb.includes("honeybearEyes.dot") && sb.includes("honeybearEyes.stitch"));
+  check("honeybear: head materials are built OUTSIDE the fade's mat list (solid head), stored for the sync",
+    sb.includes("NOT via mat(): the head stays solid while the body shimmers") &&
+    sb.includes("g.userData.honeybearHeadMats") && sb.includes("honeybearHeadMats = [headMatH, headSoftH, eyeDarkH]"));
+  check("honeybear: belly seam — a thread line with alternating cross-stitches down the belly",
+    sb.includes("belly seam") && sb.includes("seamLine") && sb.includes("hand-sewn: the crosses alternate") &&
+    sb.includes("g.userData.honeybearBelly"));
+  check("honeybear: paw pads — a main pad and three toe pads per foot",
+    sb.includes("Paw pads: one main pad and three toe pads") && sb.includes("mainPad") && sb.includes("toePad"));
+  check("honeybear: unclothed — no shirt is built anywhere in his branch (the absence is the wrong note)",
+    !sb.includes("shirt") || sb.includes("no shirt: the absence is the first"));
+  check("honeybear: syncHoneybear wears the design — tilt, solid head, gaze, belly-only breath, hitch gait",
+    syncHb.includes("u.honeybearHead.rotation.z = honeybearHeadTiltRad();") &&
+    syncHb.includes("honeybearHeadOpacity(u.opacity || 0)") &&
+    syncHb.includes("honeybearGazeOffsetRad()") &&
+    syncHb.includes("honeybearBreathScale(now)") && syncHb.includes("u.honeybearBelly.scale.set") &&
+    syncHb.includes("honeybearGesturePhase(u.honeybearGesture || 0, moved > 0.001, dt, m._honeybearStep || 0)"));
+  check("honeybear: his voice is synthesized in the sfx kit and fired on a glimpse, with a per-thing cooldown",
+    gameSrc.includes("honeybearHum()") && gameSrc.includes("honeybearHumPhrase()") && gameSrc.includes("honeybearHumNoteHz(i)") &&
+    gameSrc.includes("sfx.honeybearHum();") && gameSrc.includes("honeybearHumAt.get(m.id)"));
+  check("honeybear: the Whistler's and Captain's measures are NOT reused — no whistle, split blink, held grin, limp, or never-blink in his sync or mesh",
+    !syncHb.includes("whistler") && !syncHb.includes("Whistle") && !syncHb.includes("captain") && !syncHb.includes("Captain") &&
+    !sb.includes("whistler") && !sb.includes("captain"));
+  check("honeybear: his intro card names him THE HONEYBEAR, with the teaching addition",
+    gameSrc.includes('surface: { name: "THE HONEYBEAR"') &&
+    gameSrc.includes("not everything slow is safe, and not everything familiar is itself"));
+}
+
+
+// --- THE BRACEHOLD (monster stream, EE 1409 design) -------------------------
+{
+  console.log("\n== THE BRACEHOLD ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+
+  // The spawn rule: one in four, hashed on the scroll's own identity.
+  check("bracehold: the rise hash is deterministic on the scroll's identity",
+    braceholdRises("ni-knight", 3, 5) === braceholdRises("ni-knight", 3, 5) &&
+    braceholdRises("logos-prime", 3, 5) === braceholdRises("logos-prime", 3, 5));
+  for (const seed of ["ni-knight", "logos-prime"]) {
+    let rises = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+      if (braceholdRises(seed, sx, sy)) rises++;
+    check(`bracehold: the rise hash says so about one time in four (${seed})`,
+      rises >= 32 && rises <= 96, `rises=${rises}/256`);

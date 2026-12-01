@@ -1,0 +1,247 @@
+=== hunt tick kind branches ===
+440:export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+1825:            const cyc = flickerCycleTicks(snared);
+1827:            const bursting = pos < FLICKER_BURST_TICKS;
+1857:        // integer carry. (snaredSteps / huskSteps / braceholdSteps
+1873:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+1874:        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+1881:          const cyc = flickerCycleTicks(snared);
+1882:          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+1897:          const cyc = flickerCycleTicks(snared);
+1898:          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+2201:  _noteSeen(m, pcx, pcy) {
+2209:      if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+3334:// halving is an accumulator carried on the monster: snaredSteps
+3345:export function snaredSteps(m, steps) {
+3356:export function huskSteps(m, steps) {
+3371:// for FLICKER_BURST_TICKS ticks, then holds perfectly still for
+3372:// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
+3374:export const FLICKER_BURST_TICKS = 3;
+3375:export const FLICKER_STOP_TICKS = 6;
+3376:export const FLICKER_SNARED_STOP_TICKS = 10;
+3377:export function flickerCycleTicks(snared) {
+3378:  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+3389:export function braceholdSteps(m, steps) {
+=== snare def 3330-3365 ===
+// The flute snare: a thing of the dark that hears the spectral
+// flute moves at SNARE_FACTOR for SNARE_TICKS physics ticks (the
+// tick runs every 650 ms; 6 ticks is about 3.9 s from the last
+// note). Monster movement is whole cell-steps per tick, so the
+// halving is an accumulator carried on the monster: snaredSteps
+// feeds the tick's step count through it, and the whole steps
+// come out averaging exactly SNARE_FACTOR over any window
+// (speed 1 alternates 0,1; speed 2 takes 1; speed 3 takes 1,2).
+export const SNARE_TICKS = 6;
+export const SNARE_FACTOR = 0.5;
+export function snareStepSplit(acc, steps) {
+  const total = (acc || 0) + steps * SNARE_FACTOR;
+  const whole = Math.floor(total);
+  return [whole, total - whole];
+}
+export function snaredSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._snareAcc, steps);
+  m._snareAcc = acc;
+  return whole;
+}
+
+// Item #6 (THE CINDER HUSK): the husk's own pace. It is slow by
+// nature, not by status — the snare's step-split discipline above
+// applied through its own accumulator (never the snare's field:
+// the husk is deaf, and the two must never share a ledger). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function huskSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._huskAcc, steps);
+  m._huskAcc = acc;
+  return whole;
+}
+
+// Item #6: whether an Ashfall scroll rises a husk instead of a
+// surface thing — one in four, hashed on the scroll's own identity
+// (the realm seed and its coordinates, the phase/role hash idiom),
+// so every derivation of the same scroll agrees.
+=== disengage block ===
+      // EE 995 (item 9): entering the player's sphere ENGAGES a
+      // surface thing of the dark — its phase pins to visible,
+      // the strike can always find it, and the reaper below will
+      // never sink it back WHILE it stays engaged. F-GAME-33:
+      // what has found you stays — until you leave it behind
+      // (the disengage block immediately below).
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && !m.engaged && !heldOff && !guardOn &&
+          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+        m.engaged = true;
+        m.phase = 0;
+        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the dark thing has entered the fox's sphere — it will not fade now");
+      }
+      // F-GAME-33 (EE 1328): engagement ENDS. A thing the fox has
+      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+      // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+      // radius at once — lets go: _disengage clears the latch with
+      // its fight clock and the pack's memory, and the branches
+      // below then treat it as a thing that never engaged (search
+      // memory gone, it drifts home; the reaper may sink it there).
+      // EE 1368 (F-GAME-42) STRENGTHENING: the range break applies
+      // EVEN WHILE the strike-grudge burns — a4cda5f exempted
+      // aggro, and at the pursuit cap that exemption held a fleeing
+      // fox in a fight for the grudge's whole 300 ticks. Aggro
+      // memory itself is untouched (AGGRO_TICKS unchanged, the
+      // grudge flag keeps its own clock); it may remember the fox,
+      // it may not hold a pursuit: _disengage gates pursuit behind
+      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+      // this block sits below the in-realm continue, so leaving
+      // the realm pauses it, exactly as it pauses the fight clock.
+      // F-GAME-44 (EE 1446): the flicker stands in this list now.
+      // It has always ENGAGED like the others (the engage list above
+      // names it) but could never let go by distance, so an engaged
+      // flicker's fight clock fed on indefinitely. It likewise joins
+      // the hysteresis countdown above and the login-guard clear in
+      // armLoginGuard: _disengage opens the REENGAGE window for
+      // every kind it releases, and the window must be able to run
+      // out for the release to mean what it means for the others.
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
+        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+        if (ddx * ddx + ddy * ddy > hard * hard) {
+          this._disengage(m);
+        } else if (ddx * ddx + ddy * ddy > rr * rr) {
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
+        }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+      // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+      // the haunt radius is for the unprovoked — and steps faster.
+      // F-GAME-42/43 gates: not while held off by the hysteresis,
+      // and not while the login guard holds.
+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+        // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
+        // aggroed thing at where the fox was GOING (his cell plus
+        // his last tick's travel); a thing now aims at the cell
+        // the fox stands on — a chase that can be dodged is a
+        // fight, one that cuts off every line is a tax. A STALKER
+        // also runs while the fox is far (one step more beyond 6
+        // cells); close in, it walks.
+        // F-GAME-41: the aim is then bent through the heading —
+        // the heading turns toward the fox's cell by at most
+        // MONSTER_TURN_RAD_PER_TICK and the steps run at an aim
+        // cell along the heading, so the path curves smoothly
+        // (wall-slides preserved: _monsterStep still chooses the
+        // step) and can never jink or reverse faster than the cap.
+        let tx = pcx, ty = pcy;
+        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+        // transit. While hunting at range it bursts toward a target
+        // captured at the burst's start (no mid-burst re-aim, no
+        // erratic turns; correction happens on the stop, when the
+        // next burst captures afresh). Once engaged with the fox
+        // within strike reach it does NOT burst at all — it holds
+        // ground on this same pursuit discipline, sluggish and
+        // circle-strafeable like every monster.
+        let flickerTransit = false;
+=== guardian tick loc ===
+1727:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+2569:  _guardianTick(m, pcx, pcy) {
+=== slope probe ===
+world.js:1114:// gate the pass itself applies (density \u00d7 grove noise, slope,
+world.js:1133:// gate, \u00b11), outside the dungeon, and on gentle ground (slope
+world.js:3046:// — a single-end match is not enough (EE 1119): the slope link's
+world.js:3048:// mouth, so an either-end rule served the slope link a tunnel
+world.js:3049:// whose Nova end was the Arrival mouth, not the slope ring, and
+game3.js:7142:  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+game3.js:7154:  // as before (the EE 954 slope rule stands untouched).
+game3.js:12010:// In this build the veer and slope legs are EXPECTED to fail —
+game3.js:12232:// but runall reaches these legs directly and veer/slope
+game3.js:12292:  if (!nfLegGate("rift-slope")) return "notrun";
+game3.js:12293:  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+game3.js:12322:  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+game3.js:12342:  "rift-slope": { usage: "rift-slope — open uphill on the steepest rise at hand, walk dead-center", probe: true, gated: true, run: () => nfLegSlope() },
+=== scar death ===
+44:  DEEPSTONE: 11, SCAR: 12, CRYSTAL: 13, VAULT: 14, BEDROCK: 15,
+2466:    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+3008:  nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+=== spit ranges ===
+534:  guardian: ["shadow-spit", "roar"],
+2505:    // spit, shadow-spit) connects only with the fox inside
+2522:    } else if (action === "spit" || action === "shadow-spit") {
+2523:      const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+=== game3 mesh loc ===
+4616:function buildMonsterMesh(kind) {
+4922:      mesh = buildMonsterMesh(m.kind);
+6950:    const mesh = buildMonsterMesh(m.kind);
+8560:// side (+x) of buildMonsterMesh() -- the design page's named
+=== test sections ===
+6099:// --- THE BRACEHOLD (monster stream, EE 1409 design) -------------------------
+6101:  console.log("\n== THE BRACEHOLD ==");
+6310:    gameSrc.includes('bracehold: { name: "THE BRACEHOLD"') &&
+6315:// --- THE UNDERCUT (monster stream, EE 1431 design) --------------------------
+6317:  console.log("\n== THE UNDERCUT ==");
+6557:    gameSrc.includes('undercut: { name: "THE UNDERCUT"') &&
+=== REALM_GEN 878-915 ===
+// and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+// verticality slice, so its existing readers never move.
+export const REALM_GEN = {
+  nova:      { mode: "roll",    base: 11, amp: 7,   amp2: 2.5, s1: 18, s2: 5, density: 0.011, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+  ashfall:   { mode: "ridge",   base: 9,  amp: 13,  amp2: 3,   s1: 18, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 11 },
+  "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
+  logos:     { mode: "terrace", base: 11, amp: 8,  amp2: 2,   s1: 30, s2: 8, step: 2, density: 0.004, trunk: 3, canopy: "none", mix: "sand" },
+  elven:     { mode: "roll",    base: 11, amp: 6,  amp2: 2.5, s1: 16, s2: 5, density: 0.02,  trunk: 4, canopy: "oak",    mix: "meadow", lushT: 0.45, dryT: 0.66 },
+  orchid:    { mode: "roll",    base: 11, amp: 3,  amp2: 1.5, s1: 20, s2: 6, density: 0.005, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.75, dryT: 0.66 },
+  halycon:   { mode: "roll",    base: 12, amp: 2,  amp2: 1,   s1: 34, s2: 10, density: 0,     trunk: 3, canopy: "none",   mix: "pale" },
+  delta:     { mode: "channel", base: 11, amp: 6,  amp2: 2.5, s1: 18, s2: 5, density: 0.009, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+  willow:    { mode: "roll",    base: 11, amp: 8,  amp2: 3,   s1: 20, s2: 6, density: 0.011, trunk: 4, canopy: "willow", mix: "meadow", lushT: 0.55, dryT: 0.66 },
+  plain:     { mode: "roll",    base: 12, amp: 1.2, amp2: 0.6, s1: 40, s2: 12, density: 0.003, trunk: 3, canopy: "oak",   mix: "meadow", lushT: 0.62, dryT: 0.80 },
+  trust:     { mode: "ridge",   base: 8,  amp: 17,  amp2: 3.5, s1: 16, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 9 },
+  // The Workshop (EE ~1395): FLAT by record — amp/amp2 are 0, so the
+  // roll formula yields one level floor (base) at every column; no
+  // density, no canopy. baseBlockAt's workshop branch supplies the
+  // single material; genChunk's guards keep every feature pass out.
+  workshop:  { mode: "roll",    base: 14, amp: 0,   amp2: 0,   s1: 18, s2: 5, density: 0,     trunk: 0, canopy: "none",   mix: "flat" },
+  // The Blade Guide (F-GAME-52): stepped, symmetric ground
+  // (terrace, the family's stepped measures), bare — no canopy, no
+  // tree density. Its population guards stand at the monster-seed
+  // and muffin sites below.
+  "blade-guide": { mode: "terrace", base: 12, amp: 9, amp2: 2, s1: 22, s2: 6, step: 3, density: 0, trunk: 0, canopy: "none", mix: "flags" },
+  // The Jenny Codex (F-GAME-52): woven, stepped ground (terrace)
+  // under its own seed — a meadow-canopied terrace in the family's
+  // range; the world's general law populates it (it sleeps and
+  // wakes, not a steward's audience).
+  "jenny-codex": { mode: "terrace", base: 11, amp: 8, amp2: 2, s1: 24, s2: 7, step: 2, density: 0.005, trunk: 3, canopy: "oak", mix: "meadow", lushT: 0.58, dryT: 0.66 },
+};
+export function realmGenParams(realmId) {
+  return REALM_GEN[realmId] || REALM_GEN.nova;
+}
+export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+  .map(([id, g]) => {
+    const t = { mode: g.mode, base: g.base, amp: g.amp, amp2: g.amp2, s1: g.s1, s2: g.s2 };
+    if (g.step) t.step = g.step;
+    return [id, t];
+=== GUMMY ===
+735:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+1436:    if (!GUMMY_REALMS.includes(realmId)) return [];
+=== PORTAL_ORDER ===
+10185:const PORTAL_ORDER = ["trust", "ashfall", "logos", "willow", "elven", "delta",
+10193:  $("realms-list").innerHTML = PORTAL_ORDER.map((id) => realmById(id)).filter(Boolean).map((r) => {
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);

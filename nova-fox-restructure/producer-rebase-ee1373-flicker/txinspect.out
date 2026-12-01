@@ -1,0 +1,102 @@
+=== TX/TY DECLARATIONS ===
+--- base ---
+1166:    const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1420:      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1449:        let tx = pcx, ty = pcy;
+1499:        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1700:    let tx = lk.x, ty = lk.y;
+995:    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+1349:          const density = this.cellDensity(s.realmId, gx, gy);
+1449:        let tx = pcx, ty = pcy;
+1700:    let tx = lk.x, ty = lk.y;
+1706:      tx = lk.x + RING[idx][0];
+1707:      ty = lk.y + RING[idx][1];
+2421:  const majority = homeward ? realmId : other;
+2422:  const minority = homeward ? other : realmId;
+--- tuned ---
+1230:    const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1497:      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1580:        const tx = pcx, ty = pcy;
+1633:        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1892:    let tx = lk.x, ty = lk.y;
+1035:    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+1413:          const density = this.cellDensity(s.realmId, gx, gy);
+1580:        const tx = pcx, ty = pcy;
+1892:    let tx = lk.x, ty = lk.y;
+1898:      tx = lk.x + RING[idx][0];
+1899:      ty = lk.y + RING[idx][1];
+2642:  const majority = homeward ? realmId : other;
+2643:  const minority = homeward ? other : realmId;
+--- flick ---
+1171:    const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1425:      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1454:        let tx = pcx, ty = pcy;
+1550:        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1751:    let tx = lk.x, ty = lk.y;
+998:    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+1354:          const density = this.cellDensity(s.realmId, gx, gy);
+1454:        let tx = pcx, ty = pcy;
+1482:              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+1751:    let tx = lk.x, ty = lk.y;
+1757:      tx = lk.x + RING[idx][0];
+1758:      ty = lk.y + RING[idx][1];
+2480:  const majority = homeward ? realmId : other;
+2481:  const minority = homeward ? other : realmId;
+--- merged ---
+1235:    const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1502:      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1585:        const tx = pcx, ty = pcy;
+1684:        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1943:    let tx = lk.x, ty = lk.y;
+1038:    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+1418:          const density = this.cellDensity(s.realmId, gx, gy);
+1585:        const tx = pcx, ty = pcy;
+1611:              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+1943:    let tx = lk.x, ty = lk.y;
+1949:      tx = lk.x + RING[idx][0];
+1950:      ty = lk.y + RING[idx][1];
+2701:  const majority = homeward ? realmId : other;
+2702:  const minority = homeward ? other : realmId;
+--- tuned context around pursuit tx decl ---
+1580:        const tx = pcx, ty = pcy;
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
+        }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+      // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+      // the haunt radius is for the unprovoked — and steps faster.
+      // F-GAME-42/43 gates: not while held off by the hysteresis,
+      // and not while the login guard holds.
+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+        // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
+        // aggroed thing at where the fox was GOING (his cell plus
+        // his last tick's travel); a thing now aims at the cell
+        // the fox stands on — a chase that can be dodged is a
+        // fight, one that cuts off every line is a tax. A STALKER
+        // also runs while the fox is far (one step more beyond 6
+        // cells); close in, it walks.
+        // F-GAME-41: the aim is then bent through the heading —
+        // the heading turns toward the fox's cell by at most
+        // MONSTER_TURN_RAD_PER_TICK and the steps run at an aim
+        // cell along the heading, so the path curves smoothly
+        // (wall-slides preserved: _monsterStep still chooses the
+        // step) and can never jink or reverse faster than the cap.
+        const tx = pcx, ty = pcy;
+        this._turnMonster(m, tx, ty);
+        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
+        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+        // P-4: a snared thing takes only its split share of the
+        // steps — pursuit here and the drift home below alike, so
+        // any movement this tick drives (a coming search of the
+        // last-known ground included) is slowed by the same
+        // field: the snare sits in the shared step computation,
+        // not in any one behaviour.
+        if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
+--- base context same area (let?) ---
+1449:        let tx = pcx, ty = pcy;
+1700:    let tx = lk.x, ty = lk.y;

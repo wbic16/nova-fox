@@ -1,0 +1,60 @@
+--- build 59 daily/prize/place lines ---
+--- build 61 daily/prize/place lines ---
+--- build 62 daily/prize/place lines ---
+--- build 64 daily/prize/place lines ---
+--- build 65 daily/prize/place lines ---
+--- build 66 daily/prize/place lines ---
+=== playerName generation game3 demo77 ===
+1692:const playerName = LS.get("nova-phox-name", null) || (() => {
+1693:  const n = "fox-" + Math.floor(1000 + Math.random() * 9000);
+1910:      purchaseClaimLine(playerName, eco.entitlement.source, Date.now()));
+2204:    outbox.push({ ...seg, by: playerName, ts: Date.now() });
+2311:      body: JSON.stringify({ key, name: playerName }),
+2328:            giftRedeemedLine(giftKeyHash(key), playerName, Date.now()));
+2392:      const line = `${playerName}|${score}|${today}|${sub.dailyClaimed.has(today) ? 1 : 0}|${Date.now()}`;
+2554:      const got = applyHanddowns(eco, BACKEND.ecoLedger, playerName);
+2564:          queueEcoLine(BACKEND.ecoCoord, giftRedeemedLine(res.hash, playerName, Date.now()));
+2578:      const n = purchaseNumberFor(BACKEND.purchaseRows, playerName);
+2590:          purchaseClaimLine(playerName, eco.entitlement.source, Date.now()));
+3126:  if (!playerName) return; // a record is written under a fox's name, or not at all
+3131:    queueEcoLine(BACKEND.genCoord, realmGenLine(r.id, playerName, Date.now()));
+3196:  const fd = solverFirstDay(rows, playerName);
+3201:    if (!p.pair.includes(playerName)) continue;
+3203:    if (solverCreditExists(rows, playerName, p.unitId)) {
+3208:    const grant = solverGrantFor(rows, playerName, p.unitId, isGenerator(eco), Date.now());
+3213:    const line = solverCreditLine(p.unitId, playerName, grant, solverDayKey(Date.now()), Date.now());
+3236:  const stats = rows ? solverDayStats(rows, playerName, dayKey) : null;
+3237:  const firstDay = (rows && solverFirstDay(rows, playerName)) || eco.solver.firstDay;
+3240:  const standing = rows ? solverStanding(rows, playerName) : null;
+3304:  const n = nextSolverUnit(BACKEND.solverRows || [], playerName, Date.now());
+3320:    solverClaimLine(solverUnitId(n), solverInputHash(n), playerName, nonce, Date.now()));
+3397:    solverResultLine(unitId, outputHash, playerName, solverSession.nonce, Date.now()));
+3437:  const old = standing.find((t) => t.crafter === playerName &&
+3440:  if (old) queueEcoLine(BACKEND.tunnelCoord, tunnelRetireLine(playerName, a.realmId, b.realmId, ts));
+3441:  const tun = makeTunnel(playerName, a, b, ts + (old ? 1 : 0));
+4820:// Small bear-shaped beings at roughly fox-cub scale: a soft,
+4856:  grp.scale.setScalar(0.85); // roughly fox-cub scale
+5445:    const prize = dailyPrizeDraw(eco, playerName, todayStr(), xCreditMultiplier());
+=== dailyPocket origin: world.js dailyPocket full ===
+3766:export function dailyPocket(dateStr) {
+3782:  const d = dailyPocket(dateStr);
+  }
+  return seen.size * 25;
+}
+export function totalScore(sub) {
+  return computeScore(sub).score + pocketScore(sub);
+}
+
+// ---------- the daily pocket (DESIGN.md's daily cycle) ------------------
+// One pocket per day, the same for everyone: the date seeds a chord
+// and a page, phorge-style. Reaching the page is the day's feat; the
+// daily board ranks it. Date is the player's local YYYY-MM-DD.
+export function dailyPocket(dateStr) {
+  const h = kernels.hash(`nova-phox|daily|${dateStr}`) >>> 0;
+  const notes = new Set();
+  let k = h;
+  while (notes.size < 3) {
+    notes.add(((k >>> 0) % 11) + 1);
+    k = (k >>> 3) + 7;
+=== EE1333 log entry ===
+grep: /home/wbic16/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: No such file or directory

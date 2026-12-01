@@ -1,0 +1,146 @@
+  // A pack kind, like surface and flicker: strike share and shared
+  // memory in BOTH directions.
+  {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("delta", 12, 12, "undercut");
+    const pal = s.spawnMonster("delta", 15, 12, "surface");
+    s.strikeMonster(u);
+    check("undercut: striking an undercut wakes the pack, as a glimmer's blow does",
+      u.aggro === true && pal.aggro === true && pal.engaged === true);
+    const s2 = new Subspace();
+    s2.getScroll("delta", 0, 0);
+    s2.monsters.length = 0;
+    const m2 = s2.spawnMonster("delta", 12, 12, "surface");
+    const u2 = s2.spawnMonster("delta", 15, 12, "undercut");
+    s2.strikeMonster(m2);
+    check("undercut: a struck glimmer's pack call wakes the undercut",
+      m2.aggro === true && u2.aggro === true && u2.engaged === true);
+    const s3 = new Subspace();
+    s3.getScroll("delta", 0, 0);
+    s3.monsters.length = 0;
+    const u3 = s3.spawnMonster("delta", 12, 12, "undercut");
+    const kin = s3.spawnMonster("delta", 15, 12, "undercut");
+    s3.strikeMonster(u3);
+    check("undercut: striking one undercut wakes its undercut kin",
+      u3.aggro === true && kin.aggro === true && kin.engaged === true);
+    s2._noteSeen(m2, 12, 12);
+    check("undercut: the pack's shared memory is told to an undercut",
+      u2.lastKnown !== null && u2.mode !== null);
+    const s4 = new Subspace();
+    s4.getScroll("delta", 0, 0);
+    s4.monsters.length = 0;
+    const u4 = s4.spawnMonster("delta", 12, 12, "undercut");
+    const pal4 = s4.spawnMonster("delta", 15, 12, "surface");
+    s4._noteSeen(u4, 12, 12);
+    check("undercut: an undercut's sighting is shared to the pack",
+      pal4.lastKnown !== null);
+  }
+
+  // Guard glance on the SHARED rule: one landed strike glances off
+  // a guarded undercut from any side — no frontal-only exception
+  // (that exception is the bracehold's alone).
+  {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("delta", 12, 12, "undercut");
+    u.guardTicks = 3;
+    const hp0 = u.hp;
+    check("undercut: a guarded strike glances — no damage, guard spent, no recoil",
+      s.strikeMonster(u) === false && u.hp === hp0 &&
+      u.guardTicks === 0 && (u.recoilTicks || 0) === 0);
+    check("undercut: the glance spends the guard — the next strike lands true",
+      s.strikeMonster(u) === false && u.hp === hp0 - 1);
+    const u2 = s.spawnMonster("delta", 20, 12, "undercut");
+    u2.heading = 0; u2.guardTicks = 3;
+    const hp2 = u2.hp;
+    check("undercut: a guarded REAR strike glances too (the shared rule — no frontal-only exception)",
+      s.strikeMonster(u2, { x: u2.gx - 2, y: u2.gy }) === false && u2.hp === hp2 && u2.guardTicks === 0);
+  }
+
+  // A hunter at normal pace, and it HEARS the flute at the standard
+  // factor: the P-4 stage, restaged in Delta Wood.
+  const stageUndercut = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0); s.getScroll("delta", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("delta", 30, 10, "undercut");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("undercut: a hunter at normal pace — twelve cells in twelve ticks (no half-step, no burst)",
+    stageUndercut(0) === 18, `gx=${stageUndercut(0)}`);
+  check("undercut: the snare reaches it at the standard factor — six cells in twelve ticks",
+    stageUndercut(999) === 24 && stageUndercut(999) > stageUndercut(0), `gx=${stageUndercut(999)}`);
+  check("undercut: the flute's body does NOT skip it (only the husk is deaf)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("undercut"));
+
+  // Visible phase 0, like surface: shown only on phase 0 while unengaged.
+  {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("delta", 12, 12, "undercut");
+    u.engaged = false;
+    u.phase = 0;
+    check("undercut: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+    u.phase = 1;
+    check("undercut: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+    u.phase = 2;
+    check("undercut: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+  }
+
+  // Carriable, nativeness kept; the scar, and only the scar — a
+  // carried undercut's scar names Delta Wood.
+  {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0); s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("delta", 12, 12, "undercut");
+    check("undercut: it can be carried through a rift, like a surface thing",
+      s.carryMonster(u, "nova", 40, 41) === true && u.realmId === "nova");
+    check("undercut: carrying never rewrites where it rose", u.nativeRealmId === "delta");
+    for (let i = 0; i < 3; i++) s.strikeMonster(u);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+    check("undercut: on death it leaves the scar, and only the scar",
+      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+    check("undercut: fallen abroad, its scar line names Delta Wood as where it rose",
+      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Delta Wood")));
+  }
+
+  // The intro card fires under its own name (view source pins).
+  check("undercut: the intro card stands under its own name",
+    gameSrc.includes('undercut: { name: "THE UNDERCUT"') &&
+    gameSrc.includes('if (kind === "undercut") return "undercut"') &&
+    gameSrc.includes("buildMonsterMesh"));
+}
+
+// --- THE STRATUM (monster stream, EE 1461 design) ---------------------------
+===REALM-ELVEN===
+91:  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+738:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+379:    chordTarget(s, "elven", 0, 0, [6, 1, 8], null).realmId === "workshop");
+1296:    logos: [2, 26], elven: [0, 22], orchid: [0, 22], halycon: [1, 22],
+1317:    ["nova", "ashfall", "trust", "elven", "orchid"].every((id) => {
+1419:        if (isCrystallineTree("elven", x, z)) n++;
+1420:        if (isCrystallineTree("elven", x, z) !== isCrystallineTree("elven", x, z)) return false;
+1490:      const sub = new Subspace(); sub.getScroll("elven", 0, 0);
+1491:      const ms = sub.items.filter((i) => i.kind === "muffin" && i.realmId === "elven");
+1496:        sub.getOverride("elven", ms[0].bx, heightAt("elven", ms[0].bx, ms[0].bz) + 1, ms[0].bz) === BLOCK.AIR;
+1509:        sub.getScroll("elven", 0, 0); sub.getScroll("willow", 0, 0);
+1513:      for (const [realm, cx, cz] of [["nova", 0, 0], ["nova", 2, 1], ["elven", 1, 0], ["willow", 0, 2]])
+1534:    elven: [10, 1, 1, 1, 2, 1, 1, 10, 1],
+1558:    subspaceDistance("elven", "trust") === subspaceDistance("trust", "elven"));
+2745:      banterEvent(bs, { type: "cross", from: "nova", to: "elven", ambience: [] }, T0 + 5000) === null);
+2746:    const line = banterEvent(bs, { type: "cross", from: "elven", to: "orchid", ambience: [] }, T0 + 21000);
+2753:    banterEvent(bs, { type: "cross", from: "nova", to: "elven", ambience: [] }, T0 + 21000);
+2755:      banterEvent(bs, { type: "cross", from: "elven", to: "ashfall", ambience: ["cinders"] }, T0 + 31000) === null);
+2886:      banterEvent(bs, { type: "cross", from: "nova", to: "elven", ambience: [] }, T0 + 22000 + 60000) === null);
+2887:    const after = banterEvent(bs, { type: "cross", from: "elven", to: "orchid", ambience: [] }, T0 + 22000 + 181000 + 46000);
+2954:      banterEvent(bs, { type: "cross", from: "nova", to: "elven", ambience: [] }, T0 + 21000) === null &&
+2955:      bs.plays === 0 && bs.visitedRealms.has("elven"));

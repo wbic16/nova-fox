@@ -1,0 +1,22 @@
+##### TARGET LITE140-FIXED  http://127.0.0.1:9411/lite.html
+== A: click INTO #auth-code ==
+  boot: shown
+  [prompt presented] {"authprompt":"block","splash":"flex","apRect":{"x":425,"y":227,"w":430,"h":346,"dx":0,"dy":0},"active":"BODY","codeValue":"","authNote":"the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does."}
+  click #auth-code @576,444 -> auth-code chain=auth-code<DIV<authprompt<BODY
+  [after click INTO field] {"authprompt":"block","splash":"flex","apRect":{"x":425,"y":227,"w":430,"h":346,"dx":0,"dy":0},"active":"auth-code","codeValue":"","authNote":"the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does."}
+== E: type the full key NFG-BIM-0000 (B, I, M aboard) ==
+  [after typing full key] {"authprompt":"block","splash":"flex","apRect":{"x":425,"y":227,"w":430,"h":346,"dx":0,"dy":0},"active":"auth-code","codeValue":"NFG-BIM-0000","authNote":"the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does."}
+== F: click #btn-auth-code (submit) ==
+  click #btn-auth-code @780,444 -> btn-auth-code chain=btn-auth-code<DIV<authprompt<BODY
+  [after submit click (+6s for the gateway's answer)] {"authprompt":"block","splash":"flex","apRect":{"x":425,"y":227,"w":430,"h":346,"dx":0,"dy":0},"active":"btn-auth-code","codeValue":"NFG-BIM-0000","authNote":"the gateway didn't answer — the code is kept where the gift door keeps it, and the game is whole meanwhile. You can play free."}
+== G: card's own dismiss, then Begin ==
+  boot: shown
+  click #btn-auth-dismiss @506,547 -> btn-auth-dismiss chain=btn-auth-dismiss<DIV<authprompt<BODY
+  [after card dismiss (splash should remain)] {"authprompt":"none","splash":"flex","apRect":{"x":0,"y":0,"w":0,"h":0,"dx":-640,"dy":-400},"active":"BODY","codeValue":"","authNote":"the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does."}
+  click #splash-btn (Begin) @633,360 -> splash-btn chain=splash-btn<DIV<splash<BODY
+  [after Begin (splash should be gone)] {"authprompt":"none","splash":"none","apRect":{"x":0,"y":0,"w":0,"h":0,"dx":-640,"dy":-400},"active":"BODY","codeValue":"","authNote":"the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does."}
+== H: fresh boot, click OUTSIDE the card ==
+  boot: shown
+  [prompt presented] {"authprompt":"block","splash":"flex","apRect":{"x":425,"y":227,"w":430,"h":346,"dx":0,"dy":0},"active":"BODY","codeValue":"","authNote":"the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does."}
+  click bare splash corner (outside card) @1150,720 -> splash chain=splash<BODY<HTML
+  [after outside click (both should dismiss)] {"authprompt":"none","splash":"none","apRect":{"x":0,"y":0,"w":0,"h":0,"dx":-640,"dy":-400},"active":"BODY","codeValue":"","authNote":"the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does."}

@@ -1,0 +1,138 @@
+=== game3.js around sub.tick caller 12030-12070 ===
+12030: // The EE 1023 warp pass is GONE (Will: it felt forced/fake).
+12031: // The scene renders straight to the canvas; the tunnel the fox
+12032: // walks is geometry in the world and needs no screen effect.
+12033: let warpLevelNow = 0; // the warp's old strength handle: honestly zero now
+12034: 
+12035: function renderFrame(now, dt) {
+12036:   if (state.viewportLook && portalView) { renderViewportLook(); return; }
+12037:   renderer.render(scene, camera);
+12038: }
+12039: 
+12040: // ---------- subspace physics tick -------------------------------------------------------------
+12041: 
+12042: let lastTickPos = null;
+12043: setInterval(() => {
+12044:   // During a featured introduction the things hold their places —
+12045:   // presented, not hunting (feedback #8). Life and growth go on.
+12046:   const presented = performance.now() < state.introUntil;
+12047:   // EE 1023 (item 7): how far the fox has travelled since the last
+12048:   // tick — the traversal the growth lend in subspace reads.
+12049:   const pace = lastTickPos
+12050:     ? Math.hypot(state.pos.x - lastTickPos.x, state.pos.z - lastTickPos.z) : 0;
+12051:   lastTickPos = { x: state.pos.x, z: state.pos.z };
+12052:   sub.tick(presented ? null : {
+12053:     realmId: state.realm,
+12054:     bx: Math.floor(state.pos.x),
+12055:     bz: Math.floor(state.pos.z),
+12056:     pace,
+12057:   });
+12058:   if (!presented) stepFightEvents(); // A2-MONSTER: land the fight clock's actions
+12059:   // Life moved: the chunk signature sweep in the frame loop notices
+12060:   // which loaded chunks' inputs drifted and re-derives only those.
+12061:   syncReadout();
+12062: }, 650);
+12063: 
+12064: // ---------- the load-time sign-in prompt (A2-SKYSSO) ----------
+12065: // Shown on load when no session stands (authPromptDecision in
+12066: // economy.js): no game token from the SSO handoff and no license
+12067: // key already held. Dismissible, never a gate: the game proceeds
+12068: // as a full free session either way (the W-3 contract).
+12069: let authPromptDismissed = false;
+12070: let authPromptShown = false;
+=== what function contains it / rAF loop ===
+5891:  requestAnimationFrame(() => {
+5903:  requestAnimationFrame(() => {
+7996:  requestAnimationFrame(() => {
+12157:requestAnimationFrame(() => requestAnimationFrame(() => bootProgress.complete()));
+12423:      requestAnimationFrame(tick);
+12426:    requestAnimationFrame(tick);
+=== world.js tick() signature + tickCount ===
+1260:    this.tickCount = 0;
+1311:      born: this.tickCount,
+1514:      if ((this.tickCount + g.id) % 4 !== 0) continue; // slow wander
+1515:      const dir = kernels.hash(`gummy|${this.tickCount}|${g.id}`) % 4;
+1583:  tick(player) {
+1584:    this.tickCount++;
+1956:      if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
+1957:        this._nextSpawnTick = this.tickCount + 45 +
+1958:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1960:      if (this.tickCount >= this._nextSpawnTick) {
+1961:        this._nextSpawnTick = this.tickCount + 45 +
+1962:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1975:          const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+1993:          if (this.tickCount - (m.diedAt ?? this.tickCount) > 90) continue;
+2509:    m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+2537:        gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+2541:    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage) - 1; // first action lands ON the interval-th fight tick
+2542:    if (this.tickCount < m.nextActionTick) return;
+2543:    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage);
+2549:      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+tick_line=1583
+1583:   tick(player) {
+1584:     this.tickCount++;
+1585:     let live = [...this.scrolls.values()];
+1586:     if (player) {
+1587:       const psx = scrollOfBlock(player.bx), psy = scrollOfBlock(player.bz);
+1588:       const active = [];
+1589:       for (const s of live) {
+1590:         let near = s.realmId === player.realmId &&
+1591:           Math.abs(s.sx - psx) <= 1 && Math.abs(s.sy - psy) <= 1;
+1592:         if (!near && this.riftLinks.size) {
+1593:           // EE 1023 (item 1): a stitched scroll — an end of a
+1594:           // standing rift — steps too, though it is nowhere near
+1595:           // the fox. The door keeps both its ends alive.
+1596:           for (const L of this.riftLinks.values()) {
+1597:             if ((s.realmId === L.aRealm && s.sx === L.asx && s.sy === L.asy) ||
+1598:                 (s.realmId === L.bRealm && s.sx === L.bsx && s.sy === L.bsy)) {
+1599:               near = true;
+1600:               break;
+1601:             }
+1602:           }
+1603:         }
+1604:         if (near) {
+1605:           // Catch-up: a scroll that slept steps its own Life forward
+1606:           // in bounded strides (its borders read as they are now —
+1607:           // an approximation the growth ramp forgives), then rejoins
+1608:           // the coupled step below.
+=== guardianPhase ===
+world.js:482:export function guardianPhase(m) {
+world.js:2612:  // Phases derive from hp (guardianPhase): the fight tightens as
+world.js:2618:    const phase = guardianPhase(m);
+game3.js:12995:    return g ? { alive: g.alive, hp: g.hp, phase: guardianPhase(g),
+=== _fightTick head ===
+fight_line=1762
+1762:       if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1763:       // F-GAME-42 (EE 1368): the hysteresis window — while it
+1764:       // runs, the thing neither engages, hunts, nor fights the
+1765:       // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+1766:       // which clears the window on the spot (his choice to fight).
+1767:       let heldOff = false;
+1768:       if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") {
+1769:         if ((m.reengageTicks || 0) > 0) {
+1770:           if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+1771:           else m.reengageTicks--;
+1772:         }
+1773:         heldOff = (m.reengageTicks || 0) > 0;
+1774:       }
+1775:       // EE 995 (item 9): entering the player's sphere ENGAGES a
+1776:       // surface thing of the dark — its phase pins to visible,
+1777:       // the strike can always find it, and the reaper below will
+=== NOVA_FOX3 familiarSeen wrapper game3.js 13230-13245 ===
+13230:   // readings a test can take without trusting pixels.
+13231:   toggleFoxVision,
+13232:   foxVisionState: () => ({
+13233:     on: state.foxVision, inHall: playerInHall(), active: foxVisionActive(),
+13234:   }),
+13235:   familiarSeen: (id) => {
+13236:     const m = sub.monsters.find((mm) => mm.id === id);
+13237:     return m ? familiarSeen(m) : false;
+13238:   },
+13239:   monsterLit: (id) => {
+13240:     const mesh = monsterMeshes.get(id);
+13241:     return mesh ? mesh.userData.visionLit === true : false;
+13242:   },
+13243:   monsterOpacity: (id) => {
+13244:     const mesh = monsterMeshes.get(id);
+13245:     return mesh ? (mesh.userData.opacity || 0) : 0;
+=== DONE ===

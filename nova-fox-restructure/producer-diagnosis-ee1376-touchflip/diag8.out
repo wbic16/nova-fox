@@ -1,0 +1,101 @@
+=== cdp 1080-1300 ===
+1:  check("your score is the log's arithmetic (crossings + scar + pickups + quest)",
+100:  check("economy: a fresh fox plays free, purse empty",
+102:  check("economy: the board carries the written record and the purse",
+109:  check("economy: an hour of play drips 20 flux into the purse",
+112:  check("economy: the purse shows on the inventory line",
+117:  check("ladder: the shop renders Beat 1 rungs and names the Christmas bands",
+123:  check("ladder: ten conversions through the panel mint ten credits",
+126:  check("ladder: buying the pip through its button charges 5, once, and records the rung",
+130:  check("ladder: an owned rung offers no second buy button",
+132:  check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
+135:  check("ladder: the save copy carries the ladder",
+140:  check("the guide retires when told to explore",
+145:  // and the stone screen at Arrival is now the status board.
+149:  check("no intro film remains in the build (the video element is dropped)",
+152:  check("the memory screen stands at Arrival",
+156:  check("the viewer opens with the status board (no video element, board text present)",
+165:  check("the viewer closes — the status board is closable",
+170:  check("the local save is v3 and carries the folded queue and the purse",
+173:  check("the outbox state is readable and undistorted",
+183:  check("clean UI: the key wall is an optional component, off by default",
+185:  check("clean UI: the standing realm title is optional, off by default",
+186:    await evalJs("getComputedStyle(document.getElementById('realm-big')).display") === "none");
+187:  check("clean UI: quest, score and sync lines are optional, off by default",
+191:  check("clean UI: the portrait is on screen by default (F-GROK-12)",
+193:  check("clean UI: what play requires stays — hearts, chord, objective, instrument",
+199:  check("clean UI: the extras toggle brings them all back, and the choice persists",
+201:    await evalJs("getComputedStyle(document.getElementById('realm-big')).display") !== "none" &&
+206:  check("clean UI: and the toggle tucks them away again",
+=== memory screen section ===
+line=1231
+  for (let i = 0; i < 10; i++) await evalJs("document.getElementById('btn-convert').click()");
+  check("ladder: ten conversions through the panel mint ten credits",
+    await evalJs("NOVA_FOX3.ecoState().credits") === 10);
+  await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]').click()");
+  check("ladder: buying the pip through its button charges 5, once, and records the rung",
+    await evalJs("(() => { const e = NOVA_FOX3.ecoState(); " +
+      "return e.credits === 5 && !!e.ladder['keepsake-tune-pip'] && " +
+      "e.ladder['keepsake-tune-pip'].via === 'bought'; })()") === true);
+  check("ladder: an owned rung offers no second buy button",
+    await evalJs("document.querySelector('button[data-rung=\"keepsake-tune-pip\"]')") === null);
+  check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
+    await evalJs("(() => { const r = NOVA_FOX3.ecoBuyRung('dragonward-helm'); " +
+      "return r.ok === false && r.reason === 'beat' && NOVA_FOX3.ecoState().credits === 5; })()") === true);
+  check("ladder: the save copy carries the ladder",
+    await evalJs("(() => { const s = JSON.parse(NOVA_FOX3.saveJson()); " +
+      "return !!s.economy.ladder['keepsake-tune-pip']; })()") === true);
+  await evalJs("document.getElementById('guide-btn').click()");
+  await sleep(200);
+  check("the guide retires when told to explore",
+    (await evalJs("document.getElementById('guide').style.display")) === "none");
+
+  // THE MEMORY SCREEN (v5, feedback #14; A2-LOAD items 4+5): no
+  // film remains in the build — Will dropped the video hyperlink
+  // and the stone screen at Arrival is now the status board.
+  // Opening it presents the status board in the viewer: no
+  // #intro-video element, #intro-board carries the live status
+  // text, closable.
+  check("no intro film remains in the build (the video element is dropped)",
+    await evalJs("document.getElementById('intro-video')") === null &&
+    await evalJs("NOVA_FOX3.introVideoReady()") === false);
+  check("the memory screen stands at Arrival",
+    await evalJs("!!NOVA_FOX3.screenPos()") === true);
+  await evalJs("NOVA_FOX3.openIntroViewer()");
+  await sleep(300);
+  check("the viewer opens with the status board (no video element, board text present)",
+    (await evalJs("document.getElementById('intro-viewer').style.display")) === "block" &&
+    (await evalJs("document.getElementById('intro-video')")) === null &&
+    (await evalJs("!!document.getElementById('intro-board')")) === true &&
+    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("Status") &&
+    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("score") &&
+    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("Quest"));
+=== rift opening on tune: game3 grep ===
+950://   openRift landing (link established) -> onset ramp begins,
+955://   Retarget (openRift folds the old link first): old motif out
+969:// from that moment. At beginTransit the motif folds and does
+6529:// ONE door with TWO ends — a link. openRift plants both ends at
+6566:// a time (openRift folds any other), so at most one portal view
+6711:    state.rift = null;
+6765:    state.rift = null;
+6812:  state.rift = {
+6819:function openRift(target) {
+6820:  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+6944:function beginTransit() {
+7172:    beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+7208:  openRift(target);
+7219:      `the bridge tune carries you from ${realmName(from)}`);
+7812:      "Here's your first tune: 1, 4, 9. Any order, close together. That's the bridge tune — it opens a rift to Ashfall Haven, right in front of you. Step through! From Ashfall, the same tune brings you home.",
+7883:      "One more way to travel, using the mouse: hold the right mouse button, draw a triangle in the air, and let go. That's the bridge tune, drawn instead of played.",
+8034:    step.id === "bridge" ? "play the bridge tune: 1, 4, 9" :
+9624:  // its portal up where the fox stands (openRift plants both ends
+10440://   triangle -> the bridge tune (cross, or cross home)
+10478:    toast("You drew the bridge tune: 1, 4, 9.", 4000);
+10716:  openRift({ type: "realm", realmId: row.dataset.portal });
+10723:  openRift({ type: "realm", realmId: row.dataset.portal });
+11528:  nfPrint(`  the bridge tune (1, 4, 9) from ${state.realm} scroll ${sx},${sy} resolves, by chordTarget itself, to ${t.type}${t.realmId ? " " + t.realmId : ""}.`);
+11534:// Open the bridge rift by playing its tune through the real
+11535:// instrument path (playNote -> playChord -> openRift) — the same
+11616:  nfPrint("rift-straight: the bridge tune, walked dead-center — the control leg, the harness's own pattern.");
+11688:  nfPrint("bridge:"); results.push(["bridge tune", nfCheckBridge()]);
+11708:  bridge: { usage: "bridge — the bridge tune's target, resolved live", run: () => nfCheckBridge() },

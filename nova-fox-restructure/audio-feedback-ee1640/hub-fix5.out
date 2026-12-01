@@ -1,0 +1,19 @@
+  const landedY = hitY || arrestY !== null;
+  state.onGround = (hitY && falling) || arrestY !== null;
+  if (landedY) {
+    if (!wasGround) {
+      const surf = afxSurfaceHere();
+      const pr = hopLandProfile({ impact: Math.abs(prevVy), surface: surf, dance: performance.now() < afxDanceUntil, seq: afxDanceBeats });
+      afxState.lands++; afxState.lastLandHz = pr.thumpHz; afxState.lastLandSurface = surf;
+      afxState.landHzLog.push(Math.round(pr.thumpHz)); if (afxState.landHzLog.length > 12) afxState.landHzLog.shift();
+      sfx.land(pr);
+    }
+    if (!wasGround && banterAirStart > 0) {
+landing seq fix applied
+Traceback (most recent call last):
+  File "<stdin>", line 4, in <module>
+AssertionError
+build exit: 0
+unit exit: 0
+
+2300 passed, 0 failed

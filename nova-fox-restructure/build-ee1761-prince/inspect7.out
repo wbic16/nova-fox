@@ -1,0 +1,50 @@
+3:// Three.js renders a first-person voxel world GENERATED from subspace
+14:// Nova Fox versions derive from the Exocortical Epoch they ship
+32:// frame — never from the Lite narration prefetch (that driver needs
+58:    // The hold runs from completion, not from first show: the
+60:    // block the main thread, so a hold measured from first show
+155:  workshopLights: false, // EE ~1396/1397: The Workshop's lights — a view property like the lamp, never a world fact; set at each Workshop entry from the OS preference, then owned by the Workshop-lights toggle
+338:  // this is its voice, from the same synthesized kit, per kind: a
+353:      // THE STRATUM: a dry layered crack — band splitting from band.
+413:    // then one beat of silence too long. Synthesized from this same
+427:    // a low note, held, from nowhere in particular in the Hall, a
+491:      this.tone(LONGEARS_TICK_HZ, { type: "sine", peak: LONGEARS_TICK_GAIN, decay: 0.07, delay: offsets[i] / 1000 });
+4:// state (world.js). This file holds no world truth: terrain, features,
+130:  // strike's rate-limit counters (the gate itself is world.js's
+151:  brush: 0, // index into BRUSHES (world.js) — the chisel's size (feedback #4)
+428:    // fifth below the Whistler's first note (captainNoteHz, world.js:
+448:    // own resonance (captainRoarHz, world.js).
+465:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+485:    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+1951:// on exit; the pure step is riverEntryStep in world.js). No
+1956:// capped by SAND_MELT_CUE_CAP (world.js). Module-level: module load
+1968:// field itself lives in world.js (session state beside the world,
+      const earGeo = new THREE.BoxGeometry(0.17, LONGEARS_EAR_H, 0.17);
+      earGeo.translate(0, LONGEARS_EAR_H / 2, 0);
+      const ear = new THREE.Mesh(earGeo, mat(0x060608, 0x000000, 0)); // a black ear column
+  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
+    this.env(g, t, peak, decay);
+    osc.connect(g).connect(this.master);
+    osc.start(t); osc.stop(t + decay + 0.05);
+  },
+  // The gravity dial's voice: the same oscillator, stacked as
+  // harmonic partials (gdial.js tonePartials). No samples.
+  partial(hz, { peak = 0.1, decay = 0.18, delay = 0 } = {}) {
+    for (const p of tonePartials(hz)) {
+      this.tone(p.hz, {
+        type: p.n === 1 ? "sine" : "triangle",
+        peak: peak * p.gain,
+        decay: Math.max(0.05, decay * (1.05 - p.n * 0.12)),
+        delay,
+      });
+    }
+  },
+  sidetone(el, freqIndex) {
+    const hz = tapPitch(el, freqIndex);

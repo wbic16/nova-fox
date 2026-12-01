@@ -1,0 +1,226 @@
+=== F41 rush context ===
+    s.monsters.length = 0;
+    const fire = (m, seq, fx, fy) => {
+      // Stage isolated per shot (fightTicks/stage reset) so damage
+      // reads at stage 0; a gated spit pushes NO event at all (the
+      // branch only ever pushed in range — now in range AND arc),
+      // which the caller reads as the 0 damage it is.
+      m.actionSeq = seq; m.nextActionTick = -1; m.fightTicks = 0; m.fightStage = 0;
+      s.fightEvents.length = 0;
+      s._fightTick(m, fx, fy);
+      return s.fightEvents.length ? s.fightEvents[s.fightEvents.length - 1].damage : null;
+    };
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.heading = 0; // facing east
+    check("F-GAME-41: a lunge from directly behind deals 0 (facing error 180 deg)",
+      fire(m, 0, 28, 30) === 0);
+    check("F-GAME-41: a lunge in front deals full damage (facing error 0 deg)",
+      fire(m, 0, 32, 30) === 1);
+    check("F-GAME-41: a spit from directly behind deals 0",
+      (fire(m, 1, 25, 30) ?? 0) === 0);
+    check("F-GAME-41: a spit in front deals full damage",
+      fire(m, 1, 35, 30) === 1);
+    const g = s.spawnMonster("nova", 30, 34, "guardian");
+    g.heading = 0;
+    check("F-GAME-41: the guardian's shadow-spit is arc-gated too \u2014 0 behind, full in front",
+      (fire(g, 0, 25, 34) ?? 0) === 0 && fire(g, 0, 35, 34) === 2);
+    check("F-GAME-41: a monster with no heading yet faces its fox by the old rule (never hunted, never gated)",
+      (() => { const u = s.spawnMonster("nova", 34, 30, "surface"); u.heading = null; return fire(u, 0, 32, 30) === 1; })());
+  }
+
+  // The slam exemption, bounded and stated: the slam is not a
+  // _fightTick action at all \u2014 it is the view applying an own-cell
+  // 3x3 ground AoE off slamCell, with no heading anywhere in it.
+  {
+    check("F-GAME-41: the slam is no tracked strike \u2014 the guardian's repertoire carries no slam action",
+      !MONSTER_ACTIONS.guardian.includes("slam"));
+    const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    const slam = game.slice(game.indexOf("let slamSeenTick"), game.indexOf("function checkMonsterContact"));
+    check("F-GAME-41: slam exemption \u2014 the view's slam lands on its own-cell 3x3 regardless of facing (no heading in the slam path)",
+      slam.includes("Math.abs(fc.x - sc.gx) <= 1") &&
+      slam.includes("hurtPlayer(monsterActionDamage(g, 4)") &&
+      !slam.includes("heading"), `slice=${slam.length}b`);
+  }
+
+  // The guardian's rush: direction locked from the capped heading
+  // at rush start; no mid-rush re-aim.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.hp = 4; // phase 2: the rush is on its wheel
+    g.boss = { state: "wind", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    g.engaged = true; g.heading = 0; // facing east; the fox stands due north
+    s.tick({ realmId: "nova", bx: 55, bz: 21 }); // the fox at cell (27, 10)
+    check("F-GAME-41: the rush direction is taken from the capped heading at rush start (25 deg off east), not from the fox due north",
+      g.boss.state === "rush" && g.boss.rushDir.x === 1 && g.boss.rushDir.y === 0,
+      `state=${g.boss.state} rushDir=${JSON.stringify(g.boss.rushDir)} heading=${(g.heading * DEG).toFixed(1)}`);
+    const gxBefore = g.gx;
+    s.tick({ realmId: "nova", bx: 55, bz: 75 }); // the fox teleports south mid-rush: no re-aim
+    check("F-GAME-41: the rush runs its locked line \u2014 east, unre-aimed by the fox's move",
+      g.gx > gxBefore && g.gy === 19 && g.boss.rushDir.x === 1 && g.boss.rushDir.y === 0,
+      `at=${g.gx},${g.gy} rushDir=${JSON.stringify(g.boss.rushDir)}`);
+  }
+
+  // Rendered facing follows the heading (conversion pinned on
+  // known headings; wiring pinned on the real view source).
+  {
+    check("F-GAME-41: the mesh yaw conversion \u2014 east heading yaws 0, cell-north yaws +90 deg, cell-south -90 deg",
+      Math.abs(monsterMeshYaw(0) - 0) < 1e-12 &&
+      Math.abs(monsterMeshYaw(-Math.PI / 2) - Math.PI / 2) < 1e-12 &&
+      Math.abs(monsterMeshYaw(Math.PI / 2) - (-Math.PI / 2)) < 1e-12);
+=== F51-8 context ===
+      // pace 2 the centre can pass over it without ever deriving
+      // into it — centre-sampling is the design's exactness rule,
+      // and the shipped P-3 trench pin, a pace-1 approach, stands
+      // unedited above.)
+      const raise = (cgx, cgy, height) => {
+        const bx = cgx * 2 + 1, bz = cgy * 2 + 1;
+        const top = s.groundHeightAt("plain", bx, bz);
+        for (let y = top + 1; y <= top + height; y++) s.setOverride("plain", bx, y, bz, BLOCK.STONE);
+      };
+      for (const dz of [-1, 0, 1]) { raise(gx + 2, gy + dz, 5); raise(gx + 3, gy + dz, 5); }
+      const m = s.spawnMonster("plain", gx, gy, "surface");
+      m.role = "hunter"; m.engaged = true; m.aggro = true; m.aggroTicks = 9999;
+      const player = { realmId: "plain", bx: (gx + 6) * 2 + 1, bz: gy * 2 + 1 };
+      let entered = false;
+      for (let i = 0; i < 20; i++) {
+        s.tick(player);
+        if (m.gx >= gx + 2) entered = true;
+      }
+      check("F-GAME-51 (7): a >3-step wall is never entered — the centre never derives into a wall cell over 20 hunt ticks",
+        !entered && m.gx === gx + 1, `gx=${m.gx}`);
+      check("F-GAME-51 (7): pressed at the wall, the wall-normal velocity component is zeroed (spent against the wall)",
+        Math.abs(m.vx) < 1e-9, `vx=${m.vx}`);
+    }
+  }
+
+  // (8) rush: <= 4 cells travelled, locked direction, never the
+  // fox's cell, ends exposed — at the EE 1427 capped speed.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.hp = 4; // phase 2: the rush is on its wheel
+    g.boss = { state: "wind", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    g.engaged = true; g.heading = 0;
+    s.tick({ realmId: "nova", bx: 55, bz: 21 }); // wind -> rush, locked east
+    const px0 = g.px;
+    let maxV = 0, gyOk = true, sharedFox = false, sawExposed = false, pxAtExposed = null;
+    for (let i = 0; i < 8; i++) {
+      s.tick({ realmId: "nova", bx: 55, bz: 75 }); // the fox far south — no re-aim
+      maxV = Math.max(maxV, spd(g));
+      if (g.gy !== 19) gyOk = false;
+      if (g.gx === 27 && g.gy === 37) sharedFox = true;
+      if (g.boss.state === "exposed") { sawExposed = true; if (pxAtExposed === null) pxAtExposed = g.px; } // the wheel turns on: exposed -> stalk -> guard (the fox is beyond the hall's reach) — sample it as it passes
+    }
+    // EE 1429: the travel is measured at the moment the rush
+    // ENDS (the first exposed sample), not at the end of the
+    // loop — at the run-based ceiling the rush is shorter
+    // (1.939275 here, spent against the Hall's own bound) and
+    // the stalk that follows walks the body back west, erasing
+    // the travel from any end-of-loop reading. The ruled bar
+    // is the rush's own: > 0 and <= 4 cells on the locked line.
+    check("F-GAME-51 (8): the rush travels <= 4 cells total along its locked line (gy never changes), at <= the active (EE 1429 normal) ceiling",
+      pxAtExposed !== null && pxAtExposed - px0 <= 4 + 1e-9 && pxAtExposed > px0 && gyOk && maxV <= MONSTER_SPEED_CEILING + EPS,
+      `travelled=${pxAtExposed === null ? "n/a" : pxAtExposed - px0} maxV=${maxV}`);
+    check("F-GAME-51 (8): the rush ends exposed (here: spent against the Hall's own bound) and never shares the fox's cell",
+      sawExposed && !sharedFox, `state=${g.boss.state}`);
+  }
+
+  // (9) recoil: the call moves no position; the impulse is in v;
+  // the body gives ~1 cell over the following ticks.
+=== F61 context ===
+  check("F-GAME-60: a tune at the hall floor plants the near end at the fox's level — riftStep's |dy| < 2.4 trigger can fire (heightAt grounding could not)",
+    foxFeetYHall === D.floorY &&
+    Math.abs((D.floorY + 1.01 - 1.01) - foxFeetYHall) < 2.4 &&
+    heightAt("nova", D.shaftX + 1, D.shaftZ + 1) - foxFeetYHall > 2.4);
+  check("F-GAME-60: above ground the near end is unoverridden — riftEnd still grounds on standFeetY by default",
+    openSeg.includes("underHall ? foxFeetY : undefined") &&
+    game.includes("? feetY : standFeetY(realmId, x, z),"));
+}
+
+
+// --- F-GAME-61: the Hall boss fight is a real challenge ----------------------
+// Will's feedback (EE 1427 playtest, verbatim): "fight was far too
+// easy". Will's played verdict is the fixture's bar and this pin
+// does NOT close it; the pin holds the measurable proxy PROPOSED
+// by recon (fixture F-GAME-61, recon EE 1440 — a proposal, not
+// Will's ruling): under the reference play pattern defined below,
+// time-to-kill >= 60 fight ticks AND the fox takes >= 4 HP of
+// damage before the kill.
+//
+// Reference play pattern (defined exactly for this sim): the fox
+// carries the Star Lance; he stands at slam reach (an adjacent
+// cell to the guardian) for the whole fight and does not dodge;
+// he releases exactly ONE charged strike per exposure window —
+// the charge built during the preceding telegraph/slam
+// (CHARGE_MS ≈ one tick at the code's calibration; the taught
+// pattern is read-the-tell, then release — chaining multiple
+// charged releases inside one window is outside this reference
+// pattern); he uses no healing items. Strikes resolve through
+// the real guardianStrikeDamage + strikeMonster path; fox damage
+// is counted from the real offense (slam hits per game3's rule
+// in stepGuardianSlam: a new slamTick with the fox within 1 cell
+// of slamCell and low enough — he stands on the hall floor —
+// deals monsterActionDamage(g, 4); shadow-spit hits per
+// _fightTick's real range/arc resolution, read off its fight
+// events). TTK is counted from the tick the guardian wakes
+// (guard -> stalk) to the tick the killing strike lands.
+// The fight is deterministic by design; the sim runs twice and
+// the two runs must agree exactly — no averaging.
+{
+  console.log("\n== F-GAME-61: the Hall boss fight is a real challenge (proxy pin) ==");
+  const simGuardianFight = () => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    const foxCell = { x: 26, y: 19 }; // adjacent west of the guardian's post, held all fight
+    const fox = { realmId: "nova", bx: foxCell.x * 2 + 1, bz: foxCell.y * 2 + 1 };
+    let ticks = 0, wakeTick = -1, killTick = -1, dmgTaken = 0, strikes = 0;
+    let lastSlamTick = -1, struckThisWindow = false;
+    s.drainFightEvents();
+    while (g.alive && ticks < 10000) {
+      s.tick(fox);
+      ticks++;
+      if (wakeTick < 0 && g.boss && g.boss.state !== "guard") wakeTick = ticks;
+      for (const ev of s.drainFightEvents()) {
+        if (ev.monsterId === g.id && ev.action === "shadow-spit") dmgTaken += ev.damage;
+      }
+      if (g.boss && g.boss.slamTick > lastSlamTick) {
+        lastSlamTick = g.boss.slamTick;
+        const sc = g.boss.slamCell;
+        if (sc && Math.abs(foxCell.x - sc.gx) <= 1 && Math.abs(foxCell.y - sc.gy) <= 1) {
+          dmgTaken += monsterActionDamage(g, 4); // game3.js stepGuardianSlam's rule
+        }
+      }
+      if (!g.boss || g.boss.state !== "exposed") struckThisWindow = false;
+      if (g.alive && g.boss && g.boss.state === "exposed" && !struckThisWindow) {
+        struckThisWindow = true;
+        strikes++;
+        const landed = guardianStrikeDamage(g, { damage: 2, charged: true }); // Star Lance, charged
+        let killed = false;
+        for (let d = 0; d < landed && !killed; d++) killed = s.strikeMonster(g, foxCell);
+        if (killed) killTick = ticks;
+      }
+    }
+    return { ttk: killTick - wakeTick, dmgTaken, strikes, alive: g.alive };
+  };
+  const run1 = simGuardianFight();
+  const run2 = simGuardianFight();
+  check("F-GAME-61: the reference-pattern sim is deterministic (two runs agree exactly)",
+    JSON.stringify(run1) === JSON.stringify(run2), JSON.stringify(run1));
+  check("F-GAME-61: under the reference pattern the fight lasts at least 60 fight ticks (proposed proxy, recon EE 1440)",
+    !run1.alive && run1.ttk >= 60, `ttk=${run1.ttk} strikes=${run1.strikes}`);
+  check("F-GAME-61: under the reference pattern the fox takes at least 4 HP before the kill (proposed proxy, recon EE 1440)",
+    run1.dmgTaken >= 4, `dmgTaken=${run1.dmgTaken}`);
+}
+
+
+// --- F-GAME-62: Joy stays in view --------------------------------------------
+// Will's feedback (EE 1427 playtest, verbatim): "joy hides /
+// doesn't stay in view". Joy is a companion light meant to be seen
+// (EE 995, item 8: "Joy should be present, visually"). The defect

@@ -1,0 +1,39 @@
+=== CONFLICT INSPECT (first F98 attempt, base=demo145 onto fresh demo148) ===
+13855:<<<<<<< builds/demo148/test3.mjs
+13856:||||||| /tmp/c1645/f98-base-test3.mjs
+13928:=======
+14055:>>>>>>> /tmp/c1645/f98-other-test3.mjs
+13855: <<<<<<< builds/demo148/test3.mjs
+13856: ||||||| /tmp/c1645/f98-base-test3.mjs
+13857: // ---------- F-GAME-52 slice 1 (EE 1617): arrival tells the truth ----------
+13858: // Per-realm arrival lines, the arrival line as the last word at the
+13859: // arrival instant, arrival facing the way home, and the rescue's
+13860: // preserved silence (F-GAME-56). Pure legs run the world.js helpers;
+13861: // view legs are source pins, stated as such.
+13862: {
+13863:   const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+13864:   const realmIds = REALMS.map((r) => r.id);
+13865:   check("portal-arrival: REALMS carries 14 realms", realmIds.length === 14);
+13866:   check("portal-arrival: arrival beat selected per destination realm (nova keeps BEAT-cross-nova, ashfall keeps BEAT-cross-ashfall)",
+13867:     arrivalBeatId("nova") === "BEAT-cross-nova" && arrivalBeatId("ashfall") === "BEAT-cross-ashfall");
+13868:   check("portal-arrival: every realm's arrival beat is its own (14 distinct beats)",
+13869:     new Set(realmIds.map((id) => arrivalBeatId(id))).size === 14 &&
+13870:     realmIds.every((id) => arrivalBeatId(id) === "BEAT-cross-" + id));
+13871:   const beatLine = (id) => {
+13872:     const m = game.match(new RegExp(`"${arrivalBeatId(id)}": "([^"]*)"`));
+13873:     return m ? m[1] : null;
+13874:   };
+13875:   check("portal-arrival: BEAT_LINES carries an arrival line for all 14 realms",
+13876:     realmIds.every((id) => typeof beatLine(id) === "string" && beatLine(id).length > 0));
+13877:   check("portal-arrival: every arrival line names its realm first",
+13878:     realmIds.every((id) => beatLine(id).startsWith(realmById(id).name)));
+13879:   check("portal-arrival: a panel realm speaks its own line (logos)",
+13880:     beatLine("logos").startsWith("Logos Prime") && beatLine("logos") !== beatLine("nova"));
+13881:   check("portal-arrival: the Workshop line carries no safety promise",
+13882:     !/cannot find you|Home Base and safety|safe here/i.test(beatLine("workshop")));
+13883:   check("portal-arrival: BEAT-cross-nova's safety promise is spoken for NO non-Nova arrival (only Nova's line carries it)",
+13884:     realmIds.filter((id) => id !== "nova").every((id) =>
+...
+36
+24
+=== INSPECT DONE ===

@@ -1,0 +1,145 @@
+=== key helper ===
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+
+try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => {
+    // A dead connection must settle every waiter, by name — an
+    // unrejected pending promise is the exit-13 abort above.
+    for (const p of pending.values()) {
+      p.reject(new Error(
+        `CDP connection closed while waiting for ${p.label}`));
+    }
+    pending.clear();
+  };
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) {
+      const p = pending.get(m.id);
+=== hurtPlayer def + callers ===
+5046:    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+5165:function hurtPlayer(amount, fromPos, why) {
+5169:    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+5170:      hurtPlayer._wardToast = now;
+5183:  state.hp -= amount;
+5283:// the rest (hurtPlayer honors both, and the ward).
+5286:// spit and lunges that connected hurt the fox (hurtPlayer honors
+5303:      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+5333:      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+5370:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+11569:  playNote, playChord, flipGravityHere, tryStrike, tryChisel, hurtPlayer,
+11952:  mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+=== hurtPlayer body ===
+function hurtPlayer(amount, fromPos, why) {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.dead) return;
+  if (isWarded()) {
+    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+      hurtPlayer._wardToast = now;
+      toast("You're safe here — nothing can hurt you at Arrival.", 3500);
+    }
+    return;
+  }
+  if (state.wardCharge > 0) {
+    state.wardCharge--;
+    state.invulnUntil = now + 1200;
+    sfx.chime();
+    toast("The Ward Charm turns the blow aside.", 4000);
+    syncHud();
+    return;
+  }
+  state.hp -= amount;
+  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+  state.invulnUntil = now + 1200;
+  sfx.hurt();
+  flashDamage();
+  if (fromPos) {
+    const dx = state.pos.x - fromPos.x, dz = state.pos.z - fromPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    state.vel.x += (dx / len) * 7;
+    state.vel.z += (dz / len) * 7;
+    state.vel.y += 3.5 * state.gravDir;
+  }
+  if (state.hp <= 0) {
+    state.flying = false;
+    state.dead = true;
+    playBeat("BEAT-death");
+    sub.log("return", realmName(state.realm),
+      "carried back to Arrival; everything written stayed written");
+    toast(BEAT_LINES["BEAT-death"], 8000);
+    setTimeout(() => {
+      state.hp = 10;
+      state.dead = false;
+      respawnAtArrival();
+      syncHud();
+    }, 900);
+  } else if (why) {
+    toast(why);
+  }
+  syncHud();
+}
+=== muted toggles ===
+1168:    if (!this.active || !sfx.ctx || sfx.muted) return;
+1397:    if (!this.ready(id) || sfx.muted) return false;
+1726:  bs.muted = !(banterLive && !state.dead && !state.splash);
+2068:  if (sfx.master) sfx.master.gain.value = sfx.muted ? 0 : SETTINGS.master;
+9197:  $("aud-mute").textContent = sfx.muted ? "off" : "on";
+10201:  sfx.muted = !sfx.muted;
+10203:  if (sfx.muted) narration.stop(); // sound off means the voice too
+10204:  e.target.textContent = sfx.muted ? "sound: off" : "sound: on";
+=== diff harness 53 vs 54 ===
+IDENTICAL
+=== e2e.log 53 vs 54 fight24 segment ===
+/tmp/nf-e2e-53/e2e.log-93-  ok  a pocket rift also carries a live view of its far page (feedback #27)
+/tmp/nf-e2e-53/e2e.log-94-  ok  a pocket door spans no subspace distance — the smallest ring stands
+/tmp/nf-e2e-53/e2e.log-95-  ok  a shift-drag plays the flute (notes sound)
+/tmp/nf-e2e-53/e2e.log-96-  ok  monster contact drops HP (outside the ward)
+/tmp/nf-e2e-53/e2e.log:97:  .. fight #24: audio ctx at the hit: running
+/tmp/nf-e2e-53/e2e.log-98-  ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+/tmp/nf-e2e-53/e2e.log-99-  ok  the surface kind was featured before it could hurt (intro)
+--
+/tmp/nf-e2e-54/e2e.log-93-  ok  a pocket rift also carries a live view of its far page (feedback #27)
+/tmp/nf-e2e-54/e2e.log-94-  ok  a pocket door spans no subspace distance — the smallest ring stands
+/tmp/nf-e2e-54/e2e.log-95-  ok  a shift-drag plays the flute (notes sound)
+/tmp/nf-e2e-54/e2e.log-96-  ok  monster contact drops HP (outside the ward)
+/tmp/nf-e2e-54/e2e.log:97:  .. fight #24: audio ctx at the hit: running
+/tmp/nf-e2e-54/e2e.log-98-FAIL  the landed hit sounds the contact noise, not a voice (feedback #24) ctx=running noises 0 -> 0
+/tmp/nf-e2e-54/e2e.log-99-  ok  the surface kind was featured before it could hurt (intro)
+=== timing: e2e durations ===
+-rw-r--r-- 1 jenkins jenkins 16238 2026-11-28 11:24:57.557785076 -0600 /tmp/nf-e2e-53/e2e.log
+-rw-r--r-- 1 jenkins jenkins 16264 2026-11-28 13:52:08.118519771 -0600 /tmp/nf-e2e-54/e2e.log
+/tmp/nf-e2e-53/e2e.log:260
+/tmp/nf-e2e-54/e2e.log:259

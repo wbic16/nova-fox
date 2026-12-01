@@ -1,0 +1,485 @@
+=== demo141 test3 lines 9140-9350 ===
+     1	      a.s.tick(fox); b.s.tick(fox);
+     2	      if (a.m.px !== b.m.px || a.m.py !== b.m.py || a.m.vx !== b.m.vx || a.m.vy !== b.m.vy || a.m.gx !== b.m.gx || a.m.gy !== b.m.gy) identical = false;
+     3	    }
+     4	    check("F-GAME-95: monster physics (px/py/vx/vy/gx/gy) are identical with and without the reaction over the same ticks",
+     5	      identical, `a=${a.m.px},${a.m.py},${a.m.vx},${a.m.vy} b=${b.m.px},${b.m.py},${b.m.vx},${b.m.vy}`);
+     6	    check("F-GAME-95: view — the mesh carries the reaction (pose read, mesh-only offset/tilt/pulse), and the fox swing scale is untouched",
+     7	      game.includes("strikeFlinchPose(m.strikeFlinchTicks || 0, m.kind)") && game.includes("mesh.rotation.z = sfPose.tilt") && game.includes("mesh.scale.multiplyScalar(sfPose.scalePulse)") && game.includes("const ATTACK_ANIM_SCALE = 0.5;"));
+     8	  }
+     9	  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+    10	  // strike displaces the body in the physics state (impulse -> the
+    11	  // integrator carries it, terrain-clamped) and escalates the struck
+    12	  // thing's accel + cadence per hit, capped, reset at fight end; the
+    13	  // ceilings and F-GAME-42's disengage stand at every hit count.
+    14	  {
+    15	    check("f96: recoil/aggression constants stand and the ruled ceilings are unchanged",
+    16	      STRIKE_RECOIL_IMPULSE === 2.0 && STRIKE_RECOIL_BOSS_FACTOR === 0.5 &&
+    17	      AGGRESSION_MAX_HITS === 4 && AGGRESSION_ACCEL_PER_HIT === 0.25 &&
+    18	      Math.abs(MONSTER_CEILING_NORMAL - 1.939275) < 1e-9 &&
+    19	      Math.abs(MONSTER_CEILING_HARDCORE - 3.16875) < 1e-9);
+    20	
+    21	    // Landed strike: impulse in the blow's direction, no teleport at
+    22	    // the strike instant, measurable displacement on the next tick.
+    23	    const s = new Subspace();
+    24	    s.getScroll("nova", 0, 0);
+    25	    s.monsters.length = 0;
+    26	    const m = s.spawnMonster("nova", 12, 12, "surface");
+    27	    const fox = { realmId: "nova", bx: 21, bz: 25 }; // the fox's cell is (10,12), west of the thing
+    28	    s.strikeMonster(m, { x: 10, y: 12 });
+    29	    check("f96: a landed strike kicks the velocity away from the blow and writes no position at the strike instant (impulse, not teleport)",
+    30	      m.vx > 1.9 && Math.abs(m.vy) < 1e-9 && m.px === 12 && m.py === 12 && m.hitsTaken === 1 &&
+    31	      m.recoilTicks === RECOIL_TICKS,
+    32	      `vx=${m.vx} vy=${m.vy} px=${m.px} hits=${m.hitsTaken}`);
+    33	    const pxBefore = m.px;
+    34	    s.tick(fox);
+    35	    check("f96: the recoil displaces the body measurably away from the blow on the next tick",
+    36	      m.px > pxBefore + 0.3, `px ${pxBefore} -> ${m.px}`);
+    37	    check("f96: speed after the recoil tick stays under the active ceiling",
+    38	      Math.hypot(m.vx, m.vy) <= MONSTER_SPEED_CEILING + 1e-9,
+    39	      `|v|=${Math.hypot(m.vx, m.vy)} ceiling=${MONSTER_SPEED_CEILING}`);
+    40	
+    41	    // Glance: nothing displaces, no hit counts.
+    42	    const sg = new Subspace();
+    43	    sg.getScroll("nova", 0, 0);
+    44	    sg.monsters.length = 0;
+    45	    const hg = sg.spawnMonster("nova", 14, 12, "husk");
+    46	    hg.guardTicks = 3;
+    47	    sg.strikeMonster(hg, { x: 12, y: 12 });
+    48	    check("f96: a glance displaces nothing and counts no hit",
+    49	      (hg.vx || 0) === 0 && (hg.vy || 0) === 0 && (hg.hitsTaken || 0) === 0 && hg.px === 14,
+    50	      `vx=${hg.vx} hits=${hg.hitsTaken}`);
+    51	
+    52	    // Aggression rises per landed hit (accel dial + the read-back).
+    53	    const sa = new Subspace();
+    54	    sa.getScroll("nova", 0, 0);
+    55	    sa.monsters.length = 0;
+    56	    const ua = sa.spawnMonster("nova", 20, 20, "husk");
+    57	    const a0 = monsterAccelFor(ua);
+    58	    sa.strikeMonster(ua, { x: 18, y: 20 });
+    59	    const a1 = monsterAccelFor(ua);
+    60	    sa.strikeMonster(ua, { x: 18, y: 20 });
+    61	    const a2 = monsterAccelFor(ua);
+    62	    check("f96: aggression rises per landed hit — the accel dial and the metric both move",
+    63	      a0 === 0.5 && a1 === 0.625 && a2 === 0.75 && ua.hitsTaken === 2 &&
+    64	      monsterAggression(ua).level === 2 && monsterAggression(ua).accelFactor === 1.5 &&
+    65	      monsterAggression(ua).intervalCut === 2,
+    66	      `a=${a0}/${a1}/${a2} hits=${ua.hitsTaken}`);
+    67	
+    68	    // Cadence dial, pure and through the fight clock; the cap.
+    69	    check("f96: strike cadence shortens per hit taken, floored at 3, capped at AGGRESSION_MAX_HITS",
+    70	      monsterActionInterval("surface", 0) === 5 && monsterActionInterval("surface", 0, 1) === 4 &&
+    71	      monsterActionInterval("surface", 0, 2) === 3 && monsterActionInterval("surface", 0, 99) === 3 &&
+    72	      monsterActionInterval("guardian", 0, 2) === 4 && monsterActionInterval("guardian", 0, 4) === 3);
+    73	    check("f96: accel escalation caps at AGGRESSION_MAX_HITS (x2.0) and never past it",
+    74	      monsterAccelFor({ kind: "surface", hitsTaken: 4 }) === 2.0 &&
+    75	      monsterAccelFor({ kind: "surface", hitsTaken: 99 }) === 2.0 &&
+    76	      aggressionLevel({ hitsTaken: 99 }) === AGGRESSION_MAX_HITS);
+    77	    const sc = new Subspace();
+    78	    sc.getScroll("nova", 0, 0);
+    79	    sc.monsters.length = 0;
+    80	    const c1 = sc.spawnMonster("nova", 30, 30, "surface");
+    81	    const c2 = sc.spawnMonster("nova", 34, 30, "surface");
+    82	    c2.hitsTaken = 2;
+    83	    sc.tickCount = 100;
+    84	    c1.nextActionTick = 0; c2.nextActionTick = 0;
+    85	    sc._fightTick(c1, 30, 30); sc._fightTick(c2, 30, 30);
+    86	    check("f96: an escalated thing's next action is scheduled sooner (the cadence in the fight clock)",
+    87	      c1.nextActionTick === 104 && c2.nextActionTick === 102,
+    88	      `${c1.nextActionTick} vs ${c2.nextActionTick}`);
+    89	
+    90	    // Ceilings at and past the cap, both modes.
+    91	    const sv = new Subspace();
+    92	    sv.getScroll("nova", 0, 0);
+    93	    sv.monsters.length = 0;
+    94	    const v = sv.spawnMonster("nova", 12, 12, "surface");
+    95	    v.hitsTaken = 99; // past the cap before the blow lands
+    96	    sv.strikeMonster(v, { x: 10, y: 12 });
+    97	    let ceilOk = Math.hypot(v.vx, v.vy) <= MONSTER_CEILING_NORMAL + 1e-9;
+    98	    for (let i = 0; i < 6; i++) { sv.tick(fox); if (Math.hypot(v.vx, v.vy) > MONSTER_CEILING_NORMAL + 1e-9) ceilOk = false; }
+    99	    check("f96: speed never exceeds the NORMAL ceiling at/past the aggression cap (kick + hunt ticks)",
+   100	      ceilOk, `|v|=${Math.hypot(v.vx, v.vy)}`);
+   101	    setMonsterCeilingMode("hardcore");
+   102	    try {
+   103	      const sh = new Subspace();
+   104	      sh.getScroll("nova", 0, 0);
+   105	      sh.monsters.length = 0;
+   106	      const hv = sh.spawnMonster("nova", 12, 12, "surface");
+   107	      hv.hitsTaken = AGGRESSION_MAX_HITS;
+   108	      sh.strikeMonster(hv, { x: 10, y: 12 });
+   109	      check("f96: in hardcore the kick reads the HARDCORE ceiling (2.0 lands whole, under 3.16875)",
+   110	        Math.abs(Math.hypot(hv.vx, hv.vy) - STRIKE_RECOIL_IMPULSE) < 1e-9 &&
+   111	        Math.hypot(hv.vx, hv.vy) <= MONSTER_CEILING_HARDCORE + 1e-9,
+   112	        `|v|=${Math.hypot(hv.vx, hv.vy)}`);
+   113	    } finally { setMonsterCeilingMode("normal"); }
+   114	
+   115	    // F-GAME-42 scoping: disengage breaks the fight at the ruled
+   116	    // ranges with escalation active, and the escalation resets.
+   117	    const sd = new Subspace();
+   118	    sd.getScroll("nova", 0, 0);
+   119	    sd.monsters.length = 0;
+   120	    const d = sd.spawnMonster("nova", 12, 12, "surface");
+   121	    sd.strikeMonster(d, { x: 10, y: 12 });
+   122	    sd.strikeMonster(d, { x: 10, y: 12 });
+   123	    const foxFar = { realmId: "nova", bx: 121, bz: 25 }; // cell (60,12): 48 cells off, beyond the 1.5x hard break
+   124	    sd.tick(foxFar);
+   125	    check("f96: the hard-range disengage breaks the fight and resets the escalation to zero",
+   126	      !d.engaged && d.hitsTaken === 0 && monsterAccelFor(d) === 1.0,
+   127	      `engaged=${d.engaged} hits=${d.hitsTaken}`);
+   128	    const sd2 = new Subspace();
+   129	    sd2.getScroll("nova", 0, 0);
+   130	    sd2.monsters.length = 0;
+   131	    const d2 = sd2.spawnMonster("nova", 12, 12, "surface");
+   132	    sd2.strikeMonster(d2, { x: 10, y: 12 });
+   133	    d2.hitsTaken = AGGRESSION_MAX_HITS; // full escalation, fleeing fox
+   134	    const foxFlee = { realmId: "nova", bx: 81, bz: 25 }; // cell (40,12), already past the 24-cell radius
+   135	    let brokeAt = -1;
+   136	    for (let i = 1; i <= 12; i++) {
+   137	      foxFlee.bx += 6; // the fox runs: +3 cells a tick, faster than any pursuit the ceiling allows
+   138	      sd2.tick(foxFlee);
+   139	      if (!d2.engaged && brokeAt < 0) brokeAt = i;
+   140	    }
+   141	    check("f96: fleeing past the engage radius breaks pursuit within DISENGAGE_TICKS at full escalation, and the escalation resets",
+   142	      brokeAt > 0 && brokeAt <= DISENGAGE_TICKS && d2.hitsTaken === 0,
+   143	      `brokeAt=${brokeAt} hits=${d2.hitsTaken}`);
+   144	
+   145	    // Terrain clamp: a staged >3 ground jump (an override wall) —
+   146	    // recoil toward it never crosses; the body stays on passable ground.
+   147	    const sw = new Subspace();
+   148	    sw.getScroll("nova", 0, 0);
+   149	    sw.monsters.length = 0;
+   150	    const hBase = heightAt("nova", 41, 41);
+   151	    sw.setOverride("nova", 43, hBase + 6, 41, BLOCK.STONE); // the east neighbour column now stands 6 above
+   152	    const w = sw.spawnMonster("nova", 20, 20, "surface");
+   153	    sw.strikeMonster(w, { x: 18, y: 20 }); // the blow comes from the west: recoil drives it east, at the wall
+   154	    const foxW = { realmId: "nova", bx: 37, bz: 41 }; // cell (18,20)
+   155	    let crossed = false;
+   156	    for (let i = 0; i < 6; i++) { sw.tick(foxW); if (w.gx > 20) crossed = true; }
+   157	    check("f96: recoil into a >3 ground jump clamps — the thing never crosses and stays on passable ground",
+   158	      !crossed && w.gx <= 20 && Math.abs(sw.groundHeightAt("nova", w.gx * 2 + 1, w.gy * 2 + 1) - hBase) <= 3,
+   159	      `gx=${w.gx} gy=${w.gy}`);
+   160	
+   161	    // The guardian: halved impulse, Hall-wall clamp (F-GAME-76 ground).
+   162	    const s9 = new Subspace();
+   163	    s9.getScroll("nova", 0, 0);
+   164	    s9.monsters.length = 0;
+   165	    const g = s9.spawnMonster("nova", 30, 19, "guardian"); // the Hall interior's east edge (bx 61; the wall refuses bx 63)
+   166	    s9.strikeMonster(g, { x: 28, y: 19 });
+   167	    check("f96: the guardian's recoil impulse is halved (the rooted boss) and its hit counts",
+   168	      Math.abs(Math.hypot(g.vx, g.vy) - STRIKE_RECOIL_IMPULSE * STRIKE_RECOIL_BOSS_FACTOR) < 1e-9 &&
+   169	      g.hitsTaken === 1,
+   170	      `|v|=${Math.hypot(g.vx, g.vy)} hits=${g.hitsTaken}`);
+   171	    let inHall = true;
+   172	    for (let i = 0; i < 6; i++) {
+   173	      s9._monsterMove(g, 40, 19, 2); // driven east at the wall, as a stalk toward a fox beyond it would drive it
+   174	      const bx = g.gx * 2 + 1, bz = g.gy * 2 + 1;
+   175	      if (!(bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 && bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1)) inHall = false;
+   176	    }
+   177	    check("f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior",
+   178	      inHall && g.gx <= 30, `gx=${g.gx} gy=${g.gy}`);
+   179	
+   180	    // The wisp exemption: no impulse, no fight to escalate.
+   181	    const sx = new Subspace();
+   182	    sx.getScroll("nova", 0, 0);
+   183	    sx.monsters.length = 0;
+   184	    const wx = sx.spawnMonster("nova", 15, 15, "wisp");
+   185	    sx.strikeMonster(wx, { x: 13, y: 15 });
+   186	    check("f96: the training wisp takes no recoil impulse (it waits where it was set)",
+   187	      (wx.vx || 0) === 0 && (wx.vy || 0) === 0 && wx.alive && wx.px === 15,
+   188	      `vx=${wx.vx} px=${wx.px}`);
+   189	  }
+   190	
+   191	  // Low-HP white-out: the pure curve.
+   192	  check("lowhp: no white at full or half health",
+   193	    lowHpWhite(20, 20).opacity === 0 && lowHpWhite(10, 20).on === false);
+   194	  check("lowhp: the white starts below a quarter and deepens as HP falls",
+   195	    lowHpWhite(5, 20).on === false && lowHpWhite(4, 20).opacity > 0 &&
+   196	    lowHpWhite(2, 20).opacity > lowHpWhite(4, 20).opacity &&
+   197	    lowHpWhite(0, 20).opacity >= 0.85, JSON.stringify([lowHpWhite(4, 20), lowHpWhite(0, 20)]));
+   198	  check("lowhp: the threshold is a quarter of full health", LOW_HP_FRAC === 0.25);
+   199	
+   200	  // View-side pins: hurt noise, recoil flinch, morph scale, red flash,
+   201	  // white-out wiring, fight-event drain, scaled contact/slam damage.
+   202	  check("view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)",
+   203	    game.includes("monsterHurt(kind)") && game.includes("sfx.monsterHurt(m.kind)") &&
+   204	    game.includes("sfx.monsterHurt(best.kind)") && game.includes("(m.hurtSeq || 0) > hurtBefore"));
+   205	  check("view: the mesh flinches on recoilTicks and grows with the morph stage",
+   206	    game.includes("m.recoilTicks / RECOIL_TICKS") && game.includes("(m.fightStage || 0) * 0.26"));
+   207	  check("view: fight events drain in the physics tick and land as hurt",
+   208	    game.includes("stepFightEvents()") && game.includes("sub.drainFightEvents()") &&
+   209	    game.includes("if (!presented) stepFightEvents();"));
+   210	  check("view: contact and slam damage scale with the morph stage",
+   211	    game.includes("hurtPlayer(monsterActionDamage(m, 2)") && game.includes("hurtPlayer(monsterActionDamage(g, 4)"));
+=== python analysis demo141 ===
+demo141 F96 line idx (0-based): [9147]
+demo141 check(" 2226
+demo141 check(' 0
+demo141 check(` 11
+demo141 total distinct check names parsed: 2237
+demo141 check names in 400 lines after first F96 line: 65
+BLOCKCHECK: f96: recoil/aggression constants stand and the ruled ceilings are unchanged
+BLOCKCHECK: f96: a landed strike kicks the velocity away from the blow and writes no position at the strike instant (impulse, not teleport)
+BLOCKCHECK: f96: the recoil displaces the body measurably away from the blow on the next tick
+BLOCKCHECK: f96: speed after the recoil tick stays under the active ceiling
+BLOCKCHECK: f96: a glance displaces nothing and counts no hit
+BLOCKCHECK: f96: aggression rises per landed hit — the accel dial and the metric both move
+BLOCKCHECK: f96: strike cadence shortens per hit taken, floored at 3, capped at AGGRESSION_MAX_HITS
+BLOCKCHECK: f96: accel escalation caps at AGGRESSION_MAX_HITS (x2.0) and never past it
+BLOCKCHECK: f96: an escalated thing
+BLOCKCHECK: f96: speed never exceeds the NORMAL ceiling at/past the aggression cap (kick + hunt ticks)
+BLOCKCHECK: f96: in hardcore the kick reads the HARDCORE ceiling (2.0 lands whole, under 3.16875)
+BLOCKCHECK: f96: the hard-range disengage breaks the fight and resets the escalation to zero
+BLOCKCHECK: f96: fleeing past the engage radius breaks pursuit within DISENGAGE_TICKS at full escalation, and the escalation resets
+BLOCKCHECK: f96: recoil into a >3 ground jump clamps — the thing never crosses and stays on passable ground
+BLOCKCHECK: f96: the guardian
+BLOCKCHECK: f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior
+BLOCKCHECK: f96: the training wisp takes no recoil impulse (it waits where it was set)
+BLOCKCHECK: lowhp: no white at full or half health
+BLOCKCHECK: lowhp: the white starts below a quarter and deepens as HP falls
+BLOCKCHECK: lowhp: the threshold is a quarter of full health
+BLOCKCHECK: view: a landed strike sounds the monster
+BLOCKCHECK: view: the mesh flinches on recoilTicks and grows with the morph stage
+BLOCKCHECK: view: fight events drain in the physics tick and land as hurt
+BLOCKCHECK: view: contact and slam damage scale with the morph stage
+BLOCKCHECK: view: the hit flash is a full-screen red wash, struck at 0.9
+BLOCKCHECK: view: the low-HP white-out overlay stands and syncHud drives it from the pure curve
+BLOCKCHECK: F-GROK-9 (a): a struck glimmer reaches Kindled (stage 1) still alive, with strikes still to go
+BLOCKCHECK: F-GROK-9 (d): a dead creature
+BLOCKCHECK: F-GROK-9 (b): the contact-range strike tell stands in the page and flashes on landed strikes
+BLOCKCHECK: F-GROK-9 (c): the low-HP wash carries no transition lag — neither in the page nor in syncHud
+BLOCKCHECK: F-GROK-9 (d): fight events from a dead creature speak nothing, and its status word is owner-bound
+BLOCKCHECK: sky: starfield is built at the pinned count
+BLOCKCHECK: sky: starfield is deterministic
+BLOCKCHECK: sky: every star sits on the dome
+BLOCKCHECK: sky: stars cover the upper sky in normal view
+BLOCKCHECK: sky: galaxies are named and several
+BLOCKCHECK: sky: galaxy points are built
+BLOCKCHECK: sky: galaxy subspace points stay within their galaxy
+BLOCKCHECK: sky: galaxy projected points sit on the dome
+BLOCKCHECK: sky: viewpoint mapping groups the rift coordinate by stride three, scaled
+BLOCKCHECK: sky: F-GROK-13 zenith — from Nova, more than one galaxy within 25 deg of the zenith, each wider than 8 deg (no star is)
+BLOCKCHECK: sky: projected centre is the viewpoint-to-galaxy direction at dome radius
+BLOCKCHECK: sky: the same subspace from another realm is a different sky (Trust Fall
+BLOCKCHECK: sky: stars are one subspace set, projected per realm
+BLOCKCHECK: sky: atmosphere gradient has depth (4 stops, horizon != zenith)
+BLOCKCHECK: sky: horizon is the realm fog (haze agrees with world fog)
+BLOCKCHECK: sky: gradient colour at horizon/zenith matches stops
+BLOCKCHECK: sky: atmosphere is per-realm
+BLOCKCHECK: sky: atmosphere record carries haze + tints
+BLOCKCHECK: sky: mixHex blends endpoints
+BLOCKCHECK: auth: no session on load -> prompt shows
+BLOCKCHECK: auth: prompt shows even when the gateway is unreachable (never a gate)
+BLOCKCHECK: auth: session token present -> no prompt
+BLOCKCHECK: auth: license key already held -> no prompt (W-3 presents it)
+BLOCKCHECK: auth: dismiss path suppresses the prompt for this load
+BLOCKCHECK: auth: SSO handoff is the existing phext.tech game-login path
+BLOCKCHECK: auth: login code goes to the existing W-3 license-session endpoint
+BLOCKCHECK: auth: login code normalisation matches the gift door
+BLOCKCHECK: auth: authprompt intercepts pointer events only on its controls (container none, controls auto)
+BLOCKCHECK: sky/auth view-source: game builds the sky and shows the prompt panel
+BLOCKCHECK: a2-polish: the loader leads with the Gumroad cover poster
+BLOCKCHECK: a2-polish: the poster is flow layout above the bar, never an overlay
+BLOCKCHECK: a2-polish: the loader asset in the tree is byte-identical to art/cover.jpg
+BLOCKCHECK: a2-polish: the built Lite loader carries the poster and the intact 5 s bar hold
+BLOCKCHECK: a2-narr: a queued unheard spine beat survives a guide advance
+RAWCHECK 9154: check("f96: recoil/aggression constants stand and the ruled ceilings are unchanged",
+RAWCHECK 9168: check("f96: a landed strike kicks the velocity away from the blow and writes no position at the strike instant (impulse, not teleport)",
+RAWCHECK 9174: check("f96: the recoil displaces the body measurably away from the blow on the next tick",
+RAWCHECK 9176: check("f96: speed after the recoil tick stays under the active ceiling",
+RAWCHECK 9187: check("f96: a glance displaces nothing and counts no hit",
+RAWCHECK 9201: check("f96: aggression rises per landed hit — the accel dial and the metric both move",
+RAWCHECK 9208: check("f96: strike cadence shortens per hit taken, floored at 3, capped at AGGRESSION_MAX_HITS",
+RAWCHECK 9212: check("f96: accel escalation caps at AGGRESSION_MAX_HITS (x2.0) and never past it",
+RAWCHECK 9225: check("f96: an escalated thing's next action is scheduled sooner (the cadence in the fight clock)",
+RAWCHECK 9238: check("f96: speed never exceeds the NORMAL ceiling at/past the aggression cap (kick + hunt ticks)",
+RAWCHECK 9248: check("f96: in hardcore the kick reads the HARDCORE ceiling (2.0 lands whole, under 3.16875)",
+RAWCHECK 9264: check("f96: the hard-range disengage breaks the fight and resets the escalation to zero",
+RAWCHECK 9280: check("f96: fleeing past the engage radius breaks pursuit within DISENGAGE_TICKS at full escalation, and the escalation resets",
+RAWCHECK 9296: check("f96: recoil into a >3 ground jump clamps — the thing never crosses and stays on passable ground",
+RAWCHECK 9306: check("f96: the guardian's recoil impulse is halved (the rooted boss) and its hit counts",
+RAWCHECK 9316: check("f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior",
+RAWCHECK 9325: check("f96: the training wisp takes no recoil impulse (it waits where it was set)",
+RAWCHECK 9331: check("lowhp: no white at full or half health",
+RAWCHECK 9333: check("lowhp: the white starts below a quarter and deepens as HP falls",
+RAWCHECK 9337: check("lowhp: the threshold is a quarter of full health", LOW_HP_FRAC === 0.25);
+RAWCHECK 9341: check("view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)",
+RAWCHECK 9344: check("view: the mesh flinches on recoilTicks and grows with the morph stage",
+RAWCHECK 9346: check("view: fight events drain in the physics tick and land as hurt",
+RAWCHECK 9349: check("view: contact and slam damage scale with the morph stage",
+RAWCHECK 9351: check("view: the hit flash is a full-screen red wash, struck at 0.9",
+RAWCHECK 9354: check("view: the low-HP white-out overlay stands and syncHud drives it from the pure curve",
+RAWCHECK 9368: check("F-GROK-9 (a): a struck glimmer reaches Kindled (stage 1) still alive, with strikes still to go",
+RAWCHECK 9371: check("F-GROK-9 (d): a dead creature's queued fight events are purged in subspace",
+RAWCHECK 9374: check("F-GROK-9 (b): the contact-range strike tell stands in the page and flashes on landed strikes",
+RAWCHECK 9377: check("F-GROK-9 (c): the low-HP wash carries no transition lag — neither in the page nor in syncHud",
+RAWCHECK 9380: check("F-GROK-9 (d): fight events from a dead creature speak nothing, and its status word is owner-bound",
+RAWCHECK 9390: check("sky: starfield is built at the pinned count", stars.length === SKY_STAR_COUNT && SKY_STAR_COUNT >= 800, String(stars.length));
+RAWCHECK 9391: check("sky: starfield is deterministic", JSON.stringify(starField()) === JSON.stringify(stars));
+RAWCHECK 9392: check("sky: every star sits on the dome", stars.every((s) => Math.abs(Math.hypot(s.x, s.y, s.z) - SKY_DOME_RADIUS) < 0.01));
+RAWCHECK 9393: check("sky: stars cover the upper sky in normal view", stars.filter((s) => s.y > 0).length > stars.length * 0.4);
+RAWCHECK 9394: check("sky: galaxies are named and several", SKY_GALAXIES.length >= 5 && SKY_GALAXIES.every((g) => g.name && g.size > 0 && g.arms >= 2 && Array.isArray(g.pos) && g.pos.length === 3));
+RAWCHECK 9396: check("sky: galaxy points are built", gp.length === SKY_GALAXIES.length * 140, String(gp.length));
+RAWCHECK 9397: check("sky: galaxy subspace points stay within their galaxy's physical size", SKY_GALAXIES.every((g) =>
+RAWCHECK 9399: check("sky: galaxy projected points sit on the dome", gp.every((pt) => Math.abs(Math.hypot(pt.x, pt.y, pt.z) - SKY_DOME_RADIUS) < 0.01));
+RAWCHECK 9406: check("sky: viewpoint mapping groups the rift coordinate by stride three, scaled", JSON.stringify(subspaceViewpoint("nova")) === "[6,6,6]" && JSON.stringify(subspaceViewpoint("trust")) === "[18,6,6]" && JSON.stringify(subspaceViewpoint("ashfall")) === "[24,42,24]",
+RAWCHECK 9408: check("sky: F-GROK-13 zenith — from Nova, more than one galaxy within 25 deg of the zenith, each wider than 8 deg (no star is)", (() => {
+RAWCHECK 9412: check("sky: projected centre is the viewpoint-to-galaxy direction at dome radius", SKY_GALAXIES.every((g) => {
+RAWCHECK 9417: check("sky: the same subspace from another realm is a different sky (Trust Fall's zenith view differs)", (() => {
+RAWCHECK 9424: check("sky: stars are one subspace set, projected per realm", subspaceStars().length === SKY_STAR_COUNT && starField("nova").length === SKY_STAR_COUNT);
+RAWCHECK 9426: check("sky: atmosphere gradient has depth (4 stops, horizon != zenith)", homeStops.length === 4 && homeStops[0].color !== homeStops[3].color);
+RAWCHECK 9427: check("sky: horizon is the realm fog (haze agrees with world fog)", homeStops[0].color === paletteFor("nova").fog);
+RAWCHECK 9428: check("sky: gradient colour at horizon/zenith matches stops", skyColorAt(paletteFor("nova"), 0) === homeStops[0].color && skyColorAt(paletteFor("nova"), 1) === homeStops[3].color);
+RAWCHECK 9429: check("sky: atmosphere is per-realm", skyStopsFor(paletteFor("ashfall"))[0].color === paletteFor("ashfall").fog
+RAWCHECK 9431: check("sky: atmosphere record carries haze + tints", (() => { const a = atmosphereFor(paletteFor("elven")); return a && a.hazeColor === paletteFor("elven").fog && a.hazeFar === paletteFor("elven").fogFar && a.starTint !== a.galaxyTint; })());
+RAWCHECK 9432: check("sky: mixHex blends endpoints", mixHex(0x000000, 0xffffff, 0) === 0 && mixHex(0x000000, 0xffffff, 1) === 0xffffff);
+RAWCHECK 9436: check("auth: no session on load -> prompt shows", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: false, online: true }) === true);
+RAWCHECK 9437: check("auth: prompt shows even when the gateway is unreachable (never a gate)", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: false, online: false }) === true
+RAWCHECK 9439: check("auth: session token present -> no prompt", shouldShowAuthPrompt({ hasToken: true, hasKey: false, dismissed: false, online: true }) === false
+RAWCHECK 9441: check("auth: license key already held -> no prompt (W-3 presents it)", shouldShowAuthPrompt({ hasToken: false, hasKey: true, dismissed: false, online: true }) === false);
+RAWCHECK 9442: check("auth: dismiss path suppresses the prompt for this load", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: true, online: true }) === false
+RAWCHECK 9444: check("auth: SSO handoff is the existing phext.tech game-login path", ssoLoginUrl("https://phext.tech") === "https://phext.tech/api/game-login?back=" + encodeURIComponent(GAME_HOME_URL)
+RAWCHECK 9446: check("auth: login code goes to the existing W-3 license-session endpoint", licenseSessionUrl("https://phext.tech") === "https://phext.tech/api/v2/license-session" && LICENSE_SESSION_PATH === "/api/v2/license-session");
+RAWCHECK 9447: check("auth: login code normalisation matches the gift door", normalizeLoginCode("  nfg-ab12  ") === "NFG-AB12" && loginCodeKind("nfg-ab12") === "gift"
+RAWCHECK 9455: check("auth: authprompt intercepts pointer events only on its controls (container none, controls auto)",
+RAWCHECK 9465: check("sky/auth view-source: game builds the sky and shows the prompt panel",
+RAWCHECK 9482: check("a2-polish: the loader leads with the Gumroad cover poster",
+RAWCHECK 9486: check("a2-polish: the poster is flow layout above the bar, never an overlay",
+RAWCHECK 9490: check("a2-polish: the loader asset in the tree is byte-identical to art/cover.jpg",
+RAWCHECK 9498: check("a2-polish: the built Lite loader carries the poster and the intact 5 s bar hold",
+RAWCHECK 9543: check("a2-narr: a queued unheard spine beat survives a guide advance",
+demo156 F96 line idx (0-based): [9153]
+demo156 check(" 2332
+demo156 check(' 0
+demo156 check(` 13
+demo156 total distinct check names parsed: 2345
+demo156 check names in 400 lines after first F96 line: 65
+BLOCKCHECK: f96: recoil/aggression constants stand and the ruled ceilings are unchanged
+BLOCKCHECK: f96: a landed strike kicks the velocity away from the blow and writes no position at the strike instant (impulse, not teleport)
+BLOCKCHECK: f96: the recoil displaces the body measurably away from the blow on the next tick
+BLOCKCHECK: f96: speed after the recoil tick stays under the active ceiling
+BLOCKCHECK: f96: a glance displaces nothing and counts no hit
+BLOCKCHECK: f96: aggression rises per landed hit — the accel dial and the metric both move
+BLOCKCHECK: f96: strike cadence shortens per hit taken, floored at 3, capped at AGGRESSION_MAX_HITS
+BLOCKCHECK: f96: accel escalation caps at AGGRESSION_MAX_HITS (x2.0) and never past it
+BLOCKCHECK: f96: an escalated thing
+BLOCKCHECK: f96: speed never exceeds the NORMAL ceiling at/past the aggression cap (kick + hunt ticks)
+BLOCKCHECK: f96: in hardcore the kick reads the HARDCORE ceiling (2.0 lands whole, under 3.16875)
+BLOCKCHECK: f96: the hard-range disengage breaks the fight and resets the escalation to zero
+BLOCKCHECK: f96: fleeing past the engage radius breaks pursuit within DISENGAGE_TICKS at full escalation, and the escalation resets
+BLOCKCHECK: f96: recoil into a >3 ground jump clamps — the thing never crosses and stays on passable ground
+BLOCKCHECK: f96: the guardian
+BLOCKCHECK: f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior
+BLOCKCHECK: f96: the training wisp takes no recoil impulse (it waits where it was set)
+BLOCKCHECK: lowhp: no white at full or half health
+BLOCKCHECK: lowhp: the white starts below a quarter and deepens as HP falls
+BLOCKCHECK: lowhp: the threshold is a quarter of full health
+BLOCKCHECK: view: a landed strike sounds the monster
+BLOCKCHECK: view: the mesh flinches on recoilTicks and grows with the morph stage
+BLOCKCHECK: view: fight events drain in the physics tick and land as hurt
+BLOCKCHECK: view: contact and slam damage scale with the morph stage
+BLOCKCHECK: view: the hit flash is a full-screen red wash, struck at 0.9
+BLOCKCHECK: view: the low-HP white-out overlay stands and syncHud drives it from the pure curve
+BLOCKCHECK: F-GROK-9 (a): a struck glimmer reaches Kindled (stage 1) still alive, with strikes still to go
+BLOCKCHECK: F-GROK-9 (d): a dead creature
+BLOCKCHECK: F-GROK-9 (b): the contact-range strike tell stands in the page and flashes on landed strikes
+BLOCKCHECK: F-GROK-9 (c): the low-HP wash carries no transition lag — neither in the page nor in syncHud
+BLOCKCHECK: F-GROK-9 (d): fight events from a dead creature speak nothing, and its status word is owner-bound
+BLOCKCHECK: sky: starfield is built at the pinned count
+BLOCKCHECK: sky: starfield is deterministic
+BLOCKCHECK: sky: every star sits on the dome
+BLOCKCHECK: sky: stars cover the upper sky in normal view
+BLOCKCHECK: sky: galaxies are named and several
+BLOCKCHECK: sky: galaxy points are built
+BLOCKCHECK: sky: galaxy subspace points stay within their galaxy
+BLOCKCHECK: sky: galaxy projected points sit on the dome
+BLOCKCHECK: sky: viewpoint mapping groups the rift coordinate by stride three, scaled
+BLOCKCHECK: sky: F-GROK-13 zenith — from Nova, more than one galaxy within 25 deg of the zenith, each wider than 8 deg (no star is)
+BLOCKCHECK: sky: projected centre is the viewpoint-to-galaxy direction at dome radius
+BLOCKCHECK: sky: the same subspace from another realm is a different sky (Trust Fall
+BLOCKCHECK: sky: stars are one subspace set, projected per realm
+BLOCKCHECK: sky: atmosphere gradient has depth (4 stops, horizon != zenith)
+BLOCKCHECK: sky: horizon is the realm fog (haze agrees with world fog)
+BLOCKCHECK: sky: gradient colour at horizon/zenith matches stops
+BLOCKCHECK: sky: atmosphere is per-realm
+BLOCKCHECK: sky: atmosphere record carries haze + tints
+BLOCKCHECK: sky: mixHex blends endpoints
+BLOCKCHECK: auth: no session on load -> prompt shows
+BLOCKCHECK: auth: prompt shows even when the gateway is unreachable (never a gate)
+BLOCKCHECK: auth: session token present -> no prompt
+BLOCKCHECK: auth: license key already held -> no prompt (W-3 presents it)
+BLOCKCHECK: auth: dismiss path suppresses the prompt for this load
+BLOCKCHECK: auth: SSO handoff is the existing phext.tech game-login path
+BLOCKCHECK: auth: login code goes to the existing W-3 license-session endpoint
+BLOCKCHECK: auth: login code normalisation matches the gift door
+BLOCKCHECK: auth: authprompt is a real surface while up (container auto, controls auto) — F-GAME-98 addendum
+BLOCKCHECK: sky/auth view-source: game builds the sky and shows the prompt panel
+BLOCKCHECK: a2-polish: the loader leads with the Gumroad cover poster
+BLOCKCHECK: a2-polish: the poster is flow layout above the bar, never an overlay
+BLOCKCHECK: a2-polish: the loader asset in the tree is byte-identical to art/cover.jpg
+BLOCKCHECK: a2-polish: the built Lite loader carries the poster and the intact 5 s bar hold
+BLOCKCHECK: a2-narr: a queued unheard spine beat survives a guide advance
+RAWCHECK 9160: check("f96: recoil/aggression constants stand and the ruled ceilings are unchanged",
+RAWCHECK 9174: check("f96: a landed strike kicks the velocity away from the blow and writes no position at the strike instant (impulse, not teleport)",
+RAWCHECK 9180: check("f96: the recoil displaces the body measurably away from the blow on the next tick",
+RAWCHECK 9182: check("f96: speed after the recoil tick stays under the active ceiling",
+RAWCHECK 9193: check("f96: a glance displaces nothing and counts no hit",
+RAWCHECK 9207: check("f96: aggression rises per landed hit — the accel dial and the metric both move",
+RAWCHECK 9214: check("f96: strike cadence shortens per hit taken, floored at 3, capped at AGGRESSION_MAX_HITS",
+RAWCHECK 9218: check("f96: accel escalation caps at AGGRESSION_MAX_HITS (x2.0) and never past it",
+RAWCHECK 9231: check("f96: an escalated thing's next action is scheduled sooner (the cadence in the fight clock)",
+RAWCHECK 9244: check("f96: speed never exceeds the NORMAL ceiling at/past the aggression cap (kick + hunt ticks)",
+RAWCHECK 9254: check("f96: in hardcore the kick reads the HARDCORE ceiling (2.0 lands whole, under 3.16875)",
+RAWCHECK 9270: check("f96: the hard-range disengage breaks the fight and resets the escalation to zero",
+RAWCHECK 9286: check("f96: fleeing past the engage radius breaks pursuit within DISENGAGE_TICKS at full escalation, and the escalation resets",
+RAWCHECK 9302: check("f96: recoil into a >3 ground jump clamps — the thing never crosses and stays on passable ground",
+RAWCHECK 9312: check("f96: the guardian's recoil impulse is halved (the rooted boss) and its hit counts",
+RAWCHECK 9322: check("f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior",
+RAWCHECK 9331: check("f96: the training wisp takes no recoil impulse (it waits where it was set)",
+RAWCHECK 9337: check("lowhp: no white at full or half health",
+RAWCHECK 9339: check("lowhp: the white starts below a quarter and deepens as HP falls",
+RAWCHECK 9343: check("lowhp: the threshold is a quarter of full health", LOW_HP_FRAC === 0.25);
+RAWCHECK 9347: check("view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)",
+RAWCHECK 9350: check("view: the mesh flinches on recoilTicks and grows with the morph stage",
+RAWCHECK 9352: check("view: fight events drain in the physics tick and land as hurt",
+RAWCHECK 9355: check("view: contact and slam damage scale with the morph stage",
+RAWCHECK 9357: check("view: the hit flash is a full-screen red wash, struck at 0.9",
+RAWCHECK 9360: check("view: the low-HP white-out overlay stands and syncHud drives it from the pure curve",
+RAWCHECK 9374: check("F-GROK-9 (a): a struck glimmer reaches Kindled (stage 1) still alive, with strikes still to go",
+RAWCHECK 9377: check("F-GROK-9 (d): a dead creature's queued fight events are purged in subspace",
+RAWCHECK 9380: check("F-GROK-9 (b): the contact-range strike tell stands in the page and flashes on landed strikes",
+RAWCHECK 9383: check("F-GROK-9 (c): the low-HP wash carries no transition lag — neither in the page nor in syncHud",
+RAWCHECK 9386: check("F-GROK-9 (d): fight events from a dead creature speak nothing, and its status word is owner-bound",
+RAWCHECK 9396: check("sky: starfield is built at the pinned count", stars.length === SKY_STAR_COUNT && SKY_STAR_COUNT >= 800, String(stars.length));
+RAWCHECK 9397: check("sky: starfield is deterministic", JSON.stringify(starField()) === JSON.stringify(stars));
+RAWCHECK 9398: check("sky: every star sits on the dome", stars.every((s) => Math.abs(Math.hypot(s.x, s.y, s.z) - SKY_DOME_RADIUS) < 0.01));
+RAWCHECK 9399: check("sky: stars cover the upper sky in normal view", stars.filter((s) => s.y > 0).length > stars.length * 0.4);
+RAWCHECK 9400: check("sky: galaxies are named and several", SKY_GALAXIES.length >= 5 && SKY_GALAXIES.every((g) => g.name && g.size > 0 && g.arms >= 2 && Array.isArray(g.pos) && g.pos.length === 3));
+RAWCHECK 9402: check("sky: galaxy points are built", gp.length === SKY_GALAXIES.length * 140, String(gp.length));
+RAWCHECK 9403: check("sky: galaxy subspace points stay within their galaxy's physical size", SKY_GALAXIES.every((g) =>
+RAWCHECK 9405: check("sky: galaxy projected points sit on the dome", gp.every((pt) => Math.abs(Math.hypot(pt.x, pt.y, pt.z) - SKY_DOME_RADIUS) < 0.01));
+RAWCHECK 9412: check("sky: viewpoint mapping groups the rift coordinate by stride three, scaled", JSON.stringify(subspaceViewpoint("nova")) === "[6,6,6]" && JSON.stringify(subspaceViewpoint("trust")) === "[18,6,6]" && JSON.stringify(subspaceViewpoint("ashfall")) === "[24,42,24]",
+RAWCHECK 9414: check("sky: F-GROK-13 zenith — from Nova, more than one galaxy within 25 deg of the zenith, each wider than 8 deg (no star is)", (() => {
+RAWCHECK 9418: check("sky: projected centre is the viewpoint-to-galaxy direction at dome radius", SKY_GALAXIES.every((g) => {
+RAWCHECK 9423: check("sky: the same subspace from another realm is a different sky (Trust Fall's zenith view differs)", (() => {
+RAWCHECK 9430: check("sky: stars are one subspace set, projected per realm", subspaceStars().length === SKY_STAR_COUNT && starField("nova").length === SKY_STAR_COUNT);
+RAWCHECK 9432: check("sky: atmosphere gradient has depth (4 stops, horizon != zenith)", homeStops.length === 4 && homeStops[0].color !== homeStops[3].color);
+RAWCHECK 9433: check("sky: horizon is the realm fog (haze agrees with world fog)", homeStops[0].color === paletteFor("nova").fog);
+RAWCHECK 9434: check("sky: gradient colour at horizon/zenith matches stops", skyColorAt(paletteFor("nova"), 0) === homeStops[0].color && skyColorAt(paletteFor("nova"), 1) === homeStops[3].color);
+RAWCHECK 9435: check("sky: atmosphere is per-realm", skyStopsFor(paletteFor("ashfall"))[0].color === paletteFor("ashfall").fog
+RAWCHECK 9437: check("sky: atmosphere record carries haze + tints", (() => { const a = atmosphereFor(paletteFor("elven")); return a && a.hazeColor === paletteFor("elven").fog && a.hazeFar === paletteFor("elven").fogFar && a.starTint !== a.galaxyTint; })());
+RAWCHECK 9438: check("sky: mixHex blends endpoints", mixHex(0x000000, 0xffffff, 0) === 0 && mixHex(0x000000, 0xffffff, 1) === 0xffffff);
+RAWCHECK 9442: check("auth: no session on load -> prompt shows", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: false, online: true }) === true);
+RAWCHECK 9443: check("auth: prompt shows even when the gateway is unreachable (never a gate)", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: false, online: false }) === true
+RAWCHECK 9445: check("auth: session token present -> no prompt", shouldShowAuthPrompt({ hasToken: true, hasKey: false, dismissed: false, online: true }) === false
+RAWCHECK 9447: check("auth: license key already held -> no prompt (W-3 presents it)", shouldShowAuthPrompt({ hasToken: false, hasKey: true, dismissed: false, online: true }) === false);
+RAWCHECK 9448: check("auth: dismiss path suppresses the prompt for this load", shouldShowAuthPrompt({ hasToken: false, hasKey: false, dismissed: true, online: true }) === false
+RAWCHECK 9450: check("auth: SSO handoff is the existing phext.tech game-login path", ssoLoginUrl("https://phext.tech") === "https://phext.tech/api/game-login?back=" + encodeURIComponent(GAME_HOME_URL)
+RAWCHECK 9452: check("auth: login code goes to the existing W-3 license-session endpoint", licenseSessionUrl("https://phext.tech") === "https://phext.tech/api/v2/license-session" && LICENSE_SESSION_PATH === "/api/v2/license-session");
+RAWCHECK 9453: check("auth: login code normalisation matches the gift door", normalizeLoginCode("  nfg-ab12  ") === "NFG-AB12" && loginCodeKind("nfg-ab12") === "gift"
+RAWCHECK 9464: check("auth: authprompt is a real surface while up (container auto, controls auto) — F-GAME-98 addendum",
+RAWCHECK 9474: check("sky/auth view-source: game builds the sky and shows the prompt panel",
+RAWCHECK 9491: check("a2-polish: the loader leads with the Gumroad cover poster",
+RAWCHECK 9495: check("a2-polish: the poster is flow layout above the bar, never an overlay",
+RAWCHECK 9499: check("a2-polish: the loader asset in the tree is byte-identical to art/cover.jpg",
+RAWCHECK 9507: check("a2-polish: the built Lite loader carries the poster and the intact 5 s bar hold",
+RAWCHECK 9552: check("a2-narr: a queued unheard spine beat survives a guide advance",

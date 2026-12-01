@@ -1,0 +1,422 @@
+=== buildMonsterMesh cont 5330,5750 ===
+    // round ears on a round head (head : total = 1 : 2.2), button
+    // shorts, oversized shoes, BARE knuckled hands (four fingers,
+    // each jointed), teeth in the grin, one eye-shine point per eye,
+    // and a long thin tail built as its own articulated chain.
+    // Subspace monochrome — the 1928 black-and-white is his original
+    // palette. The shared brick parts are cleared; this kind is
+    // built from its own parts, below. Its light is a brief strobe
+    // at each stop (syncMonsterMeshes), dark while it runs:
+    // NO steady PointLight here.
+    g.clear();
+    const mono = mat(0x0c0c0e, 0x05050a, 0.35);
+    const monoSoft = mat(0x1c1c20, 0x0a0a10, 0.3);
+    const pale = mat(0xd9d9d9, 0x555555, 0.5);
+    const skin = mat(0x8f8f8f, 0x222222, 0.35); // bare hands: grey, gloveless, his own skin in monochrome
+    const HD = WHISTLER_HEAD_D;
+    // Oversized shoes on pivoted leg groups (the stride lives in
+    // the pivot, frozen whole during the stillness).
+    const whistlerLegs = [];
+    for (const s of [-1, 1]) {
+      const legG = new THREE.Group();
+      legG.position.set(0, 0.36, s * 0.16);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.3, 8), mono);
+      leg.position.y = -0.13;
+      legG.add(leg);
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), monoSoft);
+      shoe.scale.set(1.45, 0.55, 0.85); // oversized: a full head-width long
+      shoe.position.set(0.1, -0.27, 0);
+      legG.add(shoe);
+      g.add(legG);
+      whistlerLegs.push(legG);
+    }
+    // Button shorts: dark, with the two white buttons of 1928.
+    const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.3, 0.58), monoSoft);
+    shorts.position.set(0, 0.52, 0);
+    g.add(shorts);
+    for (const s of [-1, 1]) {
+      const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10), pale);
+      btn.rotation.z = Math.PI / 2;
+      btn.position.set(0.27, 0.58, s * 0.13);
+      g.add(btn);
+    }
+    // Torso.
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.44), mono);
+    torso.position.set(0, 0.8, 0);
+    g.add(torso);
+    // Arms +12% long (whistlerArmLength), bare knuckled hands:
+    // four fingers per hand, each finger two segments with a
+    // knuckle sphere at the joint. The hands hang to the knees.
+    const whistlerArms = [];
+    const armLen = whistlerArmLength();
+    for (const s of [-1, 1]) {
+      const armG = new THREE.Group();
+      armG.position.set(0, 0.88, s * 0.27);
+      armG.rotation.x = s * 0.72; // hang down and out; the hand lands at knee height
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, armLen * 0.51, 8), mono);
+      upper.position.y = -armLen * 0.255;
+      armG.add(upper);
+      const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), monoSoft);
+      elbow.position.y = -armLen * 0.51;
+      armG.add(elbow);
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, armLen * 0.49, 8), mono);
+      fore.position.y = -armLen * 0.755;
+      armG.add(fore);
+      const hand = new THREE.Group();
+      hand.position.y = -armLen;
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skin);
+      palm.scale.set(1, 0.8, 1.15);
+      hand.add(palm);
+      for (let f = 0; f < 4; f++) { // the 1928 count: four fingers
+        const finger = new THREE.Group();
+        finger.position.set(0.01, -0.05, -0.048 + f * 0.032);
+        const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.015, 0.05, 6), skin);
+        seg1.position.y = -0.025;
+        finger.add(seg1);
+        const knuckle = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), skin); // the knuckle: a joint that reads
+        knuckle.position.y = -0.05;
+        finger.add(knuckle);
+        const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 0.045, 6), skin);
+        seg2.position.set(0.008, -0.072, 0);
+        seg2.rotation.z = 0.35; // fingers curl a little at the knuckle
+        finger.add(seg2);
+        hand.add(finger);
+      }
+      armG.add(hand);
+      g.add(armG);
+      whistlerArms.push(armG);
+    }
+    // The head: round, with round ears, at 1 : 2.2 against the whole.
+    const headG = new THREE.Group();
+    headG.position.set(0.06, WHISTLER_TOTAL_H - HD / 2, 0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(HD / 2, 18, 14), mono);
+    headG.add(head);
+    for (const s of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 16), mono);
+      ear.rotation.z = Math.PI / 2; // the disc faces forward, as drawn in 1928
+      ear.position.set(-0.02, 0.3, s * 0.19);
+      headG.add(ear);
+      const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.056, 12), monoSoft);
+      inner.rotation.z = Math.PI / 2;
+      inner.position.set(-0.02, 0.3, s * 0.19);
+      headG.add(inner);
+    }
+    // The face patch and muzzle, pale against the black.
+    const face = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12), pale);
+    face.scale.set(0.55, 0.78, 0.92);
+    face.position.set(0.17, -0.07, 0);
+    headG.add(face);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), monoSoft);
+    nose.position.set(0.44, -0.03, 0);
+    headG.add(nose);
+    // Pie-cut eyes, one per side, each with its OWN material so the
+    // split blink can close them one at a time; each carries a
+    // single eye-shine point (a basic material, deliberately NOT in
+    // the fade's mat list — the shine stays lit while he is faded).
+    const whistlerEyes = {};
+    for (const s of [-1, 1]) {
+      const eyeG = new THREE.Group();
+      eyeG.position.set(0.31, 0.1, s * 0.13);
+      const white = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), mat(0xf2f2f2, 0x888888, 0.6));
+      white.scale.set(0.45, 1.25, 0.8);
+      eyeG.add(white);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), mat(0x060606, 0x000000, 0));
+      pupil.scale.set(0.4, 1.1, 0.7);
+      pupil.position.set(0.028, -0.01, 0);
+      eyeG.add(pupil);
+      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 0.05), mat(0xf2f2f2, 0x888888, 0.6));
+      notch.position.set(0.032, 0.045, 0.012);
+      notch.rotation.x = 0.5; // the pie cut, taken out of the pupil's top
+      eyeG.add(notch);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })); // NOT via mat(): never faded
+      shine.position.set(0.042, 0.032, 0.01);
+      eyeG.add(shine);
+      headG.add(eyeG);
+      if (s > 0) whistlerEyes.left = eyeG; else whistlerEyes.right = eyeG;
+    }
+    // The grin: widened 15% (whistlerGrinWidth), upper teeth only,
+    // slightly uneven. Held past disengage by syncWhistler.
+    const grinG = new THREE.Group();
+    grinG.position.set(0.36, -0.16, 0);
+    grinG.rotation.y = Math.PI / 2;
+    const mouth = new THREE.Mesh(new THREE.CircleGeometry(whistlerGrinWidth() / 2, 16), mat(0x050505, 0x000000, 0));
+    mouth.scale.set(1, 0.55, 1);
+    grinG.add(mouth);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(whistlerGrinWidth() / 2, 0.013, 6, 20, Math.PI), mat(0xd9d9d9, 0x444444, 0.4));
+    lip.rotation.x = Math.PI; // the arc opens upward: a grin, not a frown
+    lip.scale.set(1, 0.55, 1);
+    lip.position.y = 0.01;
+    grinG.add(lip);
+    const toothHeights = [0.055, 0.07, 0.048, 0.066, 0.052]; // slightly uneven, on purpose
+    toothHeights.forEach((th, i) => {
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.045, th, 0.018), pale);
+      tooth.position.set(-whistlerGrinWidth() * 0.32 + i * whistlerGrinWidth() * 0.16, -th / 2 + 0.012, 0.006);
+      grinG.add(tooth);
+    });
+    grinG.visible = false;
+    headG.add(grinG);
+    g.add(headG);
+    // The tail: its own articulated chain of WHISTLER_TAIL_SEGMENTS
+    // links, +30% long — animated against his turn by syncWhistler.
+    const tailSegs = [];
+    let tailParent = new THREE.Group();
+    tailParent.position.set(-0.26, 0.55, 0);
+    g.add(tailParent);
+    const segLen = whistlerTailLength() / WHISTLER_TAIL_SEGMENTS;
+    for (let i = 0; i < WHISTLER_TAIL_SEGMENTS; i++) {
+      const segG = new THREE.Group();
+      if (i > 0) segG.position.x = -segLen;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.02 - i * 0.002, 0.022 - i * 0.002, segLen, 6), monoSoft);
+      seg.rotation.z = Math.PI / 2;
+      seg.position.x = -segLen / 2;
+      segG.add(seg);
+      tailParent.add(segG);
+      tailSegs.push(segG);
+      tailParent = segG;
+    }
+    g.userData.whistlerLegs = whistlerLegs;
+    g.userData.whistlerArms = whistlerArms;
+    g.userData.whistlerEyes = whistlerEyes;
+    g.userData.whistlerGrin = grinG;
+    g.userData.whistlerTail = tailSegs;
+    g.userData.whistlerHead = headG;
+  }
+  if (kind === "undercut") {
+    // THE UNDERCUT: a long, low dark-thing hugging the channel bed —
+    // the body stretched long and sunk low, a pale scored line along
+    // its flank at the carve's depth, eyes set just above the bed's
+    // edge. No PointLight of its own — the husk owns the low light;
+    // this thing owns the cut.
+    g.scale.setScalar(0.95);
+    dark.color.set(0x0a0f14);
+    body.scale.set(1.6, 0.55, 0.9); // long and low
+    body.position.y = 0.55;
+    const scoreMat = mat(0x2a2f28, 0xcfd8c2, 0.8);
+    const score = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.05), scoreMat);
+    score.position.set(0, 0.62, 0.47);
+    g.add(score);
+  }
+  if (kind === "stratum") {
+    // THE STRATUM: a layered strata-slab body — stacked bands of
+    // stone-flesh, each band a slightly different shade, eyes set
+    // steady along the top band (the shared eye pair above). No
+    // glow of its own and NO PointLight — the husk owns the low
+    // light; this thing owns the bands.
+    dark.color.set(0x11131a);
+    body.scale.set(1.15, 0.9, 1.0); // a slab, wider than it is tall
+    body.position.y = 0.82;
+    const bandShades = [0x1a1d26, 0x232733, 0x171a21];
+    bandShades.forEach((shade, i) => {
+      const bandMat = mat(shade, 0x0a1020, 0.25);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(1.22 - i * 0.07, 0.16, 1.06 - i * 0.05), bandMat);
+      band.position.y = 0.52 + i * 0.3;
+      g.add(band);
+    });
+  }
+  if (kind === "thicket") {
+    // THE THICKET: a dark-thing body broken into close vertical
+    // strokes like stems in a thicket — it reads as one more
+    // stem-cluster until it moves; the shared eye pair sits low
+    // in the stems. NO PointLight of its own — the husk owns the
+    // low light; this thing owns the stems.
+    dark.color.set(0x0a140c);
+    body.scale.set(0.9, 1.05, 0.9);
+    body.position.y = 0.9;
+    const stemShades = [0x14200f, 0x1a2a12, 0x101a0b, 0x1e3016, 0x16240e];
+    stemShades.forEach((shade, i) => {
+      const stemMat = mat(shade, 0x0d1f08, 0.3);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35 - (i % 3) * 0.18, 0.14), stemMat);
+      stem.position.set(-0.36 + i * 0.18, 0.78, (i % 2 === 0 ? 0.3 : -0.3));
+      g.add(stem);
+    });
+  }
+  if (kind === "withe") {
+    // THE WITHE: a dark-thing body drawn out into long hanging
+    // strands like willow withes — it reads as one more
+    // strand-curtain until it moves; the shared eye pair sits low
+    // in the strands. NO PointLight of its own — the husk owns the
+    // low light; this thing owns the strands.
+    dark.color.set(0x0c120a);
+    body.scale.set(0.85, 1.1, 0.85);
+    body.position.y = 0.95;
+    const strandShades = [0x18220f, 0x1e2a13, 0x121a0b, 0x232f16, 0x1a2610, 0x151f0d];
+    strandShades.forEach((shade, i) => {
+      const strandMat = mat(shade, 0x101f08, 0.3);
+      const len = 1.55 - (i % 3) * 0.22;
+      const strand = new THREE.Mesh(new THREE.BoxGeometry(0.1, len, 0.1), strandMat);
+      strand.position.set(-0.4 + i * 0.16, 1.62 - len / 2, (i % 2 === 0 ? 0.28 : -0.28));
+      g.add(strand);
+    });
+  }
+  if (kind === "bloom") {
+    // THE BLOOM: a dark-thing body opened into broad petal planes
+    // like an orchid bloom — it reads as one more flower-head in
+    // the lush until it moves; the shared eye pair sits at the
+    // throat of the bloom. NO PointLight of its own — the husk
+    // owns the low light; this thing owns the opening.
+    dark.color.set(0x140a16);
+    body.scale.set(1.05, 0.75, 1.05);
+    body.position.y = 0.82;
+    const petalShades = [0x2a1430, 0x351a3a, 0x241026, 0x3d2044, 0x2e1834, 0x1e0e24];
+    petalShades.forEach((shade, i) => {
+      const petalMat = mat(shade, 0x2a0a30, 0.35);
+      const petal = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.34), petalMat);
+      const ang = (i / petalShades.length) * Math.PI * 2;
+      petal.position.set(Math.cos(ang) * 0.42, 1.18 + (i % 2) * 0.1, Math.sin(ang) * 0.42);
+      petal.rotation.y = -ang;
+      petal.rotation.z = 0.35;
+      g.add(petal);
+    });
+  }
+  if (kind === "reach") {
+    // THE REACH: a dark-thing body drawn long and low, stretched
+    // level with the ground it crosses — it reads as one more long
+    // shadow on the flat until it turns across your path; the
+    // shared eye pair sits forward, at the leading end. NO
+    // PointLight of its own — the husk owns the low light; this
+    // thing owns the crossing.
+    dark.color.set(0x100e08);
+    body.scale.set(1.6, 0.45, 0.75);
+    body.position.y = 0.45;
+    const shadowShades = [0x1a160c, 0x211c10, 0x14110a, 0x262013];
+    shadowShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1f1808, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.6), slabMat);
+      slab.position.set(-0.55 + i * 0.36, 0.62, (i % 2 === 0 ? 0.06 : -0.06));
+      g.add(slab);
+    });
+  }
+  if (kind === "pale") {
+    // THE PALE: a dark-thing body flattened and spread thin like
+    // a dusting that never settled — low, wide, pale-rimmed; flat
+    // dust planes across its back in the surface's own two
+    // substances (sandstone pale, shale grey) so at rest it reads
+    // as one more dusted patch of the flats; the shared eye pair
+    // sits low at the front. NO PointLight of its own — the husk
+    // owns the low light; this thing owns the exposure.
+    dark.color.set(0x12100c);
+    body.scale.set(1.35, 0.55, 1.1);
+    body.position.y = 0.55;
+    const dustShades = [0x2a2418, 0x33291a, 0x23231f, 0x3a2f1e];
+    dustShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), slabMat);
+      slab.position.set(-0.5 + i * 0.33, 0.72, (i % 2 === 0 ? 0.18 : -0.18));
+      g.add(slab);
+    });
+  }
+  if (kind === "pillar") {
+    // THE PILLAR: a dark-thing body drawn tall and narrow like a
+    // standing pillar — columnar, capital-crowned; a flat capital
+    // slab across the top in flag-brick shades so at a distance it
+    // reads as one more pillar of the realm until it steps off its
+    // post; the shared eye pair sits high, just under the capital.
+    // A low plinth, deliberately smaller than the bracehold's
+    // terrace plinth: the bracehold plants, the pillar stands.
+    // NO PointLight of its own — the husk owns the low light.
+    dark.color.set(0x0e1016);
+    body.scale.set(0.8, 1.45, 0.8);
+    body.position.y = 1.05;
+    const capitalMat = mat(0x2f2a20, 0x1a1408, 0.3);
+    const capital = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.18, 1.0), capitalMat);
+    capital.position.y = 1.82;
+    g.add(capital);
+    const capShades = [0x383126, 0x272219, 0x40382a];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.3), slabMat);
+      slab.position.set(-0.3 + i * 0.3, 1.68, (i % 2 === 0 ? 0.3 : -0.3));
+      g.add(slab);
+    });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 1.1), legMat);
+    plinth.position.y = 0.08;
+    g.add(plinth);
+  }
+  if (kind === "mesa") {
+    // THE MESA: a dark-thing body drawn low, wide and flat-topped
+    // like a mesa — a broad sandstone cap slab across the top in
+    // gold-sandstone shades so at a distance it reads as one more
+    // step of the terrace until it moves; the shared eye pair sits
+    // low, under the cap's edge. Wider and flatter than the
+    // bracehold: the bracehold plants on a terrace, the mesa is
+    // one. NO PointLight of its own — the husk owns the low light.
+    dark.color.set(0x120e08);
+    body.scale.set(1.5, 0.6, 1.3);
+    body.position.y = 0.62;
+    const capShades = [0x9a7a44, 0x8a6a38, 0xa8894f, 0x7a5c30];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 1.4), slabMat);
+      slab.position.set(0, 0.9 + i * 0.05, 0);
+      g.add(slab);
+    });
+  }
+  if (kind === "moss") {
+    // THE MOSS: a dark-thing body drawn low and wide like a mat
+    // — a broken cap of moss slabs across the crown in the
+    // realm's own greens, so at a distance it reads as one more
+    // moss patch of the Elven dressing until it moves; the shared
+    // eye pair sits low at the mat's front edge. Patterned on the
+    // thicket branch (the same realm family). NO PointLight of
+    // its own — the husk owns the low light.
+    dark.color.set(0x0d150b);
+    body.scale.set(1.15, 0.5, 1.15);
+    body.position.y = 0.5;
+    const capShades = [0x4a6a34, 0x5a7a3e, 0x3c5a2a, 0x6a8a48];
+    const capSpots = [[-0.3, -0.28], [0.3, -0.26], [-0.27, 0.29], [0.29, 0.27]];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x14200c, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.34), slabMat);
+      slab.position.set(capSpots[i][0], 0.78 + (i % 2) * 0.03, capSpots[i][1]);
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE CAPTAIN", epithet: "the guardian of the Unexpected Hall — authority kept too long in the dark; strike at the Heart when it bares" }, // THE CAPTAIN (F-GAME-90 slice 2): the redesign renames him on his own card
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE PILLAR", epithet: "a glimmer that learned the ni-knight — it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" },
+  mesa: { name: "THE MESA", epithet: "a glimmer that learned the logos — a table of gold sandstone that shows itself one phase in three and is thinner than it looks; hold the ten-pace band where its spit cannot reach, let it close, and finish it in two strikes on its lunge" },
+  moss: { name: "THE MOSS", epithet: "a glimmer that learned the elven shade — it does not chase you, it creeps to the moss on the way you are going and lies there; break your line so its post is worthless, and strike on the spit beat, never on its opening guard" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");

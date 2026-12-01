@@ -1,0 +1,184 @@
+=== teleportTo body demo90 13110-13145 ===
+  ideaSubmit: (title, body) => submitIdea(title, body),
+  ideaToggle: (force) => toggleIdeas(force),
+  doorPos: () => (tellingDoor ? tellingDoor.position : null),
+  doorAimed: () => tellingDoorAimed(),
+  teleportTo(x, z) {
+    // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+    // of the normal-gravity placement — it now takes the same
+    // gravity-aware stand (surfaceStandY) and the same gravDir
+    // sync as respawnAtArrival, so a debug teleport inside an
+    // inverted realm lands on the vault, not through the floor.
+    state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+    state.vel.set(0, 0, 0);
+    state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(x), scrollOfBlock(z));
+    const { sx, sy } = playerScroll();
+    ensureNeighborhood(state.realm, sx, sy);
+  },
+  surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+  // The Esc menu (2026-11-26): state + the same doors the menu's
+  // own rows take, so tests exercise the real behavior.
+  menuState() {
+    return {
+      open: menuIsOpen(),
+      panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+      newGameArmed,
+    };
+  },
+  toggleMenu: (f) => toggleMenu(f),
+  newGameKeys: () => [...NEW_GAME_KEYS],
+  bindings: () => ({ ...BIND }),
+  bindingFor: (action) => BIND[action],
+  setBinding: (action, code) => { setBinding(action, code); return { ...BIND }; },
+  settings: () => ({ ...SETTINGS }),
+  masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+  renderScaleNow: () => (renderer ? renderer.getPixelRatio() : null),
+  renderRadius: () => RENDER_R,
+  lanState: () => LAN.state(),
+=== fall hurt context 5600-5625 ===
+    banterFire({ type: "airborne", airMs: performance.now() - banterAirStart });
+  }
+  // Head-bob + weave: the camera rides the stride; strafing leans.
+  const moving = Math.hypot(state.vel.x, state.vel.z);
+  if (state.onGround && moving > 0.6) {
+    const prevPhase = state.bobPhase;
+    state.bobPhase += dt * moving * 1.9;
+    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) sfx.step();
+    state.movedTotal += moving * dt;
+    if (state.movedTotal - state.dialWalkMark >= 48) {
+      state.dialWalkMark = state.movedTotal;
+      joyMorseOnExplore("explore");
+    }
+  }
+  state._lean = THREE.MathUtils.lerp(state._lean || 0, -strafe * 0.02, 1 - Math.pow(0.001, dt));
+  // The first jump, landed: the ward's second half lifts (feedback #4).
+  if (state.jumped >= 1 && state.onGround) state.firstJumpDone = true;
+  // Fell out of the world entirely (should not happen; bedrock/vault).
+  if (state.pos.y < -12 || state.pos.y > WORLD_H + 14) {
+    playBeat("BEAT-fall");
+    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+    respawnAtArrival();
+  }
+  // Scroll crossing: your passage is written where pages change.
+  const key = `${state.realm}|${sx},${sy}`;
+  if (state.lastScrollKey && key !== state.lastScrollKey) {
+=== _fightTick world 2481-2535 ===
+  _fightTick(m, pcx, pcy) {
+    const rep = MONSTER_ACTIONS[m.kind] || [];
+    if (!rep.length) return; // the wisp learns nothing
+    if ((m.guardTicks || 0) > 0) m.guardTicks--;
+    m.fightTicks = (m.fightTicks || 0) + 1;
+    const stage = monsterFightStage(m.kind, m.fightTicks);
+    if (stage !== (m.fightStage || 0)) {
+      m.fightStage = stage;
+      this.fightEvents.push({ type: "monsterAction", action: "morph",
+        monsterId: m.id, kind: m.kind, damage: 0, stage,
+        gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+      this.log("morph", realmById(m.realmId).name,
+        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+    }
+    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage) - 1; // first action lands ON the interval-th fight tick
+    if (this.tickCount < m.nextActionTick) return;
+    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage);
+    const action = rep[(m.actionSeq || 0) % rep.length];
+    m.actionSeq = (m.actionSeq || 0) + 1;
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
+    const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+    // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+    // spit, shadow-spit) connects only with the fox inside
+    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+    // strike tick. A monster with no heading yet has never
+    // hunted; it faces its fox by the old rule (error 0). The
+    // guardian's slam is NOT here and takes no gate: it is an
+    // own-cell 3x3 ground AoE applied in the view (game3.js),
+    // avoided by not standing adjacent, not by out-facing it.
+    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+    if (action === "lunge") {
+      // A strike-range action: it connects within two cells. It does
+      // NOT step the thing in subspace — monster movement has one
+      // discipline (the hunt's steps, the snare's split, the husk's
+      // pace), pinned exactly by the suite, and an action that
+      // smuggled extra steps would break all three. The view
+      // carries the lunge's motion (the mesh darts on the event).
+      if (dist <= 2 && inArc) ev.damage = monsterActionDamage(m, 1); // F-GAME-41: distance AND facing
+      this.fightEvents.push(ev);
+    } else if (action === "spit" || action === "shadow-spit") {
+      const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+      if (dist <= range && inArc) { // F-GAME-41: distance AND facing
+        ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+        this.fightEvents.push(ev);
+      }
+    } else if (action === "guard" || action === "brace") {
+      m.guardTicks = 3; // braced for the next three ticks; one glance spends it
+      this.fightEvents.push(ev);
+    } else if (action === "roar") {
+      this.fightEvents.push(ev); // no damage: the sound of growing bolder
+    }
+  }
+  drainFightEvents() {
+=== fight tick cadence ===
+537:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5 };
+550:  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+1727:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1909:      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+2481:  _fightTick(m, pcx, pcy) {
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          homePace = bursting ? (snared ? speed : speed * 2) : 0;
+        }
+        this._monsterMove(m, m.hx, m.hy, homePace);
+      }
+      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+      // with the fox in its realm accrues its fight, morphs, and
+      // acts on its ticks. (A recoiling thing still accrues: the
+      // flinch costs it movement above, not time.)
+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+    }
+    // EE 995 (item 9): things of the dark also RISE at random
+    // intervals while the fox walks a realm — not only when a
+    // scroll is first opened. The wait is drawn fresh each time
+    // from the tick's own hash (45–149 ticks, irregular by
+    // construction); a rise lands at the sphere's approach
+=== engagement condition surface ===
+      // EE 995 (item 9): entering the player's sphere ENGAGES a
+      // surface thing of the dark — its phase pins to visible,
+      // the strike can always find it, and the reaper below will
+      // never sink it back WHILE it stays engaged. F-GAME-33:
+      // what has found you stays — until you leave it behind
+      // (the disengage block immediately below).
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && !m.engaged && !heldOff && !guardOn &&
+          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+        m.engaged = true;
+        m.phase = 0;
+        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the dark thing has entered the fox's sphere — it will not fade now");
+      }
+      // F-GAME-33 (EE 1328): engagement ENDS. A thing the fox has
+      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+      // the hysteresis countdown above and the login-guard clear in
+      // armLoginGuard: _disengage opens the REENGAGE window for
+      // every kind it releases, and the window must be able to run
+      // out for the release to mean what it means for the others.
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
+        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+        if (ddx * ddx + ddy * ddy > hard * hard) {
+          this._disengage(m);
+        } else if (ddx * ddx + ddy * ddy > rr * rr) {
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
+        }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+=== harness yaw sets between line 900 and 1002 ===
+1:  check("portal regression: an uphill walk-through crosses (defect 2)",
+2:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+5:  await walkThroughRift("nova");
+9:  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the slope door
+11:  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+32:  // THE SPECTRAL FLUTE (v5, feedback #6): shift-drag across the
+71:    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+=== DONE ===

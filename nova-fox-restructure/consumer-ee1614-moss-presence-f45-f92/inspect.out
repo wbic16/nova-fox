@@ -1,0 +1,176 @@
+=== HUM test3.mjs CONFLICT INSPECTION ===
+merged_bytes=776849 merged_lines=13202
+16:<<<<<<< /tmp/c1614-cur
+18:=======
+20:>>>>>>> /tmp/c1614-hum/test3.mjs
+--- conflict region with context (30 lines around) ---
+conflict_start_line=16 total_lines=13202
+     1	// Nova Fox demo3 — headless playtest of the world module.
+     2	// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+     3	import { existsSync, readFileSync, readdirSync } from "node:fs";
+     4	import { gunzipSync } from "node:zlib";
+     5	import { createHash } from "node:crypto";
+     6	import {
+     7	  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+     8	  PORTAL_CODES, portalCodeFor,
+     9	  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+    10	  kernels, hashStringJS, genFoamJS, lifeStepJS,
+    11	  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+    12	  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+    13	  BRUSHES, brushBlocks,
+    14	  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+    15	  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+    16	<<<<<<< /tmp/c1614-cur
+    17	  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed,
+    18	=======
+    19	  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+    20	>>>>>>> /tmp/c1614-hum/test3.mjs
+    21	  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+    22	  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+    23	  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+    24	  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+    25	  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+    26	  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+    27	  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+    28	  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+    29	  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+    30	  chiselYield,
+    31	  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+    32	  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+    33	  clusterField, realmFingerprint, realmRouteCheck,
+    34	  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+    35	  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+    36	  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+    37	  boulderClusterGate, groveCell,
+    38	  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+    39	  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+    40	  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+    41	  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+    42	  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+    43	  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+    44	  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+    45	  guardianPhase, guardianStrikeDamage,
+    46	  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+    47	  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+    48	  LOW_HP_FRAC, lowHpWhite,
+    49	  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+    50	  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+    51	  joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+    52	  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+    53	} from "./world.js";
+    54	import * as WORLD from "./world.js";
+    55	import {
+    56	  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+    57	  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+    58	  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+    59	  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+    60	  handdownLine, sendHanddown, applyHanddowns,
+    61	  verifyGumroadKey, applyGumroadVerification,
+    62	  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+    63	  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+    64	  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+    65	  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial, FLUX_PER_DEFEAT, MELT_FLUX_COST, creditDefeatFlux, trySpendFlux,
+    66	  flightUnlocked,
+    67	  ladderLampBonuses,
+    68	  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+    69	  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+    70	} from "./economy.js";
+    71	import {
+    72	  IDENTITY_LETTER_WORDS, IDENTITY_DIGIT_WORDS, IDENTITY_ATLAS36,
+    73	  expandUsername, holographicCoordinate, formatCoordinate, parseCoordinate,
+    74	  coordsEqual, coordSum, currentEE, playerIdFor,
+    75	  registerHome, validHomeChoice, HOME_COMPONENT_MIN, HOME_COMPONENT_MAX,
+    76	  identityLine, parseIdentityBoard, registeredHomes,
+    77	  newIdentityState, loadIdentityState, issueIdentity,
+    78	  homeSelectionOffered, chooseHome, resetHome, accountSummary,
+    79	  hardcoreEntryVisible, setHardcore, burnChosenHome,
+    80	  captureDeath, noteVisited, beginLife, applyDeath, clearRescue,
+    81	  hidingTableIndex, tableShowsTune, IDENTITY_TUNE_LINE,
+    82	  noteTuneRevealed, noteTuneKeyed,
+    83	  viewportList, viewportUse, viewportLookView, viewportPlacements,
+    84	} from "./identity.js";
+    85	import {
+    86	  SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
+    87	  solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
+    88	  solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
+    89	  solverResultLine, solverCreditLine, parseSolverScroll, resolveSolver,
+    90	  solverCreditExists, solverDayKey, solverFirstDay, solverCapTwelfths,
+    91	  solverStanding, solverGrantTwelfths, solverGrantFor, nextSolverUnit,
+    92	  applySolverTwelfths, buildSolverWorkerSource, solverLifeStep,
+    93	} from "./solver.js";
+    94	import {
+    95	  FORM_LIMITS, FORM_EXAMPLES, FORM_EXAMPLE_MIXED,
+    96	  formByteLength, parseForm, formStanding, frameIndexAt, frameNeed,
+    97	  sanitizeSvg, svgNaturalSize, svgContentBounds,
+    98	  newFormState, loadFormState, applyForm, clearForm,
+    99	  formChartLine, formOffLine, parseFormChart,
+   100	  b64encodeUtf8, b64decodeUtf8,
+   101	} from "./forms.js";
+   102	import {
+   103	  RUN_KIND, RUN_SPLITS, RUN_FINISH_BEAT, splitForBeat, deepStoneNear,
+   104	  formatRunTime, newRunRecording, recEvent, verifyRecording,
+   105	  serializeRecording, parseRecording, telemetryMessage,
+   106	} from "./speedrun.js";
+   107	import {
+   108	  BANTER_LINES, BANTER_BY_N, BANTER_TUNABLES,
+   109	  createBanter, banterEvent, banterSnapshot,
+   110	} from "./banter.js";
+   111	import {
+   112	  SCHEME_PREF_KEY, schemeFromPref, schemeFromLegacy, isScheme,
+   113	  otherScheme, prefForScheme, resolveScheme, schemeBeatId,
+   114	} from "./scheme.js";
+   115	import {
+   116	  GRAV_BASE, TERM_BASE, FREQ_RIPPLE, FREE_MAG, FREE_FREQ, WRITE_GAP_MS,
+   117	  SOS_PATTERN, HOME_REALM, HOME_ARRIVAL, MAG_STOPS, FREQ_STOPS, DIAL_REALMS,
+   118	  MORSE, MORSE_ORDER, MORSE_COUNT, MORSE_LS_KEY, DIAL_LS_KEY,
+   119	  encodeMorse, encodeCoord, decodeMorse, isSos, classifyTap, applyTap,
+   120	  interpretLock, clampStop, dialRangeUnlocked, proposeDial, gravityStep,
+   121	  dialLine, parseDialScroll, latestDialByPlayerRealm, writeGapOpen,
+   122	  dailyShiftOpen, shiftGate, newDialInstrument, saveDialInstrument,
+   123	  loadDialInstrument, rememberDial, dialReading, applyDialRecords,
+   124	  PENTA_STEPS, midiToHz, symbolPitch, dialPitch, coordPitch, tapPitch,
+   125	  tonePartials, confirmChord, sosCadence, spectrumColor,
+   126	  LEITNER_INTERVALS_MS, newMorseDeck, reviewCard, dueCard, introduceNext,
+   127	  sosReady, saveMorseDeck, loadMorseDeck, morseChart, joyMorseCue, cardBySymbol,
+   128	} from "./gdial.js";
+   129	import {
+   130	  IDEA_TITLE_MAX, IDEA_BODY_MAX, IDEA_LIMITS,
+   131	  validateIdea, makeIdeaId,
+   132	  serializeIdea, parseIdeaLine, serializeStatus, parseStatusLine,
+   133	  parseIdeas, parseIdeaScroll, roadmapSplit,
+   134	  ROADMAP_UPCOMING_MAX, ROADMAP_SHIPPED_MAX,
+   135	  ideaB64Encode, ideaB64Decode,
+   136	} from "./ideas.js";
+--- tail of merged file after >>>>>>> ---
+conflict_end_line=20
+>>>>>>> /tmp/c1614-hum/test3.mjs
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+  chiselYield,
+--- compare: current tree test3 tail, hum other tail, moss base tail ---
+current_lines=13166
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+hum_other_lines=13110
+}
+
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+mossbase_lines=13078
+}
+
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== INSPECT DONE ===

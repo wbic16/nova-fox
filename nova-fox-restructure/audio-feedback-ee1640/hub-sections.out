@@ -1,0 +1,1387 @@
+===== game3.js lines 1-220 =====
+// Nova Fox demo3 — view + input + game loop.
+//
+// Three.js renders a first-person voxel world GENERATED from subspace
+// state (world.js). This file holds no world truth: terrain, features,
+// gravity, monsters, and the quest all live in the Subspace; the view
+// meshes what genChunk() derives, reports events back for inscription,
+// and obeys the gravity the current scroll declares.
+//
+// The veil binds everything in-fiction: chart, rift, tune, page, the
+// dark. The readout panel is demo instrumentation for Will, labelled
+// as such — it may name machinery the fiction never mentions.
+
+// ---------- the ship stamp: the version is an epoch ---------------------
+// Nova Fox versions derive from the Exocortical Epoch they ship
+// within (Will, 2026-11-26). The epoch: EE 1 opened at unix
+// 1795327200 (2026-11-22 00:00 CST), each epoch runs 420 seconds,
+// EE = floor((now − 1795327200) / 420) + 1. The token below is the
+// ONE place the version lives in the source: at staging time its
+// digits are rewritten to the then-current epoch, and the staged
+// file is hashed after stamping. The stamp stands nowhere on
+// screen — hovering the standing realm title speaks it, as hover
+// text; on touch, a tap on the title toggles it.
+const NF_SHIP_EE = "NF_SHIP_EE:1630";
+const SHIP_EE = NF_SHIP_EE.split(":")[1];
+document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
+
+// ---------- the Full boot progress (F-GAME-5) ---------------------------
+// The Full build's own loading bar: #nf-progress is driven HERE, from
+// the boot's real milestones — the module waking, the wasm core's
+// init, the subspace's construction, the renderer's creation, the
+// arrival neighborhood's chunk generation, and the first painted
+// frame — never from the Lite narration prefetch (that driver needs
+// NF_LITE, which this build does not define, so it never runs here
+// and the bar once stayed hidden for the whole load). The fill is
+// the boot's own state; BOOT_MIN_VISIBLE_MS is only a minimum-
+// visibility hold on top of it — the Lite loader's
+// LOADER_MIN_VISIBLE_MS discipline: a fast boot must not flash the
+// bar past unnoticed. The element stands at z-index 60, above the
+// opening menu (#splash, z-index 40), never hidden behind it.
+const BOOT_MIN_VISIBLE_MS = 5000;
+const bootProgress = {
+  shownAt: 0,
+  frac: 0,
+  show(frac, note) {
+    this.frac = Math.max(this.frac, frac);
+    const wrap = document.getElementById("nf-progress");
+    if (!wrap) return;
+    if (!this.shownAt) this.shownAt = Date.now();
+    wrap.hidden = false;
+    const bar = document.getElementById("nf-progress-bar");
+    if (bar) bar.style.width = Math.round(this.frac * 100) + "%";
+    const noteEl = document.getElementById("nf-progress-note");
+    if (noteEl) noteEl.textContent = note;
+    window.__nfBootProgress = { frac: this.frac, note, shownAt: this.shownAt };
+  },
+  complete() {
+    this.show(1, "the world is here");
+    // The hold runs from completion, not from first show: the
+    // boot's synchronous stretches (chunk generation above all)
+    // block the main thread, so a hold measured from first show
+    // can expire while the bar is still unpainted — time no poll
+    // can see. From completion, the bar is guaranteed a full
+    // BOOT_MIN_VISIBLE_MS of observable visibility before it
+    // retires (total visibility is therefore always >= the hold).
+    const waitMs = BOOT_MIN_VISIBLE_MS;
+    setTimeout(() => {
+      // If Joy's voice has taken the bar over (the Lite prefetch
+      // drives the same element), it owns the retirement, not us.
+      const noteEl = document.getElementById("nf-progress-note");
+      if (noteEl && noteEl.textContent !== "the world is here") return;
+      const wrap = document.getElementById("nf-progress");
+      if (wrap) wrap.hidden = true;
+    }, waitMs);
+  },
+};
+bootProgress.show(0.05, "Nova Fox is waking\u2026");
+{ const bpWrap = document.getElementById("nf-progress");
+  if (bpWrap) bpWrap.addEventListener("click", () => { if (window.__splashDismiss) window.__splashDismiss(); }); }
+
+// ---------- boot ------------------------------------------------------
+
+const wasmBytes = Uint8Array.from(atob(NOVA_CORE_WASM_B64), (c) =>
+  c.charCodeAt(0)
+);
+await kernels.init(wasmBytes);
+bootProgress.show(0.2, "the core is awake\u2026");
+
+const sub = new Subspace();
+bootProgress.show(0.35, "the world is remembered\u2026");
+
+const state = {
+  realm: "nova",
+  pos: new THREE.Vector3(8.5, 20, 8.5), // feet
+  vel: new THREE.Vector3(),
+  yaw: Math.PI * 0.75, // face the meadow, the Hall's hill beyond
+  pitch: -0.05,
+  onGround: false,
+  gravDir: 1,
+  hp: 20, maxHp: 20,
+  invulnUntil: 0,
+  notes: [], // note numbers collected toward a chord
+  notesTimer: null,
+  lastPortal: null, // EE 1339: the last portal-code crossing {code, kind}, if any
+  pocketChord: null, // the tune of the pocket page we stand in, if any
+  pocketScroll: null, // {sx, sy} of that pocket page
+  lastScrollKey: "",
+  movedTotal: 0,
+  jumped: 0,
+  notesPlayed: 0,
+  flips: 0,
+  invertFxT0: -1e9, // when the last real gravity inversion began (demo10)
+  invertFxOn: false, // the degauss treatment is on screen right now
+  guideStep: 0,
+  guideDone: false,
+  transit: null, // the rift crossing in progress, or null (EE 1034: a tunnel walk, in the world itself)
+  // v3 state
+  flying: false, // EE 1034 (item 5), re-ruled EE 1338: flight — gated by flightUnlocked (purchase unlocks flight)
+  dialMag: 2, dialFreq: 0, // the gravity dial: Standard + Still until a reading says otherwise
+  dialOpen: false, dialPattern: "", dialTapAt: 0, dialDownAt: 0, dialWalkMark: 0,
+  weapon: null, // null = bare strike; "lance" = the Star Lance
+  ownsSword: false, // EE 1023 (item 5): picked up, whether or not in hand
+  ownsLance: false,
+  charms: { swift: false, ward: false, bright: false },
+  wardCharge: 0, // the Ward Charm's one turned blow
+  // EE 1037 (item 4): the fight skills — the dash and the charged
+  // strike. dashUntil/dashCdUntil are performance.now() stamps;
+  // the charge lives between a strike press and its release.
+  dashUntil: 0, dashCdUntil: 0, dashDirX: 0, dashDirZ: 0, dashQueued: false,
+  // P-4 (tier 2): the gravity feint's stamps, and the shaping
+  // strike's rate-limit counters (the gate itself is world.js's
+  // shapeStrikeAllowed; the view keeps the counters).
+  feintUntil: 0, feintCdUntil: 0, feintQueued: false, feintDirX: 0, feintDirZ: 0,
+  shapeLastMs: 0, shapeWindowStart: 0, shapeWindowCount: 0,
+  charging: false, chargeStart: 0, chargeReady: false, swingCharged: false,
+  firstJumpDone: false, // invulnerable until the first jump lands (feedback #4)
+  wispKills: 0,
+  gestureUsed: false,
+  introKind: null,
+  introUntil: 0,
+  warpT0: 0, // when the warp announcement last fired (demo18)
+  realmSince: 0, // when the fox entered the realm it stands in (demo18)
+  swingT: 1, // swing-arc animation clock (1 = idle)
+  lastGuideBeat: null,
+  introduced: new Set(JSON.parse((() => {
+    try { return localStorage.getItem("nova-phox-introduced") || "[]"; }
+    catch (e) { return "[]"; }
+  })())),
+  bobPhase: 0,
+  dead: false,
+  // v5 state
+  brush: 0, // index into BRUSHES (world.js) — the chisel's size (feedback #4)
+  matSel: 0, // P-2: the BLOCK id the place verb will set (0 = none chosen yet)
+  scheme: "WASD", // control scheme (feedback #5); the other is AWEF
+  lamp: false, // the fox's own light (feedback #12)
+  workshopLights: false, // EE ~1396/1397: The Workshop's lights — a view property like the lamp, never a world fact; set at each Workshop entry from the OS preference, then owned by the Workshop-lights toggle
+  viewportLook: null, // F-GAME-57/58: the viewport being looked through ({ vp, view }), while the look stands
+  viewportCrossAt: 0, // F-GAME-57: the last viewport step-through (its cooldown keeps one crossing one crossing)
+  foxVision: false, // Fox Vision: the Hall sense (Will, 2026-11-26)
+  flute: null, // a shift-drag in progress (feedback #6)
+  splash: true, // the logo panel is up (feedback #15)
+  extras: false, // optional UI components shown (2026-11-26); off by default
+  introOpen: false, // the Arrival screen's film is showing (feedback #14)
+  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
+  exploreMoved0: 0, // movedTotal when the guide handed the game over
+  jitShown: new Set(), // just-in-time guide steps already surfaced (#19)
+};
+
+// Spawn: Nova Prime, on the surface of the arrival column.
+state.pos.set(ARRIVAL.nova.x + 0.5, heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01, ARRIVAL.nova.z + 0.5);
+sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
+state.realmSince = performance.now(); // the spawn realm is "entered" now (demo18)
+ensureNeighborhood(state.realm, 0, 0);
+// The training wisp (feedback #2): a pale, harmless thing set in the
+// spawn meadow for learning the strike on. It never hunts, never hurts.
+state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+
+function playerScroll() {
+  return {
+    sx: scrollOfBlock(Math.floor(state.pos.x)),
+    sy: scrollOfBlock(Math.floor(state.pos.z)),
+  };
+}
+function ensureNeighborhood(realmId, sx, sy) {
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) sub.getScroll(realmId, sx + dx, sy + dy, true);
+}
+
+// ---------- small helpers ----------------------------------------------
+
+const $ = (id) => document.getElementById(id);
+function toast(text, ms = 6500) {
+  const el = $("comms");
+  el.textContent = text;
+  el.style.opacity = "1";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.style.opacity = "0"; }, ms);
+}
+function realmName(id) {
+  return realmById(id).name;
+}
+
+// ---------- audio (all synthesized; the world speaks) --------------------
+
+const NOTE_SCALE = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17]; // semitones
+const sfx = {
+  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
+  heldSuspend: false, // the unwatched-tab hold froze the clock (2026-11-26)
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = SETTINGS.master;
+      this.master.connect(this.ctx.destination);
+      // Ambient wind: looped noise through a low filter, barely there.
+      const len = this.ctx.sampleRate * 2;
+===== game3.js lines 200-640 =====
+}
+
+// ---------- audio (all synthesized; the world speaks) --------------------
+
+const NOTE_SCALE = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17]; // semitones
+const sfx = {
+  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
+  heldSuspend: false, // the unwatched-tab hold froze the clock (2026-11-26)
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = SETTINGS.master;
+      this.master.connect(this.ctx.destination);
+      // Ambient wind: looped noise through a low filter, barely there.
+      const len = this.ctx.sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        d[i] = last * 3.2;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = "lowpass"; filt.frequency.value = 420;
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0.05;
+      src.connect(filt).connect(this.windGain).connect(this.master);
+      src.start();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.value = 0.07; lfoGain.gain.value = 0.02;
+      lfo.connect(lfoGain).connect(this.windGain.gain);
+      lfo.start();
+    } catch (e) {
+      this.ctx = null; // audio failed; the game goes on
+    }
+  },
+  env(gain, t, peak, decay) {
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(peak, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  },
+  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
+    this.env(g, t, peak, decay);
+    osc.connect(g).connect(this.master);
+    osc.start(t); osc.stop(t + decay + 0.05);
+  },
+  // The gravity dial's voice: the same oscillator, stacked as
+  // harmonic partials (gdial.js tonePartials). No samples.
+  partial(hz, { peak = 0.1, decay = 0.18, delay = 0 } = {}) {
+    for (const p of tonePartials(hz)) {
+      this.tone(p.hz, {
+        type: p.n === 1 ? "sine" : "triangle",
+        peak: peak * p.gain,
+        decay: Math.max(0.05, decay * (1.05 - p.n * 0.12)),
+        delay,
+      });
+    }
+  },
+  sidetone(el, freqIndex) {
+    const hz = tapPitch(el, freqIndex);
+    if (!hz) return;
+    this.partial(hz, { peak: el === "-" ? 0.09 : 0.07, decay: el === "-" ? 0.32 : 0.12 });
+  },
+  confirm(symbol) {
+    const chord = confirmChord(symbol);
+    if (!chord) return;
+    chord.forEach((n, i) => this.partial(n.hz, { peak: 0.08, decay: 0.55, delay: i * 0.03 }));
+  },
+  sos() {
+    sosCadence().forEach((n, i) => this.partial(n.hz, { peak: 0.1, decay: n.hold + 0.35, delay: i * 0.26 }));
+  },
+  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const len = Math.max(1, (decay + 0.05) * this.ctx.sampleRate);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq;
+    const g = this.ctx.createGain();
+    g.gain.value = peak;
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t);
+  },
+  pluck(noteIdx) {
+    // The instrument: a plucked string, bright attack, long ring.
+    const f = 196 * Math.pow(2, NOTE_SCALE[noteIdx] / 12);
+    this.tone(f, { type: "triangle", peak: 0.5, decay: 0.9 });
+    this.tone(f * 2, { type: "sine", peak: 0.18, decay: 0.45 });
+  },
+  humTone(freq, { peak = 0.06, decay = 0.5 } = {}) {
+    // F-GAME-87: Joy's hum voice — sine-led, lowpassed, soft attack/release.
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator(); osc.type = "sine"; osc.frequency.setValueAtTime(freq, t);
+    const osc2 = this.ctx.createOscillator(); osc2.type = "triangle"; osc2.frequency.setValueAtTime(freq * 2, t);
+    const filt = this.ctx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 900;
+    const gn = this.ctx.createGain();
+    gn.gain.setValueAtTime(0, t);
+    gn.gain.linearRampToValueAtTime(peak, t + 0.09);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    const g2 = this.ctx.createGain(); g2.gain.value = 0.25;
+    osc.connect(filt); osc2.connect(g2).connect(filt); filt.connect(gn).connect(this.master);
+    osc.start(t); osc2.start(t); osc.stop(t + decay + 0.05); osc2.stop(t + decay + 0.05);
+  },
+  step() {
+    this.stepAlt = !this.stepAlt;
+    this.noise({ peak: 0.10, decay: 0.07, freq: this.stepAlt ? 500 : 380 });
+  },
+  jump() { this.tone(300, { type: "sine", peak: 0.15, decay: 0.18, slide: 160 }); },
+  land() { this.noise({ peak: 0.16, decay: 0.1, freq: 220, type: "lowpass" }); },
+  hurt() {
+    this.tone(140, { type: "sawtooth", peak: 0.3, decay: 0.25, slide: -60 });
+    this.noise({ peak: 0.22, decay: 0.18, freq: 300, type: "lowpass" });
+  },
+  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+  // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+  // noise when struck" — the recoil lives in subspace (recoilTicks);
+  // this is its voice, from the same synthesized kit, per kind: a
+  // glimmer yelps high, a husk crackles low (banked embers popping),
+  // the Keeper groans deep, the wisp chirps pale. No assets.
+  monsterHurt(kind) {
+    if (!this.ctx || this.muted) return;
+    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+    if (kind === "flicker") {
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "stratum") {
+      // THE STRATUM: a dry layered crack — band splitting from band.
+      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+    } else if (kind === "thicket") {
+      // THE THICKET: a dry rustle and snap — stems parting, a stem breaking.
+      this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+    } else if (kind === "withe") {
+      // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+      this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+      this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+    } else if (kind === "bloom") {
+      // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+      this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+      this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+    } else if (kind === "reach") {
+      // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+      this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+    } else if (kind === "pale") {
+      // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+      this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+      this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+    } else if (kind === "pillar") {
+      // THE PILLAR: a stone-flag crack — flag-brick parting as the post breaks.
+      this.tone(158, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -75 });
+      this.noise({ peak: 0.21, decay: 0.2, freq: 860, type: "highpass" });
+    } else if (kind === "mesa") {
+      // THE MESA: a thin sandstone cap cracking — a table of stone splitting along its step.
+      this.tone(132, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 560, type: "highpass" });
+    } else if (kind === "moss") {
+      // THE MOSS: a soft mat-tear — damp moss parting as the mat breaks.
+      this.tone(122, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 640, type: "highpass" });
+    } else if (kind === "undercut") {
+      // THE UNDERCUT: a low wet scrape — the cut answering back.
+      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+    } else if (kind === "wisp") {
+      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+    } else {
+      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+    }
+  },
+  monsterMorph(kind) {
+    // The morph sounds: a rising strain, kind-low for the husk.
+    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "mesa" ? 136 : kind === "moss" ? 124 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "mesa" ? 550 : kind === "moss" ? 440 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+  },
+  whistlerWhistle() {
+    // THE WHISTLER (F-GAME-90 slice 1, EE 1589): four notes of a
+    // familiar-feeling tune in tempo, the fifth a quarter-tone flat,
+    // then one beat of silence too long. Synthesized from this same
+    // kit — no asset. The peak is whistleGainAt(distance): a
+    // constant, NOT the distance falloff other sounds use — the
+    // whistle stays present however far away he is.
+    if (!this.ctx || this.muted) return;
+    this.stats.whistles = (this.stats.whistles || 0) + 1;
+    for (let i = 0; i < WHISTLE_SEMITONES.length; i++) {
+      const delay = i * (WHISTLE_NOTE_MS / 1000);
+      this.tone(whistleNoteHz(i), { type: "sine", peak: whistleGainAt(0), decay: 0.34, delay });
+      this.tone(whistleNoteHz(i) * 2, { type: "sine", peak: whistleGainAt(0) * 0.3, decay: 0.2, delay });
+    }
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+    // no voice, and the parenthetical is never fed to any speech.
+    if (!this.ctx || this.muted) return;
+    this.stats.winds++;
+    const t = this.ctx.currentTime;
+    // The gust: brown noise (the ambient wind's integrator) given an
+    // arc, breathing through a band that opens and closes.
+    const dur = 5.5;
+    const len = Math.floor(dur * this.ctx.sampleRate);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      const arc = Math.sin(Math.PI * (i / len));
+      d[i] = last * 3.2 * arc * arc;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "bandpass"; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(320, t);
+    f.frequency.linearRampToValueAtTime(880, t + dur * 0.45);
+    f.frequency.linearRampToValueAtTime(300, t + dur);
+    const g = this.ctx.createGain();
+    g.gain.value = 0.5;
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t);
+    // The swell: the instrument's root chord blooming — root, third,
+    // fifth, octave, ninth — sines arriving in turn, ringing long,
+    // quiet under the voice.
+    [0, 4, 7, 12, 14].forEach((st, i) => {
+      const o = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = 196 * Math.pow(2, st / 12);
+      const t0 = t + 0.25 + i * 0.16;
+      og.gain.setValueAtTime(0, t0);
+      og.gain.linearRampToValueAtTime(0.11, t0 + 1.1);
+      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.2);
+      o.connect(og).connect(this.master);
+      o.start(t0); o.stop(t0 + 5.4);
+    });
+  },
+  flip() {
+    this.tone(180, { type: "sine", peak: 0.25, decay: 0.5, slide: 240 });
+    this.tone(270, { type: "sine", peak: 0.15, decay: 0.5, slide: 360, delay: 0.06 });
+  },
+  degauss() {
+    // The CRT's thunk-buzz (demo10): a low thunk as the coil
+    // fires, then its hum — a sagging buzz at twice-mains that
+    // rings down as the field settles. Synthesized from the same
+    // tone/noise kit as every sound here; no asset, no download.
+    this.tone(64, { type: "sine", peak: 0.5, decay: 0.28, slide: -22 });
+    this.noise({ peak: 0.25, decay: 0.2, freq: 240, type: "lowpass" });
+    this.tone(118, { type: "sawtooth", peak: 0.16, decay: 1.5, slide: -30, delay: 0.03 });
+    this.tone(236, { type: "sawtooth", peak: 0.07, decay: 1.1, slide: -55, delay: 0.03 });
+    this.tone(59, { type: "square", peak: 0.1, decay: 0.9, slide: -12, delay: 0.03 });
+  },
+  portal() {
+    [0, 4, 7, 11].forEach((st, i) =>
+      this.tone(220 * Math.pow(2, st / 12), { peak: 0.22, decay: 0.8, delay: i * 0.07 }));
+    this.noise({ peak: 0.12, decay: 0.7, freq: 1200, type: "highpass" });
+  },
+  whirrNodes: null,
+  whirr(on) {
+    // Play 1 (Attempt 2, ported by A2-CARVE): a standing portal
+    // WHIRRS while the fox is near it (and all through a transit)
+    // — two detuned sines at the edge of hearing, the battleDrone
+    // idiom. No spin, just sound.
+    if (!this.ctx) return;
+    if (on && !this.whirrNodes) {
+      try {
+        const gn = this.ctx.createGain(); gn.gain.value = 0;
+        gn.gain.linearRampToValueAtTime(0.035, this.ctx.currentTime + 0.6);
+        const o1 = this.ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 82;
+        const o2 = this.ctx.createOscillator(); o2.type = "triangle"; o2.frequency.value = 164.5;
+        o1.connect(gn); o2.connect(gn); gn.connect(this.master);
+        o1.start(); o2.start();
+        this.whirrNodes = { g: gn, o1, o2 };
+      } catch (e) { /* no whirr; the portal still pulses */ }
+    } else if (!on && this.whirrNodes) {
+      const wn = this.whirrNodes; this.whirrNodes = null;
+      try {
+        wn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.35);
+        wn.o1.stop(this.ctx.currentTime + 0.45); wn.o2.stop(this.ctx.currentTime + 0.45);
+      } catch (e) { /* already silent */ }
+    }
+  },
+  chime() {
+    [0, 4, 7, 12].forEach((st, i) =>
+      this.tone(523 * Math.pow(2, st / 12), { type: "sine", peak: 0.25, decay: 0.9, delay: i * 0.09 }));
+  },
+  powerup() {
+    // EE 995 (item 10): a found powerup gets its own sound — a
+    // rising major climb with a shimmer over it, distinct from
+    // the quest chime and the warp boom.
+    [0, 4, 7, 12, 16].forEach((st, i) =>
+      this.tone(392 * Math.pow(2, st / 12), { type: "sine", peak: 0.24, decay: 0.7, delay: i * 0.06 }));
+    this.noise({ peak: 0.07, decay: 0.5, freq: 2600, type: "highpass", delay: 0.04 });
+  },
+  // v5 (feedback #13): little chip tunes — square-wave melodies on
+  // the instrument's own eleven notes, for the moments that earn
+  // one (a pickup's two-note lift, the day's tune played back as a
+  // melody when its page is claimed, the quest's fanfare). Music
+  // only: the old no-sound-effects note stands for everything else.
+  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+  melody(notes, { gap = 150 } = {}) {
+    if (!this.ctx || this.muted) return;
+    this.stats.melodies++;
+    notes.forEach((n, i) => {
+      const f = 196 * Math.pow(2, NOTE_SCALE[(n - 1) % 11] / 12);
+      this.tone(f, { type: "square", peak: 0.15, decay: 0.32, delay: (i * gap) / 1000 });
+      this.tone(f * 2, { type: "square", peak: 0.05, decay: 0.18, delay: (i * gap) / 1000 });
+    });
+  },
+  // v5 (feedback #24): the contact cue that replaced the retired
+  // spoken line — a short, low burst of noise when a hit lands.
+  // Not a voice, not a word: just the sound of being reached.
+  contactNoise() {
+    if (!this.ctx || this.muted) return;
+    this.stats.contactNoises++;
+    this.noise({ peak: 0.34, decay: 0.22, freq: 240, type: "lowpass" });
+    this.noise({ peak: 0.16, decay: 0.1, freq: 900 });
+  },
+  // EE 1034 (item 3): the battle cues — quiet, from this same
+  // kit. In: two low tones, close together. Out: one soft
+  // falling tone. Underneath, while combat lasts: two detuned
+  // sines at the edge of hearing.
+  slam() {
+    // EE 1037 (item 3): the Shadow's fall — weight, not volume: a
+    // low sine dropping, and the room's noise under it.
+    this.noise({ peak: 0.3, decay: 0.28, freq: 220 });
+    this.tone(52, { type: "sine", peak: 0.22, decay: 0.34, slide: -14 });
+  },
+  battleIn() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleIns++;
+    this.tone(98, { type: "sine", peak: 0.12, decay: 0.5 });
+    this.tone(147, { type: "sine", peak: 0.08, decay: 0.6, delay: 0.09 });
+  },
+  battleOut() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleOuts++;
+    this.tone(147, { type: "sine", peak: 0.07, decay: 0.5, slide: -49 });
+  },
+  droneNodes: null,
+  battleDrone(on) {
+    if (!this.ctx) return;
+    if (on && !this.droneNodes) {
+      try {
+        const g = this.ctx.createGain();
+        g.gain.value = 0;
+        g.gain.linearRampToValueAtTime(0.03, this.ctx.currentTime + 0.8);
+        const o1 = this.ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
+        const o2 = this.ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = 55.4;
+        o1.connect(g); o2.connect(g); g.connect(this.master);
+        o1.start(); o2.start();
+        this.droneNodes = { g, o1, o2 };
+      } catch (e) { /* no drone; the edge cues still speak */ }
+    } else if (!on && this.droneNodes) {
+      const dn = this.droneNodes; this.droneNodes = null;
+      try {
+        dn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.4);
+        dn.o1.stop(this.ctx.currentTime + 0.5); dn.o2.stop(this.ctx.currentTime + 0.5);
+      } catch (e) { /* already silent */ }
+    }
+  },
+  coinChime() {
+    // EE 1034 (item 4): a whole credit landing — one soft high
+    // tone, deliberately quieter than any fanfare.
+    this.tone(880, { type: "sine", peak: 0.09, decay: 0.5 });
+    this.tone(1318, { type: "sine", peak: 0.05, decay: 0.6, delay: 0.07 });
+  },
+};
+
+// ---------- music (MW-1/MW-2: the realm loops ride one bus) ---------------
+// The wiring design of record is MUSIC-WIRING-DESIGN.md (EE 1323)
+// §1-§3. MW-2 delivers the engine: the bus, the duck, the state
+// machine skeleton (BASE/TRANSIT/FIGHT, priority FIGHT > TRANSIT >
+// BASE), realm crossfades, and the musicState() probe surface. The
+// rift-shift motif synth is MW-3; the fight/transit edge executors
+// (bar-line swap, transit hooks) are MW-4 — the transitions below
+// are the skeleton those executors will refine, not the contract.
+// The pure music core lives in music.js (Modularization Step 1, EE 1624); the engine below consumes it.
+
+const music = {
+  bus: null, duck: null, slots: {},
+  buffers: new Map(), failed: new Set(), loading: new Map(),
+  curState: "BASE", curTrackId: null, curRealm: null, baseRealm: null,
+  basePending: null, transitFromRealm: null, duckDb: 0, preloaded: false,
+  motifInfo: null, motifGain: null, baseStartedAt: null, baseTempoBpm: 0,
+  // MW-4 port: per-slot voice start records (the MW-3 barGrid
+  // machinery, extended from BASE to TRANSIT/FIGHT so their bar
+  // grids exist too) + the pending whole-bar swap.
+  slotStartedAt: { BASE: null, TRANSIT: null, FIGHT: null },
+  slotTempoBpm: { BASE: 0, TRANSIT: 0, FIGHT: 0 },
+  audibleState: "BASE", pendingSwap: null,
+  manifest() {
+    return (typeof MUSIC_MANIFEST !== "undefined") ? MUSIC_MANIFEST : null;
+  },
+  // The chain (§1.1): per-state gains -> musicBus -> duckGain ->
+  // sfx.master. Built lazily on the first tick that finds sfx.ctx —
+  // music shares sfx's context and its first-gesture unlock path and
+  // never creates an AudioContext of its own.
+  ensure() {
+===== build3.py lines 1-220 =====
+#!/usr/bin/env python3
+"""Assemble demo22/index.html — the self-contained playable build.
+
+Narration (demo22): the build carries JOY's recorded voice — the
+final script (NARRATION.md, Will's review 2026-11-26) read by
+Voice 1 — embedded base64 as NARRATION_AUDIO (beat ID -> data URI)
+with NARRATION_MANIFEST parsed from the set's MANIFEST.md, so the
+single file still opens from file:// with no network. The Joy set
+lives in the repo at audio/narration-audio-joy/; its files are
+named in lowercase (n-01.mp3, beat-arrival.mp3) and N-03 exists in
+both control-scheme variants (n-03-wasd.mp3 / n-03-awef.mp3), so
+filenames are mapped to beat IDs below. The ten banter takes ride
+in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+not in this lineage, so they are not embedded. (~2.5 MB of MP3 ->
+~3.3 MB embedded.)
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# demo30: --lite emits, in the same run, the Full artifact (index.html,
+# exactly the construction below) AND lite.html + assets/<EE>/ — the
+# nimble core with media as raw files (see ASSET-LOADING-EVALUATION.md).
+LITE = "--lite" in sys.argv
+
+HERE = Path(__file__).resolve().parent
+# Repo layout: this tree is builds/demo22, the audio sets live at
+# the repo root under audio/, the film under media/.
+AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+
+
+def read(p):
+    return (HERE / p).read_text(encoding="utf-8")
+
+
+three = read("assets/three.module.js")
+m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
+assert m, "three export block not found"
+entries = []
+for item in m.group(1).split(","):
+    item = item.strip()
+    if not item:
+        continue
+    if " as " in item:
+        local, alias = [s.strip() for s in item.split(" as ")]
+        entries.append(f"{alias}: {local}")
+    else:
+        entries.append(item)
+three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+
+world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
+solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
+speedrun = re.sub(r"^export ", "", read("speedrun.js"), flags=re.M)
+banter = re.sub(r"^export ", "", read("banter.js"), flags=re.M)
+scheme = re.sub(r"^export ", "", read("scheme.js"), flags=re.M)
+musiccore = re.sub(r"^export ", "", read("music.js"), flags=re.M)
+
+# Narration audio: embed every script beat, keyed by beat ID.
+# Joy filenames -> beat IDs: n-01.mp3 -> N-01, n-03-wasd.mp3 ->
+# N-03-WASD, beat-arrival.mp3 -> BEAT-arrival. Anything else in the
+# set (the banter takes) is carried in the repo set but NOT hooked
+# into this build — demo17's audio hook is not in this lineage.
+def beat_id_for(stem):
+    if stem.startswith("n-"):
+        return "N-" + stem[2:].upper()
+    if stem.startswith("beat-"):
+        return "BEAT-" + stem[5:]
+    if stem.startswith("banter-"):
+        # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+        # the audio hook merged in the everything ship (EE 985+).
+        return "JOY-" + stem[7:].zfill(3)
+    return None
+
+
+EXPECTED_BEATS = [
+    "N-01", "N-02", "N-03-WASD", "N-03-AWEF", "N-04", "N-05", "N-06",
+    "N-07", "N-08", "N-09",
+    "BEAT-arrival", "BEAT-cross-ashfall", "BEAT-cross-nova",
+    "BEAT-pocket", "BEAT-stay", "BEAT-flip-up", "BEAT-flip-down",
+    "BEAT-border-up", "BEAT-barrow", "BEAT-quest",
+    "BEAT-guardian-contact", "BEAT-strike-kill", "BEAT-guardian-kill",
+    "BEAT-death", "BEAT-fall", "BEAT-wash", "BEAT-sandmelt", "BEAT-dance",
+]
+audio = {}
+raw = {}
+manifest = {}
+carried = []
+if AUDIO_DIR.is_dir():
+    man = (AUDIO_DIR / "MANIFEST.md").read_text(encoding="utf-8")
+    for row in re.finditer(r"\| (BEAT-[\w-]+|N-\d+(?:-WASD|-AWEF)?) \| ([\w.-]+\.mp3) \| ([\d.]+) s \|", man):
+        manifest[row.group(1)] = {"file": row.group(2), "seconds": float(row.group(3))}
+    for mp3 in sorted(AUDIO_DIR.glob("*.mp3")):
+        beat = beat_id_for(mp3.stem)
+        if beat is None:
+            carried.append(mp3.name)  # unrecognized stem: carried, unhooked
+            continue
+        data = mp3.read_bytes()
+        audio[beat] = "data:audio/mpeg;base64," + base64.b64encode(data).decode()
+        raw[beat] = {"file": mp3.name, "bytes": len(data),
+                     "sha256": hashlib.sha256(data).hexdigest()}
+    missing = [b for b in manifest if b not in audio]
+    assert not missing, f"manifest beats without audio files: {missing}"
+    assert sorted(k for k in audio if not k.startswith("JOY-")) == sorted(EXPECTED_BEATS), \
+        f"embedded beats differ from the script's 25: {sorted(audio)}"
+narration_js = (
+    "const NARRATION_AUDIO = " + json.dumps(audio) + ";\n"
+    "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+)
+
+# The ship log (W-5): SHIPLOG.md is the source of record for the
+# start screen's "Recent builds" panel — parsed fail-closed like
+# the narration manifest above, and baked in as the SHIP_LOG block,
+# so the log players see is the log that shipped them. The top row
+# is the build being made: its EE reads "this" in the source and
+# bakes as 0; the running game letters that row with its own stamp.
+_ship_rows = []
+for _row in re.finditer(r"\| (this|\d+) \| ([^|]+?) \| ([^|]+?) \|",
+                        read("SHIPLOG.md")):
+    _ship_rows.append({
+        "ee": 0 if _row.group(1) == "this" else int(_row.group(1)),
+        "name": _row.group(2).strip(),
+        "note": _row.group(3).strip(),
+    })
+assert _ship_rows and _ship_rows[0]["ee"] == 0, \
+    "SHIPLOG.md: the first row must be the build being made (EE 'this')"
+assert all(a["ee"] > b["ee"] for a, b in
+           zip(_ship_rows[1:], _ship_rows[2:])), \
+    "SHIPLOG.md: ship epochs must descend, newest first"
+shiplog_js = "const SHIP_LOG = " + json.dumps(_ship_rows) + ";\n"
+print(f"ship log: {len(_ship_rows)} rows baked from SHIPLOG.md")
+# The ship EE: from the stamp token in game3.js, overridable at ship
+# time via NF_EE. The same value stamps both artifacts and names the
+# Lite asset directory, so a Lite can only ever request its own EE's
+# assets — skew is structurally impossible.
+_game3 = read("game3.js")
+_m = re.search(r"NF_SHIP_EE:(\d+)", _game3)
+EE = os.environ.get("NF_EE") or (_m.group(1) if _m else "0")
+
+# MW-1 (EE 1323 design section 1.4): the 12 re-tuned realm/state
+# loops ship as OGG files under assets/<EE>/music/ with a sha256
+# manifest, NOT embedded in the single file (the set would roughly
+# double it). The source set lives at the repo root under
+# audio/music/ (the narration sets' own neighbourhood). The baked
+# MW-3 port addition: each entry also carries tempoBpm/loopSeconds
+# (from the set's MANIFEST.md of record, ~/nova-fox-music) so
+# music.barGrid() can read the playing track's grid from
+# MUSIC_MANIFEST track data.
+# MUSIC_MANIFEST const is the game's asset surface: base path, and
+# per-track id / scope / bytes / sha256. A missing source set bakes
+# a null manifest and the game stays silent — never a degraded or
+# partial music set presented as the real thing.
+MUSIC_DIR = HERE.parent.parent / "audio" / "music"
+MUSIC_TRACKS = [
+    ("01-nova-prime.ogg", "01-nova-prime", "realm:nova", 79, 48.6),
+    ("02-ashfall-haven.ogg", "02-ashfall-haven", "realm:ashfall", 97, 49.5),
+    ("03-ni-knight.ogg", "03-ni-knight", "realm:ni-knight", 85, 45.2),
+    ("04-logos-prime.ogg", "04-logos-prime", "realm:logos", 82, 46.8),
+    ("05-elven-path.ogg", "05-elven-path", "realm:elven", 76, 50.5),
+    ("06-orchid-flow.ogg", "06-orchid-flow", "realm:orchid", 67, 43.0),
+    ("07-halycon-vector.ogg", "07-halycon-vector", "realm:halycon", 64, 60.0),
+    ("08-delta-wood.ogg", "08-delta-wood", "realm:delta", 76, 63.2),
+    ("09-best-willow.ogg", "09-best-willow", "realm:willow", 82, 58.5),
+    ("10-plain-view.ogg", "10-plain-view", "realm:plain", 62, 46.5),
+    ("11-monster-fight.ogg", "11-monster-fight", "state:fight", 92, 52.2),
+    ("12-rift-traversal.ogg", "12-rift-traversal", "state:transit", 60, 32.0),
+]
+music_files = {}
+music_manifest = None
+if MUSIC_DIR.is_dir():
+    _mdir = HERE / "assets" / EE / "music"
+    _mdir.mkdir(parents=True, exist_ok=True)
+    _entries = []
+    for _fname, _tid, _scope, _tempo, _loop in MUSIC_TRACKS:
+        _data = (MUSIC_DIR / _fname).read_bytes()
+        _sha = hashlib.sha256(_data).hexdigest()
+        shutil.copyfile(MUSIC_DIR / _fname, _mdir / _fname)
+        _entries.append({"file": _fname, "id": _tid, "scope": _scope,
+                         "tempoBpm": _tempo, "loopSeconds": _loop,
+                         "bytes": len(_data), "sha256": _sha})
+        music_files[_fname] = {"bytes": len(_data), "sha256": _sha}
+    music_manifest = {"ee": EE, "base": f"assets/{EE}/music/",
+                      "totalBytes": sum(e["bytes"] for e in _entries),
+                      "tracks": _entries}
+    (_mdir / "manifest.json").write_text(
+        json.dumps(music_manifest, indent=1) + "\n", encoding="utf-8")
+    print(f"music: {len(_entries)} loops -> assets/{EE}/music/ "
+          f"({music_manifest['totalBytes']} bytes, sha256 manifest)")
+else:
+    print("music: SOURCE SET MISSING at audio/music/ - "
+          "MUSIC_MANIFEST bakes null, the realms stay silent")
+music_js = "const MUSIC_MANIFEST = " + json.dumps(music_manifest) + ";\n"
+
+def strip_full_line_comments(src):
+    """Remove lines that are solely a // comment (leading whitespace
+    allowed). Every other byte is preserved. The tokenizer tracks
+    line/block comments, single/double strings, template literals
+    with ${ } nesting, and regex literals, so a // inside any of
+    them is never mistaken for a comment line. The program is
+    unchanged; only its commentary is left at home — the Lite
+    distribution's answer to the 1.9 MB hard cap (EE 1034)."""
+    out = []
+    i, n = 0, len(src)
+    state = "code"   # code | line | block | sq | dq | tpl | regex
+    tpl_stack = []   # brace depths of open ${ } interpolations
+    regex_class = False
+    prev_sig = ""    # last significant code char (regex heuristic)
+    line_start = True  # only whitespace since the last newline
+    drop_line = False  # the current // comment is a full-line one
+    while i < n:
+        c = src[i]
+        nxt = src[i + 1] if i + 1 < n else ""
+        if state == "code":
+===== build3.py lines 220-460 =====
+        if state == "code":
+            if c == "/" and nxt == "/":
+                drop_line = line_start
+                state = "line"
+                if not drop_line:
+                    out.append(c); out.append(nxt)
+                i += 2
+                continue
+            if c == "/" and nxt == "*":
+                state = "block"; out.append(c); out.append(nxt); i += 2
+                line_start = False; continue
+            if c == "'":
+                state = "sq"; out.append(c); i += 1; line_start = False; continue
+            if c == '"':
+                state = "dq"; out.append(c); i += 1; line_start = False; continue
+            if c == "`":
+                state = "tpl"; out.append(c); i += 1; line_start = False; continue
+            if c == "/" and (prev_sig == "" or prev_sig in "(,=:[!&|?{};+-*%~^"):
+                state = "regex"; regex_class = False
+                out.append(c); i += 1; line_start = False; continue
+            if tpl_stack and c == "{":
+                tpl_stack[-1] += 1
+            elif tpl_stack and c == "}":
+                if tpl_stack[-1] == 0:
+                    tpl_stack.pop(); state = "tpl"
+                    out.append(c); i += 1; line_start = False; continue
+                tpl_stack[-1] -= 1
+            out.append(c)
+            if c == "\n":
+                line_start = True
+            elif c not in " \t\r":
+                line_start = False
+                prev_sig = c
+            i += 1
+            continue
+        if state == "line":
+            if c == "\n":
+                state = "code"
+                out.append(c); line_start = True; i += 1; continue
+            if not drop_line:
+                out.append(c)
+            i += 1
+            continue
+        if state == "block":
+            out.append(c)
+            if c == "*" and nxt == "/":
+                out.append(nxt); i += 2; state = "code"; line_start = False; continue
+            if c == "\n":
+                line_start = True
+            elif c not in " \t\r":
+                line_start = False
+            i += 1
+            continue
+        if state in ("sq", "dq"):
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(src[i + 1]); i += 2; continue
+            if (state == "sq" and c == "'") or (state == "dq" and c == '"'):
+                state = "code"; prev_sig = c
+            i += 1
+            continue
+        if state == "tpl":
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(src[i + 1]); i += 2; continue
+            if c == "`":
+                state = "code"; prev_sig = "`"
+            elif c == "$" and nxt == "{":
+                out.append(nxt); i += 2; tpl_stack.append(0); state = "code"; continue
+            i += 1
+            continue
+        if state == "regex":
+            if c == "\n":  # a regex cannot span lines: we misread a division
+                state = "code"; line_start = True; out.append(c); i += 1; continue
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(src[i + 1]); i += 2; continue
+            if c == "[":
+                regex_class = True
+            elif c == "]":
+                regex_class = False
+            elif c == "/" and not regex_class:
+                state = "code"; prev_sig = "/"
+            i += 1
+            continue
+    return "".join(out)
+
+lite_js = None
+if LITE:
+    lite_files = dict(raw)
+    lite_js = (
+        "const NARRATION_AUDIO = {};\n"
+        "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+        "const NF_LITE = " + json.dumps(
+            {"ee": EE, "base": f"assets/{EE}/", "files": lite_files}) + ";\n"
+    )
+    print(f"lite: {len(lite_files)} voice files as raw assets under assets/{EE}/")
+
+print(f"narration: {len(audio)} beats embedded, {len(manifest)} in manifest, "
+      f"{sum(1 for k in audio if k.startswith('JOY-'))} banter takes hooked as JOY-###, "
+      f"{len(carried)} unrecognized carried unhooked: {carried}")
+
+# The intro film (feedback #14) is DROPPED: video dropped per
+# Play 1, EE1232 — Will dropped the video hyperlink and the movie
+# screen is the status board, so no surface in the build can play
+# this film. The embed is gated off cleanly here: intro_js stays
+# at its null assignment, so NOVA_FOX3.introVideoReady() (which
+# reads !!window.__INTRO_VIDEO) is false in the built game. The
+# media file media/video/phext-intro.mp4 STAYS in the repo tree
+# untouched; only the embed stops. (_mp4/_poster are still named
+# for the Lite raw-asset copy below, which is not an embed.)
+VIDEO_DIR = HERE.parent.parent / "media" / "video"
+intro_js = "window.__INTRO_VIDEO = null;\nwindow.__INTRO_POSTER = null;\n"
+_mp4 = VIDEO_DIR / "phext-intro.mp4"
+_poster = VIDEO_DIR / "phext-intro-poster.png"
+print("intro film: NOT EMBEDDED — video dropped per Play 1, EE1232")
+
+parts = [
+    "// ===== three.js r160 (vendored; export block -> THREE namespace) =====",
+    three,
+    "// ===== the WASM core (embedded base64) =====",
+    read("nova_core_b64.js"),
+    "// ===== narration audio (embedded base64, by beat ID) =====",
+    narration_js,
+    "// ===== the intro film (embedded base64) =====",
+    intro_js,
+    "// ===== subspace + generator (source: world.js) =====",
+    world,
+    "// ===== the economy: entitlement, ledgers, faucets (source: economy.js) =====",
+    economy,
+    "// ===== player identity: the holographic ID + home (source: identity.js) =====",
+    identity,
+    "// ===== the solver: contribute cycles, earn credits (source: solver.js) =====",
+    solver,
+    "// ===== player forms: the phext a fox wears (source: forms.js) =====",
+    re.sub(r"^export ", "", read("forms.js"), flags=re.M),
+    "// ===== speedrun mode: the run, its recording, its stream (source: speedrun.js) =====",
+    speedrun,
+    "// ===== Joy's banter: the hundred lines + trigger engine (source: banter.js) =====",
+    banter,
+    "// ===== control schemes: preference, flip, N-03 variants (source: scheme.js) =====",
+    scheme,
+    "// ===== player ideas: the telling door's chart lines (source: ideas.js) =====",
+    re.sub(r"^export ", "", read("ideas.js"), flags=re.M),
+    "// ===== collectibles: the Homecoming chart logic (source: collectibles.js) =====",
+    re.sub(r"^export ", "", read("collectibles.js"), flags=re.M),
+    "// ===== quest givers: the shared giver loop (source: questgivers.js) =====",
+    re.sub(r"^export ", "", read("questgivers.js"), flags=re.M),
+    "// ===== the X factor: welcome + credit-flag surfaces (source: xfactor.js) =====",
+    re.sub(r"^export ", "", read("xfactor.js"), flags=re.M),
+    "// ===== the gravity dial: Morse, magnitude, frequency (source: gdial.js) =====",
+    re.sub(r"^export ", "", read("gdial.js"), flags=re.M),
+    "// ===== the feedback door: to the wiki, with the stamp (source: feedback.js) =====",
+    re.sub(r"^export ", "", read("feedback.js"), flags=re.M),
+    "// ===== the ship log: recent builds, as shipped (data: SHIPLOG.md baked; helpers: shiplog.js) =====",
+    shiplog_js + re.sub(r"^export ", "", read("shiplog.js"), flags=re.M),
+    "// ===== multiplayer presence: echolocation, strength in numbers, the healing pulse (source: mp.js) =====",
+    re.sub(r"^export ", "", read("mp.js"), flags=re.M),
+    "// ===== music core: bus, duck, state order, track map (source: music.js) =====",
+    musiccore,
+    "// ===== game (source: game3.js) =====",
+    music_js + read("game3.js"),
+]
+module = "\n".join(parts)
+assert "</script" not in module.lower(), "module contains </script"
+(HERE / "_built_module3.mjs").write_text(module, encoding="utf-8")
+
+def stamp(text):
+    return re.sub(r"NF_SHIP_EE:\d+", f"NF_SHIP_EE:{EE}", text)
+
+
+page = read("page3.html")
+assert "/*__BUILT_MODULE__*/" in page
+page = page.replace("/*__BUILT_MODULE__*/", module)
+(HERE / "index.html").write_text(stamp(page), encoding="utf-8")
+print(f"index.html (Full): {len(page)} bytes (module {len(module)} bytes)")
+
+if LITE:
+    # Video dropped per Play 1, EE1232: Lite carries the same null
+    # intro assignment as Full — no asset-path film reference, so
+    # introVideoReady() is false in the Lite module too.
+    lite_intro = intro_js
+    lite_module = module.replace(narration_js, lite_js).replace(intro_js, lite_intro)
+    assert lite_module != module and "NF_LITE" in lite_module
+    # EE 1034: the Lite copy leaves its full-line // commentary at
+    # home (see strip_full_line_comments). Fail closed: the stripped
+    # module must still parse as a module, or there is no Lite.
+    _pre_strip = len(lite_module)
+    lite_module = strip_full_line_comments(lite_module)
+    _tmp = HERE / ".lite-module-check.mjs"
+    _tmp.write_text(lite_module, encoding="utf-8")
+    _chk = subprocess.run(["node", "--check", str(_tmp)],
+                          capture_output=True, text=True)
+    _tmp.unlink()
+    assert _chk.returncode == 0, f"lite module fails node --check after comment strip:\n{_chk.stderr[:800]}"
+    print(f"lite: comment strip freed {_pre_strip - len(lite_module)} bytes")
+    # ---- T-3 (EE 1130, Will): Lite is a loader + a .phext.gz ----
+    # The monolithic lite.html is retired. The Lite module survives
+    # whole: it is carried as scrolls of one phext (below), and the
+    # loader joins the module scrolls with newlines to rebuild the
+    # exact bytes stripped and node-checked above. Fail closed on
+    # any drift: per-part strips must reassemble into lite_module.
+    lite_parts = list(parts)
+    lite_parts[lite_parts.index(narration_js)] = lite_js
+    lite_parts[lite_parts.index(intro_js)] = lite_intro
+    stripped_parts = [strip_full_line_comments(t) for t in lite_parts]
+    assert "\n".join(stripped_parts) == lite_module, \
+        "per-part strip assembly differs from the whole-module strip"
+    PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+                  "economy", "identity", "solver", "forms", "speedrun", "banter",
+                  "scheme", "ideas", "collectibles", "questgivers", "xfactor", "gdial",
+                  "feedback", "shiplog", "mp", "music", "game"]
+    module_coords = []
+    module_names = {}
+    _ci = 0
+    for _i, _t in enumerate(stripped_parts):
+        _c = f"1.1.2/1.1.{_i + 1}/1.1.1"
+        module_coords.append(_c)
+        if _t:
+            module_names[_c] = PART_NAMES[_ci]
+            _ci += 1
+        else:
+            module_names[_c] = "join"
+    assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
+    shell_text = stamp(read("page3.html"))
+    assert "/*__BUILT_MODULE__*/" in shell_text
+
+    # The asset directory: the same raw files Full embeds, plus the
+    # film and poster, with a sha256 manifest (name -> bytes/sha256).
+    def _snapshot_git_guard(path):
+        # GATE-RULES rule 6 (EE 1631): per-epoch snapshot output under
+        # assets/<EE>/ is build output. It must be git-ignored and
+        # untracked; if either fails, the duplicate-checkin pattern is
+        # back - fail the build loudly rather than feed it.
+        top = None
+        try:
+            _r = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                                capture_output=True, text=True, cwd=HERE)
+            if _r.returncode == 0:
+                top = _r.stdout.strip()
+        except Exception:
+===== page3.html lines 1-260 =====
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WKWHLW6B"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Fox (EE1630)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #000000; color: #dbe4f5; overflow: hidden;
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; }
+  .overlay { position: fixed; z-index: 5; }
+  #crosshair {
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    color: rgba(255,255,255,0.85); font-size: 18px; pointer-events: none;
+    text-shadow: 0 0 4px #000;
+  }
+  #hitmark {
+    /* F-GROK-9 (b): the contact-range strike tell — a red ring at
+       the crosshair, flashed by flashStrikeTell for ~700 ms on a
+       landed strike. On screen, not on the monster, so it stays
+       readable when the monster's cubes fill the camera. */
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 52px; height: 52px; border: 3px solid rgba(255,36,24,0.95);
+    border-radius: 50%; box-shadow: 0 0 12px rgba(255,36,24,0.8), inset 0 0 12px rgba(255,36,24,0.55);
+    opacity: 0; pointer-events: none; z-index: 9;
+  }
+  #dmg {
+    inset: 0; pointer-events: none; opacity: 0; z-index: 8;
+    /* A2-MONSTER (Play 1): the hit flash is FULL-screen red — a flat
+       red wash under a stronger rim, not a vignette alone. */
+    background: radial-gradient(ellipse at center, rgba(220,30,40,0.38) 0%, rgba(200,20,30,0.62) 100%), rgba(205,22,32,0.5);
+  }
+  #lowhp {
+    inset: 0; pointer-events: none; opacity: 0; z-index: 8;
+    /* A2-MONSTER (Play 1): the low-HP white-out — white closes in
+       from the edges as HP falls below a quarter (lowHpWhite). */
+    background: radial-gradient(ellipse at center, rgba(255,255,255,0.25) 30%, rgba(255,255,255,0.92) 100%);
+    /* F-GROK-9 (c): NO transition here. The old 0.35s transition left
+       the RENDERED opacity at 0 on the very hit that dropped HP —
+       lowHpWhite computed 0.352 for HP 3/20 and the inline style
+       carried it, but the rendered (computed) opacity was still 0
+       when the moment was read, while #dmg — whose flashDamage
+       kills its transition — rendered at once. syncHud now also
+       sets transition:none inline, belt and braces. */
+  }
+  #flash {
+    inset: 0; pointer-events: none; opacity: 0; z-index: 8;
+    background: radial-gradient(ellipse at center, rgba(190,240,255,0.95), rgba(0,150,255,0.55));
+  }
+  #degauss {
+    inset: 0; pointer-events: none; opacity: 0; z-index: 9;
+    mix-blend-mode: screen;
+    background: linear-gradient(115deg,
+      rgba(255,0,80,0.55), rgba(255,180,0,0.55), rgba(0,255,140,0.55),
+      rgba(0,120,255,0.55), rgba(180,0,255,0.55), rgba(255,0,80,0.55));
+  }
+  #hatbrim {
+    left: 50%; top: -14px; transform: translateX(-50%);
+    width: min(560px, 70vw); height: 34px; display: none; z-index: 6;
+    background: linear-gradient(#19b5ff, #0077cc);
+    border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    pointer-events: none;
+  }
+  .hudpanel {
+    background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
+    border-radius: 10px; padding: 10px 14px; backdrop-filter: blur(3px);
+  }
+  /* A2-SKYSSO fixture fix (F-GAME-5): the card is docked to the
+     top-left corner (inline left:14px;top:14px on #authprompt).
+     The old centered placement (left:50%;top:18%;translateX(-50%))
+     sat over the centered splash panel, and its SSO button / login
+     code field intersected the splash panel's own begin and
+     Controls buttons at 2560x1600 and 1280x800. In the corner the
+     card's rect and all four of its controls clear every splash
+     and load-surface control at both sizes (measured, zero
+     intersections), and the worldPoint probe fractions
+     (x >= 0.36 of the canvas) stay right of the card. */
+  #authprompt { pointer-events: none; }
+  #authprompt button, #authprompt input { pointer-events: auto; }
+  #gdial {
+    left: 14px; top: 92px; width: min(440px, calc(100vw - 28px));
+    display: none; z-index: 7; max-height: calc(100vh - 130px); overflow: auto;
+  }
+  #gdial h2 { margin: 0 0 4px; font-size: 16px; color: #e8f6ff; font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+  #gdial .sub { color: #7fd8ff; font-size: 12px; margin: 2px 0 6px; }
+  #gdial-spectrum { height: 8px; border-radius: 6px; margin: 6px 0 8px; background: hsl(188, 85%, 62%); }
+  #gdial-read { font-size: 13px; color: #fff; margin-bottom: 6px; }
+  #gdial-pattern { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 18px; letter-spacing: 0.14em; color: #fff; min-height: 1.3em; }
+  #gdial-decoded { font-size: 13px; color: #d6ecff; margin: 4px 0; }
+  #gdial-joy { font-size: 12.5px; font-style: italic; color: #c7e6ff; margin: 6px 0; }
+  #gdial .stops { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+  #gdial .stops button.on { border-color: #e8f6ff; color: #fff; }
+  #gdial .stops button.locked { opacity: 0.42; }
+  #gdial-ref { display: none; margin-top: 8px; grid-template-columns: repeat(6, 1fr); gap: 3px 6px; }
+  #gdial-ref.on { display: grid; }
+  #gdial-ref span { font-size: 10px; color: #9fc4e8; line-height: 1.3; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #gdial-ref b { color: #fff; font-family: Georgia, "Times New Roman", serif; }
+  #topleft { left: 14px; top: 14px; display: flex; gap: 12px; align-items: center; }
+  #portrait { border-radius: 8px; background: #000a18; }
+  #hearts { font-size: 19px; letter-spacing: 1px; line-height: 1; }
+  .heart.full { color: #00d9ff; }
+  .heart.half { color: #00d9ff; opacity: 0.45; }
+  .heart.empty { color: #14406e; }
+  #hpnum { font-size: 15px; font-weight: 700; color: #fff; margin-top: 3px; }
+  /* F-GAME-94: the boss HP bar — HUD-anchored in #topcenter, the
+     fox's own HP idiom widened: cyan fill (#00d9ff, the full heart)
+     over deep blue (#14406e, the empty heart), numeric line below. */
+  #bossbar { display: none; margin: 10px auto 0; width: min(520px, 82vw); }
+  #boss-name { font-family: Georgia, "Times New Roman", serif; font-size: 15px; color: #fff; text-shadow: 0 2px 8px #000; letter-spacing: 0.1em; }
+  #boss-track { height: 14px; background: #14406e; border: 1px solid #7fd8ff; margin-top: 4px; }
+  #boss-fill { height: 100%; background: #00d9ff; width: 100%; }
+  #boss-hpnum { font-size: 14px; font-weight: 700; color: #fff; margin-top: 3px; }
+  #realmname { font-size: 13px; color: #7fd8ff; letter-spacing: 0.08em; margin-top: 2px; }
+  #topcenter {
+    left: 50%; top: 14px; transform: translateX(-50%); text-align: center;
+    pointer-events: none;
+  }
+  #realm-big {
+    font-family: Georgia, "Times New Roman", serif; font-size: 26px; color: #fff;
+    text-shadow: 0 2px 8px #000; letter-spacing: 0.06em; pointer-events: auto;
+  }
+  /* The ship stamp, as hover text (2026-11-26): the version is the
+     epoch this build shipped within, spoken in full while the
+     standing title is hovered — or toggled by a tap on touch. The
+     hudpanel's dress, the title's own serif, the comms line's fade;
+     the second line rides in the guide-hint blue, italic like the
+     comms text. The number itself also stands on screen at all
+     times in #ee-line below (Will, 2026-11-26 14:56 CST: "always
+     show the EE number — it'll help with play testing"). */
+  #vertip {
+    position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
+    background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
+    border-radius: 10px; padding: 8px 14px; backdrop-filter: blur(3px);
+    font-family: Georgia, "Times New Roman", serif; text-align: center;
+    white-space: nowrap; pointer-events: none;
+    opacity: 0; transition: opacity 0.3s;
+  }
+  #topcenter.ver-on #vertip { opacity: 1; }
+  #ver-line1 { font-size: 16px; color: #e8f6ff; letter-spacing: 0.04em; }
+  .ver-line2 { font-size: 12.5px; font-style: italic; color: #7fd8ff; margin-top: 2px; }
+  /* The title row: the standing realm title and the EE readout
+     share one line, so the readout adds no vertical stack to the
+     cluster — however tall the title and objective grow (narrow
+     screens wrap the objective), the EE number's height is already
+     inside the title's line, well clear of the ward line fixed at
+     74px. The row itself is not .opt; only the title inside it is. */
+  #titlerow {
+    display: flex; align-items: baseline; justify-content: center; gap: 10px;
+  }
+  /* The EE number, standing (2026-11-26): always on screen, on the
+     title's own line — a readout, not a headline. It keeps the
+     hover tip's dress (the hudpanel's ground and border, the
+     title's serif, the tip's ink) at a smaller size, and it is
+     NOT .opt: the extras toggle never tucks it away. With the
+     extras off the title steps aside and the number holds the
+     row alone. */
+  #ee-line {
+    background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
+    border-radius: 8px; padding: 1px 9px; backdrop-filter: blur(3px);
+    font-family: Georgia, "Times New Roman", serif; font-size: 11.5px;
+    line-height: 1.2; color: #e8f6ff; letter-spacing: 0.05em;
+    white-space: nowrap; pointer-events: none;
+  }
+  #objective { color: #7fd8ff; font-size: 14px; text-shadow: 0 1px 5px #000; margin-top: 2px; }
+  /* The race clock (demo16): the hover-text dress — the hudpanel's
+     ground and border, the title's serif — standing under the
+     objective only while a run is armed, live, or just finished. */
+  #runtimer {
+    display: none; margin: 6px auto 0; width: fit-content;
+    background: rgba(0, 8, 20, 0.82); border: 1px solid rgba(0, 140, 255, 0.55);
+    border-radius: 8px; padding: 2px 14px; backdrop-filter: blur(3px);
+    font-family: Georgia, "Times New Roman", serif; font-size: 21px;
+    color: #e8f6ff; letter-spacing: 0.06em; white-space: nowrap;
+  }
+  #sr-url { width: 230px; }
+  #topright { right: 14px; top: 14px; text-align: right; }
+  #chord { font-family: Georgia, serif; font-size: 30px; color: #fff; }
+  .chordnote {
+    display: inline-block; min-width: 34px; text-align: center;
+    border-bottom: 3px solid rgba(127,216,255,0.25); margin: 0 2px;
+  }
+  .chordnote.on { color: #7fd8ff; border-bottom-color: #00d9ff; }
+  #questline { font-size: 12.5px; color: #a9bcdc; margin-top: 6px; max-width: 260px; }
+  #bottombar {
+    left: 50%; bottom: 12px; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(880px, 96vw);
+  }
+  #comms {
+    color: #c9efff; font-size: 15px; font-style: italic; text-align: center;
+    font-family: Georgia, serif; text-shadow: 0 1px 6px #000;
+    opacity: 0; transition: opacity 0.6s; pointer-events: none; max-width: 720px;
+  }
+  /* Joy's banter line: the narration line surface for her ambient
+     speech — the guide panel's own dress (serif, pale on dark), no
+     box of its own, so a line reads as a voice, not a panel. */
+  #banter-line {
+    color: #e8f6ff; font-size: 16.5px; text-align: center;
+    font-family: Georgia, serif; text-shadow: 0 1px 6px #000;
+    opacity: 0; transition: opacity 0.8s; pointer-events: none; max-width: 720px;
+    min-height: 24px;
+  }
+  #instrument { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; width: min(620px, 92vw); }
+  .notepad {
+    background: rgba(0, 20, 44, 0.88); color: #cfe0ff; border: 1px solid #005f9e;
+    border-radius: 6px; padding: 5px 0 4px; cursor: pointer; text-align: center; user-select: none;
+  }
+  .notepad .num { font-size: 16px; font-weight: 700; display: block; line-height: 1.1; }
+  .notepad .key { font-size: 9.5px; color: #7e93bd; display: block; }
+  .notepad:hover { background: #003a66; }
+  .notepad.held { background: #00c8ff; color: #03121f; border-color: #00e5ff; }
+  .notepad.held .key { color: #045a7a; }
+  #guide {
+    width: min(680px, 94vw); background: rgba(12, 16, 28, 0.92);
+    border: 1px solid #0077b6; border-radius: 12px; padding: 14px 18px 12px;
+  }
+  #guide .who {
+    font-size: 11px; letter-spacing: 0.22em; color: #19b5ff; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  #guide-lines p {
+    margin: 0 0 8px; font-family: Georgia, serif; font-size: 16.5px; line-height: 1.5; color: #e8f6ff;
+  }
+  #guide-hint { color: #7fd8ff; font-size: 13.5px; min-height: 18px; }
+  #guide-main { display: flex; gap: 12px; align-items: flex-start; }
+  #joy-portrait { width: 56px; height: 56px; border-radius: 8px; flex: 0 0 auto; }
+  #banter-portrait { width: 28px; height: 28px; border-radius: 6px; display: none; vertical-align: middle; margin-right: 8px; }
+  #intro-portrait { width: 96px; height: 96px; }
+  /* F-1 (EE 1129): during the opening exchange the way out stands
+     lit — a first-time player should not have to find a ghost. */
+  #guide-dismiss.skip-on { color: #ffd98a; border: 1px solid #ffd98a; opacity: 1; }
+  .btnrow { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+  button.act {
+    background: #00a3ff; color: #eaf7ff; border: 1px solid #00c8ff; font-weight: 700;
+    border-radius: 6px; padding: 8px 14px; font-size: 14px; cursor: pointer;
+  }
+  button.act:hover { background: #19b5ff; }
+  button.ghost {
+    background: transparent; color: #93a7cc; border: 1px solid #005f9e;
+    border-radius: 6px; padding: 7px 10px; font-size: 12.5px; cursor: pointer;
+  }
+  button.ghost:hover { color: #dbe4f5; }
+  /* A2-MOVE (Play 1, item 2): the bar wraps inside its own zone --
+     the screen right of the centered #bottombar -- instead of one
+     unwrapped ~990px row that ran under the bottom bar at
+     2560x1600 (and wider overlaps on narrower screens). */
+  #bottomright { right: 14px; bottom: 12px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(50vw - 468px); }
+  #readout {

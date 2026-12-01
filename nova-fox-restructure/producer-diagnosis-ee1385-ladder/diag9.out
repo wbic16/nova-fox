@@ -1,0 +1,65 @@
+=== all credits += / creditsMinted sites game3+world+economy demo77 ===
+builds/demo77/game3.js:5439:  if (checkDaily(sub, state.realm, sx, sy, todayStr())) {
+builds/demo77/game3.js:5445:    const prize = dailyPrizeDraw(eco, playerName, todayStr(), xCreditMultiplier());
+builds/demo77/game3.js:11362:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) persistEco();
+builds/demo77/game3.js:11368:  if (minted.creditsMinted) { coinFloater(`+${minted.creditsMinted} credit${minted.creditsMinted === 1 ? "" : "s"}`); sfx.coinChime(); }
+builds/demo77/game3.js:11369:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) syncHud();
+builds/demo77/world.js:3781:export function checkDaily(sub, realmId, sx, sy, dateStr) {
+builds/demo77/economy.js:284:  const out = { tokensMinted: 0, tokensSpewed: 0, creditsMinted: 0 };
+builds/demo77/economy.js:309:        eco.credits += creditWhole;
+builds/demo77/economy.js:311:        out.creditsMinted += creditWhole;
+builds/demo77/economy.js:320:// feat itself is once per day — world.js checkDaily). The draw is
+builds/demo77/economy.js:323:export function dailyPrizeDraw(eco, playerName, dateStr, creditMultiplier) {
+builds/demo77/economy.js:338:    eco.credits += prize;
+builds/demo77/economy.js:353:  eco.credits += n;
+builds/demo77/economy.js:386:    eco.credits += t.amount;
+=== tokens -= / tokens spent sites ===
+builds/demo77/economy.js:173:  s.tokens = num(raw.tokens); s.credits = num(raw.credits);
+builds/demo77/economy.js:352:  eco.tokens -= spent;
+=== cdp sections before ladder that touch economy/daily/prize/solver (lines <1193) ===
+399:  await evalJs("document.getElementById('btn-keys').click()");
+404:  await evalJs("document.getElementById('btn-keys').click()");
+1026:  await evalJs("document.getElementById('btn-keys').click()");
+1031:  await evalJs("document.getElementById('btn-keys').click()");
+1164:      return await bEval("(() => { const e = NOVA_FOX3.ecoState(); " +
+1189:    await evalJs("(() => { const before = NOVA_FOX3.ecoState().tokens; " +
+1190:      "const after = NOVA_FOX3.ecoAccrue(3600); return after.tokens - before; })()") === 20);
+=== durations ===
+59 381824 SUCCESS
+62 456780 FAILURE
+64 366704 SUCCESS
+65 366752 FAILURE
+66 396731 FAILURE
+=== first 134 console lines diff 64 vs 65 (names only) ===
+124,125c124,125
+< ok  ladder: ten conversions through the panel mint ten credits
+< ok  ladder: buying the pip through its button charges 5, once, and records the rung
+---
+> FAIL  ladder: ten conversions through the panel mint ten credits 
+> FAIL  ladder: buying the pip through its button charges 5, once, and records the rung 
+127c127
+< ok  ladder: a Beat 2 rung is refused through the shop's own path, purse untouched
+---
+> FAIL  ladder: a Beat 2 rung is refused through the shop's own path, purse untouched 
+diff64-65 exit=1
+diff65-66 exit=0
+124,125c124,125
+< ok  ladder: ten conversions through the panel mint ten credits
+< ok  ladder: buying the pip through its button charges 5, once, and records the rung
+---
+> FAIL  ladder: ten conversions through the panel mint ten credits 
+> FAIL  ladder: buying the pip through its button charges 5, once, and records the rung 
+127c127
+< ok  ladder: a Beat 2 rung is refused through the shop's own path, purse untouched
+---
+> FAIL  ladder: a Beat 2 rung is refused through the shop's own path, purse untouched 
+151c151
+< ok  the touch tests cross to Ashfall (a fresh realm for the flip button)
+---
+> FAIL  the touch tests cross to Ashfall (a fresh realm for the flip button) nova
+157,160c157,160
+< ok  touch: the flip button turns down upside down
+< ok  touch: the fox lands on the new ceiling
+< ok  touch: the correction window stands open over the fox's own fresh shift
+< ok  touch: a second flip is refused — the realm's shift is spent for today (demo10)
+---

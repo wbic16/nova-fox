@@ -1,0 +1,139 @@
+      f.gx === 11 && f._flickerBursting === false, `gx=${f.gx} bursting=${f._flickerBursting}`);
+  }
+
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const f = s.spawnMonster("nova", 12, 12, "flicker");
+    const pal = s.spawnMonster("nova", 15, 12, "surface");
+    s.strikeMonster(f);
+    check("flicker: striking a flicker wakes the pack, as a glimmer's blow does",
+      f.aggro === true && pal.aggro === true && pal.engaged === true);
+    const s2 = new Subspace();
+    s2.getScroll("nova", 0, 0);
+    s2.monsters.length = 0;
+    const m2 = s2.spawnMonster("nova", 12, 12, "surface");
+    const f2 = s2.spawnMonster("nova", 15, 12, "flicker");
+    s2.strikeMonster(m2);
+    check("flicker: a struck glimmer's pack call wakes the flicker",
+      m2.aggro === true && f2.aggro === true && f2.engaged === true);
+    s2._noteSeen(m2, 12, 12);
+    check("flicker: the pack's shared memory is told to a flicker",
+      f2.lastKnown !== null && f2.mode !== null);
+    const s3 = new Subspace();
+    s3.getScroll("nova", 0, 0);
+    s3.monsters.length = 0;
+    const f3 = s3.spawnMonster("nova", 12, 12, "flicker");
+    const pal3 = s3.spawnMonster("nova", 15, 12, "surface");
+    s3._noteSeen(f3, 12, 12);
+    check("flicker: a flicker's sighting is shared to the pack",
+      pal3.lastKnown !== null);
+  }
+
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("ashfall", 0, 0);
+    s.monsters.length = 0;
+    const f = s.spawnMonster("nova", 12, 12, "flicker");
+    check("flicker: it can be carried through a rift, like a surface thing",
+      s.carryMonster(f, "ashfall", 40, 41) === true && f.realmId === "ashfall");
+    check("flicker: carrying never rewrites where it rose", f.nativeRealmId === "nova");
+    f.engaged = false; f._flickerBursting = false;
+    f.phase = 1;
+    check("flicker: at rest it is fully shown, in every phase",
+      s.monsterVisible(f) === true);
+    f._flickerBursting = true; f.phase = 0;
+    check("flicker: while bursting it is between glimpses (phase 0 hidden)",
+      s.monsterVisible(f) === false);
+    f.phase = 2;
+    check("flicker: while bursting it glimpses on phase 2 only",
+      s.monsterVisible(f) === true);
+    s.strikeMonster(f); s.strikeMonster(f);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("ashfall", bx, bz) + 1;
+    check("flicker: on death it leaves the scar, and only the scar",
+      !f.alive && s.getOverride("ashfall", bx, by, bz) === BLOCK.SCAR);
+    check("flicker: fallen abroad, its scar line names Nova Prime as where it rose",
+      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Nova Prime")));
+  }
+
+  check("flicker: fight-clock tables — stages [5,15] Still/Stirred/Alight, surface actions, base 5",
+    JSON.stringify(FIGHT_STAGE_TICKS.flicker) === JSON.stringify([5, 15]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.flicker) === JSON.stringify(["Still", "Stirred", "Alight"]) &&
+    JSON.stringify(MONSTER_ACTIONS.flicker) === JSON.stringify(["lunge", "spit", "guard"]) &&
+    FIGHT_ACTION_BASE_TICKS.flicker === 5 &&
+    monsterFightStage("flicker", 4) === 0 && monsterFightStage("flicker", 5) === 1 &&
+    monsterFightStage("flicker", 15) === 2 &&
+    monsterActionInterval("flicker", 0) === 5 && monsterActionInterval("flicker", 2) === 3);
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const f = s.spawnMonster("nova", 10, 10, "flicker");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    for (let i = 0; i < 15; i++) s.tick(fox);
+    check("flicker: it morphs on its fight clock — Alight at 15 fight ticks",
+      f.fightStage === 2 && f.fightTicks === 15, `stage=${f.fightStage} ticks=${f.fightTicks}`);
+    s.drainFightEvents();
+    const f2 = s.spawnMonster("nova", 14, 12, "flicker");
+    f2.guardTicks = 3;
+    const hpBefore = f2.hp;
+    check("flicker: a braced flicker turns the strike — no damage, brace spent, no recoil",
+      s.strikeMonster(f2) === false && f2.hp === hpBefore && f2.guardTicks === 0 && (f2.recoilTicks || 0) === 0);
+  }
+
+  check("flicker: the intro card stands under its own name",
+    gameSrc.includes('flicker: { name: "THE FLICKER"') &&
+    gameSrc.includes('if (kind === "flicker") return "flicker"') &&
+    gameSrc.includes("buildMonsterMesh"));
+  check("flicker: the flute snare reaches it (it is NOT on the snare-skip list)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("flicker"));
+  check("flicker: its mesh carries no steady PointLight of its own (the strobe is a state flag)",
+    gameSrc.includes("mesh.userData.strobe = !m._flickerBursting") &&
+    (() => { const ms = gameSrc.slice(gameSrc.indexOf("function buildMonsterMesh"), gameSrc.indexOf("const MONSTER_INTROS"));
+      const fb = ms.slice(ms.indexOf('if (kind === "flicker")'));
+      return fb.includes("NO steady PointLight") && !fb.includes("new THREE.PointLight"); })());
+}
+
+
+// --- THE BRACEHOLD (monster stream, EE 1409 design) -------------------------
+{
+  console.log("\n== THE BRACEHOLD ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+
+  // The spawn rule: one in four, hashed on the scroll's own identity.
+=== spit range tests ===
+=== guard glance surface test ===
+5994:  // The brace: a FRONTAL strike glances exactly once per brace; a
+6005:    check("bracehold: a braced frontal strike glances — no damage, brace spent, no recoil",
+=== snare standard surface test ===
+24:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+4031:// Shadow is never snared; the strike writes through P-1's path) are
+4075:      const [, a] = snareStepSplit(acc, 2); acc = a;
+4090:    const snareBody = game.match(/function fluteSnare\(\) \{[\s\S]*?\n\}/);
+4091:    check("P-4: the flute never snares the Shadow — the skip stands in the snare's body",
+4092:      !!snareBody && snareBody[0].includes('m.kind === "guardian"'));
+4095:  // --- the snare's split: exact halves, no rounding debt -------------
+4097:  for (let i = 0; i < 4; i++) { const [w, a] = snareStepSplit(acc, 1); seq.push(w); acc = a; }
+4098:  check("P-4: snared, speed 1 alternates 0,1,0,1 — half rate, nothing lost to rounding",
+4101:  for (let i = 0; i < 3; i++) { const [w, a] = snareStepSplit(acc, 2); seq2.push(w); acc = a; }
+4102:  check("P-4: snared, speed 2 takes one step every tick", seq2.join(",") === "1,1,1", seq2.join(","));
+4104:  for (let i = 0; i < 20; i++) { const [w, a] = snareStepSplit(acc, 3); total += w; acc = a; }
+4105:  check("P-4: snared, speed 3 averages exactly half over twenty ticks", total === 30, `${total}`);
+4106:  check("P-4: the snare lasts a few seconds of ticks, no more",
+4109:  // --- the snare in the tick: a hunted fox is reached later ----------
+4110:  const stage = (snareTicks) => {
+4117:    if (snareTicks) m.snareTicks = snareTicks;
+4121:  check("P-4: an unsnared hunter closes twelve cells in twelve ticks",
+4123:  check("P-4: a held snare halves the closing — six cells in twelve ticks",
+4125:  check("P-4: the snare lifts — six slowed ticks, then full speed (nine in twelve)",
+5638:  // Slow by nature, deaf to the snare: the P-4 stage, restaged.
+5639:  const stageHusk = (snareTicks) => {
+5646:    if (snareTicks) m.snareTicks = snareTicks;
+5652:  check("husk: the snare leaves its steps unchanged (it does not hear the flute)",
+5725:  check("flicker: its beat is fixed — burst 3, stop 6, snared stop 10, never randomized",
+5787:  const stageFlicker = (snareTicks, ticks) => {
+5793:    if (snareTicks) m.snareTicks = snareTicks;
+5801:  check("flicker: the snare slows its burst to ordinary glimmer pace — three cells in three ticks",
+5803:  check("flicker: the snare lengthens its stops — still holding after twelve ticks (unsnared it bursts again at tick 10)",
+5903:  check("flicker: the flute snare reaches it (it is NOT on the snare-skip list)",

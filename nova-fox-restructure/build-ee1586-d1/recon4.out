@@ -1,0 +1,260 @@
+=== world computeScore ===
+//   break (a block shaped through) ...  10
+//   daily pocket reached ............. 300
+//   quest (the Deep Stone reached) ... 500
+//   grant (the hat, written down) .... 250
+//   giver (a quest giver's task done) .  75 (tuning, EE 1576: the
+//        single giver-completion inscription, 50-100 band, below
+//        the Heart piece's 750 — F-GAME-84 slice S1 decides this
+//        op name + weight ONCE for all givers)
+export const SCORE_WEIGHTS = {
+  cross: 100, tune: 25, scar: 50, pickup: 40, break: 10,
+  daily: 300, quest: 500, grant: 250, giver: 75,
+};
+export function computeScore(sub) {
+  let score = 0;
+  const counts = {};
+  for (const seg of sub.wal) {
+    // 'tune' segments are logged for every chord; only pocket-bound
+    // tunes score (the detail names the landing as a far page).
+    if (seg.op === "tune") continue;
+    const w = SCORE_WEIGHTS[seg.op];
+    if (w) { score += w; counts[seg.op] = (counts[seg.op] || 0) + 1; }
+  }
+  // Pocket tunes: a 'tune' followed by arrival on a far page is
+  // visible in the log as the pocket scroll opening after it; count
+  // distinct pocket scrolls opened instead — simpler and provable.
+  return { score, counts };
+}
+export function pocketScore(sub) {
+  // Distinct pocket pages visited (scroll opens beyond the home 3x3
+  // of each realm), 25 each — folded into the headline score by the
+  // view so computeScore stays a pure read of the log's own ops.
+  const seen = new Set();
+  for (const seg of sub.wal) {
+    if (seg.op !== "scroll") continue;
+    const m = /^(-?\d+),(-?\d+)$/.exec(seg.where.split(" ").pop() || "");
+    if (!m) continue;
+    const sx = Number(m[1]), sy = Number(m[2]);
+    if (Math.abs(sx) > 1 || Math.abs(sy) > 1) seen.add(seg.where);
+  }
+  return seen.size * 25;
+}
+export function totalScore(sub) {
+  return computeScore(sub).score + pocketScore(sub);
+}
+
+// ---------- the daily pocket (DESIGN.md's daily cycle) ------------------
+// One pocket per day, the same for everyone: the date seeds a chord
+// and a page, phorge-style. Reaching the page is the day's feat; the
+// daily board ranks it. Date is the player's local YYYY-MM-DD.
+export function dailyPocket(dateStr) {
+  const h = kernels.hash(`nova-phox|daily|${dateStr}`) >>> 0;
+  const notes = new Set();
+  let k = h;
+  while (notes.size < 3) {
+    notes.add(((k >>> 0) % 11) + 1);
+    k = (k >>> 3) + 7;
+  }
+  const chord = [...notes].sort((a, b) => a - b);
+  const dx = (h % 5) - 2 || 1;
+  const dy = ((h >>> 4) % 5) - 2 || -1;
+  return { date: dateStr, chord, sx: dx, sy: dy, realmId: "nova" };
+}
+// Call when the player stands in a scroll: claims the daily feat
+// exactly once per date, inscribed like everything else.
+export function checkDaily(sub, realmId, sx, sy, dateStr) {
+  const d = dailyPocket(dateStr);
+  if (realmId !== d.realmId || sx !== d.sx || sy !== d.sy) return false;
+  if (sub.dailyClaimed.has(dateStr)) return false;
+  sub.dailyClaimed.add(dateStr);
+  sub.log("daily", `${realmById(realmId).name} ${sx},${sy}`,
+    `the day's page (${dateStr}) is reached — tune ${d.chord.join("+")}`);
+  return true;
+}
+
+// ---------- the loading trail -------------------------------------------
+// While the world loads, the load panel carries a quiet trail of
+// words. The trail is not a canned list: it consumes the words of
+// the reads the boot itself performs — the shared chart's scrolls as
+// the gateway answers them, and the local subspace's own inscription
+// log as generation writes it — tokenized as they arrive, so the
+// loading IS the reading and the trail shows its words. Between the
+=== coinFloater + scoreline updater ===
+  const speaking = !!(typeof narration !== "undefined" && narration && narration.speakingId);
+  let fight = false;
+  try {
+    if (typeof state !== "undefined" && state && state.guardianEncounter) fight = "guardian";
+    else if (typeof battleOn !== "undefined" && battleOn) fight = true;
+  } catch (e) { /* no fight signal readable: the quiet portrait */ }
+  return { speaking, fight };
+}
+let _joyPortraitKey = "";
+function refreshJoyPortraits(force) {
+  const o = joyPortraitOpts();
+  const key = o.speaking + "|" + o.fight;
+  if (!force && key === _joyPortraitKey) return;
+  _joyPortraitKey = key;
+  if (typeof document === "undefined" || !document.getElementById) return;
+  const gc = document.getElementById("joy-portrait");
+  if (gc) drawPortraitFor("joy", gc, o);
+  const bc = document.getElementById("banter-portrait");
+  if (bc) drawPortraitFor("joy", bc, o);
+}
+function drawPortrait() {
+  drawPortraitFor("fox", $("portrait"));
+}
+// PORTRAITS-G12-END
+// EE 1034 (item 4): purse pulse memory — module-level so the
+// 5-second sync and the event syncs agree on what "changed" is.
+let pursePulseKey = "";
+let pursePaidToastShown = false;
+
+function coinFloater(text) {
+  const layer = $("coinfloat");
+  if (!layer) return;
+  const el = document.createElement("div");
+  el.className = "coinfloat";
+  el.textContent = text;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 2100);
+}
+
+// ---------- EE 1037: the hall's air, the charge, the skills line -------------
+// Item 2's place register: inside the Unexpected Hall the world's
+// air itself takes the corpus's dusk — the fog deepens toward
+// Heartcove's violet night (#1f212f) and the sky-light toward the
+// soul-print's teal (#466c63) — breathed in over a second or two,
+// breathed back out on leaving. Nova's own table is untouched: its
+// void is already 0x000000 and its fog already #020814, the
+// near-black blue the corpus asks for; the dusk belongs to places.
+let hallAir = 0;
+const HALL_FOG = new THREE.Color(0x1f212f);
+const HALL_TEAL = new THREE.Color(0x466c63);
+function stepExoDreams(now, dt) {
+  const inside = state.realm === "nova" && inDungeon(state.pos.x, state.pos.z);
+  hallAir += ((inside ? 1 : 0) - hallAir) * Math.min(1, dt * 1.6);
+  if (scene.fog && hallAir > 0.003) {
+    const pal = paletteFor(state.realm);
+    scene.fog.color.setHex(pal.fog).lerp(HALL_FOG, hallAir);
+    hemi.color.setHex(pal.hemiSky).lerp(HALL_TEAL, hallAir * 0.5);
+  }
+  // The charge matures: past the gather, the release lands charged.
+  if (state.charging && !state.chargeReady && now - state.chargeStart >= CHARGE_MS) {
+    state.chargeReady = true;
+    sfx.tone(880, { type: "sine", peak: 0.06, decay: 0.18 });
+  }
+  updateSkillsLine(now);
+}
+// The skills, on the HUD under the purse (item 4): what you can do,
+// what it costs in time, and the keys they answer to — composed from
+// the live bindings, so a remap speaks truly here too.
+let skillsLineCache = "";
+function updateSkillsLine(now) {
+  const el = document.getElementById("skills");
+  if (!el) return;
+  const dash = now < state.dashUntil ? "dashing"
+    : now < state.dashCdUntil ? `dash · ${((state.dashCdUntil - now) / 1000).toFixed(1)}s`
+    : `dash ${keyName(BIND.dash)}`;
+  const charge = state.chargeReady ? "CHARGED — release to strike"
+    : state.charging ? "charging…" : `hold ${keyName(BIND.strike)} to charge`;
+  const ward = state.charms.ward
+    ? (state.wardCharge > 0 ? "ward ready — dash through them" : "ward spent") : null;
+  // P-4 (tier 2): the world skills stand in the same line, in the
+  // same idiom — ready word or the wait, from the live bindings.
+  const feint = now < state.feintUntil ? "feinting"
+    : now < state.feintCdUntil ? `feint · ${((state.feintCdUntil - now) / 1000).toFixed(1)}s`
+    : `feint ${keyName(BIND.feint)}`;
+  const shape = now - state.shapeLastMs < SHAPE_STRIKE_CD_MS
+    ? `shaping · ${((SHAPE_STRIKE_CD_MS - (now - state.shapeLastMs)) / 1000).toFixed(1)}s`
+    : `shaping ${keyName(BIND.shapeStrike)}`;
+  const snare = sub.monsters.some((m) => m.alive && m.realmId === state.realm &&
+    (m.snareTicks || 0) > 0) ? "snared — the flute holds them" : null;
+  const txt = [dash, charge, ward, feint, shape, snare].filter(Boolean).join(" · ");
+  if (txt !== skillsLineCache) { skillsLineCache = txt; el.textContent = txt; }
+}
+
+function syncHud() {
+  // Hearts AND numbers: hit points, unmistakable.
+  const heartsEl = $("hearts");
+  let heartsHtml = "";
+  for (let i = 0; i < 10; i++) {
+    const v = state.hp - i * 2;
+    heartsHtml += `<span class="heart ${v >= 2 ? "full" : v === 1 ? "half" : "empty"}">♥</span>`;
+  }
+  heartsEl.innerHTML = heartsHtml;
+  $("hpnum").textContent = `HP ${Math.max(0, state.hp)} / ${state.maxHp}`;
+  // A2-MONSTER (Play 1): "screen starts to go white when the player
+  // is low on hp" — the white-out overlay tracks the pure curve.
+  { const lw = lowHpWhite(state.hp, state.maxHp); const el = $("lowhp"); if (el) { el.style.transition = "none"; el.style.opacity = String(lw.opacity); } } // F-GROK-9 (c): transition killed, as flashDamage kills #dmg's — the wash renders at the computed opacity on the hit itself
+  // F-GAME-56: a rescue visit is unnamed — while identity.rescue
+  // stands in the Workshop, no realm-name surface shows its name.
+  const rescueSilence = !!(identity.rescue && state.realm === "workshop");
+  $("realmname").textContent = rescueSilence ? "" : realmName(state.realm);
+  $("realm-big").textContent = rescueSilence ? "" : realmName(state.realm);
+  $("chord").innerHTML =
+    [0, 1, 2].map((i) =>
+      `<span class="chordnote ${state.notes[i] ? "on" : ""}">${state.notes[i] ?? "·"}</span>`).join(" ");
+  document.querySelectorAll(".notepad").forEach((el) => {
+    const n = Number(el.dataset.note) + 1;
+    el.classList.toggle("held", state.notes.includes(n));
+  });
+  $("hatbrim").style.display = sub.hatGranted ? "block" : "none";
+  $("scoreline").textContent = `score ${totalScore(sub)} · best ${Math.max(standings.best, totalScore(sub))}`;
+  const inv = [];
+  if (state.weapon === "lance") inv.push("the Star Lance");
+  if (state.weapon === "sword") inv.push("the Small Sword");
+  if (state.ownsSword && state.weapon !== "sword") inv.push("Small Sword (carried)");
+  if (state.ownsLance && state.weapon !== "lance") inv.push("Star Lance (carried)");
+  if (state.charms.swift) inv.push("Swift Charm");
+  if (state.charms.bright) inv.push("Bright Charm");
+  if (state.charms.ward) inv.push(state.wardCharge > 0 ? "Ward Charm (ready)" : "Ward Charm (spent)");
+  // The purse rides the inventory line: flux and credits are
+  // carried things, and a generator's standing is worn openly.
+  inv.push(`${eco.tokens} flux`);
+  inv.push(`${eco.credits} credit${eco.credits === 1 ? "" : "s"}`);
+  if (isGenerator(eco)) {
+    inv.push(eco.entitlement.purchaseNumber
+      ? `generator № ${eco.entitlement.purchaseNumber}`
+      : "generator (number not yet written)");
+  }
+  const rungsHeld = Object.keys(eco.ladder).length;
+  if (rungsHeld) inv.push(`${rungsHeld} ladder rung${rungsHeld === 1 ? "" : "s"}`);
+  $("invline").textContent = inv.length ? "carrying: " + inv.join(" · ") : "";
+  // EE 1034 (item 4): the purse — its own HUD element, always
+  // on screen: the balances, the road to the next whole coin,
+  // and a generator's standing, named. It pulses when the
+  // numbers move, and clicking it opens the board — the
+  // ladder shop where credits are spent.
+  const purseEl = $("purse");
+  if (purseEl) {
+    const gen = isGenerator(eco);
+    const frac = gen ? eco.frac.credit : eco.frac.drip;
+    const key = `${eco.tokens}|${eco.credits}|${gen ? 1 : 0}`;
+    const heldMat = heldMaterials(eco);
+    const selMat = heldMat.length ? selectedMaterial() : 0;
+    purseEl.innerHTML =
+      `<span class="pursecoins">${eco.tokens} flux · ${eco.credits} credit${eco.credits === 1 ? "" : "s"}</span>` +
+      (heldMat.length
+        ? `<span class="pursemat">pack: ${heldMat.map((m) => `${m.block === selMat ? "▸" : ""}${m.name} ×${m.count}`).join(" · ")}</span>`
+        : "") +
+      (gen ? `<span class="pursechip">${eco.entitlement.purchaseNumber ? `Generator № ${eco.entitlement.purchaseNumber}` : "Generator"} · paid in full</span>` : "") +
+      `<span class="pursetrack"><span class="pursefill" style="width:${Math.round(Math.min(1, frac) * 100)}%"></span></span>` +
+      `<span class="pursehnt">${keyName(BIND.board)} — the board: the ladder shop</span>`;
+    if (key !== pursePulseKey) {
+=== who calls that updater ===
+9209:  $("scoreline").textContent = `score ${totalScore(sub)} · best ${Math.max(standings.best, totalScore(sub))}`;
+17:function _drawJoyPortrait(g, opts) {
+30:function drawPortraitFor(who, canvas, opts) {
+32:  if (!canvas || typeof canvas.getContext !== "function") return false;
+90:function joyPortraitOpts() {
+100:function refreshJoyPortraits(force) {
+111:function drawPortrait() {
+120:function coinFloater(text) {
+141:function stepExoDreams(now, dt) {
+160:function updateSkillsLine(now) {
+184:function syncHud() {
+=== sub definition ===
+88:const sub = new Subspace();
+2895:    const sub = collectSub();
+3209:  const sub = typeof p.sub === "string" ? p.sub : "";

@@ -1,0 +1,48 @@
+=== BARROW: context inside the shipped world package (assets/1405) ===
+=== BARROW: where split names render (player-visible surface) ===
+builds/demo80/game3.js:12121:  const split = splitForBeat(beat);
+builds/demo80/speedrun.js:43:export const RUN_SPLITS = [
+builds/demo80/speedrun.js:50:export function splitForBeat(beat) {
+builds/demo80/speedrun.js:51:  return RUN_SPLITS.find((s) => s.beat === beat) || null;
+builds/demo80/speedrun.js:137:    const idx = RUN_SPLITS.findIndex((s) => s.beat === e.beat);
+builds/demo80/speedrun.js:141:    splits.push({ beat: e.beat, name: RUN_SPLITS[idx].name, atMs: e.t });
+=== PORTALS: standing rift machinery ===
+builds/demo80/game3.js:6689:function portalDestInfo(target) {
+builds/demo80/game3.js:6926:function openRift(target) {
+=== PORTALS: portalDestInfo body ===
+function portalDestInfo(target) {
+  if (target.type === "realm") {
+    const a = ARRIVAL[target.realmId] || { x: 8, z: 8 };
+    return { realmId: target.realmId, bx: a.x, bz: a.z, sx: 0, sy: 0 };
+  }
+  if (target.type === "point") {
+    // A named ground in a realm: the far end of a standing link,
+    // seen from the end the fox is standing at.
+    return {
+      realmId: target.realmId, bx: target.bx, bz: target.bz,
+      sx: scrollOfBlock(target.bx), sy: scrollOfBlock(target.bz),
+    };
+  }
+  if (target.type === "portal" && target.kind === "workshop") {
+    // EE ~1395: a workshop portal target's destination is the
+    // Workshop realm's Arrival (scroll 0,0, block 8,8) — the same
+    // resolution a realm target gets, not the pocket-center
+    // arithmetic below (which would land the far ring mid-scroll
+    // of the fox's current realm).
+    const a = ARRIVAL.workshop || { x: 8, z: 8 };
+    return { realmId: "workshop", bx: a.x, bz: a.z, sx: 0, sy: 0 };
+  }
+  return {
+    realmId: target.realmId, sx: target.sx, sy: target.sy,
+    bx: target.sx * SCROLL + SCROLL / 2, bz: target.sy * SCROLL + SCROLL / 2,
+  };
+}
+=== PORTALS: rift portal panel destinations (demo29 panel) ===
+22:6659:// carried through the rift by the standard portal transform (eye
+26:6686:let portalRT = null; // THREE.WebGLRenderTarget, made on first rift
+27:6781:  const pv = portalView, r = state.rift;
+69:7085:    state.rift && state.rift.viewOk && portalRT
+91:9762:  // action (M, or the map button) lists the ten rift portals in
+129:11853:  portal: { usage: "portal — the standing rift: link, geometry, view pixels", run: () => nfCmdPortal() },
+137:12558:  portalState: () => state.rift ? {
+138:12559:    open: true, view: !!portalView, viewOk: state.rift.viewOk,

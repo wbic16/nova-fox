@@ -1,0 +1,183 @@
+=== all monsterHurt/strikeHit/strikeKill/monsterMorph call sites ===
+7641:      sfx.monsterMorph(ev.kind);
+7645:    if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
+8189:    sfx.strikeKill();
+8210:    sfx.strikeHit();
+8325:    sfx.strikeKill();
+8347:    sfx.strikeHit();
+=== tone/noise return? ===
+   251	  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+   252	    if (!this.ctx || this.muted) return;
+   253	    const t = this.ctx.currentTime + delay;
+   254	    const osc = this.ctx.createOscillator();
+   255	    const g = this.ctx.createGain();
+   256	    osc.type = type;
+   257	    osc.frequency.setValueAtTime(freq, t);
+   258	    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
+   259	    this.env(g, t, peak, decay);
+   260	    osc.connect(g).connect(this.master);
+   261	    osc.start(t); osc.stop(t + decay + 0.05);
+   262	  },
+   263	  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+   264	    if (!this.ctx || this.muted) return;
+   265	    const t = this.ctx.currentTime + delay;
+   266	    const len = Math.max(1, (decay + 0.05) * this.ctx.sampleRate);
+   267	    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+   268	    const d = buf.getChannelData(0);
+   269	    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+   270	    const src = this.ctx.createBufferSource();
+   271	    src.buffer = buf;
+   272	    const f = this.ctx.createBiquadFilter();
+   273	    f.type = type; f.frequency.value = freq;
+   274	    const g = this.ctx.createGain();
+   275	    g.gain.value = peak;
+   276	    src.connect(f).connect(g).connect(this.master);
+   277	    src.start(t);
+   278	  },
+   279	  pluck(noteIdx) {
+   280	    // The instrument: a plucked string, bright attack, long ring.
+   281	    const f = 196 * Math.pow(2, NOTE_SCALE[noteIdx] / 12);
+   282	    this.tone(f, { type: "triangle", peak: 0.5, decay: 0.9 });
+   283	    this.tone(f * 2, { type: "sine", peak: 0.18, decay: 0.45 });
+   284	  },
+   285	  humTone(freq, { peak = 0.06, decay = 0.5 } = {}) {
+   286	    // F-GAME-87: Joy's hum voice — sine-led, lowpassed, soft attack/release.
+   287	    if (!this.ctx || this.muted) return;
+   288	    const t = this.ctx.currentTime;
+   289	    const osc = this.ctx.createOscillator(); osc.type = "sine"; osc.frequency.setValueAtTime(freq, t);
+   290	    const osc2 = this.ctx.createOscillator(); osc2.type = "triangle"; osc2.frequency.setValueAtTime(freq * 2, t);
+   291	    const filt = this.ctx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 900;
+   292	    const gn = this.ctx.createGain();
+   293	    gn.gain.setValueAtTime(0, t);
+   294	    gn.gain.linearRampToValueAtTime(peak, t + 0.09);
+   295	    gn.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+   296	    const g2 = this.ctx.createGain(); g2.gain.value = 0.25;
+   297	    osc.connect(filt); osc2.connect(g2).connect(filt); filt.connect(gn).connect(this.master);
+   298	    osc.start(t); osc2.start(t); osc.stop(t + decay + 0.05); osc2.stop(t + decay + 0.05);
+   299	  },
+=== does any sfx method return bool? ===
+736:    if (this.bus) return true;
+737:    if (!sfx.ctx || !sfx.master) return false;
+753:    return true;
+1421:    if (typeof NARRATION_AUDIO !== "undefined" && NARRATION_AUDIO[id]) return true;
+1535:    if (!this.ready(id) || sfx.muted) return false;
+1536:    if (id === this.speakingId) return false;               // already saying it
+1537:    if (this.queue.some((q) => q.id === id)) return false;  // already waiting
+1541:    if (!this.unlocked || this.held) return false; // queued, not spent — the gesture (or the return) speaks it
+1543:    return true;
+1569:        return true;
+1596:      return true;
+1601:      return false; // audio is a grace, never a gate
+1634:    if (!this.speaking || !this.speakingId || !this.speakingId.startsWith("N-")) return false;
+1643:    return true;
+1887:  if (!humEpisodeActive || humSilenced) return false;
+1889:  return true;
+2684:    if (licensePresenting) return false;
+4351:  } catch (e) { return false; }
+4607:  if (!introScreenMesh || state.realm !== "nova" || !introScreen.visible) return false;
+4671:  if (!tellingDoor || state.realm !== "nova" || !tellingDoor.visible) return false;
+4972:    return true;
+4981:  return false;
+5106:  if (!bar) return false;
+5124:  return true;
+7066:        if (solidAt(x, y, z)) return true;
+7067:  return false;
+7070:  if (delta === 0) return false;
+7081:  if (!collides()) return false;
+7107:  return true;
+7116:  if (!moveAxis(axis, delta)) return false;
+7117:  if (!state.onGround) return true;
+7123:    return true;
+7129:    return true;
+7131:  return false; // stepped up and moved; gravity settles us
+7445:  if (!state.firstJumpDone) return true;
+7446:  if (performance.now() < state.introUntil + 1000) return true; // featured, not fighting
+8286:  if (state.dead) return false;
+8290:  if (state.flute) { fluteHandsPopup(); return false; }
+8303:  if (!best) return false;
+8316:    return true; // the strike WAS this click's verb — no chisel follows
+=== writer-pin precedents in test: includes assignment patterns ===
+528:    dcSrc.includes('if (target.type === "portal") {') &&
+529:    dcSrc.includes('target = { type: "realm", realmId: target.realmId,') &&
+531:    dcSrc.includes('if (target.type === "realm") {') &&
+532:    dcSrc.includes("state.realm = target.realmId;") &&
+533:    dcSrc.includes("state.lastPortal = { code: target.code, kind: target.kind };"));
+602:    game.includes("function applyRealmPalette(realmId) {\n  const pal = viewPalette(realmId);"));
+609:    game.includes("state.workshopLights = workshopLightsInitial(osPrefersLight());"));
+617:    game.includes("if (e.code === BIND.workshopLights) { toggleWorkshopLights(); return; }") &&
+618:    game.includes("if (e.code === BIND.lamp) { toggleLamp(); return; }") &&
+641:    game.includes('target = { type: "realm", realmId: target.realmId,'));
+713:    page.includes('id="crafting"') && page.includes('id="crafting-list"') &&
+1986:    splash.includes('id="trail-line"') && html.includes("new TrailFeed()"));
+2032:    html.includes('case "KeyN": toggleFoxVision();') && html.includes('id="t-vision"'));
+2051:    html.includes('id="vertip"') && html.includes('$("ver-line1")') &&
+2058:    html.includes('<div id="ee-line"></div>') && html.includes("#ee-line {") &&
+2059:    html.includes('id="titlerow"'));
+2064:    !html.includes('id="ee-line" class'));
+2145:    builtHtml.includes('id="degauss"') && builtHtml.includes("degauss()") &&
+2148:    builtHtml.includes("INVERT_SLOW = 0.5") && builtHtml.includes("INVERT_FX_MS = 5000") &&
+2173:    builtHtml.includes('id="warpcard"') &&
+2174:    builtHtml.includes('id="warp-name">GRAVITY INVERSION!!<'));
+2181:    builtHtml.includes("WARP_MS = 2600") && builtHtml.includes("INVERT_FX_MS = 5000"));
+2209:        builtHtml.slice(i, i + 200).includes("state.realmSince = performance.now()");
+2305:        !/foreignObject/i.test(s) && s.includes('href="#local"') && s.includes("<circle"); })());
+2429:    html.includes('id="striker"') && html.includes("#striker-cap {") &&
+2432:    page.includes('<div id="striker-cap"></div>'));
+2434:    game.includes('if (m.kind === "guardian") setGuardianEncounter(true);') &&
+2467:    game.includes('state.scheme === "AWEF" ? "KeyF" : "KeyW"'));
+2524:    html.includes('id="menu"') && html.includes('id="bindings-panel"') &&
+2525:    html.includes('id="video-panel"') && html.includes('id="audio-panel"'));
+2535:    html.includes("RENDER_R = SETTINGS.viewDistance") &&
+2660:    html.includes('state.scheme === "AWEF" ? "N-03-AWEF" : "N-03-WASD"'));
+2736:    html.includes('id="runtimer"') && html.includes('id="speedrun"') &&
+2737:    html.includes('id="btn-speedrun"') && html.includes("function speedrunTick"));
+3007:      html.includes('id="banter-line"') && html.includes("banterEvent"));
+3075:    html.includes('id="btn-scheme-splash"') && html.includes("Controls:"));
+3394:    g.includes("state.rift.armed = false") && g.includes("p.along < -2") &&
+3395:    g.includes("if (dist2 > 4) r.armed = true"));
+3397:    g.includes("p.along >= TUNNEL_LEN - 3") && g.includes("crossThroughRift(T.carried)") &&
+3398:    g.includes("const carried = computeCarried(r)"));
+3402:    !g.includes("r.mesh.rotation.z +=") && g.includes("function pulseRift(now, dist)") &&
+3417:    g.includes("T.lamp = boreLamp") && g.includes("stepTransitLight(T)"));
+3421:    g.includes("T.lamp = null"))
+3425:    g.includes("sfx.powerup();") && g.includes("showPowerup(def.name)") && pg.includes('id="powercard"'));
+3427:    g.includes('state.weapon === "sword" ? ITEM_DEFS.sword : null'));
+3453:    g.includes('const sc = (state.weapon === "lance" ? 1.5 : 1) * (state.swingCharged ? 1.35 : 1);'));
+3456:    pg.includes('id="waypoint"'));
+3512:    game.includes('tBtn("nfconsole-close", () => nfConsoleToggle(false));') &&
+3513:    game.includes('tBtn("btn-console", () => nfConsoleToggle());') &&
+3516:    page.includes('id="nfconsole-stop"') && html.includes('id="nfconsole-stop"'));
+3521:    game.includes("if (!want && nfCon.busy) nfCon.cancel = true;"));
+3530:    game.includes('$("nfconsole-stop").style.display = "";') &&
+3531:    game.includes('$("nfconsole-stop").style.display = "none";'));
+3536:    game.includes('el.addEventListener("touchstart", (e) => {'));
+3562:    game.includes("const ringY = end.feetY + 1 + 0.65 *"));
+3801:    tsSeg.includes("a.along >= TUNNEL_LEN - 3") &&
+4136:    game.includes("renderFieldGuide()") && page.includes('id="board-guide"'));
+4138:    page.includes('id="purse"') && game.includes("coinFloater") && game.includes("pursefill"));
+4151:    page.includes('id="skills"') && game.includes("function updateSkillsLine") &&
+4433:      game.includes("e.code === BIND.feint") && game.includes("e.code === BIND.shapeStrike"));
+=== captainRoarAt pin precedent ===
+3437:    g.includes("monsterHitAt") && g.includes("RED_HOT") && g.includes("function cuteMotion("));
+=== syncPrince dispatch context 6675,6690 ===
+  6675	        mesh.rotation.z -= stance97.leanRad;
+  6676	        mesh.scale.y *= (1 - stance97.crouchFrac);
+  6677	        if (stance97.shift > 0 && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+  6678	          mesh.position.x += Math.cos(m.heading) * stance97.shift;
+  6679	          mesh.position.z += Math.sin(m.heading) * stance97.shift;
+  6680	        }
+  6681	      }
+  6682	      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+  6683	      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+  6684	      if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
+  6685	      if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
+  6686	      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt: no charm motion, his stillness is the point (F-GAME-90)
+  6687	      // Featured introduction, once per kind (feedback #8).
+  6688	      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+  6689	        const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
+  6690	        if (d < 30) startIntro(m.kind);
+=== REBASE in nf-repo top md via git grep at HEAD worktree? ===
+all zero
+=== demo175 anywhere hub home (builds dirs only) ===
+none in nf-*/builds
+none nova-fox*

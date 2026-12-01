@@ -1,0 +1,68 @@
+== demo170 assets/1743 ==
+banter-01.mp3
+banter-03.mp3
+banter-04.mp3
+banter-07.mp3
+banter-20.mp3
+banter-29.mp3
+banter-36.mp3
+banter-51.mp3
+banter-70.mp3
+banter-81.mp3
+15M	/home/wbic16/nf-ship-ee1743/builds/demo170/assets/1743
+== demo169 assets/1734 ==
+banter-01.mp3
+banter-03.mp3
+banter-04.mp3
+banter-07.mp3
+banter-20.mp3
+banter-29.mp3
+banter-36.mp3
+banter-51.mp3
+banter-70.mp3
+banter-81.mp3
+== build3 manifest refs ==
+28:# exactly the construction below) AND lite.html + assets/<EE>/ — the
+42:three = read("assets/three.module.js")
+95:manifest = {}
+100:        manifest[row.group(1)] = {"file": row.group(2), "seconds": float(row.group(3))}
+110:    missing = [b for b in manifest if b not in audio]
+111:    assert not missing, f"manifest beats without audio files: {missing}"
+116:    "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+121:# the narration manifest above, and baked in as the SHIP_LOG block,
+143:# assets — skew is structurally impossible.
+149:# loops ship as OGG files under assets/<EE>/music/ with a sha256
+150:# manifest, NOT embedded in the single file (the set would roughly
+159:# a null manifest and the game stays silent — never a degraded or
+177:music_manifest = None
+179:    _mdir = HERE / "assets" / EE / "music"
+190:    music_manifest = {"ee": EE, "base": f"assets/{EE}/music/",
+193:    (_mdir / "manifest.json").write_text(
+194:        json.dumps(music_manifest, indent=1) + "\n", encoding="utf-8")
+195:    print(f"music: {len(_entries)} loops -> assets/{EE}/music/ "
+196:          f"({music_manifest['totalBytes']} bytes, sha256 manifest)")
+200:music_js = "const MUSIC_MANIFEST = " + json.dumps(music_manifest) + ";\n"
+313:        "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+315:            {"ee": EE, "base": f"assets/{EE}/", "files": lite_files}) + ";\n"
+317:    print(f"lite: {len(lite_files)} voice files as raw assets under assets/{EE}/")
+319:print(f"narration: {len(audio)} beats embedded, {len(manifest)} in manifest, "
+451:    # film and poster, with a sha256 manifest (name -> bytes/sha256).
+452:    def _snapshot_git_guard(path):
+453:        # GATE-RULES rule 6 (EE 1631): per-epoch snapshot output under
+454:        # assets/<EE>/ is build output. It must be git-ignored and
+478:                + rel + " is " + _why + ". Per-epoch assets are build "
+481:                "builds/*/assets/[0-9]*/ and untrack any snapshot files.")
+== copy-tree ship1743 ==
+#!/bin/bash
+# copy-tree.sh — copy a Nova Fox demo tree WITHOUT its generated
+# per-epoch snapshot dirs (GATE-RULES rule 6, EE 1631). The new tree's
+# own build regenerates exactly one snapshot dir: its own EE.
+# Usage: copy-tree.sh builds/demo141 builds/demo142
+set -euo pipefail
+src=${1:?usage: copy-tree.sh <src-tree> <dst-tree>}
+dst=${2:?usage: copy-tree.sh <src-tree> <dst-tree>}
+[ -d "$src" ] || { echo "no such tree: $src" >&2; exit 1; }
+[ ! -e "$dst" ] || { echo "destination exists: $dst" >&2; exit 1; }
+left=$(find "$src/assets" -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+' 2>/dev/null | wc -l)
+rsync -a --exclude 'assets/[0-9]*/' "$src/" "$dst/"
+echo "copy-tree: $src -> $dst (left behind $left generated snapshot dirs; new tree size $(du -sh "$dst" | cut -f1))"

@@ -1,0 +1,193 @@
+
+##### prince+mesa test block 8890,9080 #####
+    !syncLE.includes("whistl") && !syncLE.includes("Whistl") && !syncLE.includes("grin") && !syncLE.includes("the limp") && !syncLE.includes("LIMP") &&
+    !syncLE.includes("stitch") && !syncLE.includes("hitch") && !syncLE.includes("hum") &&
+    !syncLE.includes("captain") && !syncLE.includes("honeybear") && !pb.includes("captain") && !pb.includes("honeybear"));
+  check("longears: his intro card names him THE LONG-EARS, with the teaching addition",
+    gameSrc.includes('pillar: { name: "THE LONG-EARS"') &&
+    gameSrc.includes("stillness is a posture, not an absence"));
+}
+
+
+// --- THE PRINCE (mesa redesign, F-GAME-90 slice 5) ------------------
+{
+  console.log("\n== THE PRINCE (mesa redesign) ==");
+  const worldSrcP = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+  const gameSrcP = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("prince: left antler exactly one point more than right and left odd",
+    PRINCE_ANTLER_POINTS_LEFT === PRINCE_ANTLER_POINTS_RIGHT + 1 && PRINCE_ANTLER_POINTS_LEFT % 2 === 1 &&
+    princeAntlerPoints("left") === PRINCE_ANTLER_POINTS_LEFT && princeAntlerPoints("right") === PRINCE_ANTLER_POINTS_RIGHT);
+  check("prince: head faces fox at constant 12 deg/s at any distance",
+    PRINCE_HEAD_TURN_DEG_PER_S === 12 && Math.abs(princeHeadTurnRadPerS() - 12 * Math.PI / 180) < 1e-12 &&
+    Math.abs((princeHeadYaw(0, Math.PI / 2, 1) - 0) - 12 * Math.PI / 180) < 1e-9 &&
+    Math.abs((princeHeadYaw(0, Math.PI / 2, 0.5)) - 6 * Math.PI / 180) < 1e-9 &&
+    princeHeadYaw(0, 0.05, 1) === 0.05);
+  check("prince: two specular points per eye",
+    PRINCE_SPECULAR_PER_EYE === 2 && princeSpecularCount(2) === 4 && gameSrcP.includes("PRINCE_SPECULAR_PER_EYE"));
+  check("prince: shadow 10 degrees off the realm sun",
+    PRINCE_SHADOW_SUN_OFFSET_DEG === 10 &&
+    Math.abs(princeShadowAzimuthDeg("logos") - ((sunDirFor("logos").azimuthDeg + 10) % 360)) < 1e-9 &&
+    gameSrcP.includes("princeShadowAzimuthDeg"));
+  check("prince: no approach — reposition only on a ring crossing",
+    PRINCE_RING_WIDTH_CELLS === 4 && princeRingIndex(3.9) === 0 && princeRingIndex(4) === 1 &&
+    princeRingCrossed(3.9, 4) === true && princeRingCrossed(4.1, 7.9) === false &&
+    princeRepositionAllowed({ prevDistCells: 5, nextDistCells: 6, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => true, occupied: [] }) === false);
+  check("prince: reposition only inside a blind interval (never where the fox can watch)",
+    princeFoxCanWatch({ x: 0, y: 0 }, 0, { x: 5, y: 0 }) === true &&
+    princeFoxCanWatch({ x: 0, y: 0 }, 0, { x: -5, y: 0 }) === false &&
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => true, occupied: [] }) === true &&
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: 3, y: 0 }, passable: () => true, occupied: [] }) === false);
+  check("prince: reposition never through walls, occupied ground, or onto the fox",
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => false, occupied: [] }) === false &&
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => true, occupied: [{ x: -3, y: 0 }] }) === false);
+  check("prince: branch-snap exactly once and panned ~40 degrees off position",
+    PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG === 40 && princeBranchSnapPanDeg(10) === 50 &&
+    (() => { const mm = {}; const a = princeBranchSnapShouldFire(mm); princeMarkBranchSnapFired(mm); return a === true && princeBranchSnapShouldFire(mm) === false; })() &&
+    gameSrcP.includes("princeBranchSnapShouldFire") && gameSrcP.includes("princeBranchSnapPanDeg"));
+  check("prince: ear flicks 0.5 s after their causing sound",
+    PRINCE_EAR_FLICK_DELAY_MS === 500 && princeEarFlickAt(1000) === 1500 &&
+    princeEarFlickDue(1000, 1499) === false && princeEarFlickDue(1000, 1500) === true && princeEarFlickDue(null, 9999) === false);
+  check("prince: ear-flick writer — a connecting spit writes the sound ledger (stepFightEvents)",
+    (() => { const i = gameSrcP.indexOf("sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 })");
+      return i >= 0 && gameSrcP.slice(i - 120, i + 260).includes('ev.action === "spit"') &&
+        gameSrcP.slice(i - 120, i + 260).includes("m._lastSoundAt = performance.now();"); })());
+  check("prince: ear-flick writer — a landed strike writes the sound ledger (applyStrikeHit)",
+    (() => { const i = gameSrcP.indexOf("function applyStrikeHit");
+      return i >= 0 && gameSrcP.slice(i, i + 2500).includes("sfx.monsterHurt(m.kind)") &&
+        gameSrcP.slice(i, i + 2500).includes("m._lastSoundAt = performance.now();"); })());
+  check("prince: ear-flick writer — a landed strike writes the sound ledger (tryStrike, best form)",
+    (() => { const i = gameSrcP.indexOf("function tryStrike");
+      return i >= 0 && gameSrcP.slice(i, i + 8000).includes("sfx.monsterHurt(best.kind)") &&
+        gameSrcP.slice(i, i + 8000).includes("best._lastSoundAt = performance.now();"); })());
+  check("prince: ear-flick writers are mesa-gated at every site",
+    (() => { const a = gameSrcP.indexOf("sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 })");
+      const b = gameSrcP.indexOf("function applyStrikeHit");
+      const c = gameSrcP.indexOf("function tryStrike");
+      return a >= 0 && b >= 0 && c >= 0 &&
+        gameSrcP.slice(a - 120, a + 260).includes('if (m.kind === "mesa") m._lastSoundAt = performance.now();') &&
+        gameSrcP.slice(b, b + 2500).includes('if (m.kind === "mesa") m._lastSoundAt = performance.now();') &&
+        gameSrcP.slice(c, c + 8000).includes('if (best.kind === "mesa") best._lastSoundAt = performance.now();'); })());
+  check("prince: ear-flick writers use the performance.now() clock — never Date.now() or the audio clock",
+    gameSrcP.includes("m._lastSoundAt = performance.now();") && gameSrcP.includes("best._lastSoundAt = performance.now();") &&
+    (gameSrcP.match(/_lastSoundAt = performance\.now\(\);/g) || []).length === 3 &&
+    !gameSrcP.includes("_lastSoundAt = Date.now()") && !gameSrcP.includes("_lastSoundAt = sfx.ctx.currentTime"));
+  check("prince: breath cold-realms only at 0.8x resting rate",
+    PRINCE_BREATH_RATE_FACTOR === 0.8 && princeBreathPeriodMs() === PRINCE_RESTING_BREATH_MS / 0.8 &&
+    princeBreathVisible("logos") === false && PRINCE_COLD_REALMS.every((r) => princeBreathVisible(r)) &&
+    princeBreathScale("logos", 1234) === 1 && princeBreathScale(PRINCE_COLD_REALMS[0], princeBreathPeriodMs() / 4) > 1);
+  check("prince: fight tables untouched — kind mesa, hp/stages/actions/base/spit/accel stand",
+    JSON.stringify(FIGHT_STAGE_TICKS.mesa) === JSON.stringify([8, 18]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.mesa) === JSON.stringify(["Sanded", "Stepped", "Tabled"]) &&
+    JSON.stringify(MONSTER_ACTIONS.mesa) === JSON.stringify(["guard", "lunge", "spit"]) &&
+    FIGHT_ACTION_BASE_TICKS.mesa === 6 && MONSTER_ACCEL.mesa === undefined && monsterAccelFor({ kind: "mesa" }) === 1.0);
+  check("prince: mesh source — stag head, individual antlers, doubled speculars, off-sun shadow",
+    gameSrcP.includes("princeAntlerPoints(side)") && gameSrcP.includes("g.userData.princeHead") &&
+    gameSrcP.includes("g.userData.princeAntlers") && gameSrcP.includes("g.userData.princeSpeculars") && gameSrcP.includes("g.userData.princeShadow"));
+  check("prince: sync source — head at 12 deg/s, snap once, ear delay, cold breath",
+    gameSrcP.includes("function syncPrince") && gameSrcP.includes("princeHeadYaw(cur, targetYaw, dt)") &&
+    gameSrcP.includes("princeEarFlickDue") && gameSrcP.includes("princeBreathVisible(state.realm)") &&
+    gameSrcP.includes('if (m.kind === "mesa") syncPrince(m, mesh, now, dt);'));
+  check("prince: earlier redesign measures not reused in the Prince sources",
+    !worldSrcP.slice(worldSrcP.indexOf("THE PRINCE (F-GAME-90 slice 5"), worldSrcP.indexOf("THE PRINCE (F-GAME-90 slice 5") + 9000).match(/split blink|held grin|whistle|limp|never-blink|head scale|stitch|gaze offset|fourth-step|mis-gapped|two-tick/) &&
+    gameSrcP.includes('mesa: { name: "THE PRINCE"'));
+  check("prince: intro card renamed on his own card with the watching teaching",
+    gameSrcP.includes('mesa: { name: "THE PRINCE"') && gameSrcP.includes("they are watching you, which is different, and worse"));
+}
+
+// --- THE MESA (monster stream, EE 1584 design) -----------------------------
+{
+  console.log("\n== THE MESA ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+
+  check("mesa: the rise hash is deterministic on the scroll's identity",
+    mesaRises("logos", 3, 5) === mesaRises("logos", 3, 5) &&
+    mesaRises("logos", 3, 5) === (kernels.hash("logos|mesa|3,5") % 4 === 0) &&
+    mesaRises("logos", 7, 2) === (kernels.hash("logos|mesa|7,2") % 4 === 0));
+  {
+    let rises = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+      if (mesaRises("logos", sx, sy)) rises++;
+    check("mesa: the rise hash says so about one time in four (logos)",
+      rises >= 32 && rises <= 96, `rises=${rises}/256`);
+  }
+  // Rise-chain ordering pin: mesa branch BEFORE bracehold branch (Logos).
+  check("mesa: the riseKind chain names mesaRises BEFORE braceholdRises (source ordering pin)",
+    worldSrc.indexOf('realmId === "logos" && mesaRises') >= 0 &&
+    worldSrc.indexOf('realmId === "logos" && mesaRises') < worldSrc.indexOf('(realmId === "ni-knight" || realmId === "logos") && braceholdRises'));
+  {
+    // Effective rates over the hash grid: Logos bracehold = P(!mesa && bracehold) ~ 3/16; Ni-Knight bracehold = P(!pillar && bracehold) ~ 3/16 (unchanged by mesa).
+    let logosBrace = 0, logosMesa = 0, nkBrace = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++) {
+      const me = mesaRises("logos", sx, sy);
+      if (me) logosMesa++;
+      if (!me && braceholdRises("logos", sx, sy)) logosBrace++;
+      if (!pillarRises("ni-knight", sx, sy) && braceholdRises("ni-knight", sx, sy)) nkBrace++;
+    }
+    check("mesa: in Logos the bracehold's effective rise is 3/16 (mesa branch first, independent hash words)",
+      logosBrace >= 24 && logosBrace <= 72, `logosBrace=${logosBrace}/256 mesa=${logosMesa}/256`);
+    check("mesa: in Ni-Knight the bracehold's effective rise is unchanged at 3/16 (pillar branch first, mesa never consulted there)",
+      nkBrace >= 24 && nkBrace <= 72, `nkBrace=${nkBrace}/256`);
+  }
+  {
+    const s = new Subspace();
+    for (let sy = 0; sy < 8; sy++) for (let sx = 0; sx < 8; sx++) s.getScroll("logos", sx, sy);
+    const us = s.monsters.filter((m) => m.kind === "mesa");
+    check("mesa: mesas rise in Logos Prime scrolls", us.length > 0, `mesas=${us.length}`);
+    check("mesa: every scroll-open mesa in Logos stands where its scroll's hash says so",
+      us.every((m) => m.realmId === "logos" &&
+        mesaRises("logos-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    check("mesa: Logos braceholds that rose stand where mesa said no and bracehold said yes (ordering in the live chain)",
+      s.monsters.filter((m) => m.kind === "bracehold").every((m) =>
+        !mesaRises("logos-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N)) &&
+        braceholdRises("logos-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    const sK = new Subspace();
+    for (let sy = 0; sy < 8; sy++) for (let sx = 0; sx < 8; sx++) sK.getScroll("ni-knight", sx, sy);
+    check("mesa: no mesa rises in Ni-Knight (sole native to Logos), pillars and braceholds still rise there",
+      !sK.monsters.some((m) => m.kind === "mesa") && sK.monsters.some((m) => m.kind === "pillar"));
+    const sN = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sN.getScroll("nova", sx, sy);
+    const sW = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sW.getScroll("willow", sx, sy);
+    check("mesa: no mesa rises in Nova Prime or Best Willow",
+      !sN.monsters.some((m) => m.kind === "mesa") &&
+      !sW.monsters.some((m) => m.kind === "mesa"));
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("logos", 0, 0);
+    s.monsters.length = 0;
+    s.spawnMonster("logos", 10, 10, "mesa");
+    s.spawnMonster("logos", 12, 10, "mesa");
+    s.spawnMonster("logos", 14, 10, "surface");
+    check("mesa: the realm surface count counts mesas", s._realmSurfaceCount("logos") === 3);
+    const s2 = new Subspace();
+    s2.getScroll("logos", 0, 0);
+    s2.monsters.length = 0;
+    for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+      const u = s2.spawnMonster("logos", 200 + i, 200, "mesa");
+      u.engaged = true;
+    }
+    const before = s2.monsters.length;
+    s2.getScroll("logos", 7, 7);
+    check("mesa: a realm full of mesas is at the cap — a new scroll rises nothing",
+      s2.monsters.length === before, `monsters=${s2.monsters.length}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("logos", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("logos", 10, 10, "mesa");
+    check("mesa: it rises with 2 hp, always a hunter (never a stalker)", u.hp === 2 && u.role === "hunter");
+    check("mesa: the guardian's gate is not its gate (damage stands)",
+      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+    check("mesa: one bare strike holds, the second fells it (sword x2)",
+      s.strikeMonster(u) === false && u.alive && s.strikeMonster(u) === true && !u.alive);
+    const u2 = s.spawnMonster("logos", 12, 12, "mesa");
+    check("mesa: one Star Lance strike (damage 2, landed as two strikes) fells it (lance x1)",
+      s.strikeMonster(u2) === false && u2.alive && u2.hp === 1 &&
+      s.strikeMonster(u2) === true && !u2.alive);
+  }
+  check("mesa: fight-clock tables — stages [8,18] Sanded/Stepped/Tabled, actions guard/lunge/spit, base 6",
+    JSON.stringify(FIGHT_STAGE_TICKS.mesa) === JSON.stringify([8, 18]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.mesa) === JSON.stringify(["Sanded", "Stepped", "Tabled"]) &&

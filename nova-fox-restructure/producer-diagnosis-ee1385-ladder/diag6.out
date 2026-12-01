@@ -1,0 +1,186 @@
+=== files in demo77 root ===
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs
+probe-1088-p3.mjs
+probe-995.mjs
+probe-f1f2.mjs
+probe-features.mjs
+probe-gdial.mjs
+probe-menu.mjs
+probe-mp.mjs
+probe-msg.mjs
+probe-p2.mjs
+probe-p4.mjs
+probe-p5.mjs
+probe-p6.mjs
+probe-s1.mjs
+probe-s2b.mjs
+probe-s2.mjs
+probe-t3.mjs
+probe-touch.mjs
+probe-w2.mjs
+probe-w3.mjs
+probe-w4.mjs
+probe-w5.mjs
+scheme.js
+=== ECO_RATES / convertTokens / accrue defs across demo77 sources (excluding built/index) ===
+builds/demo77/economy.js:18:export const ECO_RATES = {
+builds/demo77/economy.js:40:  CONVERSION_TOKENS_PER_CREDIT: 50,
+builds/demo77/economy.js:282:export function accrue(eco, seconds, creditMultiplier) {
+builds/demo77/economy.js:347:export function convertTokens(eco, wantCredits, date = new Date()) {
+builds/demo77/economy.js:348:  const affordable = Math.floor(eco.tokens / ECO_RATES.CONVERSION_TOKENS_PER_CREDIT);
+builds/demo77/economy.js:351:  const spent = n * ECO_RATES.CONVERSION_TOKENS_PER_CREDIT;
+builds/demo77/game3.js:8676:    ecoNote(`conversion turns ${ECO_RATES.CONVERSION_TOKENS_PER_CREDIT} flux into 1 credit — your purse holds ${eco.tokens} flux.`);
+=== diff demo73 vs demo77 game3.js (unified, first 250 lines) ===
+--- builds/demo73/game3.js	2026-11-28 15:41:10.579271801 -0600
++++ builds/demo77/game3.js	2026-11-28 16:07:13.274326530 -0600
+@@ -323,7 +323,11 @@
+   monsterHurt(kind) {
+     if (!this.ctx || this.muted) return;
+     this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+-    if (kind === "husk") {
++    if (kind === "flicker") {
++      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
++      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
++      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
++    } else if (kind === "husk") {
+       this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+       this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+     } else if (kind === "guardian") {
+@@ -338,8 +342,8 @@
+   },
+   monsterMorph(kind) {
+     // The morph sounds: a rising strain, kind-low for the husk.
+-    this.tone(kind === "husk" ? 110 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+-    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : 900, type: "lowpass" });
++    this.tone(kind === "husk" ? 110 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
++    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+   },
+   strikeKill() {
+     this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+@@ -4477,8 +4481,8 @@
+   }
+   const eyeMat = mat(0x140a00,
+     kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+-      : kind === "husk" ? 0xff5a00 : 0xff7a00,
+-    kind === "husk" ? 1.2 : 2.4); // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare
++      : kind === "husk" ? 0xff5a00 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
++    kind === "husk" ? 1.2 : kind === "flicker" ? 3.2 : 2.4); // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+   if (kind === "guardian") eyeMat.userData.isEye = true;
+   for (const dz of [0.2, -0.2]) {
+     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+@@ -4523,6 +4527,17 @@
+     glow.position.y = 1.0;
+     g.add(glow);
+   }
++  if (kind === "flicker") {
++    // THE FLICKER: a glimmer that never learned to stay — the dark
++    // body stretched long, pale silver-white studs, flare eyes above.
++    // Its light is a brief strobe at each stop (syncMonsterMeshes),
++    // dark while it runs: NO steady PointLight here.
++    g.scale.setScalar(0.8);
++    dark.color.set(0x0a1230);
++    studMat.color.set(0xdfe8ee); studMat.emissive.set(0xcfe8ff); studMat.emissiveIntensity = 1.4;
++    body.scale.set(1.5, 1.0, 0.9); // elongated bricks
++    body.position.y = 0.95;
++  }
+   // EE 1023 (item 3): each material's true colors, kept so a struck
+   // thing can burn red and then be itself again.
+   for (const mt of mats) {
+@@ -4542,6 +4557,7 @@
+   surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+   guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+   husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
++  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+ };
+ function startIntro(kind) {
+   if (state.introduced.has(kind)) return;
+@@ -4567,6 +4583,7 @@
+   }, 2100);
+ }
+ function introKindKey(kind) {
++  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+   return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+ }
+ 
+@@ -4756,7 +4773,10 @@
+       const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+       mesh.position.y += bob;
+       // A2-MONSTER: the morph shows — each stage stands larger.
+-      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge
++      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
++      // THE FLICKER strobe: a brief flare at each stop, dark while it
++      // runs — a state flag the mesh reads, never a steady light.
++      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+       // A2-MONSTER: the recoil shows — a struck thing flinches back
+       // from the fox and squashes while subspace's recoilTicks last.
+       if ((m.recoilTicks || 0) > 0) {
+@@ -6877,7 +6897,7 @@
+ function computeCarried(r) {
+   const carried = [];
+   for (const m of sub.monsters) {
+-    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk") || m.realmId !== state.realm) continue;
++    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker") || m.realmId !== state.realm) continue;
+     const p = monsterWorldPos(m);
+     const mdx = p.x - r.x, mdz = p.z - r.z;
+     if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+@@ -7151,7 +7171,7 @@
+   // The door is not the fox's alone: a thing of the dark that
+   // blunders into the standing ring crosses by itself.
+   for (const m of sub.monsters) {
+-    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk") || m.realmId !== state.realm) continue;
++    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker") || m.realmId !== state.realm) continue;
+     if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+     const p = monsterWorldPos(m);
+     const mdx = p.x - r.x, mdz = p.z - r.z;
+@@ -8188,6 +8208,14 @@
+     } catch (e) { /* the Heart canvas is the game's own; if it is unavailable the body still reads */ }
+     return true;
+   }
++  if (who === "flicker") {
++    _portraitPlate(g, opts);
++    _portraitBody(g, 8, 24, 56, 34, "#0a1230", "#0033aa");
++    _portraitStuds(g, [[24, 20, 4.5], [48, 20, 4.5], [24, 27, 3.5], [48, 27, 3.5]], "#dfe8ee", "#cfe8ff");
++    _portraitEllipse(g, 29, 40, 3, 4.5, "#e8ffff");
++    _portraitEllipse(g, 43, 40, 3, 4.5, "#e8ffff");
++    return true;
++  }
+   if (who === "husk") {
+     _portraitPlate(g, opts);
+     _portraitBody(g, 12, 19, 48, 44, "#0b0908", "#7a2800");

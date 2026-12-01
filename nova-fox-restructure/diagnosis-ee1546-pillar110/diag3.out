@@ -1,0 +1,734 @@
+=== HARNESS ANATOMY demo101 cdp_test3.mjs ===
+1083:  check("strike hint: nothing stands before the guardian is met",
+1093:  check("strike hint: the Shadow is there to be met", await meetShadow() === true);
+1094:  check("strike hint: the guardian's touch raises the encounter",
+1096:  check("strike hint: the cap stands and names the assigned binding (WASD: F)",
+1103:  check("strike hint: reassigning the scheme re-letters the cap (AWEF: the click)",
+1108:  check("strike hint: and back again (WASD: F)",
+1112:  check("strike hint: running away ends the encounter, and the cap fades on its own",
+1118:  check("strike hint: the Shadow is there to be met again", await meetShadow() === true);
+1119:  check("strike hint: re-entering the encounter raises the cap again",
+1142:  check("strike hint: the Shadow falls to the fox's own strike", shadowDown);
+1143:  check("strike hint: the vanquish ends the encounter, and the cap fades",
+1768:  check("fox vision: Arrival is not the Hall",
+1772:  check("fox vision: N outside the Hall switches nothing on",
+1775:  check("fox vision: the deep room is the Hall",
+1782:  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+1786:  check("fox vision: N inside the Hall wakes the sense",
+1788:  check("fox vision: the Keeper stands revealed in a dark phase",
+1790:  check("fox vision: the revealed Keeper lights up in the view",
+1793:  check("fox vision: a familiar beyond subspace range stays dark",
+1808:  check("fox vision: putting the sense down restores the glimpses",
+1814:  check("fox vision: leaving the Hall puts the sense down",
+### strike hint: the Shadow falls line=1142
+     1	    `ctx=${ctxAtHit} src=${dwellMonster ? dwellMonster.kind + "#" + dwellMonster.id : "none"} noises ${noisesBefore} -> ${noisesAfter}`);
+     2	  check("the surface kind was featured before it could hurt (intro)",
+     3	    await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+     4	  const hpPair = await evalJs(`(() => ({
+     5	    hp: NOVA_FOX3.state.hp,
+     6	    text: document.getElementById('hpnum').textContent,
+     7	  }))()`);
+     8	  check("the HUD's numeric HP drops with it",
+     9	    hpPair.text === `HP ${hpPair.hp} / 20`, JSON.stringify(hpPair));
+    10	
+    11	  // The quest: the Deep Stone (debug teleport into the deep room —
+    12	  // the shaft descent itself is unit-verified geometry).
+    13	  await evalJs("NOVA_FOX3.state.pos.set(60.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+    14	  check("reaching the Deep Stone completes the quest",
+    15	    await waitFor("NOVA_FOX3.sub.questDone", 5000, "quest completion"));
+    16	  check("the hat is granted (inscribed)",
+    17	    await evalJs("NOVA_FOX3.sub.hatGranted") === true &&
+    18	    await evalJs("NOVA_FOX3.sub.wal.some(s => s.op === 'grant')") === true);
+    19	  check("the quest fanfare is a chip melody (feedback #13)",
+    20	    (await evalJs("NOVA_FOX3.sfxStats().melodies")) >= 1);
+    21	  check("guide reaches its closing beat",
+    22	    await waitFor("NOVA_FOX3.guideCurrent().id === 'done'", 8000, "closing beat"),
+    23	    await evalJs("NOVA_FOX3.guideCurrent().id"));
+    24	
+    25	  // THE STRIKE HINT (2026-11-26): while the encounter with the
+    26	  // Shadow lasts, the strike binding stands bulging at the view's
+    27	  // edge — the binding as assigned, never lettered by hand — and
+    28	  // fades on its own when the fox runs or the Shadow falls.
+    29	  // Start from quiet ground: step away, so no encounter can stand.
+    30	  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+    31	  await sleep(700);
+    32	  check("strike hint: nothing stands before the guardian is met",
+    33	    await evalJs("NOVA_FOX3.encounterState().guardian") === false &&
+    34	    await evalJs("getComputedStyle(document.getElementById('striker')).display") === "none");
+    35	  const meetShadow = async () => evalJs(`(() => {
+    36	    const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian");
+    37	    if (!g) return false;
+    38	    NOVA_FOX3.state.pos.set(g.gx * 2 + 1.5, 5.01, g.gy * 2 + 1.5);
+    39	    NOVA_FOX3.state.vel.set(0, 0, 0);
+    40	    return true;
+    41	  })()`);
+    42	  check("strike hint: the Shadow is there to be met", await meetShadow() === true);
+    43	  check("strike hint: the guardian's touch raises the encounter",
+    44	    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter"));
+    45	  check("strike hint: the cap stands and names the assigned binding (WASD: F)",
+    46	    await waitFor("document.getElementById('striker').classList.contains('on') && " +
+    47	      "getComputedStyle(document.getElementById('striker')).opacity > 0.9",
+    48	      20000, "cap faded in") &&
+    49	    await evalJs("document.getElementById('striker-cap').textContent") === "F" &&
+    50	    await evalJs("NOVA_FOX3.encounterState().label") === "F");
+    51	  await evalJs("document.getElementById('btn-keys').click()");
+    52	  check("strike hint: reassigning the scheme re-letters the cap (AWEF: the click)",
+    53	    await waitFor("document.getElementById('striker-cap').textContent === 'CLICK'",
+    54	      5000, "cap re-lettered"),
+    55	    await evalJs("document.getElementById('striker-cap').textContent"));
+    56	  await evalJs("document.getElementById('btn-keys').click()");
+    57	  check("strike hint: and back again (WASD: F)",
+    58	    await waitFor("document.getElementById('striker-cap').textContent === 'F'",
+    59	      5000, "cap back to F"));
+    60	  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+    61	  check("strike hint: running away ends the encounter, and the cap fades on its own",
+    62	    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter fled") &&
+    63	    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+    64	      20000, "cap faded away"));
+    65	  // Meet it again, and this time finish it — through the fox's own
+    66	  // strike, aimed by hand each attempt as the Shadow moves.
+    67	  check("strike hint: the Shadow is there to be met again", await meetShadow() === true);
+    68	  check("strike hint: re-entering the encounter raises the cap again",
+    69	    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+    70	  let shadowDown = false;
+    71	  for (let i = 0; i < 90 && !shadowDown; i++) {
+    72	    shadowDown = await evalJs(`(() => {
+    73	      const S = NOVA_FOX3;
+    74	      const g = S.sub.monsters.find((m) => m.kind === "guardian");
+    75	      if (!g || !g.alive) return true;
+    76	      const gx = g.gx * 2 + 1.5, gz = g.gy * 2 + 1.5;
+    77	      const dx = S.state.pos.x - gx, dz = S.state.pos.z - gz;
+    78	      const d = Math.hypot(dx, dz) || 1;
+    79	      if (d > 2.6) { // close to striking distance, off its own square
+    80	        S.state.pos.set(gx + (dx / d) * 2.2, 5.01, gz + (dz / d) * 2.2);
+    81	        S.state.vel.set(0, 0, 0);
+    82	      }
+    83	      S.state.yaw = Math.atan2(-(gx - S.state.pos.x), -(gz - S.state.pos.z));
+    84	      S.state.pitch = 0;
+    85	      S.tryStrike();
+    86	      const g2 = S.sub.monsters.find((m) => m.kind === "guardian");
+    87	      return !g2 || !g2.alive;
+    88	    })()`);
+    89	    if (!shadowDown) await sleep(220);
+    90	  }
+    91	  check("strike hint: the Shadow falls to the fox's own strike", shadowDown);
+    92	  check("strike hint: the vanquish ends the encounter, and the cap fades",
+    93	    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter won") &&
+    94	    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+    95	      20000, "cap faded after the kill"));
+    96	
+    97	  // THE BOARD: your own row, honestly labeled sync state.
+    98	  await key("b", "KeyB");
+    99	  await sleep(400);
+   100	  check("the board opens (B) and shows your own standing",
+   101	    (await evalJs("document.getElementById('board').style.display")) === "block" &&
+   102	    (await evalJs("document.getElementById('board-alltime').textContent")).includes("(you)"));
+   103	  check("the board states the shared chart's status plainly",
+   104	    (await evalJs("document.getElementById('board-note').textContent")).length > 10);
+   105	  check("your score is the log's arithmetic (crossings + scar + pickups + quest)",
+   106	    await evalJs("NOVA_FOX3.scoreNow()") >= 1000,
+   107	    await evalJs("String(NOVA_FOX3.scoreNow())"));
+   108	  // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+   109	  // and an hour of active play drips flux into it (P1).
+   110	  // A2-LOAD follow-up: this section runs after ~5 minutes of active
+   111	  // play, and the drip (1 flux per 180 s) has already put tokens in
+   112	  // THIS fox's purse — so the fresh-fox claim cannot be read off the
+   113	  // suite's page. It is measured on a genuinely fresh fox instead:
+   114	  // a new CDP browser context (Target.createBrowserContext —
+   115	  // isolated storage: no save, no purse) loading the same build,
+   116	  // read through the same NOVA_FOX3 surface, then closed (target
+   117	  // closed, context disposed), returning to the suite's page
+   118	  // untouched.
+   119	  const evalFreshFoxPlaysFree = async () => {
+   120	    let bws = null, bSend = null, bContextId = null, bTargetId = null;
+   121	    try {
+   122	      const version = await (await fetch(
+   123	        `http://127.0.0.1:${PORT}/json/version`)).json();
+   124	      bws = new WebSocket(version.webSocketDebuggerUrl);
+   125	      await new Promise((res, rej) => { bws.onopen = res; bws.onerror = rej; });
+   126	      let bMsgId = 0;
+   127	      const bPending = new Map();
+   128	      bws.onmessage = (ev) => {
+   129	        const m = JSON.parse(ev.data);
+   130	        if (m.id && bPending.has(m.id)) {
+   131	          const bp = bPending.get(m.id);
+### strike hint: the vanquish line=1143
+     1	  check("the surface kind was featured before it could hurt (intro)",
+     2	    await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+     3	  const hpPair = await evalJs(`(() => ({
+     4	    hp: NOVA_FOX3.state.hp,
+     5	    text: document.getElementById('hpnum').textContent,
+     6	  }))()`);
+     7	  check("the HUD's numeric HP drops with it",
+     8	    hpPair.text === `HP ${hpPair.hp} / 20`, JSON.stringify(hpPair));
+     9	
+    10	  // The quest: the Deep Stone (debug teleport into the deep room —
+    11	  // the shaft descent itself is unit-verified geometry).
+    12	  await evalJs("NOVA_FOX3.state.pos.set(60.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+    13	  check("reaching the Deep Stone completes the quest",
+    14	    await waitFor("NOVA_FOX3.sub.questDone", 5000, "quest completion"));
+    15	  check("the hat is granted (inscribed)",
+    16	    await evalJs("NOVA_FOX3.sub.hatGranted") === true &&
+    17	    await evalJs("NOVA_FOX3.sub.wal.some(s => s.op === 'grant')") === true);
+    18	  check("the quest fanfare is a chip melody (feedback #13)",
+    19	    (await evalJs("NOVA_FOX3.sfxStats().melodies")) >= 1);
+    20	  check("guide reaches its closing beat",
+    21	    await waitFor("NOVA_FOX3.guideCurrent().id === 'done'", 8000, "closing beat"),
+    22	    await evalJs("NOVA_FOX3.guideCurrent().id"));
+    23	
+    24	  // THE STRIKE HINT (2026-11-26): while the encounter with the
+    25	  // Shadow lasts, the strike binding stands bulging at the view's
+    26	  // edge — the binding as assigned, never lettered by hand — and
+    27	  // fades on its own when the fox runs or the Shadow falls.
+    28	  // Start from quiet ground: step away, so no encounter can stand.
+    29	  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+    30	  await sleep(700);
+    31	  check("strike hint: nothing stands before the guardian is met",
+    32	    await evalJs("NOVA_FOX3.encounterState().guardian") === false &&
+    33	    await evalJs("getComputedStyle(document.getElementById('striker')).display") === "none");
+    34	  const meetShadow = async () => evalJs(`(() => {
+    35	    const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian");
+    36	    if (!g) return false;
+    37	    NOVA_FOX3.state.pos.set(g.gx * 2 + 1.5, 5.01, g.gy * 2 + 1.5);
+    38	    NOVA_FOX3.state.vel.set(0, 0, 0);
+    39	    return true;
+    40	  })()`);
+    41	  check("strike hint: the Shadow is there to be met", await meetShadow() === true);
+    42	  check("strike hint: the guardian's touch raises the encounter",
+    43	    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter"));
+    44	  check("strike hint: the cap stands and names the assigned binding (WASD: F)",
+    45	    await waitFor("document.getElementById('striker').classList.contains('on') && " +
+    46	      "getComputedStyle(document.getElementById('striker')).opacity > 0.9",
+    47	      20000, "cap faded in") &&
+    48	    await evalJs("document.getElementById('striker-cap').textContent") === "F" &&
+    49	    await evalJs("NOVA_FOX3.encounterState().label") === "F");
+    50	  await evalJs("document.getElementById('btn-keys').click()");
+    51	  check("strike hint: reassigning the scheme re-letters the cap (AWEF: the click)",
+    52	    await waitFor("document.getElementById('striker-cap').textContent === 'CLICK'",
+    53	      5000, "cap re-lettered"),
+    54	    await evalJs("document.getElementById('striker-cap').textContent"));
+    55	  await evalJs("document.getElementById('btn-keys').click()");
+    56	  check("strike hint: and back again (WASD: F)",
+    57	    await waitFor("document.getElementById('striker-cap').textContent === 'F'",
+    58	      5000, "cap back to F"));
+    59	  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+    60	  check("strike hint: running away ends the encounter, and the cap fades on its own",
+    61	    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter fled") &&
+    62	    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+    63	      20000, "cap faded away"));
+    64	  // Meet it again, and this time finish it — through the fox's own
+    65	  // strike, aimed by hand each attempt as the Shadow moves.
+    66	  check("strike hint: the Shadow is there to be met again", await meetShadow() === true);
+    67	  check("strike hint: re-entering the encounter raises the cap again",
+    68	    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+    69	  let shadowDown = false;
+    70	  for (let i = 0; i < 90 && !shadowDown; i++) {
+    71	    shadowDown = await evalJs(`(() => {
+    72	      const S = NOVA_FOX3;
+    73	      const g = S.sub.monsters.find((m) => m.kind === "guardian");
+    74	      if (!g || !g.alive) return true;
+    75	      const gx = g.gx * 2 + 1.5, gz = g.gy * 2 + 1.5;
+    76	      const dx = S.state.pos.x - gx, dz = S.state.pos.z - gz;
+    77	      const d = Math.hypot(dx, dz) || 1;
+    78	      if (d > 2.6) { // close to striking distance, off its own square
+    79	        S.state.pos.set(gx + (dx / d) * 2.2, 5.01, gz + (dz / d) * 2.2);
+    80	        S.state.vel.set(0, 0, 0);
+    81	      }
+    82	      S.state.yaw = Math.atan2(-(gx - S.state.pos.x), -(gz - S.state.pos.z));
+    83	      S.state.pitch = 0;
+    84	      S.tryStrike();
+    85	      const g2 = S.sub.monsters.find((m) => m.kind === "guardian");
+    86	      return !g2 || !g2.alive;
+    87	    })()`);
+    88	    if (!shadowDown) await sleep(220);
+    89	  }
+    90	  check("strike hint: the Shadow falls to the fox's own strike", shadowDown);
+    91	  check("strike hint: the vanquish ends the encounter, and the cap fades",
+    92	    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter won") &&
+    93	    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+    94	      20000, "cap faded after the kill"));
+    95	
+    96	  // THE BOARD: your own row, honestly labeled sync state.
+    97	  await key("b", "KeyB");
+    98	  await sleep(400);
+    99	  check("the board opens (B) and shows your own standing",
+   100	    (await evalJs("document.getElementById('board').style.display")) === "block" &&
+   101	    (await evalJs("document.getElementById('board-alltime').textContent")).includes("(you)"));
+   102	  check("the board states the shared chart's status plainly",
+   103	    (await evalJs("document.getElementById('board-note').textContent")).length > 10);
+   104	  check("your score is the log's arithmetic (crossings + scar + pickups + quest)",
+   105	    await evalJs("NOVA_FOX3.scoreNow()") >= 1000,
+   106	    await evalJs("String(NOVA_FOX3.scoreNow())"));
+   107	  // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+   108	  // and an hour of active play drips flux into it (P1).
+   109	  // A2-LOAD follow-up: this section runs after ~5 minutes of active
+   110	  // play, and the drip (1 flux per 180 s) has already put tokens in
+   111	  // THIS fox's purse — so the fresh-fox claim cannot be read off the
+   112	  // suite's page. It is measured on a genuinely fresh fox instead:
+   113	  // a new CDP browser context (Target.createBrowserContext —
+   114	  // isolated storage: no save, no purse) loading the same build,
+   115	  // read through the same NOVA_FOX3 surface, then closed (target
+   116	  // closed, context disposed), returning to the suite's page
+   117	  // untouched.
+   118	  const evalFreshFoxPlaysFree = async () => {
+   119	    let bws = null, bSend = null, bContextId = null, bTargetId = null;
+   120	    try {
+   121	      const version = await (await fetch(
+   122	        `http://127.0.0.1:${PORT}/json/version`)).json();
+   123	      bws = new WebSocket(version.webSocketDebuggerUrl);
+   124	      await new Promise((res, rej) => { bws.onopen = res; bws.onerror = rej; });
+   125	      let bMsgId = 0;
+   126	      const bPending = new Map();
+   127	      bws.onmessage = (ev) => {
+   128	        const m = JSON.parse(ev.data);
+   129	        if (m.id && bPending.has(m.id)) {
+   130	          const bp = bPending.get(m.id);
+   131	          bPending.delete(m.id);
+### out of phase, the Keeper line=1782
+     1	    (await evalJs("document.getElementById('board').style.display")) === "block" &&
+     2	    (await evalJs("document.getElementById('form-text').value")).includes("type: svg") &&
+     3	    (await evalJs("document.getElementById('form-meter').textContent")).includes("bytes of phext"));
+     4	  check("form: the svg example stands clean (3 frames, inside the ruled lines)",
+     5	    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().svg);
+     6	      return !s.refused && !s.leeway && s.frames.length === 3 &&
+     7	        s.frames.every(f => f.type === 'svg'); })()`) === true);
+     8	  check("form: the mixed example carries svg + bitmap + turtle in one form",
+     9	    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+    10	      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+    11	      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+    12	        t.frames[0].type === 'turtle'; })()`) === true);
+    13	  check("form: wearing the svg form applies, persists, and enters the save copy",
+    14	    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+    15	      const r = NOVA_FOX3.formApply(ex);
+    16	      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+    17	      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+    18	        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+    19	  await sleep(300);
+    20	  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+    21	  check("form: the worn form animates in-world, stepping its coordinates",
+    22	    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    23	    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+    24	      10000, "form frame steps")),
+    25	    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+    26	  check("form: an unfit form is refused at apply and the worn form stands",
+    27	    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+    28	      '1.1.1/1.1.1/1.1.2','type: svg',
+    29	      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
+    30	      const r = NOVA_FOX3.formApply(big);
+    31	      return !r.ok && r.reason === 'fit' &&
+    32	        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+    33	  check("form: a script-bearing svg is worn as a picture and never runs",
+    34	    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+    35	      '1.1.1/1.1.1/1.1.2','type: svg',
+    36	      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+    37	      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+    38	  await sleep(900);
+    39	  check("form: ...and after a second of wearing it, nothing has executed",
+    40	    await evalJs("typeof window.__formPwned") === "undefined");
+    41	  check("form: the editor's hard stop refuses to hold past the ceiling",
+    42	    await evalJs(`(() => { const ta = document.getElementById('form-text');
+    43	      ta.value = 'x'.repeat(90000);
+    44	      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    45	      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+    46	  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    47	    await evalJs(`(() => { const ta = document.getElementById('form-text');
+    48	      ta.value = NOVA_FOX3.formExamples().bitmap;
+    49	      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    50	      document.getElementById('btn-form-apply').click();
+    51	      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+    52	      document.getElementById('btn-form-clear').click();
+    53	      return worn && NOVA_FOX3.formState().text === null &&
+    54	        !NOVA_FOX3.formWorld().worn; })()`) === true);
+    55	  check("form: the preview names the frame it stands on",
+    56	    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+    57	  } catch (e) {
+    58	    fail++;
+    59	    console.log("FAIL  form section error:", e.message);
+    60	  }
+    61	  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+    62	  // The Unexpected Hall the N key is a quiet non-response; inside,
+    63	  // every familiar within subspace range stands revealed in every
+    64	  // phase — seen, strikable, and able to strike back — until the
+    65	  // fox puts the sense down or walks out of the Hall. (Phases are
+    66	  // pinned inside the same eval that reads them: the subspace
+    67	  // ticks every 650 ms and would rotate the phase mid-assertion.)
+    68	  // A2-HARNESS: the touch section above crossed the fox to Ashfall
+    69	  // and never returned, and teleportTo does not change realm — so
+    70	  // on Nova ground below, playerInHall() could never be true and
+    71	  // the Hall legs cascaded. Cross home first, by the suite's own
+    72	  // bridge tune + walk-through (crossHomeToNova); a fox already
+    73	  // home stays home, and the legs then run as written.
+    74	  await crossHomeToNova();
+    75	  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+    76	  await sleep(300);
+    77	  check("fox vision: Arrival is not the Hall",
+    78	    await evalJs("NOVA_FOX3.foxVisionState().inHall") === false);
+    79	  await key("n", "KeyN");
+    80	  await sleep(200);
+    81	  check("fox vision: N outside the Hall switches nothing on",
+    82	    await evalJs("NOVA_FOX3.foxVisionState().on") === false);
+    83	  await evalJs("NOVA_FOX3.state.pos.set(52.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+    84	  check("fox vision: the deep room is the Hall",
+    85	    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+    86	  const guardianId = await evalJs(`(() => {
+    87	    let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+    88	    if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+    89	    return g.id;
+    90	  })()`);
+    91	  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+    92	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+    93	  await key("n", "KeyN");
+    94	  await sleep(200);
+    95	  check("fox vision: N inside the Hall wakes the sense",
+    96	    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+    97	  check("fox vision: the Keeper stands revealed in a dark phase",
+    98	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+    99	  check("fox vision: the revealed Keeper lights up in the view",
+   100	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+   101	  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+   102	  check("fox vision: a familiar beyond subspace range stays dark",
+   103	    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+   104	  await key("n", "KeyN");
+   105	  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+   106	  // in its glimpse state — but engaged things do not fade
+   107	  // (world.js monsterVisible: engaged => always seen), and the
+   108	  // Keeper engages during this section's own waits above (it
+   109	  // stalks the fox in the Hall), so with the sense down it would
+   110	  // stay seen and the glimpse could never be "restored"
+   111	  // (Jenkins #36, investigator cluster C). Put the measured
+   112	  // Keeper back into the leg's premise state — not engaged —
+   113	  // through the same evaluate state surface this section already
+   114	  // uses for it (the m.phase assignments on the monster object
+   115	  // above): clear engaged/aggro and set the glimpse phase.
+   116	  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; } return !!m; })()`);
+   117	  check("fox vision: putting the sense down restores the glimpses",
+   118	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+   119	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+   120	  await key("n", "KeyN");
+   121	  await sleep(200);
+   122	  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+   123	  check("fox vision: leaving the Hall puts the sense down",
+   124	    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+   125	  // --- the in-game test console (2026-11-26): the checks moved
+   126	  // into the client. Driven here through the real input path
+   127	  // (Backquote key, typed commands) and the console's own handle;
+   128	  // every assertion is on what the console measured and printed,
+   129	  // never on a canned outcome. F-GROK-10: the traversal carve
+   130	  // has landed — the veer and slope legs are expected to CROSS,
+   131	  // and the checks below assert the post-carve behavior Grok's
+=== check/sleep/waitFor/evalJs helpers ===
+// Nova Fox demo3 — end-to-end playtest of the SHIPPED index.html in
+// headless Chrome over CDP. Drives the real input path (keyboard and
+// mouse events through the page's own handlers) along the v5
+// fresh-player path the re-sequenced guide guarantees:
+//   boot under the phext logo panel (bypass it) -> wake/rifts ->
+//   walk + jump -> the instrument (one number) -> the bridge tune
+//   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+//   -> the fight surfaces just in time at the wisp (two strikes,
+//   the Star Lance) -> the mark beat: a grand brush shapes the
+//   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+//   the gesture beat: a drawn triangle crosses -> a repeated-digit
+//   tune (2-2-2) opens its rift -> a shift-drag plays the flute ->
+//   a monster's contact drops HP and sounds the noise cue -> the
+//   Deep Stone completes the quest -> the board -> the Arrival
+//   memory screen opens the status board -> zero console errors.
+// Run: node cdp_test3.mjs   (exits non-zero on any failure)
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+  : null;
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+];
+if (policyExists) {
+  chromeArgs.push(
+    `--hatch-webgl-allowed-domains-file=${POLICY}`,
+    `--hatch-webgl-allowed-domains-sha256=${policySha}`,
+  );
+}
+chromeArgs.push(
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+  "about:blank",
+);
+const chrome = spawn(CHROME, chromeArgs,
+  { stdio: ["ignore", "ignore", "pipe"] });
+let chromeErr = "";
+chrome.stderr.on("data", (d) => { chromeErr += d; });
+
+async function wsUrl() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch (e) { /* not up yet */ }
+    await sleep(200);
+  }
+  throw new Error("devtools endpoint never came up");
+}
+
+let msgId = 0;
+const pending = new Map();
+const consoleErrors = [];
+let ws;
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++msgId;
+    // Bounded wait (demo14, BUILD return for Item #1): a CDP
+    // response that never arrives must FAIL NAMING the call, not
+    // hang the harness into Node's "unsettled top-level await"
+    // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+    // That abort's root cause: this harness shared debugging
+    // port 9335 with sibling trees' harnesses; a sibling's
+    // wsUrl() finds the FIRST page on the shared port — another
+    // tree's Chrome — and its Page.navigate / shutdown steals or
+    // kills this run's page mid-evaluate, so the response never
+    // comes and, with no timer and no close handling, nothing
+    // ever settled the promise. The port is private now (above);
+    // this timeout is the second half of the fix: 30 s is far
+    // beyond any single call's honest work here, and it does not
+    // swallow failures — the check awaiting the call fails, by
+    // name, and the summary still prints.
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(
+        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+    }, 30000);
+    pending.set(id, {
+      label: method,
+      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      reject: (e) => { clearTimeout(timer); reject(e); },
+    });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+  });
+}
+async function evalJs(expression) {
+  const r = await send("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  });
+  if (!r || !r.result) {
+    // A CDP error response carries no result; naming it beats the
+    // old crash ("Cannot read properties of undefined").
+    throw new Error("page evaluate returned no result for: " +
+      expression.slice(0, 80));
+  }
+  if (r.exceptionDetails) {
+    throw new Error("page exception: " +
+      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+  }
+  return r.result.value;
+}
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+// stops short of the far side (the crossing is position-driven).
+// Hold W and poll for the target realm instead, with the same
+// 60 s patience crossHomeToNova uses; W is released the moment
+// the realm changes. Returns whether the crossing landed.
+async function walkThroughRift(targetRealm) {
+  await keyDown("w", "KeyW");
+  const crossed = await waitFor(
+    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+    `walk through rift to ${targetRealm}`);
+  await keyUp("w", "KeyW");
+  return crossed;
+}
+async function crossHomeSnap(tag) {
+  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+    realm: st.realm,
+70:    await sleep(200);
+137:  await sleep(90);
+139:  await sleep(130);
+152:  const crossed = await waitFor(
+209:    await sleep(200);
+218:    await sleep(300);
+248:      await sleep(250);
+259:      await sleep(200);
+280:async function waitFor(expr, timeoutMs, label) {
+284:    await sleep(250);
+329:    await sleep(250);
+333:  await sleep(800);
+414:      await sleep(250);
+418:    await sleep(800);
+436:  await sleep(200);
+461:  await sleep(200);
+465:  await sleep(200);
+477:    await waitFor("(() => { const s = NOVA_FOX3.narration.state(); " +
+481:  await sleep(600);
+495:    await sleep(700);
+506:    await waitFor("NOVA_FOX3.state.jumped >= 1 && NOVA_FOX3.state.firstJumpDone", 8000, "first jump landing"),
+511:    await waitFor("NOVA_FOX3.guideCurrent().id === 'numbers'", 8000, "numbers beat"),
+514:    await waitFor("NOVA_FOX3.narration.state().ended.includes('N-01')", 45000, "wake beat ending") &&
+522:    await waitFor("NOVA_FOX3.guideCurrent().id === 'bridge'", 8000, "bridge beat"),
+558:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "ashfall crossing"),
+567:    await waitFor("NOVA_FOX3.state.charms.swift === true", 6000, "swift pickup"));
+569:    await waitFor("NOVA_FOX3.guideCurrent().id === 'ashfall'", 8000, "ashfall beat"),
+576:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home crossing"),
+579:    await waitFor("NOVA_FOX3.guideCurrent().id === 'handover'", 8000, "handover beat"),
+582:  await sleep(300);
+598:    await waitFor("document.getElementById('guide').style.display === 'block'", 8000, "fight surfacing"));
+599:  await sleep(600);
+601:    await waitFor("NOVA_FOX3.state.introduced.has('wisp')", 6000, "wisp intro"),
+604:  await sleep(350);
+632:      await sleep(200);
+636:    await waitFor("NOVA_FOX3.state.wispKills >= 1", 6000, "wisp kill"));
+640:    await waitFor("NOVA_FOX3.guideCurrent().id === 'mark'", 8000, "mark beat"),
+647:  await sleep(300);
+649:  await sleep(500);
+651:  await sleep(500);
+654:    await waitFor("NOVA_FOX3.sub.wal.filter(s => s.op === 'break').length >= 4", 8000, "brush breaks"),
+662:    await waitFor("NOVA_FOX3.state.weapon === 'lance'", 6000, "lance pickup"));
+666:    await waitFor("NOVA_FOX3.guideCurrent().id === 'gravity'", 8000, "gravity beat"),
+672:    await waitFor("NOVA_FOX3.state.gravDir === -1", 6000, "gravity flip"));
+683:    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing"),
+686:    await waitFor("NOVA_FOX3.guideCurrent().id === 'gesture'", 8000, "gesture beat"),
+704:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down") &&
+716:  await sleep(1200);
+740:    await waitFor(
+750:  await waitFor("document.pointerLockElement === null", 4000,
+771:    await sleep(16);
+778:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+783:    await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+790:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+805:    await waitFor("NOVA_FOX3.portalState().open", 6000, "link opens"));
+833:  await sleep(26000); // the old rift folded, uncrossed, at ~25 s
+839:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "link crossing"),
+854:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "link return"),
+861:    await waitFor("!NOVA_FOX3.portalState().open", 8000, "range fold"));
+889:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the veer leg");
+895:    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+901:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "veer crossing"),
+906:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "veer return"),
+913:  await sleep(300);
+916:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope leg");
+929:    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+936:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+941:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "slope return"),
+944:  await sleep(300);
+957:    await waitFor("!!NOVA_FOX3.state.rift", 6000, "2-2-2 rift"));
+985:    await sleep(60);
+1033:  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+1041:  // #24 hardening: POLL the counter with waitFor, symmetric with the
+1042:  // HP drop above — the drop is learned on waitFor's 250 ms poll and
+1046:  const noiseLanded = await waitFor(
+1066:    await waitFor("NOVA_FOX3.sub.questDone", 5000, "quest completion"));
+1073:    await waitFor("NOVA_FOX3.guideCurrent().id === 'done'", 8000, "closing beat"),
+1082:  await sleep(700);
+1095:    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter"));
+1097:    await waitFor("document.getElementById('striker').classList.contains('on') && " +
+1104:    await waitFor("document.getElementById('striker-cap').textContent === 'CLICK'",
+1109:    await waitFor("document.getElementById('striker-cap').textContent === 'F'",
+1113:    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter fled") &&
+1114:    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+1120:    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+1140:    if (!shadowDown) await sleep(220);
+1144:    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter won") &&
+1145:    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+1150:  await sleep(400);
+1235:        await sleep(250);
+1239:      await sleep(500);
+1300:  await sleep(200);
+1316:  await sleep(300);
+1325:  await sleep(200);
+1388:  await waitFor("NOVA_FOX3.narration.state().speaking === null && " +
+1391:  await sleep(300);
+1403:    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
+1407:  await sleep(250);
+1421:    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
+1424:    await waitFor("NOVA_FOX3.audioState().ctx === 'running'", 5000, "ctx running"));
+1430:  await sleep(200);
+1452:  await sleep(300);
+1497:    await sleep(300);
+1519:      await sleep(250);
+1527:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+1531:  await sleep(400);
+1534:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the touch tests");
+1575:    await sleep(60);
+1581:  await sleep(4000);
+1600:  await waitFor("NOVA_FOX3.state.onGround", 10000, "grounded for the touch jump");
+1602:  if (!(await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 5000, "touch jump (first tap)")) &&
+1607:    await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 20000, "touch jump"));
+1608:  await waitFor("NOVA_FOX3.state.onGround", 8000, "landed after the touch jump");
+1611:    await waitFor("NOVA_FOX3.state.gravDir === -1", 20000, "touch flip"));
+1613:    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing (touch)"),
+1628:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+1656:  for (const p of tTriPts.slice(1)) { await touchEv("touchMove", [p]); await sleep(16); }
+1669:    await sleep(50);
+1684:  await sleep(400);
+1710:  await sleep(300);
+1714:    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+1729:  await sleep(900);
+1767:  await sleep(300);
+1771:  await sleep(200);
+1776:    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+1785:  await sleep(200);
+1791:    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+1810:    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+1812:  await sleep(200);
+1815:    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+1834:  await sleep(400);
+1842:  await sleep(500);
+2109:  await sleep(200);
+2114:  await sleep(900);
+2232:  await sleep(2000);
+2252:  await sleep(200);
+2286:    await sleep(250);
+2289:  await sleep(800);
+2312:    await sleep(500);
+2320:  await waitFor("NOVA_FOX3.speedrun.phase() === 'finished'", 6000,
+2368:  await waitFor("NOVA_FOX3.speedrun.streamState() === 'open'", 6000, "the stream connects");
+2373:    await sleep(500);
+2377:  await sleep(1200); // let at least two telemetry ticks flow
+2379:  await waitFor("NOVA_FOX3.speedrun.phase() === 'finished'", 6000, "the streamed run finishes");
+2380:  await sleep(300);
+2403:  await sleep(200);
+2437:  await sleep(400);
+2456:    if (!ideaFlushed) await sleep(5000);
+2483:    await sleep(2000);
+2497:    await sleep(2000);
+2524:    await sleep(1000);
+2528:  await sleep(300);
+2543:    await sleep(1000);
+2548:  await sleep(300);
+=== DONE ===

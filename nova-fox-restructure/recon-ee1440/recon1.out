@@ -1,0 +1,128 @@
+=== A. dungeon/shaft mentions (world.js) ===
+327:// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+335:  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+339:export function inDungeon(x, z) {
+509:  return inDungeon(Math.floor(x), Math.floor(z)) &&
+816:// to the Hall's shaft mouth, worn into the surface dress — a pure
+818:// height, and it stops at the dungeon's edge (the Hall's own
+821:  if (inDungeon(x, z)) return false;
+823:  const bx = DUNGEON.shaftX + 1, bz = DUNGEON.shaftZ + 1;
+861:  // The Deep Stone barrow: a raised hill over the dungeon footprint,
+891://   (b) the Deep Stone dungeon footprint + 2 (the barrow zone);
+984:// dungeon), restated purely so muffin placement can keep clear of
+987:  if (realmId === DUNGEON.realm && inDungeon(x, z)) return false;
+1002:// gate, \u00b11), outside the dungeon, and on gentle ground (slope
+1018:      if (id === DUNGEON.realm && inDungeon(x, z)) continue;
+1057:      if (id === DUNGEON.realm && inDungeon(x, z)) continue;
+2975:  // The entrance shaft: a solid fill above the ceiling seals the
+2976:  // only route down. Carving the shaft's walls seals nothing.
+2978:      Math.abs(x - d.shaftX) <= 1 && Math.abs(z - d.shaftZ) <= 1 &&
+3275:// baseBlockAt raw — the dungeon's CARVE sentinel included, exactly
+3311:// shaft mouth down the shaft and through the hall to the Deep
+3356:    const sx = DUNGEON.shaftX + 1, sz = DUNGEON.shaftZ + 1;
+3409:// dungeon + vault), without Life features or overrides. Used by the
+3416:  // The vault caps every column alike when down is up — the dungeon
+3417:  // shaft included (IP-3, 2026-11-26): the shaft's carve below would
+3418:  // otherwise punch a hole through the vault exactly over the shaft,
+3432:  // The dungeon is carved into Nova Prime's hill country.
+3433:  if (realmId === DUNGEON.realm && inDungeon(x, z)) {
+3434:    const db = dungeonBlockAt(x, y, z, h);
+3494:    // Hall's shaft, worn into the dress. Surface only.
+3515:// The dungeon overlay. Returns a block, or null for "carve air here"
+3519:function dungeonBlockAt(x, y, z, surfaceH) {
+3521:  const inShaft =
+3522:    x >= D.shaftX && x < D.shaftX + 3 && z >= D.shaftZ && z < D.shaftZ + 3;
+3524:  if (inShaft && y > D.ceilY) {
+3526:    // walking the shaft's perimeter — a spiral you can climb back up,
+3529:    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+3533:    if (x - D.shaftX === px && z - D.shaftZ === pz) return BLOCK.BRICK;
+3641:      if (isCellCenter && realmId !== "workshop" && !(realmId === DUNGEON.realm && inDungeon(x, z))) {
+3672:      if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+3711:  // what's already standing (trees, growth, the dungeon, the
+3721:      if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+3753:        if (realmId === DUNGEON.realm && inDungeon(gx, gz)) continue;
+=== B. dungeon/shaft mentions (game3.js) ===
+1807:    if (inDungeon(bx, bz) && state.pos.y > DUNGEON.ceilY + 3) banterWasAbove = true;
+1811:    if (!inDungeon(bx, bz) && dHall < 16 && !banterApproachArmed) {
+1853:    inHall: state.realm === "nova" && inDungeon(bx, bz),
+5017:    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.0, 0.14), glow(0x00c8ff));
+5018:    shaft.position.y = 1.1;
+5019:    g.add(shaft);
+5097:// over the Unexpected Hall's entrance shaft while the quest is
+5116:  g.position.set(DUNGEON.shaftX + 0.5, DUNGEON.surfaceY, DUNGEON.shaftZ + 0.5);
+5136:  const tx = DUNGEON.shaftX + 0.5, tz = DUNGEON.shaftZ + 0.5;
+6443:      inHall: state.realm === "nova" && inDungeon(px, pz) });
+7323:      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+8415:  const inside = state.realm === "nova" && inDungeon(state.pos.x, state.pos.z);
+11248:let inDungeonBefore = false;
+11319:    if (inDungeon(bx, bz) && !inDungeonBefore) {
+11326:    inDungeonBefore = inDungeon(bx, bz);
+11938:  wasInDungeon: false,
+12013:  sr.wasInDungeon = false;
+12108:      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z));
+12109:    if (inDung && !sr.wasInDungeon) srFireSplit("BEAT-barrow", t);
+12110:    sr.wasInDungeon = inDung;
+12350:    inHall: state.realm === "nova" && inDungeon(state.pos.x, state.pos.z) }),
+=== C. guardian mentions (world.js) ===
+329:// guardian the subspace keeps there.
+337:  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+369:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+411:export function guardianPhase(m) {
+412:  if (!m || m.kind !== "guardian") return 0;
+420:// cracks the shutter for 1; anything else glances — 0. Non-guardian
+444:  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+452:  guardian: ["Keeper", "Woken", "Heart-Bared"],
+460:  guardian: ["shadow-spit", "roar"],
+463:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+492:export function guardianStrikeDamage(m, opts = {}) {
+494:  if (!m || m.kind !== "guardian") return base;
+1210:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1211:        "guardian");
+1587:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1846:      // search, drift home, the guardian's stalk alike — the
+1886:    if (m.kind === "guardian") {
+1887:      // The guardian keeps the hall.
+2074:      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2075:      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+2098:  // the guardian keeps its hall.
+2101:    if (m.kind === "wisp" || m.kind === "guardian") return false;
+2187:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} is struck and holds (${m.hp} left)`);
+2196:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+2224:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+2240:    // guardian's slam is NOT here and takes no gate: it is an
+2254:      const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+2256:        ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+2273:  // The Unexpected Hall's guardian becomes a real fight. In the
+2297:  // Phases derive from hp (guardianPhase): the fight tightens as
+2300:  _guardianTick(m, pcx, pcy) {
+2303:    const phase = guardianPhase(m);
+=== D. inTheHall / hall depth ===
+508:export function inTheHall(x, y, z) {
+=== E. ladder/climb (world.js + game3.js) ===
+world.js:3302:// solid ground with air to breathe; an on-foot walk (climb at most
+world.js:3526:    // walking the shaft's perimeter — a spiral you can climb back up,
+game3.js:458:    // rising major climb with a shimmer over it, distinct from
+game3.js:6542:// The lamp's numbers, with the ladder's two lamp rungs folded in
+game3.js:6543:// (economy.js ladderLampBonuses): Small Hours feeds the flame and
+game3.js:6549:  return (state.charms.bright ? 3.4 : 2.4) + ladderLampBonuses(eco).intensity;
+game3.js:6553:  const b = ladderLampBonuses(eco);
+game3.js:8498:  const rungsHeld = Object.keys(eco.ladder).length;
+game3.js:8499:  if (rungsHeld) inv.push(`${rungsHeld} ladder rung${rungsHeld === 1 ? "" : "s"}`);
+game3.js:8505:  // ladder shop where credits are spent.
+game3.js:8520:      `<span class="pursehnt">${keyName(BIND.board)} — the board: the ladder shop</span>`;
+game3.js:8634:// from ITEM_DEFS; the ladder's rungs with their own effect
+game3.js:8670:      `<span class="realmstatus">${held ? "yours" : `${r.price} credits — the ladder shop, below`}</span></div>`;
+game3.js:8835:// ---------- the ladder shop (demo5): the finite sink ---------------------------
+game3.js:8838:// in the open and not buyable — the ladder leads toward them the
+game3.js:8858:        ? (eco.ladder[r.id].via === "granted" ? "granted — yours" : "yours")
+game3.js:8875:  const spent = eco.lifetime.ladderSpent;
+game3.js:8876:  html += `<div class="sub" style="margin-top:8px">the ladder so far: ${Object.keys(eco.ladder).length} of ${LADDER_RUNGS.length} rungs yours` +
+game3.js:8887:      : res.reason === "requires" ? `${r.name} comes after ${res.missing.name} on the ladder — that rung first.`
+game3.js:8890:      : "that rung isn't on the ladder.");
+game3.js:8895:  ecoNote(`${res.rung.name} is yours — ${res.rung.price} credits laid on the ladder. It stays in your save and its copies.`);
+game3.js:10526:    // pitch — drag up to climb the eleven notes, and every note
+game3.js:11509:  // The ladder's one grant: the Deep Stone quest gives the hat in
+game3.js:11510:  // the world (sub.hatGranted); the ladder writes it down so it
+game3.js:11514:    ecoNote("the Deep Stone Hat is written on your ladder — granted, and it stays.");
+game3.js:12522:  // demo5 handles: the ladder shop — buy a rung, read the ladder.
+game3.js:12528:  ladderState: () => JSON.parse(JSON.stringify(eco.ladder)),

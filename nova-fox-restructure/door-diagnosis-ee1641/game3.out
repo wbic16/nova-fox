@@ -1,0 +1,374 @@
+=== TUNNEL_LEN / tunnelEndAt / tunnelProgress ===
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:3399:        scrollOfBlock(e.mx + e.dx * TUNNEL_LEN), scrollOfBlock(e.mz + e.dz * TUNNEL_LEN));
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:3400:      const x0 = Math.min(e.mx, e.mx + e.dx * TUNNEL_LEN), x1 = Math.max(e.mx, e.mx + e.dx * TUNNEL_LEN);
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:3401:      const z0 = Math.min(e.mz, e.mz + e.dz * TUNNEL_LEN), z1 = Math.max(e.mz, e.mz + e.dz * TUNNEL_LEN);
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:3778:function ensureTunnelsForLink(link) {
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:8288:  const fx = end.mx + end.dx * (TUNNEL_LEN - 1) + 0.5;
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:8289:  const fz = end.mz + end.dz * (TUNNEL_LEN - 1) + 0.5;
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:8362:    const along = ((sd.a + now * 0.000012 * sd.sp) % 1) * (TUNNEL_LEN - 2) + 0.5;
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:8407:  if (p.along >= TUNNEL_LEN - 3) {
+/home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js:8669:function doCross(target, opts = {}) {
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:3619:export const TUNNEL_LEN = 15; // blocks of bore from the mouth plane
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:3644:export function tunnelEndAt(tunnel, realmId) {
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:3675:export function tunnelProgress(end, x, z) {
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:3688:  if (along < 0 || along > TUNNEL_LEN) return null;
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:3697:    along === TUNNEL_LEN;
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:3710:  const mirrorAlong = Math.min(along, TUNNEL_LEN - along);
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:3712:  const homeward = along * 2 < TUNNEL_LEN;
+/home/wbic16/nf-consumer-ee1638/builds/demo145/world.js:4898:      const bx1 = end.mx + end.dx * TUNNEL_LEN, bz1 = end.mz + end.dz * TUNNEL_LEN;
+  if (!status) return;
+  const rows = BACKEND.solverRows;
+  const dayKey = solverDayKey(Date.now());
+  const stats = rows ? solverDayStats(rows, playerName, dayKey) : null;
+  const firstDay = (rows && solverFirstDay(rows, playerName)) || eco.solver.firstDay;
+  const ageDays = firstDay ? Math.max(0, solverDayIndex(dayKey) - solverDayIndex(firstDay)) : 0;
+  const cap = solverCapTwelfths(isGenerator(eco), ageDays);
+  const standing = rows ? solverStanding(rows, playerName) : null;
+  const s = solverSession;
+  const load = s.running ? s.loadAvg : 0;
+  if (s.running && s.pauseReason) status.textContent = s.pauseReason + ".";
+  else if (s.running && s.unit !== null) {
+    status.textContent = `contributing — working on ${solverUnitId(s.unit)}` +
+      (solverIsCanary(s.unit) ? " (a canary piece: re-checking known work)" : "") +
+      `. The stop button stops it now.`;
+  } else if (s.running) status.textContent = "contributing — between pieces.";
+  else status.textContent = "the solver is resting. It runs only while you ask it to.";
+  const fill = document.getElementById("solver-load-fill");
+  if (fill) fill.style.width = Math.min(100, Math.round(load * 100)) + "%";
+  const facts = document.getElementById("solver-facts");
+  if (facts) {
+    facts.textContent =
+      `load: ${(load * 100).toFixed(0)}% of this machine (the gold line is the 30% promise) · ` +
+      `this session: ${s.completed} pieces finished, ${s.verified} verified, ${(s.earnedTwelfths / 12).toFixed(2)} credits earned · ` +
+      `today: ${stats ? (stats.twelfths / 12).toFixed(2) : "0.00"} of ${(cap / 12).toFixed(2)} credits` +
+      (stats && stats.twelfths >= cap ? " — today's cap reached; you're contributing as a gift now" : "") +
+      (standing && standing.accepted ? ` · standing: ${standing.completed} of your last ${standing.accepted} pieces completed` : "");
+  }
+  const btn = document.getElementById("btn-solver");
+  if (btn) btn.textContent = s.running ? "stop now" : "start contributing";
+}
+
+function solverStart() {
+  if (solverSession.running) return;
+  if (!gameToken()) {
+    solverNote("contributing is named work — sign in first (the purse panel above), so the world knows whose cycles these are.");
+    return;
+  }
+  if (!BACKEND.solverRows) {
+    solverNote("the shared map hasn't answered yet — give it a moment and try again.");
+    backendFlush();
+    return;
+  }
+  solverSession.running = true;
+  solverSession.startedAt = Date.now();
+  solverSession.completed = 0;
+  solverSession.verified = 0;
+  solverSession.earnedTwelfths = 0;
+  solverSession.busyMs = 0;
+  solverSession.loadAvg = 0;
+  solverNote("");
+  solverClaimNext();
+  renderSolver();
+}
+
+function solverStop() {
+  if (!solverSession.running) return;
+  solverSession.running = false;
+  if (solverSession.worker) {
+    try { solverSession.worker.postMessage({ type: "stop" }); } catch (e) {}
+  }
+  if (solverSession.inline) { solverSession.inline.dead = true; solverSession.inline = null; }
+  // A claim left mid-flight stands abandoned — the unit returns to
+  // the queue when its lease lapses. Nothing is owed for it.
+  solverSession.unit = null;
+  solverNote("stopped. Nothing is owed for the unfinished piece — it returns to the queue.");
+  renderSolver();
+}
+
+function solverClaimNext() {
+  if (!solverSession.running) return;
+  const n = nextSolverUnit(BACKEND.solverRows || [], playerName, Date.now());
+  if (n < 0) {
+    solverSession.unit = null;
+    solverNote("no claimable work right now.");
+    renderSolver();
+    return;
+  }
+  const bytes = new Uint8Array(16);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  const nonce = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  solverSession.unit = n;
+  solverSession.nonce = nonce;
+  // The claim commits BEFORE work begins (§2.2) — queue it and push
+  // the outbox now, not on the next flush cycle.
+  queueEcoLine(BACKEND.solverCoord,
+    solverClaimLine(solverUnitId(n), solverInputHash(n), playerName, nonce, Date.now()));
+  backendFlush();
+  solverRunCompute(n);
+  renderSolver();
+}
+
+function solverRunCompute(n) {
+  const msg = { type: "start", seedN: solverSeedUnitFor(n), w: SOLVER_CLASS.W, h: SOLVER_CLASS.H,
+    gens: SOLVER_CLASS.GENS, duty: solverDutyOverride || SOLVER_GOVERNOR.DUTY };
+  if (window.Worker) {
+    try {
+      if (!solverSession.worker) {
+        const url = URL.createObjectURL(new Blob([buildSolverWorkerSource()], { type: "text/javascript" }));
+        solverSession.worker = new Worker(url);
+        solverSession.worker.onmessage = (e) => solverWorkerMessage(e.data);
+      }
+      solverSession.worker.postMessage(msg);
+      return;
+    } catch (e) { /* fall through to the inline slices */ }
+  }
+  solverRunInline(msg);
+}
+
+function solverWorkerMessage(m) {
+  if (!m || !solverSession.running) return;
+  if (m.type === "progress") {
+    solverSession.busyMs = m.busyMs;
+    solverSession.loadAvg = m.loadAvg;
+    renderSolver();
+  } else if (m.type === "result") {
+    solverSession.busyMs = m.busyMs;
+    solverSession.loadAvg = m.loadAvg;
+    solverSubmitResult(m.outputHash);
+  }
+}
+
+// The fallback door: the same governor over main-thread slices, if
+// a Worker can't be had. The meter reads the same measurement.
+function solverRunInline(msg) {
+  const job = { grid: solverFoamGrid(solverSeedString(msg.seedN), msg.w, msg.h),
+    w: msg.w, h: msg.h, gensLeft: msg.gens, busyMs: 0,
+    t0: performance.now(), dead: false, ring: [] };
+  solverSession.inline = job;
+  const step = () => {
+    if (job.dead || !solverSession.running) return;
+    if (solverSession.pauseReason) { setTimeout(step, 200); return; }
+    const start = performance.now();
+    while (job.gensLeft > 0 && performance.now() - start < SOLVER_GOVERNOR.SLICE_MS) {
+      const chunk = Math.min(job.gensLeft, 10);
+      for (let i = 0; i < chunk; i++) job.grid = solverLifeStep(job.grid, job.w, job.h);
+      job.gensLeft -= chunk;
+    }
+    const busy = performance.now() - start;
+    job.busyMs += busy;
+    solverSession.busyMs = job.busyMs;
+    const now = performance.now();
+    job.ring.push([now, busy]);
+    while (job.ring.length && job.ring[0][0] < now - SOLVER_GOVERNOR.WINDOW_MS) job.ring.shift();
+    const span = Math.min(now - job.t0, SOLVER_GOVERNOR.WINDOW_MS);
+    solverSession.loadAvg = span > 0 ? job.ring.reduce((a, r) => a + r[1], 0) / span : 0;
+    if (job.gensLeft <= 0) {
+      solverSession.inline = null;
+      solverSubmitResult(solverGridResult(job.grid).outputHash);
+      return;
+    }
+    let sleep = busy * (1 - msg.duty) / msg.duty;
+    if (solverSession.loadAvg > SOLVER_GOVERNOR.CAP) sleep *= 2;
+    renderSolver();
+    setTimeout(step, Math.max(1, sleep));
+  };
+  step();
+}
+
+function solverSubmitResult(outputHash) {
+  if (!solverSession.running || solverSession.unit === null) return;
+  const unitId = solverUnitId(solverSession.unit);
+  queueEcoLine(BACKEND.solverCoord,
+    solverResultLine(unitId, outputHash, playerName, solverSession.nonce, Date.now()));
+  solverSession.completed += 1;
+  solverSession.unit = null;
+  // One flush, in solverClaimNext, drains the result and then the
+  // next claim in order (two flushes in flight at once can post an
+  // outbox segment twice — the scroll forgives it, but once is
+  // cleaner). The read-back runs reconcileSolver — the mint lands
+  // there, and on the 20 s cadence flush besides.
+  solverClaimNext();
+}
+
+// One end of a rift link, as a tunnel end spec: the ring's own
+// cell, the walk direction snapped to its axis (the direction
+// from the landing toward the ring — the way the fox walks in),
+// the ring's ground (riftEnd's feetY: feet rest at feetY + 1 on
+// either surface), and the realm's down at the mouth.
+function tunnelEndSpec(end) {
+  const rawX = end.x - end.landX, rawZ = end.z - end.landZ;
+  const dx = Math.abs(rawX) >= Math.abs(rawZ) ? (Math.sign(rawX) || 1) : 0;
+  const dz = dx === 0 ? (Math.sign(rawZ) || 1) : 0;
+  return {
+    realmId: end.realmId, mx: Math.floor(end.x), mz: Math.floor(end.z),
+    dx, dz, floorY: end.feetY,
+    gdir: sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)),
+  };
+}
+
+// Serve-or-craft for a freshly opened link: a standing wormhole
+// (any fox's) whose mouths stand at BOTH of this link's ends
+// serves it (EE 1119: both ends, never either end alone).
+// Otherwise this fox crafts one — retiring his own
+// older wormhole between the same pair first (its record is
+// queued BEFORE the new craft, one tick older, so the resolver
+// reads the replacement in order).
+function ensureTunnelsForLink(link) {
+  const a = tunnelEndSpec(link.a), b = tunnelEndSpec(link.b);
+  const standing = resolveTunnels(tunnelKnownRecords());
+=== doCross ===
+function doCross(target, opts = {}) {
+  flashPortal();
+  // Portal codes (the EE ~1395 Workshop seam, generalized
+  // F-GAME-52): ANY portal target crosses as a REALM crossing to
+  // the destination realm its target names — the least-special
+  // seam: the realm branch below lands a viaLink crossing at the
+  // far end's ground (the destination's Arrival, planted by
+  // openRift), applies the destination's sky, and leaves the
+  // standing rift behind the fox for the way back. For round the
+  // named realm IS the origin realm — the full realm-entry
+  // ceremony still runs (Arrival landing, sky, gravity, log).
+  // The code/kind ride along so the crossing is recorded as the
+  // portal code's, and the kind's arrival effect fires in the
+  // realm branch (below). After this conversion no portal target
+  // ever reaches the pocket branch.
+  if (target.type === "portal") {
+    target = { type: "realm", realmId: target.realmId,
+      code: target.code, kind: target.kind };
+  }
+  if (target.type === "realm") {
+    const from = state.realm;
+    state.realm = target.realmId;
+    if (from === "workshop" && target.realmId !== "workshop") identityLeaveWorkshop(target.realmId);
+    else identityEnterRealm(target.realmId);
+    sub.log("cross", realmName(state.realm),
+      `the bridge tune carries you from ${realmName(from)}`);
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    if (target.code) {
+      state.lastPortal = { code: target.code, kind: target.kind };
+      sub.log("portal", realmName(state.realm),
+        `portal code ${target.code} (${target.kind}) crossed`);
+    }
+    if (target.realmId === "workshop") {
+      // EE ~1396: at each entry the Workshop's lights initialize
+      // from the OS preference, before applyRealmSky (below)
+      // applies the register; the toggle owns it until the fox
+      // leaves.
+      state.workshopLights = workshopLightsInitial(osPrefersLight());
+    }
+    if (opts.viaLink) {
+      // Through a standing door (Will, 2026-11-24): you step out
+      // at the far end's ground, and the door stays standing —
+      // respawnAtArrival would fold it and drop you at Arrival.
+      const land = opts.land;
+      state.pos.set(land.landX,
+        surfaceStandY(state.realm, land.landX, land.landZ),
+        land.landZ);
+      state.vel.set(0, 0, 0);
+      // Arrival faces the way home (F-GAME-52 slice 1, EE 1617):
+      // the return ring stands at the far end of the link just
+      // walked, 3.4 blocks behind the landing (riftEnd's
+      // behind:true end: land.x/land.z is that ring's position).
+      // Turn to face it — the landing position above is untouched.
+      // The rescue's crossing stays as it was (silent, F-GAME-56):
+      // no turn.
+      if (!opts.silent) {
+        state.yaw = yawFacing(land.landX, land.landZ, land.x, land.z);
+      }
+      ensureNeighborhood(state.realm,
+        scrollOfBlock(land.landX), scrollOfBlock(land.landZ));
+    } else {
+      respawnAtArrival();
+    }
+    enterRealmGravity(state.realm);
+    applyRealmSky();
+    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+    monsterMeshes.clear();
+    // Arrival tells the truth (F-GAME-52 slice 1, EE 1617): the
+    // destination realm announces ITSELF — its own beat, its own
+    // line, its name first — never Nova's line (and its safety
+    // promise) spoken for another realm. On a via-link arrival
+    // the announcement also names the ring home, which the turn
+    // above has just put before the fox. The rescue's link is
+    // silent (F-GAME-56): a crossing through it fires no arrival
+    // beat and writes no arrival toast, exactly as the rescue's
+    // own arrival in the Workshop named nothing.
+    const silentArrival = !!opts.silent;
+    if (!silentArrival) {
+      const arrivalBeat = arrivalBeatId(state.realm);
+      playBeat(arrivalBeat);
+      toast(arrivalLineFor(BEAT_LINES[arrivalBeat], !!opts.viaLink), 8000);
+    }
+    // Portal-kind arrival effects (EE 1339, PORTAL-CODES-DESIGN.md;
+    // relocated F-GAME-52): the four kinds' effects rode the pocket
+    // branch when portal targets were pocket hops; now that every
+    // portal target crosses here as a realm crossing, the effects
+    // fire on arrival in this branch when the crossing carries the
+    // kind — texts and mechanics unchanged. (The pocket state is
+    // already clear in this branch, so the severance's else-arm
+    // lands exactly as written.)
+    if (target.kind === "blade-guide") {
+      // The minimal faithful translation (the note flags it as
+      // translation, not quotation): a steward encounter, not a
+      // place. Aetheris meets the fox on the far side, and the
+      // blade severs one carried thing whose work is done — a
+      // spent Ward Charm if he carries one; otherwise the hold
+      // of the pocket's own tune, cut so no pocket holds him.
+      showPowerup("AETHERIS — THE BLADE GUIDE");
+      if (state.charms.ward && state.wardCharge <= 0) {
+        state.charms.ward = false;
+        toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
+      } else {
+        state.pocketChord = null;
+        state.pocketScroll = null;
+        toast("Aetheris, the Blade Guide, meets you. The blade falls once — the tune that held this place is cut. No pocket holds you here.", 8000);
+      }
+    } else if (target.kind === "call") {
+      // The Call: the place was dormant until called — its scroll
+      // is generated and its neighborhood raised by the arrival
+      // itself (the realm entry, above); the wake is announced as
+      // the passage names it.
+      showPowerup("HELLO, WORLD");
+      toast("The Call is answered — Hello, World. What slept in this place wakes: the lights come up, and the place begins.", 8000);
+    } else if (target.kind === "weave") {
+      toast("You cross by the Weave — a spiral of interlocked, glowing anchors, laid out like a tapestry — and arrive where the threads meet.", 8000);
+    } else if (target.kind === "round") {
+      toast("The Round Rift brings you around full circle — back at your own threshold, one turn older. The loop has teeth: it does not let go unchanged.", 8000);
+    }
+    banterVis.clear(); // the old realm's glimpses end at the seam
+    banterAirStart = 0; // a crossing is not a fall
+    banterFire({ type: "cross", from, to: state.realm,
+      viaLink: !!opts.viaLink, inverted: state.gravDir < 0,
+      ambience: banterAmbience(state.realm), fromAmbience: banterAmbience(from) });
+    guideNotify("realm");
+    applyDialReading();
+    // The arrival line is the last word (F-GAME-52 slice 1,
+    // EE 1617): a crossing-enter does NOT fire Joy's Morse
+    // explore lesson into #comms — it overwrote the arrival
+    // toast at the arrival instant, before the line could be
+    // read. The lesson keeps its other triggers (the "explore"
+    // call, and the dial's own arrival in dialArrive below).
+  } else {
+    sub.getScroll(state.realm, target.sx, target.sy, true);
+    state.pocketChord = target.chord;
+    state.pocketScroll = { sx: target.sx, sy: target.sy };
+    const cx = target.sx * SCROLL + SCROLL / 2, cz = target.sy * SCROLL + SCROLL / 2;
+    state.pos.set(cx + 0.5, heightAt(state.realm, cx, cz) + 1.01, cz + 0.5);
+    state.vel.set(0, 0, 0);
+    ensureNeighborhood(state.realm, target.sx, target.sy);
+    // Generic pockets only (F-GAME-52): portal targets convert to
+    // realm crossings above and never reach this branch — a pocket
+    // hop is a page of the realm the fox is already in, and its
+    // beat says exactly that.
+    playBeat("BEAT-pocket");
+    toast(BEAT_LINES["BEAT-pocket"], 6000);
+    banterAirStart = 0; // a crossing is not a fall
+    banterFire({ type: "pocket" });
+    guideNotify("pocket");
+  }
+  syncHud();
+  syncReadout();
+}
+8669:function doCross(target, opts = {}) {

@@ -1,0 +1,87 @@
+=== recordStandings def ===
+3571:function recordStandings() {
+5828:    recordStandings();
+9068:  recordStandings();
+12208:setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+// Local standings: your own best and your daily results, kept on
+// this machine and mirrored into the inscription physics above.
+const standings = LS.get("nova-phox-standings", { best: 0, daily: {} });
+function recordStandings() {
+  const score = totalScore(sub);
+  if (score > standings.best) standings.best = score;
+  const today = todayStr();
+  if (sub.dailyClaimed.has(today)) {
+    standings.daily[today] = { claimed: true, score };
+  }
+  LS.set("nova-phox-standings", standings);
+}
+
+// ---------- textures: a small hand-drawn atlas ----------------------------
+
+const TILE = {
+=== totalScore in world.js ===
+4341:export function totalScore(sub) {
+export function totalScore(sub) {
+  return computeScore(sub).score + pocketScore(sub);
+}
+
+// ---------- the daily pocket (DESIGN.md's daily cycle) ------------------
+// One pocket per day, the same for everyone: the date seeds a chord
+// and a page, phorge-style. Reaching the page is the day's feat; the
+// daily board ranks it. Date is the player's local YYYY-MM-DD.
+export function dailyPocket(dateStr) {
+  const h = kernels.hash(`nova-phox|daily|${dateStr}`) >>> 0;
+  const notes = new Set();
+  let k = h;
+  while (notes.size < 3) {
+    notes.add(((k >>> 0) % 11) + 1);
+    k = (k >>> 3) + 7;
+  }
+=== scoreNow expose ===
+13070:  isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+=== 5s interval ===
+3571:function recordStandings() {
+5828:    recordStandings();
+9068:  recordStandings();
+12208:setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+40:const BOOT_MIN_VISIBLE_MS = 5000;
+1408:      // A2-LOAD item 1: at least 5000 ms of visibility in total —
+1414:      const waitMs = Math.max(900, 5000 - (Date.now() - shownAt));
+2473:            signal: AbortSignal.timeout(5000) });
+2475:        if (r.status === 429) { flushRetryAt = Date.now() + 25000; break; }
+-- context 3571 --
+// this machine and mirrored into the inscription physics above.
+const standings = LS.get("nova-phox-standings", { best: 0, daily: {} });
+function recordStandings() {
+  const score = totalScore(sub);
+  if (score > standings.best) standings.best = score;
+-- context 5828 --
+      ? `You found the place of the day — and the day's prize is yours: ${prize.credits} credit${prize.credits === 1 ? "" : "s"}, in your purse.`
+      : "You found the place of the day — it's on the board.", 7000);
+    recordStandings();
+    syncHud();
+  }
+-- context 9068 --
+    }
+  }
+  recordStandings();
+  $("questline").textContent = sub.questDone
+    ? "The Deep Stone — reached. The hat is yours."
+-- context 12208 --
+backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()).then(() => maybeShowAuthPrompt()).then(trailDone, trailDone);
+setInterval(() => { backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, 20000);
+setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+
+// ---------- the test console (Will, 2026-11-26) ---------------------------
+=== menu handlers / menuState / toggleMenu / startNewGame ===
+10400:let newGameArmed = false;
+10413:  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); openPanel("menu"); }
+10419:  $("menu-confirm").style.display = newGameArmed ? "block" : "none";
+10424:    if (newGameArmed) return [$("menu-confirm-yes"), $("menu-confirm-no")];
+11051:  newGameArmed = true;
+11057:  newGameArmed = false;
+13349:      newGameArmed,
+13345:  menuState() {
+=== standings expose ===
+3568:// Local standings: your own best and your daily results, kept on
+=== DONE ===

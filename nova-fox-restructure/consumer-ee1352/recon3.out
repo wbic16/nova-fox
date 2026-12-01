@@ -1,0 +1,60 @@
+=== job config params ===
+          <name>TREE</name>
+          <description>Tree under /home/wbic16/nf-repo</description>
+          <defaultValue>builds/demo24</defaultValue>
+          <trim>false</trim>
+--
+          <name>PORT</name>
+          <description>Private CDP port for this run</description>
+          <defaultValue>9385</defaultValue>
+          <trim>false</trim>
+PORT
+PORT; SUCCESS only on a 0-failed harness summary.
+PORT
+PORT&apos;, defaultValue: &apos;9385&apos;, description: &apos;Private CDP port for 
+=== build53 params/result ===
+<name>TREE</name>
+<name>PORT</name>
+building: []
+result top: ['FAILURE', 'FAILURE']
+params: []
+Finished: FAILURE
+=== prior trigger script ===
+#!/bin/bash
+set -u
+TOKEN=$(sudo -n grep '^builders_api_token:' /root/ldap-credentials.txt | head -1 | sed 's/^builders_api_token:[[:space:]]*//' | tr -d '\r\n ')
+if [ -z "$TOKEN" ]; then echo "TOKEN_EMPTY"; exit 2; fi
+echo "TOKEN_LEN:${#TOKEN}"
+HDRS=$(mktemp)
+CODE=$(curl -s -o /tmp/nf-trigger-body.txt -D "$HDRS" -w "%{http_code}" -u "builders:$TOKEN" -X POST "http://100.88.154.1:8080/job/nova-fox-e2e-demo27/buildWithParameters?TREE=demo37")
+echo "HTTP:$CODE"
+cat "$HDRS"
+echo "---BODY---"
+cat /tmp/nf-trigger-body.txt
+echo
+QUEUE=$(grep -i '^Location:' "$HDRS" | tr -d '\r' | awk '{print $2}')
+echo "QUEUE_URL:$QUEUE"
+if [ -n "$QUEUE" ]; then
+  echo "---QUEUE_JSON---"
+  curl -s -u "builders:$TOKEN" "${QUEUE}api/json" || true
+  echo
+fi
+art
+audio
+BUILD-QUEUE.md
+builds
+cadence
+docs
+engine
+JOY-BANTER-DRAFT-EMISE.md
+JOY-BANTER.md
+LICENSE
+media
+README.md
+reports
+work-logs
+=== port candidates ===
+9531 free
+9533 free
+9541 free
+9551 free

@@ -1,0 +1,447 @@
+=== ACTIONS ===
+export const MONSTER_ACTIONS = {
+  surface: ["lunge", "spit", "guard"],
+  husk: ["spit", "lunge", "brace"],
+  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+  stratum: ["guard", "lunge", "spit"], // THE STRATUM: guard first — its identity verb leads the cycle; all three verbs already exist
+  thicket: ["guard", "spit", "lunge"], // THE THICKET: guard first, spit second — the last unused generic sequence; all three verbs already exist
+  withe: ["lunge", "guard", "spit"], // THE WITHE: lunge first, guard second — the only unused lunge-led generic sequence; all three verbs already exist
+  bloom: ["spit", "lunge", "guard"], // THE BLOOM: spit first, guard last — the last unused brace-free generic sequence; it opens at range and closes covered; all three verbs already exist
+  reach: ["lunge", "spit", "guard"], // THE REACH: lunge first, spit second — the surface/flicker cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its role and its range, not its cycle; all three verbs already exist
+  pale: ["spit", "lunge", "guard"], // THE PALE: spit first, guard last — the bloom's cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its light and its thinness, not its cycle; all three verbs already exist
+  guardian: ["shadow-spit", "roar"],
+  wisp: [],
+};
+export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6 };
+export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+=== MESH bracehold ===
+  if (kind === "bracehold") {
+    // THE BRACEHOLD: squat and wide, planted on a flat terrace-step
+    // plinth of its realm's stone; the studs read in a level row
+    // like a terrace edge; low steady eyes. No PointLight of its
+    // own — the husk owns the low light; this thing owns stillness.
+    g.scale.setScalar(1.1);
+    dark.color.set(0x0d0f14); dark.emissive.set(0x2a1e08); dark.emissiveIntensity = 0.3;
+    body.scale.set(1.35, 0.72, 1.15); // squat and wide
+    body.position.y = 0.78;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.5), legMat);
+    plinth.position.y = 0.11;
+    g.add(plinth);
+    studMat.color.set(0x3a332a); studMat.emissive.set(0x8a6a2a); studMat.emissiveIntensity = 0.5;
+  }
+  if (kind === "flicker") {
+    // THE FLICKER: a glimmer that never learned to stay — the dark
+    // body stretched long, pale silver-white studs, flare eyes above.
+    // Its light is a brief strobe at each stop (syncMonsterMeshes),
+    // dark while it runs: NO steady PointLight here.
+    g.scale.setScalar(0.8);
+    dark.color.set(0x0a1230);
+    studMat.color.set(0xdfe8ee); studMat.emissive.set(0xcfe8ff); studMat.emissiveIntensity = 1.4;
+    body.scale.set(1.5, 1.0, 0.9); // elongated bricks
+    body.position.y = 0.95;
+  }
+  if (kind === "undercut") {
+    // THE UNDERCUT: a long, low dark-thing hugging the channel bed —
+    // the body stretched long and sunk low, a pale scored line along
+    // its flank at the carve's depth, eyes set just above the bed's
+    // edge. No PointLight of its own — the husk owns the low light;
+    // this thing owns the cut.
+    g.scale.setScalar(0.95);
+    dark.color.set(0x0a0f14);
+    body.scale.set(1.6, 0.55, 0.9); // long and low
+    body.position.y = 0.55;
+    const scoreMat = mat(0x2a2f28, 0xcfd8c2, 0.8);
+    const score = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.05), scoreMat);
+    score.position.set(0, 0.62, 0.47);
+    g.add(score);
+  }
+  if (kind === "stratum") {
+    // THE STRATUM: a layered strata-slab body — stacked bands of
+    // stone-flesh, each band a slightly different shade, eyes set
+    // steady along the top band (the shared eye pair above). No
+    // glow of its own and NO PointLight — the husk owns the low
+    // light; this thing owns the bands.
+    dark.color.set(0x11131a);
+    body.scale.set(1.15, 0.9, 1.0); // a slab, wider than it is tall
+    body.position.y = 0.82;
+    const bandShades = [0x1a1d26, 0x232733, 0x171a21];
+    bandShades.forEach((shade, i) => {
+      const bandMat = mat(shade, 0x0a1020, 0.25);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(1.22 - i * 0.07, 0.16, 1.06 - i * 0.05), bandMat);
+      band.position.y = 0.52 + i * 0.3;
+      g.add(band);
+    });
+  }
+  if (kind === "thicket") {
+    // THE THICKET: a dark-thing body broken into close vertical
+    // strokes like stems in a thicket — it reads as one more
+    // stem-cluster until it moves; the shared eye pair sits low
+    // in the stems. NO PointLight of its own — the husk owns the
+    // low light; this thing owns the stems.
+    dark.color.set(0x0a140c);
+    body.scale.set(0.9, 1.05, 0.9);
+    body.position.y = 0.9;
+    const stemShades = [0x14200f, 0x1a2a12, 0x101a0b, 0x1e3016, 0x16240e];
+    stemShades.forEach((shade, i) => {
+      const stemMat = mat(shade, 0x0d1f08, 0.3);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.35 - (i % 3) * 0.18, 0.14), stemMat);
+      stem.position.set(-0.36 + i * 0.18, 0.78, (i % 2 === 0 ? 0.3 : -0.3));
+      g.add(stem);
+    });
+  }
+  if (kind === "withe") {
+    // THE WITHE: a dark-thing body drawn out into long hanging
+    // strands like willow withes — it reads as one more
+    // strand-curtain until it moves; the shared eye pair sits low
+    // in the strands. NO PointLight of its own — the husk owns the
+    // low light; this thing owns the strands.
+    dark.color.set(0x0c120a);
+    body.scale.set(0.85, 1.1, 0.85);
+    body.position.y = 0.95;
+    const strandShades = [0x18220f, 0x1e2a13, 0x121a0b, 0x232f16, 0x1a2610, 0x151f0d];
+    strandShades.forEach((shade, i) => {
+      const strandMat = mat(shade, 0x101f08, 0.3);
+      const len = 1.55 - (i % 3) * 0.22;
+      const strand = new THREE.Mesh(new THREE.BoxGeometry(0.1, len, 0.1), strandMat);
+      strand.position.set(-0.4 + i * 0.16, 1.62 - len / 2, (i % 2 === 0 ? 0.28 : -0.28));
+      g.add(strand);
+    });
+  }
+  if (kind === "bloom") {
+    // THE BLOOM: a dark-thing body opened into broad petal planes
+    // like an orchid bloom — it reads as one more flower-head in
+    // the lush until it moves; the shared eye pair sits at the
+    // throat of the bloom. NO PointLight of its own — the husk
+    // owns the low light; this thing owns the opening.
+    dark.color.set(0x140a16);
+    body.scale.set(1.05, 0.75, 1.05);
+    body.position.y = 0.82;
+    const petalShades = [0x2a1430, 0x351a3a, 0x241026, 0x3d2044, 0x2e1834, 0x1e0e24];
+    petalShades.forEach((shade, i) => {
+      const petalMat = mat(shade, 0x2a0a30, 0.35);
+      const petal = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.34), petalMat);
+      const ang = (i / petalShades.length) * Math.PI * 2;
+      petal.position.set(Math.cos(ang) * 0.42, 1.18 + (i % 2) * 0.1, Math.sin(ang) * 0.42);
+      petal.rotation.y = -ang;
+      petal.rotation.z = 0.35;
+      g.add(petal);
+    });
+  }
+  if (kind === "reach") {
+    // THE REACH: a dark-thing body drawn long and low, stretched
+    // level with the ground it crosses — it reads as one more long
+    // shadow on the flat until it turns across your path; the
+    // shared eye pair sits forward, at the leading end. NO
+    // PointLight of its own — the husk owns the low light; this
+    // thing owns the crossing.
+    dark.color.set(0x100e08);
+    body.scale.set(1.6, 0.45, 0.75);
+    body.position.y = 0.45;
+    const shadowShades = [0x1a160c, 0x211c10, 0x14110a, 0x262013];
+    shadowShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1f1808, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.6), slabMat);
+      slab.position.set(-0.55 + i * 0.36, 0.62, (i % 2 === 0 ? 0.06 : -0.06));
+      g.add(slab);
+    });
+  }
+  if (kind === "pale") {
+    // THE PALE: a dark-thing body flattened and spread thin like
+    // a dusting that never settled — low, wide, pale-rimmed; flat
+    // dust planes across its back in the surface's own two
+    // substances (sandstone pale, shale grey) so at rest it reads
+    // as one more dusted patch of the flats; the shared eye pair
+    // sits low at the front. NO PointLight of its own — the husk
+    // owns the low light; this thing owns the exposure.
+    dark.color.set(0x12100c);
+    body.scale.set(1.35, 0.55, 1.1);
+    body.position.y = 0.55;
+    const dustShades = [0x2a2418, 0x33291a, 0x23231f, 0x3a2f1e];
+    dustShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), slabMat);
+      slab.position.set(-0.5 + i * 0.33, 0.72, (i % 2 === 0 ? 0.18 : -0.18));
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+=== realm ids ===
+89:  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+168:  nova: { x: 8, z: 8 }, ashfall: { x: 8, z: 8 }, "ni-knight": { x: 8, z: 8 },
+244:  "ni-knight": { fogNear: 30, fogFar: 100, hemiI: 0.8, sunI: 1.35 },
+901:  "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
+1375:            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+3050:  "ni-knight": BLOCK.BRICK, orchid: BLOCK.DEEPSTONE, plain: BLOCK.BEDROCK,
+86:export const REALMS = [
+753:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+// scroll was ever written AT them — the shape names those doors
+// without filling them. Every other landmark is an occupied scroll.
+// Distances are the lattice's own: the Euclidean length of the
+// coordinate difference. The portal ring's geometry is a function
+// of that difference (riftRingGeometry, below; game3.js renders it).
+
+export const REALMS = [
+  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
+  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+  { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+  // The Workshop (EE ~1395): a realm of its own, named only by the
+  // 168 portal tune — it stands in REALMS so every enumeration that
+  // iterates the realms (route checks, the realmgen record) meets a
+  // defined realm, but it is NOT one of the eleven the realm map
+  // offers (game3's PORTAL_ORDER never names it) and it carries
+  // open: true like every realm here (the map's list, not this
+  // flag, is the map's mechanism). Its coordinate repeats its code
+  // (the Blade Guide precedent: a code's destination coordinate
+  // repeats the code); its colors do NOT derive from it — see
+  // workshopPalette, the ruled exception below.
+  { id: "workshop", name: "The Workshop", seed: "the-workshop", open: true, coord: [168, 168, 168, 168, 168, 168, 168, 168, 168] },
+  // The Blade Guide (F-GAME-52): a realm of its own, named only by
+  // its tune (666) — it stands in REALMS so every enumeration that
+=== stalker movement test stratum/reach sections ===
+// --- THE REACH (monster stream, EE 1516 design) -----------------------------
+{
+  console.log("\n== THE REACH ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+
+  check("reach: the rise hash is deterministic on the scroll's identity",
+    reachRises("plain-view", 3, 5) === reachRises("plain-view", 3, 5) &&
+    reachRises("plain-view", 3, 5) === (kernels.hash("plain-view|reach|3,5") % 4 === 0) &&
+    reachRises("plain-view", 7, 2) === (kernels.hash("plain-view|reach|7,2") % 4 === 0));
+  {
+    let rises = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+      if (reachRises("plain-view", sx, sy)) rises++;
+    check("reach: the rise hash says so about one time in four (plain-view)",
+      rises >= 32 && rises <= 96, `rises=${rises}/256`);
+  }
+  {
+    // Plain View density is 0.003 — the sparsest meadow ground — and
+    // the realm cap holds the sweep total at 32, so the sweep is 8x8
+    // (the bloom EE 1508 precedent: a 6x6 sweep can hold no rising
+    // scroll of a sparse realm at all).
+    const s = new Subspace();
+    for (let sy = 0; sy < 8; sy++) for (let sx = 0; sx < 8; sx++) s.getScroll("plain", sx, sy);
+    const us = s.monsters.filter((m) => m.kind === "reach");
+    check("reach: reaches rise in Plain View scrolls", us.length > 0, `reaches=${us.length}`);
+    check("reach: every scroll-open reach in Plain View stands where its scroll's hash says so",
+      us.every((m) => m.realmId === "plain" &&
+        reachRises("plain-view", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    check("reach: Plain View scrolls whose hash says no rise surface things, never reaches",
+      s.monsters.filter((m) => m.kind === "surface").every((m) =>
+        !reachRises("plain-view", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    const sN = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sN.getScroll("nova", sx, sy);
+    const sW = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sW.getScroll("willow", sx, sy);
+    check("reach: no reach rises in Nova Prime or Best Willow",
+      !sN.monsters.some((m) => m.kind === "reach") &&
+      !sW.monsters.some((m) => m.kind === "reach"));
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    s.spawnMonster("plain", 10, 10, "reach");
+    s.spawnMonster("plain", 12, 10, "reach");
+    s.spawnMonster("plain", 14, 10, "surface");
+    check("reach: the realm surface count counts reaches", s._realmSurfaceCount("plain") === 3);
+    const s2 = new Subspace();
+    s2.getScroll("plain", 0, 0);
+    s2.monsters.length = 0;
+    for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+      const u = s2.spawnMonster("plain", 200 + i, 200, "reach");
+      u.engaged = true;
+    }
+    const before = s2.monsters.length;
+    s2.getScroll("plain", 7, 7);
+    check("reach: a realm full of reaches is at the cap — a new scroll rises nothing",
+      s2.monsters.length === before, `monsters=${s2.monsters.length}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 10, 10, "reach");
+    check("reach: it rises with 3 hp, always a stalker (never a hunter)", u.hp === 3 && u.role === "stalker");
+    check("reach: the guardian's gate is not its gate (damage stands)",
+      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+    check("reach: two bare strikes hold, the third fells it (sword x3)",
+      s.strikeMonster(u) === false && s.strikeMonster(u) === false &&
+      u.alive && s.strikeMonster(u) === true && !u.alive);
+    const u2 = s.spawnMonster("plain", 12, 12, "reach");
+    check("reach: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)",
+      s.strikeMonster(u2) === false && s.strikeMonster(u2) === false && u2.alive && u2.hp === 1 &&
+      s.strikeMonster(u2) === true && !u2.alive);
+  }
+  check("reach: fight-clock tables — stages [7,17] Flat/Level/Crossed, actions lunge/spit/guard, base 5",
+    JSON.stringify(FIGHT_STAGE_TICKS.reach) === JSON.stringify([7, 17]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.reach) === JSON.stringify(["Flat", "Level", "Crossed"]) &&
+    JSON.stringify(MONSTER_ACTIONS.reach) === JSON.stringify(["lunge", "spit", "guard"]) &&
+    FIGHT_ACTION_BASE_TICKS.reach === 5 &&
+    monsterFightStage("reach", 6) === 0 && monsterFightStage("reach", 7) === 1 &&
+    monsterFightStage("reach", 17) === 2 &&
+    monsterActionInterval("reach", 0) === 5 && monsterActionInterval("reach", 2) === 3);
+  check("reach: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut/stratum/thicket/bloom precedent)",
+    MONSTER_ACCEL.reach === undefined && monsterAccelFor({ kind: "reach" }) === 1.0);
+  check("reach: the spit-range ternary IS extended on the withe precedent — range 9 is husk+withe+reach's",
+    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach") ? 9 : 11;'));
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 10, 10, "reach");
+    const fox = { realmId: "plain", bx: 21, bz: 21 };
+    for (let i = 0; i < 6; i++) s.tick(fox);
+    const evs = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action !== "morph");
+    check("reach: its first fight action is the lunge (lunge leads the cycle)",
+      evs.length >= 1 && evs[0].action === "lunge",
+      `evs=${JSON.stringify(evs.map((e) => e.action))}`);
+    for (let i = 0; i < 11; i++) s.tick(fox);
+    check("reach: it morphs on its fight clock — Crossed at 17 fight ticks",
+      u.fightStage === 2 && u.fightTicks === 17, `stage=${u.fightStage} ticks=${u.fightTicks}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 10, 10, "reach");
+    s.tickCount = 100;
+    u.actionSeq = 1; u.nextActionTick = 100;
+    s._fightTick(u, 19, 10);
+    const evs9 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("reach: its spit reaches at range 9 (the short reach)", evs9.length === 1 && evs9[0].damage === 1,
+      `evs=${JSON.stringify(evs9)}`);
+    u.actionSeq = 1; u.nextActionTick = 100;
+    s._fightTick(u, 20, 10);
+    const evs10 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("reach: its spit does NOT reach at range 10 — the 10-11 band is safe footing", evs10.length === 0,
+      `evs=${JSON.stringify(evs10)}`);
+  }
+  // Solitary: NO pack strike-share and NO pack memory in EITHER direction.
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 12, 12, "reach");
+    const pal = s.spawnMonster("plain", 15, 12, "surface");
+    s.strikeMonster(u);
+    check("reach: striking a reach wakes no pack — it is solitary",
+      u.aggro === true && !pal.aggro && !pal.engaged);
+    const s2 = new Subspace();
+    s2.getScroll("plain", 0, 0);
+    s2.monsters.length = 0;
+    const m2 = s2.spawnMonster("plain", 12, 12, "surface");
+    const u2 = s2.spawnMonster("plain", 15, 12, "reach");
+    s2.strikeMonster(m2);
+    check("reach: a struck glimmer's pack call never reaches a reach",
+      m2.aggro === true && !u2.aggro && !u2.engaged);
+    const s3 = new Subspace();
+    s3.getScroll("plain", 0, 0);
+    s3.monsters.length = 0;
+    const u3 = s3.spawnMonster("plain", 12, 12, "reach");
+    const kin = s3.spawnMonster("plain", 15, 12, "reach");
+    s3.strikeMonster(u3);
+    check("reach: striking one reach wakes no reach kin either",
+      u3.aggro === true && !kin.aggro && !kin.engaged);
+    s2._noteSeen(m2, 12, 12);
+    check("reach: the pack's shared memory is NOT told to a reach",
+      u2.lastKnown === null && u2.mode === null);
+    check("reach: a reach's sighting is never shared to the pack (no _noteSeen call-site names reach)",
+      !worldSrc.includes('m.kind === "reach") this._noteSeen') &&
+      !worldSrc.includes('"reach") this._noteSeen'));
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 12, 12, "reach");
+    u.guardTicks = 3;
+    const hp0 = u.hp;
+    check("reach: a guarded strike glances — no damage, guard spent, no recoil",
+      s.strikeMonster(u) === false && u.hp === hp0 &&
+      u.guardTicks === 0 && (u.recoilTicks || 0) === 0);
+    check("reach: the glance spends the guard — the next strike lands true",
+      s.strikeMonster(u) === false && u.hp === hp0 - 1);
+    const u2 = s.spawnMonster("plain", 20, 12, "reach");
+    u2.heading = 0; u2.guardTicks = 3;
+    const hp2 = u2.hp;
+    check("reach: a guarded REAR strike glances too (the shared rule — no frontal-only exception)",
+      s.strikeMonster(u2, { x: u2.gx - 2, y: u2.gy }) === false && u2.hp === hp2 && u2.guardTicks === 0);
+  }
+  // A stalker at normal pace, and it HEARS the flute at the standard
+  // factor. Staged in Delta Wood (a placed reach) on the stratum
+  // precedent — the movement discipline itself is realm-independent,
+  // and the stratum (the cast's other stalker) holds this same lane.
+  const stageReach = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0); s.getScroll("delta", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("delta", 30, 10, "reach");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 });
+    return m.gx;
+  };
+  check("reach: a stalker at normal pace — it closes and presses at the fox's side in twelve ticks (the stratum lane)",
+    stageReach(0) === 11, `gx=${stageReach(0)}`);
+  check("reach: the snare reaches it at the standard factor — twelve cells in twelve ticks, short of the fox",
+    stageReach(999) === 18 && stageReach(999) > stageReach(0), `gx=${stageReach(999)}`);
+  check("reach: the flute's body does NOT skip it (only the husk is deaf)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("reach"));
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 12, 12, "reach");
+    u.engaged = false;
+    u.phase = 0;
+    check("reach: it shows on phase 0, like a glimmer (monsterVisible NOT extended)", s.monsterVisible(u) === true);
+    u.phase = 1;
+    check("reach: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+    u.phase = 2;
+    check("reach: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0); s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 12, 12, "reach");
+    check("reach: it can be carried through a rift, like a surface thing",
+      s.carryMonster(u, "nova", 40, 41) === true && u.realmId === "nova");
+    check("reach: carrying never rewrites where it rose", u.nativeRealmId === "plain");
+    for (let i = 0; i < 3; i++) s.strikeMonster(u);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+    check("reach: on death it leaves the scar, and only the scar",
+      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+    check("reach: fallen abroad, its scar line names Plain View as where it rose",
+      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Plain View")));
+  }
+  check("reach: the intro card stands under its own name",
+    gameSrc.includes('reach: { name: "THE REACH"') &&
+    gameSrc.includes('if (kind === "reach") return "reach"') &&
+    gameSrc.includes("buildMonsterMesh"));
+  check("reach: its mesh is a long low body with NO PointLight of its own",
+    gameSrc.includes('if (kind === "reach")') &&
+    gameSrc.includes("drawn long and low") &&
+    !gameSrc.slice(gameSrc.indexOf("drawn long and low"), gameSrc.indexOf("drawn long and low") + 1400).includes("THREE.PointLight"));
+}
+
+// --- THE PALE (monster stream, EE 1524 design) -----------------------------
+{
+  console.log("\n== THE PALE ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");

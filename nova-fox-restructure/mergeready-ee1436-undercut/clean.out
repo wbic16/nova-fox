@@ -1,0 +1,509 @@
+=== top-level MR-ENTRY.md ===
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.
+  - The multiplier is READ from the read-back's
+    `credit_multiplier` field, never computed from `og`, the
+    registry, or anything client-side (pinned both directions:
+    og true + field 1 reads 1; og false + field 2 reads 2).
+    Unknown-era answers (og `"unknown-era"`, D-3) fold as
+    multiplier 1, og false, halo false — the tier stays
+    unresolved, exactly as the gateway sends it.
+  - `xGameSurfaceStrings` — every string the game surface renders
+    from the X-factor state. The halo flag contributes NOTHING
+    (see Halo below).
+- **WELCOME glue (game3.js, `X-SURFACES-BEGIN/END` block):**
+  `xFactorLogin()` runs on the boot chain after
+  `presentLicenseKey()` and on the 20 s cadence until an answer
+  lands (once per boot thereafter). It POSTs to
+  `${BACKEND.base}/api/v2/xfactor` under the game token, folds the
+  answer, and toasts the beat text the READ-BACK carries (the
+  §4 DRAFT text as written — Joy's arrival lines; OG answers
+  carry the one additional OG line in their beat_text). The
+  status board (`statusBoardText`) appends the copy line
+  "Yours — a gift of the wavefront." as standing state for
+  granted players. Non-grant sessions (no-match, not-grantable,
+  signed-out, gateway silent) render NO beat and NO copy line —
+  the entitlement is not advertised to the excluded (§2 step 7).
+  The word DRAFT is never rendered (pinned across all granted
+  states).
+- **ECONOMY READ POINTS (economy.js + game3.js):**
+  `accrue(eco, seconds, creditMultiplier)` and
+  `dailyPrizeDraw(eco, playerName, dateStr, creditMultiplier)`
+  take the session multiplier as a parameter; the glue passes
+  `xCreditMultiplier()` at exactly the named surfaces: the
+  ecoTick accrual, both `ecoAccrue` debug handles, and the daily
+  prize claim. The multiplier touches ONLY minted credits — flux
+  drip and spew are unchanged (pinned: spew 100 at both
+  multipliers; credits 10 vs 20 per active hour). A free fox at
+  multiplier 2 mints nothing (pinned).
+- **HALO (data-only):** the flag folds into the view
+  (`xfState.halo`, exposed on the `__nf.xFactor()` debug handle)
+  and renders NOTHING — no string, ring, or mark in the game
+  surface. Pinned: two states differing only in halo render
+  identical surface strings; a halo-true standing state renders
+  only the copy line. (The OG beat's own mandated sentence
+  mentions the wiki halo — that is the §4 copy the gateway
+  sends, not a surface the flag produces.)
+
+## Negative pins (D-5 — the multiplier goes nowhere else)
+
+- `convertTokens` outcomes identical at equal purses, and its
+  source carries no multiplier (an exchange is not a bonus).
+- `sendHanddown` / `applyHanddowns` move the named amount on
+  both sides of a transfer; their sources carry no multiplier
+  (a transfer is not a bonus).
+- A wiring pin counts the glue's multiplier read points:
+  exactly the accrual tick, the two accrual handles, and the
+  daily prize — wiring it anywhere else fails the suite.
+
+## Fixture movements (producer evidence ONLY)
+
+Played-path PASS verdicts belong to the consumer gate +
+independent verification at ship; nothing below claims one.
+
+- **F-GAME-17** — stays PARTIAL. Game-surface half now built and
+  unit-pinned: granting login → beat once + copy line; second
+  login (standing) → no beat, copy line stands.
+- **F-GAME-18** — stays PARTIAL. No-match login renders nothing
+  (unit-pinned at module and mock-gateway level).
+- **F-GAME-19** — stays PARTIAL. Already-bought answer folds the
+  OG markers (multiplier 2, halo true) with no beat and no grant
+  action client-side (unit-pinned).
+- **F-GAME-20** — PASS at the backend surface (EE 1340), unchanged
+  by this leg; no game-surface half exists for it.
+- **F-GAME-21** — stays PARTIAL. Nothing client-side changes: the
+  handle learning is the gateway's; the client presents its
+  token identity and the gateway judges (see Gap 1).
+- **F-GAME-22** — stays PARTIAL. OG answer folds multiplier 2 +
+  halo true (unit-pinned); the wiki halo itself is F-GAME-25.
+- **F-GAME-23** — stays PARTIAL. Non-OG mutual answer folds
+  multiplier 1 + halo false + the plain beat (unit-pinned).
+- **F-GAME-24** — stays PARTIAL → its game-tree half is now
+  built: generator accrual and daily prize read the multiplier
+  in-game (unit-pinned 2× at both, hand-down NOT doubled,
+=== top-level BUILD-QUEUE.md (head) ===
+# Nova Fox build queue + integration protocol (Will, 2026-11-26 15:39 CST: "find a way to build quickly, try to keep up with my pace")
+
+## The problem this solves
+Feature-per-tree from a frozen base (demo5) means every feature pays a full
+copy + full test suite, and reconciliation is deferred to ship time. Will's
+direction pace in a live session is one ruling/feature every ~30 seconds;
+the pipeline must absorb specs at that rate and integrate continuously.
+
+## Protocol
+1. ONE rolling integration tree: ~/workspace/nova-fox/integration/ — the
+   next ship. It only ever moves forward; feature work lands here as it
+   goes green, in landing order, one merge at a time, full suite after
+   each merge batch.
+2. Specs land in this file's queue the moment Will states them — a spec in
+   the queue is dispatched work, never a note for later.
+3. Builders work from the integration tree (delta briefs) when their
+   feature doesn't conflict with in-flight work; a fresh numbered tree is
+   used only when the integrator flags a conflict. Tree discipline stands:
+   never edit a staged or live tree.
+4. Verification is tiered: the builder runs the affected checks + unit
+   suite; the FULL suite runs once per integration merge, not once per
+   feature tree.
+5. During a live direction session, a builder floor stays warm: queued
+   specs are pulled continuously so dispatch latency never gates Will.
+
+## Merge order for the current backlog (as reports land)
+portal fix (demo7) → gravity subspace + wooziness (demo8) → loading trail
+(demo9) → form editor (demo6, after its verification report) → Fox Vision
+(demo11) → strike hint (demo12) → Esc menu (demo13) → console (demo15) →
+speedrun (demo16). demo14 (forms+ideas integration, dev loop) folds in at
+its ship step. The dev loop's staged builds supersede per its own rules.
+
+## Queue (specs received, builds in flight or done — see reports)
+- demo6 form editor · demo7 portals · demo8 gravity · demo9 loading trail
+- demo10 dev-loop idea door · demo11 Fox Vision · demo12 strike hint
+- demo13 Esc menu (8 items) · demo14 dev-loop integration · demo15 console
+- demo16 speedrun modes
+
+## Scroll claims
+Every build that writes or reads the shared chart (`nova-phox-world`)
+works from `docs/SCROLL-REGISTRY.md` — the planner of record for scroll
+coordinates. Builder briefs must cite the registry: the coordinates the
+build touches, by table row. New coordinates are allocated only by the
+planner, from the registry's free ranges, and the registry entry lands
+in the same commit as (or before) the first code that writes the
+coordinate. An unregistered write is a defect and blocks the merge that
+carries it. One owner per coordinate; coordinates are never reused.
+
+## Feature status — Will's standard (2026-11-26)
+
+A feature is not done when it is built. Its status in `docs/FEATURE-STATUS.md`
+advances only on live evidence: BUILT (tree + tests) → SHIPPED (markers in the
+shipped file) → LIVE-PLAYABLE (the core interaction exercised against
+https://fox.phext.io/ itself). Every ship event updates
+`docs/FEATURE-STATUS.md` in the same commit series, naming the probe or check
+that earned each grade. Grades: SHIPPED-LIVE-PLAYABLE /
+SHIPPED-LIVE-UNVERIFIED / BUILT-NOT-SHIPPED / IN-FLIGHT / FAILED. A feature
+whose live check fails is FAILED with the failure stated — silence is not a
+grade.
+
+## Authored texts are canonical — Will's builder rule (2026-11-26 19:25 CST)
+
+Will's authored texts are canonical. Where code and his script disagree,
+the script wins, the code changes, and the disagreement is flagged the
+same tick it is found — never silently resolved in code's favor.
+
+Worked example, same day: demo19 found the game's AWEF mapping (W
+forward / F back) disagreeing with Will's authored N-03 AWEF text (A
+backwards, F forwards, W left, E right) and shipped the code's mapping
+with the disagreement merely flagged. Will's ruling: "F is for
+forward." demo26 corrected the code to the authored mapping — both
+direction tables, the toasts, and the rift walk probe — and unit pins
+now assert the authored mapping letter by letter.
+=== worktree MR-ENTRY.md heads ===
+--- /home/wbic16/nf-hallname/MR-ENTRY.md ---
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.
+  - The multiplier is READ from the read-back's
+    `credit_multiplier` field, never computed from `og`, the
+    registry, or anything client-side (pinned both directions:
+    og true + field 1 reads 1; og false + field 2 reads 2).
+    Unknown-era answers (og `"unknown-era"`, D-3) fold as
+    multiplier 1, og false, halo false — the tier stays
+    unresolved, exactly as the gateway sends it.
+  - `xGameSurfaceStrings` — every string the game surface renders
+    from the X-factor state. The halo flag contributes NOTHING
+    (see Halo below).
+- **WELCOME glue (game3.js, `X-SURFACES-BEGIN/END` block):**
+  `xFactorLogin()` runs on the boot chain after
+  `presentLicenseKey()` and on the 20 s cadence until an answer
+  lands (once per boot thereafter). It POSTs to
+  `${BACKEND.base}/api/v2/xfactor` under the game token, folds the
+  answer, and toasts the beat text the READ-BACK carries (the
+  §4 DRAFT text as written — Joy's arrival lines; OG answers
+  carry the one additional OG line in their beat_text). The
+  status board (`statusBoardText`) appends the copy line
+  "Yours — a gift of the wavefront." as standing state for
+--- /home/wbic16/nf-hallname/BUILD-QUEUE.md head ---
+# Nova Fox build queue + integration protocol (Will, 2026-11-26 15:39 CST: "find a way to build quickly, try to keep up with my pace")
+
+## The problem this solves
+Feature-per-tree from a frozen base (demo5) means every feature pays a full
+copy + full test suite, and reconciliation is deferred to ship time. Will's
+direction pace in a live session is one ruling/feature every ~30 seconds;
+the pipeline must absorb specs at that rate and integrate continuously.
+
+## Protocol
+1. ONE rolling integration tree: ~/workspace/nova-fox/integration/ — the
+   next ship. It only ever moves forward; feature work lands here as it
+   goes green, in landing order, one merge at a time, full suite after
+   each merge batch.
+2. Specs land in this file's queue the moment Will states them — a spec in
+   the queue is dispatched work, never a note for later.
+3. Builders work from the integration tree (delta briefs) when their
+   feature doesn't conflict with in-flight work; a fresh numbered tree is
+   used only when the integrator flags a conflict. Tree discipline stands:
+   never edit a staged or live tree.
+4. Verification is tiered: the builder runs the affected checks + unit
+   suite; the FULL suite runs once per integration merge, not once per
+   feature tree.
+5. During a live direction session, a builder floor stays warm: queued
+   specs are pulled continuously so dispatch latency never gates Will.
+
+## Merge order for the current backlog (as reports land)
+portal fix (demo7) → gravity subspace + wooziness (demo8) → loading trail
+(demo9) → form editor (demo6, after its verification report) → Fox Vision
+(demo11) → strike hint (demo12) → Esc menu (demo13) → console (demo15) →
+speedrun (demo16). demo14 (forms+ideas integration, dev loop) folds in at
+--- /home/wbic16/nf-portal52/MR-ENTRY.md ---
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.
+  - The multiplier is READ from the read-back's
+    `credit_multiplier` field, never computed from `og`, the
+    registry, or anything client-side (pinned both directions:
+    og true + field 1 reads 1; og false + field 2 reads 2).
+    Unknown-era answers (og `"unknown-era"`, D-3) fold as
+    multiplier 1, og false, halo false — the tier stays
+    unresolved, exactly as the gateway sends it.
+  - `xGameSurfaceStrings` — every string the game surface renders
+    from the X-factor state. The halo flag contributes NOTHING
+    (see Halo below).
+- **WELCOME glue (game3.js, `X-SURFACES-BEGIN/END` block):**
+  `xFactorLogin()` runs on the boot chain after
+  `presentLicenseKey()` and on the 20 s cadence until an answer
+  lands (once per boot thereafter). It POSTs to
+  `${BACKEND.base}/api/v2/xfactor` under the game token, folds the
+  answer, and toasts the beat text the READ-BACK carries (the
+  §4 DRAFT text as written — Joy's arrival lines; OG answers
+  carry the one additional OG line in their beat_text). The
+  status board (`statusBoardText`) appends the copy line
+  "Yours — a gift of the wavefront." as standing state for
+--- /home/wbic16/nf-portal52/BUILD-QUEUE.md head ---
+# Nova Fox build queue + integration protocol (Will, 2026-11-26 15:39 CST: "find a way to build quickly, try to keep up with my pace")
+
+## The problem this solves
+Feature-per-tree from a frozen base (demo5) means every feature pays a full
+copy + full test suite, and reconciliation is deferred to ship time. Will's
+direction pace in a live session is one ruling/feature every ~30 seconds;
+the pipeline must absorb specs at that rate and integrate continuously.
+
+## Protocol
+1. ONE rolling integration tree: ~/workspace/nova-fox/integration/ — the
+   next ship. It only ever moves forward; feature work lands here as it
+   goes green, in landing order, one merge at a time, full suite after
+   each merge batch.
+2. Specs land in this file's queue the moment Will states them — a spec in
+   the queue is dispatched work, never a note for later.
+3. Builders work from the integration tree (delta briefs) when their
+   feature doesn't conflict with in-flight work; a fresh numbered tree is
+   used only when the integrator flags a conflict. Tree discipline stands:
+   never edit a staged or live tree.
+4. Verification is tiered: the builder runs the affected checks + unit
+   suite; the FULL suite runs once per integration merge, not once per
+   feature tree.
+5. During a live direction session, a builder floor stays warm: queued
+   specs are pulled continuously so dispatch latency never gates Will.
+
+## Merge order for the current backlog (as reports land)
+portal fix (demo7) → gravity subspace + wooziness (demo8) → loading trail
+(demo9) → form editor (demo6, after its verification report) → Fox Vision
+(demo11) → strike hint (demo12) → Esc menu (demo13) → console (demo15) →
+speedrun (demo16). demo14 (forms+ideas integration, dev loop) folds in at
+--- /home/wbic16/nf-accel/MR-ENTRY.md ---
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.
+  - The multiplier is READ from the read-back's
+    `credit_multiplier` field, never computed from `og`, the
+    registry, or anything client-side (pinned both directions:
+    og true + field 1 reads 1; og false + field 2 reads 2).
+    Unknown-era answers (og `"unknown-era"`, D-3) fold as
+    multiplier 1, og false, halo false — the tier stays
+    unresolved, exactly as the gateway sends it.
+  - `xGameSurfaceStrings` — every string the game surface renders
+    from the X-factor state. The halo flag contributes NOTHING
+    (see Halo below).
+- **WELCOME glue (game3.js, `X-SURFACES-BEGIN/END` block):**
+  `xFactorLogin()` runs on the boot chain after
+  `presentLicenseKey()` and on the 20 s cadence until an answer
+  lands (once per boot thereafter). It POSTs to
+  `${BACKEND.base}/api/v2/xfactor` under the game token, folds the
+  answer, and toasts the beat text the READ-BACK carries (the
+  §4 DRAFT text as written — Joy's arrival lines; OG answers
+  carry the one additional OG line in their beat_text). The
+  status board (`statusBoardText`) appends the copy line
+  "Yours — a gift of the wavefront." as standing state for
+--- /home/wbic16/nf-accel/BUILD-QUEUE.md head ---
+# Nova Fox build queue + integration protocol (Will, 2026-11-26 15:39 CST: "find a way to build quickly, try to keep up with my pace")
+
+## The problem this solves
+Feature-per-tree from a frozen base (demo5) means every feature pays a full
+copy + full test suite, and reconciliation is deferred to ship time. Will's
+direction pace in a live session is one ruling/feature every ~30 seconds;
+the pipeline must absorb specs at that rate and integrate continuously.
+
+## Protocol
+1. ONE rolling integration tree: ~/workspace/nova-fox/integration/ — the
+   next ship. It only ever moves forward; feature work lands here as it
+   goes green, in landing order, one merge at a time, full suite after
+   each merge batch.
+2. Specs land in this file's queue the moment Will states them — a spec in
+   the queue is dispatched work, never a note for later.
+3. Builders work from the integration tree (delta briefs) when their
+   feature doesn't conflict with in-flight work; a fresh numbered tree is
+   used only when the integrator flags a conflict. Tree discipline stands:
+   never edit a staged or live tree.
+4. Verification is tiered: the builder runs the affected checks + unit
+   suite; the FULL suite runs once per integration merge, not once per
+   feature tree.
+5. During a live direction session, a builder floor stays warm: queued
+   specs are pulled continuously so dispatch latency never gates Will.
+
+## Merge order for the current backlog (as reports land)
+portal fix (demo7) → gravity subspace + wooziness (demo8) → loading trail
+(demo9) → form editor (demo6, after its verification report) → Fox Vision
+(demo11) → strike hint (demo12) → Esc menu (demo13) → console (demo15) →
+speedrun (demo16). demo14 (forms+ideas integration, dev loop) folds in at
+=== F-GAME-50 e198dd7 demo83-vs-demo82 : files in demo83 differing from demo82 at commit e198dd71cf2f4be68a9b522068e8dfff53575f52 ===
+PLAN.md
+_built_module3.mjs
+game3.js
+index.html
+page3.html
+speedrun.js
+test3.mjs
+count:
+7
+files only in demo82:
+=== F-GAME-52 tip 7825b2c demo83-vs-demo82 : files in demo83 differing from demo82 at commit 7825b2c6468176ed674fc941e2f00967b0f98941 ===
+_built_module3.mjs
+assets/1414/manifest.json
+assets/1414/nova-fox.phext
+assets/1414/nova-fox.phext.gz
+game3.js
+index.html
+lite.html
+test3.mjs
+world.js
+count:
+9
+files only in demo82:
+=== F-GAME-51 tip e1bd2d5 demo84-vs-demo83 : files in demo84 differing from demo83 at commit e1bd2d5ffd386e9807f57060685879be89829fbb ===
+_built_module3.mjs
+game3.js
+index.html
+test3.mjs
+world.js
+count:
+5
+files only in demo83:
+=== portal-routing-f52 remote status ===
+lsremote_exit=0 (empty means branch NOT pushed)
+e1bd2d5ffd386e9807f57060685879be89829fbb	refs/heads/accel-motion
+e198dd71cf2f4be68a9b522068e8dfff53575f52	refs/heads/purge-barrow-name

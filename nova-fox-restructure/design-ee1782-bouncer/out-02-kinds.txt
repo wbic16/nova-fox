@@ -1,0 +1,399 @@
+   6378 /tmp/nf176/world.js
+  15362 /tmp/nf176/game3.js
+  15140 /tmp/nf176/test3.mjs
+  36880 total
+===== SUBSPACE hits world.js =====
+1:// Nova Fox demo2 — the world module: subspace physics + generation.
+5://   * PHYSICS lives entirely in subspace. Per-scroll Life grids step
+65:// Each realm also carries a subspace coordinate — WHERE it sits in
+67:// this world is derived from subspace, not simply 'inspired' by
+151:// A realm's subspace coordinate (a copy — callers may not rewrite
+159:export function subspaceDelta(idA, idB) {
+163:// The subspace distance between two realms: the Euclidean length
+166:export function subspaceDistance(idA, idB) {
+167:  return Math.hypot(...subspaceDelta(idA, idB));
+179:  const delta = subspaceDelta(idA, idB);
+450:// guardian the subspace keeps there.
+466:// it provides night vision of all familiars within subspace range."
+470:// slice at once, out to the range at which subspace itself keeps
+472:// "subspace range" live in these comments and the view's only;
+475:// The familiar's subspace range, in Life cells: the haunt radius
+503:// is 0.78 blocks; the body box tested in subspace is the square of
+611:// monster carries, in subspace cell space (radians, atan2(dy, dx)
+635:// The mesh's yaw for a subspace heading: the view's convention is
+697:// more dangerous." The fight clock lives here, in subspace, beside
+1019:// as a placed ITEM in the existing item idiom (Subspace.items, the
+1030:  blurb: "a small piece of subspace, baked \u2014 it smells faintly of galaxies",
+1927:// ---------- the subspace ---------------------------------------------------
+1928:// One Subspace holds every realm's live scroll states, the monsters,
+1932:export class Subspace {
+2002:    // Monsters live in subspace from the start: most scrolls hold one.
+2249:  // One tick of the world's own physics, all of it in subspace:
+3086:  // layer, when this Subspace carries one) over base generation. A
+3243:      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+3295:  // different regions of subspace, but can be carried across by
+3463:      // NOT step the thing in subspace — monster movement has one
+3654:  // subspace, applied without a flip's inscription — reading is not
+3689:  // EE 1023 (item 1): rift links REGISTER in subspace. While a link
+3694:  // only; subspace now accommodates it.) Ends arrive in the view's
+3804:// Will's ruling (2026-11-26): gravity is stored in subspace on a
+4133:// ---------- mutable subspace geometry (P-1, EE 1087 batch) ----------------
+4134:// Will (EE 1087): world geometry itself becomes a subspace record.
+4352:// shorts, oversized shoes, BARE knuckled hands, subspace monochrome.
+5120:// fresh Subspace. Two clients that agree on a fingerprint generate
+5134:  const sub = new Subspace();
+5160:// Stone's neighbour cell. Pure, against a fresh Subspace: this is
+5165:  const sub = new Subspace();
+5254:// ---------- generation: subspace state -> voxel chunks ----------------------
+5290:    // is turned — the ceiling exists because subspace says down is up.
+5472:// overrides. Pure in (subspace state, chunk coords): the same state
+5701:  // player has written into subspace, resolved. After the tunnels
+5822:// the gateway answers them, and the local subspace's own inscription
+6004:      `Subspace coordinate: ${realmCoord(r.id).join(".")}`,
+6160:// ---------- the view of subspace (Will, EE 1286) ----------------------
+6161:// "stars in Nova Fox render from a view of subspace." The sky is
+6163:// subspace from that realm's position. The galaxies and the stars
+6164:// are structures IN subspace, at authored subspace positions; a
+6168:// the coordinate's VIEW of subspace, so realm-to-realm sky
+6169:// differences follow from position: the same subspace, viewed
+6176://   viewpoint = SUBSPACE_VIEW_SCALE *
+6178:// Nova Prime [1,1,1, 1,1,1, 1,1,1] therefore views subspace from
+6181:export const SUBSPACE_VIEW_SCALE = 2;
+6182:export function subspaceViewpoint(realmId) {
+6186:    SUBSPACE_VIEW_SCALE * (c[0] + c[3] + c[6]),
+6187:    SUBSPACE_VIEW_SCALE * (c[1] + c[4] + c[7]),
+6188:    SUBSPACE_VIEW_SCALE * (c[2] + c[5] + c[8]),
+6192:// The starfield IN subspace: SKY_STAR_COUNT points in a ball of
+6193:// radius SUBSPACE_STAR_RADIUS about the subspace origin, from a
+6198:export const SUBSPACE_STAR_RADIUS = 170;
+6200:export function subspaceStars() {
+6208:    const r = SUBSPACE_STAR_RADIUS * Math.cbrt(rnd());
+6224:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+6225:  return subspaceStars().map((s) => {
+6231:// The galaxies: six named spiral structures IN subspace. Each
+6232:// carries an authored subspace position (pos, in the frame above),
+6233:// a physical size (size, subspace units — its disc radius), a disc
+6255:// direction from the realm's viewpoint, subspace distance,
+6259:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+6283:// Points of one galaxy IN subspace: a flat spiral disc of radius
+6284:// g.size around its subspace position, in the plane perpendicular
+6286:export function galaxySubspacePoints(g, perGalaxy = 140) {
+6312:// Points of one galaxy as one realm sees them: its subspace disc
+6315:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+6316:  return galaxySubspacePoints(g, perGalaxy).map((p) => {
+===== SUBSPACE hits game3.js =====
+3:// Three.js renders a first-person voxel world GENERATED from subspace
+5:// gravity, monsters, and the quest all live in the Subspace; the view
+30:// init, the subspace's construction, the renderer's creation, the
+88:const sub = new Subspace();
+337:  // noise when struck" — the recoil lives in subspace (recoilTicks);
+2988:// Will's ruling (2026-11-26): gravity is stored in subspace on a
+2994:// local Subspace realm memory is a mirror for responsiveness; the
+4430:  // its PROJECTED angular radius (physical size / subspace
+4512:// EE 1286: the sky is this realm's view of subspace — when the
+5540:    // Subspace monochrome — the 1928 black-and-white is his original
+6323:  // a peg stride begins (the stride ledger is subspace's own).
+6412:// them. His motion is subspace's binary stride (world.js); the
+6595:    // grudge cools in subspace.
+6622:      // from the fox and squashes while subspace's recoilTicks last.
+6638:      // target3, rotation.z, scale), never to the monster's subspace
+6651:      // F-GAME-41: the rendered facing IS the subspace heading —
+6773:    // when close \u2014 the amble-away step itself lives in subspace
+7047:// ---------- player physics (the view obeys subspace gravity) ----------------
+7611:// EE 1037 (item 3): the Shadow's slam, applied. subspace raises the
+7618:// A2-MONSTER: the fight clock's view half. subspace fired an RPG
+7739:      // It recoils to a distance — in subspace, where it lives —
+7998://     subspace (m.snareTicks; the tick's shared step computation
+8184:  // A2-MONSTER: recoil is set in subspace by the landed strike; the
+8305:  // exposure — the gate lives in subspace (guardianStrikeDamage);
+8604:// it provides night vision of all familiars within subspace
+8683:// "monsters start out native to different regions of subspace, but
+8700:// (Subspace.carryMonster, world.js).
+8704:// they are in subspace"; "use the *shape* of CYOA"): each realm
+8909:  // — Subspace.groundHeightAt, the ground the fox physically
+8952:  // difference between the two ends' realms in subspace
+9028:  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+9126:// (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+9834:// A microcosm of subspace on the instrument. Morse chooses the next
+12592:// samples instead of the subspace's monsters.
+12707:// worldToPhext (world.js) serializes the actual subspace — opened
+12735:// merge, because the chart holds no such thing: the local subspace
+13660:  "#board, #realms, #subspace, #intro-viewer, #login-screen, " +
+13866:  // The quest: reaching the stone is checked against the subspace.
+13989:// ---------- subspace physics tick -------------------------------------------------------------
+13997:  // tick — the traversal the growth lend in subspace reads.
+14269:  nfPrint(`you hang ${state.gravDir > 0 ? "down" : "UP"} (gravDir ${state.gravDir}) · subspace: scroll ${sx},${sy} of ${state.realm} declares ${g > 0 ? "down" : "UP"} (gravityOf ${g}) · the two ${state.gravDir === g ? "agree" : "differ"}`);
+14282:  if (r.geo) nfPrint(`  geometry: radius ${r.geo.radius.toFixed(4)} · disc ${r.geo.disc.toFixed(3)} · segments ${r.geo.segments} · subspace distance ${r.geo.distance ? r.geo.distance.toFixed(3) : "?"}`);
+14491:  gravity: { usage: "gravity — your orientation and the subspace value under you", run: () => nfCmdGravity() },
+15055:  // demo10 handles: gravity in subspace — read what this fox knows
+15095:    realm: state.realm, viewpoint: subspaceViewpoint(state.realm),
+15220:    // the link's subspace span (Leg A): the coordinate difference
+15244:  // Leg A handles: the realms' subspace coordinates and the ring
+===== SUBSPACE hits test3.mjs =====
+7:  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+15:  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+17:  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+223:// --- generation determinism: same subspace state -> same chunk -------
+226:    const s = new Subspace();
+244:  const s = new Subspace();
+259:  const s = new Subspace();
+270:    const s = new Subspace();
+289:    const s = new Subspace();
+338:  const s = new Subspace();
+355:  const s = new Subspace();
+425:  const s = new Subspace();
+476:    (() => { const sub = new Subspace();
+486:    (() => { const sub = new Subspace();
+559:  const s = new Subspace();
+668:    (() => { const data = genChunk(new Subspace(), "workshop", 0, 0);
+676:    (() => { const data = genChunk(new Subspace(), "workshop", 3, 2);
+686:    (() => { const sub = new Subspace();
+719:// --- gravity: a subspace fact the generator obeys ----------------------
+721:  const s = new Subspace();
+744:  const s = new Subspace();
+766:  const s = new Subspace();
+781:  // subspace damage (the view's gate is a separate pin, below).
+792:  const s = new Subspace();
+818:  const s = new Subspace();
+850:  const s = new Subspace();
+864:  const s = new Subspace();
+874:  const s = new Subspace();
+887:  const s = new Subspace();
+907:  const s = new Subspace();
+925:  const s = new Subspace();
+947:  const s = new Subspace();
+958:  const s = new Subspace();
+965:  const s2 = new Subspace();
+972:  const s3 = new Subspace();
+985:  const s = new Subspace();
+1015:  const s = new Subspace();
+1029:  const s = new Subspace();
+1056:  const s = new Subspace();
+1079:  const mk = () => { const s = new Subspace(); s.getScroll("nova", 0, 0); return s; };
+1098:  const s = new Subspace();
+1135:  const s = new Subspace();
+1145:  const s = new Subspace();
+1171:  const s = new Subspace();
+1290:    JSON.stringify(subspaceViewpoint("nova")) === "[6,6,6]"
+1291:      && JSON.stringify(subspaceViewpoint("trust")) === "[18,6,6]"
+1292:      && JSON.stringify(subspaceViewpoint("ashfall")) === "[24,42,24]"
+1423:      const sub = new Subspace(); sub.getScroll("nova", 0, 0);
+1451:      const sub = new Subspace(); sub.getScroll("nova", 0, 0);
+1462:      const sub = new Subspace();
+1469:    (() => { const sub = new Subspace(); sub.getScroll("ashfall", 0, 0); sub.getScroll("ashfall", 1, 0);
+1480:      const sub = new Subspace();
+1517:      const sub = new Subspace(); sub.getScroll("elven", 0, 0);
+1528:  // subspaces with the same scrolls opened generate byte-identical
+1534:        const sub = new Subspace();
+1547:    "identical chunks and identical nature rolls across fresh subspaces");
+1551:// --- subspace geometry: portal form from the shape of CYOA ------
+1572:  check("every realm sits at a 9-component subspace coordinate",
+1581:    bytesEqual(subspaceDelta("nova", "ashfall"), [9, 9, 0, 0, 0, 0, 0, 9, 9]) &&
+1582:    bytesEqual(subspaceDelta("ashfall", "nova"), [-9, -9, 0, 0, 0, 0, 0, -9, -9]));
+1584:    subspaceDistance("nova", "nova") === 0 &&
+1585:    subspaceDistance("elven", "trust") === subspaceDistance("trust", "elven"));
+1587:    subspaceDistance("ashfall", "ni-knight") === 1 &&
+1588:    subspaceDistance("orchid", "halycon") === 1);
+1590:    subspaceDistance("nova", "ashfall") === 18);
+1592:    Math.abs(subspaceDistance("willow", "orchid") - Math.sqrt(8084)) < 1e-9 &&
+1593:    subspaceDistance("nova", "willow") === 89);
+1601:  const byDist = pairs.map(([a, b]) => [subspaceDistance(a, b), riftRingGeometry(a, b).radius])
+1603:  check("ring radius grows with subspace distance across all 55 pairs",
+1981:    TRAIL_FLAVOR.every((p) => !/subspace/i.test(p)));
+1988:    !/subspace/i.test(splash));
+1996:// familiars within subspace range. The rules are world.js's; the
+2022:  check("fox vision: a familiar beyond subspace range stays dark",
+2067:// --- gravity in subspace (demo10): the scroll is the realm's down ---------
+2068:// Will's ruling (2026-11-26): gravity is stored in subspace per
+2105:  const subG = new Subspace();
+2123:  const subH = new Subspace();
+2492:  const sub = new Subspace(); // kernels were initialized at the top of this file
+2665:// must mirror Subspace.checkQuest exactly, and a recording's own
+3267:  const subT = new Subspace();
+3299:    const sub2 = new Subspace();
+3326:    const s = new Subspace();
+3340:    const s2 = new Subspace();
+3434:  check("subspace accommodates the rift: the link registers at birth and clears at death",
+3484:  const subUp = new Subspace();
+3489:  const subInv = new Subspace();
+3644:  const s = new Subspace();
+3663:  const s2 = new Subspace();
+3690:  const sPlain = new Subspace();
+3693:  const sEdit = new Subspace();
+3812:  const s = new Subspace();
+3825:  const sR = new Subspace();
+3852:  const sH = new Subspace();
+3866:    const sx = new Subspace();
+3890:      const s = new Subspace();
+3898:    const s = new Subspace();
+3910:    const s2 = new Subspace();
+3918:    const s3 = new Subspace();
+3959:    const s = new Subspace();
+3988:    const s = new Subspace();
+4005:    const s = new Subspace();
+4044:    const s = new Subspace();
+4062:    const s2 = new Subspace();
+4117:  const s = new Subspace();
+4163:// --- P-1: mutable subspace geometry — records, resolver, refusals --------
+4205:  const s = new Subspace();
+4227:  const s2 = new Subspace();
+4333:  const sj = new Subspace();
+4358:  const sj2 = new Subspace();
+4414:    const s = new Subspace();
+4457:    const s = new Subspace();
+4521:    const s = new Subspace();
+4532:    const s = new Subspace();
+4566:    const s = new Subspace();
+4586:    const s = new Subspace();
+4601:    const s = new Subspace();
+4617:    const s = new Subspace();
+4638:      const a = genChunk(new Subspace(), r.id, 0, 0);
+4639:      const b = genChunk(new Subspace(), r.id, 0, 0);
+4640:      const c = genChunk(new Subspace(), r.id, 3, 2);
+4641:      const d = genChunk(new Subspace(), r.id, 3, 2);
+4648:    const plain = genChunk(new Subspace(), "elven", 1, 1);
+4652:    const s1 = new Subspace(); s1.applyGeometry(recs);
+4654:    const s2 = new Subspace(); s2.applyGeometry(recs);
+4971:// Will: the dial is a microcosm of subspace. Morse chooses the next
+5507:  const subG = new Subspace();
+5932:    const s = new Subspace();
+5942:    const sN = new Subspace();
+5950:    const s = new Subspace();
+5957:    const s2 = new Subspace();
+5972:    const s = new Subspace();
+5992:    const s = new Subspace();
+6011:    const s = new Subspace();
+6019:    const s2 = new Subspace();
+6034:    const s = new Subspace();
+6082:    const s = new Subspace();
+6092:    const sA = new Subspace();
+6099:    const s = new Subspace();
+6106:    const s2 = new Subspace();
+6120:    const s = new Subspace();
+6140:    const s = new Subspace();
+6160:    const s = new Subspace();
+6171:    const s = new Subspace();
+6179:    const s2 = new Subspace();
+6190:    const s3 = new Subspace();
+6201:    const s = new Subspace();
+6235:    const s = new Subspace();
+6346:    const s = new Subspace();
+6482:    const s = new Subspace();
+6577:    const s = new Subspace();
+6636:    const s = new Subspace();
+6698:    const s = new Subspace();
+6710:    const sN = new Subspace();
+6712:    const sA = new Subspace();
+6721:    const s = new Subspace();
+6728:    const s2 = new Subspace();
+6743:    const s = new Subspace();
+6763:    const s = new Subspace();
+6797:    const s = new Subspace();
+6815:    const s = new Subspace();
+6834:    const s = new Subspace();
+6842:    const s2 = new Subspace();
+6861:    const s = new Subspace();
+6877:    const s3 = new Subspace();
+6915:    const s = new Subspace();
+6925:    const sN = new Subspace();
+6927:    const sA = new Subspace();
+6936:    const s = new Subspace();
+6943:    const s2 = new Subspace();
+6959:    const s = new Subspace();
+6986:    const s = new Subspace();
+7002:    const s = new Subspace();
+7022:    const s = new Subspace();
+7030:    const s2 = new Subspace();
+7038:    const s3 = new Subspace();
+7049:    const s4 = new Subspace();
+7063:    const s = new Subspace();
+7084:    const s = new Subspace();
+7103:    const s = new Subspace();
+7119:    const s = new Subspace();
+7162:    const s = new Subspace();
+7172:    const sN = new Subspace();
+7174:    const sD = new Subspace();
+7183:    const s = new Subspace();
+7190:    const s2 = new Subspace();
+7206:    const s = new Subspace();
+7235:    const s = new Subspace();
+7251:    const s = new Subspace();
+7271:    const s = new Subspace();
+7279:    const s2 = new Subspace();
+7287:    const s3 = new Subspace();
+7309:    const s = new Subspace();
+7332:    const s = new Subspace();
+7351:    const s = new Subspace();
+7367:    const s = new Subspace();
+7406:    const s = new Subspace();
+7416:    const sN = new Subspace();
+7418:    const sD = new Subspace();
+7425:    const s = new Subspace();
+7432:    const s2 = new Subspace();
+===== BOUNCER/TIGGER/PIGLET/SMALL ONE hits all =====
+-- world.js
+count: 0
+-- game3.js
+count: 0
+-- test3.mjs
+count: 0
+===== KIND ids: MONSTER tables world.js =====
+225:  { code: 666, chord: [6, 6, 6], kind: "blade-guide" },
+226:  { code: 867, chord: [6, 7, 8], kind: "call" },
+227:  { code: 539, chord: [3, 5, 9], kind: "weave" },
+228:  { code: 314, chord: [1, 3, 4], kind: "round" },
+229:  { code: 168, chord: [1, 6, 8], kind: "workshop" },
+489:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+497:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+549:  // thing, hitsTaken 0, reads exactly the shipped MONSTER_ACCEL).
+556:  return (MONSTER_ACCEL[m.kind] ?? 1.0) * (1 + AGGRESSION_ACCEL_PER_HIT * aggressionLevel(m))
+592:export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+593:export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+594:export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+600:  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+601:  return MONSTER_SPEED_CEILING;
+603:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+621:export function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
+746:export const MONSTER_ACTIONS = {
+839:export const MONSTER_HP_BAR = {
+856:  const B = MONSTER_HP_BAR;
+858:    kind: m.kind, boss, hp, maxHp, frac: hp / maxHp,
+964:    kind: "sword", name: "the Small Sword", weapon: true,
+970:    kind: "lance", name: "the Star Lance", weapon: true,
+976:    kind: "swift", name: "the Swift Charm", weapon: false,
+981:    kind: "ward", name: "the Ward Charm", weapon: false,
+986:    kind: "bright", name: "the Bright Charm", weapon: false,
+1029:  kind: "muffin", name: "a starstuff muffin", weapon: false,
+2077:          id: def.kind, kind: def.kind, realmId,
+2091:            id: `muffin-${realmId}-${i}`, kind: "muffin", realmId,
+2141:      id: ++this._gummySeq, kind: "gummy", realmId, gx, gy,
+2527:        // MONSTER_TURN_RAD_PER_TICK and the steps run at an aim
+2746:  // |a_perp| <= |v| x MONSTER_TURN_RAD_PER_TICK, so the velocity's
+2807:    if (dMag > MONSTER_SPEED_CEILING && dMag > 1e-12) {
+2808:      Dx *= MONSTER_SPEED_CEILING / dMag; Dy *= MONSTER_SPEED_CEILING / dMag;
+2855:      const perpCap = sp * MONSTER_TURN_RAD_PER_TICK;
+3002:    if (vm > MONSTER_SPEED_CEILING && vm > 1e-12) {
+3003:      m.vx *= MONSTER_SPEED_CEILING / vm; m.vy *= MONSTER_SPEED_CEILING / vm;
+3356:        facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+3430:    const rep = MONSTER_ACTIONS[m.kind] || [];
+3438:        monsterId: m.id, kind: m.kind, damage: 0, stage,
+3450:    const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+3454:    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+3460:    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+3594:      // rushDir x min(4, MONSTER_SPEED_CEILING) (EE 1427/1429) with
+3610:      let dvx = d.x * Math.min(4, MONSTER_SPEED_CEILING, remain);
+3611:      let dvy = d.y * Math.min(4, MONSTER_SPEED_CEILING, remain);
+4099:      out.push({ kind: "tun", ts, tunnel: makeTunnel(crafter, a, b, ts) });
+4106:      out.push({ kind: "tunx", ts, crafter, a, b });
+4588:// model: MONSTER_ACCEL.surface stays 1.0 and the ceilings stand.
+4646:// [Flagged, Posted, Pillared], MONSTER_ACTIONS [guard, lunge,
+4699:// reads the shipped default 1.0 for this kind — no MONSTER_ACCEL
+4707:export function longearsBinaryAccel(striding) { return striding ? MONSTER_SPEED_CEILING : 0; } // 0 or the ceiling rate — nothing between
+4711:  return { x: dx / mag * MONSTER_SPEED_CEILING, y: dy / mag * MONSTER_SPEED_CEILING }; // at ceiling, in the asked direction
+4733:// names [Sanded, Stepped, Tabled], MONSTER_ACTIONS [guard, lunge,
+4737:// phase 0 only, and NO MONSTER_ACCEL entry are all untouched; this
+4787:// re-timed by this layer, and MONSTER_ACCEL gains no mesa entry
+5024:      return { type: "portal", code: portal.code, kind: portal.kind,
+5028:      return { type: "portal", code: portal.code, kind: portal.kind,
+5032:      return { type: "portal", code: portal.code, kind: portal.kind,
+5036:    return { type: "portal", code: portal.code, kind: portal.kind,

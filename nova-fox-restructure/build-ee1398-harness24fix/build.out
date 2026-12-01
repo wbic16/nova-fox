@@ -1,0 +1,94 @@
+=== guard: HEAD ===
+92682420128ac7fb9410793a499fb5cd679754cf
+=== copy demo78 -> demo79 ===
+copy_exit=0
+builds/demo79
+=== python edit cdp_test3.mjs ===
+ok touch-crossing loop: instrument + yaw + patience
+ok EE1379 comment patience note
+WROTE builds/demo79/cdp_test3.mjs
+edit_exit=0
+=== node --check ===
+check_exit=0
+=== diff -rq demo78 demo79 ===
+Files builds/demo78/cdp_test3.mjs and builds/demo79/cdp_test3.mjs differ
+diffrq_exit=1
+=== diff -u (full) ===
+diff_exit=1
+71 /tmp/diff1398.txt
+--- builds/demo78/cdp_test3.mjs	2026-11-28 18:35:06.228770171 -0600
++++ builds/demo79/cdp_test3.mjs	2026-11-28 19:01:54.532611163 -0600
+@@ -1400,32 +1400,65 @@
+   // as a cascade). Mirror crossHomeToNova's established robust
+   // pattern instead: teleport to the Arrival meadow (8, 8) in
+   // Nova, settle, then play 1-4-9 and walk with the same retry
+-  // discipline — up to 3 attempts, per-attempt patience ~30 s,
++  // discipline — up to 3 attempts, per-attempt patience ~30 s
++  // (raised to 60 s at EE 1398, see the fix note at the loop),
+   // an attempt aborted early on a dead fox or a folded rift
+   // (!state.rift && !state.transit after ~4 s). Harness only:
+   // no game code, no check name or assertion changes.
++  // EE 1398 harness fix (diagnosis EE 1397 section 5; Jenkins #70
++  // exhausted all 3 attempts and the flip legs cascaded): harness
++  // only, no game code, no check name or assertion changes.
++  // (1) Instrument every attempt: log realm/pos/yaw/rift/transit/
++  // dead/gravDir at attempt start and at abort/exit, so the
++  // micro-mechanism of a failed attempt is decidable from one run.
++  // (2) Control the heading: openRift plants the rift a few steps
++  // ahead of the fox (heading-relative, game3.js) and W walks the
++  // current facing, but this loop never set yaw -- it inherited
++  // whatever the preceding sections left. Set yaw = 0 / pitch = 0
++  // after the teleport, the same known heading the post-crossing
++  // code below uses, before playing 1-4-9.
++  // (3) Align patience with walkThroughRift's proven 60 s poll
++  // (was ~30 s per attempt), and fire the early abort only when
++  // no rift ever armed during the attempt -- a rift that armed
++  // and folded mid-window no longer aborts the attempt.
++  const touchSnap = async (tag) => {
++    const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
++      realm: st.realm,
++      pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
++      yaw: +st.yaw.toFixed(3), rift: !!st.rift, transit: !!st.transit,
++      dead: !!st.dead, gravDir: st.gravDir }; })()`);
++    console.log(`  .. touch crossing ${tag}: ${JSON.stringify(s)}`);
++    return s;
++  };
+   for (let touchAttempt = 1; touchAttempt <= 3; touchAttempt++) {
+     if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") break;
+     await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // Nova's Arrival meadow
+     await sleep(300);
++    await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
++    await touchSnap(`attempt ${touchAttempt} start`);
+     await key("1", "Digit1");
+     await key("4", "Digit4");
+     await key("9", "Digit9");
+     await keyDown("w", "KeyW");
+     let touchCrossed = false;
++    let touchRiftArmed = false;
+     const touchT0 = Date.now();
+-    while (Date.now() - touchT0 < 30000) {
++    while (Date.now() - touchT0 < 60000) {
+       if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") {
+         touchCrossed = true;
+         break;
+       }
++      if ((await evalJs("!!NOVA_FOX3.state.rift")) ||
++          (await evalJs("!!NOVA_FOX3.state.transit"))) touchRiftArmed = true;
+       if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+-      if (Date.now() - touchT0 > 4000 && Date.now() - touchT0 < 10000 &&
++      if (!touchRiftArmed &&
++          Date.now() - touchT0 > 4000 && Date.now() - touchT0 < 10000 &&
+           !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+           !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+       await sleep(250);
+     }
+     await keyUp("w", "KeyW");
++    await touchSnap(`attempt ${touchAttempt} exit crossed=${touchCrossed} riftArmed=${touchRiftArmed}`);
+     if (touchCrossed) break;
+     console.log(`  .. touch crossing attempt ${touchAttempt} failed; retrying`);
+   }
+=== index.html sha256 + NF_SHIP_EE ===
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo79/index.html
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo78/index.html
+1
+NF_SHIP_EE:1390

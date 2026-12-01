@@ -1,0 +1,338 @@
+
+##### MONSTER_INTROS tail + introKindKey 6075,6135 #####
+  pillar: { name: "THE LONG-EARS", epithet: "the pillar of ni-knight, kept too long in the dark — stillness is a posture, not an absence; it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" }, // THE LONG-EARS (F-GAME-90 slice 4): the redesign renames him on his own card
+  mesa: { name: "THE PRINCE", epithet: "the mesa, kept too long in the dark — some things are not hunting you; they are watching you, which is different, and worse; hold the ten-pace band where its spit cannot reach, and finish it in two strikes on its lunge" }, // THE PRINCE (F-GAME-90 slice 5): the redesign renames him on his own card
+  moss: { name: "THE MOSS", epithet: "a glimmer that learned the elven shade — it does not chase you, it creeps to the moss on the way you are going and lies there; break your line so its post is worthless, and strike on the spit beat, never on its opening guard" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+  if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+  if (kind === "moss") return "moss"; // THE MOSS: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+  else if (st === "telegraph") target = 0.9;
+  else if (st === "rush") target = 0.85;
+  else if (st === "wind") target = 0.7;
+  else if (visionReveals(m)) target = 0.55;
+  const mt = heart.material;
+
+##### monsterWorldPos + cuteMotion 6160,6215 #####
+  stoneHeart = sp;
+}
+function stepStoneHeart(now) {
+  buildStoneHeart();
+  if (!stoneHeart) return;
+  const pulse = 0.5 + 0.5 * Math.sin(now / 640); // ~4 s breathing period
+  const claimed = sub.questDone;
+  stoneHeart.material.opacity = claimed ? 0.22 : 0.78 + pulse * 0.22;
+  stoneHeart.scale.setScalar((claimed ? 0.8 : 1.15) * (1 + pulse * 0.06));
+}
+
+function monsterWorldPos(m) {
+  const bx = (m.px !== undefined ? m.px : m.gx) * 2 + 1, bz = (m.py !== undefined ? m.py : m.gy) * 2 + 1; // F-GAME-51: the view reads the continuous position when present
+  const y = m.kind === "guardian"
+    ? DUNGEON.floorY + 1
+    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+  return { x: bx + 0.5, y, z: bz + 0.5 };
+}
+// EE 1023 (item 3): the cute interactions. When nothing is wrong —
+// no grudge, no featured introduction, no crossing — neighbours
+// sometimes turn to each other and hop in turns, and a thing near
+// the fox sometimes twirls, pleased with itself. Deterministic
+// windows off the tick hash, so every client sees the same charm.
+function cuteMotion(m, mesh, now, dt) {
+  if (m.kind === "pillar") return; // THE LONG-EARS (F-GAME-90 slice 4): no charm motion — his body is pillar-still; only the ears and the eyes move
+  if (m.aggro || m.engaged || state.transit || now < state.introUntil) return; // F-GAME-97: an ENGAGED thing never charms either — the neighbour-turn and the twirl below override the mesh yaw the heading just set, which is the face-away defect in the view
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+    for (const o of sub.monsters) {
+      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+      const d = Math.hypot(o.gx - m.gx, o.gy - m.gy);
+      if (d > 0 && d <= 2.6) { near = o; break; }
+    }
+    if (near && h < 30) {
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+      const ph = (now % 2600) / 2600;
+      if (ph > 0.55) mesh.position.y += Math.abs(Math.sin(ph * Math.PI * 4)) * 0.16;
+      return;
+    }
+  }
+  // A lone familiar near the fox, feeling fine: a slow twirl.
+  const dFox = Math.hypot(m.gx * 2 + 1 - state.pos.x, m.gy * 2 + 1 - state.pos.z);
+  if (dFox < 9 && h >= 30 && h < 42) mesh.rotation.y += dt * 1.6;
+}
+
+
+// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker's redesign
+// animation — split blink, held grin, lagging tail chain, absolute
+// stillness, mid-stride re-entry. All timing reads the pure helpers
+// in world.js; the shipped accel model and phase behaviour are
+// untouched — this is only how the mesh wears them.
+const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
+function syncWhistler(m, mesh, now, dt) {
+
+##### syncLongEars + syncPrince 6410,6510 #####
+// recoil/flinch offsets (F-GAME-96) stand exactly as shipped for
+// the pillar, with nothing of the Long-Ears' to compose against
+// them. His motion is subspace's binary stride (world.js); the
+// mesh only ever stands where that motion put the body.
+const longearsTickAt = new Map(); // monster id -> last ticking (ms)
+function syncLongEars(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.longearsEars) return;
+  // The off-realm face light: solid whenever the body is present.
+  const faceOp = longearsFaceOpacity(u.opacity || 0);
+  if (u.longearsFaceMats) u.longearsFaceMats.forEach((mt) => { mt.opacity = faceOp; });
+  // The ears: sample the two targets' yaws every frame — one ear
+  // on the fox, one on the point BEHIND the fox (on his facing
+  // line, LONGEARS_BEHIND_CELLS behind him) — and wear each
+  // target's yaw from its own lag ago (the fox ear 0.3 s, the
+  // behind ear 0.9 s: longearsLaggedYaw over the histories).
+  const p = monsterWorldPos(m);
+  const fx = state.pos.x, fz = state.pos.z;
+  const fwdX = -Math.sin(state.yaw), fwdZ = -Math.cos(state.yaw);
+  const behind = longearsBehindPoint({ x: fx, z: fz }, { x: fwdX, z: fwdZ }, LONGEARS_BEHIND_CELLS * 2);
+  const yawFox = Math.atan2(fz - p.z, fx - p.x);
+  const yawBehind = Math.atan2(behind.z - p.z, behind.x - p.x);
+  u.longearsFoxHist = u.longearsFoxHist || [];
+  u.longearsBehindHist = u.longearsBehindHist || [];
+  u.longearsFoxHist.push({ t: now, yaw: yawFox });
+  u.longearsBehindHist.push({ t: now, yaw: yawBehind });
+  for (const hist of [u.longearsFoxHist, u.longearsBehindHist]) {
+    while (hist.length > 2 && hist[1].t <= now - (LONGEARS_EAR_BEHIND_LAG_MS + 300)) hist.shift();
+  }
+  const bodyYaw = m.heading || 0;
+  const yF = longearsLaggedYaw(u.longearsFoxHist, now, LONGEARS_EAR_FOX_LAG_MS);
+  const yB = longearsLaggedYaw(u.longearsBehindHist, now, LONGEARS_EAR_BEHIND_LAG_MS);
+  if (yF !== null && u.longearsEars.fox) u.longearsEars.fox.rotation.y = angleWrap(bodyYaw - yF);
+  if (yB !== null && u.longearsEars.behind) u.longearsEars.behind.rotation.y = angleWrap(bodyYaw - yB);
+  // The eyes close: left top-down, right bottom-up — the lids
+  // were built from those directions; this wears the close.
+  const close = longearsEyeClose(now);
+  if (u.longearsEyeLids) {
+    u.longearsEyeLids.left.scale.y = Math.max(0.001, close.left);
+    u.longearsEyeLids.right.scale.y = Math.max(0.001, close.right);
+  }
+  // The voice: nothing at range — inside 6 cells only, on its
+  // own slow cycle, two ticks and never a third.
+  const distCells = Math.hypot(fx - p.x, fz - p.z) / 2;
+  if (longearsTickAudible(distCells) && now - (longearsTickAt.get(m.id) || -Infinity) > LONGEARS_TICK_CYCLE_MS) {
+    longearsTickAt.set(m.id, now);
+    sfx.longearsTick();
+  }
+}
+
+// THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa's redesign
+// animation — the head facing the fox at a constant 12 degrees/s
+// at any distance, the ears flicking 0.5 s after their causing
+// sound, the breath visible in cold realms only at 0.8x resting,
+// the shadow 10 degrees off the realm sun, and the single
+// branch-snap, once, panned ~40 degrees off his true position.
+// This sync writes ONLY the head group's local yaw, the ears'
+// local rotation, the breath's visibility/scale and the shadow's
+// yaw — never the mesh's position, so the shipped stance
+// (F-GAME-97) and recoil/flinch offsets (F-GAME-96) stand exactly
+// as shipped for the mesa. His repositioning is world's decision
+// (princeRepositionAllowed), never a mesh movement.
+const princeSnapAt = new Map(); // monster id -> snap time (ms)
+function syncPrince(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.princeHead) return;
+  const p = monsterWorldPos(m);
+  const targetYaw = Math.atan2(state.pos.z - p.z, state.pos.x - p.x);
+  const cur = u.princeHeadYaw === undefined ? targetYaw : u.princeHeadYaw;
+  u.princeHeadYaw = princeHeadYaw(cur, targetYaw, dt); // constant 12 degrees/s at any distance
+  u.princeHead.rotation.y = angleWrap((m.heading || 0) - u.princeHeadYaw);
+  // The shadow wears the offset every frame: its yaw is the realm
+  // sun's azimuth plus the Prince's 10 degrees (world.js helper).
+  if (u.princeShadow) u.princeShadow.rotation.y = -(princeShadowAzimuthDeg(state.realm) - sunDirFor(state.realm).azimuthDeg) * Math.PI / 180;
+  // Sound ledger: any strike/spit sound from this thing is a
+  // causing sound; the ears flick 0.5 s after it, never at it.
+  const snd = m._lastSoundAt || 0;
+  if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); }
+  const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
+  if (u.princeEars) { const f = flick ? 0.55 : 0; u.princeEars.left.rotation.x = f; u.princeEars.right.rotation.x = f; }
+  // Breath: cold realms only, at 0.8x the resting rate.
+  if (u.princeBreath) {
+    const vis = princeBreathVisible(state.realm);
+    u.princeBreath.visible = vis;
+    if (vis) { const bs = princeBreathScale(state.realm, now); u.princeBreath.scale.set(bs, bs, bs); }
+  }
+  // The branch-snap: exactly once per Prince, on first engagement.
+  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+    princeMarkBranchSnapFired(m);
+    princeSnapAt.set(m.id, now);
+    const bearingDeg = Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI;
+    sfx.princeBranchSnap(bearingDeg);
+  }
+}
+
+function syncMonsterMeshes(dt) {
+  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  const seen = new Set();
+  const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
+  const now = performance.now();
+  for (const m of sub.monsters) {
+
+##### syncMonsterMeshes dispatch 6600,6700 #####
+      if (heat > 0) {
+        mt.color.copy(mt.userData.baseColor).lerp(RED_HOT, heat * 0.55);
+        mt.emissive.copy(mt.userData.baseEmissive).lerp(RED_HOT, heat * 0.85);
+      } else {
+        mt.color.copy(mt.userData.baseColor);
+        mt.emissive.copy(mt.userData.baseEmissive);
+      }
+    }
+    mesh.visible = next > 0.03;
+    if (mesh.visible) {
+      const p = monsterWorldPos(m);
+      const target3 = new THREE.Vector3(p.x, p.y, p.z);
+      mesh.position.lerp(target3, 1 - Math.pow(0.001, dt));
+      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+      mesh.position.y += bob;
+      // A2-MONSTER: the morph shows — each stage stands larger.
+      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // THE WHISTLER breathes NEVER — the flicker's scale carries no breath factor (F-GAME-90: idle is absolute stillness) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+      // THE FLICKER strobe: a brief flare at each stop, dark while it
+      // runs — a state flag the mesh reads, never a steady light.
+      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+      if (m.kind === "flicker") syncWhistler(m, mesh, now, dt); // THE WHISTLER: blink, grin, tail, stillness, slide
+      // A2-MONSTER: the recoil shows — a struck thing flinches back
+      // from the fox and squashes while subspace's recoilTicks last.
+      if ((m.recoilTicks || 0) > 0) {
+        const k = (m.recoilTicks / RECOIL_TICKS) * 0.55;
+        const rx = target3.x - state.pos.x, rz = target3.z - state.pos.z;
+        const rl = Math.hypot(rx, rz) || 1;
+        // Set from the target, never accumulated: the flinch is an
+        // offset from where the thing stands, not a walk.
+        mesh.position.x = target3.x + (rx / rl) * k;
+        mesh.position.z = target3.z + (rz / rl) * k;
+      }
+      mesh.scale.setScalar(s);
+      if ((m.recoilTicks || 0) > 0) mesh.scale.y *= 0.9; // A2-MONSTER: the flinch squash
+      // F-GAME-95: the strike-applied reaction — the struck thing itself
+      // reacts: it is pushed visually away from the fox, tilts, and
+      // pulses, decaying with strikeFlinchTicks back to rest. VISUAL
+      // ONLY: every write here is to the mesh (position offset from
+      // target3, rotation.z, scale), never to the monster's subspace
+      // position, velocity, or accel. Distinct from the fox's swing
+      // (ATTACK_ANIM_SCALE, untouched) and from the recoilTicks offset
+      // above (2 ticks); this reaction runs STRIKE_FLINCH_TICKS.
+      const sfPose = strikeFlinchPose(m.strikeFlinchTicks || 0, m.kind);
+      if (sfPose.active) {
+        const sfx2 = target3.x - state.pos.x, sfz2 = target3.z - state.pos.z;
+        const sfl = Math.hypot(sfx2, sfz2) || 1;
+        mesh.position.x += (sfx2 / sfl) * sfPose.offset;
+        mesh.position.z += (sfz2 / sfl) * sfPose.offset;
+        mesh.scale.multiplyScalar(sfPose.scalePulse);
+      }
+      if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+      // F-GAME-41: the rendered facing IS the subspace heading —
+      // the mesh turns as the monster turns (capped), never snaps
+      // to the fox per frame. Kinds without a heading (the wisp:
+      // stationary, never engages) keep the old face-the-fox yaw.
+      if (m.kind !== "wisp" && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+        mesh.rotation.y = monsterMeshYaw(m.heading);
+      } else {
+        mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+      }
+      mesh.rotation.z = sfPose.tilt; // F-GAME-95: the tilt half of the reaction — 0 at rest, so the mesh settles exactly back (sfPose is this frame's strikeFlinchPose)
+      // F-GAME-97 STANCE: an engaged thing stands to fight — leaned
+      // toward the fox (the mesh's front is +x local, so the lean is
+      // a negative z-tilt of the top toward the front), lowered, and
+      // shifted a step along its heading. Every term comes from the
+      // pure monsterThreatStance read, so a thing that is not in a
+      // fight is posed exactly as shipped. The lean is applied with
+      // -= so a strike flinch's own rotation.z (F-GAME-95, assigned
+      // earlier in this sync) ADDS with it in the merged build; the
+      // crouch multiplies scale.y alongside the recoil squash and
+      // the flinch pulse; the shift adds to the mesh position the
+      // recoil/flinch offsets already wrote. The Whistler's stance
+      // terms are all zero — his stillness is untouched.
+      const stance97 = monsterThreatStance(m);
+      if (stance97.active) {
+        mesh.rotation.z -= stance97.leanRad;
+        mesh.scale.y *= (1 - stance97.crouchFrac);
+        if (stance97.shift > 0 && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+          mesh.position.x += Math.cos(m.heading) * stance97.shift;
+          mesh.position.z += Math.sin(m.heading) * stance97.shift;
+        }
+      }
+      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+      if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
+      if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
+      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt: no charm motion, his stillness is the point (F-GAME-90)
+      // Featured introduction, once per kind (feedback #8).
+      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+        const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
+        if (d < 30) startIntro(m.kind);
+      }
+    }
+  }
+  for (const [id, mesh] of monsterMeshes) {
+    if (!seen.has(id)) {
+      scene.remove(mesh);
+      monsterMeshes.delete(id);
+    }
+  }
+  // F-GAME-94: a bar clears with its fight — death, disengage, or
+
+##### game3 imports from world #####
+497:    // position by ~40 degrees (princeBranchSnapPanDeg, world.js).
+502:    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+511:      const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = PRINCE_BRANCH_SNAP_HZ;
+517:      this.noise({ peak: PRINCE_BRANCH_SNAP_GAIN, decay: 0.08, freq: PRINCE_BRANCH_SNAP_HZ, type: "bandpass" });
+
+##### build3.py how it assembles #####
+game3.js
+test3.mjs
+world.js

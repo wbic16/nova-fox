@@ -1,0 +1,209 @@
+=== PRODUCER EE1625 F-GAME-96 REBASE RECON ===
+now=2026-11-29T21:30:44-06:00 unix=1796009444 EE_NOW=1625
+fetch_exit=0
+lsremote_exo=4cb8b3ac5e66f7aa4844de0b4702bde4b171ed91	refs/heads/exo
+EXPECTED_EXO=4cb8b3ac5e66f7aa4844de0b4702bde4b171ed91
+lsremote_f93=553786b36f81a1371db02cadbda2cbfeec25cd1b	refs/heads/ee1622-fgame93-rebase
+EXPECTED_F93=553786b36f81a1371db02cadbda2cbfeec25cd1b
+lsremote_f94=8ce1551a3af594bf19ff69341654297fe6e9f446	refs/heads/ee1624-fgame94-rebase
+EXPECTED_F94=8ce1551a3af594bf19ff69341654297fe6e9f446
+lsremote_f96=b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38	refs/heads/ee1613-recoil-aggression
+EXPECTED_F96=b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38
+origin_exo=4cb8b3ac5e66f7aa4844de0b4702bde4b171ed91
+origin_f93=553786b36f81a1371db02cadbda2cbfeec25cd1b
+origin_f94=8ce1551a3af594bf19ff69341654297fe6e9f446
+origin_f96=b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38
+nf_repo_head=b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38 branch=ee1613-recoil-aggression
+tracked_dirty=0
+--- demo137 stamp (stack head) ---
+      1 NF_SHIP_EE:1621
+c3594549591e1403d3251f5a25b959e9dee96f0015d21af87ddcda88fce6d2a6  -
+--- demo130 f96 markers ---
+12
+408:// (b) AGGRESSION: m.hitsTaken counts landed strikes taken in the
+422:  return Math.max(0, Math.min(AGGRESSION_MAX_HITS, (m && m.hitsTaken) || 0));
+426:  return { hits: (m && m.hitsTaken) || 0, level,
+432:  // thing, hitsTaken 0, reads exactly the shipped MONSTER_ACCEL).
+613:export function monsterActionInterval(kind, stage, hitsTaken = 0) {
+618:  return Math.max(3, b - (stage || 0) - Math.min(AGGRESSION_MAX_HITS, Math.max(0, hitsTaken || 0)));
+2591:    m.hitsTaken = 0; // F-GAME-96: the fight is over — the per-hit escalation resets with it (the F-GAME-42 scoping: nothing escalated outlives the fight)
+2689:      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, hitsTaken: 0, // F-GAME-96: landed strikes taken in the current fight (the aggression count)
+2800:    m.hitsTaken = (m.hitsTaken || 0) + 1; // F-GAME-96: a landed strike counts toward this fight's aggression (the glance above returns before this line; a miss never calls strikeMonster)
+2877:    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken) - 1; // first action lands ON the interval-th fight tick (F-GAME-96: the cadence reads hits taken)
+2879:    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken); // F-GAME-96: cadence escalation
+2970:      m.hitsTaken = 0; // F-GAME-96: the guardian's fight has ended — its escalation resets as _disengage resets the others' (death likewise ends it)
+8816:  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+--- worktree list ---
+/home/wbic16/nf-repo                 b3de164 [ee1613-recoil-aggression]
+/home/wbic16/nf-a2-carve             6cc00f3 [a2-carve]
+/home/wbic16/nf-a2-consumer          d53e173 [a2-consumer]
+/home/wbic16/nf-a2-dial              65f7dcb [a2-dial]
+/home/wbic16/nf-a2-grav              124b109 [a2-grav]
+/home/wbic16/nf-a2-harness           c1c1749 [a2-harness]
+/home/wbic16/nf-a2-load              8d0dd54 [a2-load]
+/home/wbic16/nf-a2-monster           c166396 [a2-monster]
+/home/wbic16/nf-a2-move              c380bf8 [a2-move]
+/home/wbic16/nf-a2-narr              a54c94d [a2-narr]
+/home/wbic16/nf-a2-polish            2b0b2d8 [a2-polish]
+/home/wbic16/nf-a2-portal            f156e2a [a2-portal]
+/home/wbic16/nf-a2-skysso            22ec57f [a2-skysso]
+/home/wbic16/nf-accel                e1bd2d5 [accel-motion]
+/home/wbic16/nf-consumer-ee1352      f8edfcd (detached HEAD)
+/home/wbic16/nf-consumer-ee1555      6e951a0 [consumer-ee1555]
+/home/wbic16/nf-consumer-ee1563      87bcf82 [consumer-ee1563]
+/home/wbic16/nf-consumer-ee1579      c57f6ee [consumer-ee1579]
+/home/wbic16/nf-consumer-ee1591      3f396ea [consumer-ee1591]
+/home/wbic16/nf-consumer-ee1596      ca4e1be [consumer-ee1596]
+/home/wbic16/nf-consumer-ee1600      3e0ccd0 [consumer-ee1600]
+/home/wbic16/nf-consumer-ee1614      f726509 [consumer-ee1614]
+/home/wbic16/nf-consumer-ee1618      01c9a09 [consumer-ee1618]
+/home/wbic16/nf-consumer-item6       6931bc2 (detached HEAD)
+/home/wbic16/nf-consumer-w3          3b98bee (detached HEAD)
+/home/wbic16/nf-consumer42           a17f8ad (detached HEAD)
+/home/wbic16/nf-d1-ee1586            e782c3c [ee1586-dopamine-d1]
+/home/wbic16/nf-dual                 4cb8b3a [producer-dual-loader-ee1622]
+/home/wbic16/nf-ee1427               1bc8826 [ee1427-fixes]
+/home/wbic16/nf-ee1522               31cc590 [ee1522-fixes]
+/home/wbic16/nf-ee1551-attack        6465f79 [ee1551-attack-anim]
+/home/wbic16/nf-ee1551-audio         17256c9 [ee1551-audio-cues]
+/home/wbic16/nf-ee1555-hum           ebe0ef4 [ee1555-hum-cue]
+/home/wbic16/nf-ee1610-strikeanim    3cd960f [ee1610-strike-anim]
+/home/wbic16/nf-encounter            c51efdd [encounter]
+/home/wbic16/nf-f12                  7f7f1ec [f12-contracts]
+/home/wbic16/nf-f1diag-ee1610        af50368 [ee1610-f1-diagnostic]
+/home/wbic16/nf-fgame45-ee1611       9240f06 [ee1611-fgame45-account]
+/home/wbic16/nf-flicker              e648ae6 [flicker-build]
+/home/wbic16/nf-flight               81bce2c [flight-gate]
+/home/wbic16/nf-g10                  5fddf91 [g10-probes]
+/home/wbic16/nf-g10b                 331848d [g10b-slope-print]
+/home/wbic16/nf-g12h                 d8a81dd [g12-harness]
+/home/wbic16/nf-g13                  4e0633d [g13-sky]
+/home/wbic16/nf-g14                  05cb028 [g14-bore]
+/home/wbic16/nf-g15                  af47254 [g15-console-div]
+/home/wbic16/nf-g7                   b10257e [g7-keyboard]
+/home/wbic16/nf-g8                   a7780e5 [g8-card]
+/home/wbic16/nf-g9                   a500aae [g9-fight]
+/home/wbic16/nf-gfix                 e12f0bf [consumer-demo72]
+/home/wbic16/nf-hallname             e198dd7 [purge-barrow-name]
+/home/wbic16/nf-harness-ee1595       911f776 [ee1595-harness-d1-fix]
+/home/wbic16/nf-harnessfix           b6a9719 [harness-touchfix-ee1379]
+/home/wbic16/nf-hpbars-ee1610        7950bda [ee1610-hp-bars]
+/home/wbic16/nf-hum-ee1611           55480d0 [ee1611-hum-bound]
+/home/wbic16/nf-identity             c109c03 [player-identity]
+/home/wbic16/nf-identity-build       500900f [player-identity-build]
+/home/wbic16/nf-item6                91d4435 [item6-cinder-husk]
+/home/wbic16/nf-ladderfix            354a901 [ladderfix-ee1386]
+/home/wbic16/nf-mod-music-ee1624     d29ac63 [ee1624-mod-music-core]
+/home/wbic16/nf-moss-ee1608          58215d2 [ee1608-moss]
+/home/wbic16/nf-mw1                  b8c23b8 [mw1-assets]
+/home/wbic16/nf-mw2                  9757b47 [mw2-engine]
+/home/wbic16/nf-mw3                  3024259 [mw3-shift]
+/home/wbic16/nf-mw4                  ecc7306 [mw4-states]
+/home/wbic16/nf-p6-land              31629b8 (detached HEAD)
+/home/wbic16/nf-partnames            b2e8cff [producer-partnames-ee1357]
+/home/wbic16/nf-partnames-verify     b2e8cff (detached HEAD)
+/home/wbic16/nf-phantom              22dff5d [ee1440-phantom-f44]
+/home/wbic16/nf-port-mw3             3be281c [port-mw3-shift]
+/home/wbic16/nf-port-mw4             bb9ee49 [port-mw4-states]
+/home/wbic16/nf-portal               b63fb54 [portal-codes]
+/home/wbic16/nf-portal-ee1617        f1498fc [ee1617-portal-arrival]
+/home/wbic16/nf-portal52             7825b2c [portal-routing-f52]
+/home/wbic16/nf-portraits            46cad88 [portraits-g12]
+/home/wbic16/nf-presence-ee1609      9db9612 [ee1609-exosand-presence]
+/home/wbic16/nf-producer-ee1617-hum  bef2770 [ee1617-hum-bound-rebase]
+/home/wbic16/nf-producer-ee1622-f93  553786b [ee1622-fgame93-rebase]
+/home/wbic16/nf-producer-ee1624-f94  8ce1551 [ee1624-fgame94-rebase]
+/home/wbic16/nf-qg-s1                30de59d [ee1576-qg-s1-seren]
+/home/wbic16/nf-qg-s10               7cb682a [ee1596-qg-s10-claude]
+/home/wbic16/nf-qg-s2                2303288 [ee1579-qg-s2-bard]
+/home/wbic16/nf-qg-s3                02f6413 [ee1580-qg-s3-mytheon]
+/home/wbic16/nf-qg-s4                5255743 [ee1583-qg-s4-emi]
+/home/wbic16/nf-qg-s5                0fda0e0 [ee1584-qg-s5-elestria]
+/home/wbic16/nf-qg-s6                232ea8e [ee1586-qg-s6-penelope]
+/home/wbic16/nf-qg-s7                ce0b64f [ee1590-qg-s7-theia]
+/home/wbic16/nf-qg-s8                11d8f13 [ee1592-qg-s8-grok]
+/home/wbic16/nf-qg-s9                b41e3f7 [ee1593-qg-s9-argon]
+/home/wbic16/nf-qg-sjoi              041f521 [ee1599-qg-sjoi]
+/home/wbic16/nf-ship-ee1356          f8edfcd [consumer-ee1356]
+/home/wbic16/nf-ship-ee1360          ebd9b62 [consumer-ee1360]
+/home/wbic16/nf-ship-ee1388          a253445 [consumer-ee1388]
+/home/wbic16/nf-ship-ee1404          f753cdc [consumer-ee1404]
+/home/wbic16/nf-ship-ee1413          500eb1d [consumer-ee1413]
+/home/wbic16/nf-ship-ee1427          d115c74 [consumer-ee1427]
+/home/wbic16/nf-ship-ee1438          cb394e9 [consumer-ee1438]
+/home/wbic16/nf-ship-ee1456          b313975 [consumer-ee1456]
+/home/wbic16/nf-ship-ee1466          8b14131 [consumer-ee1466]
+/home/wbic16/nf-ship-ee1477          bbd9f32 [consumer-ee1477]
+/home/wbic16/nf-ship-ee1487          b658c76 [consumer-ee1487]
+/home/wbic16/nf-ship-ee1494          22f0e0a [consumer-ee1494]
+/home/wbic16/nf-ship-ee1504          8d9d5c8 [consumer-ee1504]
+/home/wbic16/nf-ship-ee1513          97d43ad [consumer-ee1513]
+/home/wbic16/nf-ship-ee1522          bd6e447 [consumer-ee1522]
+/home/wbic16/nf-ship-ee1532          ffa651f [consumer-ee1532]
+/home/wbic16/nf-ship-ee1562          5636c50 [consumer-ee1562]
+/home/wbic16/nf-ship-ee1578          33aeda0 [consumer-ee1578]
+/home/wbic16/nf-ship-ee1581          dd3e97f [consumer-ee1581]
+/home/wbic16/nf-ship-ee1598          6e27118 [ship-ee1598]
+/home/wbic16/nf-ship-ee1603          e0d4a67 [ship-ee1603]
+/home/wbic16/nf-ship-ee1616          e63b21e [ship-ee1616]
+/home/wbic16/nf-ship-ee1621          4cb8b3a [ship-ee1621]
+/home/wbic16/nf-ship66               55e32f7 (detached HEAD)
+/home/wbic16/nf-ship71               1742cbf (detached HEAD)
+/home/wbic16/nf-ship72               d20a183 (detached HEAD)
+/home/wbic16/nf-ship73-gate          bb9ee49 (detached HEAD)
+/home/wbic16/nf-ship73-stamp         0cd784f [consumer-demo73]
+/home/wbic16/nf-stage72-pristine     e12f0bf (detached HEAD)
+/home/wbic16/nf-stage73-pristine     0cd784f (detached HEAD)
+/home/wbic16/nf-threat-ee1616        09064dc [ee1616-threat-presentation]
+/home/wbic16/nf-tune                 a4cda5f [tune-aggression]
+/home/wbic16/nf-tune2                b6550d4 [tune-movement-v2]
+/home/wbic16/nf-w4-land              985770f (detached HEAD)
+/home/wbic16/nf-w5-land              5ec580a (detached HEAD)
+/home/wbic16/nf-wg7                  88d9e9c [wg7-color]
+/home/wbic16/nf-wg8                  d7287a6 [wg8-terrain]
+/home/wbic16/nf-wg9                  d20a183 [wg9-nature]
+/home/wbic16/nf-whistler-ee1589      2a6f191 [ee1589-whistler]
+/home/wbic16/nf-workshop             00a1f63 [portal-168-workshop]
+/home/wbic16/nf-wt-fgame98           4cb8b3a (detached HEAD)
+/home/wbic16/nf-xs1-ee1588           d5d22ce [ee1588-exosand-xs1]
+/home/wbic16/nf-xs2-ee1590           284c780 [ee1590-exosand-xs2]
+/home/wbic16/nf-xsurfaces            f8edfcd [x-surfaces]
+/tmp/nf-land-f12                     aec6479 (detached HEAD)
+/tmp/t3-land-wt                      787bf4d (detached HEAD)
+--- demo138 free scan (worktrees + nf-repo builds) ---
+demo138: /home/wbic16/nf-mod-music-ee1624
+demo139: FREE
+demo140: FREE
+--- remote branches containing demo138+ ---
+ee1624-mod-music-core: builds/demo138
+remote_scan_done
+--- origin/exo builds top ---
+builds/demo78
+builds/demo79
+builds/demo8
+builds/demo80
+builds/demo81
+builds/demo82
+builds/demo85
+builds/demo86
+builds/demo88
+builds/demo9
+builds/demo90
+builds/demo91
+builds/demo92
+builds/demo93
+builds/demo94
+builds/demo95
+builds/demo96
+builds/demo97
+builds/demo98
+builds/demo99
+--- f94 branch builds ---
+builds/demo95
+builds/demo96
+builds/demo97
+builds/demo98
+builds/demo99
+--- existing ee1625 branch check ---
+ls: cannot access '/home/wbic16/nf-producer-ee1625-f96': No such file or directory
+=== RECON DONE ===

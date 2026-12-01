@@ -1,0 +1,106 @@
+=== demo143 assets/1630 contents ===
+music
+count143=13
+=== demo142(F52) assets/1630 contents ===
+banter-01.mp3
+banter-03.mp3
+banter-04.mp3
+banter-07.mp3
+banter-20.mp3
+banter-29.mp3
+banter-36.mp3
+banter-51.mp3
+banter-70.mp3
+banter-81.mp3
+beat-arrival.mp3
+beat-barrow.mp3
+beat-border-up.mp3
+beat-cross-ashfall.mp3
+beat-cross-nova.mp3
+beat-dance.mp3
+beat-death.mp3
+beat-fall.mp3
+beat-flip-down.mp3
+beat-flip-up.mp3
+beat-guardian-contact.mp3
+beat-guardian-kill.mp3
+beat-pocket.mp3
+beat-quest.mp3
+beat-sandmelt.mp3
+beat-stay.mp3
+beat-strike-kill.mp3
+beat-wash.mp3
+manifest.json
+music
+n-01.mp3
+n-02.mp3
+n-03-awef.mp3
+n-03-wasd.mp3
+n-04.mp3
+n-05.mp3
+n-06.mp3
+n-07.mp3
+n-08.mp3
+n-09.mp3
+nova-fox.phext
+nova-fox.phext.gz
+phext-intro.mp4
+phext-intro-poster.png
+count142=56
+=== test3.mjs:5150-5165 (what it reads) ===
+  const lite = readFileSync(new URL("./lite.html", import.meta.url), "utf8");
+  check("T-3: lite.html is the loader, not the monolith",
+    lite.length < 100_000 && lite.includes('id="nf-load-fill"') &&
+    lite.includes("nova-fox.phext.gz") && lite.includes('DecompressionStream("gzip")'));
+  check("T-3: the loader fetches nothing from a CDN or any external origin",
+    !/https?:\/\//.test(lite));
+  const eeM = lite.match(/"ee":\s*"?(\d+)"?/);
+  const ee = eeM && eeM[1];
+  check("T-3: the loader names its ship EE", !!ee);
+  const man = JSON.parse(readFileSync(new URL(`./assets/${ee}/manifest.json`, import.meta.url), "utf8"));
+  const gzBytes = readFileSync(new URL(`./assets/${ee}/nova-fox.phext.gz`, import.meta.url));
+  const phextBytes = readFileSync(new URL(`./assets/${ee}/nova-fox.phext`, import.meta.url));
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  check("T-3: the package is gzip (magic bytes) and matches the manifest",
+    gzBytes[0] === 0x1f && gzBytes[1] === 0x8b &&
+    man.files["nova-fox.phext.gz"].sha256 === sha(gzBytes) &&
+=== build3.py manifest writes ===
+94:manifest = {}
+99:        manifest[row.group(1)] = {"file": row.group(2), "seconds": float(row.group(3))}
+109:    missing = [b for b in manifest if b not in audio]
+110:    assert not missing, f"manifest beats without audio files: {missing}"
+115:    "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+120:# the narration manifest above, and baked in as the SHIP_LOG block,
+149:# manifest, NOT embedded in the single file (the set would roughly
+158:# a null manifest and the game stays silent — never a degraded or
+176:music_manifest = None
+189:    music_manifest = {"ee": EE, "base": f"assets/{EE}/music/",
+192:    (_mdir / "manifest.json").write_text(
+193:        json.dumps(music_manifest, indent=1) + "\n", encoding="utf-8")
+195:          f"({music_manifest['totalBytes']} bytes, sha256 manifest)")
+199:music_js = "const MUSIC_MANIFEST = " + json.dumps(music_manifest) + ";\n"
+312:        "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+318:print(f"narration: {len(audio)} beats embedded, {len(manifest)} in manifest, "
+448:    # film and poster, with a sha256 manifest (name -> bytes/sha256).
+553:        "scroll carries the voice/film manifest; those files ride",
+599:    (adir / "manifest.json").write_text(json.dumps(man_doc, indent=1) + "\n", encoding="utf-8")
+600:    print(f"assets/{EE}/: {len(man_files)} files + manifest.json")
+=== run --lite then check ===
+lite_exit=0
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1630/music/ (7807978 bytes, sha256 manifest)
+lite: 38 voice files as raw assets under assets/1630/
+narration: 38 beats embedded, 28 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6525079 bytes (module 6457209 bytes)
+lite: comment strip freed 452630 bytes
+git-guard: builds/demo143/assets/1630 ignored + untracked (rule 6 holds)
+package: phext 2126496 B -> gz 490316 B (0.231), 47 scrolls
+lite.html (Lite loader): 10856 bytes
+assets/1630/: 54 files + manifest.json
+git-guard: builds/demo143/assets/1630 ignored + untracked (rule 6 holds)
+assets/1630/manifest.json
+count143_after_lite=56
+97bbce6abf28eab82eb8fc96a1e07a3efa601b0dbe664593a8a6c102dac4c937  index.html
+ff21fa2705ec32e6a181aa793bc6d5cf57df4c54cd2d5f1d86e8b3ca2e86cef8  lite.html
+=== MANIFEST DONE ===

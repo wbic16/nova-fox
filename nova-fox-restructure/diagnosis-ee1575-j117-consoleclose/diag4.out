@@ -1,0 +1,75 @@
+=== DIAG4 CROSS-RUN + HUM + DIFFS ===
+--- prior consoles present ---
+-rw-rw-r-- 1 wbic16 wbic16 28931 Nov 29 14:43 /tmp/c107.txt
+-rw-rw-r-- 1 wbic16 wbic16 30684 Nov 29 14:43 /tmp/c112.txt
+-rw-rw-r-- 1 wbic16 wbic16 30429 Nov 29 14:43 /tmp/c113.txt
+-rw-rw-r-- 1 wbic16 wbic16 29817 Nov 29 14:43 /tmp/c114.txt
+-rw-rw-r-- 1 wbic16 wbic16 30522 Nov 29 14:39 /tmp/e2e115-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 30608 Nov 29 15:05 /tmp/e2e116-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29886 Nov 29 15:33 /tmp/e2e117-console.txt
+== /tmp/c107.txt lines=315 sha=c342bc0696365443 ==
+245:[2026-11-29T16:39:34.457Z]   ok  console: play resumes unbroken after it closes
+305:[2026-11-29T16:39:34.457Z] E2E-SUMMARY: 265 passed, 0 failed
+== /tmp/c112.txt lines=322 sha=f527ed057e096f0b ==
+252:[2026-11-29T19:09:35.719Z]   ok  console: play resumes unbroken after it closes
+312:[2026-11-29T19:09:35.719Z] E2E-SUMMARY: 265 passed, 0 failed
+== /tmp/c113.txt lines=324 sha=1d773e820654a42a ==
+253:[2026-11-29T19:39:15.542Z]   ok  console: play resumes unbroken after it closes
+313:[2026-11-29T19:39:15.542Z] E2E-SUMMARY: 262 passed, 3 failed
+== /tmp/c114.txt lines=318 sha=91ae54f386546a50 ==
+248:[2026-11-29T20:12:05.761Z]   ok  console: play resumes unbroken after it closes
+308:[2026-11-29T20:12:05.761Z] E2E-SUMMARY: 265 passed, 0 failed
+== /tmp/e2e115-console.txt lines=324 sha=52cacf88f2b4b39b ==
+253:[2026-11-29T20:39:10.790Z]   ok  console: play resumes unbroken after it closes
+313:[2026-11-29T20:39:10.790Z] E2E-SUMMARY: 263 passed, 2 failed
+== /tmp/e2e116-console.txt lines=324 sha=cfe60bc8546b85da ==
+253:[2026-11-29T21:05:30.759Z]   ok  console: play resumes unbroken after it closes
+313:[2026-11-29T21:05:30.759Z] E2E-SUMMARY: 264 passed, 1 failed
+== /tmp/e2e117-console.txt lines=319 sha=3d357fa044d8ece6 ==
+248:[2026-11-29T21:33:01.238Z] FAIL  console: play resumes unbroken after it closes {"x":8.5,"z":8.5} -> {"x":8.230029203931654,"z":8.82173866610997}
+308:[2026-11-29T21:33:01.238Z] E2E-SUMMARY: 264 passed, 1 failed
+--- harness leg diff across trees (console-close section) ---
+== demo107 sha=57bac92f11eebe7b0acf25f76bd925897228f726b4f7af4f4c845460ace7c1cd  builds/demo107/cdp_test3.mjs ==
+2166:  check("console: play resumes unbroken after it closes",
+== demo108 sha=57bac92f11eebe7b0acf25f76bd925897228f726b4f7af4f4c845460ace7c1cd  builds/demo108/cdp_test3.mjs ==
+2166:  check("console: play resumes unbroken after it closes",
+== demo109 sha=24ba265fb7750203bc3f7d308e63d112c8b0d846b293c1ee85881acbe4c0455c  builds/demo109/cdp_test3.mjs ==
+2172:  check("console: play resumes unbroken after it closes",
+== demo110 sha=283bcf54a7efa8d8b571ab82bb426c16fce3e14d1254c0032eaeadaa4effc129  builds/demo110/cdp_test3.mjs ==
+2178:  check("console: play resumes unbroken after it closes",
+--- full cdp diff demo109 vs demo110 ---
+--- builds/demo109/cdp_test3.mjs	2026-11-29 14:51:22.810045232 -0600
++++ builds/demo110/cdp_test3.mjs	2026-11-29 15:14:38.145982724 -0600
+@@ -2112,6 +2112,12 @@
+       if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+     }
+     await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
++    // EE1571 (EE1570 diagnosis S6): pin the slope leg's ENTRY hp to full
++    // immediately after the teleport and before the foxSnapBefore capture,
++    // so the traversal probe measures the carve, not suite-order hp
++    // attrition (fox entered at hp 4/20 in Jenkins #116 and took a
++    // positioned hit mid-probe). Precondition pin only; assertion unchanged.
++    await evalJs("NOVA_FOX3.state.hp = NOVA_FOX3.state.maxHp; NOVA_FOX3.state.dead = false;");
+     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+     // EE1567 (EE1566 diagnosis S6 item 2): assertion unchanged; capture a
+     // PRE-PROBE fox snapshot (same fields as slopeSnap below) immediately
+--- game sha demo107..110 ---
+demo107 game3=3e687a977e80f5905c277e11df684be0fd92f6d0a387f08b86ae05465dad5624 world=0e2397e7c25969e87e5fcf906f7614c4e28a019dbddf07db50124d1f2ee627e7 index=248e3d16eb1236b82b1002d5682122a081bd95cfd218a7d997341634d992f75a
+demo108 game3=bcdcbc0f6c373dc563e321b5f267b13f25c9aa5ba66d3df85df805919f2ae233 world=c18b59ff31877f797e6dfab0961879a6826823b69e9cf1f2e6c1d17a44265146 index=4bcd3c323545c9654a18f13a04a636f125dfb0100f00e4c34e249e97bceb4213
+demo109 game3=bcdcbc0f6c373dc563e321b5f267b13f25c9aa5ba66d3df85df805919f2ae233 world=c18b59ff31877f797e6dfab0961879a6826823b69e9cf1f2e6c1d17a44265146 index=4bcd3c323545c9654a18f13a04a636f125dfb0100f00e4c34e249e97bceb4213
+demo110 game3=bcdcbc0f6c373dc563e321b5f267b13f25c9aa5ba66d3df85df805919f2ae233 world=c18b59ff31877f797e6dfab0961879a6826823b69e9cf1f2e6c1d17a44265146 index=4bcd3c323545c9654a18f13a04a636f125dfb0100f00e4c34e249e97bceb4213
+--- hum diff demo107->demo108 grep console/pos/vel/pause terms ---
+hum game3 diff lines=72
+humdiff grep done
+hum world diff lines=40
+--- hum functions ---
+1781:function humNoteFoxAction(now = performance.now()) {
+1787:function humTick(now) {
+5858:    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); }
+6529:  showSwing(); humNoteFoxAction();
+6711:  showSwing(); humNoteFoxAction();
+6789:  humNoteFoxAction();
+7063:  sfx.pluck(n - 1); humNoteFoxAction();
+11455:    sfx.jump(); humNoteFoxAction();
+12013:  humTick(now);
+=== DIAG4 DONE ===

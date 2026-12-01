@@ -1,0 +1,185 @@
+=== test identity section 11580,11660
+// --- player identity: F-GAME-45/46/54/55/56/57/58 (EE 1372) ------------------
+// identity.js driven directly (the economy.js discipline), plus
+// source pins on the game3.js glue. The played path is the ship
+// leg's work; these pins hold the mechanics to the fixtures.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const build3 = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const NOW = (1795327200 + 420 * 2000) * 1000; // a fixed issuance instant: EE 2001
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const issued = (name, board = 1, taken = new Set()) => {
+    const st = newIdentityState();
+    issueIdentity(st, name, board, NOW, taken);
+    return st;
+  };
+
+  // F-GAME-45 (2): the ten verification anchors reproduce exactly
+  // from the embedded constants alone.
+  const ANCHORS = {
+    CTZN5: "10.5.11/7.3.7/4.4.5", madeofmistak3: "29.5.4/5.3.6/4.4.6",
+    dakami: "14.6.5/5.3.4/4.4.5", Vveeveeanna: "43.6.6/7.3.9/3.4.10",
+    mimi10v3: "19.8.8/9.6.10/6.5.6", jaivinwylde: "26.8.8/8.6.10/6.7.10",
+    megs_io: "43.11.13/11.9.9/6.6.10", sporadicalia: "22.5.5/4.4.6/4.4.7",
+    heyellieday: "29.6.7/6.6.8/6.7.12", "1Mortrix": "15.4.5/4.3.5/3.3.3",
+  };
+  for (const [name, want] of Object.entries(ANCHORS)) {
+    check(`F-GAME-45 anchor: ${name} -> ${want}`,
+      formatCoordinate(holographicCoordinate(name)) === want,
+      `got ${formatCoordinate(holographicCoordinate(name))}`);
+  }
+  check("F-GAME-45: the atlas constants are the 36 words of the expansion (26 letters + 10 digits)",
+    Object.keys(IDENTITY_ATLAS36).length === 36 &&
+    Object.values(IDENTITY_LETTER_WORDS).every((w) => IDENTITY_ATLAS36[w]) &&
+    Object.values(IDENTITY_DIGIT_WORDS).every((w) => IDENTITY_ATLAS36[w]));
+  check("F-GAME-45: expansion is distinct, lowercased, digits in place, all else separators",
+    eq(expandUsername("megs_io"), ["mother", "epsilon", "gamma", "saved", "ink", "octopus"]) &&
+    eq(expandUsername("A1b2"), ["apple", "one", "beta", "two"]) &&
+    eq(expandUsername("aa-aa"), ["apple"]));
+  check("F-GAME-45: the epoch at issuance is the Exocortical Epoch of the instant",
+    currentEE(1795327200 * 1000) === 1 && currentEE(NOW) === 2001);
+  {
+    const st = issued("dakami", 1);
+    check("F-GAME-45 (1): the first player is $2 — Will is the $1 root — and the ID carries EE + the name's coordinate",
+      st.n === 2 && st.id === "$2:2001/14.6.5/5.3.4/4.4.5" &&
+      /^\$\d+:\d+\/\d+\.\d+\.\d+\/\d+\.\d+\.\d+\/\d+\.\d+\.\d+$/.test(st.id),
+      `id=${st.id}`);
+    check("F-GAME-45 (1): an issued ID never changes — re-issuance at a later read-back is a no-op",
+      issueIdentity(st, "dakami", 9, NOW + 420000, new Set()) === st.id && st.n === 2);
+    check("F-GAME-45 (1): no board number, no issuance (the number is the record's, never the client's guess)",
+      issueIdentity(newIdentityState(), "dakami", null, NOW, new Set()) === null);
+  }
+  check("F-GAME-45 (3): two players whose names merge to one coordinate hold distinct full IDs",
+    (() => { const a = issued("ab", 1), b = issued("ba", 2);
+      return eq(a.coord, b.coord) && a.id !== b.id && a.n === 2 && b.n === 3; })());
+  check("F-GAME-45: the glue issues from playerName — the login/board registration name (design open item 1)",
+    game.includes("issueIdentity(identity, playerName,"));
+  check("F-GAME-45: the written-record entry carries id + home, latest line per name standing",
+    (() => { const st = issued("dakami", 1);
+      const t1 = identityLine("dakami", st.id, st.home, 100);
+      const t2 = identityLine("dakami", st.id, [1, 2, 3, 4, 5, 6, 7, 8, 9], 200);
+      const claim = "dakami|gumroad|50"; // a claim line on the same scroll is not an identity line
+      const board = parseIdentityBoard([claim, t1, t2].join("\n"));
+      const row = board.get("dakami");
+      return row && row.id === st.id && eq(row.home, [1, 2, 3, 4, 5, 6, 7, 8, 9]); })());
+  check("F-GAME-45: the client save carries its copy — the identity state round-trips whole",
+    (() => { const st = issued("dakami", 1);
+      const back = loadIdentityState(JSON.parse(JSON.stringify(st)));
+      return back.id === st.id && eq(back.coord, st.coord) && eq(back.home, st.home); })());
+
+  // F-GAME-46: home — default, choice, bounds, nudge, release, reset.
+  {
+    const st = issued("dakami", 1);
+    check("F-GAME-46 (1): home defaults to the holographic coordinate",
+      eq(st.home, st.coord) && st.homeChosen === false);
+    const takenSelf = new Set([formatCoordinate(st.coord)]);
+    const st2 = issued("dakami", 1, takenSelf);
+    check("F-GAME-46 (3): a taken default is registered under the nudge (last component +1)",
+      st2.home[8] === st2.coord[8] + 1 && eq(st2.home.slice(0, 8), st2.coord.slice(0, 8)));
+    const choice = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+    check("F-GAME-46 (2): a chosen coordinate inside the space stands as home",
+      chooseHome(st, choice, new Set()).ok === true && eq(st.home, choice) && st.homeChosen === true);
+    check("F-GAME-46 (2): the choice persists across sessions (the save round-trip keeps it)",
+      eq(loadIdentityState(JSON.parse(JSON.stringify(st))).home, choice) &&
+      loadIdentityState(JSON.parse(JSON.stringify(st))).homeChosen === true);
+    check("F-GAME-46: selection bounds are nine components, each 1-999 (design open item 3)",
+      validHomeChoice([1, 999, 1, 1, 1, 1, 1, 1, 1]) &&
+      !validHomeChoice([0, 1, 1, 1, 1, 1, 1, 1, 1]) &&
+      !validHomeChoice([1000, 1, 1, 1, 1, 1, 1, 1, 1]) &&
+      !validHomeChoice([1, 1, 1, 1, 1, 1, 1, 1]) &&
+      chooseHome(st, [0, 1, 1, 1, 1, 1, 1, 1, 1], new Set()).ok === false &&
+      eq(st.home, choice)); // a refused choice writes nothing
+=== imports identity in test 60,90
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial, FLUX_PER_DEFEAT, MELT_FLUX_COST, creditDefeatFlux, trySpendFlux,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+} from "./economy.js";
+import {
+  IDENTITY_LETTER_WORDS, IDENTITY_DIGIT_WORDS, IDENTITY_ATLAS36,
+  expandUsername, holographicCoordinate, formatCoordinate, parseCoordinate,
+  coordsEqual, coordSum, currentEE, playerIdFor,
+  registerHome, validHomeChoice, HOME_COMPONENT_MIN, HOME_COMPONENT_MAX,
+  identityLine, parseIdentityBoard, registeredHomes,
+  newIdentityState, loadIdentityState, issueIdentity,
+  homeSelectionOffered, chooseHome, resetHome,
+  hardcoreEntryVisible, setHardcore, burnChosenHome,
+  captureDeath, noteVisited, beginLife, applyDeath, clearRescue,
+  hidingTableIndex, tableShowsTune, IDENTITY_TUNE_LINE,
+  noteTuneRevealed, noteTuneKeyed,
+  viewportList, viewportUse, viewportLookView, viewportPlacements,
+} from "./identity.js";
+import {
+  SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
+  solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
+  solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
+  solverResultLine, solverCreditLine, parseSolverScroll, resolveSolver,
+  solverCreditExists, solverDayKey, solverFirstDay, solverCapTwelfths,
+  solverStanding, solverGrantTwelfths, solverGrantFor, nextSolverUnit,
+  applySolverTwelfths, buildSolverWorkerSource, solverLifeStep,
+} from "./solver.js";
+import {
+=== renderBoard calls
+9766:function renderBoard() {
+9790:  renderEco();
+9882:function renderEco() {
+=== identity.js 1,130 head
+}
+export function formatCoordinate(c) {
+  return `${c[0]}.${c[1]}.${c[2]}/${c[3]}.${c[4]}.${c[5]}/${c[6]}.${c[7]}.${c[8]}`;
+}
+export function parseCoordinate(str) {
+  const parts = String(str || "").split(/[/.]/).map((x) => +x);
+  if (parts.length !== 9 || parts.some((n) => !Number.isInteger(n) || n < 1)) return null;
+  return parts;
+}
+export function coordsEqual(a, b) {
+  return Array.isArray(a) && Array.isArray(b) && a.length === 9 && b.length === 9 &&
+    a.every((v, i) => v === b[i]);
+}
+export function coordSum(c) { return c.reduce((s, v) => s + v, 0); }
+
+// ---------- the epoch ----------------------------------------------------------
+// EE 1 = 2026-11-22 00:00:00 CST = unix 1795327200; one epoch is
+// 420 seconds (exo_exocortical_epoch).
+export const IDENTITY_EE_ORIGIN_UNIX = 1795327200;
+export function currentEE(nowMs) {
+  const ee = Math.floor((nowMs / 1000 - IDENTITY_EE_ORIGIN_UNIX) / 420) + 1;
+  return Math.max(1, ee);
+}
+
+// ---------- the ID -------------------------------------------------------------
+// Form: $N:EE/coordinate. N is the player's number in the written
+// record's purchase order, with Will the root at $1 — the purchase
+// board numbers players from 1 (parsePurchaseBoard), so the ID
+// number is the board number + 1: the first player is $2.
+export function playerIdFor(boardNumber, ee, coord) {
+  return `$${boardNumber + 1}:${ee}/${formatCoordinate(coord)}`;
+}
+
+// ---------- home registration: the inscription nudge ---------------------------
+// A registered home is unique. If the coordinate is already
+// registered to another player, the last component rises by 1
+// until free (signup order is the caller's read-back order).
+// `taken` is a Set of formatCoordinate strings of OTHER players'
+// registered homes.
+export function registerHome(coord, taken) {
+  const out = [...coord];
+  while (taken && taken.has(formatCoordinate(out))) out[8] += 1;
+  return out;
+}
+// The choosable space (F-GAME-46; design open item 3 — the world's
+// three-digit idiom): nine components, each an integer 1-999.
+export const HOME_COMPONENT_MIN = 1;
+export const HOME_COMPONENT_MAX = 999;
+export function validHomeChoice(c) {
+  return Array.isArray(c) && c.length === 9 &&
+    c.every((v) => Number.isInteger(v) && v >= HOME_COMPONENT_MIN && v <= HOME_COMPONENT_MAX);
+}
+
+// ---------- the written record: identity lines ---------------------------------
+// The purchase scroll (BACKEND.purchaseCoord) also carries, per
+// player, an identity line: id + home. Append-only like the claim

@@ -1,0 +1,176 @@
+=== DIAG test3.mjs XS1 conflict ===
+-rw-rw-r-- 1 wbic16 wbic16 730053 Nov 29 17:32 /tmp/c1591-merged
+-rw-rw-r-- 1 wbic16 wbic16 729985 Nov 29 17:32 /tmp/c1591-union
+merged_lines=12536 union_lines=12533
+--- conflict markers in /tmp/c1591-merged ---
+12354:<<<<<<< /tmp/c1591-cur
+12407:=======
+12532:>>>>>>> /tmp/c1591-xs1prod/test3.mjs
+first_marker_line=12354
+     1	    check("F-GAME-84 S1 pin: the active giver HUD line names progress toward the target",
+     2	      (() => { const s3 = newQuestGiverState(); qgAccept(s3, "seren", 0); s3.progress = 1; const t = giverObjectiveText(s3); return t.includes("Seren") && t.includes("1 of 3"); })());
+     3	    const ql = game.slice(game.indexOf('("questline")'), game.indexOf('("questline")') + 220);
+     4	    check("F-GAME-84 S1 pin: #questline is NOT touched by the giver system (Heart line only)",
+     5	      ql.includes("The Deep Stone") && !/giver|qgState/i.test(ql));
+     6	  }
+     7	  // Persistence round-trip + NEW_GAME_KEYS.
+     8	  {
+     9	    const st = newQuestGiverState();
+    10	    qgAccept(st, "seren", 5); st.progress = 2; st.completed = [];
+    11	    const rt = loadQuestGiverState(JSON.parse(JSON.stringify(st)));
+    12	    check("F-GAME-84 S1 pin: quest record survives a save/load round-trip",
+    13	      JSON.stringify(rt) === JSON.stringify(st));
+    14	    const bad = loadQuestGiverState({ active: "nobody", progress: -3, baseline: 1.9, completed: ["seren", "ghost"], offered: "x" });
+    15	    check("F-GAME-84 S1 pin: a corrupt record sanitises (unknown giver drops, counts clamp)",
+    16	      bad.active === null && bad.progress === 0 && JSON.stringify(bad.completed) === '["seren"]');
+    17	    check("F-GAME-84 S1 pin: NEW_GAME_KEYS includes the quest-giver key deliberately",
+    18	      game.slice(game.indexOf("const NEW_GAME_KEYS"), game.indexOf("];", game.indexOf("const NEW_GAME_KEYS"))).includes('"nova-phox-quest-givers"'));
+    19	    check("F-GAME-84 S1 pin: glue persists via the shipped LS idiom under QG_LS_KEY",
+    20	      game.includes('LS.get(QG_LS_KEY, null)') && game.includes("LS.set(QG_LS_KEY, qgState)"));
+    21	    check("F-GAME-84 S1 pin: build3 inlines questgivers.js as a module part",
+    22	      build.includes('read("questgivers.js")') && build.includes('"questgivers"'));
+    23	  }
+    24	}
+    25	
+    26	<<<<<<< /tmp/c1591-cur
+    27	// === D1 (F-GAME-88, EE 1586): surface the loop's readout ===
+    28	// Design: DOPAMINE-LOOP-DESIGN.md \u00a71 + \u00a77/D1. The score line
+    29	// and the quest line leave the extras gate; a score rise floats
+    30	// "+N" at the score line in the coinFloater idiom; nothing else
+    31	// about the gate or the economy moves.
+    32	{
+    33	  const d1Page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+    34	  const d1Game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    35	  const tagOf = (id) => (d1Page.match(new RegExp(`<div id="${id}"[^>]*>`)) || [""])[0];
+    36	  // (a) scoreline + questline render in a default boot: neither
+    37	  // carries .opt, and the gate rule itself still stands.
+    38	  check("D1 pin (a): #scoreline is not extras-gated (no .opt class), so a default boot renders it",
+    39	    tagOf("scoreline") !== "" && !/\bclass="[^"]*\bopt\b/.test(tagOf("scoreline")));
+    40	  check("D1 pin (a): #questline is not extras-gated (no .opt class), so a default boot renders it",
+    41	    tagOf("questline") !== "" && !/\bclass="[^"]*\bopt\b/.test(tagOf("questline")));
+    42	  check("D1 pin (a): the extras gate rule itself is untouched",
+    43	    d1Page.includes("body:not(.extras) .opt { display: none !important; }"));
+    44	  // (d) the other .opt elements keep their extras behavior:
+    45	  // #syncline stands as the representative.
+    46	  check("D1 pin (d): other .opt elements remain extras-gated (#syncline representative still carries .opt)",
+    47	    /\bclass="[^"]*\bopt\b/.test(tagOf("syncline")));
+    48	  check("D1 pin (d): #realm-big remains extras-gated too",
+    49	    /\bclass="[^"]*\bopt\b/.test(tagOf("realm-big")));
+    50	  // (b)+(c) the floater decision, driven behaviorally: the pure
+    51	  // helper is extracted from game3.js and run, not just grepped.
+    52	  const fnAt = d1Game.indexOf("function scoreFloaterText(");
+    53	  const fnSrc = fnAt >= 0 ? d1Game.slice(fnAt, d1Game.indexOf("\n}", fnAt) + 2) : "";
+    54	  const scoreFloaterText = fnSrc
+    55	    ? new Function(`${fnSrc}; return scoreFloaterText;`)() : null;
+    56	  check("D1 pin (b): a score inscription of N floats exactly \"+N\" (defeat +50, pickup +40, giver +75)",
+    57	    !!scoreFloaterText && scoreFloaterText(0, 50) === "+50" &&
+    58	    scoreFloaterText(50, 90) === "+40" && scoreFloaterText(90, 165) === "+75");
+    59	  check("D1 pin (b): stacked inscriptions in one span float their sum (the Heart's 500+250 reads +750)",
+    60	    !!scoreFloaterText && scoreFloaterText(0, 750) === "+750");
+    61	  check("D1 pin (c): no score change \u2192 no floater",
+    62	    !!scoreFloaterText && scoreFloaterText(50, 50) === null && scoreFloaterText(0, 0) === null);
+    63	  check("D1 pin (c): the first sync of a boot floats nothing (a loaded score never floats on arrival)",
+    64	    !!scoreFloaterText && scoreFloaterText(null, 500) === null);
+    65	  check("D1 pin (c): a score drop floats nothing (no negative floater)",
+    66	    !!scoreFloaterText && scoreFloaterText(500, 0) === null);
+    67	  // Wiring: syncHud \u2014 the scoreline's own updater, on the
+    68	  // inscription path (totalScore reads the WAL) \u2014 is where the
+    69	  // floater spawns, through the existing coinFloater machinery.
+    70	  const hudAt = d1Game.indexOf("function syncHud()");
+    71	  const hud = hudAt >= 0 ? d1Game.slice(hudAt, hudAt + 6000) : "";
+    72	  check("D1 pin: syncHud spawns the score floater through the existing coinFloater idiom at the scoreline",
+    73	    hud.includes("scoreFloaterText(scoreFloaterPrev, scoreNowD1)") &&
+    74	    hud.includes("if (scoreFloatD1) coinFloater(scoreFloatD1);") &&
+    75	    hud.includes("scoreFloaterPrev = scoreNowD1;") &&
+    76	    hud.indexOf("coinFloater(scoreFloatD1)") < hud.indexOf('("scoreline")'));
+    77	  check("D1 pin: the material-yield floater idiom the pattern follows is untouched",
+    78	    d1Game.includes("coinFloater(`+${yielded[b]} ${def.name} \u2014 in your pack`)"));
+    79	=======
+    80	
+    81	// ---------- ExoSand XS-1 (F-GAME-77, EE 1588): warm sand ----------
+    82	{
+    83	  const sub = new Subspace();
+    84	  const surfBlock = (realm, x, z) => {
+    85	    const h = heightAt(realm, x, z);
+    86	    return baseBlockAt(sub, realm, x, h, z, h);
+    87	  };
+    88	  // A sand-bearing cell (Logos wears sandstone whole) and an isolated
+    89	  // grass cell in Nova (no sandstone within 5 cells, so a tick there
+    90	  // can warm nothing).
+    91	  let sandCell = null;
+    92	  for (let x = -30; x < 50 && !sandCell; x++) for (let z = -30; z < 50; z++) {
+    93	    if (isSandBearingAt(sub, "logos", x, z)) { sandCell = { x, z }; break; }
+    94	  }
+    95	  check("XS-1 pin: a sand-bearing cell exists in Logos (mix sand -> SANDSTONE surface)",
+    96	    !!sandCell && surfBlock("logos", sandCell.x, sandCell.z) === BLOCK.SANDSTONE);
+    97	  let grassCell = null;
+    98	  for (let x = -40; x < 60 && !grassCell; x++) for (let z = -40; z < 60; z++) {
+    99	    if (surfBlock("nova", x, z) !== BLOCK.GRASS) continue;
+   100	    let iso = true;
+   101	    for (let dx = -5; dx <= 5 && iso; dx++) for (let dz = -5; dz <= 5; dz++) {
+   102	      if (surfBlock("nova", x + dx, z + dz) === BLOCK.SANDSTONE) { iso = false; break; }
+   103	    }
+   104	    if (iso) grassCell = { x, z };
+   105	  }
+   106	  check("XS-1 pin: an isolated non-sand (grass) cell exists in Nova for the negative pins",
+   107	    !!grassCell && !isSandBearingAt(sub, "nova", grassCell.x, grassCell.z));
+   108	
+   109	  // Locality + warming + the teaching edge.
+   110	  const f1 = newThermalField();
+   111	  const gEv = thermalTick(f1, sub, "nova", grassCell.x + 0.5, grassCell.z + 0.5);
+   112	  check("XS-1 pin: no warm sand on non-sand ground \u2014 field stays empty, no teaching beat",
+   113	    f1.cells.size === 0 && gEv.firstWarm === false);
+   114	  const sEv = thermalTick(f1, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+   115	  check("XS-1 pin: standing in sand-bearing ground warms the fox's own cell",
+   116	    thermalWarmthAt(f1, sandCell.x, sandCell.z) === THERMAL_WARM_PER_TICK);
+   117	  check("XS-1 pin: the teaching edge fires at the FIRST warm sand",
+   118	    sEv.firstWarm === true && f1.sawWarm === true);
+   119	  const sEv2 = thermalTick(f1, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+   120	  check("XS-1 pin: the teaching edge fires exactly once (second warm tick does not refire)",
+   121	    sEv2.firstWarm === false);
+   122	  check("XS-1 pin: warmth only within THERMAL_RADIUS of the fox, none at distance",
+   123	    [...f1.cells.keys()].every((k) => {
+   124	      const [x, z] = k.split(",").map(Number);
+   125	      return Math.hypot(x + 0.5 - (sandCell.x + 0.5), z + 0.5 - (sandCell.z + 0.5)) <= THERMAL_RADIUS + 1e-9;
+   126	    }) && thermalWarmthAt(f1, sandCell.x + 12, sandCell.z + 12) === 0);
+   127	  check("XS-1 pin: every warmed cell is sand-bearing (non-sand surfaces do not warm)",
+   128	    [...f1.cells.keys()].every((k) => {
+   129	      const [x, z] = k.split(",").map(Number);
+   130	      return isSandBearingAt(sub, "logos", x, z);
+   131	    }));
+   132	
+   133	  // Cooling: warm to the ambient cap, step 5 cells away (outside the
+   134	  // radius, inside the forget radius) and read the field's own fade.
+   135	  const f2 = newThermalField();
+   136	  for (let i = 0; i < 4; i++) thermalTick(f2, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+   137	  check("XS-1 pin: presence warms to the ambient cap and no further (no melt in XS-1)",
+   138	    thermalWarmthAt(f2, sandCell.x, sandCell.z) === THERMAL_AMBIENT_CAP &&
+   139	    THERMAL_AMBIENT_CAP < THERMAL_MELT_AT);
+   140	  thermalTick(f2, sub, "logos", sandCell.x + 5.5, sandCell.z + 0.5);
+   141	  check("XS-1 pin: a warmed cell cools by THERMAL_COOL_PER_TICK once the fox leaves",
+   142	    Math.abs(thermalWarmthAt(f2, sandCell.x, sandCell.z) - (1 - THERMAL_COOL_PER_TICK)) < 1e-9);
+   143	  for (let i = 0; i < 9; i++) thermalTick(f2, sub, "logos", sandCell.x + 5.5, sandCell.z + 0.5);
+   144	  check("XS-1 pin: the fade continues by the tick math (10 cool ticks -> 0.5)",
+   145	    Math.abs(thermalWarmthAt(f2, sandCell.x, sandCell.z) - 0.5) < 1e-9);
+   146	  thermalTick(f2, sub, "logos", sandCell.x + 30.5, sandCell.z + 0.5);
+--- tails ---
+BASE tail:
+  }
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+PROD tail:
+    gameSrc.includes('"BEAT-warmsand": "The sand is warming under your paws'));  
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+CUR (post-D1 demo120 pre-XS1 was overwritten; reconstruct: current file is union) tail:
+    gameSrc.includes('"BEAT-warmsand": "The sand is warming under your paws'));  
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+line counts: base=12355 prod=12481 union=12533
+=== DIAG DONE ===

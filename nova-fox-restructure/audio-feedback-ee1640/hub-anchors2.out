@@ -1,0 +1,193 @@
+== toggleRealms ==
+11229:function toggleRealms(force) {
+function toggleRealms(force) {
+  const el = $("realms");
+  const show = force !== undefined ? force : el.style.display !== "block";
+  el.style.display = show ? "block" : "none";
+  if (show) renderRealms();
+}
+
+// ---------- the Esc menu (2026-11-26) ----------------------------------
+// Will's spec: a menu on Esc — Start a New Game · Open to LAN ·
+== dismissSplash ==
+11942:function dismissSplash() {
+function dismissSplash() {
+  if (!state.splash) return;
+  state.splash = false;
+  trailDone();
+  const el = $("splash");
+  if (el) el.style.display = "none";
+  // F-GROK-8: the sign-in card is a splash-state surface. On the
+  // splash it sits docked at the top-left (F-GAME-5 pin: left 14,
+  // top 14, width 430, clear of Begin); once the splash steps
+  // aside the card steps aside with it, so it never covers the
+  // objective, the hearts, or the status board's status line
+== startIntro ==
+4463:function closeIntroViewer() {
+5446:function startIntro(kind) {
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+== sfx.hurt sites ==
+6628:  sfx.hurt();
+== renderGuide sig ==
+9383:function renderGuide() {
+== HUM root ==
+5524:export const HUM_ROOT_HZ = 293.66; // D4 — Joy's root is D
+5525:export const HUM_SCALE_SEMITONES = [0, 2, 4, 7, 9]; // D major pentatonic: D E F# A B
+5532:  const semi = HUM_SCALE_SEMITONES[i % 5] + 12 * Math.floor(i / 5);
+5533:  return HUM_ROOT_HZ * Math.pow(2, semi / 12);
+== BLOCK names ==
+41:export const BLOCK = {
+export const BLOCK = {
+  AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, WOOD: 4, LEAF: 5,
+  ASH: 6, REDROCK: 7, BASALT: 8, EMBER: 9, BRICK: 10,
+  DEEPSTONE: 11, SCAR: 12, CRYSTAL: 13, VAULT: 14, BEDROCK: 15,
+  SANDSTONE: 16,
+  // v5 (feedback #10): two more faces for the world to wear. MOSS
+  // caps Nova Prime's lush patches; SHALE bands Ashfall's strata.
+== test3 imports ==
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, STRIKE_RECOIL_IMPULSE, STRIKE_RECOIL_BOSS_FACTOR, AGGRESSION_MAX_HITS, AGGRESSION_ACCEL_PER_HIT, aggressionLevel, monsterAggression, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+== lite_e2e head ==
+// Nova Fox demo30 — Lite e2e probe. Runs against lite.html SERVED
+// over http (the hosted truth), via the Jenkins nova-fox-e2e-demo30
+// job only (Will, 2026-11-26: e2e via ranch Jenkins, never direct).
+// Legs:
+//   A. Lite boots playable with assets served; the guide-voice
+//      prefetch fetches real bytes from assets/<EE>/.
+//   D. The progress element reflects real fetched bytes (observed
+//      visible mid-prefetch; resource bytes match the manifest set).
+//   B. Lite boots playable with every asset fetch FAILED (Fetch
+//      interception): the game stands, Joy's text carries the beats,
+//      failed voices mark themselves down and never block the queue.
+//   T. Time-to-playable: Lite vs Full boot timing on the same server.
+// Env: NF_CHROME, NF_PORT (private CDP port), NF_LITE_URL, NF_FULL_URL.
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = Number(process.env.NF_PORT || 9411);
+const LITE_URL = process.env.NF_LITE_URL;
+const FULL_URL = process.env.NF_FULL_URL;
+if (!LITE_URL) { console.error("NF_LITE_URL required"); process.exit(2); }
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox30-lite-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+];
+if (existsSync(POLICY)) {
+  chromeArgs.push(
+    `--hatch-webgl-allowed-domains-file=${POLICY}`,
+    `--hatch-webgl-allowed-domains-sha256=${createHash("sha256").update(readFileSync(POLICY)).digest("hex")}`,
+  );
+}
+chromeArgs.push(`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank");
+const chrome = spawn(CHROME, chromeArgs, { stdio: ["ignore", "ignore", "pipe"] });
+chrome.stderr.on("data", () => {});
+
+== MR-ENTRY ==
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.

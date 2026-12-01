@@ -1,0 +1,165 @@
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0
+head=a2534458aba858d91873594c7a94fb23b1ae6de2
+origin_exo=a2534458aba858d91873594c7a94fb23b1ae6de2
+branch=exo
+tracked_dirty_count=0
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+--- builds listing ---
+demo
+demo10
+demo11
+demo12
+demo13
+demo14
+demo15
+demo16
+demo17
+demo18
+demo19
+demo2
+demo20
+demo21
+demo22
+demo23
+demo24
+demo25
+demo26
+demo27
+demo28
+demo29
+demo3
+demo30
+demo31
+demo32
+demo33
+demo34
+demo35
+demo36
+demo37
+demo38
+demo39
+demo4
+demo40
+demo41
+demo42
+demo43
+demo44
+demo45
+demo46
+demo47
+demo48
+demo49
+demo5
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo6
+demo60
+demo61
+demo62
+demo63
+demo64
+demo65
+demo66
+demo68
+demo69
+demo7
+demo70
+demo71
+demo72
+demo73
+demo74
+demo75
+demo76
+demo77
+demo8
+demo9
+--- demo77 status ---
+demo77_status_exit=0
+--- demo77 stamp ---
+      1 NF_SHIP_EE:1390
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo77/index.html
+ab5eaea3874c00c423de505a8a4b5b0f89af74c16747d54857e30d9fc1964507  builds/demo77/cdp_test3.mjs
+--- waitFor helper L230-250 ---
+    touchPoints: points.map(([x, y], i) => ({
+      x, y, id: i + 1, radiusX: 6, radiusY: 6, force: 1,
+    })),
+  });
+}
+async function waitFor(expr, timeoutMs, label) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await evalJs(expr)) return true;
+    await sleep(250);
+  }
+  console.log(`  .. timeout waiting for: ${label}`);
+  return false;
+}
+
+try {
+  ws = new WebSocket(await wsUrl());
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  ws.onclose = () => {
+    // A dead connection must settle every waiter, by name — an
+    // unrejected pending promise is the exit-13 abort above.
+--- leg L940,985 ---
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+  check("a shift-drag plays the flute (notes sound)",
+    (await evalJs("NOVA_FOX3.state.notesPlayed")) >= notesBeforeFlute + 2,
+    `before=${notesBeforeFlute} after=${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+
+  // A monster's contact costs HP — outside the ward, after the first
+  // jump, exactly the danger the fight beat prepared for. Its kind
+  // must have been FEATURED first (feedback #8). And v5: the landed
+  // hit sounds the synthesized contact noise (feedback #24).
+  await evalJs(`(() => {
+    const a = { x: 8.5, z: 8.5 };
+    const m = NOVA_FOX3.sub.monsters.find(
+      (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+        Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+    return !!m;
+  })()`);
+  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+  // when the audio context exists — sfx.contactNoise() returns
+  // early while sfx.ctx is null, and the context is created by
+  // sfx.unlock() on the note/mouse/touch gesture paths, not by
+  // keyboard play alone (Jenkins #36, investigator cluster B:
+  // HP dropped, the stat never moved, ctx null). Establish the
+  // precondition the played way: one real tune note through the
+  // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+  // the gesture a player makes — no direct unlock call.
+  await key("1", "Digit1");
+  const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+  check("monster contact drops HP (outside the ward)", dropped,
+    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+  const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+  console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+  check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+    (await evalJs("NOVA_FOX3.sfxStats().contactNoises")) > noisesBefore,
+    `ctx=${ctxAtHit} noises ${noisesBefore} -> ${await evalJs("NOVA_FOX3.sfxStats().contactNoises")}`);
+  check("the surface kind was featured before it could hurt (intro)",
+    await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+  const hpPair = await evalJs(`(() => ({
+    hp: NOVA_FOX3.state.hp,
+    text: document.getElementById('hpnum').textContent,
+  }))()`);
+  check("the HUD's numeric HP drops with it",
+    hpPair.text === `HP ${hpPair.hp} / 20`, JSON.stringify(hpPair));
+
+=== RECON DONE ===

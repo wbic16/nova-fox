@@ -1,0 +1,22 @@
+6666:function hurtPlayer(amount, fromPos, why) {
+function hurtPlayer(amount, fromPos, why) {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.dead) return;
+  if (isWarded()) {
+    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+      hurtPlayer._wardToast = now;
+      toast("You're safe here — nothing can hurt you at Arrival.", 3500);
+    }
+    return;
+  }
+  if (state.wardCharge > 0) {
+    state.wardCharge--;
+    state.invulnUntil = now + 1200;
+100:  invulnUntil: 0,
+135:  firstJumpDone: false, // invulnerable until the first jump lands (feedback #4)
+6339:    state.invulnUntil = Math.max(state.invulnUntil, dnow + 300);
+6668:  if (now < state.invulnUntil || state.dead) return;
+6678:    state.invulnUntil = now + 1200;
+6686:  state.invulnUntil = now + 1200;
+6790:// the ward and the invulnerable breath, as every hurt does), a
+sed: -e expression #1, char 1: unknown command: `,'

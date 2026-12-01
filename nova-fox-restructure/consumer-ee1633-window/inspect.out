@@ -1,0 +1,84 @@
+=== F98 test3.mjs conflict region (from /tmp/c1633-merged-F98-test3.mjs) ===
+13453:<<<<<<< /tmp/c1633-cur
+13923:=======
+13960:>>>>>>> /tmp/c1633-b140f98/test3.mjs
+13453: <<<<<<< /tmp/c1633-cur
+13454: // === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+13455: // Will: "Include a diagnostic I can access by pressing F1 to display
+13456: // distance to active agro monsters." Behavioural pins run the game's
+13457: // own aggroDiagRowsFor / aggroDiagText, extracted from game3.js, on a
+13458: // staged monster set; the wiring pins are source checks, stated as such.
+13459: {
+13460:   console.log("\n== F-GAME-93: F1 aggro diagnostic ==");
+13461:   const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+13462:   const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+13463:   const rowsSrc = game.slice(game.indexOf("function aggroDiagRowsFor"),
+13464:     game.indexOf("function aggroDiagRows()"));
+13465:   const textSrc = game.slice(game.indexOf("function aggroDiagText"),
+13466:     game.indexOf("function renderAggroDiag"));
+13467:   const rowsFor = new Function(rowsSrc + "; return aggroDiagRowsFor;")();
+13468:   const textFor = new Function(textSrc + "; return aggroDiagText;")();
+13469:   // Staged world: fox at (10, 20) in "nova". Positions ride the same
+13470:   // monsterWorldPos formula the game uses (cell gx,gy -> blocks
+13471:   // gx*2+1.5, gy*2+1.5); the stub reproduces that formula exactly.
+13472:   const posOf = (m) => ({ x: m.gx * 2 + 1.5, y: 1, z: m.gy * 2 + 1.5 });
+13473:   const fox = { x: 10, y: 1, z: 20 };
+13474:   const monsters = [
+13475:     { id: 1, kind: "surface", realmId: "nova", gx: 7, gy: 9, alive: true, engaged: true, aggro: false, boss: null },
+13476:     { id: 2, kind: "flicker", realmId: "nova", gx: 4, gy: 12, alive: true, engaged: false, aggro: true, boss: null },
+13477:     { id: 3, kind: "surface", realmId: "nova", gx: 5, gy: 10, alive: true, engaged: false, aggro: false, boss: null },
+13478:     { id: 4, kind: "guardian", realmId: "nova", gx: 6, gy: 8, alive: true, engaged: true, aggro: false, boss: { state: "guard" } },
+13479:     { id: 5, kind: "surface", realmId: "ashfall", gx: 5, gy: 10, alive: true, engaged: true, aggro: true, boss: null },
+13480:     { id: 6, kind: "surface", realmId: "nova", gx: 5, gy: 10, alive: false, engaged: true, aggro: true, boss: null },
+13481:   ];
+13482:   const rows = rowsFor(monsters, "nova", fox, posOf);
+13483:   check("F-GAME-93: the listed set equals the aggro set (alive, this realm, engaged||aggro -- the idle, the other-realm and the dead are absent)",
+13484:     JSON.stringify(rows.map((r) => r.id)) === JSON.stringify([4, 1, 2]),
+13485:     JSON.stringify(rows.map((r) => r.id)));
+13486:   check("F-GAME-93: displayed distances match computed positions (horizontal blocks, monsterWorldPos formula)",
+13487:     rows.every((r) => {
+13488:       const m = monsters.find((mm) => mm.id === r.id); const p = posOf(m);
+13489:       return Math.abs(r.distance - Math.hypot(p.x - fox.x, p.z - fox.z)) < 1e-9;
+13490:     }) && Math.abs(rows.find((r) => r.id === 1).distance - Math.hypot(5.5, 0.5)) < 1e-9);
+13491:   check("F-GAME-93: rows are sorted nearest-first and the boss row names its boss state",
+13492:     rows[0].id === 4 && rows[0].boss === "guard" && rows[0].name.includes("Shadow") &&
+13493:     rows.every((r, i) => i === 0 || rows[i - 1].distance <= r.distance));
+13494:   check("F-GAME-93: moving the fox changes the displayed distances (live, not a snapshot)",
+13495:     (() => { const moved = rowsFor(monsters, "nova", { x: 13.5, y: 1, z: 17.5 }, posOf);
+13496:       return moved.find((r) => r.id === 4).distance === 0; })());
+13497:   check("F-GAME-93: empty when nothing is aggro, and the empty text reads plainly",
+13498:     rowsFor(monsters.map((m) => ({ ...m, engaged: false, aggro: false })), "nova", fox, posOf).length === 0 &&
+13499:     textFor([]) === "no monsters aggro");
+13500:   check("F-GAME-93: the readout text names each monster, its id and its distance in blocks",
+13501:     textFor(rows).includes("guardian (the Shadow) #4") && textFor(rows).includes("blocks") &&
+13502:     textFor(rows).includes(rows[1].distance.toFixed(1)));
+13503:   // Wiring (source checks, stated as such).
+13504:   check("F-GAME-93 (source): F1 toggles in the game keydown with the browser default preventDefaulted, before binding capture",
+13505:     game.includes('if (e.code === "F1") { e.preventDefault(); toggleAggroDiag(); return; }') &&
+13506:     game.indexOf('e.code === "F1"') < game.indexOf("if (bindingCapture)"));
+13507:   check("F-GAME-93 (source): F1 is reserved against remapping a verb onto it",
+13508:     game.includes('r.F1 = "is the aggro diagnostic key"')); // bound-to-nothing-else is the occurrence-count pin below
+13509:   check("F-GAME-93 (source): F1 occurs only at its diagnostic sites (quoted: toggle + console pass-through; the reserve site is the r.F1 property form pinned above)",
+13510:     (game.match(/"F1"/g) || []).length === 2, String((game.match(/"F1"/g) || []).length));
+13511:   check("F-GAME-93 (source): the readout refreshes on the frame beside battleStep and renders nothing while off",
+13512:     game.includes("renderAggroDiag(); // F-GAME-93") &&
+=== context before conflict ===
+  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+    gameSrc.includes("function sandSkillToastText()") &&
+    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+}
+
+=== consumer tree state after F98 rollback ===
+game3.js:0
+test3.mjs:0
+(0 expected after whole rollback)
+world.js:1
+game3.js:1
+test3.mjs:3
+ 293220 world.js
+ 661549 game3.js
+ 823026 test3.mjs
+  28691 build3.py
+1806486 total
+=== INSPECT DONE ===

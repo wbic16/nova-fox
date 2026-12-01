@@ -1,0 +1,87 @@
+# Consumer EE 1651 window — RESULT: SHIP at EE 1654 — F-GAME-105 dance emote landed clean, demo153, Jenkins nova-fox-e2e #132 SUCCESS 265/0 (empty failure set), stress rung 4 HELD on both the owed demo148 baseline and demo153, staged to awsbox — Gumroad leg BLOCKED (connector not connected in this environment)
+
+## Verdict
+**SHIP — staged, unverified in play.** Consumer tree **demo153** (demo149 was briefed as expected but is NOT free — see §1; demo153 is the next free number, verified across all hub worktrees in both repos, ~/nf-repo/builds, origin/exo, and all local+remote branches in both repos).
+
+- **F-GAME-105 dance emote — LANDED CLEAN, SHIPPED.** Three-way `git merge-file` (base demo141 @ a55d61d → other demo144 @ ee1637-dance-emote 746913f, both from wbic16/nova-fox-archive via the hub's ~/nf-greeter-repo): game3.js rc=0 0 markers, test3.mjs rc=0 0 markers. Dance pins present post-land (DANCE_MS 2400, tryDance, BIND.dance dispatch, mpDance probe handle; test3.mjs carries 9 F-GAME-105/f105 lines). No REBASE-NEEDED.
+- Unit gate: **2319 passed / 0 failed** — exactly the expected arithmetic (demo148's 2311 + F105's 8 pins). Run on the landed tree and again on the stamped tree: both 2319/0.
+- Jenkins gate: **nova-fox-e2e #132 — SUCCESS, 265 passed / 0 failed**, failure-name set **empty** — no new names vs the lineage baseline (Jenkins #131 SUCCESS 265/0, empty set). Consumer Gate Standard (EE 1088) met.
+- Stress gate (EE 1650 standard): **rung 4 HELD on demo153** (the gate of record, run ee1654-k4) and **rung 4 HELD on demo148** (the owed first application, run ee1653-k4). Details §3. One void harness aggregation (same-EE run-dir collision) was caught, diagnosed, and re-run genuinely — recorded in full in §3.
+- Land commit **60b1f6009eeece1ee4ff7decd652a23c5d4a56bf** (104 files, builds/demo153 only, 0 snapshot paths, 0 outside scope) pushed to exo after gates (50a1987 → 60b1f60, never forced, ls-remote verified). Stamp commit **23ff4babad9d328b436ce1285331a20bd5a185da** ("demo153: stamp NF_SHIP_EE:1654", 5 files) pushed (60b1f60 → 23ff4ba, never forced, ls-remote verified; final exo == 23ff4ba).
+- **SHIP_EE: 1654** (computed hub-side at stamp time, 2026-11-30T00:57:55-06:00). Staged to awsbox with sha256 verified at both ends after stamping (§5). Webroot NOT written.
+- **Gumroad leg: BLOCKED — not executed.** The Gumroad connector is not connected in this environment (`gumroad-mcp status` → not_connected, "no gumroad_mcp config found"; the read-only API helper also fails auth). No snapshot, upload, or content change was made; the product's download still references the EE 1648 artifact. Reconnect at https://agent.meta.ai/connectors/connect/gumroad_mcp and re-run the §6 sequence from the EE 1645 RESULT spec. This is an environment/connection blocker, not a build failure; the ship (exo + staging) is complete without it. (§6)
+
+## 1. Recon (recon.out, recon2.out, treenum.out) — PASS with one recorded deviation (tree number)
+- **exo verified before landing:** local origin/exo == **50a198764a5ce7dd7d912435d7532966b8c742ec** with parent **faadba3b082fc412a86d0933e02c489469676654** — exactly the briefed head. The first `git fetch`/`ls-remote` hit a transient hub DNS failure ("Could not resolve hostname github.com"); recon2 retry 1 succeeded: ls-remote == 50a1987. The STOP condition did not trigger.
+- **Producer branch exact:** ee1637-dance-emote in ~/nf-greeter-repo (remote git@github.com:wbic16/nova-fox-archive.git) == **746913ff777d480aeef955854db741edd2a433c2**, parent **a55d61ded7c84684d0b7b9b61b50f88fdd43c9b4** — exactly as briefed. Delta files confirmed: builds/demo144/{game3.js, test3.mjs} (game3 carries 24 dance/DANCE lines, test3.mjs 9 F-GAME-105/f105 lines).
+- **DEVIATION — tree number:** demo149 is occupied by an untracked builds/demo149/ in ~/nf-sand-wt (ee1648-exosand-micro-opt worktree, git status `?? builds/demo149/`); demo150 is occupied in ~/nf-atmo and ~/nf-variants-wt; demo151 and demo152 in ~/nf-atmo. **demo153 is FREE everywhere** (all nf-repo worktrees, all greeter-repo worktrees, ~/nf-repo/builds, origin/exo tree, all remote branches in both repos — treenum.out). Per the brief's fallback rule, the consumer tree is **demo153**. Jenkins was parameterized TREE=builds/demo153 accordingly.
+- **demo148 is staged/live — never edited.** Base tree copied from the fresh consumer worktree's checkout of exo head 50a1987.
+- **Jenkins at recon:** idle (queue 0; lastBuild #131 SUCCESS; nextBuildNumber 132). Ports 9596–9615 all free; 9596 selected at trigger.
+- **Chromium runner path resolves BEFORE triggering:** ~/.cache/ms-playwright/chromium-1255 (the EE 1645 symlink to the Chrome for Testing 158.0.8127.18 tree) present; the binary at the exact runner path executes (`--version` → Google Chrome for Testing 158.0.8127.18). No void infra run this window.
+- **Awsbox BEFORE:** staging slot held the EE 1648 build (index 2342a1640f2efd7d72069ef000cceb4e4a2554138386fd6270a8694d4c86b459, full fd4f10ac95f2c370618f416ae53d2b973b7c2f32511bd984a01b1ac1db608967, phext d22682be1fc40dd06a1f11ec24d299d4c474ffaaa1bfdf5b5449d8f72f89cdc7, phext.gz a25dda48ed4de9f3370a560129d122c825dd2d54672b20e5af5dafa852be5556, manifest d86bcc7037589e4757621c044d9ae394dc71a4e518b714fe1b0af273dd579536, cover 4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb; NF_SHIP_EE:1648 ×1). Webroot BEFORE: index/full identical to the staged EE 1648 hashes — Will has installed EE 1648 since the EE 1645 window (webroot assets include 1648). install.sh sha256 6ea8dbd93bc2556ee6be01e47d86143c6302b4fa9adffac6359a9825dd83deec (re-verified again post-stage, unchanged).
+
+## 2. Landing (land.out) — CLEAN
+Fresh consumer worktree ~/nf-consumer-ee1651 (branch consumer-ee1651) at exo 50a1987. demo153 created with `copy-tree.sh builds/demo148 builds/demo153` (0 generated snapshot dirs left behind, 18 MB; assets/ carries only cover.jpg, textures, three.module.js — demo148's own pattern). Per-file three-way `git merge-file --diff3` with per-feature whole rollback; built outputs regenerated, never merged.
+
+- F-GAME-105 (base demo141 @ a55d61d → other demo144 @ 746913f): game3.js (base 658,686 B → other 660,016 B; base-vs-other diff 36 lines; current-vs-base diff 184 lines) merge rc=0, 0 markers; test3.mjs (817,419 B → 819,179 B; diff 29 lines; current-vs-base 180 lines) merge rc=0, 0 markers. **FEATURE[F105]=CLEAN.**
+- Post-land dance pins verified in demo153/game3.js: `DANCE_MS = 2400`, `tryDance`, BIND.dance dispatch (`if (e.code === BIND.dance) { tryDance(...) }`), `mpDance: () => tryDance(...)` probe handle; 22 "dance" lines in game3.js, 9 F-GAME-105/f105 lines in test3.mjs.
+- `node --check` clean on game3.js (module copy) and test3.mjs.
+- Build hub-side: `python3 build3.py` full exit 0 ("38 beats embedded, 28 in manifest"), then `--lite` exit 0 — git-guard rule 6 holds (assets/1648 ignored + untracked), package 54 files + manifest.json under assets/1648. Built (unstamped) index.html sha256 8af73262bf302c1e3542a7aa34f66324be78a98c0e968c4018ea31fbf3bad9d9, NF_SHIP_EE:1648 ×1 inherited.
+- Land commit 60b1f60 created locally (104 files, all under builds/demo153/, 0 snapshot paths, 0 outside scope), consumer worktree clean; pushed only after all gates passed (§4, pushland.out).
+
+## 3. Gates (build.out, unit-full.out, gates.out, poll.out, console132-full.out, stress*.out, stress-summary-*.json) — ALL PASS
+- Unit on demo153 as landed: **2319 passed / 0 failed**, exit 0 — exactly 2311 + 8 (the F105 pin block). Consumer Gate Standard leg 1 met.
+- **Jenkins #132 — THE E2E GATE RUN OF RECORD: SUCCESS**, queue item **801**, triggered once via builders-token REST hub-side (token read hub-side from /root/ldap-credentials.txt, never printed/logged/recorded; length 34 only), TREE=builds/demo153, HARNESS=cdp_test3.mjs, PORT=9596, duration **351,727 ms**. E2E-SUMMARY: **265 passed, 0 failed**. Failure-name set: **empty** — no new names vs the #131 baseline (SUCCESS 265/0, empty set). Exactly one trigger; no void run (Chromium path pre-checked, §1).
+- Jenkins materialization note: an untracked `cp -a` copy of demo153 was materialized into ~/nf-repo/builds/demo153 for the gate run (index sha re-verified 8af73262…) and **removed after the run** (pushland.out/verify.out: copy absent, ~/nf-repo tracked-dirty 0). Test materialization only — NOT a merge, NOT a push, NOT staging.
+- **Stress gate, rung 4 (harness ~/nova-fox-mcp, stress-run.mjs, per stress-README.md consumer flow; pre-registered EE 1642 break criteria):**
+  - **demo148 owed baseline (run ee1653-k4, buildDir ~/nf-ship-ee1648/builds/demo148): HELD.** Join 4/4; every player maxRemotesSeen 3 (= K−1); errors 0, wedges 0; breaks []. wallMs 262,784. This discharges the EE 1648 build's owed first application of the gate.
+  - **demo153 gate of record (run ee1654-k4, buildDir ~/nf-consumer-ee1651/builds/demo153): HELD.** Join **4/4** (joinMs 32,043 / 31,562 / 6,286 / 33,086 — fresh per-player data); visibility at settle **min 3 / median 3** (vs K−1 = 3); pooled nf_state **p50 31 ms / p95 67 ms / max 140 ms** (n=58); **errors 0, wedges 0, deaths 0**; gateway window 62 error lines, **non-SQ error lines 0** (all SQ-class, the pre-existing chart-store condition); pairwise freshness disagreement median 0.43 cells; breaks []. Charge: none — no break anywhere.
+  - **Void aggregation caught and re-run (transparency):** the first demo153 invocation ran in the same EE as the demo148 run, and the harness keys its run dir by EE (stress-runs/ee1653-k4) and waits on `test -f outFile` — it harvested demo148's already-present outFiles in 17 s and produced a summary identical to demo148's except buildDir/wallMs/loads (stress.out, stressdiag.out). That summary was **rejected as not a genuine demo153 run**. The re-run waited for a fresh EE (ee1654-k4, fresh run dir, fresh player JSONs with distinct join/boot/position data, wallMs 262,876) and is the gate of record above (stress2.out, stress-summary-demo153.json). Harness note for future windows: never run two stress builds in the same EE; the run dir collides.
+
+## 4. Stamp (stamp.out, shipcommit.out) — SHIP_EE 1654
+- Land pushed first (pushland.out): 50a1987 → 60b1f60, ls-remote verified.
+- Fresh ship worktree ~/nf-ship-ee1654 (branch ship-ee1654) at land commit 60b1f60; NF_SHIP_EE:1648→1654 and title EE1648→EE1654 in game3.js + page3.html of builds/demo153 in the ship worktree only; `python3 build3.py --lite` healthy (git-guard rule 6 holds, assets/1654 packaged, 56 files); index.html and lite.html each exactly 1× NF_SHIP_EE:1654; title "Nova Fox (EE1654)"; stamped unit **2319/0**. Stamped index.html sha256 aa8a6a152dbb952a073ab4eb09c17b83f160533262ffdf1826a4a6f0fa9b8fdb (6,533,945 B), lite.html 81762fb481082963c102a1bfa575092d7d63c841e52eabe46c0e5ca4ac1d1343.
+- Stamp commit 23ff4ba (5 files, builds/demo153 only, 0 snapshot paths) committed and pushed (60b1f60 → 23ff4ba, never forced; ls-remote verified; ship worktree clean).
+
+## 5. Stage + verify (stage.out, verify.out)
+Staged via the hub route to awsbox ~/fox-phext-launch/site/: lite→index.html, full→nova-fox-full.html, assets/1654/ (56 files), cover.jpg. Slot-only patch applied: exactly 1× `"fullUrl": "index.html"` → `"fullUrl": "nova-fox-full.html"` in slot index only; packageUrl resolves to assets/1654/nova-fox.phext.gz; all staged relative URLs resolve in slot.
+
+sha256 both ends AFTER stamping:
+- full: hub aa8a6a152dbb952a073ab4eb09c17b83f160533262ffdf1826a4a6f0fa9b8fdb == slot aa8a6a152dbb952a073ab4eb09c17b83f160533262ffdf1826a4a6f0fa9b8fdb
+- index (lite): hub 81762fb481082963c102a1bfa575092d7d63c841e52eabe46c0e5ca4ac1d1343 → slot dba8cbcf0820ec9e00b519dff1a66df7520f30c6dd87b702fdec6898e642b4cc (difference is exactly the recorded fullUrl patch)
+- phext: 6e8a25af927146481e0e68f4f051ddc5c2d82a4daf7de11410b65f0fa876b062 (both ends)
+- phext.gz: 970b2595f4c26a50edd876dd113bee90a1f4870c67c0005a6eae40e32333627a (both ends)
+- manifest: 59fabcc55764572b2aec343be0482a8dd71e48287d4f2ee46e33cd372894a58d (both ends)
+- cover: 4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb (both ends)
+- Slot index and full each carry NF_SHIP_EE:1654 ×1; full title "Nova Fox (EE1654)".
+
+**Webroot NOT written**: before/after identical (index 2342a164…c459, full fd4f10ac…967 — the installed EE 1648 build; webroot assets top remains 1648, no assets/1654 in webroot). The staged EE 1654 build supersedes the EE 1648 staged build in the slot. Final hub state (verify.out): origin/exo == ls-remote == 23ff4babad9d328b436ce1285331a20bd5a185da, consumer + ship worktrees clean, ~/nf-repo tracked-dirty 0, Jenkins queue 0, lastBuild #132, nextBuildNumber 133.
+
+**Will's install step (his sudo step):** run the fixed install.sh on awsbox (~/fox-phext-launch/install.sh, sha256 6ea8dbd93bc2556ee6be01e47d86143c6302b4fa9adffac6359a9825dd83deec — re-verified this window) to install the staged EE 1654 build from ~/fox-phext-launch/site/ into the webroot:
+```
+ssh wbic16@awsbox
+~/fox-phext-launch/install.sh
+```
+(Exact invocation per the fixed install.sh on awsbox, as in prior windows; the staged slot now holds EE 1654.)
+
+## 6. Gumroad leg — BLOCKED (connector not connected; nothing executed)
+The staged full artifact was fetched to this dir as nova-fox.html: **6,533,945 bytes, sha256 aa8a6a152dbb952a073ab4eb09c17b83f160533262ffdf1826a4a6f0fa9b8fdb** — matches the ship record exactly (artifact gate passed). The leg then stopped at its first step:
+- `gumroad-mcp status` → `{"ok":true,"reason":"no gumroad_mcp config found","status":"not_connected"}`; `gumroad-mcp list-tools` → connector_not_connected, connect URL https://agent.meta.ai/connectors/connect/gumroad_mcp (gumroad-view.err).
+- The read-only fallback helper (~/workspace/custom-connectors/custom.gumroad/bin/gumroad_products.py) also fails on auth at GET /v2/user.
+- **No snapshot was taken, no file uploaded, no content changed, no publish, no spend.** Product FyZ3PzThou8_Xgfzqpz_gw== (permalink nova-fox) state is therefore exactly as the EE 1645 window left it: DRAFT/unpublished, download = the EE 1648 file (fiZ6WppglQfccsiYgFU1iw==) referenced by the rich content. (Product id/permalink carried from the EE 1645 snapshot record, NOT re-verified this window — the snapshot step itself is part of the blocked leg.)
+- **To complete:** reconnect the Gumroad connector, then run the EE 1623/1630/1648 per-ship sequence against nova-fox.html in this dir (snapshot → append-upload → fileEmbed swap with dry-run → signed-URL sha verify == aa8a6a15…fdb → confirm DRAFT + price/texts byte-identical).
+
+## 7. Queue state after
+- **F-GAME-105 dance emote (ee1637-dance-emote @ 746913f, archive lineage) — SHIPPED at EE 1654** in consumer build demo153 (land commit 60b1f60, stamp commit 23ff4ba). Staged, unverified in play. Its producer may now CLOSE. No REBASE-NEEDED flag stands. **The re-land queue is now empty** — F-GAME-105 was its last item.
+- **Stress-gate debt cleared:** demo148's owed rung-4 application ran and HELD (ee1653-k4); demo153 HELD rung 4 (ee1654-k4). Highest HELD rung remains 4 (rung 8 broke at EE 1649 on node Chromium provisioning — unchanged, charged to host provisioning, not to any build).
+- **Open follow-up (not a ship blocker):** the Gumroad leg (§6) needs a reconnected connector; the product download still serves the EE 1648 artifact until it runs.
+- **Hub harness note:** the stress harness's EE-keyed run dir collides when two builds are stressed in one EE — future windows run one stress build per EE or wait for the roll (recorded §3).
+- Rulings preserved: the Lance stays unruled/dormant, token parameters (n)/(o) keep draft behavior, price is $6 via Gumroad only.
+
+## 8. Next-tick recommendation
+1. **Producer CLOSE tick** for F-GAME-105 (changelog + ideas-scroll mark per the CLOSE stage), now that the carrying build has staged at EE 1654.
+2. **Gumroad leg re-run** once the connector is reconnected (§6) — the artifact nova-fox.html is staged in this window dir, sha-verified.
+3. Will's install step for EE 1654 is one line (§5) whenever he chooses; the staged build waits in the slot.
+
+## Evidence files (this directory)
+RESULT.md, recon.out, recon2.out (exo ls-remote + dance branch + awsbox BEFORE), treenum.out (demo149–160 occupancy sweep), land.out, build.out, unit-full.out (2319/0), mergecommit.out, gates.out (trigger #132, queue 801), poll.out, console132-full.out (full Jenkins #132 console, 265/0), stress.out + stress-demo148.log + stress-summary-demo148.json (demo148 rung 4 HELD, ee1653-k4), stressdiag.out (the same-EE collision diagnosis), stress2.out + stress-demo153-rerun.log + stress-summary-demo153.json (demo153 rung 4 HELD, ee1654-k4 — gate of record), pushland.out, stamp.out, shipcommit.out, stage.out, verify.out, unit-stamped.out (2319/0), hub-*.sh, runner.sh, nova-fox.html (the staged full artifact, sha-verified), gumroad-view.err (the connector-not-connected evidence). Hub-side: /tmp/c1651/ (delta sources, merged outputs, backups), /tmp/c1651-unit.log, /tmp/c1651-unit-stamped.log, /tmp/c1651-build-full.log, /tmp/c1651-build-lite.log, /tmp/c1651-stamp-build.log, /tmp/c1651-stress-*.log, /tmp/c1651-stress-summary-*.json, /tmp/e2e132-console.txt, /tmp/nf-ee1651-build.txt (=132), /tmp/nf-ee1651-queue.txt (queue item 801), /tmp/nf-ee1651-port.txt (=9596), /tmp/ship-ee1651-ee.txt (=1654); stress summaries also at ~/nova-fox-mcp/stress-runs/ee1653-k4/summary.json (demo148) and ~/nova-fox-mcp/stress-runs/ee1654-k4/summary.json (demo153).

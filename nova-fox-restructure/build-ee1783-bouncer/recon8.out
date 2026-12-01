@@ -1,0 +1,183 @@
+
+##### test block boundaries #####
+200:// --- kernels: WASM vs JS must agree bit for bit ----------------------
+223:// --- generation determinism: same subspace state -> same chunk -------
+242:// --- the dungeon is in the generation --------------------------------
+257:// --- physics: coupled Life == kernel Life when isolated --------------
+267:// --- physics: a birth caused by the NEIGHBOR scroll -------------------
+286:// --- generation: neighbor pressure feeds GROWTH, gradually (v3) -------
+336:// --- chords: the numbers are the teleport ------------------------------
+353:// --- portal codes: CYOA-grounded tunes (EE 1338 ruling, EE 1339 note) ---
+417:// --- portal routing: portals connect realms (F-GAME-52) ------------------
+553:// --- portal code 168: The Workshop (F-GAME-47, EE ~1395-1397) ------------
+719:// --- gravity: a subspace fact the generator obeys ----------------------
+742:// --- monsters: press-in across a scroll border --------------------------
+764:// --- striking a monster: edited out, scar persists in generation --------
+790:// --- EE 1037 (item 3): the Shadow's gate and phases -------------------------
+816:// --- EE 1037 (item 3): the Shadow's state machine, ticked -------------------
+848:// --- the quest: reaching the deep stone grants the hat -------------------
+862:// --- escalation: speed follows the living size of the world --------------
+872:// --- the wisp: a training thing that waits and cannot hunt --------------
+885:// --- items: the Lance and the charms are placed, taken once ---------------
+905:// --- the chisel: granular deformation, inscribed (feedback #10) -------------
+923:// --- scoring: the board counts what the log can prove -----------------------
+939:// --- the daily pocket: one per day, the same for everyone -------------------
+956:// --- v5: monsters despawn, and the dead are reaped (feedback #1) --------
+983:// --- carrying: rifts move monsters between regions (Will, 2026-11-24) ---
+1013:// --- v5: gravity is remembered per WORLD (feedback #25) ------------------
+1027:// --- v5: the chisel names its refusals (feedback #11) ----------------------
+1044:// --- EE 1023 (item 2): banter cadence — more frequent random dialogue -------
+1054:// --- EE 1023 (item 3): a struck thing aggroes --------------------------------
+1077:// --- EE 1023 (item 7): traversal lends the walked country growth ------------
+1096:// --- EE 1023 (item 1): a standing rift stitches its far end into the tick ---
+1119:// --- v5: brushes shape a volume per stroke (feedback #4) -------------------
+1133:// --- v5: repeated digits are valid coordinates (feedback #9) ----------------
+1143:// --- v5: block variation in generation (feedback #10) -----------------------
+1169:// --- v5: the tick is local — far scrolls sleep, then catch up (#8) ----------
+1185:// --- feedback #27: ten realm palettes, data-driven -------------------------
+1240:// --- wg7 (F-GAME-7): coordinate-derived palettes ---------------------------
+1302:// --- wg8: the coordinate-keyed terrain layer (F-GAME-8) ---------------------
+1407:// --- wg9: nature (F-GAME-9) -------------------------------------------------
+1551:// --- subspace geometry: portal form from the shape of CYOA ------
+1625:// --- the economy (demo4): entitlement, ledgers, faucets, the record --------
+
+##### mesa carry+scar pins 9200,9290 #####
+    u.phase = 1;
+    check("mesa: it is hidden on phase 1 — visible phase 0 only (the default; no phase!=2 claim)", s.monsterVisible(u) === false);
+    u.phase = 2;
+    check("mesa: it is hidden on phase 2 — visible phase 0 only", s.monsterVisible(u) === false);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("logos", 0, 0); s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("logos", 12, 12, "mesa");
+    check("mesa: it can be carried through a rift, like a surface thing",
+      s.carryMonster(u, "nova", 40, 41) === true && u.realmId === "nova");
+    check("mesa: carrying never rewrites where it rose", u.nativeRealmId === "logos");
+    for (let i = 0; i < 2; i++) s.strikeMonster(u);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+    check("mesa: on death it leaves the scar, and only the scar",
+      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+    check("mesa: fallen abroad, its scar line names Logos Prime as where it rose",
+      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Logos Prime")));
+  }
+  check("mesa: the intro card stands under its own name",
+    gameSrc.includes('mesa: { name: "THE PRINCE"') &&
+    gameSrc.includes('if (kind === "mesa") return "mesa"') &&
+    gameSrc.includes("buildMonsterMesh"));
+  check("mesa: its sounds — hurt tone 132 / noise 560, morph tone 136 / noise 550",
+    gameSrc.includes("this.tone(132,") && gameSrc.includes('kind === "mesa" ? 136') &&
+    gameSrc.includes('kind === "mesa" ? 550'));
+  check("mesa: its mesh is a low wide flat-topped mesa body with a gold sandstone cap slab and NO PointLight of its own",
+    gameSrc.includes('if (kind === "mesa")') &&
+    gameSrc.includes("low, wide and flat-topped") &&
+    gameSrc.includes("body.scale.set(1.5, 0.6, 1.3)") &&
+    gameSrc.includes("new THREE.BoxGeometry(1.6, 0.16, 1.4)") &&
+    gameSrc.includes("0xd9a441") &&
+    !gameSrc.slice(gameSrc.indexOf("low, wide and flat-topped"), gameSrc.indexOf("low, wide and flat-topped") + 1600).includes("THREE.PointLight"));
+}
+
+
+
+
+
+// --- THE MOSS (monster stream, EE 1607 design) -----------------------------
+{
+  console.log("\n== THE MOSS ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+
+  check("moss: the rise hash is deterministic on the scroll's identity",
+    mossRises("elven", 3, 5) === mossRises("elven", 3, 5) &&
+    mossRises("elven", 3, 5) === (kernels.hash("elven|moss|3,5") % 4 === 0) &&
+    mossRises("elven", 7, 2) === (kernels.hash("elven|moss|7,2") % 4 === 0));
+  {
+    let rises = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+      if (mossRises("elven", sx, sy)) rises++;
+    check("moss: the rise hash says so about one time in four (elven)",
+      rises >= 32 && rises <= 96, `rises=${rises}/256`);
+  }
+  // Rise-chain ordering pin: the moss branch stands BEFORE the thicket branch (Elven).
+  check("moss: the riseKind chain names mossRises BEFORE thicketRises (source ordering pin)",
+    worldSrc.indexOf('realmId === "elven" && mossRises') >= 0 &&
+    worldSrc.indexOf('realmId === "elven" && mossRises') < worldSrc.indexOf('realmId === "elven" && thicketRises'));
+  {
+    // Effective rates over the hash grid: Elven thicket = P(!moss && thicket) ~ 3/16.
+    let elvenThicket = 0, elvenMoss = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++) {
+      const mo = mossRises("elven", sx, sy);
+      if (mo) elvenMoss++;
+      if (!mo && thicketRises("elven", sx, sy)) elvenThicket++;
+    }
+    check("moss: in Elven the thicket's effective rise is 3/16 (moss branch first, independent hash words)",
+      elvenThicket >= 24 && elvenThicket <= 72, `elvenThicket=${elvenThicket}/256 moss=${elvenMoss}/256`);
+  }
+  {
+    const s = new Subspace();
+    for (let sy = 0; sy < 8; sy++) for (let sx = 0; sx < 8; sx++) s.getScroll("elven", sx, sy);
+    const us = s.monsters.filter((m) => m.kind === "moss");
+    check("moss: mosses rise in Elven Path scrolls", us.length > 0, `mosses=${us.length}`);
+    check("moss: every scroll-open moss in Elven stands where its scroll's hash says so",
+      us.every((m) => m.realmId === "elven" &&
+        mossRises("elven-path", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    check("moss: Elven thickets that rose stand where moss said no and thicket said yes (ordering in the live chain)",
+      s.monsters.filter((m) => m.kind === "thicket").every((m) =>
+        !mossRises("elven-path", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N)) &&
+        thicketRises("elven-path", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    const sN = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sN.getScroll("nova", sx, sy);
+    const sW = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sW.getScroll("willow", sx, sy);
+    check("moss: no moss rises in Nova Prime or Best Willow (sole native to Elven)",
+      !sN.monsters.some((m) => m.kind === "moss") &&
+      !sW.monsters.some((m) => m.kind === "moss"));
+
+##### flicker scar pin 6200,6245 #####
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("ashfall", 0, 0);
+    s.monsters.length = 0;
+    const f = s.spawnMonster("nova", 12, 12, "flicker");
+    check("flicker: it can be carried through a rift, like a surface thing",
+      s.carryMonster(f, "ashfall", 40, 41) === true && f.realmId === "ashfall");
+    check("flicker: carrying never rewrites where it rose", f.nativeRealmId === "nova");
+    f.engaged = false; f._flickerBursting = false;
+    f.phase = 1;
+    check("flicker: at rest it is fully shown, in every phase",
+      s.monsterVisible(f) === true);
+    f._flickerBursting = true; f.phase = 0;
+    check("flicker: while bursting it is between glimpses (phase 0 hidden)",
+      s.monsterVisible(f) === false);
+    f.phase = 2;
+    check("flicker: while bursting it glimpses on phase 2 only",
+      s.monsterVisible(f) === true);
+    s.strikeMonster(f); s.strikeMonster(f);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("ashfall", bx, bz) + 1;
+    check("flicker: on death it leaves the scar, and only the scar",
+      !f.alive && s.getOverride("ashfall", bx, by, bz) === BLOCK.SCAR);
+    check("flicker: fallen abroad, its scar line names Nova Prime as where it rose",
+      s.wal.some((w) => w.op === "scar" && (w.detail || "").includes("Nova Prime")));
+  }
+
+  check("flicker: fight-clock tables — stages [5,15] Still/Stirred/Alight, surface actions, base 5",
+    JSON.stringify(FIGHT_STAGE_TICKS.flicker) === JSON.stringify([5, 15]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.flicker) === JSON.stringify(["Still", "Stirred", "Alight"]) &&
+    JSON.stringify(MONSTER_ACTIONS.flicker) === JSON.stringify(["lunge", "spit", "guard"]) &&
+    FIGHT_ACTION_BASE_TICKS.flicker === 5 &&
+    monsterFightStage("flicker", 4) === 0 && monsterFightStage("flicker", 5) === 1 &&
+    monsterFightStage("flicker", 15) === 2 &&
+    monsterActionInterval("flicker", 0) === 5 && monsterActionInterval("flicker", 2) === 3);
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const f = s.spawnMonster("nova", 10, 10, "flicker");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    for (let i = 0; i < 15; i++) s.tick(fox);
+    check("flicker: it morphs on its fight clock — Alight at 15 fight ticks",
+      f.fightStage === 2 && f.fightTicks === 15, `stage=${f.fightStage} ticks=${f.fightTicks}`);
+    s.drainFightEvents();
+    const f2 = s.spawnMonster("nova", 14, 12, "flicker");
+    f2.guardTicks = 3;

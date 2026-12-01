@@ -1,0 +1,26 @@
+probe edits ok
+py_exit=0
+check_cdp=OK
+=== diffstat ===
+Files builds/demo92/cdp_test3.mjs and builds/demo93/cdp_test3.mjs differ
+diff_rq_exit=1
+163c163,167
+<     dead: !!st.dead, gravDir: st.gravDir }; })()`);
+---
+>     dead: !!st.dead, gravDir: st.gravDir,
+>     consoleOpen: (typeof NOVA_FOX3.nfConsole !== "undefined" && NOVA_FOX3.nfConsole) ? !!NOVA_FOX3.nfConsole.isOpen() : null,
+>     linkId: st.riftLink ? st.riftLink.id : null,
+>     scheme: st.scheme,
+>     ring: st.rift ? { x: +st.rift.x.toFixed(2), z: +st.rift.z.toFixed(2), feetY: st.rift.feetY, end: st.rift.end } : null }; })()`);
+203a208
+>     await crossHomeSnap(`attempt ${attempt} posttune`);
+211a217
+>     let midLogged = false;
+213a220,223
+>       if (!midLogged && Date.now() - t0 >= 5000) {
+>         midLogged = true;
+>         await crossHomeSnap(`attempt ${attempt} midpoll`);
+>       }
+=== unit demo93 ===
+unit_exit=0
+1644 passed, 0 failed

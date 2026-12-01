@@ -1,0 +1,86 @@
+640 build3.py
+    def _coord_key(c):
+        return tuple(int(x) for x in c.replace("/", ".").split("."))
+
+    def phext_implode(scrolls):
+        state = [1] * 9
+        out = []
+        for coord in sorted(scrolls, key=_coord_key):
+            target = _coord_key(coord)
+            for lvl in range(9):
+                while state[lvl] < target[lvl]:
+                    out.append(chr(PHEXT_LEVEL_BYTES[lvl]))
+                    state[lvl] += 1
+                    for j in range(lvl + 1, 9):
+                        state[j] = 1
+            out.append(scrolls[coord])
+        return "".join(out)
+
+    def phext_explode(data):
+        levels = {b: i for i, b in enumerate(PHEXT_LEVEL_BYTES)}
+        coord = [1] * 9
+        scrolls = {}
+        start = 0
+
+        def key():
+            return (f"{coord[0]}.{coord[1]}.{coord[2]}/{coord[3]}.{coord[4]}.{coord[5]}"
+                    f"/{coord[6]}.{coord[7]}.{coord[8]}")
+        for i, b in enumerate(data):
+            if b in levels:
+                scrolls[key()] = data[start:i].decode("utf-8")
+                lvl = levels[b]
+                coord[lvl] += 1
+                for j in range(lvl + 1, 9):
+                    coord[j] = 1
+                start = i + 1
+        scrolls[key()] = data[start:].decode("utf-8")
+        return scrolls
+
+    SHELL_COORD = "1.1.1/1.1.2/1.1.1"
+    ASSETS_COORD = "1.1.1/1.1.3/1.1.1"
+    pkg_map = {"shell": SHELL_COORD, "modules": module_coords,
+               "assets": ASSETS_COORD, "moduleNames": module_names}
+    scrolls = {}
+    for _c, _t in zip(module_coords, stripped_parts):
+        scrolls[_c] = stamp(_t)
+    scrolls[SHELL_COORD] = shell_text
+    scrolls[ASSETS_COORD] = json.dumps({"files": man_files}, indent=1) + "\n"
+    scrolls["1.1.1/1.1.1/1.1.1"] = "\n".join([
+        "# Nova Fox \u2014 the Lite package",
+        "",
+        "One phext, gzipped: the whole nimble game, scroll by scroll.",
+        "The shell scroll is the game page with its module mark; the",
+        "module scrolls, joined with newlines in the map's order, are",
+        "the exact module the monolithic Lite carried. The assets",
+        "scroll carries the voice/film manifest; those files ride",
+        "beside the package, fetched on demand as they always were.",
+        "",
+        "NF-MAP " + json.dumps(pkg_map),
+        "",
+    ])
+    _stamp_count = sum(t.count("NF_SHIP_EE:") for t in scrolls.values())
+    assert _stamp_count == 1, f"package carries NF_SHIP_EE x{_stamp_count}, expected exactly 1"
+--- argv/env gates ---
+30:LITE = "--lite" in sys.argv
+140:# time via NF_EE. The same value stamps both artifacts and names the
+144:_m = re.search(r"NF_SHIP_EE:(\d+)", _game3)
+145:EE = os.environ.get("NF_EE") or (_m.group(1) if _m else "0")
+351:        "const NF_LITE = " + json.dumps(
+428:    return re.sub(r"NF_SHIP_EE:\d+", f"NF_SHIP_EE:{EE}", text)
+443:    assert lite_module != module and "NF_LITE" in lite_module
+599:    _stamp_count = sum(t.count("NF_SHIP_EE:") for t in scrolls.values())
+600:    assert _stamp_count == 1, f"package carries NF_SHIP_EE x{_stamp_count}, expected exactly 1"
+624:    assert loader.count("NF_SHIP_EE:") == 1, "loader must carry the ship stamp exactly once"
+--- how did demo141 build? check cadence docs ---
+/home/wbic16/nf-cadence-wt/cadence/GATE-RULES.md:48:`build3.py --lite` on every build from committed sources. It is never
+/home/wbic16/nf-cadence-wt/cadence/GATE-RULES.md:50:and build3.py fails the build loudly if its package path is tracked or
+cadence-2026-11-26.png
+cadence-2026-11-26.svg
+cadence-2026-11-27.png
+cadence-2026-11-27.svg
+cadence-2026-11-28.png
+cadence-2026-11-28.svg
+cadence-2026-11-29.png
+cadence-2026-11-29.svg
+cadence-data.md
+CADENCE.md

@@ -1,0 +1,256 @@
+=== test 8705-8770 ===
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0); s.getScroll("delta", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("delta", 30, 10, "pillar");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < ticks; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 });
+    return m.gx;
+  };
+  check("pillar: a stalker at normal pace — it closes and presses at the fox's side in fifteen ticks (F-GAME-97 re-pin: the stalker's pause spends three of the twelve) (the stratum/reach lane)",
+    stagePillar(0, 15) === 11, `gx=${stagePillar(0, 15)}`);
+  check("pillar: the snare reaches it at the standard factor — twelve cells in twelve ticks, short of the fox",
+    stagePillar(999) === 18 && stagePillar(999) > stagePillar(0), `gx=${stagePillar(999)}`);
+  check("pillar: the flute's body does NOT skip it (only the husk is deaf)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("pillar"));
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("ni-knight", 12, 12, "pillar");
+    u.engaged = false;
+    u.phase = 0;
+    check("pillar: it shows on phase 0", s.monsterVisible(u) === true);
+    u.phase = 1;
+    check("pillar: it STAYS shown on phase 1 — visible phase!=2, held in plain view among the pillars", s.monsterVisible(u) === true);
+    u.phase = 2;
+    check("pillar: it is hidden only on phase 2 — visible phase!=2", s.monsterVisible(u) === false);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0); s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("ni-knight", 12, 12, "pillar");
+    check("pillar: it can be carried through a rift, like a surface thing",
+      s.carryMonster(u, "nova", 40, 41) === true && u.realmId === "nova");
+    check("pillar: carrying never rewrites where it rose", u.nativeRealmId === "ni-knight");
+    for (let i = 0; i < 3; i++) s.strikeMonster(u);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+    check("pillar: on death it leaves the scar, and only the scar",
+      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+    check("pillar: fallen abroad, its scar line names Ni-Knight as where it rose",
+      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Ni-Knight")));
+  }
+  check("pillar: the intro card stands under its own name",
+    gameSrc.includes('pillar: { name: "THE PILLAR"') &&
+    gameSrc.includes('if (kind === "pillar") return "pillar"') &&
+    gameSrc.includes("buildMonsterMesh"));
+  check("pillar: its mesh is a tall narrow pillar body with capital and plinth and NO PointLight of its own",
+    gameSrc.includes('if (kind === "pillar")') &&
+    gameSrc.includes("tall and narrow") &&
+    gameSrc.includes("body.scale.set(0.8, 1.45, 0.8)") &&
+    gameSrc.includes("new THREE.BoxGeometry(1.0, 0.18, 1.0)") &&
+    gameSrc.includes("new THREE.BoxGeometry(1.1, 0.16, 1.1)") &&
+    !gameSrc.slice(gameSrc.indexOf("tall and narrow"), gameSrc.indexOf("tall and narrow") + 1600).includes("THREE.PointLight"));
+}
+
+
+
+
+
+
+
+
+
+// --- THE MESA (monster stream, EE 1584 design) -----------------------------
+=== world stalk/hunt driver 3360-3500 ===
+    return evs;
+  }
+
+  // --- the Shadow (EE 1037, item 3) ------------------------------------------
+  // The Unexpected Hall's guardian becomes a real fight. In the
+  // world's terms: the Shadow bears the Heart at its chest, and the
+  // Heart is its weak point (canon — Joy's barrow line: "Find the
+  // Shadow, strike at the Heart"). Most of the time the Heart is
+  // SHUTTERED — guarded, dim, and strikes glance off it. The fight
+  // is a wheel the fox learns to read:
+  //   guard    — it keeps its post by the stone, asleep to the fox.
+  //   stalk    — woken, it comes at the fox (no intercept —
+  //              F-GAME-41: like the hunters, it aims at the
+  //              fox's current cell through its capped heading)
+  //              until it stands in slam reach.
+  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+  //              still, eyes flaring. The tell is long on purpose:
+  //              the lesson is *move*.
+  //   slam     — one tick: it falls on its own cell and the cells
+  //              beside it. game3 reads slamTick and applies the
+  //              hurt (game3 owns all player hurt); a fox who
+  //              moved a cell, jumped, or dashed is not there.
+  //   exposed  — the slam spends it: 3 ticks (2 in phase 3) with
+  //              the chest-Heart flared full. Strikes land true.
+  //   wind/rush (phase 2+) — after an exposure it lowers, locks its
+  //              line from its (capped) heading at rush start —
+  //              never re-aimed mid-rush — and rushes up to 4 cells
+  //              along it; then it is exposed again, briefly.
+  // Phases derive from hp (guardianPhase): the fight tightens as
+  // the Shadow loses it. If the fox leaves the hall's reach the
+  // wheel sleeps back to guard; the wounds persist.
+  _guardianTick(m, pcx, pcy) {
+    if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    const b = m.boss;
+    const phase = guardianPhase(m);
+    const distC = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+    if (b.state === "guard") {
+      if (distC <= 6) {
+        b.state = "stalk"; b.t = 0;
+        m.engaged = true; m.phase = 0;
+        m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow wakes — the fight for the Heart begins");
+      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+      }
+      return;
+    }
+    if (distC > 8 && b.state === "stalk") {
+      b.state = "guard"; b.t = 0; // the fox is gone from the hall's reach
+      m.hitsTaken = 0; // F-GAME-96: the guardian's fight has ended — its escalation resets as _disengage resets the others' (death likewise ends it)
+      return;
+    }
+    b.t++;
+    if (b.state === "stalk") {
+      // F-GAME-41: NO INTERCEPT in the stalk either (an extension
+      // beyond the EE 1328 delta, which left the Shadow its own
+      // intercept) — it aims at the fox's current cell, through
+      // the same capped heading as the generic hunt.
+      this._turnMonster(m, pcx, pcy);
+      // F-GAME-51: the stalk is ONE integration at stalk pace —
+      // steering aims at the fox's cell itself and the bounded
+      // acceleration (A = 1) does the curving the aim cell used
+      // to fake. Slam reach below reads the derived cell, as
+      // shipped.
+      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+      const nd = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+      if (nd <= 1) {
+        b.state = "telegraph"; b.t = 0;
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow rears — its slam is coming");
+      }
+    } else if (b.state === "telegraph") {
+      this._monsterSettle(m); // F-GAME-51: held — it plants its feet and its velocity dies inside the tell
+      if (b.t >= (phase === 3 ? 1 : 2)) {
+        b.state = "slam"; b.t = 0;
+        b.slamTick = this.tickCount;
+        b.slamCell = { gx: m.gx, gy: m.gy };
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow falls — the slam lands");
+      }
+    } else if (b.state === "slam") {
+      this._monsterSettle(m); // F-GAME-51: held
+      b.state = "exposed"; b.t = 0;
+    } else if (b.state === "exposed") {
+      this._monsterSettle(m); // F-GAME-51: held
+      if (b.t >= (phase === 3 ? 2 : 3)) {
+        // The wheel alternates its spends: a slam's exposure is
+        // followed (phase 2+) by the rush; a rush's exposure is
+        // followed by the stalk, so the slam always comes round
+        // again — neither attack is the whole fight.
+        if (phase >= 2 && !b.afterRush) { b.state = "wind"; b.t = 0; }
+        else { b.state = "stalk"; b.t = 0; b.afterRush = false; }
+      }
+    } else if (b.state === "wind") {
+      // F-GAME-41: while it winds, the Shadow turns at the cap
+      // like everything else; the rush direction is taken from
+      // that heading at rush start and locked — no mid-rush
+      // re-aim (the rush below reads rushDir only).
+      this._turnMonster(m, pcx, pcy);
+      this._monsterSettle(m); // F-GAME-51: held — the rush starts from a body at rest
+      if (b.t >= 1) {
+        b.rushDir = { x: Math.round(Math.cos(m.heading)), y: Math.round(Math.sin(m.heading)) };
+        b.rushTravelled = 0;
+        b.state = "rush"; b.t = 0;
+      }
+    } else if (b.state === "rush") {
+      // F-GAME-51: steering suspended. The desired velocity is
+      // rushDir x min(4, MONSTER_SPEED_CEILING) (EE 1427/1429) with
+      // A = GUARDIAN_RUSH_ACCEL — rushDir locked
+      // from the heading at rush start, never re-aimed. The rush
+      // accumulates travelled distance and ends at 4 cells or
+      // when the constraint pass fully blocks it; then exposed,
+      // as shipped. The fox's cell refuses it (F-GAME-44) through
+      // the same enterable() as every other motion.
+      const d = b.rushDir || { x: 0, y: 0 };
+      this._monsterKinematics(m);
+      // EE 1427: on the final tick the desired speed is the
+      // distance REMAINING of the 4-cell travel, so the travel
+      // cap stays exact at the capped speed — the rush takes
+      // the ticks it takes. A tick that moves nothing (the
+      // constraint pass let only the in-cell axis through) is a
+      // constraint-block too: the rush ends, exposed.
+      const remain = 4 - (b.rushTravelled || 0);
+      let dvx = d.x * Math.min(4, MONSTER_SPEED_CEILING, remain);
+      let dvy = d.y * Math.min(4, MONSTER_SPEED_CEILING, remain);
+      const dvLen = Math.hypot(dvx, dvy);
+      if (dvLen > remain && dvLen > 1e-12) { dvx *= remain / dvLen; dvy *= remain / dvLen; }
+      const res = this._monsterMove(m, m.px + dvx * 4, m.py + dvy * 4, 0,
+        { desired: { x: dvx, y: dvy }, accel: GUARDIAN_RUSH_ACCEL });
+      b.rushTravelled = (b.rushTravelled || 0) + res.moved;
+      if (res.blocked || res.moved < 1e-9 || b.rushTravelled >= 4 - 1e-9) {
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow rushes — and spends itself");
+        b.state = "exposed"; b.t = 0; b.afterRush = true;
+      }
+    }
+  }
+
+  // --- gravity ---------------------------------------------------------------
+  // v5 (feedback #25): down is remembered per WORLD, not per page.
+=== world search 3070-3115 ===
+  // eats the whole search — then gives up: the memory clears and the
+  // shipped drift home resumes. Written in the log at both ends.
+  _monsterSearch(m, speed) {
+    if (m.mode === "hunt") {
+      m.mode = "search";
+      m.searchTicks = SEARCH_TICKS;
+      this.log("search", `${realmById(m.realmId).name} ${m.lastKnown.x * 2 + 1},${m.lastKnown.y * 2 + 1}`,
+        "the pack has lost the fox — it searches where he was last known");
+    }
+    if (--m.searchTicks <= 0) {
+      m.mode = null;
+      m.lastKnown = null;
+      m.searchTicks = 0;
+      this.log("give-up", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+        "the search cools — the pack disperses, each to where it rose");
+      return;
+    }
+    const lk = m.lastKnown;
+    let tx = lk.x, ty = lk.y;
+    if (m.gx === lk.x && m.gy === lk.y) {
+      // At the place: work the ring. The slice turns every 15 ticks.
+      const RING = [[2, 0], [0, 2], [-2, 0], [0, -2],
+                    [2, 2], [-2, 2], [2, -2], [-2, -2]];
+      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+      tx = lk.x + RING[idx][0];
+      ty = lk.y + RING[idx][1];
+      if (m.gx === tx && m.gy === ty) return; // holding this waypoint
+    }
+    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
+  }
+
+  // --- monsters ------------------------------------------------------------
+
+  spawnMonster(realmId, gx, gy, kind) {
+    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      px: gx, py: gy, vx: 0, vy: 0, // F-GAME-51: continuous position + velocity (cells, cells/tick); gx/gy are the DERIVED cell (Math.round of p), written here at spawn placement and by the integrator's sync only
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged

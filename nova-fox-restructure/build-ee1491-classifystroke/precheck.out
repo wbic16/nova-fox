@@ -1,0 +1,402 @@
++ cd /home/wbic16/nf-repo
+++ git rev-parse --abbrev-ref HEAD
+BRANCH=exo
+HEAD=b658c761656a4a56e5546e9dc10b6938c31a7686
+ORIGIN_EXO=b658c761656a4a56e5546e9dc10b6938c31a7686
++ echo BRANCH=exo
+++ git rev-parse HEAD
++ echo HEAD=b658c761656a4a56e5546e9dc10b6938c31a7686
+++ git rev-parse origin/exo
++ echo ORIGIN_EXO=b658c761656a4a56e5546e9dc10b6938c31a7686
+++ git ls-remote origin refs/heads/exo
+++ awk '{print $1}'
+LSREMOTE=b658c761656a4a56e5546e9dc10b6938c31a7686
++ echo LSREMOTE=b658c761656a4a56e5546e9dc10b6938c31a7686
+DIRTY=0
+++ git status --porcelain --untracked-files=no
+++ wc -l
++ echo DIRTY=0
+REBASE_NEEDED_GREP:
++ git status --porcelain --untracked-files=no
++ echo REBASE_NEEDED_GREP:
++ grep -l REBASE-NEEDED BUILD-QUEUE.md JOY-BANTER-DRAFT-EMISE.md JOY-BANTER.md MR-ENTRY.md README.md
++ wc -l
+0
++ grep -c REBASE-NEEDED BUILD-QUEUE.md JOY-BANTER-DRAFT-EMISE.md JOY-BANTER.md MR-ENTRY.md README.md
+BUILD-QUEUE.md:0
+JOY-BANTER-DRAFT-EMISE.md:0
+JOY-BANTER.md:0
+MR-ENTRY.md:0
+README.md:0
+ls: cannot access 'builds/demo95': No such file or directory
+demo95 ABSENT
+builds/demo94
+bc62c63f8b46d439ad236004e1afb58e30051faf44dafa50dc5b46baa4eb688b  builds/demo94/index.html
+      1 NF_SHIP_EE:1487
+1
++ true
++ ls -d builds/demo95
++ echo 'demo95 ABSENT'
++ ls -d builds/demo94
++ sha256sum builds/demo94/index.html
++ sort
++ grep -o 'NF_SHIP_EE:[0-9]*' builds/demo94/index.html
++ uniq -c
++ grep -c NF_SHIP_EE:1487 builds/demo94/index.html
++ sed -n 11145,11200p builds/demo94/game3.js
+    toast("You drew a diamond — a far-off place answers.", 4000);
+    playChord([...notes].sort((a, b) => a - b));
+  }
+  guideNotify("gesture");
+  syncHud();
+}
+function classifyStroke(pts) {
+  if (!pts || pts.length < 6) return null;
+  gesture._raw = pts;
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, len = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    if (i) len += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+  }
+  const w = maxX - minX, h = maxY - minY;
+  if (Math.max(w, h) < 40 || len < 120) return null; // too small to mean it
+  const gap = Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y);
+  const closed = gap < 0.3 * Math.max(w, h) + 18;
+  if (!closed) return null;
+  // Corners: walk the path in strides — INCLUDING the closing
+  // segment back to the start, since a closed shape's first vertex
+  // is a corner too — and count sharp direction changes, with a
+  // one-step refractory so a shaky vertex counts once. A circle's
+  // turning is spread thin (no single stride turns sharply); a
+  // triangle turns hard exactly 3 times; a diamond, 4.
+  const path = [...pts, pts[0]];
+  let corners = 0;
+  const stride = Math.max(1, Math.floor(path.length / 28));
+  let prevDir = null, refractory = 0;
+  for (let i = stride; i < path.length; i += stride) {
+    const a = path[i - stride], b = path[i];
+    const dir = Math.atan2(b.y - a.y, b.x - a.x);
+    if (prevDir !== null) {
+      let d = Math.abs(dir - prevDir);
+      if (d > Math.PI) d = 2 * Math.PI - d;
+      if (d > 0.8 && refractory === 0) { corners++; refractory = 1; }
+      else if (refractory > 0) refractory--;
+    }
+    prevDir = dir;
+  }
+  if (corners <= 2) return "circle";
+  if (corners === 3) return "triangle";
+  return "diamond";
+}
+// The jump, one verb for every input path (Space, the touch
+// button) — the guide's until() hears it the same way either way.
+function doJump() {
+  if (state.onGround && !state.dead) {
+    state.vel.y = 8.8 * state.gravDir;
+    state.onGround = false;
+    state.jumped++;
+    sfx.jump();
+    banterAirStart = performance.now();
+    banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+--- test3 head ---
++ echo '--- test3 head ---'
++ sed -n 1,120p builds/demo94/test3.mjs
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  guardianPhase, guardianStrikeDamage,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+} from "./economy.js";
+import {
+  IDENTITY_LETTER_WORDS, IDENTITY_DIGIT_WORDS, IDENTITY_ATLAS36,
+  expandUsername, holographicCoordinate, formatCoordinate, parseCoordinate,
+  coordsEqual, coordSum, currentEE, playerIdFor,
+  registerHome, validHomeChoice, HOME_COMPONENT_MIN, HOME_COMPONENT_MAX,
+  identityLine, parseIdentityBoard, registeredHomes,
+  newIdentityState, loadIdentityState, issueIdentity,
+  homeSelectionOffered, chooseHome, resetHome,
+  hardcoreEntryVisible, setHardcore, burnChosenHome,
+  captureDeath, noteVisited, beginLife, applyDeath, clearRescue,
+  hidingTableIndex, tableShowsTune, IDENTITY_TUNE_LINE,
+  noteTuneRevealed, noteTuneKeyed,
+  viewportList, viewportUse, viewportLookView, viewportPlacements,
+} from "./identity.js";
+import {
+  SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
+  solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
+  solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
+  solverResultLine, solverCreditLine, parseSolverScroll, resolveSolver,
+  solverCreditExists, solverDayKey, solverFirstDay, solverCapTwelfths,
+  solverStanding, solverGrantTwelfths, solverGrantFor, nextSolverUnit,
+  applySolverTwelfths, buildSolverWorkerSource, solverLifeStep,
+} from "./solver.js";
+import {
+  FORM_LIMITS, FORM_EXAMPLES, FORM_EXAMPLE_MIXED,
+  formByteLength, parseForm, formStanding, frameIndexAt, frameNeed,
+  sanitizeSvg, svgNaturalSize, svgContentBounds,
+  newFormState, loadFormState, applyForm, clearForm,
+  formChartLine, formOffLine, parseFormChart,
+  b64encodeUtf8, b64decodeUtf8,
+} from "./forms.js";
+import {
+  RUN_KIND, RUN_SPLITS, RUN_FINISH_BEAT, splitForBeat, deepStoneNear,
+  formatRunTime, newRunRecording, recEvent, verifyRecording,
+  serializeRecording, parseRecording, telemetryMessage,
+} from "./speedrun.js";
+import {
+  BANTER_LINES, BANTER_BY_N, BANTER_TUNABLES,
+  createBanter, banterEvent, banterSnapshot,
+} from "./banter.js";
+import {
+  SCHEME_PREF_KEY, schemeFromPref, schemeFromLegacy, isScheme,
+  otherScheme, prefForScheme, resolveScheme, schemeBeatId,
+} from "./scheme.js";
+import {
+  GRAV_BASE, TERM_BASE, FREQ_RIPPLE, FREE_MAG, FREE_FREQ, WRITE_GAP_MS,
+  SOS_PATTERN, HOME_REALM, HOME_ARRIVAL, MAG_STOPS, FREQ_STOPS, DIAL_REALMS,
+  MORSE, MORSE_ORDER, MORSE_COUNT, MORSE_LS_KEY, DIAL_LS_KEY,
+  encodeMorse, encodeCoord, decodeMorse, isSos, classifyTap, applyTap,
+  interpretLock, clampStop, dialRangeUnlocked, proposeDial, gravityStep,
+  dialLine, parseDialScroll, latestDialByPlayerRealm, writeGapOpen,
+  dailyShiftOpen, shiftGate, newDialInstrument, saveDialInstrument,
+  loadDialInstrument, rememberDial, dialReading, applyDialRecords,
+  PENTA_STEPS, midiToHz, symbolPitch, dialPitch, coordPitch, tapPitch,
+  tonePartials, confirmChord, sosCadence, spectrumColor,
+--- test3 tail ---
++ echo '--- test3 tail ---'
++ tail -n 120 builds/demo94/test3.mjs
+    !run1.alive && run1.ttk >= 60, `ttk=${run1.ttk} strikes=${run1.strikes}`);
+  check("F-GAME-61: under the reference pattern the fox takes at least 4 HP before the kill (proposed proxy, recon EE 1440)",
+    run1.dmgTaken >= 4, `dmgTaken=${run1.dmgTaken}`);
+}
+
+
+// --- F-GAME-62: Joy stays in view --------------------------------------------
+// Will's feedback (EE 1427 playtest, verbatim): "joy hides /
+// doesn't stay in view". Joy is a companion light meant to be seen
+// (EE 995, item 8: "Joy should be present, visually"). The defect
+// was stepJoy's anchor: back 1.15 BEHIND the fox (side 0.95, up
+// 2.35) on an exponential lag (rate 3.2) — stationed by
+// construction in the camera's blind spot. The fix re-stations her
+// at the front-quarter anchor computed by world.js joyAnchor
+// (ahead 2.8, side 0.95 right, up 2.35 — side and up unchanged;
+// the follow rate is stiffened to JOY_FOLLOW_RATE = 10, the
+// exponential law itself unchanged).
+//
+// The cone test uses the REAL camera rig, read off game3.js:
+//   camera = new THREE.PerspectiveCamera(74, ...) — 74 deg is the
+//     VERTICAL fov, so the conservative cone half-angle is 37 deg;
+//   eye = eyePos() = pos + (0, 1.62, 0) under normal gravity;
+//   orientation = Euler(pitch, yaw, roll, "YXZ") with the standing
+//     pitch state.pitch = -0.05 rad, so the look direction is
+//     (-cos(pitch)*sin(yaw), sin(pitch), -cos(pitch)*cos(yaw)).
+// A point inside the 37 deg circular cone around that axis is
+// inside the frustum (the horizontal half-angle is wider at any
+// aspect >= 1), so the circular cone is the conservative test.
+{
+  console.log("\n== F-GAME-62: Joy stays in view ==");
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const stepJoySrc = game.slice(game.indexOf("function stepJoy(now, dt)"));
+  const stepJoyBody = stepJoySrc.slice(0, stepJoySrc.indexOf("\nfunction "));
+  const EYE_UP = 1.62, PITCH = -0.05, HALF_RAD = (74 / 2) * Math.PI / 180;
+  const coneAngle = (fox, yaw, p) => {
+    const cp = Math.cos(PITCH);
+    const fx = -cp * Math.sin(yaw), fy = Math.sin(PITCH), fz = -cp * Math.cos(yaw);
+    const vx = p.x - fox.x, vy = p.y - (fox.y + EYE_UP), vz = p.z - fox.z;
+    const n = Math.hypot(vx, vy, vz);
+    return Math.acos(Math.min(1, Math.max(-1, (vx * fx + vy * fy + vz * fz) / n)));
+  };
+  check("F-GAME-62: the cone rig is the game's own (PerspectiveCamera 74, eye +1.62, standing pitch -0.05, run speed 6.8)",
+    game.includes("new THREE.PerspectiveCamera(74,") &&
+    game.includes("state.pos.y + up * 1.62") &&
+    game.includes("pitch: -0.05") &&
+    game.includes("(run ? 6.8 : 4.4)"));
+  check("F-GAME-62: stepJoy stations Joy through joyAnchor at JOY_FOLLOW_RATE — the behind-the-fox station is gone",
+    stepJoyBody.includes("joyAnchor(state.pos, state.yaw)") &&
+    stepJoyBody.includes("JOY_FOLLOW_RATE") &&
+    !stepJoyBody.includes("const back = 1.15") &&
+    !stepJoyBody.includes("dt * 3.2"));
+  // Pin 3: the offset's components against the shipped constants,
+  // across a yaw sweep — forward component POSITIVE (front-quarter,
+  // not merely less behind), right and up as shipped.
+  let compOk = JOY_ANCHOR_AHEAD === 2.8 && JOY_ANCHOR_SIDE === 0.95 &&
+    JOY_ANCHOR_UP === 2.35 && JOY_FOLLOW_RATE === 10;
+  const pos0 = { x: 10, y: 20, z: -4 };
+  for (let i = 0; i < 64 && compOk; i++) {
+    const yaw = i * Math.PI / 32;
+    const a = joyAnchor(pos0, yaw);
+    const dx = a.x - pos0.x, dy = a.y - pos0.y, dz = a.z - pos0.z;
+    const fwd = dx * -Math.sin(yaw) + dz * -Math.cos(yaw);
+    const rgt = dx * Math.cos(yaw) + dz * -Math.sin(yaw);
+    compOk = Math.abs(fwd - JOY_ANCHOR_AHEAD) < 1e-9 && fwd > 0 &&
+      Math.abs(rgt - JOY_ANCHOR_SIDE) < 1e-9 && Math.abs(dy - JOY_ANCHOR_UP) < 1e-9;
+  }
+  check("F-GAME-62: the anchor offset is the shipped front-quarter (forward +2.8, right +0.95, up +2.35) at every yaw",
+    compOk, `ahead=${JOY_ANCHOR_AHEAD} side=${JOY_ANCHOR_SIDE} up=${JOY_ANCHOR_UP} rate=${JOY_FOLLOW_RATE}`);
+  // Pin 1: anchor-in-cone across yaw — the 8 compass points plus a
+  // fine 1-degree sweep, fox standing at the rig's standing pitch.
+  let worstRest = 0;
+  for (let i = 0; i < 360; i++) {
+    const yaw = i * Math.PI / 180;
+    worstRest = Math.max(worstRest, coneAngle(pos0, yaw, joyAnchor(pos0, yaw)));
+  }
+  check("F-GAME-62: Joy's anchor lies inside the camera cone at every yaw (compass + 1-degree sweep, standing)",
+    worstRest <= HALF_RAD, `worst=${(worstRest * 180 / Math.PI).toFixed(2)}deg of 37`);
+  // Pin 2: movement — her real exponential chase (the shipped rate,
+  // 60 fps slices, the sin(now/340) bob on the target's y exactly as
+  // stepJoy applies it) while (a) the fox runs forward at his run
+  // speed 6.8 blocks/s for 8 s, and (b) the fox yaws at a constant
+  // 1.5 rad/s through more than a full turn while standing, both
+  // directions. 1.5 rad/s (~86 deg/s, a full turn in ~4.2 s) is a
+  // brisk exploration turn — the fastest sustained turning of
+  // ordinary play; faster mouse flicks are momentary, not sustained
+  // stations she must hold. The cone is evaluated per step from the
+  // rig geometry at that step's fox position/yaw.
+  const DT = 1 / 60, TURN_RATE = 1.5, RUN_SPEED = 6.8;
+  const chaseWorst = (mode) => {
+    let fox = { x: 0, y: 20, z: 0 }, yaw = 0;
+    let joy = joyAnchor(fox, yaw);
+    let worst = 0;
+    for (let i = 0; i < 8 * 60; i++) {
+      const t = (i + 1) * DT;
+      if (mode === "run") {
+        fox = { x: fox.x - Math.sin(yaw) * RUN_SPEED * DT, y: 20, z: fox.z - Math.cos(yaw) * RUN_SPEED * DT };
+      } else {
+        yaw += (mode === "turnL" ? TURN_RATE : -TURN_RATE) * DT;
+      }
+      const a = joyAnchor(fox, yaw);
+      const ty = a.y + Math.sin((t * 1000) / 340) * 0.12;
+      const k = 1 - Math.exp(-JOY_FOLLOW_RATE * DT);
+      joy = { x: joy.x + (a.x - joy.x) * k, y: joy.y + (ty - joy.y) * k, z: joy.z + (a.z - joy.z) * k };
+      worst = Math.max(worst, coneAngle(fox, yaw, joy));
+    }
+    return worst;
+  };
+  const worstRun = chaseWorst("run");
+  check("F-GAME-62: Joy stays in the cone while the fox runs forward at 6.8 blocks/s for 8 s (real chase, bob included)",
+    worstRun <= HALF_RAD, `worst=${(worstRun * 180 / Math.PI).toFixed(2)}deg of 37`);
+  const worstTurnL = chaseWorst("turnL");
+  check("F-GAME-62: Joy stays in the cone through a full standing turn at 1.5 rad/s (one direction)",
+    worstTurnL <= HALF_RAD, `worst=${(worstTurnL * 180 / Math.PI).toFixed(2)}deg of 37`);
+  const worstTurnR = chaseWorst("turnR");
+  check("F-GAME-62: Joy stays in the cone through a full standing turn at 1.5 rad/s (the other direction)",
+    worstTurnR <= HALF_RAD, `worst=${(worstTurnR * 180 / Math.PI).toFixed(2)}deg of 37`);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- cdp mouse triangle ---
++ echo '--- cdp mouse triangle ---'
++ sed -n 740,790p builds/demo94/cdp_test3.mjs
+    await waitFor(
+      "NOVA_FOX3.state.gravDir === 1 && NOVA_FOX3.state.pos.y < 26",
+      20000, "ground landing"),
+    await evalJs("NOVA_FOX3.state.pos.y"));
+  check("a read-back turn is announced too — the warp text fires again (demo18)",
+    await evalJs("NOVA_FOX3.warpText().shown") === 4);
+
+  // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+  // real mouse events (pointer-lock-free path).
+  await evalJs("if (document.exitPointerLock) document.exitPointerLock()");
+  await waitFor("document.pointerLockElement === null", 4000,
+    "pointer lock released for the draw");
+  // Vertices in draw order, STARTING MID-EDGE (the base's midpoint):
+  // a stroke that starts exactly on a vertex can lose that vertex's
+  // corner to classifyStroke's closing seam (demo21 round-B, EE 976).
+  const triVerts = [[460, 420], [620, 420], [460, 220], [300, 420], [460, 420]];
+  const tri = [];
+  for (let v = 0; v < triVerts.length - 1; v++) {
+    const [x0, y0] = triVerts[v], [x1, y1] = triVerts[v + 1];
+    const steps = 14;
+    for (let i = 0; i < steps; i++) {
+      tri.push([x0 + (x1 - x0) * (i / steps), y0 + (y1 - y0) * (i / steps)]);
+    }
+  }
+  tri.push(triVerts[triVerts.length - 1]);
+  await mouse("mousePressed", tri[0][0], tri[0][1], "right", 2);
+  for (const [x, y] of tri.slice(1)) {
+    await mouse("mouseMoved", x, y, "none", 2);
+    await sleep(16);
+  }
+  await mouse("mouseReleased", tri[tri.length - 1][0], tri[tri.length - 1][1], "right", 0);
+  check("a drawn triangle opens the bridge rift (drawn, not keyed)",
+    await evalJs("!!NOVA_FOX3.state.rift") === true);
+  await walkThroughRift("ashfall");
+  check("walking through the drawn rift crosses the realm",
+    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+    await evalJs("NOVA_FOX3.state.realm"));
+  check("the gesture is marked used",
+    await evalJs("NOVA_FOX3.state.gestureUsed") === true);
+  check("guide advances to the quest beat (every verb in hand)",
+    await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+    await evalJs("NOVA_FOX3.guideCurrent().id"));
+  await key("1", "Digit1");
+  await key("4", "Digit4");
+  await key("9", "Digit9");
+  await walkThroughRift("nova");
+  check("keys still cross home after the gesture (through the rift)",
+    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+    await evalJs("NOVA_FOX3.state.realm"));
+
+  // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with

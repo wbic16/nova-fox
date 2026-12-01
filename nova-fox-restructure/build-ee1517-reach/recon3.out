@@ -1,0 +1,216 @@
+=== stratum section tail (pace/stalker/flute/visibility/carry) ===
+      s.strikeMonster(u) === false && u.hp === hp0 - 1);
+    const u2 = s.spawnMonster("trust", 20, 12, "stratum");
+    u2.heading = 0; u2.guardTicks = 3;
+    const hp2 = u2.hp;
+    check("stratum: a guarded REAR strike glances too (the shared rule — no frontal-only exception)",
+      s.strikeMonster(u2, { x: u2.gx - 2, y: u2.gy }) === false && u2.hp === hp2 && u2.guardTicks === 0);
+  }
+
+  // A stalker at normal pace, and it HEARS the flute at the standard
+  // factor. Staged in Delta Wood (a placed stratum) because Trust
+  // Fall's strata terrain blocks this lane for every kind — the
+  // movement discipline itself is realm-independent.
+  const stageStratum = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0); s.getScroll("delta", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("delta", 30, 10, "stratum");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("stratum: a stalker at normal pace — it closes and presses at the fox's side in twelve ticks",
+    stageStratum(0) === 11, `gx=${stageStratum(0)}`);
+  check("stratum: the snare reaches it at the standard factor — twelve cells in twelve ticks, short of the fox",
+    stageStratum(999) === 18 && stageStratum(999) > stageStratum(0), `gx=${stageStratum(999)}`);
+  check("stratum: the flute's body does NOT skip it (only the husk is deaf)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("stratum"));
+
+  // Visible phase 0, like surface: shown only on phase 0 while unengaged.
+  {
+    const s = new Subspace();
+    s.getScroll("trust", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("trust", 12, 12, "stratum");
+    u.engaged = false;
+    u.phase = 0;
+    check("stratum: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+    u.phase = 1;
+    check("stratum: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+    u.phase = 2;
+    check("stratum: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+  }
+
+  // Carriable, nativeness kept; the scar, and only the scar — a
+  // carried stratum's scar names Trust Fall.
+  {
+    const s = new Subspace();
+    s.getScroll("trust", 0, 0); s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("trust", 12, 12, "stratum");
+    check("stratum: it can be carried through a rift, like a surface thing",
+      s.carryMonster(u, "nova", 40, 41) === true && u.realmId === "nova");
+    check("stratum: carrying never rewrites where it rose", u.nativeRealmId === "trust");
+    for (let i = 0; i < 3; i++) s.strikeMonster(u);
+    const bx = 40 * 2 + 1, bz = 41 * 2 + 1, by = heightAt("nova", bx, bz) + 1;
+    check("stratum: on death it leaves the scar, and only the scar",
+      !u.alive && s.getOverride("nova", bx, by, bz) === BLOCK.SCAR);
+    check("stratum: fallen abroad, its scar line names Trust Fall as where it rose",
+      s.wal.some((wr) => wr.op === "scar" && (wr.detail || "").includes("Trust Fall")));
+  }
+
+  // The intro card fires under its own name (view source pins).
+  check("stratum: the intro card stands under its own name",
+    gameSrc.includes('stratum: { name: "THE STRATUM"') &&
+    gameSrc.includes('if (kind === "stratum") return "stratum"') &&
+    gameSrc.includes("buildMonsterMesh"));
+}
+
+// --- THE THICKET (monster stream, EE 1481 design) ---------------------------
+{
+  console.log("\n== THE THICKET ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+
+  check("thicket: the rise hash is deterministic on the scroll's identity",
+    thicketRises("elven-path", 3, 5) === thicketRises("elven-path", 3, 5) &&
+    thicketRises("elven-path", 3, 5) === (kernels.hash("elven-path|thicket|3,5") % 4 === 0) &&
+    thicketRises("elven-path", 7, 2) === (kernels.hash("elven-path|thicket|7,2") % 4 === 0));
+  {
+    let rises = 0;
+    for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+      if (thicketRises("elven-path", sx, sy)) rises++;
+    check("thicket: the rise hash says so about one time in four (elven-path)",
+      rises >= 32 && rises <= 96, `rises=${rises}/256`);
+  }
+  {
+    const s = new Subspace();
+    for (let sy = 0; sy < 6; sy++) for (let sx = 0; sx < 6; sx++) s.getScroll("elven", sx, sy);
+    const us = s.monsters.filter((m) => m.kind === "thicket");
+    check("thicket: thickets rise in Elven Path scrolls", us.length > 0, `thickets=${us.length}`);
+    check("thicket: every scroll-open thicket in Elven Path stands where its scroll's hash says so",
+      us.every((m) => m.realmId === "elven" &&
+        thicketRises("elven-path", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    check("thicket: Elven Path scrolls whose hash says no rise surface things, never thickets",
+      s.monsters.filter((m) => m.kind === "surface").every((m) =>
+        !thicketRises("elven-path", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+    const sN = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sN.getScroll("nova", sx, sy);
+    const sD = new Subspace();
+    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) sD.getScroll("trust", sx, sy);
+    check("thicket: no thicket rises in Nova Prime or Trust Fall",
+      !sN.monsters.some((m) => m.kind === "thicket") &&
+      !sD.monsters.some((m) => m.kind === "thicket"));
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("elven", 0, 0);
+    s.monsters.length = 0;
+    s.spawnMonster("elven", 10, 10, "thicket");
+    s.spawnMonster("elven", 12, 10, "thicket");
+    s.spawnMonster("elven", 14, 10, "surface");
+    check("thicket: the realm surface count counts thickets", s._realmSurfaceCount("elven") === 3);
+    const s2 = new Subspace();
+    s2.getScroll("elven", 0, 0);
+    s2.monsters.length = 0;
+    for (let i = 0; i < REALM_SURFACE_CAP; i++) {
+      const u = s2.spawnMonster("elven", 200 + i, 200, "thicket");
+      u.engaged = true;
+    }
+    const before = s2.monsters.length;
+    s2.getScroll("elven", 7, 7);
+    check("thicket: a realm full of thickets is at the cap — a new scroll rises nothing",
+      s2.monsters.length === before, `monsters=${s2.monsters.length}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("elven", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("elven", 10, 10, "thicket");
+    check("thicket: it rises with 3 hp, always a hunter (never a stalker)", u.hp === 3 && u.role === "hunter");
+    check("thicket: the guardian's gate is not its gate (damage stands)",
+      guardianStrikeDamage(u, { damage: 2, charged: false }) === 2 && guardianPhase(u) === 0);
+    check("thicket: two bare strikes hold, the third fells it (sword x3)",
+      s.strikeMonster(u) === false && s.strikeMonster(u) === false &&
+      u.alive && s.strikeMonster(u) === true && !u.alive);
+    const u2 = s.spawnMonster("elven", 12, 12, "thicket");
+    check("thicket: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)",
+      s.strikeMonster(u2) === false && s.strikeMonster(u2) === false && u2.alive && u2.hp === 1 &&
+      s.strikeMonster(u2) === true && !u2.alive);
+  }
+  check("thicket: fight-clock tables — stages [6,16] Shaded/Canopied/Crowned, actions guard/spit/lunge, base 5",
+    JSON.stringify(FIGHT_STAGE_TICKS.thicket) === JSON.stringify([6, 16]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.thicket) === JSON.stringify(["Shaded", "Canopied", "Crowned"]) &&
+    JSON.stringify(MONSTER_ACTIONS.thicket) === JSON.stringify(["guard", "spit", "lunge"]) &&
+    FIGHT_ACTION_BASE_TICKS.thicket === 5 &&
+    monsterFightStage("thicket", 5) === 0 && monsterFightStage("thicket", 6) === 1 &&
+    monsterFightStage("thicket", 16) === 2 &&
+    monsterActionInterval("thicket", 0) === 5 && monsterActionInterval("thicket", 2) === 3);
+  check("thicket: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut/stratum precedents)",
+    MONSTER_ACCEL.thicket === undefined && monsterAccelFor({ kind: "thicket" }) === 1.0);
+  {
+    const s = new Subspace();
+    s.getScroll("elven", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("elven", 10, 10, "thicket");
+    const fox = { realmId: "elven", bx: 21, bz: 21 };
+    for (let i = 0; i < 5; i++) s.tick(fox);
+    const evs = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action !== "morph");
+    check("thicket: its first fight action is the guard (guard leads the cycle)",
+      evs.length >= 1 && evs[0].action === "guard",
+      `evs=${JSON.stringify(evs.map((e) => e.action))}`);
+    for (let i = 0; i < 11; i++) s.tick(fox);
+    check("thicket: it morphs on its fight clock — Crowned at 16 fight ticks",
+      u.fightStage === 2 && u.fightTicks === 16, `stage=${u.fightStage} ticks=${u.fightTicks}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("elven", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("elven", 10, 10, "thicket");
+    s.tickCount = 100;
+    u.actionSeq = 1; u.nextActionTick = 100;
+    s._fightTick(u, 21, 10);
+    const evs11 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("thicket: its spit reaches at range 11 (the generic rule)", evs11.length === 1 && evs11[0].damage === 1,
+      `evs=${JSON.stringify(evs11)}`);
+    u.actionSeq = 1; u.nextActionTick = 100;
+    s._fightTick(u, 22, 10);
+    const evs12 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("thicket: its spit does not reach at range 12", evs12.length === 0,
+=== hunt stalker step context ===
+        // fight, one that cuts off every line is a tax. A STALKER
+        // also runs while the fox is far (one step more beyond 6
+        // cells); close in, it walks.
+        // F-GAME-41: the aim is then bent through the heading —
+        // the heading turns toward the fox's cell by at most
+        // MONSTER_TURN_RAD_PER_TICK and the steps run at an aim
+        // cell along the heading, so the path curves smoothly
+        // (wall-slides preserved: _monsterStep still chooses the
+        // step) and can never jink or reverse faster than the cap.
+        let tx = pcx, ty = pcy;
+        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+        // transit. While hunting at range it bursts toward a target
+        // captured at the burst's start (no mid-burst re-aim, no
+        // erratic turns; correction happens on the stop, when the
+        // next burst captures afresh). Once engaged with the fox
+        // within strike reach it does NOT burst at all — it holds
+        // ground on this same pursuit discipline, sluggish and
+        // circle-strafeable like every monster.
+        let flickerTransit = false;
+        if (m.kind === "flicker") {
+          const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+          if (!(m.engaged && cheb <= 2)) {
+            flickerTransit = true;
+            const cyc = flickerCycleTicks(snared);
+=== plain density ===
+96:  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+747:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+171:  plain: { x: 8, z: 8 }, trust: { x: 8, z: 8 }, workshop: { x: 8, z: 8 },
+251:  plain: { fogNear: 32, fogFar: 108, hemiI: 0.95, sunI: 1.7 },
+902:  plain:     { mode: "roll",    base: 12, amp: 1.2, amp2: 0.6, s1: 40, s2: 12, density: 0.003, trunk: 3, canopy: "oak",   mix: "meadow", lushT: 0.62, dryT: 0.80 },
+3037:  "ni-knight": BLOCK.BRICK, orchid: BLOCK.DEEPSTONE, plain: BLOCK.BEDROCK,

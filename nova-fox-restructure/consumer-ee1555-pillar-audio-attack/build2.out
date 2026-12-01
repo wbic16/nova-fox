@@ -1,0 +1,54 @@
+=== CONSUMER EE1555 COMBINED BUILD v2 (merge-file) START ===
+now=2026-11-29T13:24:24-06:00 EE_NOW=1555
+wt_head=2bb1abd5dc7d884f5f117f6d5cc306b073bcd68b status=1
+rm_exit=0
+cp_exit=0
+--- pre-check: hand-file diffs demo103 vs audio demo104 ---
+game3.js: audio_diff_lines=49 attack_diff_lines=18
+world.js: audio_diff_lines=17 attack_diff_lines=0
+test3.mjs: audio_diff_lines=55 attack_diff_lines=12
+build3.py: audio_diff_lines=4 attack_diff_lines=0
+--- audio-dir diff (demo103 vs audio demo104) ---
+diff: builds/demo103/audio: No such file or directory
+diff: /home/wbic16/nf-ee1551-audio/builds/demo104/audio: No such file or directory
+--- MERGE audio hand files (base=demo103) ---
+merge_audio_game3.js exit=0 conflicts=0
+merge_audio_world.js exit=0 conflicts=0
+merge_audio_test3.mjs exit=0 conflicts=0
+merge_audio_build3.py exit=0 conflicts=0
+--- MERGE attack hand files ---
+merge_attack_game3.js exit=0 conflicts=0
+merge_attack_test3.mjs exit=0 conflicts=0
+--- copy audio assets (files differing/new under audio/) ---
+--- any other differing files audio vs demo103 (excluding built outputs/assets) ---
+Files builds/demo103/build3.py and /home/wbic16/nf-ee1551-audio/builds/demo104/build3.py differ
+Files builds/demo103/game3.js and /home/wbic16/nf-ee1551-audio/builds/demo104/game3.js differ
+Files builds/demo103/test3.mjs and /home/wbic16/nf-ee1551-audio/builds/demo104/test3.mjs differ
+Files builds/demo103/world.js and /home/wbic16/nf-ee1551-audio/builds/demo104/world.js differ
+--- verify markers ---
+5
+ATTACK_ANIM_SCALE = 0.275
+ATTACK_ANIM_SCALE = 0.5
+builds/demo105/game3.js:1
+builds/demo105/world.js:0
+builds/demo105/test3.mjs:1
+builds/demo105/game3.js:1
+builds/demo105/world.js:0
+builds/demo105/test3.mjs:1
+game3_check_ok
+world_check_ok
+--- BUILD demo105 ---
+build_exit=1
+Traceback (most recent call last):
+  File "/home/wbic16/nf-consumer-ee1555/builds/demo105/build3.py", line 110, in <module>
+    assert sorted(k for k in audio if not k.startswith("JOY-")) == sorted(EXPECTED_BEATS), \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: embedded beats differ from the script's 25: ['BEAT-arrival', 'BEAT-barrow', 'BEAT-border-up', 'BEAT-cross-ashfall', 'BEAT-cross-nova', 'BEAT-death', 'BEAT-fall', 'BEAT-flip-down', 'BEAT-flip-up', 'BEAT-guardian-contact', 'BEAT-guardian-kill', 'BEAT-pocket', 'BEAT-quest', 'BEAT-stay', 'BEAT-strike-kill', 'JOY-001', 'JOY-003', 'JOY-004', 'JOY-007', 'JOY-020', 'JOY-029', 'JOY-036', 'JOY-051', 'JOY-070', 'JOY-081', 'N-01', 'N-02', 'N-03-AWEF', 'N-03-WASD', 'N-04', 'N-05', 'N-06', 'N-07', 'N-08', 'N-09']
+      1 NF_SHIP_EE:1532
+index.html:0
+_built_module3.mjs:0
+--- UNIT combined demo105 ---
+unit_exit=0
+  ok  dial: an unlocked fox may shift again, once the write gap has passed
+1915 passed, 0 failed
+=== BUILD v2 DONE ===

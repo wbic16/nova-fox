@@ -1,0 +1,372 @@
+=== sfx contactNoise def bb9ee49 ===
+      this.tone(392 * Math.pow(2, st / 12), { type: "sine", peak: 0.24, decay: 0.7, delay: i * 0.06 }));
+    this.noise({ peak: 0.07, decay: 0.5, freq: 2600, type: "highpass", delay: 0.04 });
+  },
+  // v5 (feedback #13): little chip tunes — square-wave melodies on
+  // the instrument's own eleven notes, for the moments that earn
+  // one (a pickup's two-note lift, the day's tune played back as a
+  // melody when its page is claimed, the quest's fanfare). Music
+  // only: the old no-sound-effects note stands for everything else.
+  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+  melody(notes, { gap = 150 } = {}) {
+    if (!this.ctx || this.muted) return;
+    this.stats.melodies++;
+    notes.forEach((n, i) => {
+      const f = 196 * Math.pow(2, NOTE_SCALE[(n - 1) % 11] / 12);
+      this.tone(f, { type: "square", peak: 0.15, decay: 0.32, delay: (i * gap) / 1000 });
+      this.tone(f * 2, { type: "square", peak: 0.05, decay: 0.18, delay: (i * gap) / 1000 });
+    });
+  },
+  // v5 (feedback #24): the contact cue that replaced the retired
+  // spoken line — a short, low burst of noise when a hit lands.
+  // Not a voice, not a word: just the sound of being reached.
+  contactNoise() {
+    if (!this.ctx || this.muted) return;
+    this.stats.contactNoises++;
+    this.noise({ peak: 0.34, decay: 0.22, freq: 240, type: "lowpass" });
+    this.noise({ peak: 0.16, decay: 0.1, freq: 900 });
+  },
+  // EE 1034 (item 3): the battle cues — quiet, from this same
+  // kit. In: two low tones, close together. Out: one soft
+  // falling tone. Underneath, while combat lasts: two detuned
+  // sines at the edge of hearing.
+  slam() {
+    // EE 1037 (item 3): the Shadow's fall — weight, not volume: a
+    // low sine dropping, and the room's noise under it.
+    this.noise({ peak: 0.3, decay: 0.28, freq: 220 });
+    this.tone(52, { type: "sine", peak: 0.22, decay: 0.34, slide: -14 });
+  },
+  battleIn() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleIns++;
+    this.tone(98, { type: "sine", peak: 0.12, decay: 0.5 });
+    this.tone(147, { type: "sine", peak: 0.08, decay: 0.6, delay: 0.09 });
+  },
+  battleOut() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleOuts++;
+    this.tone(147, { type: "sine", peak: 0.07, decay: 0.5, slide: -49 });
+  },
+  droneNodes: null,
+  battleDrone(on) {
+    if (!this.ctx) return;
+    if (on && !this.droneNodes) {
+      try {
+        const g = this.ctx.createGain();
+        g.gain.value = 0;
+        g.gain.linearRampToValueAtTime(0.03, this.ctx.currentTime + 0.8);
+        const o1 = this.ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
+        const o2 = this.ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = 55.4;
+        o1.connect(g); o2.connect(g); g.connect(this.master);
+        o1.start(); o2.start();
+        this.droneNodes = { g, o1, o2 };
+=== hit path bb9ee49 around 5399 ===
+      // lasts (updateGuardianEncounter keeps its end).
+      if (m.kind === "guardian") setGuardianEncounter(true);
+      // EE 1034 (item 3): the telegraph — a touch must dwell
+      // ~0.35 s before it can land. A fox who keeps moving is
+      // grazed, not hit; a fox who stands in it is reached.
+      // (The guardian encounter above has already begun at the
+      // touch itself — the hint stands while the blow gathers.)
+      const dwellSince = contactDwell.get(m.id);
+      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); continue; }
+      if (performance.now() - dwellSince < 350) continue;
+      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+        ? "The guardian reaches you. Strike it back — click, or F."
+        : null);
+      // It recoils to a distance — in subspace, where it lives —
+      // whether or not the blow landed, so a turned-aside thing does
+      // not camp on the fox and re-trigger every frame.
+      const away = { x: Math.sign(m.gx - cellOfBlock(Math.floor(state.pos.x))) || 1,
+                     y: Math.sign(m.gy - cellOfBlock(Math.floor(state.pos.z))) || 0 };
+      sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
+      if (state.hp < before) {
+        // The spoken line is for a hit that LANDS. (Playtest 1 /
+        // Will, 2026-11-22: the beat used to fire on every contact
+        // attempt — dozens of repeats of the same line in one
+        // session. A landed hit is an event; a blocked one is not.)
+        // BEAT-contact is RETIRED from the spoken rotation (feedback
+        // #24, Will: the line "should just be a noise"): an ordinary
+        // thing's landed hit cues with the damage flash, the hurt
+        // sound, and — v5 completes the replacement — a short burst
+        // of synthesized noise, the contact cue itself. No voice,
+        // no toast. The guardian keeps its own spoken line; it is
+        // one named foe, not a repeat.
+        if (m.kind === "guardian") {
+          playBeat("BEAT-guardian-contact");
+          // S-1 (EE 1100): the line SHOWS, like every other beat's.
+          // This was the one fire site with no toast, and the beat
+          // is not among the ruled text-exempt (border-down silent,
+          // strike-hold no dialogue, contact sound-only).
+          toast(BEAT_LINES["BEAT-guardian-contact"]);
+        }
+        else sfx.contactNoise();
+        sub.log("contact", realmName(state.realm),
+          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+      }
+    }
+  }
+}
+
+// EE 1034 (item 3): contact must DWELL before it can land —
+// the telegraph a fox can read and step out of. First-touch
+// times by monster id; an entry dies the frame the touch does.
+const contactDwell = new Map();
+
+// EE 1034 (item 3): battle mode, heard. Combat is a surface
+// thing or the guardian engaged with the fox — aggroed, or
+// hunting its grudge — within 12 blocks, in this realm. The
+// edges cue (in: two low tones; out: a soft fall) and a quiet
+// detuned drone rides underneath while it lasts. All from
+// the existing sfx kit; no new assets.
+let battleOn = false;
+function battleStep(now) {
+  const px = Math.floor(state.pos.x), pz = Math.floor(state.pos.z);
+=== key() and waitFor() helpers in harness 54 ===
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+235:async function waitFor(expr, timeoutMs, label) {
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+34-
+35-const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+36-const POLICY = process.env.NF_POLICY ||
+37-  "/home/wbic16/nf-everything/dummy-policy.txt";
+38-const policyExists = existsSync(POLICY);
+39-const policySha = policyExists
+40-  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+41-  : null;
+42-const chromeArgs = [
+43-  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+44-  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+45-  "--autoplay-policy=no-user-gesture-required",
+--
+70:    await sleep(200);
+71-  }
+72-  throw new Error("devtools endpoint never came up");
+73-}
+74-
+75-let msgId = 0;
+76-const pending = new Map();
+77-const consoleErrors = [];
+78-let ws;
+79-function send(method, params = {}) {
+80-  return new Promise((resolve, reject) => {
+81-    const id = ++msgId;
+82-    // Bounded wait (demo14, BUILD return for Item #1): a CDP
+=== prior e2e work dirs ===
+/tmp/nf-e2e-10
+/tmp/nf-e2e-11
+/tmp/nf-e2e-12
+/tmp/nf-e2e-13
+/tmp/nf-e2e-14
+/tmp/nf-e2e-15
+/tmp/nf-e2e-16
+/tmp/nf-e2e-17
+/tmp/nf-e2e-18
+/tmp/nf-e2e-19
+/tmp/nf-e2e-2
+/tmp/nf-e2e-20
+/tmp/nf-e2e-21
+/tmp/nf-e2e-22
+/tmp/nf-e2e-23
+/tmp/nf-e2e-24
+/tmp/nf-e2e-24-console.txt
+/tmp/nf-e2e-25
+/tmp/nf-e2e-25-console.txt
+/tmp/nf-e2e-26
+/tmp/nf-e2e-26-console.txt
+/tmp/nf-e2e-27
+/tmp/nf-e2e-27-console.txt
+/tmp/nf-e2e-28
+/tmp/nf-e2e-29
+/tmp/nf-e2e-3
+/tmp/nf-e2e-30
+/tmp/nf-e2e-30.txt
+/tmp/nf-e2e-31
+/tmp/nf-e2e-31.txt
+/tmp/nf-e2e-32
+/tmp/nf-e2e-33
+/tmp/nf-e2e-34
+/tmp/nf-e2e-35
+/tmp/nf-e2e-36
+/tmp/nf-e2e-37
+/tmp/nf-e2e-38
+/tmp/nf-e2e-39
+/tmp/nf-e2e-4
+/tmp/nf-e2e-40
+/tmp/nf-e2e-41
+/tmp/nf-e2e-42
+/tmp/nf-e2e-43
+/tmp/nf-e2e-44
+/tmp/nf-e2e-45
+/tmp/nf-e2e-46
+/tmp/nf-e2e-47
+/tmp/nf-e2e-48
+/tmp/nf-e2e-49
+/tmp/nf-e2e-5
+/tmp/nf-e2e-50
+/tmp/nf-e2e-51
+/tmp/nf-e2e-52
+/tmp/nf-e2e-53
+/tmp/nf-e2e-54
+/tmp/nf-e2e-6
+/tmp/nf-e2e-7
+/tmp/nf-e2e-8
+/tmp/nf-e2e-9
+/tmp/nf-e2e-config.xml
+/tmp/nf-e2e-demo25-config.xml
+/tmp/nf-e2e-demo26-scheme
+/tmp/nf-e2e-last-console.txt
+/tmp/nf-e2e-pass2.py
+/tmp/nf-e2e-prep.sh
+--- /tmp/nf-e2e-49
+  ok  monster contact drops HP (outside the ward)
+  .. fight #24: audio ctx at the hit: running
+  ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+--- /tmp/nf-e2e-50
+  ok  monster contact drops HP (outside the ward)
+  .. fight #24: audio ctx at the hit: running
+  ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+--- /tmp/nf-e2e-51
+  ok  monster contact drops HP (outside the ward)
+  .. fight #24: audio ctx at the hit: running
+  ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+--- /tmp/nf-e2e-52
+  ok  monster contact drops HP (outside the ward)
+  .. fight #24: audio ctx at the hit: running
+  ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+--- /tmp/nf-e2e-53
+  ok  monster contact drops HP (outside the ward)
+  .. fight #24: audio ctx at the hit: running
+  ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+=== correction code game3 bb9ee49 ===
+/home/wbic16/nf-repo/builds/demo73/game3.js:7291:  // F-2 (EE 1129): the correction window (gravityCorrection,
+/home/wbic16/nf-repo/builds/demo73/game3.js:7294:    ? gravityCorrection(known, state.realm, playerName, day, Date.now()) : null;
+/home/wbic16/nf-repo/builds/demo73/game3.js:7324:    toast("Correction — the down you just left is restored. That was the same shift, undone; the day's shift is spent.", 6000);
+/home/wbic16/nf-repo/builds/demo73/game3.js:11703:    correction: !!gravityCorrection(gravityKnownRecords(), state.realm, playerName, todayStr(), Date.now()),
+/home/wbic16/nf-repo/builds/demo73/world.js:2222:export function gravityCorrection(records, realmId, player, day, now) {
+  // Full range (a paid license, or the dragon) lifts the daily cap.
+  // The write gap stays either way, so the chart is never flooded.
+  const day = todayStr();
+  const known = gravityKnownRecords();
+  const unlocked = dialRangeUnlocked(isGenerator(eco) || BACKEND.sessionPaid, !!sub.dragonKilled).ok;
+  const dailyOpen = gravityShiftAllowed(known, state.realm, playerName, day);
+  // F-2 (EE 1129): the correction window (gravityCorrection,
+  // world.js — rationale there: no window = day-long softlock).
+  const correction = !dailyOpen && !unlocked
+    ? gravityCorrection(known, state.realm, playerName, day, Date.now()) : null;
+  if (!dailyOpen && !unlocked && !correction) {
+    toast("This realm's gravity has already been shifted today — one shift per realm per day.", 5000);
+    return;
+  }
+  // A correction is exempt from the write gap (same shift, undone).
+  if (!writeGapOpen(known, playerName, state.realm, Date.now()) && !correction) {
+    toast("The chart is still taking the last shift — give it a moment.", 3200);
+    return;
+  }
+  const { sx, sy } = playerScroll();
+  const dir = sub.flipGravity(state.realm, sx, sy);
+  // The shift is inscribed on the gravity scroll: that record IS
+  // the realm's new down, for every fox, from when the chart takes
+  // it — and it spends this fox's one shift in this realm today.
+  queueEcoLine(BACKEND.gravityCoord,
+    gravityShiftLine(state.realm, dir, playerName, day, Date.now()));
+  state.flips++;
+  startInvertFx(); // the inversion is real — the wooze rides it
+  showGravityWarp(); // — and the warp text announces it, big (demo18)
+  sfx.flip();
+  // The vault (or its absence) is generation: rebuild nearby NOW so
+  // the new down has somewhere to land you.
+  const pcx = Math.floor(state.pos.x / CHUNK), pcz = Math.floor(state.pos.z / CHUNK);
+  for (let dx = -1; dx <= 1; dx++)
+    for (let dz = -1; dz <= 1; dz++) regenerateChunk(pcx + dx, pcz + dz);
+  markScrollChunksDirty(state.realm, sx, sy);
+  playBeat(dir > 0 ? "BEAT-flip-down" : "BEAT-flip-up");
+  toast(BEAT_LINES[dir > 0 ? "BEAT-flip-down" : "BEAT-flip-up"], 5000);
+  if (correction) {
+    toast("Correction — the down you just left is restored. That was the same shift, undone; the day's shift is spent.", 6000);
+  }
+  banterLastFlipAt = performance.now();
+  banterFire({ type: "flip", toUp: dir < 0 });
+  guideNotify("flip");
+  syncReadout();
+}
+
+// ---------- the guide (Joy narrates; the guide guarantees the XP) --------------
+// The first minutes are engineered so a fresh player cannot finish
+// them without having DONE the two things that teach the world:
+//   1. played a chord of three numbers and been carried somewhere
+=== world gravityCorrection def ===
+export function gravityShiftAllowed(records, realmId, player, day) {
+  for (const r of records || []) {
+    if (r.realmId === realmId && r.player === player && r.day === day) return false;
+  }
+  return true;
+}
+
+// F-2 (Libby playtest, EE 1129): the correction window. Will's
+// standing rule — "the world still needs to still be playable
+// after the inversion" — outranks the no-free-reversal shape of
+// the daily rule where the two collide: a fox who flips into a
+// landing that strands them (the Hall's ceiling, a pit's
+// underside) had NO legal way back until tomorrow, because the
+// flip itself spent the day. So: flipping back to the direction
+// that stood before your own shift, within the window below, is
+// a CORRECTION of that shift, not a new one. Judged purely from
+// the records: the realm's latest line must be yours, from
+// today, inside the window, and it must be your ONLY line in
+// this realm today — after a correction the day is spent either
+// way, so no toggle loop exists. Because direction is binary
+// and yours is the realm's latest line, the correction
+// necessarily restores the pre-shift direction. Returns the
+// record being corrected, or null.
+export const GRAVITY_CORRECTION_MS = 120000;
+export function gravityCorrection(records, realmId, player, day, now) {
+  let latest = null;
+  let mineToday = 0;
+  for (const r of records || []) {
+    if (!r || r.realmId !== realmId) continue;
+    if (r.dir !== 1 && r.dir !== -1) continue;
+    if (!latest || r.ts >= latest.ts) latest = r;
+    if (r.player === player && r.day === day) mineToday++;
+  }
+  if (!latest) return null;
+  if (latest.player !== player || latest.day !== day) return null;
+  if (mineToday !== 1) return null;
+  if (now - latest.ts > GRAVITY_CORRECTION_MS) return null;
+  return latest;
+}
+
+// A2-GRAV (F-2, the fall itself): the physics-time arrest for a
+// gravity fall that has passed the plane where its landing surface
+// must exist. The vault is generation: baseBlockAt lays it at
+// CEIL_Y/CEIL_Y+1 over every column of an inverted realm, but the
+// view's collision reads generated chunk data, and a chunk generated
+// before the flip carries no vault until it is regenerated — and
+// regeneration after a flip is local (the flip's own scroll is
+// dirtied) and gradual (the signature sweep reaches only the first
+// few loaded chunks), so a fox walking the vault can step into a
+// still-stale chunk and fall UP through the open top of the world,
+// into the Nothing, until the fall-out catch far above WORLD_H
+// teleports it back. The correction window above cannot cover that
+// fall: it only re-opens the shift gate, for the shifter alone, for
+// 120 s — a fall minutes later, or under another fox's shift (whose
+// record is the latest, so no correction is ever offered), has no
+// correction at all. So the fall itself is arrested, at fall time,
+// on the world's own rule: inverted, the vault plane is the ground,
+// and a fall that has risen past the vault's underside without
+// landing lands there — the same feet plane surfaceStandY names in
+// the view (CEIL_Y - 0.01). The bedrock plane is the mirror bound
+// under normal gravity: feet can never lawfully stand below the
+// bedrock's top face (y = 1). Flight is exempt — flight holds the
+// gravity term's place and answers to its own controls. Returns
+// the feet y to land on, or null when the fall is lawful.
+export function gravityFallArrest(gravDir, y, velY, flying) {
+  if (flying) return null;
+  if (gravDir < 0 && velY > 0 && y > CEIL_Y - 0.01) return CEIL_Y - 0.01;
+  if (gravDir > 0 && velY < 0 && y < 1) return 1 + 1e-4;
+  return null;
+}
+

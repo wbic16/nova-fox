@@ -1,0 +1,403 @@
+===== thermal/melt function refs =====
+world.js:708:// clears engaged, and once the aggro grudge also cools the fight
+world.js:1270:export const THERMAL_RADIUS = 3;        // cells (centre distance) the fox warms
+world.js:1271:export const THERMAL_FORGET_RADIUS = 8; // beyond this the field forgets a cell
+world.js:1272:export const THERMAL_WARM_PER_TICK = 0.25;
+world.js:1273:export const THERMAL_COOL_PER_TICK = 0.05;
+world.js:1274:export const THERMAL_AMBIENT_CAP = 1;   // warmth from presence alone tops out here
+world.js:1275:export const THERMAL_MELT_AT = 1.5;     // the melt state begins (unreached in XS-1)
+world.js:1320:export const THERMAL_ACCENT_LEAN = 0.85; // lean toward the effective tint (XS-1 term)
+world.js:1321:export const THERMAL_LIFT = 0.2;         // luminance lift over the effective tint (XS-1 term)
+world.js:1322:export const THERMAL_HEAT_TINT = [1, 0.6, 0.26]; // the universal heat tint (amber register)
+world.js:1323:export const THERMAL_HEAT_LEAN = 0.6;    // share of the effective tint taken by the heat tint
+world.js:1324:export const THERMAL_HEAT_LIFT = 0.15;   // extra lift in the heat tint's own channels
+world.js:1346:// cools by THERMAL_COOL_PER_TICK toward ambient and is forgotten at
+world.js:1350:export function thermalTick(field, sub, realmId, foxX, foxZ) {
+world.js:1451:export function meltDeltaAt(layer, x, z) {
+world.js:1463:export function foxInMelt(layer, field, x, z) {
+world.js:1508:export function applyMelt(layer, field, sub, realmId, foxX, foxZ) {
+world.js:2854:        "the search cools — the pack disperses, each to where it rose");
+world.js:3025:      // past its haunt until the grudge cools (the monster step
+game3.js:157:  viewportCrossAt: 0, // F-GAME-57: the last viewport step-through (its cooldown keeps one crossing one crossing)
+game3.js:1885:// near the fox and cools the ones he leaves; the render rides the
+game3.js:3880:  // The declaration's ground, inside the heart only: deep teal glass.
+game3.js:5710:    // grudge cools in subspace.
+game3.js:7053://     cooldown. Bound like every verb, from the same store.
+game3.js:7716:// No cost, no cooldown: the Hall is the gate. No toast, no beat —
+game3.js:10514:// short cooldown keeps a double-tap from spending two.
+game3.js:10531:    return { ok: false, reason: "cooldown" };
+game3.js:11514:// cooldown is judged here on the sending side (mpPulseReady) and
+game3.js:13212:    nfPrint(`  portal view pixels (measured off the render target): pale-cool ${paleCool} · non-fog ${nonFog} · of ${w * h}`);
+===== world thermal region =====
+export const THERMAL_RADIUS = 3;        // cells (centre distance) the fox warms
+export const THERMAL_FORGET_RADIUS = 8; // beyond this the field forgets a cell
+export const THERMAL_WARM_PER_TICK = 0.25;
+export const THERMAL_COOL_PER_TICK = 0.05;
+export const THERMAL_AMBIENT_CAP = 1;   // warmth from presence alone tops out here
+export const THERMAL_MELT_AT = 1.5;     // the melt state begins (unreached in XS-1)
+export function thermalStateOf(warmth) {
+  return warmth >= THERMAL_MELT_AT ? "melt" : warmth > 0 ? "warm" : "cold";
+}
+// The sand-bearing judgement, read from the standing block: the
+// surface cell (y = heightAt) as baseBlockAt dresses it \u2014 sandstone
+// is the sand-state surface of the REALM_GEN mix/strata vocabulary
+// (mix "sand"/"pale" realms wear it whole; meadow realms wear it in
+// their dry flats). No new generation rule is introduced.
+export function isSandBearingAt(sub, realmId, x, z) {
+  const h = heightAt(realmId, x, z);
+  return baseBlockAt(sub, realmId, x, h, z, h) === BLOCK.SANDSTONE;
+}
+// The warm tint target, derived \u2014 never tabled: the realm's wg7
+// accent (derivedPaletteFor, itself a pure function of the realm's
+// 9-component rift coordinate) with its hue normalised to full
+// brightness, so warmth shifts a surface TOWARD the accent's hue at
+// any realm brightness. Two realms with different coordinates give
+// two different warm tints, recomputed on every call.
+export function warmTintFor(realmId) {
+  const accent = derivedPaletteFor(realmId).accent;
+  const r = (accent >> 16) & 255, g = (accent >> 8) & 255, b = accent & 255;
+  const mx = Math.max(r, g, b);
+  if (mx === 0) return 0xffffff;
+  const s = 255 / mx;
+  return ((Math.round(r * s) << 16) | (Math.round(g * s) << 8)
+    | Math.round(b * s)) >>> 0;
+}
+// The vertex-colour multiplier a warmth value applies over a cell's
+// standing shade: 1 (no change) at ambient, rising toward the warm
+// tint's hue with a small luminance lift — heat you can see. The
+// view multiplies its standing vertex colours by this in place; it
+// never remeshes for warmth.
+//
+// EE 1609 (F-GAME-77 played-path fix): the accent lean alone is a
+// null effect in any realm whose wg7 accent is achromatic — Nova's
+// accent is rgb(17,17,17), which hue-normalises to white, so the
+// old formula gave a uniform brightness lift and no hue shift at
+// all in the starting realm. The effective tint now ALSO blends
+// toward a universal heat tint (the amber register, the same in
+// every realm) by THERMAL_HEAT_LEAN, and the lift rides the blended
+// tint at THERMAL_HEAT_LIFT: as warmth rises the warmed colour
+// differs from base in HUE as well as brightness in EVERY realm,
+// while the realm's own accent still leans the result — two realms
+// keep two different warm multipliers, derived, never tabled.
+export const THERMAL_ACCENT_LEAN = 0.85; // lean toward the effective tint (XS-1 term)
+export const THERMAL_LIFT = 0.2;         // luminance lift over the effective tint (XS-1 term)
+export const THERMAL_HEAT_TINT = [1, 0.6, 0.26]; // the universal heat tint (amber register)
+export const THERMAL_HEAT_LEAN = 0.6;    // share of the effective tint taken by the heat tint
+export const THERMAL_HEAT_LIFT = 0.15;   // extra lift in the heat tint's own channels
+export function thermalWarmMultiplier(realmId, warmth) {
+  const w = Math.max(0, Math.min(1, warmth));
+  const tint = warmTintFor(realmId);
+  const n = [((tint >> 16) & 255) / 255, ((tint >> 8) & 255) / 255,
+    (tint & 255) / 255];
+  const eff = n.map((v, i) => v * (1 - THERMAL_HEAT_LEAN)
+    + THERMAL_HEAT_TINT[i] * THERMAL_HEAT_LEAN);
+  return eff.map((v, i) => 1 + w * (v - 1) * THERMAL_ACCENT_LEAN
+    + w * THERMAL_LIFT * v + w * THERMAL_HEAT_LIFT * THERMAL_HEAT_TINT[i]);
+}
+// A fresh field: no warmth anywhere, no warm sand seen yet. Cells
+// are a Map of "x,z" -> warmth in (0, THERMAL_AMBIENT_CAP].
+export function newThermalField() {
+  return { realmId: null, cells: new Map(), sawWarm: false };
+}
+export function thermalWarmthAt(field, x, z) {
+  return field.cells.get(x + "," + z) || 0;
+}
+// One tick of the field around the fox at (foxX, foxZ) in realmId.
+// Sand-bearing cells within THERMAL_RADIUS warm by
+// THERMAL_WARM_PER_TICK up to the ambient cap; every other held cell
+// cools by THERMAL_COOL_PER_TICK toward ambient and is forgotten at
+// zero, or at once beyond THERMAL_FORGET_RADIUS. Returns
+// { firstWarm } \u2014 true exactly once per field, on the first tick
+// any warm sand exists (the teaching leg's trigger, \u00a72.6).
+export function thermalTick(field, sub, realmId, foxX, foxZ) {
+  if (field.realmId !== realmId) { field.cells.clear(); field.realmId = realmId; }
+  const warmed = new Set();
+  const x0 = Math.floor(foxX - THERMAL_RADIUS - 1), x1 = Math.floor(foxX + THERMAL_RADIUS + 1);
+  const z0 = Math.floor(foxZ - THERMAL_RADIUS - 1), z1 = Math.floor(foxZ + THERMAL_RADIUS + 1);
+  for (let x = x0; x <= x1; x++) {
+    for (let z = z0; z <= z1; z++) {
+      if (Math.hypot(x + 0.5 - foxX, z + 0.5 - foxZ) > THERMAL_RADIUS) continue;
+      if (!isSandBearingAt(sub, realmId, x, z)) continue;
+      const key = x + "," + z;
+      field.cells.set(key, Math.min(THERMAL_AMBIENT_CAP,
+        (field.cells.get(key) || 0) + THERMAL_WARM_PER_TICK));
+      warmed.add(key);
+    }
+  }
+  for (const [key, w] of [...field.cells]) {
+    if (warmed.has(key)) continue;
+    const [x, z] = key.split(",").map(Number);
+    if (Math.hypot(x + 0.5 - foxX, z + 0.5 - foxZ) > THERMAL_FORGET_RADIUS) {
+      field.cells.delete(key);
+      continue;
+    }
+    const nw = w - THERMAL_COOL_PER_TICK;
+    if (nw <= 0.001) field.cells.delete(key); else field.cells.set(key, nw);
+  }
+  let firstWarm = false;
+  if (!field.sawWarm && field.cells.size > 0) { field.sawWarm = true; firstWarm = true; }
+  return { firstWarm };
+}
+
+// ---------- ExoSand XS-2 (F-GAME-78 + F-GAME-89, EE 1590): the melt + the Sand Power ----------
+// EXOSAND-GEOMETRY-DESIGN.md §2.1/§2.2/§2.6/§6 XS-2. The fox's sand
+// skill, in the record's own words (design §2.1): "his sand power".
+// Named in the Fox Vision pattern — two plain words for a thing the
+// fox HAS: SAND POWER. The skill is gated on the first monster
+// defeat: that defeat charges flux through economy.js's single
+// credit seam (creditDefeatFlux), the shaping teaching fires on the
+// charge (design §2.6), and the skill is held from that moment.
+// Before the skill, NO melt verb exists — warmth only (XS-1's
+// tease). After it, the melt answers (game3.js trySandMelt).
+export const SAND_SKILL_NAME = "Sand Power";
+export function newSandSkill() {
+  return { held: false, taught: false };
+}
+// The gate step, pure: the first flux charge grants the skill and
+// fires the teaching exactly once; later charges change nothing.
+export function sandSkillGainOnCharge(skill) {
+  if (skill.held) return { gained: false, teach: false };
+  skill.held = true;
+  const teach = !skill.taught;
+  skill.taught = true;
+  return { gained: true, teach };
+}
+export const MELT_RADIUS = 3;      // cells (centre distance) — the contact/fight neighbourhood (§2.1)
+export const MELT_MAX_DELTA = 2;   // wg8 discipline (§7.5): a column moves at most |delta| <= 2 per melt event
+export const MELT_BOOST = 2;       // the field value activation drives near cells to — past THERMAL_MELT_AT (1.5)
+export const MELT_WADE_FACTOR = 0.55; // wading: the fox moves at this share of his pace in his own melt
+// Melt exclusion: the wg8 zones (deltaExcluded — Arrival pad,
+// dungeon footprint, item spots) PLUS standing carve footprints
+// (the shared geometry record and the chisel map) PLUS the shared
+// record's own playability refusal (geoEditRefusal: spawn ground,
+// the Hall, the Deep Stone, the sealed route).
+export function meltExcluded(sub, realmId, x, z) {
+  if (deltaExcluded(realmId, x, z)) return true;
+  const geo = sub && sub.geo ? sub.geo.get(realmId) : null;
+  if (geo) for (const k of geo.keys()) {
+    const [gx, , gz] = k.split(",").map(Number);
+    if (gx === x && gz === z) return true;
+  }
+  const ch = sub && sub.chisel ? sub.chisel.get(realmId) : null;
+  if (ch) for (const k of ch.keys()) {
+    const [gx, , gz] = k.split(",").map(Number);
+    if (gx === x && gz === z) return true;
+  }
+  return false;
+}
+// Why a column refuses the melt, by name — null when it may melt.
+// BEDROCK and DEEPSTONE refuse by name, as they refuse the carve.
+export function meltRefusal(sub, realmId, x, z) {
+  if (meltExcluded(sub, realmId, x, z)) return "excluded";
+  const h = sub.groundHeightAt(realmId, x, z);
+  // The STANDING block judges: a session override first, then the
+  // shared record's placed block (chiselYield's judge), then base.
+  const ov = sub.overrides && sub.overrides.get(realmId)
+    ? sub.overrides.get(realmId).get(x + "," + h + "," + z) : undefined;
+  const b = ov !== undefined ? ov
+    : chiselYield(sub, realmId, x, h, z).block;
+  if (b === BLOCK.BEDROCK) return "bedrock";
+  if (b === BLOCK.DEEPSTONE) return "deepstone";
+  if (!isSandBearingAt(sub, realmId, x, z)) return "not-sand";
+  if (geoEditRefusal(realmId, x, h, z, BLOCK.AIR)) return "excluded";
+  return null;
+}
+// The melt layer: a RUNTIME layer over generation, in the spirit of
+// wg8's derived layer and XS-1's field — session state, NEVER
+// written to the shared geometry record (only XS-3's set writes
+// there) and never into generation. cells: "x,z" -> total slumped
+// amount (a positive count of blocks the column has yielded).
+export function newMeltLayer() {
+  return { realmId: null, cells: new Map(), events: 0 };
+}
+export function meltDeltaAt(layer, x, z) {
+  return layer.cells.get(x + "," + z) || 0;
+}
+// The ground a melted column stands at: the edited ground
+// (groundHeightAt — which already reads this layer's slump through
+// the session override mechanism, the muffin precedent) — named
+// here so stand/monster reads have one melt-aware surface to read.
+export function meltGroundHeightAt(layer, sub, realmId, x, z) {
+  return sub.groundHeightAt(realmId, x, z);
+}
+// Wading: the fox stands IN his melt where his own column has
+// slumped, or where the field at his feet is at melt state.
+export function foxInMelt(layer, field, x, z) {
+  return meltDeltaAt(layer, x, z) > 0 ||
+    (field ? thermalWarmthAt(field, x, z) >= THERMAL_MELT_AT : false);
+}
+// EE 1609: would an activation here change at least one cell?
+// applyMelt's own terms, read purely — the same candidate radius,
+// the same meltRefusal gate, the same slump-toward-lowest-neighbour
+// rule on the same standing heights, the same bedrock/deepstone
+// yield check — WITHOUT mutating anything: no field boost, no
+// override, no layer cell. game3.js asks this BEFORE spending flux,
+// so a press on ground that cannot flow costs nothing.
+export function meltWouldFlow(layer, field, sub, realmId, foxX, foxZ) {
+  const cx = Math.floor(foxX), cz = Math.floor(foxZ);
+  const heightOf = (x, z) => sub.groundHeightAt(realmId, x, z);
+  for (let x = cx - MELT_RADIUS - 1; x <= cx + MELT_RADIUS + 1; x++) {
+    for (let z = cz - MELT_RADIUS - 1; z <= cz + MELT_RADIUS + 1; z++) {
+      if (Math.hypot(x + 0.5 - foxX, z + 0.5 - foxZ) > MELT_RADIUS) continue;
+      if (meltRefusal(sub, realmId, x, z)) continue;
+      const cur = heightOf(x, z);
+      let lowest = cur;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        lowest = Math.min(lowest, heightOf(x + dx, z + dz));
+      }
+      if (cur <= lowest) continue; // the hollow: flow pools here, it does not yield
+      let delta = Math.min(cur - lowest, MELT_MAX_DELTA);
+      while (delta > 0) {
+        const y = cur - delta + 1;
+        const bb = baseBlockAt(sub, realmId, x, y, z, heightAt(realmId, x, z));
+        if (bb === BLOCK.BEDROCK || bb === BLOCK.DEEPSTONE) delta--;
+        else break;
+      }
+      if (delta > 0) return true;
+    }
+  }
+  return false;
+}
+// One melt event at (foxX, foxZ): the thermal field near the fox is
+// driven PAST the melt threshold (the ambient cap never does this),
+// and every meltable sand-bearing surface cell in MELT_RADIUS
+// slumps toward its lowest neighbour — bounded by MELT_MAX_DELTA
+// per event, expressed through the session override layer (AIR over
+// the yielded surface blocks, exactly as a muffin-taking expresses
+// itself; the shared record is never touched). A hollow — a cell
+// already at its lowest neighbour's level — does not slump: it is
+// where the flow pools. Returns the changed columns, once each.
+export function applyMelt(layer, field, sub, realmId, foxX, foxZ) {
+  if (layer.realmId !== realmId) { layer.cells.clear(); layer.realmId = realmId; }
+  if (field && field.realmId !== realmId) { field.cells.clear(); field.realmId = realmId; }
+  const cx = Math.floor(foxX), cz = Math.floor(foxZ);
+  const cand = [];
+  for (let x = cx - MELT_RADIUS - 1; x <= cx + MELT_RADIUS + 1; x++) {
+    for (let z = cz - MELT_RADIUS - 1; z <= cz + MELT_RADIUS + 1; z++) {
+      if (Math.hypot(x + 0.5 - foxX, z + 0.5 - foxZ) > MELT_RADIUS) continue;
+      if (meltRefusal(sub, realmId, x, z)) continue;
+      cand.push({ x, z });
+      if (field) field.cells.set(x + "," + z, MELT_BOOST);
+    }
+  }
+  const heightOf = (x, z) => meltGroundHeightAt(layer, sub, realmId, x, z);
+  const snap = new Map();
+  const snapOf = (x, z) => {
+    const k = x + "," + z;
+    if (!snap.has(k)) snap.set(k, heightOf(x, z));
+    return snap.get(k);
+  };
+  const changed = [];
+  for (const { x, z } of cand) {
+    const cur = snapOf(x, z);
+    let lowest = cur;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      lowest = Math.min(lowest, snapOf(x + dx, z + dz));
+    }
+    if (cur <= lowest) continue; // the hollow: flow pools here, it does not yield
+    let delta = Math.min(cur - lowest, MELT_MAX_DELTA);
+    // The yielded blocks themselves must not be bedrock/deepstone.
+    while (delta > 0) {
+      const y = cur - delta + 1;
+      const bb = baseBlockAt(sub, realmId, x, y, z, heightAt(realmId, x, z));
+      if (bb === BLOCK.BEDROCK || bb === BLOCK.DEEPSTONE) delta--;
+      else break;
+    }
+    if (delta <= 0) continue;
+    for (let y = cur - delta + 1; y <= cur; y++) {
+      sub.setOverride(realmId, x, y, z, BLOCK.AIR);
+    }
+    const key = x + "," + z;
+    layer.cells.set(key, (layer.cells.get(key) || 0) + delta);
+    changed.push({ x, z, delta, from: cur, to: cur - delta });
+  }
+  if (changed.length) layer.events++;
+  return { changed, boosted: cand.length };
+}
+
+export function heightAt(realmId, x, z) {
+  return baseHeightAt(realmId, x, z) + deltaH(realmId, x, z);
+}
+// Feature-parameter derivations (genChunk dressing only, §3.2):
+// the boulder cluster gate and the grove noise cell, keyed to the
+// coordinate. Density, trunk, canopy, mode, step and strataPeriod
+// stay REALM_GEN's — the named differences stay named.
+export function boulderClusterGate(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 0.42 + 0.02 * ((c[5] % 5) - 2);
+}
+export function groveCell(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 20 + (c[3] % 5);
+}
+===== collect functions =====
+game3.js:2930:function collectMirror() { BACKEND.collectGrants = collectState.grants; }
+game3.js:2931:function collectPersistQueue() { LS.set("nova-phox-collect-queue", collectState.queue); }
+game3.js:2932:function collectRealmId(realmName) {
+game3.js:2936:function collectEntriesForRealm(realmId) {
+game3.js:2939:function collectPlacements(realmId) { return placementsForRealm(collectEntriesForRealm(realmId)); }
+game3.js:2943:function collectSub() {
+game3.js:2953:async function collectFetchText(coord) {
+game3.js:2964:async function collectReadBack() {
+game3.js:2980:function collectEnsureRecords(realmId) {
+game3.js:2993:function collectEnsureGrantRecords() {
+game3.js:3011:async function collectPost(entry, queued) {
+game3.js:3045:function collectMeet(entry) {
+game3.js:3058:function collectTick() {
+game3.js:3068:  return collectMeet(entry);
+game3.js:3072:async function collectFlushQueue() {
+game3.js:3129:function collectBoardLineNow() { return collectBoardLine(collectState, BACKEND.collectTotal); }
+game3.js:3130:function collectBookLinesNow() {
+game3.js:3209:// The proximity tick, parallel to collectTick(): edge-triggered
+game3.js:12784:  collectTick(); // EE 1348: approaching a character plays the meeting
+===== quest giver functions =====
+game3.js:1715:  "BEAT-giver-seren-offer": "Seren: I am the pathfinder who keeps track of travelers overdue for Homecoming. Three travelers have not yet come home, Fox — meet 3 of them, then come back to me.",
+game3.js:2162:// no web API offers either, and this build does not pretend
+game3.js:3157:// surfaceStandY), approach offers the quest (playBeat + the
+game3.js:3172:function persistQuestGivers() { LS.set(QG_LS_KEY, qgState); }
+game3.js:3212:function giverTick() {
+game3.js:3221:  if (decision.action === "offer") {
+game3.js:3224:    playBeat(giver.offerBeat);
+game3.js:3225:    toast(BEAT_LINES[giver.offerBeat], 9000);
+game3.js:3227:    return "offer";
+game3.js:3232:    if (res.firstTime) sub.log(QG_OP, `${realmName(giver.realm)} — ${giver.name}`, "a quest is completed: bring them home — travelers overdue for Homecoming, met");
+game3.js:3239:  return null; // busy (another giver-quest active) or in flight: the offer waits
+game3.js:4474:// warm light in it. Walking up to it offers the telling panel;
+game3.js:4521:// walking up to the door offers the panel, once per approach —
+game3.js:4522:// stepping away and back offers it again.
+game3.js:6478:// recovery the fall-catch uses, offered as a verb (Esc menu +
+game3.js:9150:    `<span class="realmstatus">${due ? `Joy's next mark: ${encodeMorse(due.symbol)} · box ${due.box}` : "nothing due — walk, and Joy offers the next mark"}</span>` +
+game3.js:10116:// offers once a user has paid, with reset always available. A
+game3.js:10117:// free-tier player is offered nothing here: no selection (their
+game3.js:10127:  // unless home selection was offered, so no player ever saw his
+game3.js:12786:  giverTick(); // EE 1576: approaching a quest giver offers / completes
+game3.js:13022:requestAnimationFrame(() => requestAnimationFrame(() => bootProgress.complete()));
+game3.js:13951:  // offer her a moment headlessly.
+questgivers.js:3:// and offer a task, in the game's existing UI terms only (design
+questgivers.js:42:    offerBeat: "BEAT-giver-seren-offer",
+questgivers.js:52:export function newQuestGiverState() {
+questgivers.js:53:  return { active: null, progress: 0, baseline: 0, offered: [], completed: [] };
+questgivers.js:58:export function loadQuestGiverState(raw) {
+questgivers.js:64:  for (const k of ["offered", "completed"]) {
+questgivers.js:119:// ---------- the loop: offer / accept / complete ----------------------------
+questgivers.js:121://   another quest active  -> "busy"   (this giver's offer waits)
+questgivers.js:122://   this quest, target met -> "complete"
+questgivers.js:123://   this quest, in flight  -> "none"  (no re-offer while it runs)
+questgivers.js:124://   no quest active        -> "offer" (the quest accepts on approach)
+questgivers.js:133:  return { action: "offer" };
+questgivers.js:144:  if (!state.offered.includes(giverId)) state.offered.push(giverId);
+questgivers.js:150:// giver whose quest was completed can offer again (qgApproach
+questgivers.js:171:export function qgObjectiveChoice(questDone, hasActiveGiverQuest) {
+===== mp pulse functions =====
+game3.js:8427:function pulseRift(now, dist) {
+game3.js:11438:  lastHeal: null, pulsesSent: 0,
+game3.js:11494:function mpOnPulse(msg, now) {
+game3.js:11506:    mp.lastHeal = { from: verdict.name, at: now, amount: state.hp - before };
+game3.js:11518:function mpPulse() {
+game3.js:11522:  mp.pulsesSent++;
+game3.js:12294:  if (e.code === BIND.pulse) { mpPulse(); return; }
+game3.js:14247:    lastHeal: mp.lastHeal, pulsesSent: mp.pulsesSent,
+game3.js:14249:  mpPulse: () => mpPulse(),
+mp.js:82:export function mpEncodePulse(p) {
+mp.js:316:export function mpPulseReady(lastSentAt, now) {
+mp.js:320:export function mpPulseJudge(selfId, selfPos, msg, lastBySource, now, house) {

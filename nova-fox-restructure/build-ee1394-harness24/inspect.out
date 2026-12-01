@@ -1,0 +1,73 @@
+--- demo77 refs in harness ---
+--- NF_URL / NF_PORT / port lines ---
+17:import { spawn } from "node:child_process";
+18:import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+19:import { tmpdir } from "node:os";
+20:import { dirname, join } from "node:path";
+21:import { fileURLToPath, pathToFileURL } from "node:url";
+22:import { createHash } from "node:crypto";
+24:const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+26:const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+87:    // port 9335 with sibling trees' harnesses; a sibling's
+88:    // wsUrl() finds the FIRST page on the shared port — another
+92:    // ever settled the promise. The port is private now (above);
+142:// of teleporting — the crossing happens by walking through it.
+174:  // other end on the first frame after teleportTo, so the
+181:  // teleport precondition — not as a gravity fix. The #37
+184:  // or an attempt timeout retries from a fresh teleport.
+189:    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+500:    await evalJs("NOVA_FOX3.portalState().viewOk") === true &&
+501:    await evalJs("NOVA_FOX3.portalState().destRealm") === "ashfall" &&
+502:    await evalJs("NOVA_FOX3.portalState().renders") >= 1);
+503:  const pxWith = await evalJs("NOVA_FOX3.portalPixels()");
+505:  const pxWithout = await evalJs("NOVA_FOX3.portalPixels()");
+506:  check("the portal view renders a real place, not an empty target",
+520:  await evalJs("NOVA_FOX3.teleportTo(13, 11)");
+545:    NOVA_FOX3.teleportTo(m.gx * 2 - 1, m.gy * 2 + 1);
+579:        NOVA_FOX3.teleportTo(m.gx * 2 - 1, m.gy * 2 + 1);
+615:  await evalJs("NOVA_FOX3.teleportTo(15, 12)");
+757:    await waitFor("NOVA_FOX3.portalState().open", 6000, "link opens"));
+758:  const linkId = await evalJs("NOVA_FOX3.portalState().linkId");
+--- monster fields: id usage in harness ---
+504:  await evalJs("NOVA_FOX3.sub.monsters.find((m) => m.id === window.__markerId).alive = false");
+544:    const m = NOVA_FOX3.sub.monsters.find((m) => m.kind === "wisp");
+561:    await evalJs("NOVA_FOX3.sub.monsters.find(m => m.kind === 'wisp').hp") === 1);
+577:        const m = NOVA_FOX3.sub.monsters.find((m) => m.kind === "wisp");
+798:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.near});
+801:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
+951:    const m = NOVA_FOX3.sub.monsters.find(
+1011:    const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian");
+1049:      const g = S.sub.monsters.find((m) => m.kind === "guardian");
+1061:      const g2 = S.sub.monsters.find((m) => m.kind === "guardian");
+1669:    let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+1674:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1680:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1698:  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; } return !!m; })()`);
+1700:    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+--- monster object shape in game3.js/world.js ---
+1966:      id: ++this._monsterSeq, realmId, gx, gy, kind,
+world.js:2005:    this.monsters.push(m);
+--- any m.id / monster.id in game sources ---
+172:state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+4658:  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+4685:    seen.add(m.id);
+4691:      const was = banterVis.get(m.id) || false;
+4693:        banterVis.set(m.id, true);
+4694:        banterVisSince.set(m.id, performance.now());
+4707:        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+4715:        banterVis.set(m.id, false);
+4716:        banterFire({ type: "glimpseEnd", monsterId: m.id,
+4717:          durationMs: performance.now() - (banterVisSince.get(m.id) || performance.now()),
+4662:    for (const o of sub.monsters) {
+4683:  for (const m of sub.monsters) {
+4702:        for (const m2 of sub.monsters) {
+4824:// world's own roll \u2014 never from sub.monsters \u2014 and nothing in
+5640:  const g = sub.monsters.find(
+5666:    const m = sub.monsters.find((mm) => mm.id === ev.monsterId);
+5686:  const g = sub.monsters.find(
+5723:  for (const m of sub.monsters) {
+5798:    for (const m of sub.monsters) {
+5830:  const m = sub.monsters.find((mm) => mm.id === dmgPopupOwner);
+=== INSPECT DONE ===
