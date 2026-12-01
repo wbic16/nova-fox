@@ -1,0 +1,276 @@
+=== GAME CODE PATH ===
+--- world.js familiarSeen/monsterVisible/vision ---
+1:// Nova Fox demo2 — the world module: subspace physics + generation.
+5://   * PHYSICS lives entirely in subspace. Per-scroll Life grids step
+65:// Each realm also carries a subspace coordinate — WHERE it sits in
+67:// this world is derived from subspace, not simply 'inspired' by
+127:// A realm's subspace coordinate (a copy — callers may not rewrite
+135:export function subspaceDelta(idA, idB) {
+139:// The subspace distance between two realms: the Euclidean length
+142:export function subspaceDistance(idA, idB) {
+143:  return Math.hypot(...subspaceDelta(idA, idB));
+155:  const delta = subspaceDelta(idA, idB);
+344:// guardian the subspace keeps there.
+360:// it provides night vision of all familiars within subspace range."
+364:// slice at once, out to the range at which subspace itself keeps
+366:// "subspace range" live in these comments and the view's only;
+369:// The familiar's subspace range, in Life cells: the haunt radius
+447:// monster carries, in subspace cell space (radians, atan2(dy, dx)
+471:// The mesh's yaw for a subspace heading: the view's convention is
+497:// more dangerous." The fight clock lives here, in subspace, beside
+612:export function foxVisionToggle(on, insideHall) {
+658:// suite can pin it (the foxVisionToggle idiom). The sin(now/340)
+669:export function foxVisionReveals(m, pcx, pcy) {
+750:  blurb: "a small piece of subspace, baked \u2014 it smells faintly of galaxies",
+1248:// ---------- the subspace ---------------------------------------------------
+1323:    // Monsters live in subspace from the start: most scrolls hold one.
+1566:  // One tick of the world's own physics, all of it in subspace:
+2352:      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+2400:  // different regions of subspace, but can be carried across by
+2428:  monsterVisible(m) {
+2561:      // NOT step the thing in subspace — monster movement has one
+2751:  // subspace, applied without a flip's inscription — reading is not
+2786:  // EE 1023 (item 1): rift links REGISTER in subspace. While a link
+2791:  // only; subspace now accommodates it.) Ends arrive in the view's
+2901:// Will's ruling (2026-11-26): gravity is stored in subspace on a
+3214:// ---------- mutable subspace geometry (P-1, EE 1087 batch) ----------------
+3215:// Will (EE 1087): world geometry itself becomes a subspace record.
+3814:// ---------- generation: subspace state -> voxel chunks ----------------------
+3850:    // is turned — the ceiling exists because subspace says down is up.
+4032:// overrides. Pure in (subspace state, chunk coords): the same state
+4261:  // player has written into subspace, resolved. After the tunnels
+4378:// the gateway answers them, and the local subspace's own inscription
+4716:// ---------- the view of subspace (Will, EE 1286) ----------------------
+4717:// "stars in Nova Fox render from a view of subspace." The sky is
+4719:// subspace from that realm's position. The galaxies and the stars
+4720:// are structures IN subspace, at authored subspace positions; a
+4724:// the coordinate's VIEW of subspace, so realm-to-realm sky
+4725:// differences follow from position: the same subspace, viewed
+4734:// Nova Prime [1,1,1, 1,1,1, 1,1,1] therefore views subspace from
+4738:export function subspaceViewpoint(realmId) {
+4748:// The starfield IN subspace: SKY_STAR_COUNT points in a ball of
+4749:// radius SUBSPACE_STAR_RADIUS about the subspace origin, from a
+4756:export function subspaceStars() {
+4780:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+4781:  return subspaceStars().map((s) => {
+4787:// The galaxies: six named spiral structures IN subspace. Each
+4788:// carries an authored subspace position (pos, in the frame above),
+4789:// a physical size (size, subspace units — its disc radius), a disc
+4811:// direction from the realm's viewpoint, subspace distance,
+4815:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+4839:// Points of one galaxy IN subspace: a flat spiral disc of radius
+4840:// g.size around its subspace position, in the plane perpendicular
+4868:// Points of one galaxy as one realm sees them: its subspace disc
+4871:  const vp = subspaceViewpoint(realmId) || subspaceViewpoint("nova");
+--- game3.js familiarSeen/monsterVisible/vision ---
+3:// Three.js renders a first-person voxel world GENERATED from subspace
+30:// init, the subspace's construction, the renderer's creation, the
+158:  foxVision: false, // Fox Vision: the Hall sense (Will, 2026-11-26)
+322:  // noise when struck" — the recoil lives in subspace (recoilTicks);
+2696:// Will's ruling (2026-11-26): gravity is stored in subspace on a
+4026:  // its PROJECTED angular radius (physical size / subspace
+4108:// EE 1286: the sky is this realm's view of subspace — when the
+4982:  else if (visionReveals(m)) target = 0.55;
+5066:      const vis = sub.monsterVisible(m);
+5080:              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+5112:    const revealed = visionReveals(m);
+5115:    else if (sub.monsterVisible(m) || revealed) target = 1;
+5131:    // grudge cools in subspace.
+5157:      // from the fox and squashes while subspace's recoilTicks last.
+5170:      // F-GAME-41: the rendered facing IS the subspace heading —
+5257:    // when close \u2014 the amble-away step itself lives in subspace
+5531:// ---------- player physics (the view obeys subspace gravity) ----------------
+6078:// EE 1037 (item 3): the Shadow's slam, applied. subspace raises the
+6085:// A2-MONSTER: the fight clock's view half. subspace fired an RPG
+6162:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+6206:      // It recoils to a distance — in subspace, where it lives —
+6408://     subspace (m.snareTicks; the tick's shared step computation
+6513:  // A2-MONSTER: recoil is set in subspace by the landed strike; the
+6557:    if (!familiarSeen(m)) continue;
+6601:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+6633:  // exposure — the gate lives in subspace (guardianStrikeDamage);
+6926:// it provides night vision of all familiars within subspace
+6927:// range." The rules live in world.js (inTheHall, foxVisionToggle,
+6928:// foxVisionReveals, FAMILIAR_RANGE_CELLS); the view composes them.
+6938:function foxVisionActive() {
+6939:  return state.foxVision && playerInHall();
+6941:function visionReveals(m) {
+6942:  if (!foxVisionActive() || !m.alive || m.realmId !== state.realm) return false;
+6943:  return foxVisionReveals(m,
+6951:function familiarSeen(m) {
+6952:  return sub.monsterVisible(m) || visionReveals(m);
+6955:  state.foxVision = foxVisionToggle(state.foxVision, playerInHall());
+7005:// "monsters start out native to different regions of subspace, but
+7026:// they are in subspace"; "use the *shape* of CYOA"): each realm
+7186:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+7267:  // difference between the two ends' realms in subspace
+7343:  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+7441:// (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+8099:// A microcosm of subspace on the instrument. Morse chooses the next
+10772:// samples instead of the subspace's monsters.
+10880:// worldToPhext (world.js) serializes the actual subspace — opened
+10908:// merge, because the chart holds no such thing: the local subspace
+11774:  "#board, #realms, #subspace, #intro-viewer, #login-screen, " +
+11916:  if (state.foxVision && !playerInHall()) state.foxVision = false;
+11973:  // The quest: reaching the stone is checked against the subspace.
+12040:// ---------- subspace physics tick -------------------------------------------------------------
+12048:  // tick — the traversal the growth lend in subspace reads.
+12319:  nfPrint(`you hang ${state.gravDir > 0 ? "down" : "UP"} (gravDir ${state.gravDir}) · subspace: scroll ${sx},${sy} of ${state.realm} declares ${g > 0 ? "down" : "UP"} (gravityOf ${g}) · the two ${state.gravDir === g ? "agree" : "differ"}`);
+12332:  if (r.geo) nfPrint(`  geometry: radius ${r.geo.radius.toFixed(4)} · disc ${r.geo.disc.toFixed(3)} · segments ${r.geo.segments} · subspace distance ${r.geo.distance ? r.geo.distance.toFixed(3) : "?"}`);
+12541:  gravity: { usage: "gravity — your orientation and the subspace value under you", run: () => nfCmdGravity() },
+13095:  // demo10 handles: gravity in subspace — read what this fox knows
+13135:    realm: state.realm, viewpoint: subspaceViewpoint(state.realm),
+13232:  foxVisionState: () => ({
+13233:    on: state.foxVision, inHall: playerInHall(), active: foxVisionActive(),
+13235:  familiarSeen: (id) => {
+13237:    return m ? familiarSeen(m) : false;
+13260:    // the link's subspace span (Leg A): the coordinate difference
+13284:  // Leg A handles: the realms' subspace coordinates and the ring
+=== monsterVisible full ===
+2428:   monsterVisible(m) {
+2428:  monsterVisible(m) {
+     1	    m.searchTicks = 0;
+     2	    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+     3	      `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+     4	    return true;
+     5	  }
+     6	  monsterVisible(m) {
+     7	    if (!m.alive) return false;
+     8	    if (m.kind === "wisp") return true; // the training thing stays in the light
+     9	    if (m.engaged) return true; // EE 995: engaged things do not fade
+    10	    // Item #6: the husk does not phase-dance — it stays shown for
+    11	    // two phases of three (the Bright Charm's longer glimpse is
+    12	    // its natural state, inside this same visibility mechanism).
+    13	    if (m.kind === "husk") return m.phase !== 2;
+    14	    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+    15	    if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    16	    if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    17	    if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+    18	    // THE FLICKER: shown fully at rest; while bursting it is between
+    19	    // glimpses — the phase mechanism inverted from the glimmer,
+    20	    // showing only on phase 2. Visibility only, never invulnerability.
+    21	    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+    22	    return m.phase === 0;
+    23	  }
+    24	  // A strike that lands: the thing is edited out of the world, and
+    25	  // the place keeps the scar — an override the generator will honor
+    26	  // on every future derivation of that chunk.
+    27	  strikeMonster(m, strikerCell = null) {
+    28	    if (!m.alive) return false;
+    29	    // A2-MONSTER: a braced thing turns the blow — the guard/brace
+    30	    // action's whole worth. The glance spends the brace, deals
+    31	    // nothing, and does not count as a landed strike (no recoil).
+    32	    // THE BRACEHOLD: its brace turns only a FRONTAL blow (the fox
+    33	    // inside its heading arc, the F-GAME-41 gate read the other
+    34	    // way) — a strike from behind its arc lands true and does not
+    35	    // spend the brace. With no striker cell named, the old rule
+    36	    // stands whole (the blow is read as frontal).
+    37	    if ((m.guardTicks || 0) > 0) {
+    38	      const rearArc = m.kind === "bracehold" && strikerCell &&
+    39	        facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+    40	      if (!rearArc) {
+    41	        m.guardTicks = 0;
+    42	        this.log("guard", realmById(m.realmId).name,
+    43	          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : "dark thing"} braces — the strike glances off`);
+    44	        return false;
+    45	      }
+    46	    }
+    47	    m.hp--;
+    48	    // A2-MONSTER: every landed strike recoils the thing — the view
+    49	    // flinches its mesh on recoilTicks (the countdown lives
+    50	    // here; movement does not — the hunt's discipline is pinned). hurtSeq lets the view sound
+    51	    // the hurt noise exactly when a strike truly landed.
+    52	    m.recoilTicks = RECOIL_TICKS;
+    53	    m.hurtSeq = (m.hurtSeq || 0) + 1;
+    54	    if (m.hp > 0) {
+    55	      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+    56	      // phase pinned, there to be struck at — and hunts the fox
+    57	      // past its haunt until the grudge cools (the monster step
+    58	      // keeps the clock). The training wisp is exempt: it waits
+    59	      // where it was set, for learning on.
+    60	      if (m.kind !== "wisp") {
+    61	        m.aggro = true;
+    62	        m.aggroTicks = AGGRO_TICKS;
+    63	        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+    64	        // EE 1034 (item 3): the pack answers a blow. Surface things
+    65	        // near a struck thing share its grudge — striking one of a
+    66	        // group is striking the group. Item #6: the husk is
+=== familiar definitions / subspace range ===
+world.js:360:// it provides night vision of all familiars within subspace range."
+world.js:363:// Inside the Hall the fox's sight agrees with every familiar's
+world.js:365:// a familiar engaged with the fox — its haunt radius. (The words
+world.js:369:// The familiar's subspace range, in Life cells: the haunt radius
+world.js:373:export const AGGRO_TICKS = 300; // EE 1023: a struck familiar's grudge, in physics ticks (~3 min)
+world.js:617:// Does Fox Vision reveal this familiar to a fox standing at Life
+world.js:619:// Vision sees a familiar in EVERY phase, which is what "night
+world.js:620:// vision of all familiars" means. The dead are not revealed;
+world.js:1709:    // range a familiar can hunt the fox over is the range the
+game3.js:5050:  // A lone familiar near the fox, feeling fine: a slow twirl.
+game3.js:5064:    // light and is never a familiar.
+game3.js:5110:    // familiar stands at full presence in EVERY phase — the fox
+game3.js:5123:      // Lit: a revealed familiar burns brighter in every material,
+game3.js:6162:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+game3.js:6557:    if (!familiarSeen(m)) continue;
+game3.js:6601:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+game3.js:6926:// it provides night vision of all familiars within subspace
+game3.js:6951:function familiarSeen(m) {
+game3.js:13235:  familiarSeen: (id) => {
+game3.js:13237:    return m ? familiarSeen(m) : false;
+=== subspace tick interval ===
+world.js:360:// it provides night vision of all familiars within subspace range."
+world.js:364:// slice at once, out to the range at which subspace itself keeps
+world.js:366:// "subspace range" live in these comments and the view's only;
+world.js:369:// The familiar's subspace range, in Life cells: the haunt radius
+world.js:378:export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+world.js:383:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+world.js:426:export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+world.js:427:export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+world.js:551:  bloom: ["spit", "lunge", "guard"], // THE BLOOM: spit first, guard last — the last unused brace-free generic sequence; it opens at range and closes covered; all three verbs already exist
+world.js:552:  reach: ["lunge", "spit", "guard"], // THE REACH: lunge first, spit second — the surface/flicker cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its role and its range, not its cycle; all three verbs already exist
+world.js:685:    range: 5.2, damage: 1,
+world.js:691:    range: 7.5, damage: 2,
+world.js:925:  // range; the world's general law populates it (it sleeps and
+world.js:1695:    // range limit and nothing ever despawned, so every scroll a
+world.js:1709:    // range a familiar can hunt the fox over is the range the
+world.js:1796:      // EE 1368 (F-GAME-42) STRENGTHENING: the range break applies
+world.js:1826:      // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+world.js:1848:        // transit. While hunting at range it bursts toward a target
+world.js:2560:      // A strike-range action: it connects within two cells. It does
+world.js:2569:      const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach") ? 9 : 11; // THE REACH: its spit reaches only nine, like the husk's and the withe's — it must close and cross; the 10-11 band is safe footing against it // THE WITHE: its spit falls short like the husk's — range 9; the 10-11 band is safe footing against it
+world.js:2570:      if (dist <= range && inArc) { // F-GAME-41: distance AND facing
+world.js:2806:  // (the dial's range gate still reads it). Nothing in this
+world.js:3378:// tick runs every 650 ms; 6 ticks is about 3.9 s from the last
+world.js:4732://   viewpoint = SUBSPACE_VIEW_SCALE *
+world.js:4737:export const SUBSPACE_VIEW_SCALE = 2;
+world.js:4742:    SUBSPACE_VIEW_SCALE * (c[0] + c[3] + c[6]),
+world.js:4743:    SUBSPACE_VIEW_SCALE * (c[1] + c[4] + c[7]),
+world.js:4744:    SUBSPACE_VIEW_SCALE * (c[2] + c[5] + c[8]),
+world.js:4749:// radius SUBSPACE_STAR_RADIUS about the subspace origin, from a
+world.js:4754:export const SUBSPACE_STAR_RADIUS = 170;
+world.js:4764:    const r = SUBSPACE_STAR_RADIUS * Math.cbrt(rnd());
+game3.js:191:function toast(text, ms = 6500) {
+game3.js:1953:// is the gdial| lines, appended, and only when the range is open.
+game3.js:2787:let collectNearId = null; // the meeting whose range the fox currently stands in
+game3.js:4708:    // go out — near-black body, ember-orange studs, emissive crack
+game3.js:4924:  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+game3.js:4926:  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+game3.js:5878:// F-GROK-9 (b): the strike tell at CONTACT range. The monster's own
+game3.js:5885:// the monster, so no range can hide it.
+game3.js:6516:  if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+game3.js:6595:  const range = weapon ? weapon.range : 4.4;
+game3.js:6599:  let best = null, bestT = range;
+game3.js:6651:  if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+game3.js:6927:// range." The rules live in world.js (inTheHall, foxVisionToggle,
+game3.js:7004:// if the player is within range - it's not a 1-way trip" and
+game3.js:7511:  // two strands of the corpus's emblem language, burnt orange and
+game3.js:7656:  // within range of the end he is at, and folds when he is not.
+game3.js:8103:// from is local. gdial| lines, when the range is open, append to
+game3.js:8134:    toast("The dial's full range is not yours yet — it belongs to those who have bought the game, and to whoever kills the dragon.", 4600);
+game3.js:8293:      + (unlocked ? " · full range" : " · full range locked");
+game3.js:8361:    `<span class="realmstatus">${unlocked ? "full range open" : "full range locked — a bought key, or the dragon"}</span></div>` +
+game3.js:8375:  // Full range (a paid license, or the dragon) lifts the daily cap.
+game3.js:9090:    `tick ${sub.tickCount} · living cells here ${sub.totalLife()} (genesis ${sub.genesisLife ?? "—"}) · monster speed ${sub.monsterSpeed()} · Life density at feet ${density}/9 · neighbor pressure ${pressure.toFixed(2)}`;
+game3.js:10468:    if (ctl.type === "range") {
+game3.js:12052:  sub.tick(presented ? null : {
+game3.js:12062:}, 650);
+=== DONE ===

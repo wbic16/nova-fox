@@ -1,0 +1,51 @@
+### elven realm def
+91:  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+759:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+1634:            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+91:  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+1634:            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+### stratum pace/stalker checks
+20:    const s = new Subspace();
+30:    const sN = new Subspace();
+32:    const sD = new Subspace();
+41:    const s = new Subspace();
+48:    const s2 = new Subspace();
+62:  // is the threat), always a stalker (the first native stalker).
+64:    const s = new Subspace();
+68:    check("stratum: it rises with 3 hp, always a stalker", u.hp === 3 && u.role === "stalker");
+93:    const s = new Subspace();
+109:    const s = new Subspace();
+129:    const s = new Subspace();
+137:    const s2 = new Subspace();
+145:    const s3 = new Subspace();
+167:    const s = new Subspace();
+185:  // A stalker at normal pace, and it HEARS the flute at the standard
+189:  const stageStratum = (snareTicks) => {
+190:    const s = new Subspace();
+200:  check("stratum: a stalker at normal pace — it closes and presses at the fox's side in twelve ticks",
+201:    stageStratum(0) === 11, `gx=${stageStratum(0)}`);
+202:  check("stratum: the snare reaches it at the standard factor — twelve cells in twelve ticks, short of the fox",
+### stratum movement block
+  const stageStratum = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("delta", 0, 0); s.getScroll("delta", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("delta", 30, 10, "stratum");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("stratum: a stalker at normal pace — it closes and presses at the fox's side in twelve ticks",
+    stageStratum(0) === 11, `gx=${stageStratum(0)}`);
+  check("stratum: the snare reaches it at the standard factor — twelve cells in twelve ticks, short of the fox",
+    stageStratum(999) === 18 && stageStratum(999) > stageStratum(0), `gx=${stageStratum(999)}`);
+  check("stratum: the flute's body does NOT skip it (only the husk is deaf)",
+    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("stratum"));
+
+  // Visible phase 0, like surface: shown only on phase 0 while unengaged.
+  {
+    const s = new Subspace();
+    s.getScroll("trust", 0, 0);
+    s.monsters.length = 0;

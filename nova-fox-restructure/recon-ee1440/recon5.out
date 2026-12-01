@@ -1,0 +1,287 @@
+=== A. dialIsUnlocked + dialLock ===
+game3.js:7575:function dialIsUnlocked() {
+game3.js:7579:  const r = dialReading(dialInst, state.realm, dialIsUnlocked());
+game3.js:7594:  applyDialRecords(dialInst, dialKnownRecords(), playerName, dialIsUnlocked());
+game3.js:7600:  const proposed = proposeDial(mag, freq, dialIsUnlocked());
+game3.js:7611:  if (dialIsUnlocked() && !same) {
+game3.js:7628:  if (!p || !dialIsUnlocked()) return;
+game3.js:7708:function dialLock() {
+game3.js:7748:  const unlocked = dialIsUnlocked();
+game3.js:7824:  const unlocked = dialIsUnlocked();
+--- dialLock body ---
+function dialLock() {
+  const decoded = decodeMorse(state.dialPattern);
+  const intent = interpretLock(state.dialPattern);
+  const cue = gradePractice(decoded);
+  state.dialPattern = "";
+  if (!intent.ok) {
+    if (cue && cue.speak) toast(cue.text, 4200);
+    else toast(intent.reason === "garbled" ? "The dial can't read that yet." : "That coordinate isn't on the chart.", 2800);
+    renderDial();
+    return;
+  }
+  if (intent.kind === "mag" || intent.kind === "freq") {
+    const mag = intent.kind === "mag" ? intent.index : state.dialMag;
+    const freq = intent.kind === "freq" ? intent.index : state.dialFreq;
+    const set = commitDialStops(mag, freq);
+    if (set && cue && cue.speak) toast(cue.text, 4200);
+    renderDial();
+    return;
+  }
+  if (intent.kind === "home") {
+    sfx.sos();
+    dialArrive(HOME_REALM, {
+      home: true,
+      line: cue && cue.speak ? cue.text : "S.O.S — the dial brings you home.",
+    });
+    return;
+  }
+  const pitch = coordPitch(intent.coord);
+  if (pitch) sfx.partial(pitch.hz, { peak: 0.09, decay: 0.45 });
+  if (intent.call) sfx.confirm(intent.call);
+  if (cue && cue.speak) {
+    dialArrive(intent.realmId, { line: cue.text });
+  } else {
+    dialArrive(intent.realmId, {});
+  }
+}
+=== B. SOS target resolution ===
+game3.js:7651:  if (want !== "SOS") reviewCard(morseDeck, want, ok, Date.now());
+game3.js:7789:      const patPrompt = joyMorsePrompt === "SOS" ? SOS_PATTERN : encodeMorse(joyMorsePrompt);
+game3.js:12257:    else if (b.id === "gdial-sos") { state.dialPattern = SOS_PATTERN; dialLock(); }
+gdial.js:31:export const SOS_PATTERN = "... --- ...";
+gdial.js:153:  return !!(d && d.words.length === 1 && d.words[0] === "SOS");
+gdial.js:200:  if (word === "SOS") {
+gdial.js:204:      coord: [...home.coord], arrival: { ...HOME_ARRIVAL }, text: "SOS",
+gdial.js:610:      const text = symbol === "SOS"
+gdial.js:615:    const pat = symbol === "SOS" ? SOS_PATTERN : encodeMorse(symbol);
+gdial.js:627:      kind: "sos", symbol: "SOS", speak: true,
+=== C. deepStone take / hatGranted (game3.js) ===
+3529:// Will, on the shipped Deep Stone: "the heart was a diamond?" His own
+3538:// the Heart (the Deep Stone's tile, the heart floating at the stone,
+3699:    // EE 1037 (item 1): the Deep Stone IS a piece of the Nova Heart,
+4060:  // the quest segment ("Quest \u2014 the Deep Stone waits in the
+4135:// taught to walk (the Deep Stone lies east), as a frame with a
+4582:    // the same shared canvas as the Deep Stone's emblem, worn where
+4717:// EE 1037 (item 1): the Heart at the Deep Stone — a sprite of the
+4727:  sp.position.set(DUNGEON.deepStone.x + 0.5, DUNGEON.deepStone.y + 1.7, DUNGEON.deepStone.z + 0.5);
+5099:// at the Deep Stone — and a diamond rides the screen pointing the
+6097:      if (gRef === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+6106:      else if (r.reason === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+6335:// of the world, the Deep Stone, already-broken ground) with one
+6395:      else if (refusal === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+6397:      else if (geoRefusal === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+6480:  if (gRef === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+8049:    hint: "East, to the barrow. Reach the Deep Stone.",
+8178:    el.textContent = "Objective: the Deep Stone, east of Arrival";
+8190:    step.id === "quest" ? "the Deep Stone, east of Arrival" :
+8282:  if (sub.hatGranted) {
+8479:  $("hatbrim").style.display = sub.hatGranted ? "block" : "none";
+8534:    ? "The Deep Stone — reached. The hat is yours."
+8535:    : "The Deep Stone waits in the barrow, east of Arrival.";
+8594:    (sub.questDone ? "Quest — the Deep Stone is reached: quest done."
+8595:                   : "Quest — the Deep Stone waits in the barrow, east of Arrival.") + near + (collectBoardLineNow() ? ` \u00b7 ${collectBoardLineNow()}` : "") + (xCopyLineNow() ? ` \u00b7 ${xCopyLineNow()}` : "");
+8657:    ["Shaping strike", `${keyName(BIND.shapeStrike)} — one block, carved mid-fight, written into the world's shared shape for every fox. It gathers its breath between strikes, and the Hall, the arrival ground, and the Deep Stone refuse it by name.`],
+8860:          ? "granted by the Deep Stone quest — not sold"
+8889:      : res.reason === "granted" ? "the Deep Stone Hat is granted by the quest, not sold."
+11509:  // The ladder's one grant: the Deep Stone quest gives the hat in
+11510:  // the world (sub.hatGranted); the ladder writes it down so it
+11512:  if (sub.hatGranted && grantRung(eco, "deep-stone-hat", Date.now())) {
+=== D. jump / step-up physics (game3.js) ===
+135:  firstJumpDone: false, // invulnerable until the first jump lands (feedback #4)
+312:  jump() { this.tone(300, { type: "sine", peak: 0.15, decay: 0.18, slide: 160 }); },
+2003:  { id: "jump", label: "Jump", def: "Space" },
+5422:  // jump key to rise AWAY from the gravity surface (in an
+5428:    const target = (keys.has(BIND.jump) ? 5.5 : 0) * state.gravDir;
+5513:  // The first jump, landed: the ward's second half lifts (feedback #4).
+5629:// none until your first jump has landed — the world lets you learn
+5727:    void el.offsetWidth; // let the fade start from 0, not jump
+5755:// jump, a ledge, flight — and the dash's untouchable breath covers
+5982:    ? "Your name stands on the record — the sky is yours. Hold jump to rise; release to hover."
+5983:    : "Your key bought the sky too. Hold jump to rise; release to hover.", 3200);
+6636:// don't just jump - actually render the rift and let the player walk
+6664:// And the door's FORM is the jump it spans (Will, 2026-11-24 —
+6901:  // The ring's form is the jump it spans (Will, 2026-11-24 —
+7335:  // 2026-11-22: "render ports for the rifts, don't just jump".
+7927:  WASD: "Feet first, Fox! W A S D to walk — the arrows work too. Mouse to look, Space to jump. There's no fence, no edge, no end. Run as far as you like!",
+7928:  AWEF: "Feet first, Fox — and your hands get the other layout. F walks forwards, A walks backwards, W strafes left, E strafes right. Mouse to look, Space to jump. Cartoon hands make do with four fingers. Sentients ship with five, so your thumb gets the Space bar all to itself. There's no fence, no edge, no end. Run as far as you like!",
+8165:  // Movement/jump are polled in the frame loop; discrete events land here.
+8182:    step.id === "move" ? "walk, and jump once" :
+10701:// The jump, one verb for every input path (Space, the touch
+10708:    sfx.jump();
+10712:    banterFire({ type: "jump",
+10715:    guideNotify("jump");
+10782:  if (e.code === BIND.jump) { doJump(); return; }
+11035://   - the round buttons carry jump / strike / chisel / flip /
+11213:tBtn("t-jump", () => doJump());
+11307:      ? "🛡 safe — nothing can hurt you until your first jump lands"
+11358:  // Guide steps that poll (movement, jump) advance here.
+=== E. buildJoy + stepJoy (game3.js 5070,5195) ===
+// ---------- Joy, present (EE 995, item 8) -----------------------------------
+// Will: "Joy should be present, visually." She has been a voice
+// since demo22; now she has a form: an APERTURE WISP — a bright
+// core turning inside a thin ring, the aperture she names herself
+// ("your aperture shift", N-01). She hovers at the fox's shoulder
+// on a lagging follow, bobs gently, and brightens and opens while
+// she speaks. No collision, no strike target, not a monster — a
+// companion light. (Design record: FEEDBACK-995-REPORT.md.)
+const JOY_GOLD = new THREE.Color(0xf9dd74); // the declaration's gold
+const JOY_TEAL = new THREE.Color(0x2fae94); // toward the soul-print's teal, kept luminous
+let joyMesh = null;
+function buildJoy() {
+  if (joyMesh) return;
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16),
+    new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.045, 8, 28),
+    new THREE.MeshBasicMaterial({ color: 0x00d9ff }));
+  ring.rotation.x = Math.PI / 2.4;
+  g.add(core); g.add(ring);
+  g.userData = { core, ring };
+  g.position.copy(state.pos);
+  scene.add(g);
+  joyMesh = g;
+}
+// ---------- the way to the Hall (EE 1023, item 6) ---------------------------
+// Will: "waypoints to the hall." A pillar of golden light stands
+// over the Unexpected Hall's entrance shaft while the quest is
+// unfinished — visible across Nova, gone once the fox has stood
+// at the Deep Stone — and a diamond rides the screen pointing the
+// way, with the distance in blocks.
+let hallBeacon = null;
+function buildHallBeacon() {
+  const g = new THREE.Group();
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xffd76a, transparent: true, opacity: 0.16,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 60, 12, 1, true), beamMat);
+  beam.position.y = 30;
+  g.add(beam);
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.9),
+    new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+  gem.position.y = 13;
+  g.add(gem);
+  g.userData = { beamMat, gem };
+  g.position.set(DUNGEON.shaftX + 0.5, DUNGEON.surfaceY, DUNGEON.shaftZ + 0.5);
+  g.visible = false;
+  scene.add(g);
+  hallBeacon = g;
+}
+
+const _wpV = new THREE.Vector3();
+function stepWaypoint(now) {
+  const el = $("waypoint");
+  const show = state.realm === "nova" && !sub.questDone && !playerInHall();
+  if (hallBeacon) {
+    hallBeacon.visible = show;
+    if (show) {
+      hallBeacon.userData.gem.rotation.y = now / 700;
+      hallBeacon.userData.gem.position.y = 13 + Math.sin(now / 600) * 0.5;
+      hallBeacon.userData.beamMat.opacity = 0.13 + 0.05 * Math.sin(now / 900);
+    }
+  }
+  if (!el) return;
+  if (!show) { el.style.display = "none"; return; }
+  const tx = DUNGEON.shaftX + 0.5, tz = DUNGEON.shaftZ + 0.5;
+  const dist = Math.hypot(state.pos.x - tx, state.pos.z - tz);
+  if (dist < 7) { el.style.display = "none"; return; }
+  _wpV.set(tx, state.pos.y + 6, tz).project(camera);
+  const holder = $("stage");
+  const w = holder.clientWidth, h = holder.clientHeight;
+  let nx = _wpV.x * 0.5 + 0.5, ny = -_wpV.y * 0.5 + 0.5;
+  const behind = _wpV.z > 1;
+  if (behind) { nx = 1 - nx; ny = 1; }
+  const mgn = 0.07;
+  const cxp = Math.min(Math.max(nx, mgn), 1 - mgn);
+  const cyp = Math.min(Math.max(ny, mgn), 1 - mgn);
+  el.style.display = "block";
+  el.style.left = (cxp * w) + "px";
+  el.style.top = (cyp * h) + "px";
+  el.textContent = `◆ ${Math.round(dist)}`;
+  el.classList.toggle("edge", behind || cxp !== nx || cyp !== ny);
+}
+
+function stepJoy(now, dt) {
+  if (!joyMesh) return;
+  const u = joyMesh.userData;
+  const back = 1.15, side = 0.95, up = 2.35;
+  const sx = Math.sin(state.yaw), cz = Math.cos(state.yaw);
+  const tx = state.pos.x + sx * back + cz * side;
+  const tz = state.pos.z + cz * back - sx * side;
+  const ty = state.pos.y + up + Math.sin(now / 340) * 0.12;
+  const k = 1 - Math.exp(-dt * 3.2);
+  joyMesh.position.x += (tx - joyMesh.position.x) * k;
+  joyMesh.position.y += (ty - joyMesh.position.y) * k;
+  joyMesh.position.z += (tz - joyMesh.position.z) * k;
+  u.ring.rotation.z += dt * 1.4;
+  u.core.rotation.y += dt * 0.9;
+  const speaking = !!(typeof narration !== "undefined" && narration && narration.speakingId);
+  // EE 1037 (item 2): in a fight Joy cups her light the way the
+  // devotari figures carry theirs — the gold core kindles toward
+  // the declaration's gold, the ring deepens from nova cyan toward
+  // a luminous teal, and she swells a little — more at the Shadow
+  // than at a lesser dark. (Her voice carries the same direction:
+  // item 5.)
+  const fight = state.guardianEncounter ? 1 : (battleOn ? 0.6 : 0);
+  u.flare = (u.flare || 0) + (fight - (u.flare || 0)) * Math.min(1, dt * 3);
+  const target = Math.max(speaking ? 1.45 : 1.0, 1 + u.flare * 0.35);
+  joyMesh.scale.setScalar(joyMesh.scale.x + (target - joyMesh.scale.x) * Math.min(1, dt * 6));
+  u.core.material.color.setHex(speaking ? 0xffffff : 0xfff3c4)
+    .lerp(JOY_GOLD, u.flare * 0.8);
+  u.ring.material.color.setHex(0x00d9ff).lerp(JOY_TEAL, u.flare);
+  refreshJoyPortraits(false);
+}
+
+function syncItemMeshes(now) {
+  for (const it of sub.items) {
+    let mesh = itemMeshes.get(it.id);
+    if (it.taken) {
+      if (mesh) { scene.remove(mesh); itemMeshes.delete(it.id); }
+      continue;
+    }
+    if (it.realmId !== state.realm) {
+      if (mesh) { scene.remove(mesh); itemMeshes.delete(it.id); }
+      continue;
+=== F. baseBlockAt body (world.js 3405,3445) ===
+
+// ---------- generation: subspace state -> voxel chunks ----------------------
+
+// Block at a world position from the BASE generation only (terrain +
+// dungeon + vault), without Life features or overrides. Used by the
+// generator itself and by view-layer collision fallback. Callers
+// generating whole columns pass the column height `h` in — heightAt
+// is the expensive call and must run once per column, not per block.
+export function baseBlockAt(sub, realmId, x, y, z, h = heightAt(realmId, x, z)) {
+  if (y < 0 || y >= WORLD_H) return BLOCK.AIR;
+  if (y === 0) return BLOCK.BEDROCK;
+  // The vault caps every column alike when down is up — the dungeon
+  // shaft included (IP-3, 2026-11-26): the shaft's carve below would
+  // otherwise punch a hole through the vault exactly over the shaft,
+  // and a fox walking the vault would fall out of the world there.
+  // Under normal gravity this is inert — no vault exists to cap with.
+  if ((y === CEIL_Y || y === CEIL_Y + 1) && y > h &&
+      sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0) {
+    return BLOCK.VAULT;
+  }
+  // The Workshop (EE ~1395): one block material throughout — the
+  // floor and everything under it are the one block; above the
+  // floor, air. (The inverted-gravity vault cap above still caps
+  // it, as it caps every realm.)
+  if (realmId === "workshop") {
+    return y > h ? BLOCK.AIR : BLOCK.STONE;
+  }
+  // The dungeon is carved into Nova Prime's hill country.
+  if (realmId === DUNGEON.realm && inDungeon(x, z)) {
+    const db = dungeonBlockAt(x, y, z, h);
+    if (db !== null) return db;
+  }
+  // P-5: the realm's recorded generation character (REALM_GEN) —
+  // the strata, surface and subsurface reads below all speak it.
+  const g = realmGenParams(realmId);
+  if (y > h) {
+    // The riftstone vault: generated only where the place's gravity
+    // is turned — the ceiling exists because subspace says down is up.
+    const sx = scrollOfBlock(x), sy = scrollOfBlock(z);
+    if (sub.gravityOf(realmId, sx, sy) < 0 && (y === CEIL_Y || y === CEIL_Y + 1)) {
+      return BLOCK.VAULT;

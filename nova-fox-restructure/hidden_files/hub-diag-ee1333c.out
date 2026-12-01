@@ -1,0 +1,97 @@
+=== convertFromPanel (game3 around 8085-8110) ===
+    return;
+  }
+  const res = buyGift(eco, ecoRandomByte, playerName, Date.now());
+  if (!res.ok) { ecoNote("the gift didn't go through — your credits are untouched."); return; }
+  queueEcoLine(BACKEND.ecoCoord, res.line);
+  persistEco();
+  if (out) out.textContent = `your gift key: ${res.key}`;
+  ecoNote("100 credits spent. Give that key to a friend — they paste it here, and they're a generator for life. The key itself is the gift; keep it somewhere safe until it's theirs.");
+  syncHud();
+  renderBoard();
+  backendFlush();
+}
+
+function convertFromPanel() {
+  const res = convertTokens(eco, 1);
+  if (!res.converted) {
+    ecoNote(`conversion turns ${ECO_RATES.CONVERSION_TOKENS_PER_CREDIT} flux into 1 credit — your purse holds ${eco.tokens} flux.`);
+    return;
+  }
+  persistEco();
+  ecoNote(`turned ${res.spent} flux into ${res.converted} credit. The flux is gone; the credit is yours.`);
+  syncHud();
+  renderBoard();
+}
+
+function handdownFromPanel() {
+  const to = (document.getElementById("hand-name").value || "").trim();
+  const amount = +document.getElementById("hand-amt").value;
+  const id = `hd-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+  const res = sendHanddown(eco, id, playerName, to, amount, Date.now());
+  if (!res.ok) {
+    ecoNote(res.reason === "funds" ? `your purse holds ${eco.credits} credits — not enough for that hand-down.`
+      : res.reason === "recipient" ? "name a friend's fox — not yourself, and not nobody."
+=== game3 token debits (tokens -= / tokens = eco.tokens -) ===
+11573:    tokens: eco.tokens, credits: eco.credits, sold: eco.lifetime.materialsSold }),
+11667:  ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+=== game3 material buy / place cost ===
+=== economy.js token debits ===
+317:  eco.tokens -= spent;
+=== cdp before ladder: material/shop/solver/gift interactions ===
+=== ECO_RATES ===
+18:export const ECO_RATES = {
+19-  // Tokens ("flux"): the free drip, 1 token per 3 minutes of
+20-  // active play (P1 — ECONOMY's modeling value inside PLAN §2.2's
+21-  // draft range "one token per few minutes").
+22-  TOKEN_DRIP_PER_HOUR: 20,
+23-  // Generator spew: 100 tokens per active hour leave a generator's
+24-  // play for the world (P2, modeling assumption — ECONOMY names it
+25-  // the model's most sensitive number).
+26-  SPEW_TOKENS_PER_HOUR: 100,
+27-  // The generation skill's earn ratio: 1 credit per 10 tokens
+28-  // spewed (P3, PLAN §2.2 draft) — derived generator income is
+29-  // 10 credits per active hour (P4).
+30-  TOKENS_SPEWED_PER_CREDIT: 10,
+31-  // Gifting the game: 100 credits (P6, PLAN §2.6 draft price set
+32-  // against the $6 cash price).
+33-  GIFT_PRICE_CREDITS: 100,
+34-  // Fork B conversion: 50 tokens destroyed per 1 credit minted
+=== real-time accrual call site in game3 (around 10760-10785) ===
+// F-GAME-5: the bar completes on the first painted frames — two
+// animation frames after the arrival neighborhood stands whole —
+// and the minimum-visibility hold in complete() governs when it
+// retires, as the game becomes playable behind the splash.
+requestAnimationFrame(() => requestAnimationFrame(() => bootProgress.complete()));
+// ---------- economy accrual: active play feeds the ledgers -------------------
+// "Active" is the PLAN §2.2 discipline: the tab is in front of the
+// player and their hands have been on the game within the last
+// half minute. An idle open tab mints nothing.
+let lastActiveAt = Date.now();
+for (const ev of ["keydown", "pointermove", "pointerdown", "touchstart", "wheel"]) {
+  window.addEventListener(ev, () => { lastActiveAt = Date.now(); }, { passive: true });
+}
+let lastEcoTickAt = Date.now();
+function ecoTick() {
+  const now = Date.now();
+  const elapsed = Math.min((now - lastEcoTickAt) / 1000, 30); // a stalled tab grants no backlog
+  lastEcoTickAt = now;
+  if (document.hidden || now - lastActiveAt > 30000 || elapsed <= 0) return;
+  const minted = accrue(eco, elapsed);
+  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) persistEco();
+  // EE 1034 (item 4): minting is SEEN as it happens — a floater
+  // for each whole coin that lands, and a soft chime when a
+  // whole credit does. (Rates untouched: ruled values.)
+  if (minted.tokensMinted) coinFloater(`+${minted.tokensMinted} flux`);
+  if (minted.tokensSpewed) coinFloater(`+${minted.tokensSpewed} flux spewed for the world`);
+  if (minted.creditsMinted) { coinFloater(`+${minted.creditsMinted} credit${minted.creditsMinted === 1 ? "" : "s"}`); sfx.coinChime(); }
+  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) syncHud();
+  // The ladder's one grant: the Deep Stone quest gives the hat in
+  // the world (sub.hatGranted); the ladder writes it down so it
+  // stays — in the save and its copies, like everything owned.
+  if (sub.hatGranted && grantRung(eco, "deep-stone-hat", Date.now())) {
+    persistEco();
+    ecoNote("the Deep Stone Hat is written on your ladder — granted, and it stays.");
+  }
+  // Spew is the generator's gift to the world: once a hundred flux
+=== DONE ===

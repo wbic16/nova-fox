@@ -1,0 +1,328 @@
+=== economy.js convertTokens + accrue region (lines 270-360) ===
+  // for the world and earns credits at 1 per 10 spewed (P3/P4).
+  if (isGenerator(eco)) {
+    eco.frac.spew += (ECO_RATES.SPEW_TOKENS_PER_HOUR * seconds) / 3600;
+    const spewWhole = Math.floor(eco.frac.spew);
+    if (spewWhole > 0) {
+      eco.frac.spew -= spewWhole;
+      eco.poolSpewed += spewWhole;
+      eco.lifetime.tokensSpewed += spewWhole;
+      out.tokensSpewed += spewWhole;
+      eco.frac.credit += spewWhole / ECO_RATES.TOKENS_SPEWED_PER_CREDIT;
+      const creditWhole = Math.floor(eco.frac.credit);
+      if (creditWhole > 0) {
+        eco.frac.credit -= creditWhole;
+        eco.credits += creditWhole;
+        eco.lifetime.creditsEarned += creditWhole;
+        out.creditsMinted += creditWhole;
+      }
+    }
+  }
+  return out;
+}
+
+// ---------- Fork B faucet 1: daily-prize credits -------------------------------
+// Called by the glue on the day's first daily-pocket claim (the
+// feat itself is once per day — world.js checkDaily). The draw is
+// a pure function of (player, date): the same answer on every
+// machine, every reload.
+export function dailyPrizeDraw(eco, playerName, dateStr) {
+  if (eco.dailyPrize.date === dateStr) {
+    return { already: true, won: eco.dailyPrize.won, credits: eco.dailyPrize.won ? ECO_RATES.DAILY_PRIZE_CREDITS : 0 };
+  }
+  const roll = fnv1a32(`nova-phox|prize|${playerName}|${dateStr}`) / 4294967296;
+  const won = roll < ECO_RATES.DAILY_PRIZE_WIN_SHARE;
+  eco.dailyPrize = { date: dateStr, won };
+  if (won) {
+    eco.credits += ECO_RATES.DAILY_PRIZE_CREDITS;
+    eco.lifetime.creditsEarned += ECO_RATES.DAILY_PRIZE_CREDITS;
+  }
+  return { already: false, won, credits: won ? ECO_RATES.DAILY_PRIZE_CREDITS : 0 };
+}
+
+// ---------- Fork B faucet 2: token -> credit conversion (50 : 1) ---------------
+export function convertTokens(eco, wantCredits, date = new Date()) {
+  const affordable = Math.floor(eco.tokens / ECO_RATES.CONVERSION_TOKENS_PER_CREDIT);
+  const n = Math.max(0, Math.min(Math.floor(wantCredits) || 0, affordable));
+  if (n <= 0) return { converted: 0, spent: 0 };
+  const spent = n * ECO_RATES.CONVERSION_TOKENS_PER_CREDIT;
+  eco.tokens -= spent;
+  eco.credits += n;
+  eco.lifetime.creditsEarned += n;
+  eco.lifetime.conversionsMinted += n;
+  const wk = weekKeyOf(date);
+  eco.conversionWeeks[wk] = (eco.conversionWeeks[wk] || 0) + n;
+  return { converted: n, spent };
+}
+
+// ---------- Fork B faucet 3 + the gift: hand-downs and gift keys ---------------
+// Hand-downs move existing credits; they mint none (ECONOMY §2.2).
+// The transfer rides the shared chart as a ledger line; the
+// recipient's client credits it exactly once, by transfer id.
+export function handdownLine(id, from, to, amount, ts) {
+  return `handdown|${id}|${from}|${to}|${amount}|${ts}`;
+}
+export function sendHanddown(eco, id, fromName, toName, amount, ts) {
+  const n = Math.floor(amount);
+  if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: "amount" };
+  if (eco.credits < n) return { ok: false, reason: "funds" };
+  if (!toName || toName === fromName) return { ok: false, reason: "recipient" };
+  eco.credits -= n;
+  eco.lifetime.creditsSpent += n;
+  eco.lifetime.handdownsSent += n;
+  return { ok: true, line: handdownLine(id, fromName, toName, n, ts) };
+}
+export function applyHanddowns(eco, ledger, myName) {
+  let received = 0;
+  for (const t of ledger.handdowns) {
+    if (t.to !== myName) continue;
+    if (eco.handdownIdsApplied.includes(t.id)) continue;
+    eco.handdownIdsApplied.push(t.id);
+    eco.credits += t.amount;
+    eco.lifetime.creditsEarned += t.amount;
+    eco.lifetime.handdownsReceived += t.amount;
+    received += t.amount;
+  }
+  return received;
+}
+
+// Buying a gift: 100 credits out, one key into the giver's hands.
+// Only the key's hash is inscribed on the shared chart.
+export function giftIssuedLine(hash, giver, ts) { return `gift-issued|${hash}|${giver}|${ts}`; }
+export function giftRedeemedLine(hash, name, ts) { return `gift-redeemed|${hash}|${name}|${ts}`; }
+=== economy.js buyRung tail (lines 696,730) ===
+// Buying a rung: one-time per player, exact-once. Every refusal
+// leaves the purse and the ladder exactly as they were. The order
+// of checks names the refusal: unknown rung, the granted rung (it
+// is given, never sold), a later beat's rung (not on this build's
+// shelf), already owned, a rung prerequisite unmet, then funds.
+export function buyRung(eco, id, ts) {
+  const rung = rungById(id);
+  if (!rung) return { ok: false, reason: "unknown" };
+  if (rung.granted) return { ok: false, reason: "granted" };
+  if (rung.beat > LADDER_BEAT) return { ok: false, reason: "beat", rung };
+  if (ownsRung(eco, id)) return { ok: false, reason: "owned", rung };
+  if (rung.requires && !ownsRung(eco, rung.requires)) {
+    return { ok: false, reason: "requires", rung, missing: rungById(rung.requires) };
+  }
+  if (eco.credits < rung.price) return { ok: false, reason: "funds", rung };
+  eco.credits -= rung.price;
+  eco.lifetime.creditsSpent += rung.price;
+  eco.lifetime.ladderSpent += rung.price;
+  eco.ladder[id] = { ts, via: "bought" };
+  return { ok: true, rung };
+}
+
+// The ladder's one grant (the Deep Stone Hat): given by the quest,
+// never sold, and giving it twice changes nothing.
+export function grantRung(eco, id, ts) {
+  const rung = rungById(id);
+  if (!rung || !rung.granted || ownsRung(eco, id)) return false;
+  eco.ladder[id] = { ts, via: "granted" };
+  return true;
+}
+
+// What the ladder's owned rungs do to the lamp — the one place the
+// demo's shipped mechanics and a rung share a single parameter
+// (the lamp's own light, game3.js toggleLamp). Wider: the Second
+// Knot widens the cone. Longer: Small Hours stretches the throw
+=== grep accrue/convert/cap in economy.js ===
+10://     credits from named faucets: daily-prize credits, generator
+35:  // (P8, PLAN §2.7 draft). The draft also says "capped weekly" but
+36:  // the cap's size is unruled (ECONOMY P8: "cap size unstated"), so
+37:  // no cap is enforced here; conversions are counted per week in
+38:  // the ledger (state.conversionWeeks) so a ruled cap can bind
+41:  // Daily-prize credits (Fork B): ECONOMY P9 states an expected
+43:  // free player (a daily claim every day), ≈3/month for a casual
+49:  // daily feat itself is claimable once per day.
+50:  DAILY_PRIZE_CREDITS: 1,
+51:  DAILY_PRIZE_WIN_SHARE: 1 / 3,
+78:// FNV-1a, 32-bit — for the daily-prize draw (determinism, not secrecy).
+159:    dailyPrize: { date: null, won: null }, // last draw, by local date string
+195:  if (raw.dailyPrize && typeof raw.dailyPrize.date === "string") {
+196:    s.dailyPrize = { date: raw.dailyPrize.date, won: !!raw.dailyPrize.won };
+223:      s.solver.fracTwelfths = Math.min(11, Math.max(0, Math.floor(sv.fracTwelfths)));
+257:export function accrue(eco, seconds) {
+292:// ---------- Fork B faucet 1: daily-prize credits -------------------------------
+293:// Called by the glue on the day's first daily-pocket claim (the
+294:// feat itself is once per day — world.js checkDaily). The draw is
+297:export function dailyPrizeDraw(eco, playerName, dateStr) {
+298:  if (eco.dailyPrize.date === dateStr) {
+299:    return { already: true, won: eco.dailyPrize.won, credits: eco.dailyPrize.won ? ECO_RATES.DAILY_PRIZE_CREDITS : 0 };
+302:  const won = roll < ECO_RATES.DAILY_PRIZE_WIN_SHARE;
+303:  eco.dailyPrize = { date: dateStr, won };
+305:    eco.credits += ECO_RATES.DAILY_PRIZE_CREDITS;
+306:    eco.lifetime.creditsEarned += ECO_RATES.DAILY_PRIZE_CREDITS;
+308:  return { already: false, won, credits: won ? ECO_RATES.DAILY_PRIZE_CREDITS : 0 };
+312:export function convertTokens(eco, wantCredits, date = new Date()) {
+314:  const n = Math.max(0, Math.min(Math.floor(wantCredits) || 0, affordable));
+315:  if (n <= 0) return { converted: 0, spent: 0 };
+323:  return { converted: n, spent };
+560:    effect: "A small bell that chimes just before the daily pocket turns." },
+594:  { id: "riverstone-cap", band: 2, tiers: "green", beat: 1, name: "Riverstone Cap", price: 60,
+765:  1:  { block: "GRASS",     name: "grass",     flux: 2,  use: "The meadow's skin. Placed, it caps a dug column with green again." },
+778:  17: { block: "MOSS",      name: "moss",      flux: 3,  use: "The lush patches' green cap, softer than grass." },
+807:  const count = n === "all" ? held : Math.min(held, Math.max(0, Math.floor(+n || 0)));
+=== game3.js ecoAccrue + btn-convert handler ===
+8094:  const res = convertTokens(eco, 1);
+10181:$("btn-convert").addEventListener("click", () => convertFromPanel());
+11668:  ecoAccrue: (seconds) => accrue(eco, seconds),
+11787:  ecoAccrue: (seconds) => {
+--- game3 around 11668 ---
+    solverDutyOverride = (typeof d === "number" && d > 0 && d <= 1) ? d : null;
+    return solverDutyOverride;
+  },
+  solverStartNow: () => solverStart(),
+  solverStopNow: () => solverStop(),
+  ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+  ecoAccrue: (seconds) => accrue(eco, seconds),
+  waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
+    hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
+  isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+  narration: {
+    ready: (id) => narration.ready(id),
+    play: (id) => narration.play(id),
+    manifest: () => (typeof NARRATION_MANIFEST !== "undefined" ? NARRATION_MANIFEST : {}),
+    state: () => narration.debugState(),
+  },
+  // demo17 handles: Joy's banter — what she has said, and a way to
+  // offer her a moment headlessly.
+  banter: {
+    state: () => ({
+      live: banterLive, plays: bs.plays, lastPlayedAt: bs.lastPlayedAt,
+--- game3 around 11787 ---
+    const t2 = performance.now();
+    return { bytes: s.bytes, refused: s.refused, frames: fc ? fc.frames.length : 0,
+      parseMs: +(t1 - t0).toFixed(2), rasterMs: fc ? +(t2 - t1).toFixed(2) : null };
+  },
+  // demo4 handles: the economy — ledgers, entitlement, the record.
+  ecoState: () => JSON.parse(JSON.stringify(eco)),
+  ecoAccrue: (seconds) => {
+    accrue(eco, seconds);
+    persistEco();
+    syncHud();
+    return JSON.parse(JSON.stringify(eco));
+  },
+  // demo5 handles: the ladder shop — buy a rung, read the ladder.
+  ecoBuyRung: (id) => {
+    const r = buyRung(eco, id, Date.now());
+    if (r.ok) { persistEco(); applyLamp(); syncHud(); renderBoard(); }
+    return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+  },
+  ladderState: () => JSON.parse(JSON.stringify(eco.ladder)),
+  // v5 handles (playtest + Will's poking)
+  sfxStats: () => ({ ...sfx.stats }),
+--- game3 btn-convert around 10181 ---
+$("btn-save-local").addEventListener("click", () => downloadLocalSave());
+$("btn-redeem").addEventListener("click", () => redeemKeyFromField());
+$("purse").addEventListener("click", () => toggleBoard()); // EE 1034 (item 4): the purse opens the board
+$("btn-buy-gift").addEventListener("click", () => buyGiftFromPanel());
+$("btn-convert").addEventListener("click", () => convertFromPanel());
+$("btn-solver").addEventListener("click", () => { if (solverSession.running) solverStop(); else solverStart(); });
+$("btn-handdown").addEventListener("click", () => handdownFromPanel());
+$("board-shop").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-rung]");
+  if (b) buyRungFromPanel(b.dataset.rung);
+});
+$("board-materials").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-sell]");
+  if (b) sellMaterialFromPanel(+b.dataset.sell, b.dataset.n === "all" ? "all" : +b.dataset.n);
+});
+$("btn-load-local").addEventListener("click", () => $("file-load-local").click());
+$("file-load-local").addEventListener("change", (e) => {
+  if (e.target.files && e.target.files[0]) loadLocalSave(e.target.files[0]);
+});
+$("btn-guide").addEventListener("click", () => {
+  if (state.guideDone) { state.guideDone = false; state.guideStep = GUIDE.length - 2; saveGuide(); }
+=== cdp_test3.mjs BEFORE ladder (line<1164): credit/token-affecting calls ===
+358:  // SCHEME PIN (demo19): first play now resolves the scheme by coin
+522:    await waitFor("NOVA_FOX3.state.charms.swift === true", 6000, "swift pickup"));
+617:    await waitFor("NOVA_FOX3.state.weapon === 'lance'", 6000, "lance pickup"));
+619:    await evalJs("NOVA_FOX3.sub.wal.some(s => s.op === 'pickup')") === true);
+1051:  check("your score is the log's arithmetic (crossings + scar + pickups + quest)",
+1135:      return await bEval("(() => { const e = NOVA_FOX3.ecoState(); " +
+1136:        "return e.entitlement.status === 'free' && e.tokens === 0 && e.credits === 0; })()") === true;
+1160:    await evalJs("(() => { const before = NOVA_FOX3.ecoState().tokens; " +
+1161:      "const after = NOVA_FOX3.ecoAccrue(3600); return after.tokens - before; })()") === 20);
+=== cdp_test3.mjs ecoAccrue occurrences (all) ===
+1161:      "const after = NOVA_FOX3.ecoAccrue(3600); return after.tokens - before; })()") === 20);
+1171:  await evalJs("NOVA_FOX3.ecoAccrue(90000)"); // 25 more hours of drip: 500 flux
+=== game3.js: where credits are MINTED in play (credits += / creditsMinted / accrue call sites) ===
+10775:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) persistEco();
+10781:  if (minted.creditsMinted) { coinFloater(`+${minted.creditsMinted} credit${minted.creditsMinted === 1 ? "" : "s"}`); sfx.coinChime(); }
+10782:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) syncHud();
+=== economy.js accrue function body ===
+accrue_start=257
+export function accrue(eco, seconds) {
+  const out = { tokensMinted: 0, tokensSpewed: 0, creditsMinted: 0 };
+  if (!(seconds > 0)) return out;
+  // The free drip runs for everyone, generator or not (PLAN §2.2).
+  eco.frac.drip += (ECO_RATES.TOKEN_DRIP_PER_HOUR * seconds) / 3600;
+  const dripWhole = Math.floor(eco.frac.drip);
+  if (dripWhole > 0) {
+    eco.frac.drip -= dripWhole;
+    eco.tokens += dripWhole;
+    eco.lifetime.tokensEarned += dripWhole;
+    out.tokensMinted += dripWhole;
+  }
+  // The generation skill (D1): a paid player's play spews tokens
+  // for the world and earns credits at 1 per 10 spewed (P3/P4).
+  if (isGenerator(eco)) {
+    eco.frac.spew += (ECO_RATES.SPEW_TOKENS_PER_HOUR * seconds) / 3600;
+    const spewWhole = Math.floor(eco.frac.spew);
+    if (spewWhole > 0) {
+      eco.frac.spew -= spewWhole;
+      eco.poolSpewed += spewWhole;
+      eco.lifetime.tokensSpewed += spewWhole;
+      out.tokensSpewed += spewWhole;
+      eco.frac.credit += spewWhole / ECO_RATES.TOKENS_SPEWED_PER_CREDIT;
+      const creditWhole = Math.floor(eco.frac.credit);
+      if (creditWhole > 0) {
+        eco.frac.credit -= creditWhole;
+        eco.credits += creditWhole;
+        eco.lifetime.creditsEarned += creditWhole;
+        out.creditsMinted += creditWhole;
+      }
+    }
+  }
+  return out;
+}
+
+// ---------- Fork B faucet 1: daily-prize credits -------------------------------
+// Called by the glue on the day's first daily-pocket claim (the
+// feat itself is once per day — world.js checkDaily). The draw is
+// a pure function of (player, date): the same answer on every
+// machine, every reload.
+export function dailyPrizeDraw(eco, playerName, dateStr) {
+=== unit test3.mjs ladder pins (names only) ===
+50:  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+54:  ladderLampBonuses,
+1361:// --- the ladder shop (demo5): the finite sink, Beat 1 tiers -------------------
+1363:  const bandSum = (b) => LADDER_RUNGS.filter((r) => r.band === b && !r.granted)
+1366:  check("ladder: the catalogue carries 42 rungs (26 Beat 1 incl. the grant, 16 Beat 2)",
+1367:    LADDER_RUNGS.length === 42 &&
+1368:    LADDER_RUNGS.filter((r) => r.beat === 1).length === 26 &&
+1369:    LADDER_RUNGS.filter((r) => r.beat === 2).length === 16);
+1370:  check("ladder: rung ids are unique",
+1371:    new Set(LADDER_RUNGS.map((r) => r.id)).size === LADDER_RUNGS.length);
+1372:  check("ladder: Band 1 bought rungs sum to ECONOMY §4.1's 225", bandSum(1) === 225);
+1373:  check("ladder: Band 2 sums to §4.1's 875", bandSum(2) === 875);
+1374:  check("ladder: the Apex sums to §4.1's 18,000", bandSum(4) === 18000);
+1375:  check("ladder: Band 3's non-Lance rungs sum to 3,450 — §4.1's 4,350 with the dormant Lance tiers",
+1377:  check("ladder: Beat 1's shelf is white/grey/green only; red and blue are Beat 2",
+1378:    LADDER_RUNGS.filter((r) => r.beat === 1).every((r) => r.tiers === "white/grey" || r.tiers === "green") &&
+1379:    LADDER_RUNGS.filter((r) => r.beat === 2).every((r) => r.tiers === "red" || r.tiers === "blue") &&
+1380:    LADDER_BEAT === 1);
+1381:  check("ladder: no Lance tier is a rung — the Lance stays dormant data beside the ladder",
+1388:    check("ladder: a purchase beyond the purse is refused, purse and ladder untouched",
+1392:    check("ladder: a purchase charges exactly its price, once",
+1393:      r.ok === true && e.credits === 0 && e.lifetime.creditsSpent === 15 && e.lifetime.ladderSpent === 15);
+1394:    check("ladder: the bought rung is recorded with its time and its way in",
+1395:      e.ladder["lamp-of-small-hours"].ts === 100 && e.ladder["lamp-of-small-hours"].via === "bought");
+1397:    check("ladder: a rung is bought once, ever — the second buy is refused uncharged",
+1399:      e.ladder["lamp-of-small-hours"].ts === 100);
+1404:    check("ladder: a red rung (Band 3) is refused as a later beat's, uncharged",
+1406:    check("ladder: a blue rung (Apex) is refused the same way",
+1408:    check("ladder: an unknown rung id is refused",
+1414:    check("ladder: the second brush is refused before the first is owned",
+=== DONE ===

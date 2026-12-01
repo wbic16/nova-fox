@@ -1,0 +1,95 @@
+
+  // --- the snare in the tick: a hunted fox is reached later ----------
+  const stage = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 30, 10, "surface");
+    m.role = "hunter"; m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "nova", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("P-4: an unsnared hunter closes twelve cells in twelve ticks",
+    stage(0) === 18, `gx=${stage(0)}`);
+  check("P-4: a held snare halves the closing — six cells in twelve ticks",
+    stage(999) === 24, `gx=${stage(999)}`);
+  check("P-4: the snare lifts — six slowed ticks, then full speed (nine in twelve)",
+    stage(SNARE_TICKS) === 21, `gx=${stage(SNARE_TICKS)}`);
+}
+// --- P-5: realms with character — the recorded parameters, the organic
+//     dress, determinism measured, and the route proof ----------------------
+{
+===
+  }
+
+  // Slow by nature, deaf to the snare: the P-4 stage, restaged.
+  const stageHusk = (snareTicks) => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 30, 10, "husk");
+    m.aggro = false; m.engaged = false;
+    m.hx = m.gx; m.hy = m.gy;
+    if (snareTicks) m.snareTicks = snareTicks;
+    for (let i = 0; i < 12; i++) s.tick({ realmId: "nova", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+    return m.gx;
+  };
+  check("husk: half the steps a glimmer takes — six cells in twelve ticks",
+    stageHusk(0) === 24, `gx=${stageHusk(0)}`);
+  check("husk: the snare leaves its steps unchanged (it does not hear the flute)",
+    stageHusk(999) === 24, `gx=${stageHusk(999)}`);
+  check("husk: the flute's body skips the husk beside the Shadow and the wisp",
+    gameSrc.includes('m.kind === "husk") continue; // Item #6'));
+
+  // Solitary: no pack share in either direction, no shared memory.
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+=== end of bracehold section / file structure after ===
+  }
+
+  // The intro card fires under its own name (view source pins).
+  check("bracehold: the intro card stands under its own name",
+    gameSrc.includes('bracehold: { name: "THE BRACEHOLD"') &&
+    gameSrc.includes('if (kind === "bracehold") return "bracehold"') &&
+    gameSrc.includes("buildMonsterMesh"));
+}
+
+// =====================================================================
+// A2-MOVE (Build 42 Attempt 2, Will's Play 1 feedback): move from
+// spawn, arrows that cannot ruin/reset the run, bars that do not
+// overlap at 2560x1600, the titlebar's EE, and mouse-hold clicking.
+// Source pins -- the behaviors themselves are exercised by the
+// Jenkins e2e legs, like the other view-side pins in this suite.
+// =====================================================================
+{
+  console.log("\n== A2-MOVE: Play 1 -- spawn movement, arrows, bars, title, mouse hold ==");
+  const gA2 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const pgA2 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const htmlA2 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const eeA2 = (gA2.match(/NF_SHIP_EE:(\d+)/) || [])[1];
+
+  check("A2 title: the page title reads Nova Fox (EE<ship EE>) from the token",
+    pgA2.includes(`<title>Nova Fox (EE${eeA2})</title>`) &&
+    htmlA2.includes(`<title>Nova Fox (EE${eeA2})</title>`));
+  check("A2 title: the runtime re-derives document.title from SHIP_EE at boot",
+    gA2.includes("document.title = `Nova Fox (EE${SHIP_EE})`"));
+
+  const kdA2 = gA2.slice(gA2.indexOf('document.addEventListener("keydown"'),
+    gA2.indexOf('document.addEventListener("keyup"'));
+  check("A2 move: the splash keydown falls through -- the same press still counts",
+    kdA2.includes("if (state.splash) dismissSplash();") &&
+    !kdA2.includes("if (state.splash) { dismissSplash(); return; }"));
+  check("A2 move: the key is registered before the repeat guard, so a held key walks",
+    kdA2.indexOf("keys.add(e.code)") > -1 &&
+    kdA2.indexOf("keys.add(e.code)") < kdA2.indexOf("if (e.repeat) return;"));
+  check("A2 arrows: updatePlayer strafes on ArrowLeft/ArrowRight like the scheme keys",
+    gA2.includes('keys.has("ArrowRight")') && gA2.includes('keys.has("ArrowLeft")'));
+  check("A2 arrows: no yaw snap on arrow presses (mouse-look owns the looking)",
+    !gA2.includes("state.yaw += 0.32") && !gA2.includes("state.yaw -= 0.32"));
+2911:  // ids: submit-ts base36 + 4 random base36 chars, randomness passed in
+4743:  check("dial: an unlocked fox may shift again, once the write gap has passed",
+5104:  // A2-NARR re-pin: this pin once passed on the mere presence of
+8587:console.log(`\n${pass} passed, ${fail} failed`);

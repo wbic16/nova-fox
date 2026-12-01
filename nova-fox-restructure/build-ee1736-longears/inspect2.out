@@ -1,0 +1,273 @@
+=== honeybear world loc ===
+2747:    // THE HONEYBEAR (F-GAME-90 slice 3): the surface kind's rate
+2750:    // which a player first meets him. honeybearAccelFactor
+2755:    // forward rate, and the heavy decel (HONEYBEAR_DECEL_FACTOR,
+2766:    const Aeff = honey ? A * honeybearAccelFactor(m._honeybearStep || 0) : A;
+2803:      const parC = Math.max(-(honey ? Aeff * HONEYBEAR_DECEL_FACTOR : Aeff), Math.min(Aeff, par)); // THE HONEYBEAR: heavy decel on the non-hunt gait — the backward clamp is DECEL_FACTOR x his own (already honey-slow) rate, so he stops like a dropped weight while starting like wading
+2855:    // THE HONEYBEAR: the step ledger advances by the distance the
+2860:    if (m.kind === "surface") honeybearAdvanceSteps(m, movedCells);
+4404:// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+4419:export const HONEYBEAR_HEAD_BASE_D = 0.62; // the proportional head diameter for this body, local units
+4420:export const HONEYBEAR_HEAD_SCALE = 1.10; // head 10% too large: the stated drift
+4421:export function honeybearHeadD() { return HONEYBEAR_HEAD_BASE_D * HONEYBEAR_HEAD_SCALE; }
+4422:export const HONEYBEAR_TOTAL_H = 1.85; // total standing height, local units
+4425:export const HONEYBEAR_HEAD_TILT_DEG = 6; // degrees, exactly as designed
+4426:export function honeybearHeadTiltRad() { return HONEYBEAR_HEAD_TILT_DEG * Math.PI / 180; }
+4427:export function honeybearHeadTiltAt(tMs) { return honeybearHeadTiltRad(); } // never corrects: time is not an input to the answer
+4431:// step is HONEYBEAR_STEP_CELLS of distance the body actually
+4432:// travelled (honeybearAdvanceSteps is fed _monsterMove's
+4443:export const HONEYBEAR_STEP_CELLS = 0.6; // one step = 0.6 cells of travelled distance
+4444:export const HONEYBEAR_HITCH_EVERY = 4; // every fourth step hitches
+4445:export function honeybearStepIsHitch(stepIndex) { return (((stepIndex || 0) % HONEYBEAR_HITCH_EVERY) + HONEYBEAR_HITCH_EVERY) % HONEYBEAR_HITCH_EVERY === HONEYBEAR_HITCH_EVERY - 1; } // steps 3, 7, 11, ... are the hitch steps
+4446:export function honeybearWalkCycleFrames(stepIndex) { return honeybearStepIsHitch(stepIndex) ? 3 : 4; } // the hitch step's cycle is one frame short
+4447:export function honeybearAdvanceSteps(m, movedCells) {
+4448:  if (!m || !(movedCells > 0)) return m ? (m._honeybearStep || 0) : 0;
+4449:  m._honeybearStepAcc = (m._honeybearStepAcc || 0) + movedCells;
+4450:  while (m._honeybearStepAcc >= HONEYBEAR_STEP_CELLS) {
+4451:    m._honeybearStepAcc -= HONEYBEAR_STEP_CELLS;
+4452:    m._honeybearStep = (m._honeybearStep || 0) + 1;
+4454:  return m._honeybearStep || 0;
+4463:export const HONEYBEAR_ACCEL_FACTOR = 0.55; // honey-slow: he starts like wading
+4464:export const HONEYBEAR_HITCH_ACCEL_FACTOR = 0.30; // the hitch step barely spools
+4465:export function honeybearAccelFactor(stepIndex) {
+4466:  return honeybearStepIsHitch(stepIndex) ? HONEYBEAR_HITCH_ACCEL_FACTOR : HONEYBEAR_ACCEL_FACTOR;
+4468:export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+4473:export function honeybearGesturePhase(phase, moving, dtS, stepIndex) {
+4474:  return moving && !honeybearStepIsHitch(stepIndex) ? phase + dtS * 6 : phase;
+4478:export const HONEYBEAR_GAZE_OFFSET_DEG = 4; // ~4 degrees past the fox, exactly as designed
+4479:export function honeybearGazeOffsetRad() { return HONEYBEAR_GAZE_OFFSET_DEG * Math.PI / 180; }
+4480:export function honeybearGazeYaw(heading) { return (heading || 0) + honeybearGazeOffsetRad(); }
+4486:export function honeybearHeadOpacity(bodyOpacity) { return bodyOpacity > 0 ? 1 : 0; }
+4490:export const HONEYBEAR_BREATH_MS = 3600; // one slow breath
+4491:export function honeybearBreathScale(tMs) { return 1 + 0.045 * Math.sin((tMs || 0) * Math.PI * 2 / HONEYBEAR_BREATH_MS); }
+4495:// phrase is five slots; exactly one slot (HONEYBEAR_HUM_REST_INDEX)
+4498:export const HONEYBEAR_HUM_BASE_HZ = 196; // the bear's register (G3)
+4499:export const HONEYBEAR_HUM_SEMITONES = [0, 4, 7, 4, 0]; // the phrase's notes, in order
+4500:export const HONEYBEAR_HUM_REST_INDEX = 2; // the third slot rests where a note should be
+4501:export const HONEYBEAR_HUM_NOTE_MS = 340;
+4502:export const HONEYBEAR_HUM_GAIN = 0.12;
+4503:export function honeybearHumPhrase() {
+4504:  return HONEYBEAR_HUM_SEMITONES.map((semi, i) => i === HONEYBEAR_HUM_REST_INDEX ? null : semi);
+4506:export function honeybearHumNoteHz(slotIndex) {
+4507:  const phrase = honeybearHumPhrase();
+4509:  return HONEYBEAR_HUM_BASE_HZ * Math.pow(2, phrase[slotIndex] / 12);
+=== accel/ceil ===
+497:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+507:// carry the velocity, so every recoil step passes _monsterMove's
+508:// constraint pass (_monsterEnterable: the F-GAME-44 bubble plus
+517:// the accel rate (monsterAccelFor, below) and the strike cadence
+536:export function monsterAccelFor(m) {
+538:  // thing, hitsTaken 0, reads exactly the shipped MONSTER_ACCEL).
+545:  return (MONSTER_ACCEL[m.kind] ?? 1.0) * (1 + AGGRESSION_ACCEL_PER_HIT * aggressionLevel(m))
+563:// ACTIVE ceiling inside _monsterMove — the one point every
+581:export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+582:export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+583:export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+589:  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+2579:        // inside _monsterMove holds the F-GAME-44 bubble: the body
+2607:        this._monsterMove(m, aimTx, aimTy, movePace, { hunt: true });
+2641:        this._monsterMove(m, m.hx, m.hy, homePace);
+2744:  _monsterMove(m, tx, ty, pace, opts = {}) {
+2746:    const A = opts.accel !== undefined ? opts.accel : monsterAccelFor(m);
+2830:    if ((c1x !== m.gx || c1y !== m.gy) && !this._monsterEnterable(m, c1x, c1y)) {
+2831:      const xOk = c1x === m.gx || this._monsterEnterable(m, c1x, m.gy);
+2832:      const yOk = c1y === m.gy || this._monsterEnterable(m, m.gx, c1y);
+2869:    return this._monsterMove(m, 0, 0, 0, { desired: { x: 0, y: 0 } });
+2898:  _monsterEnterable(m, cx, cy) {
+3098:    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
+3404:        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+3425:      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+3488:      const res = this._monsterMove(m, m.px + dvx * 4, m.py + dvy * 4, 0,
+4316:// fed _monsterMove's post-constraint moved distance), so the limp
+4319:// still passes _monsterMove's constraint pass (_monsterEnterable:
+4322:// inside monsterAccelFor, upstream of the desired-velocity ceiling
+4432:// travelled (honeybearAdvanceSteps is fed _monsterMove's
+4436:// displacement still passes _monsterMove's constraint pass
+4437:// (_monsterEnterable: the F-GAME-44 bubble plus _monsterPassable).
+4439:// _monsterMove's integration, downstream of monsterAccelFor and
+4458:// inside _monsterMove (0.55 plain, 0.30 on the hitch step); the
+4462:// model: MONSTER_ACCEL.surface stays 1.0 and the ceilings stand.
+=== game honeybear/captain sync ===
+461:  honeybearHum() {
+462:    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): a hum in the
+465:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+470:    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+471:    const phrase = honeybearHumPhrase();
+473:      const hz = honeybearHumNoteHz(i);
+475:      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+476:      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+477:      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+5091:function buildMonsterMesh(kind) {
+5201:    // (syncCaptain drives them from captainGripClose).
+5234:    // (syncCaptain's lagged head carries them); he never blinks.
+5263:    // (syncCaptain, from captainMouthOpen). Behind it, teeth —
+5282:    // nose: a small soft plane at the mouth, driven by syncCaptain
+5284:    // fog is syncCaptain's to fade, not the glimpse fade's.
+5305:    g.userData.captainFace = headG; // the face itself: syncCaptain never re-expresses it (captainFaceFor)
+5316:    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): the glimmer
+5361:    // belly is the breath's target (syncHoneybear swells it);
+5401:    // glimpse fade's mat list never holds them; syncHoneybear
+5403:    // (6 degrees, never correcting) is syncHoneybear's to wear
+5410:    headG.position.set(0.08, HONEYBEAR_TOTAL_H - honeybearHeadD() / 2, 0);
+5432:    // its own group so the gaze (syncHoneybear) can wear the
+5503:    // at each stop (syncMonsterMeshes), dark while it runs:
+5885:  surface: { name: "THE HONEYBEAR", epithet: "the glimmer, kept too long in the dark — not everything slow is safe, and not everything familiar is itself; strike when it shows itself" }, // THE HONEYBEAR (F-GAME-90 slice 3): the redesign renames him on his own card
+6087:// wears them. F-GAME-97 composition: syncCaptain writes ONLY the
+6094:function syncCaptain(m, mesh, now, dt) {
+6164:// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): the glimmer's redesign
+6171:// the mesh wears them. F-GAME-97 composition: syncHoneybear writes
+6186:const honeybearHumAt = new Map(); // monster id -> last hum (ms)
+6187:function syncHoneybear(m, mesh, now, dt) {
+6222:function syncMonsterMeshes(dt) {
+6265:        // THE HONEYBEAR: a glimpse of him comes with the hum —
+6267:        if (m.kind === "surface" && bNow - (honeybearHumAt.get(m.id) || -Infinity) > 9000) {
+6268:          honeybearHumAt.set(m.id, bNow);
+6269:          sfx.honeybearHum();
+6281:      mesh = buildMonsterMesh(m.kind);
+6399:      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+6400:      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+7127:// red burn (monsterHitAt, in syncMonsterMeshes) is unreadable when
+7590:// per frame from syncMonsterMeshes, which already walks the living.
+8036:  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+8521:    const mesh = buildMonsterMesh(m.kind);
+10192:// side (+x) of buildMonsterMesh() -- the design page's named
+12306:// lerp discipline syncMonsterMeshes keeps, over the relay's
+13524:  syncMonsterMeshes(dt);
+=== test honeybear ===
+28:  HONEYBEAR_HEAD_BASE_D, HONEYBEAR_HEAD_SCALE, honeybearHeadD, HONEYBEAR_TOTAL_H, HONEYBEAR_HEAD_TILT_DEG, honeybearHeadTiltRad, honeybearHeadTiltAt, HONEYBEAR_STEP_CELLS, HONEYBEAR_HITCH_EVERY, honeybearStepIsHitch, honeybearWalkCycleFrames, honeybearAdvanceSteps, HONEYBEAR_ACCEL_FACTOR, HONEYBEAR_HITCH_ACCEL_FACTOR, honeybearAccelFactor, HONEYBEAR_DECEL_FACTOR, honeybearGesturePhase, HONEYBEAR_GAZE_OFFSET_DEG, honeybearGazeOffsetRad, honeybearGazeYaw, honeybearHeadOpacity, HONEYBEAR_BREATH_MS, honeybearBreathScale, HONEYBEAR_HUM_BASE_HZ, HONEYBEAR_HUM_SEMITONES, HONEYBEAR_HUM_REST_INDEX, HONEYBEAR_HUM_NOTE_MS, HONEYBEAR_HUM_GAIN, honeybearHumPhrase, honeybearHumNoteHz,
+6534:  check("honeybear: head is 10% too large (honeybearHeadD = base x 1.10)",
+6535:    HONEYBEAR_HEAD_SCALE === 1.10 && Math.abs(honeybearHeadD() - HONEYBEAR_HEAD_BASE_D * 1.10) < 1e-12 &&
+6536:    honeybearHeadD() > HONEYBEAR_HEAD_BASE_D, `headD=${honeybearHeadD()}`);
+6539:  check("honeybear: head tilt is 6 degrees and never corrects (same at every time)",
+6540:    HONEYBEAR_HEAD_TILT_DEG === 6 && Math.abs(honeybearHeadTiltRad() - 6 * Math.PI / 180) < 1e-12 &&
+6541:    honeybearHeadTiltAt(0) === honeybearHeadTiltRad() && honeybearHeadTiltAt(999999) === honeybearHeadTiltRad() &&
+6542:    honeybearHeadTiltAt(-5000) === honeybearHeadTiltRad());
+6545:  check("honeybear: a hitch every fourth step — steps 3, 7, 11 hitch; the rest do not",
+6547:    honeybearStepIsHitch(0) === false && honeybearStepIsHitch(1) === false && honeybearStepIsHitch(2) === false &&
+6548:    honeybearStepIsHitch(3) === true && honeybearStepIsHitch(4) === false && honeybearStepIsHitch(7) === true &&
+6549:    honeybearStepIsHitch(11) === true && honeybearStepIsHitch(12) === false);
+6550:  check("honeybear: the hitch step's walk cycle is one frame short (3 frames, not 4)",
+6551:    honeybearWalkCycleFrames(0) === 4 && honeybearWalkCycleFrames(3) === 3 && honeybearWalkCycleFrames(7) === 3);
+6553:    const m = { _honeybearStep: 0, _honeybearStepAcc: 0 };
+6554:    const a = honeybearAdvanceSteps(m, 0.3);
+6555:    const b = honeybearAdvanceSteps(m, 0.4);
+6556:    const c = honeybearAdvanceSteps(m, HONEYBEAR_STEP_CELLS);
+6557:    check("honeybear: the step ledger advances by travelled distance only — a step per 0.6 cells, never by time or intent",
+6558:      a === 0 && b === 1 && c === 2 && m._honeybearStep === 2 &&
+6559:      honeybearAdvanceSteps(m, 0) === 2 && honeybearAdvanceSteps(null, 5) === 0,
+6562:  check("honeybear: step advance is wired into _monsterMove's post-constraint return, and the enterable pass stands (displacement composition)",
+6563:    worldSrc.includes('if (m.kind === "surface") honeybearAdvanceSteps(m, movedCells);') &&
+6566:  check("honeybear: his gesture clock holds on the hitch step (the cycle one frame short, worn in the gait)",
+6567:    honeybearGesturePhase(1.3, true, 0.5, 0) === 1.3 + 3.0 && honeybearGesturePhase(1.3, true, 0.5, 3) === 1.3 &&
+6568:    honeybearGesturePhase(1.3, false, 0.5, 0) === 1.3);
+6571:  check("honeybear: honey-slow accel factors — 0.55 plain, 0.30 on the hitch step; heavy decel 2.4x",
+6573:    honeybearAccelFactor(0) === 0.55 && honeybearAccelFactor(3) === 0.30 && honeybearAccelFactor(4) === 0.55);
+6582:    m.vx = 0; m.vy = 0; m._honeybearStep = 3;
+6585:    m.vx = 0; m.vy = 0; m._honeybearStep = 0;
+6588:    m._honeybearStep = 0; m.vx = 1.0; m.vy = 0;
+6590:    check("honeybear: _monsterMove spools him honey-slow (0.55), slower on the hitch step (0.30), and he stops like a dropped weight (full stop in one settle)",
+6593:    check("honeybear: the hunt path is NOT honeyed — the shipped fight spool stands (1.0 from rest, as F-GAME-51 pins it)",
+6598:  check("honeybear: head solid while body shimmers — head opacity 1 at any body presence, 0 at none",
+6599:    honeybearHeadOpacity(0.22) === 1 && honeybearHeadOpacity(0.5) === 1 && honeybearHeadOpacity(1) === 1 &&
+6600:    honeybearHeadOpacity(0) === 0);
+6603:  check("honeybear: gaze offset is ~4 degrees past the fox, worn on the heading",
+6604:    HONEYBEAR_GAZE_OFFSET_DEG === 4 && Math.abs(honeybearGazeOffsetRad() - 4 * Math.PI / 180) < 1e-12 &&
+6605:    Math.abs(honeybearGazeYaw(1.0) - (1.0 + 4 * Math.PI / 180)) < 1e-12 &&
+6606:    Math.abs(honeybearGazeYaw(0) - honeybearGazeOffsetRad()) < 1e-12);
+6609:  check("honeybear: the hum's phrase has exactly one rest, where a note should be (slot 2 of 5)",
+6610:    honeybearHumPhrase().length === 5 && honeybearHumPhrase().filter((x) => x === null).length === 1 &&
+6611:    honeybearHumPhrase()[HONEYBEAR_HUM_REST_INDEX] === null && HONEYBEAR_HUM_REST_INDEX === 2);
+6612:  check("honeybear: the hum's notes keep their order and pitch around the rest",
+6613:    JSON.stringify(honeybearHumPhrase().filter((x) => x !== null)) === JSON.stringify([0, 4, 4, 0]) &&
+6615:  check("honeybear: hum notes sound at the bear's register; the rest slot is silent",
+6616:    honeybearHumNoteHz(0) === HONEYBEAR_HUM_BASE_HZ && HONEYBEAR_HUM_BASE_HZ === 196 &&
+6617:    Math.abs(honeybearHumNoteHz(1) - 196 * Math.pow(2, 4 / 12)) < 1e-9 &&
+6618:    Math.abs(honeybearHumNoteHz(3) - 196 * Math.pow(2, 4 / 12)) < 1e-9 &&
+6619:    honeybearHumNoteHz(2) === null && honeybearHumNoteHz(9) === null);
+6622:  check("honeybear: breath is a belly swell on its own slow clock (scale varies, period 3.6 s)",
+6623:    HONEYBEAR_BREATH_MS === 3600 && honeybearBreathScale(0) === 1 &&
+6624:    honeybearBreathScale(900) > 1.04 && honeybearBreathScale(2700) < 0.96);
+6627:  check("honeybear: fight tables untouched — kind surface, hp 3, stage ticks/names, action repertoire, base ticks, shipped accel entry",
+6638:    check("honeybear: a spawned glimmer is still the glimmer — kind surface, hp 3",
+6643:  check("honeybear: the mesh is built whole in the surface branch (cleared shared parts, Honeybear measures)",
+6644:    sb.includes("g.clear()") && sb.includes("THE HONEYBEAR") && sb.includes("honeybearHeadD()") && sb.includes("HONEYBEAR_TOTAL_H"));
+6645:  check("honeybear: stitch-vs-dot eyes — one eye a point, the other an X of two crossed bars",
+6647:    sb.includes("g.userData.honeybearEyes") && sb.includes("honeybearEyes.dot") && sb.includes("honeybearEyes.stitch"));
+6648:  check("honeybear: head materials are built OUTSIDE the fade's mat list (solid head), stored for the sync",
+6650:    sb.includes("g.userData.honeybearHeadMats") && sb.includes("honeybearHeadMats = [headMatH, headSoftH, eyeDarkH]"));
+6651:  check("honeybear: belly seam — a thread line with alternating cross-stitches down the belly",
+6653:    sb.includes("g.userData.honeybearBelly"));
+6654:  check("honeybear: paw pads — a main pad and three toe pads per foot",
+6656:  check("honeybear: unclothed — no shirt is built anywhere in his branch (the absence is the wrong note)",
+6658:  check("honeybear: syncHoneybear wears the design — tilt, solid head, gaze, belly-only breath, hitch gait",
+6659:    syncHb.includes("u.honeybearHead.rotation.z = honeybearHeadTiltRad();") &&
+6660:    syncHb.includes("honeybearHeadOpacity(u.opacity || 0)") &&
+6661:    syncHb.includes("honeybearGazeOffsetRad()") &&
+6662:    syncHb.includes("honeybearBreathScale(now)") && syncHb.includes("u.honeybearBelly.scale.set") &&
+6663:    syncHb.includes("honeybearGesturePhase(u.honeybearGesture || 0, moved > 0.001, dt, m._honeybearStep || 0)"));
+6664:  check("honeybear: his voice is synthesized in the sfx kit and fired on a glimpse, with a per-thing cooldown",
+6665:    gameSrc.includes("honeybearHum()") && gameSrc.includes("honeybearHumPhrase()") && gameSrc.includes("honeybearHumNoteHz(i)") &&
+6666:    gameSrc.includes("sfx.honeybearHum();") && gameSrc.includes("honeybearHumAt.get(m.id)"));
+6667:  check("honeybear: the Whistler's and Captain's measures are NOT reused — no whistle, split blink, held grin, limp, or never-blink in his sync or mesh",
+6670:  check("honeybear: his intro card names him THE HONEYBEAR, with the teaching addition",
+=== test imports head ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, waterSurfaceY, waterCellsForChunk, windFor, WIND_GUST_AT, WATER_MIN_DEPTH, WATER_FOAM_DEPTH, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  arrivalBeatId, yawFacing, arrivalLineFor,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, approachProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+  CAPTAIN_HEAD_BASE_D, CAPTAIN_HEAD_SCALE, captainHeadD, CAPTAIN_TOTAL_H, CAPTAIN_STRIDE_CELLS, CAPTAIN_LIMP_WHOLE_FACTOR, CAPTAIN_LIMP_PEG_FACTOR, captainStrideIsPeg, captainAccelFactor, captainAdvanceStride, captainBlinkState, CAPTAIN_HEAD_LAG_MS, captainHeadYaw, CAPTAIN_STILL_MS, captainStillActive, captainGripClose, captainGesturePhase, captainFaceFor, CAPTAIN_MOUTH_OPEN_MS, captainMouthOpen, CAPTAIN_NOTE_INTERVAL_SEMITONES, CAPTAIN_NOTE_HOLD_MS, CAPTAIN_NOTE_GAIN, captainNoteHz, CAPTAIN_STEP_CYCLE_MS, CAPTAIN_PEG_LATE_FRACTION, captainPegStrikeDelayMs, CAPTAIN_HALL_RESONANCE_HZ, CAPTAIN_ROAR_CENTS, captainRoarHz,
+  HONEYBEAR_HEAD_BASE_D, HONEYBEAR_HEAD_SCALE, honeybearHeadD, HONEYBEAR_TOTAL_H, HONEYBEAR_HEAD_TILT_DEG, honeybearHeadTiltRad, honeybearHeadTiltAt, HONEYBEAR_STEP_CELLS, HONEYBEAR_HITCH_EVERY, honeybearStepIsHitch, honeybearWalkCycleFrames, honeybearAdvanceSteps, HONEYBEAR_ACCEL_FACTOR, HONEYBEAR_HITCH_ACCEL_FACTOR, honeybearAccelFactor, HONEYBEAR_DECEL_FACTOR, honeybearGesturePhase, HONEYBEAR_GAZE_OFFSET_DEG, honeybearGazeOffsetRad, honeybearGazeYaw, honeybearHeadOpacity, HONEYBEAR_BREATH_MS, honeybearBreathScale, HONEYBEAR_HUM_BASE_HZ, HONEYBEAR_HUM_SEMITONES, HONEYBEAR_HUM_REST_INDEX, HONEYBEAR_HUM_NOTE_MS, HONEYBEAR_HUM_GAIN, honeybearHumPhrase, honeybearHumNoteHz,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, STRIKE_RECOIL_IMPULSE, STRIKE_RECOIL_BOSS_FACTOR, AGGRESSION_MAX_HITS, AGGRESSION_ACCEL_PER_HIT, aggressionLevel, monsterAggression, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  monsterThreatStance, THREAT_LEAN_RAD, THREAT_CROUCH_FRAC, THREAT_LEAN_SHIFT, THREAT_STANCE_BOSS_FACTOR, STALK_PAUSE_TICKS,
+  guardianPhase, guardianStrikeDamage,
+  monsterHpBar, MONSTER_HP_BAR, monsterMaxHp,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  STRIKE_FLINCH_TICKS, STRIKE_FLINCH_OFFSET, STRIKE_FLINCH_TILT_RAD, STRIKE_FLINCH_PULSE, STRIKE_FLINCH_BOSS_FACTOR, strikeFlinchPose, // F-GAME-95
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,

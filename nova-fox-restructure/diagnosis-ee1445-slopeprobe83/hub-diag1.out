@@ -1,0 +1,131 @@
+=== DIAG EE1445-1 RECON + CONSOLE83 ===
+now=2026-11-29T00:37:08-06:00 EE_NOW=1446
+BRANCH:exo
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+HEAD:d80111da4e06dc61d92b0033f3c1f063c6542b24
+ORIGIN_EXO:d80111da4e06dc61d92b0033f3c1f063c6542b24
+LSREMOTE:d80111da4e06dc61d92b0033f3c1f063c6542b24
+d80111d demo88: slope-probe harness hardening — slope-crosses FAIL detail carries full slopeOut transcript (was last-line only)
+cb394e9 demo86: stamp NF_SHIP_EE:1440
+e0411b2 demo86: regenerate build outputs (build3.py --lite) after F-50/F-52/F-51 landings (consumer EE 1438)
+5287817 demo86: land F-GAME-51 delta — acceleration-controlled monster motion incl EE 1429 ceiling amendment (consumer EE 1438; producer 62fc391+e1bd2d5)
+32a188c demo86: land F-GAME-52 delta — portals connect realms (consumer EE 1438; producer ab70eeb+7825b2c, hub-local branch portal-routing-f52)
+TRACKED_DIRTY:0
+--- diff demo86 vs demo88 ---
+Files builds/demo86/cdp_test3.mjs and builds/demo88/cdp_test3.mjs differ
+diff_rq_exit=1
+--- per-file sha demo86 vs demo88 (key files) ---
+index.html demo86:10bb5078493db367a87332b7456c2f287b51ffe0df519333defb71a67ba0f735 demo88:10bb5078493db367a87332b7456c2f287b51ffe0df519333defb71a67ba0f735
+game3.js demo86:feea491ef1964bf82562cc6f5fb578a2785e65cc6332d5c4bc406be6648f2315 demo88:feea491ef1964bf82562cc6f5fb578a2785e65cc6332d5c4bc406be6648f2315
+world.js demo86:4a42391666f4f03229164a21882e0b5b5bdd8b28174c6a261e3e01a7ca06a958 demo88:4a42391666f4f03229164a21882e0b5b5bdd8b28174c6a261e3e01a7ca06a958
+cdp_test3.mjs demo86:22f05628c33f41a3e14b94ad96c77b93971302a0c13144ecd50736579a06bab7 demo88:068d3b0db70097ae13c42a8a737779f2312863c315dfbac187cab1f6be6b2ef3
+test3.mjs demo86:f79b00d4a005587bbe25099f203edf3faa70680dbb49cc0c851975112bedb93d demo88:f79b00d4a005587bbe25099f203edf3faa70680dbb49cc0c851975112bedb93d
+--- full diff demo86 vs demo88 cdp_test3.mjs ---
+--- builds/demo86/cdp_test3.mjs	2026-11-28 21:20:39.684675388 -0600
++++ builds/demo88/cdp_test3.mjs	2026-11-29 00:15:20.204731463 -0600
+@@ -2044,7 +2044,7 @@
+       slopeOut.trim().split("\n").pop());
+     check("console: slope probe crosses on a standable rise (the carve)",
+       /PASS\s+crossed/.test(slopeOut),
+-      slopeOut.trim().split("\n").pop());
++      slopeOut.trim());
+     check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+       !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+       !slopeOut.includes("anchored to the ground where the tune was played"),
+cdp_diff_exit=1
+--- check() semantics demo88 ---
+29:function check(name, cond, extra = "") {
+29:function check(name, cond, extra = "") {
+30-  if (cond) { pass++; console.log(`  ok  ${name}`); }
+31-  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+32-}
+33-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+34-
+35-const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+36-const POLICY = process.env.NF_POLICY ||
+37-  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+38-const policyExists = existsSync(POLICY);
+39-const policySha = policyExists
+40-  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+41-  : null;
+--- slope check lines 2025,2060 demo88 ---
+    }
+    await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+    await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+    const slopeOut = await conRun("rift-slope");
+    await evalJs("localStorage.removeItem('nova-phox-token')");
+    check("console: slope probe runs on a real rise",
+      slopeOut.includes("steepest rise"),
+      slopeOut.trim().split("\n").pop());
+    // F-GROK-10 (Grok's play report, section 6): the slope leg
+    // stands on a STANDABLE rise (terrain.steep above is a rise
+    // in [2.4, 4.0] across the 3.4-block gap, not the first
+    // cliff >= 2.6). Grok's replacement assertions, as written:
+    // the anchoring regression assert (the ring's feetY IS the
+    // ring's own ground), the crossing, no pre-carve story.
+    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+      !!slopeFeet && !!slopeRingGround &&
+      Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+      slopeOut.trim().split("\n").pop());
+    check("console: slope probe crosses on a standable rise (the carve)",
+      /PASS\s+crossed/.test(slopeOut),
+      slopeOut.trim());
+    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+      !slopeOut.includes("anchored to the ground where the tune was played"),
+      slopeOut.trim().split("\n").pop());
+  }
+  await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+  const runallOut = await conRun("runall");
+  await evalJs("localStorage.removeItem('nova-phox-token')");
+  check("console: runall summarizes real counts, geometry among them",
+    /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+    runallOut.includes("geometry: pass"),
+    runallOut.trim().split("\n").pop());
+  await key("`", "Backquote");
+--- slope check lines demo86 same range ---
+    }
+    await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+    await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+    const slopeOut = await conRun("rift-slope");
+    await evalJs("localStorage.removeItem('nova-phox-token')");
+    check("console: slope probe runs on a real rise",
+      slopeOut.includes("steepest rise"),
+      slopeOut.trim().split("\n").pop());
+    // F-GROK-10 (Grok's play report, section 6): the slope leg
+    // stands on a STANDABLE rise (terrain.steep above is a rise
+    // in [2.4, 4.0] across the 3.4-block gap, not the first
+    // cliff >= 2.6). Grok's replacement assertions, as written:
+    // the anchoring regression assert (the ring's feetY IS the
+    // ring's own ground), the crossing, no pre-carve story.
+    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+    check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+      !!slopeFeet && !!slopeRingGround &&
+      Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+      slopeOut.trim().split("\n").pop());
+    check("console: slope probe crosses on a standable rise (the carve)",
+      /PASS\s+crossed/.test(slopeOut),
+      slopeOut.trim().split("\n").pop());
+    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+      !slopeOut.includes("anchored to the ground where the tune was played"),
+      slopeOut.trim().split("\n").pop());
+  }
+  await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+  const runallOut = await conRun("runall");
+  await evalJs("localStorage.removeItem('nova-phox-token')");
+  check("console: runall summarizes real counts, geometry among them",
+    /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+    runallOut.includes("geometry: pass"),
+    runallOut.trim().split("\n").pop());
+  await key("`", "Backquote");
+--- console files ---
+-rw-rw-r-- 1 wbic16  wbic16  30011 Nov 29 00:32 /tmp/nf1443-console.txt
+-rw-r--r-- 1 jenkins jenkins 35970 Nov 29 00:32 /var/lib/jenkins/jobs/nova-fox-e2e/builds/83/log
+332 /tmp/nf1443-console.txt
+332 /var/lib/jenkins/jobs/nova-fox-e2e/builds/83/log
+DIAG1_DONE

@@ -1,0 +1,325 @@
+===== world.js lines 1927-2250 =====
+// ---------- the subspace ---------------------------------------------------
+// One Subspace holds every realm's live scroll states, the monsters,
+// the block overrides (scars), and the inscription log. The game view
+// reads generation inputs from here and reports events back here.
+
+export class Subspace {
+  constructor() {
+    this.scrolls = new Map(); // scrollKey -> ScrollState
+    this.monsters = []; // monster records (see spawnMonster)
+    this.overrides = new Map(); // realmId -> Map("x,y,z" -> block)
+    this.wal = []; // inscription segments, in order
+    this.seq = 0;
+    this.tickCount = 0;
+    this.hatGranted = false;
+    this.questDone = false;
+    this.growth = new Map(); // "realm|gx,gy" -> 0..1 growth level (ramps, never snaps)
+    this.chisel = new Map(); // realmId -> Map("x,y,z" -> 1|2) sub-block shaping
+    this.items = []; // placed things (weapon + charms), see ITEM_DEFS
+    this.dailyClaimed = new Set(); // date strings whose daily pocket was reached
+    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+    this._itemsPlaced = new Set(); // realmIds whose (0,0)-scroll items exist
+    this.genesisLife = null; // total alive cells when the first scrolls opened
+    this._monsterSeq = 0;
+    this.gummies = []; // wg9: gummy-bear records (creatures, NOT monsters \u2014 no hp, no fight state)
+    this._gummySeq = 0;
+    this._muffinsPlaced = new Set(); // wg9: realmIds whose muffin items exist
+    this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
+    this.fightEvents = []; // A2-MONSTER: actions/morphs the view applies (hurt, cues)
+    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
+    this._nextSpawnTick = 0; // EE 995: the random-rise clock (item 9)
+    this.transitPocket = null; // EE 995: the wormhole's room (items 5+6) — set by beginTransit (restored, Attempt 2)
+    this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
+    this.tunnels = new Map(); // EE 1034: standing wormholes, key -> record (the chart's resolved set)
+    this.geo = new Map(); // P-1: resolved shared geometry, realmId -> Map("x,y,z" -> block) (the chart's record, replayed)
+    this.dragonKilled = false; // EE 1034: the dragon flag (Beat 2 sets it; nothing here does yet) — EE 1338: no longer a flight gate
+    this.log("genesis", "the chart", "the world is loaded; the dark is counted, not empty");
+  }
+
+  log(op, where, detail) {
+    this.wal.push({ seq: ++this.seq, op, where, detail });
+  }
+
+  // --- scrolls ---------------------------------------------------------
+
+  getScroll(realmId, sx, sy, create = true) {
+    const key = scrollKey(realmId, sx, sy);
+    let s = this.scrolls.get(key);
+    if (!s && create) s = this._createScroll(realmId, sx, sy);
+    return s || null;
+  }
+
+  _createScroll(realmId, sx, sy) {
+    const r = realmById(realmId);
+    const seed = kernels.hash(`${r.seed}|scroll|${sx},${sy}`);
+    const foam = kernels.foam(seed, LIFE_N, LIFE_N);
+    let grid = new Uint8Array(LIFE_N * LIFE_N);
+    for (let i = 0; i < foam.length; i++) grid[i] = foam[i] === "=" ? 1 : 0;
+    // Pockets arrive already grown: evolve before anyone enters.
+    for (let i = 0; i < 12; i++) grid = kernels.life(grid, LIFE_N, LIFE_N);
+    const s = {
+      realmId, sx, sy, seed,
+      grid, // Uint8Array LIFE_N*LIFE_N — the scroll's living state
+      gravDir: 1, // +1: down is -y. -1: down is +y (the place remembers)
+      born: this.tickCount,
+    };
+    this.scrolls.set(scrollKey(realmId, sx, sy), s);
+    this.log("scroll", `${r.name} ${sx},${sy}`,
+      `a page of the chart opens (${this.lifeOf(s)} living cells)`);
+    if (this.genesisLife === null) {
+      // Baseline for the escalation law, taken once the spawn
+      // neighborhood exists (the game ensures 3x3 at boot).
+      let total = 0;
+      for (const sc of this.scrolls.values()) total += this.lifeOf(sc);
+      if (this.scrolls.size >= 9) this.genesisLife = total;
+    }
+    // Monsters live in subspace from the start: most scrolls hold one.
+    // EE 1088 (P-3): the realm's standing bound — a scroll opens its
+    // monster only while the realm holds fewer than the cap.
+    if (realmId !== "workshop" && realmId !== "blade-guide" &&
+        // F-GAME-52: no monsters seed on the Blade Guide's ground —
+        // an audience, not a hunting ground (mirrors the Workshop
+        // guard, same reason of record).
+        kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+      let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
+      let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+      // F-GAME-43 (EE 1368): home-realm placement clearing — a
+      // scroll-spawn monster in Nova may not be placed within the
+      // engage radius (24 cells) of the Arrival cell: boot builds
+      // a 3x3 neighbourhood, so an uncleared placement could sit
+      // ~3 cells from the fox's first breath. Relocation follows
+      // the placement hash idiom (fresh salts, same 6-25 in-scroll
+      // band); if no tried cell clears the radius, the spawn is
+      // suppressed — the scroll opens quiet. Other realms are
+      // unchanged (their Arrivals are not the login threshold).
+      let placeOk = true;
+      if (realmId === "nova") {
+        const acx = cellOfBlock(ARRIVAL.nova.x), acy = cellOfBlock(ARRIVAL.nova.z);
+        const clears = (x, y) => (x - acx) * (x - acx) + (y - acy) * (y - acy) >=
+          FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+        if (!clears(gx, gy)) {
+          placeOk = false;
+          for (let k = 0; k < 40 && !placeOk; k++) {
+            const cx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx2|${sx},${sy}|${k}`) % 20);
+            const cy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my2|${sx},${sy}|${k}`) % 20);
+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+          }
+        }
+      }
+      // Item #6 (THE CINDER HUSK): an Ashfall scroll that would rise
+      // a surface thing rises a husk instead when the scroll's own
+      // hash says so (one in four — see huskRises).
+      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+        ? "husk"
+        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+            : realmId === "trust" && stratumRises(r.seed, sx, sy)
+            ? "stratum" // THE STRATUM: a Trust Fall scroll that would rise a surface thing rises a stratum instead when its hash says so (one in four — see stratumRises)
+            : realmId === "elven" && mossRises(r.seed, sx, sy)
+            ? "moss" // THE MOSS: an Elven Path scroll that would rise a surface thing rises a moss instead when its hash says so (one in four — see mossRises); placed BEFORE the thicket branch, so in Elven the thicket's effective rise is 3/16 and the surface fallback 9/16 — every other realm's chain is untouched
+            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+            ? "thicket" // THE THICKET: an Elven Path scroll that would rise a surface thing rises a thicket instead when its hash says so (one in four — see thicketRises)
+            : realmId === "willow" && witheRises(r.seed, sx, sy)
+            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+            : realmId === "orchid" && bloomRises(r.seed, sx, sy)
+            ? "bloom" // THE BLOOM: an Orchid Flow scroll that would rise a surface thing rises a bloom instead when its hash says so (one in four — see bloomRises)
+            : realmId === "plain" && reachRises(r.seed, sx, sy)
+            ? "reach" // THE REACH: a Plain View scroll that would rise a surface thing rises a reach instead when its hash says so (one in four — see reachRises)
+            : realmId === "halycon" && paleRises(r.seed, sx, sy)
+            ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+            : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+            ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effective rate is 3/16 while Logos keeps 1/4
+            : realmId === "logos" && mesaRises(r.seed, sx, sy)
+            ? "mesa" // THE MESA: a Logos Prime scroll that would rise a surface thing rises a mesa instead when its hash says so (one in four — see mesaRises); placed BEFORE the bracehold branch, so in Logos the bracehold's effective rate is 3/16 while Ni-Knight keeps its pillar-set 3/16 — the two terrace realms end symmetric
+            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+    }
+    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+        "guardian");
+    }
+    if (sx === 0 && sy === 0 && !this._itemsPlaced.has(realmId)) {
+      this._itemsPlaced.add(realmId);
+      for (const def of Object.values(ITEM_DEFS)) {
+        const spot = ITEM_SPOTS[def.kind];
+        if (spot.realmId !== realmId) continue;
+        this.items.push({
+          id: def.kind, kind: def.kind, realmId,
+          bx: spot.bx, bz: spot.bz, y: spot.y ?? null, taken: false,
+        });
+      }
+    }
+    // wg9: starstuff muffins \u2014 placed items in the same idiom,
+    // exactly MUFFINS_PER_REALM per open realm, from the deterministic
+    // placement table (muffinSpotsFor, below).
+    if (sx === 0 && sy === 0 && !this._muffinsPlaced.has(realmId)) {
+      this._muffinsPlaced.add(realmId);
+      const r0 = realmById(realmId);
+      if (r0 && r0.open) {
+        muffinSpotsFor(realmId).forEach((spot, i) => {
+          this.items.push({
+            id: `muffin-${realmId}-${i}`, kind: "muffin", realmId,
+            bx: spot.bx, bz: spot.bz, y: null, taken: false,
+          });
+        });
+      }
+    }
+    // wg9: gummy bears \u2014 guaranteed presence in meadow realms once
+    // either of the first two scrolls (0,0) / (1,0) has opened.
+    if ((sx === 0 && sy === 0) || (sx === 1 && sy === 0)) this.ensureGummies(realmId);
+    return s;
+  }
+
+  // Take a placed thing. Returns the def exactly once; after that the
+  // thing is yours and the place no longer holds it. The taking is
+  // inscribed — written outlasts shown, for gear as for scars.
+  pickupItem(id) {
+    const it = this.items.find((i) => i.id === id && !i.taken);
+    if (!it) return null;
+    it.taken = true;
+    const def = ITEM_DEFS[it.kind] || (it.kind === "muffin" ? MUFFIN_DEF : null);
+    if (it.kind === "muffin") {
+      // wg9: consumption inscribed via the existing override
+      // mechanism \u2014 an AIR override at the muffin's ground cell,
+      // which genChunk honors on every regeneration this visit.
+      this.setOverride(it.realmId, it.bx, heightAt(it.realmId, it.bx, it.bz) + 1, it.bz, BLOCK.AIR);
+    }
+    this.log("pickup", realmById(it.realmId).name,
+      `${def.name} is taken up — ${def.blurb}`);
+    return def;
+  }
+  itemAt(realmId, bx, bz, radius = 1.6) {
+    for (const it of this.items) {
+      if (it.taken || it.realmId !== realmId) continue;
+      if (Math.abs(it.bx + 0.5 - bx) <= radius && Math.abs(it.bz + 0.5 - bz) <= radius) {
+        return it;
+      }
+    }
+    return null;
+  }
+
+  // --- wg9: gummy bears (creatures, NOT monsters) ------------------
+  // They ride the monster stream's substrate idiom (spawn records in
+  // cell coords with a home, wander in the physics tick, the realm
+  // population bound consulted at spawn) but live in their OWN roll:
+  // this.gummies, never this.monsters. They carry no hp, no fight
+  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+  // the fightEvents stream can never see them, so no fight record
+  // of any kind can name one.
+  spawnGummyBear(realmId, gx, gy, spot = -1) {
+    const g = {
+      id: ++this._gummySeq, kind: "gummy", realmId, gx, gy,
+      hx: gx, hy: gy, spot, alive: true, gentle: true,
+    };
+    this.gummies.push(g);
+    this.log("gummy", `${realmById(realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      "a gummy bear ambles into the meadow \u2014 soft, translucent, and entirely unbothered");
+    return g;
+  }
+  // Maintain the guaranteed presence: GUMMIES_PER_REALM living bears
+  // at their deterministic home spots (gummySpotsFor) in every
+  // meadow realm, subject to the realm's standing surface bound
+  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+  ensureGummies(realmId) {
+    if (!GUMMY_REALMS.includes(realmId)) return [];
+    const spots = gummySpotsFor(realmId);
+    const out = [];
+    for (let i = 0; i < spots.length; i++) {
+      let g = this.gummies.find((x) => x.alive && x.realmId === realmId && x.spot === i);
+      if (!g) {
+        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+        g = this.spawnGummyBear(realmId, spots[i].gx, spots[i].gy, i);
+      }
+      out.push(g);
+    }
+    this._gummiesEnsured.add(realmId);
+    return out;
+  }
+  _gummyStepAway(g, player) {
+    const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+    const dx = g.gx - pcx, dy = g.gy - pcy;
+    const axes = (dx === 0 && dy === 0) ? [[1, 0], [0, 1]]
+      : Math.abs(dx) >= Math.abs(dy)
+      ? [[Math.sign(dx), 0], [0, Math.sign(dy)]]
+      : [[0, Math.sign(dy)], [Math.sign(dx), 0]];
+    for (const [mx, my] of axes) {
+      if (!mx && !my) continue;
+      const nx = g.gx + mx, ny = g.gy + my;
+      if (this._monsterPassable(g, nx, ny)) { g.gx = nx; g.gy = ny; return true; }
+    }
+    return false;
+  }
+  // The gummy tick: wander slowly near home; when the fox comes
+  // within 2 blocks, amble away a few blocks. Nothing else \u2014 no
+  // hunt, no engagement, no fight clock.
+  _gummyTick(player) {
+    if (player) this.ensureGummies(player.realmId);
+    for (const g of this.gummies) {
+      if (!g.alive) continue;
+      if (player && player.realmId === g.realmId) {
+        const bx = g.gx * 2 + 1, bz = g.gy * 2 + 1;
+        const dist = Math.hypot(bx - player.bx, bz - player.bz);
+        if (dist <= 2) {
+          for (let s2 = 0; s2 < 2; s2++) if (!this._gummyStepAway(g, player)) break;
+          continue;
+        }
+      }
+      if ((this.tickCount + g.id) % 4 !== 0) continue; // slow wander
+      const dir = kernels.hash(`gummy|${this.tickCount}|${g.id}`) % 4;
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      const nx = g.gx + dirs[dir][0], ny = g.gy + dirs[dir][1];
+      if (Math.abs(nx - g.hx) > 6 || Math.abs(ny - g.hy) > 6) continue;
+      const a = ARRIVAL[g.realmId] || ARRIVAL.nova;
+      if (Math.max(Math.abs(nx * 2 + 1 - a.x), Math.abs(ny * 2 + 1 - a.z)) <= 5) continue; // keep clear of the Arrival pad
+      if (this._monsterPassable(g, nx, ny)) { g.gx = nx; g.gy = ny; }
+    }
+  }
+
+  // The growth level of one global cell (0 when nothing grows there).
+  growthAt(realmId, gx, gy) {
+    return this.growth.get(`${realmId}|${gx},${gy}`) || 0;
+  }
+
+  lifeOf(scroll) {
+    let n = 0;
+    for (let i = 0; i < scroll.grid.length; i++) n += scroll.grid[i];
+    return n;
+  }
+  totalLife() {
+    let n = 0;
+    for (const s of this.scrolls.values()) n += this.lifeOf(s);
+    return n;
+  }
+  // The escalation law, demo measure: monster speed follows the size
+  // of the living world — Life-cell total across opened scrolls.
+  monsterSpeed() {
+    if (this.genesisLife === null) return 1;
+    return this.totalLife() >= this.genesisLife * 2 ? 2 : 1;
+  }
+
+  // Read one Life cell in GLOBAL cell coords (crosses scroll borders
+  // transparently — this is what makes the physics non-local).
+  cellAlive(realmId, gx, gy, create = false) {
+    const sx = Math.floor(gx / LIFE_N), sy = Math.floor(gy / LIFE_N);
+    const s = this.getScroll(realmId, sx, sy, create);
+    if (!s) return 0;
+    const lx = gx - sx * LIFE_N, ly = gy - sy * LIFE_N;
+    return s.grid[ly * LIFE_N + lx];
+  }
+  // Density of living cells in the 3x3 neighborhood of a global cell.
+  cellDensity(realmId, gx, gy) {
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++)
+        n += this.cellAlive(realmId, gx + dx, gy + dy, false);
+    return n;
+  }
+
+  // --- physics tick ------------------------------------------------------
+  // One tick of the world's own physics, all of it in subspace:
+  //   1. Life steps on every live scroll, with neighbor counts read

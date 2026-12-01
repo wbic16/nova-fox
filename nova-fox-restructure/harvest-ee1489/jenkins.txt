@@ -1,0 +1,14 @@
+TOKEN_FOUND=yes
+HUB_JAPI_BASE_CANDIDATE=http://100.88.154.1:8080
+#!/bin/bash
+# Jenkins REST as builders; token read hub-side, never printed.
+TOKEN=$(sudo -n grep 'builders_api_token:' /root/ldap-credentials.txt | awk '{print $2}')
+BASE=http://100.88.154.1:8080
+JOB=nova-fox-e2e-p2dig-probe
+curl -s -u "builders:$TOKEN" "$BASE/job/$JOB/api/json?tree=builds[number,result,building,timestamp],lastBuild[number,result]" | python3 -m json.tool
+TRY_BASE=http://localhost:8080
+HTTP=000
+TRY_BASE=http://127.0.0.1:8080
+HTTP=000
+TRY_BASE=http://100.88.154.1:8080
+HTTP=000

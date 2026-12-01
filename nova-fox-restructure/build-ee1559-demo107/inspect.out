@@ -1,0 +1,452 @@
+--- NOVA_FOX3 exposure in game3.js ---
+13002:window.NOVA_FOX3 = {
+13441:window.NOVA_FOX3.nfConsole = {
+825:      state: name, trackId: this.slots[name] ? musicStem(this.slots[name].file) : null,
+933:      state: "BASE", trackId: this.curTrackId, tempoBpm: this.baseTempoBpm,
+950:      state: this.curState, trackId: this.curTrackId,
+12593:  state: { usage: "state — where + gravity + purse", run: () => { nfCmdWhere(); nfCmdGravity(); nfCmdPurse(); } },
+13045:      boss: g.boss ? { state: g.boss.state, slamTick: g.boss.slamTick } : null,
+13087:  battleState: () => ({ on: battleOn, ins: sfx.stats.battleIns, outs: sfx.stats.battleOuts, winds: sfx.stats.winds, ctx: !!sfx.ctx, cstate: sfx.ctx ? sfx.ctx.state : "none" }),
+13124:    state: () => narration.debugState(),
+13129:    state: () => ({
+--- state fields near exposure ---
+2102:// NOVA_FOX3.bindings() (the strike hint's "currently-assigned
+2103-// binding" is BIND.strike). Both stores persist with the game's
+2104-// save discipline: the LS wrapper, nova-phox- keys, on this machine
+2105-// only — like the control prefs, they do not ride in save copies,
+2106-// and a new game does not clear them.
+2107-const BINDING_ACTIONS = [
+2108-  { id: "jump", label: "Jump", def: "Space" },
+2109-  { id: "strike", label: "Strike", def: "KeyF" },
+2110-  { id: "chisel", label: "Chisel", def: "KeyC" },
+2111-  { id: "place", label: "Place block", def: "KeyK" }, // P-2: K plays no note and walks nowhere
+2112-  { id: "matCycle", label: "Choose material", def: "Semicolon" }, // P-2: likewise free
+2113-  { id: "flip", label: "Flip gravity", def: "KeyG" },
+2114-  { id: "lamp", label: "Lamp", def: "KeyV" },
+2115-  { id: "workshopLights", label: "Workshop lights", def: "Quote" }, // EE ~1397: Quote is verified unbound — it plays no note (not in NUMBER_KEYS/LETTER_KEYS), walks in no scheme, and no verb or menu reads it; it does NOT ride the lamp verb V (the lamp stays the fox's own light, which must still shine in a dark Workshop)
+2116-  { id: "brushDown", label: "Brush smaller", def: "Comma" },
+2117-  { id: "brushUp", label: "Brush larger", def: "Period" },
+2118-  { id: "board", label: "The board", def: "KeyB" },
+2119-  { id: "realms", label: "Map of realms", def: "KeyM" },
+2120-  { id: "log", label: "Log", def: "KeyL" },
+2121-  { id: "equip", label: "Equip weapon", def: "KeyZ" },
+2122-  { id: "fly", label: "Fly", def: "KeyH" }, // EE 1034 (item 5): H is no note key and no scheme key
+2123-  { id: "dash", label: "Dash", def: "KeyJ" }, // EE 1037 (item 4): J likewise — no note, no scheme key
+2124-  { id: "feint", label: "Gravity feint", def: "Slash" }, // P-4 (tier 2): K was claimed by P-2's place in the composed stack — Slash is free in the store (consumer composition, build 42; T-1's resolution)
+2125-  { id: "shapeStrike", label: "Shaping strike", def: "BracketRight" }, // P-4 (tier 2): "]" — its left twin plays a note; this one shapes
+2126-  { id: "pulse", label: "Echolocation pulse", def: "Equal" }, // MP-1: "=" — nothing dispatched it; the ping that finds your friends, and heals them
+2127-];
+2128-const BIND = (() => {
+2129-  const stored = LS.get("nova-phox-bindings", {});
+2130-  const b = {};
+2131-  for (const a of BINDING_ACTIONS) {
+2132-    b[a.id] = typeof stored[a.id] === "string" ? stored[a.id] : a.def;
+2133-  }
+2134-  return b;
+2135-})();
+2136-function saveBindings() { LS.set("nova-phox-bindings", BIND); }
+2137-function setBinding(action, code) {
+2138-  // Two actions that would share a key swap places — a binding is
+2139-  // never silently doubled, and never silently lost.
+2140-  for (const a of BINDING_ACTIONS) {
+2141-    if (a.id !== action && BIND[a.id] === code) BIND[a.id] = BIND[action];
+2142-  }
+--
+3263:let solverDutyOverride = null; // console-only test hook (NOVA_FOX3.solverTestDuty)
+3264-let solverBattery = null;
+3265-if (navigator.getBattery) {
+3266-  navigator.getBattery().then((b) => {
+3267-    solverBattery = b;
+3268-    b.addEventListener("chargingchange", () => solverTick());
+3269-    b.addEventListener("levelchange", () => solverTick());
+3270-  }).catch(() => {});
+3271-}
+3272-document.addEventListener("visibilitychange", () => solverTick());
+3273-
+3274-function solverNote(msg) {
+3275-  const el = document.getElementById("solver-note");
+3276-  if (el) el.textContent = msg;
+3277-}
+3278-
+3279-// The browser-honest subset of SOLVER.md §6.1's pauses: a hidden
+3280-// tab, and battery. Thermal and presentation signals don't exist
+3281-// in a browser — companion-app territory, not faked here.
+3282-function solverPauseReason() {
+3283-  if (document.hidden) return "paused — this tab is hidden; the solver only runs where you can see it";
+3284-  if (solverBattery && !solverBattery.charging) {
+3285-    return solverBattery.level < 0.5
+3286-      ? "paused — on battery, and the charge is under half"
+3287-      : "paused — on battery; plug in and it resumes on its own";
+3288-  }
+3289-  return "";
+3290-}
+3291-
+3292-function solverTick() {
+3293-  if (!solverSession.running) return;
+3294-  const reason = solverPauseReason();
+3295-  if (reason !== solverSession.pauseReason) {
+3296-    solverSession.pauseReason = reason;
+3297-    if (solverSession.worker) {
+3298-      try { solverSession.worker.postMessage({ type: reason ? "pause" : "resume" }); } catch (e) {}
+3299-    }
+3300-  }
+3301-  renderSolver();
+3302-}
+3303-setInterval(solverTick, 1000);
+--
+13002:window.NOVA_FOX3 = {
+13003-  state, sub, kernels, BACKEND, playerName, standings, eco,
+13004-  speedrun: {
+13005-    arm: () => speedrunArm(),
+13006-    abort: () => speedrunAbort(),
+13007-    phase: () => sr.phase,
+13008-    elapsed: () => (sr.phase === "running" ? performance.now() - sr.t0
+13009-      : sr.phase === "finished" ? sr.finalMs : 0),
+13010-    recordings: () => srRecordings(),
+13011-    verify: (rec) => verifyRecording(rec || srRecordings()[srRecordings().length - 1]),
+13012-    streamState: () => sr.wsState,
+13013-    connect: (url) => srStreamConnect(url),
+13014-    disconnect: () => { srStreamClose(); srRenderPanel(); },
+13015-  },
+13016-  playNote, playChord, flipGravityHere, tryStrike, tryChisel, hurtPlayer,
+13017-  // P-2 handles: the pack, the place verb, the sale — for the probe legs.
+13018-  tryPlace, cycleMaterial,
+13019-  digState: () => ({ materials: { ...eco.materials }, selected: selectedMaterial(),
+13020-    tokens: eco.tokens, credits: eco.credits, sold: eco.lifetime.materialsSold }),
+13021-  selectMaterial: (b) => { state.matSel = +b; return selectedMaterial(); },
+13022-  sellMaterialNow: (b, n) => sellMaterialFromPanel(+b, n),
+13023-  guideAdvance, guideCurrent: () => GUIDE[state.guideStep] || null,
+13024-  // F-1/F-2 handles (EE 1129): the unstick verb, for the probe legs.
+13025-  unstick: () => { unstickToArrival(); return { x: state.pos.x, y: state.pos.y, z: state.pos.z, realm: state.realm }; },
+13026-  // EE 995 handles: Joy's visible presence (item 8) and the
+13027-  // powerup announcement count (item 10), for the e2e legs.
+13028-  joyPos: () => (joyMesh ? { x: joyMesh.position.x, y: joyMesh.position.y, z: joyMesh.position.z } : null),
+13029-  powerShown: () => powerShown,
+13030-  // EE 1023 handles: the warp's strength and the crossing, the
+13031-  // equip state, and the Hall waypoint — for the e2e legs.
+13032-  warpLevel: () => warpLevelNow,
+13033-  inTransit: () => !!state.transit,
+13034-  foxPos: () => ({ x: state.pos.x, y: state.pos.y, z: state.pos.z, realm: state.realm }),
+13035-  portalState: () => (state.lastPortal ? { ...state.lastPortal } : null), // EE 1339: the last portal-code crossing
+13036-  equipState: () => ({ weapon: state.weapon, ownsSword: state.ownsSword, ownsLance: state.ownsLance }),
+13037-  // EE 1034 handles: flight, battle, tunnels, the dragon flag.
+--- dead / health fields ---
+1776:  bs.muted = !(banterLive && !state.dead && !state.splash);
+2204:// /api/v2/version, /health, select and token-gated insert all answer
+3410:  if (solverSession.inline) { solverSession.inline.dead = true; solverSession.inline = null; }
+3480:    if (job.dead || !solverSession.running) return;
+6009:  if (now < state.invulnUntil || state.dead) return;
+6039:    state.dead = true;
+6047:      state.dead = false;
+6111:  if (!g || !g.alive || state.dead) { setGuardianEncounter(false); return; }
+6188:    if (inReach && lowEnough && !state.dead) {
+6203:  if (state.dead) return;
+6298:  if (!state.dead) {
+6371:  if (state.dead || state.transit) return;
+6411:  if (state.dead || state.transit) return;
+6418:  if (state.dead || state.charging) return;
+6456:  if (state.dead || state.transit) return;
+6470:  if (state.dead) return;
+6659:  if (state.dead) return false;
+6743:  if (state.dead) return false;
+6895:  if (state.dead) return false;
+7631:  if (state.dead) { endTransit(); return; }
+8257:  if (state.dead) return;
+10702:  if (state.dead) return;
+11405:  if (state.onGround && !state.dead) {
+11958:  if (!state.dead && !state.viewportLook) updatePlayer(dt);
+11960:  else if (!state.dead) riftStep(now, dt);
+11961:  if (!state.dead) viewportStep(now);
+12010:    const w = isWarded() && !state.dead;
+12468:      if (crossed || folded || state.dead || performance.now() - t0 > timeoutMs) {
+12469:        finish({ crossed, folded, dead: !!state.dead });
+12483:  if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
+12505:  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12521:  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12551:  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12722:  state.dead = false;
+12821:    if (state.dead && !sr.wasDead) recEvent(sr.rec, t, "death", {});
+12822:    sr.wasDead = state.dead;
+13052:    hp: state.hp, dead: state.dead,
+13420:    together: { ...mp.together }, hp: state.hp, dead: state.dead,
+--- nfWalkFailLine ---
+12477-      if (done) { clearInterval(backstop); return; }
+12478-      tick();
+12479-    }, 100);
+12480-  });
+12481-}
+12482:function nfWalkFailLine(w, disc) {
+12483-  if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
+12484-  if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.`;
+12485-  return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.`;
+12486-}
+12487-// S-2b (EE 1105): the gate stands at the LEG, not only at the
+12488-// command. S-2 gated the rift-straight command in the runner,
+12489-// but runall reaches these legs directly and veer/slope
+12490-// carried no gate at all — so the check lives here, in the
+12491-// legs themselves, on every path that walks the fox through a
+12492-// rift: the three rift commands and runall's internal reach
+12493-// alike. A refusal prints by name and returns before anything
+12494-// moves — no rift opens, no step is taken, the fox stands
+12495-// exactly where he stood. The read-only diagnostics never
+12496-// call this; they stay open, as S-2 left them.
+12497-function nfLegGate(name) {
+12498-  if (gameToken()) return true;
+12499-  nfPrint(`  REFUSED  ${name} runs only when you are signed in — it walks a rift in a shared world, so it stands behind the same login token that saves to the shared chart. Sign in, then run it again.`, "fail");
+12500-  return false;
+12501-}
+12502-async function nfLegStraight() {
+12503-  if (!nfLegGate("rift-straight")) return "notrun";
+12504-  nfPrint("rift-straight: the bridge tune, walked dead-center — the control leg, the harness's own pattern.");
+12505-  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12506-  const r = nfOpenBridgeRift();
+12507-  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+12508-  nfPrint(`  ring stands ahead at ${r.x.toFixed(1)}, ${r.z.toFixed(1)} · disc radius ${r.geo.disc.toFixed(3)} · ring feetY ${r.feetY.toFixed(2)}. walking…`);
+12509-  const w = await nfWalkProbe(12000);
+12510-  if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+12511-  if (w.crossed) {
+12512-    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)}.`, "pass");
+12513-    return "pass";
+12514-  }
+12515:  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+12516-  return "fail";
+12517-}
+12518-async function nfLegVeer(deg) {
+12519-  if (!nfLegGate("rift-veer")) return "notrun";
+12520-  nfPrint(`rift-veer: open the bridge rift, turn ${deg}°, walk — the approach a player actually makes.`);
+12521-  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12522-  const r = nfOpenBridgeRift();
+12523-  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+12524-  const disc = r.geo.disc;
+12525-  state.yaw += deg * Math.PI / 180;
+12526-  nfPrint(`  veered ${deg}° (a ruler-straight line now misses the ring's center by ~${(3.4 * Math.sin(deg * Math.PI / 180)).toFixed(2)} blocks). walking…`);
+12527-  const w = await nfWalkProbe(12000);
+12528-  if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+12529-  if (w.crossed) {
+12530-    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)} of a ${disc.toFixed(3)} disc.`, "pass");
+12531-    return "pass";
+12532-  }
+12533:  nfPrint(nfWalkFailLine(w, disc), "fail");
+12534-  return "fail";
+12535-}
+12536-function nfFindSlope() {
+12537-  const g0 = heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z));
+12538-  let best = { yaw: state.yaw, rise: -Infinity, g0, gR: g0 };
+12539-  for (let i = 0; i < 36; i++) {
+12540-    const yaw = (i / 36) * Math.PI * 2;
+12541-    const rx = state.pos.x - Math.sin(yaw) * 3.4;
+12542-    const rz = state.pos.z - Math.cos(yaw) * 3.4;
+12543-    const gR = heightAt(state.realm, Math.floor(rx), Math.floor(rz));
+12544-    if (gR - g0 > best.rise) best = { yaw, rise: gR - g0, g0, gR };
+12545-  }
+12546-  return best;
+12547-}
+12548-async function nfLegSlope() {
+12549-  if (!nfLegGate("rift-slope")) return "notrun";
+12550-  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+12551-  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+12552-  const spot = nfFindSlope();
+12553-  nfPrint(`  steepest rise from here, measured off heightAt: ${spot.rise.toFixed(2)} blocks across the 3.4-block gap (ground ${spot.g0} → ${spot.gR}).`);
+12554-  if (spot.rise < 2.4) {
+12555-    nfPrint("  NOT RUN  no direction from here rises the 2.4 blocks the height gate cares about — stand on a hillside and run it again.", "dim");
+12556-    return "notrun";
+12557-  }
+12558-  state.yaw = spot.yaw;
+12559-  const r = nfOpenBridgeRift();
+12560-  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+12561-  nfPrint(`  ring feetY is ${r.feetY.toFixed(2)} — the ground at the ring itself is ${spot.gR}. walking…`);
+12562-  const w = await nfWalkProbe(12000);
+12563-  if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+12564-  if (w.crossed) {
+12565-    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s up a ${spot.rise.toFixed(2)}-block rise; closest approach ${w.minD.toFixed(3)}, |dy| there ${Math.abs(w.dyAtMin).toFixed(2)}.`, "pass");
+12566-    return "pass";
+12567-  }
+12568:  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+12569-  nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.`, "dim");
+12570-  return "fail";
+12571-}
+12572-async function nfRunAll() {
+12573-  nfPrint("runall: every in-client check, in order. Every number below is measured in this client, just now.");
+12574-  const results = [];
+12575-  nfPrint("geometry:"); results.push(["geometry", nfCheckGeometry()]);
+12576-  nfPrint("bridge:"); results.push(["bridge tune", nfCheckBridge()]);
+12577-  results.push(["rift-straight", await nfLegStraight()]);
+12578-  if (!nfCon.cancel) results.push(["rift-veer", await nfLegVeer(20)]);
+12579-  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+12580-  if (nfCon.cancel) nfPrint("runall: stopped — the legs that did not run are not counted.", "fail");
+12581-  const p = results.filter((r) => r[1] === "pass").length;
+12582-  const f = results.filter((r) => r[1] === "fail").length;
+12583-  const n = results.filter((r) => r[1] === "notrun").length;
+12584-  nfPrint(`runall: ${p} passed, ${f} failed, ${n} not run — ${results.map((r) => `${r[0]}: ${r[1]}`).join(" · ")}`, f ? "fail" : "pass");
+12585-  return f ? "fail" : "pass";
+12586-}
+12587-const NF_COMMANDS = {
+12588-  help: { usage: "help — this list", run: () => { for (const c of Object.values(NF_COMMANDS)) nfPrint(`  ${c.usage}`, "dim"); } },
+12589-  where: { usage: "where — realm, position, scroll, facing", run: () => nfCmdWhere() },
+12590-  gravity: { usage: "gravity — your orientation and the subspace value under you", run: () => nfCmdGravity() },
+12591-  purse: { usage: "purse — flux, credits, tier, lifetime", run: () => nfCmdPurse() },
+12592-  version: { usage: "version — this build's ship EE", run: () => nfCmdVersion() },
+12593-  state: { usage: "state — where + gravity + purse", run: () => { nfCmdWhere(); nfCmdGravity(); nfCmdPurse(); } },
+12594-  portal: { usage: "portal — the standing rift: link, geometry, view pixels", run: () => nfCmdPortal() },
+12595-  geometry: { usage: "geometry — ring geometry vs the unit pin; the dead band, measured", run: () => nfCheckGeometry() },
+12596-  bridge: { usage: "bridge — the bridge tune's target, resolved live", run: () => nfCheckBridge() },
+--- nfLegSlope snippet ---
+12548:async function nfLegSlope() {
+12579:  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+12599:  "rift-slope": { usage: "rift-slope — open uphill on the steepest rise at hand, walk dead-center", probe: true, gated: true, run: () => nfLegSlope() },
+--- familiarSeen / monsterVisible / visionReveals in world.js ---
+builds/demo105/world.js:2444:  monsterVisible(m) {
+builds/demo105/game3.js:5010:  else if (visionReveals(m)) target = 0.55;
+builds/demo105/game3.js:5094:      const vis = sub.monsterVisible(m);
+builds/demo105/game3.js:5108:              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+builds/demo105/game3.js:5140:    const revealed = visionReveals(m);
+builds/demo105/game3.js:5143:    else if (sub.monsterVisible(m) || revealed) target = 1;
+builds/demo105/game3.js:6205:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+builds/demo105/game3.js:6602:    if (!familiarSeen(m)) continue;
+builds/demo105/game3.js:6646:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+builds/demo105/game3.js:6990:function visionReveals(m) {
+builds/demo105/game3.js:7000:function familiarSeen(m) {
+builds/demo105/game3.js:7001:  return sub.monsterVisible(m) || visionReveals(m);
+builds/demo105/game3.js:7235:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+builds/demo105/game3.js:13284:  familiarSeen: (id) => {
+builds/demo105/game3.js:13286:    return m ? familiarSeen(m) : false;
+--- check function definition in cdp_test3 ---
+29:function check(name, cond, extra = "") {
+29:function check(name, cond, extra = "") {
+30-  if (cond) { pass++; console.log(`  ok  ${name}`); }
+31-  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+32-}
+33-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+34-
+35-const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+36-const POLICY = process.env.NF_POLICY ||
+37-  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+38-const policyExists = existsSync(POLICY);
+39-const policySha = policyExists
+--- evalJs def ---
+111:async function evalJs(expression) {
+159:  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+177:  if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+206:  const consoleWasOpen = await evalJs("NOVA_FOX3.nfConsole.isOpen()");
+208:    await evalJs("NOVA_FOX3.nfConsole.close()");
+// Nova Fox demo3 — end-to-end playtest of the SHIPPED index.html in
+// headless Chrome over CDP. Drives the real input path (keyboard and
+// mouse events through the page's own handlers) along the v5
+// fresh-player path the re-sequenced guide guarantees:
+//   boot under the phext logo panel (bypass it) -> wake/rifts ->
+//   walk + jump -> the instrument (one number) -> the bridge tune
+//   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+//   -> the fight surfaces just in time at the wisp (two strikes,
+//   the Star Lance) -> the mark beat: a grand brush shapes the
+//   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+//   the gesture beat: a drawn triangle crosses -> a repeated-digit
+//   tune (2-2-2) opens its rift -> a shift-drag plays the flute ->
+//   a monster's contact drops HP and sounds the noise cue -> the
+//   Deep Stone completes the quest -> the board -> the Arrival
+//   memory screen opens the status board -> zero console errors.
+// Run: node cdp_test3.mjs   (exits non-zero on any failure)
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+  : null;
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+];
+if (policyExists) {
+  chromeArgs.push(
+    `--hatch-webgl-allowed-domains-file=${POLICY}`,
+    `--hatch-webgl-allowed-domains-sha256=${policySha}`,
+  );
+}
+chromeArgs.push(
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+  "about:blank",
+);
+const chrome = spawn(CHROME, chromeArgs,
+  { stdio: ["ignore", "ignore", "pipe"] });
+let chromeErr = "";
+chrome.stderr.on("data", (d) => { chromeErr += d; });
+
+async function wsUrl() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch (e) { /* not up yet */ }
+    await sleep(200);
+  }
+  throw new Error("devtools endpoint never came up");
+}
+
+let msgId = 0;
+const pending = new Map();
+const consoleErrors = [];
+let ws;
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++msgId;
+    // Bounded wait (demo14, BUILD return for Item #1): a CDP
+    // response that never arrives must FAIL NAMING the call, not
+    // hang the harness into Node's "unsettled top-level await"
+    // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+    // That abort's root cause: this harness shared debugging
+    // port 9335 with sibling trees' harnesses; a sibling's
+    // wsUrl() finds the FIRST page on the shared port — another
+    // tree's Chrome — and its Page.navigate / shutdown steals or
+    // kills this run's page mid-evaluate, so the response never
+    // comes and, with no timer and no close handling, nothing
+    // ever settled the promise. The port is private now (above);
+    // this timeout is the second half of the fix: 30 s is far
+    // beyond any single call's honest work here, and it does not
+    // swallow failures — the check awaiting the call fails, by
+    // name, and the summary still prints.
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(
+        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+    }, 30000);
+    pending.set(id, {
+      label: method,
+      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      reject: (e) => { clearTimeout(timer); reject(e); },
+    });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+  });
+}
+async function evalJs(expression) {
+  const r = await send("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  });
+  if (!r || !r.result) {
+    // A CDP error response carries no result; naming it beats the
+    // old crash ("Cannot read properties of undefined").
+    throw new Error("page evaluate returned no result for: " +
+      expression.slice(0, 80));
+  }
+=== INSPECT DONE ===

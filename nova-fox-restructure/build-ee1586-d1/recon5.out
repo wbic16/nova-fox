@@ -1,0 +1,186 @@
+=== syncHud callers ===
+game3.js:2069:  syncHud();
+game3.js:2499:    syncHud();
+game3.js:5663:      syncHud();
+game3.js:6011:    syncHud();
+game3.js:6025:  syncHud();
+game3.js:6142:  syncHud();
+game3.js:6161:    syncHud();
+game3.js:6189:      syncHud();
+game3.js:6194:  syncHud();
+game3.js:6669:    syncHud();
+game3.js:6728:  syncHud();
+game3.js:6766:    syncHud();
+game3.js:6827:    syncHud();
+game3.js:6866:  syncHud();
+game3.js:6994:    syncHud();
+game3.js:7026:  syncHud();
+game3.js:7085:    syncHud();
+game3.js:7172:  state.notesTimer = setTimeout(() => { state.notes = []; banterSeqNotes = []; syncHud(); }, 4000);
+game3.js:7179:  syncHud();
+game3.js:7611:    syncHud();
+game3.js:7916:  syncHud();
+game3.js:8177:  syncHud();
+game3.js:8423:  syncHud();
+game3.js:8808:    syncHud();
+game3.js:8884:  syncHud();
+game3.js:9183:function syncHud() {
+game3.js:9436:  syncHud();
+game3.js:9578:  syncHud();
+game3.js:9591:  syncHud();
+game3.js:9609:  syncHud();
+game3.js:9674:  syncHud();
+game3.js:10853:    syncHud();
+game3.js:11474:  syncHud();
+game3.js:11869:  syncHud();
+game3.js:12195:      syncHud();
+game3.js:12312:  syncHud();
+game3.js:12376:  if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) syncHud();
+game3.js:12394:syncHud();
+game3.js:12404:setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+game3.js:13213:    syncHud();
+game3.js:13387:    syncHud();
+game3.js:13393:    if (r.ok) { persistEco(); applyLamp(); syncHud(); renderBoard(); }
+test3.mjs:8459:  check("view: the low-HP white-out overlay stands and syncHud drives it from the pure curve",
+test3.mjs:8482:  check("F-GROK-9 (c): the low-HP wash carries no transition lag — neither in the page nor in syncHud",
+=== test coinFloater/scoreline/opt ===
+2035:  // .opt class, so the extras toggle can never tuck it away.
+2041:  check("versioning: the standing EE line is not gated by the extras toggle",
+3989:    page.includes('id="purse"') && game.includes("coinFloater") && game.includes("pursefill"));
+9003:  check("F-GROK-12: the HUD portrait is not gated by the extras toggle (no .opt class), so a default boot shows it",
+10003:      c.collectCalls().length === 1 && JSON.parse(c.collectCalls()[0].opts.body).character === "theia" &&
+10004:      JSON.parse(c.collectCalls()[0].opts.body).queued === undefined);
+10041:      c.collectCalls().length === 2 && JSON.parse(c.collectCalls()[1].opts.body).queued === true &&
+10060:      c.collectCalls().length === 1 && JSON.parse(c.collectCalls()[0].opts.body).queued === true &&
+10219:      c.calls[0].opts.headers.Authorization === `Bearer ${XTOKEN}` &&
+10220:      JSON.parse(c.calls[0].opts.body).account_id === "999000000001" &&
+10221:      JSON.parse(c.calls[0].opts.body).handle === "xfog");
+12077:    const ql = game.slice(game.indexOf('("questline")'), game.indexOf('("questline")') + 220);
+12078:    check("F-GAME-84 S1 pin: #questline is NOT touched by the giver system (Heart line only)",
+=== page3 coinfloat css/html ===
+page3.html:315:  #coinfloat { position: relative; max-width: 260px; }
+page3.html:316:  .coinfloat { position: absolute; right: 0; top: 0; font-size: 13px; color: #ffd97a; pointer-events: none; animation: coinrise 2s ease-out forwards; }
+page3.html:828:  <div id="coinfloat"></div>
+game3.js:9120:  const layer = $("coinfloat");
+game3.js:9123:  el.className = "coinfloat";
+=== test harness head ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  guardianPhase, guardianStrikeDamage,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  joyAnchor, JOY_ANCHOR_AHEAD, JOY_ANCHOR_SIDE, JOY_ANCHOR_UP, JOY_FOLLOW_RATE,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+} from "./economy.js";
+import {
+  IDENTITY_LETTER_WORDS, IDENTITY_DIGIT_WORDS, IDENTITY_ATLAS36,
+  expandUsername, holographicCoordinate, formatCoordinate, parseCoordinate,
+  coordsEqual, coordSum, currentEE, playerIdFor,
+  registerHome, validHomeChoice, HOME_COMPONENT_MIN, HOME_COMPONENT_MAX,
+  identityLine, parseIdentityBoard, registeredHomes,
+  newIdentityState, loadIdentityState, issueIdentity,
+  homeSelectionOffered, chooseHome, resetHome,
+  hardcoreEntryVisible, setHardcore, burnChosenHome,
+  captureDeath, noteVisited, beginLife, applyDeath, clearRescue,
+  hidingTableIndex, tableShowsTune, IDENTITY_TUNE_LINE,
+  noteTuneRevealed, noteTuneKeyed,
+  viewportList, viewportUse, viewportLookView, viewportPlacements,
+} from "./identity.js";
+import {
+  SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
+  solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
+  solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
+  solverResultLine, solverCreditLine, parseSolverScroll, resolveSolver,
+  solverCreditExists, solverDayKey, solverFirstDay, solverCapTwelfths,
+  solverStanding, solverGrantTwelfths, solverGrantFor, nextSolverUnit,
+  applySolverTwelfths, buildSolverWorkerSource, solverLifeStep,
+} from "./solver.js";
+import {
+  FORM_LIMITS, FORM_EXAMPLES, FORM_EXAMPLE_MIXED,
+  formByteLength, parseForm, formStanding, frameIndexAt, frameNeed,
+  sanitizeSvg, svgNaturalSize, svgContentBounds,
+  newFormState, loadFormState, applyForm, clearForm,
+  formChartLine, formOffLine, parseFormChart,
+  b64encodeUtf8, b64decodeUtf8,
+} from "./forms.js";
+import {
+  RUN_KIND, RUN_SPLITS, RUN_FINISH_BEAT, splitForBeat, deepStoneNear,
+  formatRunTime, newRunRecording, recEvent, verifyRecording,
+  serializeRecording, parseRecording, telemetryMessage,
+} from "./speedrun.js";
+import {
+  BANTER_LINES, BANTER_BY_N, BANTER_TUNABLES,
+  createBanter, banterEvent, banterSnapshot,
+} from "./banter.js";
+import {
+  SCHEME_PREF_KEY, schemeFromPref, schemeFromLegacy, isScheme,
+  otherScheme, prefForScheme, resolveScheme, schemeBeatId,
+} from "./scheme.js";
+import {
+  GRAV_BASE, TERM_BASE, FREQ_RIPPLE, FREE_MAG, FREE_FREQ, WRITE_GAP_MS,
+  SOS_PATTERN, HOME_REALM, HOME_ARRIVAL, MAG_STOPS, FREQ_STOPS, DIAL_REALMS,
+  MORSE, MORSE_ORDER, MORSE_COUNT, MORSE_LS_KEY, DIAL_LS_KEY,
+  encodeMorse, encodeCoord, decodeMorse, isSos, classifyTap, applyTap,
+  interpretLock, clampStop, dialRangeUnlocked, proposeDial, gravityStep,
+  dialLine, parseDialScroll, latestDialByPlayerRealm, writeGapOpen,
+  dailyShiftOpen, shiftGate, newDialInstrument, saveDialInstrument,
+  loadDialInstrument, rememberDial, dialReading, applyDialRecords,
+  PENTA_STEPS, midiToHz, symbolPitch, dialPitch, coordPitch, tapPitch,
+  tonePartials, confirmChord, sosCadence, spectrumColor,

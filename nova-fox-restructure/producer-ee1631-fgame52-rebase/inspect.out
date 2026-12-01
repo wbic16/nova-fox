@@ -1,0 +1,256 @@
+=== INSPECT test3 conflict ===
+--- merged lines 13440-13470 (conflict head) ---
+    JSON.stringify(gridBefore) === JSON.stringify((() => { const g = []; for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) g.push(sub.groundHeightAt("logos", slope.x + x, slope.z + z)); return g; })()) &&
+    lP.cells.size === 0 && lP.events === 0 && fP.cells.size === 0);
+  const meltVerbSrc2 = gameSrc.slice(gameSrc.indexOf("function trySandMelt"), gameSrc.indexOf("function tryShapeStrike"));
+  check("EE1609 pin (source): the no-flow press is free and says why — meltability precedes spend in trySandMelt and the popup names sand as the requirement",
+    meltVerbSrc2.indexOf("meltWouldFlow") < meltVerbSrc2.indexOf("trySpendFlux") &&
+    meltVerbSrc2.includes("it takes sand under your paws to melt"));
+  // #4 — the teaching names the key (source inspection, stated as such: the toast is a view surface)
+  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+    gameSrc.includes("function sandSkillToastText()") &&
+    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+}
+
+<<<<<<< /tmp/ee1631/merged-test3.mjs
+// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+// Will: "Include a diagnostic I can access by pressing F1 to display
+// distance to active agro monsters." Behavioural pins run the game's
+// own aggroDiagRowsFor / aggroDiagText, extracted from game3.js, on a
+// staged monster set; the wiring pins are source checks, stated as such.
+{
+  console.log("\n== F-GAME-93: F1 aggro diagnostic ==");
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const rowsSrc = game.slice(game.indexOf("function aggroDiagRowsFor"),
+    game.indexOf("function aggroDiagRows()"));
+  const textSrc = game.slice(game.indexOf("function aggroDiagText"),
+    game.indexOf("function renderAggroDiag"));
+  const rowsFor = new Function(rowsSrc + "; return aggroDiagRowsFor;")();
+  const textFor = new Function(textSrc + "; return aggroDiagText;")();
+  // Staged world: fox at (10, 20) in "nova". Positions ride the same
+  // monsterWorldPos formula the game uses (cell gx,gy -> blocks
+--- merged lines 13840,13940 (conflict tail + after) ---
+    const m = s.spawnMonster("nova", 17, 10, "stratum");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox);
+    s._disengage(m);
+    check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+      m.engaged === false && m.commitTx === null && m.commitTicks === 0 &&
+      m.stalkPaused === false && (m.stalkPauseTicks || 0) === 0 && monsterThreatStance(m).active === false,
+      `commit=${m.commitTx} stalkPaused=${m.stalkPaused}`);
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);
+  }
+=======
+
+// ---------- F-GAME-52 slice 1 (EE 1617): arrival tells the truth ----------
+// Per-realm arrival lines, the arrival line as the last word at the
+// arrival instant, arrival facing the way home, and the rescue's
+// preserved silence (F-GAME-56). Pure legs run the world.js helpers;
+// view legs are source pins, stated as such.
+{
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const realmIds = REALMS.map((r) => r.id);
+  check("portal-arrival: REALMS carries 14 realms", realmIds.length === 14);
+  check("portal-arrival: arrival beat selected per destination realm (nova keeps BEAT-cross-nova, ashfall keeps BEAT-cross-ashfall)",
+    arrivalBeatId("nova") === "BEAT-cross-nova" && arrivalBeatId("ashfall") === "BEAT-cross-ashfall");
+  check("portal-arrival: every realm's arrival beat is its own (14 distinct beats)",
+    new Set(realmIds.map((id) => arrivalBeatId(id))).size === 14 &&
+    realmIds.every((id) => arrivalBeatId(id) === "BEAT-cross-" + id));
+  const beatLine = (id) => {
+    const m = game.match(new RegExp(`"${arrivalBeatId(id)}": "([^"]*)"`));
+    return m ? m[1] : null;
+  };
+  check("portal-arrival: BEAT_LINES carries an arrival line for all 14 realms",
+    realmIds.every((id) => typeof beatLine(id) === "string" && beatLine(id).length > 0));
+  check("portal-arrival: every arrival line names its realm first",
+    realmIds.every((id) => beatLine(id).startsWith(realmById(id).name)));
+  check("portal-arrival: a panel realm speaks its own line (logos)",
+    beatLine("logos").startsWith("Logos Prime") && beatLine("logos") !== beatLine("nova"));
+  check("portal-arrival: the Workshop line carries no safety promise",
+    !/cannot find you|Home Base and safety|safe here/i.test(beatLine("workshop")));
+  check("portal-arrival: BEAT-cross-nova's safety promise is spoken for NO non-Nova arrival (only Nova's line carries it)",
+    realmIds.filter((id) => id !== "nova").every((id) =>
+      !beatLine(id).includes("The monsters cannot find you here") &&
+      !beatLine(id).includes("Home Base and safety")));
+  const doCrossSrc = game.slice(game.indexOf("function doCross"), game.indexOf("function flashPortal"));
+  check("portal-arrival (source): doCross selects the arrival beat per destination realm and the binary nova-for-everything branch is gone",
+    doCrossSrc.includes("arrivalBeatId(state.realm)") &&
+    !doCrossSrc.includes('state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova"'));
+  check("portal-arrival (source): the arrival announcement is in EVENT_KEEP for every realm (durable, never stale)",
+    realmIds.every((id) => game.includes(`"${arrivalBeatId(id)}"`)) &&
+    game.slice(game.indexOf("EVENT_KEEP"), game.indexOf("]),", game.indexOf("EVENT_KEEP"))).includes("BEAT-cross-jenny-codex"));
+  check("portal-arrival (source): #comms at the arrival instant is the arrival announcement — doCross fires no Morse explore lesson (no joyMorseOnExplore call in doCross at all)",
+    !doCrossSrc.includes("joyMorseOnExplore"));
+  check("portal-arrival (source): the Morse lesson keeps its other triggers (the explore call and dialArrive's enter call stand)",
+    game.includes('joyMorseOnExplore("explore")') &&
+    game.slice(game.indexOf("function dialArrive")).includes('joyMorseOnExplore("enter")'));
+  check("portal-arrival: the via-link announcement names the ring home; a non-link arrival is the realm's line alone",
+    arrivalLineFor("LINE", true) === "LINE The ring home stands before you." &&
+    arrivalLineFor("LINE", false) === "LINE");
+  check("portal-arrival: yawFacing faces the return ring within a small tolerance, for departure headings all around the compass",
+    [0, Math.PI / 2, -Math.PI / 4, 2.3, Math.PI].every((yaw0) => {
+      // riftEnd behind:true — the ring stands 3.4 blocks behind the
+      // landing relative to the departure heading.
+      const lx = 8.5, lz = 8.5;
+      const rx = lx + 3.4 * Math.sin(yaw0), rz = lz + 3.4 * Math.cos(yaw0);
+      const yaw = yawFacing(lx, lz, rx, rz);
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      const dx = rx - lx, dz = rz - lz, d = Math.hypot(dx, dz);
+      return (fx * dx + fz * dz) / d > 0.999; // within ~2.6 degrees
+    }));
+  check("portal-arrival (source): the via-link landing position is byte-identical to the shipped landing (pos.set on land.landX/landZ stands verbatim) and the turn writes yaw only, from the ring's own position",
+    doCrossSrc.includes("state.pos.set(land.landX,\n        surfaceStandY(state.realm, land.landX, land.landZ),\n        land.landZ);") &&
+    doCrossSrc.includes("state.yaw = yawFacing(land.landX, land.landZ, land.x, land.z);"));
+  check("portal-arrival (source): the rescue's silence is threaded at the seam — openRift stores silent on the link, crossThroughRift passes it to doCross, and the arrival beat/toast and the yaw turn are both guarded by it",
+    game.includes("crosses: 0, silent: !!opts.silent") &&
+    game.includes("silent: !!link.silent") &&
+    doCrossSrc.includes("const silentArrival = !!opts.silent;") &&
+    doCrossSrc.includes("if (!silentArrival) {") &&
+    doCrossSrc.includes("if (!opts.silent) {"));
+  const rescueSrc = game.slice(game.indexOf("function rescueArrive"), game.indexOf("function hurtPlayer"));
+  check("portal-arrival (source): the rescue arrival itself (rescueArrive, F-GAME-56) fires no arrival beat, writes no toast, and does not turn the fox",
+    !rescueSrc.includes("playBeat") && !rescueSrc.includes("toast(") &&
+    !rescueSrc.includes("state.yaw") && rescueSrc.includes("{ silent: true }"));
+>>>>>>> /tmp/ee1631/other-test3.mjs
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- total merged lines: 13927 current: 13853 other: 13239 base: 13166 ---
+--- EOF block headers: current ---
+9077:  // F-GAME-95 (EE 1610): the strike-applied animation — a landed strike
+9148:  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+13390:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+13452:// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+13522:// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+13620:// --- F-GAME-97: threat presentation — facing, stance, approach ----------------
+13631:  console.log("\n== F-GAME-97: threat presentation (facing / stance / approach) ==");
+--- EOF block headers: other ---
+357:  check("F-GAME-52: 666 names the Blade Guide realm at its home scroll (no hash offset)",
+362:  check("F-GAME-52: 867 names the Jenny Codex realm at its home scroll (no hash offset)",
+367:  check("F-GAME-52: 539 names the same Jenny Codex realm (one scroll, one destination)",
+372:  check("F-GAME-52: the Round Rift names the fox's origin realm as its destination, at its home scroll — the loop, stated in the target (no scroll offset)",
+398:// --- portal routing: portals connect realms (F-GAME-52) ------------------
+410:  check("F-GAME-52: the Blade Guide realm record stands at the 666 coordinate",
+415:  check("F-GAME-52: the Jenny Codex realm record stands at the Codex coordinate 8.6.7/5.3.9/7.3.6",
+420:  check("F-GAME-52: both new realms land at the universal Arrival pattern (8, 8)",
+423:  check("F-GAME-52: the realm count is fourteen — the eleven, the Workshop, and the two tune-named realms",
+425:  check("F-GAME-52: neither new realm is on the realm map (PORTAL_ORDER never names them)",
+429:  check("F-GAME-52: neither new realm is on the dial's realm list (the 168 precedent)",
+434:  check("F-GAME-52: blade-guide generates as a bare terrace; jenny-codex as a terrace under its own seed",
+440:  check("F-GAME-52: realmGenKey lines for both new realms differ from Nova's (no fallback re-skin)",
+444:  check("F-GAME-52: each new realm lines its bore in its own distinct block (ember / redrock, used by no other realm)",
+448:  check("F-GAME-52: the new realms' derived terrain differs from Nova's (their own ground, not a re-skin)",
+454:  check("F-GAME-52: the Blade Guide holds no muffins and seeds no monsters at scroll-open; the Jenny Codex takes the general law (3 muffins)",
+466:  check("F-GAME-52: no monster rises on the Blade Guide's ground on the tick (the rise guard, beside the Workshop's)",
+487:  check("F-GAME-52: portalDestInfo resolves blade-guide to the Blade Guide's Arrival",
+489:  check("F-GAME-52: portalDestInfo resolves call and weave to the Jenny Codex's Arrival",
+492:  check("F-GAME-52: portalDestInfo resolves round to its named (origin) realm's Arrival, and workshop unchanged",
+495:  check("F-GAME-52: portalDestInfo's pocket fallthrough remains for genuine pocket targets only",
+508:  check("F-GAME-52: doCross converts ANY portal target to a realm crossing of its named realm (code and kind ride along)",
+515:  check("F-GAME-52: the four kind effects fire in the realm branch, before the pocket branch — no portal target reaches the pocket branch",
+523:  check("F-GAME-52: a portal tune played inside its destination names that realm's own Arrival (the return guarantee, generalized from the Workshop's)",
+527:  check("F-GAME-52: a 314 crossing from Nova names Nova at its Arrival with the round kind recorded in the target",
+619:  check("F-GAME-47/F-GAME-52: the view resolves a portal target to its destination realm's Arrival and crosses it as a realm (the workshop seam, generalized)",
+1181:  const ranchIds = REALMS.filter((r) => r.id !== "nova" && r.id !== "workshop" && r.id !== "blade-guide" && r.id !== "jenny-codex").map((r) => r.id); // F-GAME-52: the Blade Guide and the Jenny Codex are tune-named realms, not ranch-named — no REALM_PALETTES entry, like the Workshop
+1307:    "blade-guide": [0, 30], // F-GAME-52: (666*3)%3 = 0, 22 + 4*((666*3)%4) = 30
+1308:    "jenny-codex": [0, 22] }; // F-GAME-52: (8+6+7)%3 = 0, 22 + 4*((7+3+6)%4) = 22
+1483:    REALMS.filter((r) => r.open && r.id !== "workshop" && r.id !== "blade-guide").every((r) => { // EE ~1395: the Workshop holds no muffins — tables only; its zero is pinned in the F-GAME-47 section. F-GAME-52: the Blade Guide holds none either — an audience, not a hunting ground; its zero is pinned in the F-GAME-52 section
+--- check counts ---
+base total_check=2136
+other total_check=2153
+current total_check=2238
+merged total_check=2255
+--- portal check names: other (the 17) ---
+13008:  check("XS-2 pin: a meltable sand slope exists in Logos (drop >= 2 to a neighbour)", !!slope);
+13009:  check("XS-2 pin: a sand hollow exists in Logos (lowest of its neighbours)", !!hollow);
+13014:  check("XS-2 pin: ambient warmth caps below melt and slumps nothing",
+13028:  check("XS-2 pin: activation drives the field past the melt threshold at the fox's cell",
+13031:  check("XS-2 pin: the fox's slope column slumps toward its lowest neighbour",
+8:  check("XS-2 pin: a meltable sand slope exists in Logos (drop >= 2 to a neighbour)", !!slope);
+9:  check("XS-2 pin: a sand hollow exists in Logos (lowest of its neighbours)", !!hollow);
+14:  check("XS-2 pin: ambient warmth caps below melt and slumps nothing",
+28:  check("XS-2 pin: activation drives the field past the melt threshold at the fox's cell",
+31:  check("XS-2 pin: the fox's slope column slumps toward its lowest neighbour",
+33:  check("XS-2 pin: the melt bound holds — every changed column moves at most |delta| <= 2",
+35:  check("XS-2 pin: meltGroundHeightAt reads the slumped ground (the stand/monster read)",
+38:  check("XS-2 pin: wading — the fox stands IN the melt, below the pre-melt surface line",
+44:  check("XS-2 pin: generation purity — heightAt is unchanged with a melt live",
+46:  check("XS-2 pin: the melt layer is absent from the shared geometry record (behavioural)",
+52:  check("XS-2 pin: a hollow pools — the lowest cell itself does not slump",
+55:  check("XS-2 pin: flow runs downhill into the hollow (a higher neighbour yields toward it)",
+60:  check("XS-2 pin: exclusion zones refuse — Arrival pad, dungeon footprint, item spots",
+67:  check("XS-2 pin: melting centred on the Arrival pad leaves the pad column unmelted",
+73:  check("XS-2 pin: a standing carve footprint (shared record) never melts",
+78:  check("XS-2 pin: BEDROCK refuses the melt by name, as it refuses the carve",
+82:  check("XS-2 pin: DEEPSTONE refuses the melt by name, as it refuses the carve",
+87:  check("XS-2 pin (write-path inspection): the world.js melt section names no record/outbox/storage write",
+91:  check("XS-2 pin (write-path inspection): the game3 melt glue writes nothing to the shared record",
+94:  check("XS-2 pin (source): a melt remeshes each changed chunk ONCE through the standing dirty-chunk path",
+96:  check("XS-2 pin (F-GAME-86 cue): the melt fires the shipped cue through the SAME counter — one increment site, cap unchanged",
+109:  check("EE1609 pin (source inspection): SANDSTONE wears TILE.SAND on all faces, TILE.SAND is drawn in the atlas builder, and its slot fits the 6x4 atlas",
+113:  check("EE1609 pin: thermalWarmMultiplier exact values for nova / logos / halycon at warmth 0, 0.5, 1 (heat-blend formula)",
+122:  check("EE1609 pin: Nova at warmth 1 is NOT a uniform scalar — a channel pair differs by >= 0.15 (hue shift, not just brightness)",
+124:  check("EE1609 pin: the derivation's spirit holds — two realms, two different warm multipliers, both recomputed from the realm coordinate",
+149:  check("EE1609 pin: meltWouldFlow answers true on a meltable sand slope and false on non-sand ground",
+152:  check("EE1609 pin: meltWouldFlow is pure — ground, layer, and field are unchanged by asking",
+156:  check("EE1609 pin (source): the no-flow press is free and says why — meltability precedes spend in trySandMelt and the popup names sand as the requirement",
+160:  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+175:  check("portal-arrival: REALMS carries 14 realms", realmIds.length === 14);
+--- last 15 lines of other ---
+    doCrossSrc.includes("state.yaw = yawFacing(land.landX, land.landZ, land.x, land.z);"));
+  check("portal-arrival (source): the rescue's silence is threaded at the seam — openRift stores silent on the link, crossThroughRift passes it to doCross, and the arrival beat/toast and the yaw turn are both guarded by it",
+    game.includes("crosses: 0, silent: !!opts.silent") &&
+    game.includes("silent: !!link.silent") &&
+    doCrossSrc.includes("const silentArrival = !!opts.silent;") &&
+    doCrossSrc.includes("if (!silentArrival) {") &&
+    doCrossSrc.includes("if (!opts.silent) {"));
+  const rescueSrc = game.slice(game.indexOf("function rescueArrive"), game.indexOf("function hurtPlayer"));
+  check("portal-arrival (source): the rescue arrival itself (rescueArrive, F-GAME-56) fires no arrival beat, writes no toast, and does not turn the fox",
+    !rescueSrc.includes("playBeat") && !rescueSrc.includes("toast(") &&
+    !rescueSrc.includes("state.yaw") && rescueSrc.includes("{ silent: true }"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- last 15 lines of current ---
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox);
+    s._disengage(m);
+    check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+      m.engaged === false && m.commitTx === null && m.commitTicks === 0 &&
+      m.stalkPaused === false && (m.stalkPauseTicks || 0) === 0 && monsterThreatStance(m).active === false,
+      `commit=${m.commitTx} stalkPaused=${m.stalkPaused}`);
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);
+  }
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- last 15 lines of base ---
+    JSON.stringify(gridBefore) === JSON.stringify((() => { const g = []; for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) g.push(sub.groundHeightAt("logos", slope.x + x, slope.z + z)); return g; })()) &&
+    lP.cells.size === 0 && lP.events === 0 && fP.cells.size === 0);
+  const meltVerbSrc2 = gameSrc.slice(gameSrc.indexOf("function trySandMelt"), gameSrc.indexOf("function tryShapeStrike"));
+  check("EE1609 pin (source): the no-flow press is free and says why — meltability precedes spend in trySandMelt and the popup names sand as the requirement",
+    meltVerbSrc2.indexOf("meltWouldFlow") < meltVerbSrc2.indexOf("trySpendFlux") &&
+    meltVerbSrc2.includes("it takes sand under your paws to melt"));
+  // #4 — the teaching names the key (source inspection, stated as such: the toast is a view surface)
+  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+    gameSrc.includes("function sandSkillToastText()") &&
+    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- world/game3 delta exactness (clean merges) ---
+world cur->merged changed=24 base->other changed=24
+game3 cur->merged changed=58 base->other changed=58
+world arrival markers merged: arrivalBeatId=1 arrivalLineFor=1 yawFacing=1
+=== INSPECT DONE ===

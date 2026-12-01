@@ -1,0 +1,227 @@
+const sfx = {
+  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
+  heldSuspend: false, // the unwatched-tab hold froze the clock (2026-11-26)
+  unlock() {
+    if (this.ctx) {
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = SETTINGS.master;
+      this.master.connect(this.ctx.destination);
+      // Ambient wind: looped noise through a low filter, barely there.
+      const len = this.ctx.sampleRate * 2;
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        d[i] = last * 3.2;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      const filt = this.ctx.createBiquadFilter();
+      filt.type = "lowpass"; filt.frequency.value = 420;
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0.05;
+      src.connect(filt).connect(this.windGain).connect(this.master);
+      src.start();
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.value = 0.07; lfoGain.gain.value = 0.02;
+      lfo.connect(lfoGain).connect(this.windGain.gain);
+      lfo.start();
+    } catch (e) {
+      this.ctx = null; // audio failed; the game goes on
+    }
+  },
+  env(gain, t, peak, decay) {
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(peak, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  },
+  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
+    this.env(g, t, peak, decay);
+    osc.connect(g).connect(this.master);
+    osc.start(t); osc.stop(t + decay + 0.05);
+  },
+  // The gravity dial's voice: the same oscillator, stacked as
+  // harmonic partials (gdial.js tonePartials). No samples.
+  partial(hz, { peak = 0.1, decay = 0.18, delay = 0 } = {}) {
+    for (const p of tonePartials(hz)) {
+      this.tone(p.hz, {
+        type: p.n === 1 ? "sine" : "triangle",
+        peak: peak * p.gain,
+        decay: Math.max(0.05, decay * (1.05 - p.n * 0.12)),
+        delay,
+      });
+    }
+  },
+  sidetone(el, freqIndex) {
+    const hz = tapPitch(el, freqIndex);
+    if (!hz) return;
+    this.partial(hz, { peak: el === "-" ? 0.09 : 0.07, decay: el === "-" ? 0.32 : 0.12 });
+  },
+  confirm(symbol) {
+    const chord = confirmChord(symbol);
+    if (!chord) return;
+    chord.forEach((n, i) => this.partial(n.hz, { peak: 0.08, decay: 0.55, delay: i * 0.03 }));
+  },
+  sos() {
+    sosCadence().forEach((n, i) => this.partial(n.hz, { peak: 0.1, decay: n.hold + 0.35, delay: i * 0.26 }));
+  },
+  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const len = Math.max(1, (decay + 0.05) * this.ctx.sampleRate);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq;
+    const g = this.ctx.createGain();
+    g.gain.value = peak;
+=== intros
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE PILLAR", epithet: "a glimmer that learned the ni-knight — it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" },
+  mesa: { name: "THE MESA", epithet: "a glimmer that learned the logos — a table of gold sandstone that shows itself one phase in three and is thinner than it looks; hold the ten-pace band where its spit cannot reach, let it close, and finish it in two strikes on its lunge" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+=== pins on scale line / cuteMotion / intros flicker
+=== world flicker section tail
+  return kernels.hash(`${seed}|husk|${sx},${sy}`) % 4 === 0;
+}
+
+// THE FLICKER: its fixed, readable beat — never randomized. It bursts
+// for FLICKER_BURST_TICKS ticks, then holds perfectly still for
+// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
+// the tick slows its burst pace to ordinary glimmer pace).
+export const FLICKER_BURST_TICKS = 3;
+export const FLICKER_STOP_TICKS = 6;
+export const FLICKER_SNARED_STOP_TICKS = 10;
+export function flickerCycleTicks(snared) {
+  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+}
+export function flickerRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
+}
+
+// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+// but through its own accumulator (the husk's ledger is the husk's;
+// the snare's is the snare's, and this thing hears the flute, so a
+// snare splits its already-split steps again in the hunt). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function braceholdSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+  m._braceAcc = acc;
+  return whole;
+}
+
+// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+// bracehold instead of a surface thing — one in four, hashed on the
+// scroll's own identity, exactly the huskRises idiom.
+export function braceholdRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+}
+
+// THE UNDERCUT: whether a Delta Wood scroll rises an undercut
+=== test imports from world
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  guardianPhase, guardianStrikeDamage,

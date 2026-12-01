@@ -1,0 +1,82 @@
+await kernels.init(wasmBytes);
+bootProgress.show(0.2, "the core is awake\u2026");
+
+const sub = new Subspace();
+bootProgress.show(0.35, "the world is remembered\u2026");
+
+const state = {
+  realm: "nova",
+  pos: new THREE.Vector3(8.5, 20, 8.5), // feet
+  vel: new THREE.Vector3(),
+  yaw: Math.PI * 0.75, // face the meadow, the Hall's hill beyond
+  pitch: -0.05,
+  onGround: false,
+  gravDir: 1,
+  hp: 20, maxHp: 20,
+  invulnUntil: 0,
+  notes: [], // note numbers collected toward a chord
+  notesTimer: null,
+  lastPortal: null, // EE 1339: the last portal-code crossing {code, kind}, if any
+  pocketChord: null, // the tune of the pocket page we stand in, if any
+  pocketScroll: null, // {sx, sy} of that pocket page
+  lastScrollKey: "",
+  movedTotal: 0,
+  jumped: 0,
+  notesPlayed: 0,
+  flips: 0,
+  invertFxT0: -1e9, // when the last real gravity inversion began (demo10)
+  invertFxOn: false, // the degauss treatment is on screen right now
+  guideStep: 0,
+  guideDone: false,
+  transit: null, // the rift crossing in progress, or null (EE 1034: a tunnel walk, in the world itself)
+  // v3 state
+  flying: false, // EE 1034 (item 5), re-ruled EE 1338: flight — gated by flightUnlocked (purchase unlocks flight)
+  dialMag: 2, dialFreq: 0, // the gravity dial: Standard + Still until a reading says otherwise
+  dialOpen: false, dialPattern: "", dialTapAt: 0, dialDownAt: 0, dialWalkMark: 0,
+  weapon: null, // null = bare strike; "lance" = the Star Lance
+  ownsSword: false, // EE 1023 (item 5): picked up, whether or not in hand
+  ownsLance: false,
+  charms: { swift: false, ward: false, bright: false },
+  wardCharge: 0, // the Ward Charm's one turned blow
+  // EE 1037 (item 4): the fight skills — the dash and the charged
+  // strike. dashUntil/dashCdUntil are performance.now() stamps;
+  // the charge lives between a strike press and its release.
+  dashUntil: 0, dashCdUntil: 0, dashDirX: 0, dashDirZ: 0, dashQueued: false,
+  // P-4 (tier 2): the gravity feint's stamps, and the shaping
+  // strike's rate-limit counters (the gate itself is world.js's
+  // shapeStrikeAllowed; the view keeps the counters).
+  feintUntil: 0, feintCdUntil: 0, feintQueued: false, feintDirX: 0, feintDirZ: 0,
+  shapeLastMs: 0, shapeWindowStart: 0, shapeWindowCount: 0,
+  charging: false, chargeStart: 0, chargeReady: false, swingCharged: false,
+  firstJumpDone: false, // invulnerable until the first jump lands (feedback #4)
+  wispKills: 0,
+  gestureUsed: false,
+  introKind: null,
+  introUntil: 0,
+  warpT0: 0, // when the warp announcement last fired (demo18)
+  realmSince: 0, // when the fox entered the realm it stands in (demo18)
+  swingT: 1, // swing-arc animation clock (1 = idle)
+  lastGuideBeat: null,
+  introduced: new Set(JSON.parse((() => {
+    try { return localStorage.getItem("nova-phox-introduced") || "[]"; }
+    catch (e) { return "[]"; }
+  })())),
+  bobPhase: 0,
+  dead: false,
+  // v5 state
+  brush: 0, // index into BRUSHES (world.js) — the chisel's size (feedback #4)
+  matSel: 0, // P-2: the BLOCK id the place verb will set (0 = none chosen yet)
+  scheme: "WASD", // control scheme (feedback #5); the other is AWEF
+  lamp: false, // the fox's own light (feedback #12)
+  workshopLights: false, // EE ~1396/1397: The Workshop's lights — a view property like the lamp, never a world fact; set at each Workshop entry from the OS preference, then owned by the Workshop-lights toggle
+  viewportLook: null, // F-GAME-57/58: the viewport being looked through ({ vp, view }), while the look stands
+  viewportCrossAt: 0, // F-GAME-57: the last viewport step-through (its cooldown keeps one crossing one crossing)
+  foxVision: false, // Fox Vision: the Hall sense (Will, 2026-11-26)
+  flute: null, // a shift-drag in progress (feedback #6)
+  splash: true, // the logo panel is up (feedback #15)
+  extras: false, // optional UI components shown (2026-11-26); off by default
+  introOpen: false, // the Arrival screen's film is showing (feedback #14)
+  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
+  exploreMoved0: 0, // movedTotal when the guide handed the game over
+  jitShown: new Set(), // just-in-time guide steps already surfaced (#19)
+=== INSPECT3 DONE ===

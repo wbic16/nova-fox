@@ -1,0 +1,153 @@
+== /home/wbic16/nf-ship-ee1456 demo92:
+ls: cannot access '/home/wbic16/nf-ship-ee1456/builds/demo92': No such file or directory
+== /home/wbic16/nf-a2-monster demo92:
+ls: cannot access '/home/wbic16/nf-a2-monster/builds/demo92': No such file or directory
+=== files ===
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs
+probe-1088-p3.mjs
+probe-995.mjs
+probe-f1f2.mjs
+probe-features.mjs
+probe-gdial.mjs
+probe-menu.mjs
+probe-mp.mjs
+probe-msg.mjs
+probe-p2.mjs
+probe-p4.mjs
+probe-p5.mjs
+probe-p6.mjs
+probe-s1.mjs
+probe-s2b.mjs
+probe-s2.mjs
+probe-t3.mjs
+probe-touch.mjs
+probe-w2.mjs
+probe-w3.mjs
+probe-w4.mjs
+probe-w5.mjs
+scheme.js
+shiplog.js
+SHIPLOG.md
+solver.js
+speedrun.js
+test3.mjs
+world.js
+xfactor.js
+=== world tables 500-560 ===
+// the next action in its kind's repertoire (a deterministic cycle —
+// every client reads the same fight); at its kind's thresholds it
+// MORPHS — a visible stage change the view renders larger and hotter
+// — and grows more dangerous: action damage rises with the stage,
+// the action interval shortens, and at the final stage its pursuit
+// gains a step. The wisp is exempt from all of it: it cannot hurt
+// you, learns no actions, and never morphs. The husk never summons
+// and never calls a pack — it is solitary (Item #6) — and no kind
+// summons here at all: a struck glimmer's pack already answers
+// through the strike share, and a second caller would double it.
+export const FIGHT_STAGE_TICKS = {
+  surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+  husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+  bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+  undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+  wisp: [],
+};
+export const FIGHT_STAGE_NAMES = {
+  surface: ["Glimpse-true", "Kindled", "Unbound"],
+  husk: ["Banked", "Cracked", "Molten"],
+  flicker: ["Still", "Stirred", "Alight"],
+  bracehold: ["Settled", "Rooted", "Entrenched"],
+  undercut: ["Scored", "Carved", "Hollowed"],
+  guardian: ["Keeper", "Woken", "Heart-Bared"],
+  wisp: ["Pale"],
+};
+export const MONSTER_ACTIONS = {
+  surface: ["lunge", "spit", "guard"],
+  husk: ["spit", "lunge", "brace"],
+  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+  guardian: ["shadow-spit", "roar"],
+  wisp: [],
+};
+export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5 };
+export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+export function monsterFightStage(kind, fightTicks) {
+  const th = FIGHT_STAGE_TICKS[kind] || [];
+  let s = 0;
+  for (const t of th) if ((fightTicks || 0) >= t) s++;
+  return s;
+}
+export function monsterActionDamage(m, base) {
+  const stage = typeof m === "object" && m ? (m.fightStage || 0) : 0;
+  return base + stage; // the morph is the menace: every stage lands harder
+}
+export function monsterActionInterval(kind, stage) {
+  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+  if (!b) return 0;
+  return Math.max(3, b - (stage || 0));
+}
+// Low-HP white-out (Play 1): below a quarter of full health the
+// screen starts to go white, deepening as the fox fades. Pure, so
+// the suite pins the curve the view (syncHud) renders verbatim.
+export const LOW_HP_FRAC = 0.25;
+export function lowHpWhite(hp, maxHp) {
+  if (!maxHp || maxHp <= 0) return { on: false, opacity: 0 };
+  const frac = Math.max(0, hp) / maxHp;
+=== rises helpers ===
+1338:      // hash says so (one in four — see huskRises).
+1339:      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+1341:        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1342:          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+1343:          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+1344:            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+1345:            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1346:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+3366:export function huskRises(seed, sx, sy) {
+3380:export function flickerRises(seed, sx, sy) {
+3397:// scroll's own identity, exactly the huskRises idiom.
+3398:export function braceholdRises(seed, sx, sy) {
+3404:// own identity, exactly the huskRises idiom.
+3405:export function undercutRises(seed, sx, sy) {
+=== rise selection ===
+1274:    if (!s && create) s = this._createScroll(realmId, sx, sy);
+1278:  _createScroll(realmId, sx, sy) {

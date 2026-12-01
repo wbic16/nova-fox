@@ -1,0 +1,154 @@
+=== ensureTunnelsForLink 3427-3560 ===
+function ensureTunnelsForLink(link) {
+  const a = tunnelEndSpec(link.a), b = tunnelEndSpec(link.b);
+  const standing = resolveTunnels(tunnelKnownRecords());
+  const served = standing.find((t) => tunnelServesLink(t, link.a, link.b)) || null;
+  if (served) { link.tunnel = served; return served; }
+  const ts = Date.now();
+  const old = standing.find((t) => t.crafter === playerName &&
+    ((t.ends.a.realmId === a.realmId && t.ends.b.realmId === b.realmId) ||
+     (t.ends.a.realmId === b.realmId && t.ends.b.realmId === a.realmId)));
+  if (old) queueEcoLine(BACKEND.tunnelCoord, tunnelRetireLine(playerName, a.realmId, b.realmId, ts));
+  const tun = makeTunnel(playerName, a, b, ts + (old ? 1 : 0));
+  queueEcoLine(BACKEND.tunnelCoord, tunnelLine(tun));
+  persistEcoOutbox();
+  link.tunnel = tun;
+  reconcileTunnels(); // the bore is stamped at once; the chart catches up
+  return tun;
+}
+
+function updateSyncLabel() {
+  const el = document.getElementById("syncline");
+  if (!el) return;
+  const waiting = marksWaiting();
+  const queued = `${waiting} mark${waiting === 1 ? "" : "s"} waiting`;
+  if (!BACKEND.online) {
+    el.textContent = `can't reach the shared map — you're playing on your own · ${queued} on this machine`;
+  } else if (gameToken()) {
+    el.textContent = waiting
+      ? `signed in — your marks are saving to the shared map · ${queued}`
+      : "signed in — your marks save to the shared map as you make them";
+  } else {
+    el.textContent = `sign in to save your marks to the shared map · ${queued} on this machine`;
+  }
+  renderSaveState();
+}
+function todayStr() {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+// Local standings: your own best and your daily results, kept on
+// this machine and mirrored into the inscription physics above.
+const standings = LS.get("nova-phox-standings", { best: 0, daily: {} });
+function recordStandings() {
+  const score = totalScore(sub);
+  if (score > standings.best) standings.best = score;
+  const today = todayStr();
+  if (sub.dailyClaimed.has(today)) {
+    standings.daily[today] = { claimed: true, score };
+  }
+  LS.set("nova-phox-standings", standings);
+}
+
+// ---------- textures: a small hand-drawn atlas ----------------------------
+
+const TILE = {
+  GRASS_TOP: 0, GRASS_SIDE: 1, DIRT: 2, STONE: 3, WOOD_SIDE: 4, WOOD_TOP: 5,
+  LEAF: 6, ASH_TOP: 7, ASH_SIDE: 8, REDROCK: 9, BASALT: 10, EMBER: 11,
+  BRICK: 12, DEEPSTONE: 13, SCAR: 14, CRYSTAL: 15, VAULT: 16, BEDROCK: 17,
+  MOSS: 18, SHALE: 19, // v5 (feedback #10)
+};
+const ATLAS_COLS = 6, ATLAS_ROWS = 4, TILE_PX = 32;
+let atlasTexture = null;
+let atlasCanvas = null; // the base atlas canvas, kept for variants
+const atlasVariants = new Map(); // realmId -> THREE.Texture
+
+// Per-realm atlas (feedback #27): the base atlas is drawn once in
+// the blue register; each realm's palette re-skins it with a canvas
+// hue-rotate / saturate, so every block tile — grass, stone, wood,
+// ember — wears the realm's hue while keeping its drawn structure.
+// Cached per realm; home (hue 0, sat 1) IS the base texture.
+function atlasForRealm(realmId) {
+  if (atlasVariants.has(realmId)) return atlasVariants.get(realmId);
+  const pal = paletteFor(realmId);
+  let tex = atlasTexture;
+  if ((pal.hue || pal.sat !== 1) && atlasCanvas) {
+    const cv = document.createElement("canvas");
+    cv.width = atlasCanvas.width;
+    cv.height = atlasCanvas.height;
+    const g = cv.getContext("2d");
+    g.filter = `hue-rotate(${pal.hue}deg) saturate(${pal.sat})`;
+    g.drawImage(atlasCanvas, 0, 0);
+    tex = new THREE.CanvasTexture(cv);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    tex.colorSpace = THREE.SRGBColorSpace;
+  }
+  atlasVariants.set(realmId, tex);
+  return tex;
+}
+
+// ---------- the Heart's drawing (EE 1037, item 1) ----------------------
+// Will, on the shipped Deep Stone: "the heart was a diamond?" His own
+// hearts — the only ones this drawing may come from — are the Devotari
+// seal's plain \u2665 at the point of "WE ARE", the rose neon outline of
+// exo-dreams' access-granted, and the braided golden heart of its
+// declaration: strands of light, never a cut stone. So the Nova Heart
+// is drawn ONCE, here, as braided light — two lobes, a centre notch, a
+// point; gold strands (declaration: #f9dd74 over #cc964d over #a46e3f)
+// twisting inside the one rose rim (access-granted: #a14a56) over a
+// wash of the declaration's deep teal — and every surface that shows
+// the Heart (the Deep Stone's tile, the heart floating at the stone,
+// the Shadow's chest) draws from this one canvas, so it reads as the
+// same Heart in the sprite view and the 3D view alike.
+function heartPath(g, cx, cy, s) {
+  g.beginPath();
+  g.moveTo(cx, cy + 0.38 * s);
+  g.bezierCurveTo(cx - 0.62 * s, cy + 0.02 * s, cx - 0.50 * s, cy - 0.42 * s, cx, cy - 0.16 * s);
+  g.bezierCurveTo(cx + 0.50 * s, cy - 0.42 * s, cx + 0.62 * s, cy + 0.02 * s, cx, cy + 0.38 * s);
+  g.closePath();
+}
+let _heartCanvas = null;
+function heartCanvas() {
+  if (_heartCanvas) return _heartCanvas;
+  const S = 128, cv = document.createElement("canvas");
+  cv.width = S; cv.height = S;
+  const g = cv.getContext("2d");
+  const cx = S / 2, cy = S / 2, s = S * 0.86;
+  // The declaration's ground, inside the heart only: deep teal glass.
+  heartPath(g, cx, cy, s);
+  const grad = g.createLinearGradient(0, cy - s / 2, 0, cy + s / 2);
+  grad.addColorStop(0, "rgba(51,106,120,0.55)");
+  grad.addColorStop(1, "rgba(5,12,19,0.55)");
+  g.fillStyle = grad; g.fill();
+  // The braid: the same path stroked strand over strand, each pass
+  // nudged around the centre, as roots twist — outer rose rim first
+  // (drawn a breath larger, so it rims), then the golds dark to light.
+  const strands = [
+    { c: "#a14a56", w: 0.052, k: 1.045, dx: 0, dy: 0 },
+    { c: "#a46e3f", w: 0.075, k: 1.0, dx: -0.012, dy: 0.008 },
+    { c: "#cc964d", w: 0.070, k: 1.0, dx: 0.012, dy: -0.006 },
+    { c: "#f9dd74", w: 0.052, k: 1.0, dx: 0, dy: 0.012 },
+    { c: "#cc964d", w: 0.040, k: 0.985, dx: -0.008, dy: -0.012 },
+  ];
+=== transit update: grep state.transit in game3 ===
+764:  // live battleOn / state.transit, so a FIGHT exit lands on TRANSIT
+799:    const want = musicResolveState(battleOn, !!state.transit);
+860:    const want = musicResolveState(battleOn, !!state.transit);
+1208:// battleOn / state.transit, music.transition() carries the
+4639:  if (m.aggro || state.transit || now < state.introUntil) return;
+5850:  if (state.dead || state.transit) return;
+5890:  if (state.dead || state.transit) return;
+5935:  if (state.dead || state.transit) return;
+6708:  if (state.transit) endTransit();
+6945:  if (state.transit || !state.rift || !state.riftLink) return;
+6952:  state.transit = { link, fromEnd, other, carried, tunnel, t0: performance.now(), crossed: false };
+6954:  buildTransitMeshes(state.transit);
+7068:  const T = state.transit;
+7108:  const T = state.transit;
+7118:  motif.onTransitEnd(!!(state.transit && state.transit.crossed)); // MW-3: arrival holds the fold; an abort lets the standing link's motif return fresh
+7121:  state.transit = null;
+11087:  if (state.transit) transitStep(now, dt); // EE 995: walking the passage
+12145:  inTransit: () => !!state.transit,

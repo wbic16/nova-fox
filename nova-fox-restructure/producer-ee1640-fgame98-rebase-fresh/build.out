@@ -1,0 +1,60 @@
+=== PRODUCER EE1640 F98-FRESH BUILD+UNIT ===
+now=2026-11-29T23:19:00-06:00 EE_NOW=1640
+--- verify merged game3 union point (F98 splash line + F93 F1 block) ---
+12321:  if (state.splash && !(e.target && e.target.closest && e.target.closest("#authprompt"))) dismissSplash(); // any key steps the panel aside (#15) — F-GAME-98 (addendum): a key aimed at the sign-in card is the card's, not the splash's (its field returns at the typing guard above; its buttons are not typing targets) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
+2309:  r.F1 = "is the aggro diagnostic key"; // F-GAME-93 (EE 1610)
+6930:// ---------- F1 aggro diagnostic (F-GAME-93, EE 1610) ----------------------
+12322:  // F-GAME-93 (EE 1610): F1 toggles the aggro diagnostic. It is
+12931:  renderAggroDiag(); // F-GAME-93: the F1 readout rides the same frame -- live distances while it stands (hidden = no-op)
+13235:  if (e.code === "F1") return; // F-GAME-93: the aggro diagnostic key is never a console keystroke -- it falls through to the game handler
+14000:  aggroDiag: () => ({ on: aggroDiagOn, rows: aggroDiagRows(), text: aggroDiagText(aggroDiagRows()) }), // F-GAME-93
+14001:  toggleAggroDiag: (force) => toggleAggroDiag(force), // F-GAME-93
+merged_game3_F98_splash=1
+base_game3_F98_splash=0
+other_game3_F98_splash=1
+cur_game3_F98_splash=0
+--- verify merged test3 EOF order ---
+13856:// ---------- F-GAME-52 slice 1 (EE 1617): arrival tells the truth ----------
+13928:  console.log("\n== F-GAME-98: the license-key dialog accepts a key, and sits centered ==");
+merged_F52_block_count=1 merged_F98_header_count=1
+  check("F-GAME-98 (addendum): the card is a real surface while up (container pointer-events auto)",
+    /#authprompt \{ pointer-events: auto; \}/.test(pg98));
+  check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+    built98.includes('closest("#authprompt")') && built98.includes("translate(-50%,-50%)"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+--- apply merged files ---
+applied game3.js diff_vs_demo145_lines=111 diff_vs_other_demo144_lines=0
+applied page3.html diff_vs_demo145_lines=34 diff_vs_other_demo144_lines=0
+applied test3.mjs diff_vs_demo145_lines=107 diff_vs_other_demo144_lines=0
+--- syntax ---
+game3_check=0
+test3_check=0
+--- build full ---
+build_full_exit=0
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1630/music/ (7807978 bytes, sha256 manifest)
+narration: 38 beats embedded, 28 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6528381 bytes (module 6460116 bytes)
+build_lite_exit=0
+lite: comment strip freed 454594 bytes
+git-guard: builds/demo146/assets/1630 ignored + untracked (rule 6 holds)
+package: phext 2127844 B -> gz 490774 B (0.231), 47 scrolls
+lite.html (Lite loader): 10856 bytes
+assets/1630/: 54 files + manifest.json
+/tmp/p1640/build-lite.log:git-guard: builds/demo146/assets/1630 ignored + untracked (rule 6 holds)
+index_sha=671ebc1800b30882a150d9fb3be24fdf726cbac70159889057369c7cf3559821  index.html
+NF_count=      1 NF_SHIP_EE:1630
+--- unit ---
+unit_exit=0
+  ok  F-GAME-98 (addendum): the built page carries the card guard and the centered card
+
+2311 passed, 0 failed
+2270
+wt_status:
+?? builds/demo146/
+snapshot_paths_in_status=0
+=== BUILD DONE ===

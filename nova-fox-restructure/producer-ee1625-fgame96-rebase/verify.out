@@ -1,0 +1,72 @@
+=== PRODUCER EE1625 WORLD DIFF VERIFY + APPLY + BUILD + UNIT ===
+strikeFlinchTicks occurrences: resolved=7 current=5 other=1
+--- diff current -> resolved (world) hunk headers ---
+86
+> // also get more aggressive per hit"): a LANDED strike (strikeMonster,
+> // past the brace/glance return) does two things to the struck thing.
+> // (a) RECOIL: an impulse in velocity away from the striker —
+> // back, not three), halved for the guardian. The impulse writes NO
+> // position; displacement happens only as the ordinary integrations
+> // carry the velocity, so every recoil step passes _monsterMove's
+> // constraint pass (_monsterEnterable: the F-GAME-44 bubble plus
+> // _monsterPassable's ground-jump <= 3 and the guardian's Hall
+> // bounds) — no through walls, no off ledges, no softlocks, by
+> // construction. This is physics state, distinct from and composing
+> // with F-GAME-95's mesh-only strikeFlinchTicks and the older
+> // recoilTicks mesh flinch; neither of those is touched.
+> // current fight; the escalation level is capped at
+> // (extending FAMILIAR_RANGE_CELLS would extend pursuit against
+> // F-GAME-42) and grudge length is NOT extended (a landed strike
+> // already refreshes the full AGGRO_TICKS). No dial raises a desired
+> // velocity, so the EE 1427/1429 ceilings stand at every hit count.
+> }
+>            intervalCut: level };
+> }
+> }
+<   return Math.max(3, b - (stage || 0));
+<     m.vx += (away.x / len) * RECOIL_IMPULSE;
+<     m.vy += (away.y / len) * RECOIL_IMPULSE;
+>     m.vx += (away.x / len) * impulse;
+>     m.vy += (away.y / len) * impulse;
+>   // the striker's cell (the cell strikeMonster was handed; the fox's
+>   // last tick cell when none was named); with no direction there is
+>   // no kick — the hit still counts. The kick itself is
+>   // the displacement that follows is integrated, terrain-clamped
+>   // motion, never a teleport.
+>     const from = strikerCell || this._playerCell;
+>     if (!from) return false;
+>     this._monsterKinematics(m);
+>     const away = { x: m.px - from.x, y: m.py - from.y };
+>     if (!(Math.hypot(away.x, away.y) > 0)) return false; // the striker shares the thing's cell: no blow direction exists
+>     return true;
+>   }
+> 
+<       guardTicks: 0, recoilTicks: 0, hurtSeq: 0, strikeFlinchTicks: 0, // F-GAME-95: the strike-applied reaction timer (visual only; see STRIKE_FLINCH_TICKS)
+--- diff base -> other (world) changed-line count ---
+86
+--- diff current -> resolved (test3) summary ---
+183
+<   MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+removed_lines_above (expect none except possibly none)
+--- APPLY ---
+world_final_check=0
+test3_final_check=0
+game3_final_check=0
+--- BUILD ---
+build_exit=0
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1621/music/ (7807978 bytes, sha256 manifest)
+narration: 38 beats embedded, 28 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6512858 bytes (module 6444988 bytes)
+narration: 38 beats embedded, 28 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index_bytes=6516992 index_sha=9f5e29c46384803957823cdffc25203076b8b713d692a595a72e2a2868aab144
+NF_SHIP_EE occurrences:       1 NF_SHIP_EE:1621
+_monsterStrikeRecoil in index: 2 in built_module: 2
+--- UNIT ---
+unit_exit=0
+  ok  F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty
+
+2253 passed, 0 failed
+=== VERIFY DONE ===

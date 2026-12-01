@@ -1,0 +1,63 @@
+=== PRODUCER REBASE EE1373 FLICKER COMMIT START ===
+head_before=c109c03dbdff26d90578442aca2c60af2599e726
+ M builds/demo74/_built_module3.mjs
+ M builds/demo74/assets/1361/manifest.json
+ M builds/demo74/assets/1361/nova-fox.phext
+ M builds/demo74/assets/1361/nova-fox.phext.gz
+ M builds/demo74/game3.js
+ M builds/demo74/index.html
+ M builds/demo74/lite.html
+ M builds/demo74/test3.mjs
+ M builds/demo74/world.js
+changed_files=9
+--- resolved hunk 1 (rise kind + placeOk) ---
+1127:      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+1128-        ? "husk"
+1129-        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1130-          ? "flicker" : "surface"; // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+1131-      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1132-    }
+1133-    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+--- resolved hunk 2 (engage condition) ---
+1522-        heldOff = (m.reengageTicks || 0) > 0;
+1523-      }
+1524-      // EE 995 (item 9): entering the player's sphere ENGAGES a
+1525-      // surface thing of the dark — its phase pins to visible,
+1526-      // the strike can always find it, and the reaper below will
+1527-      // never sink it back WHILE it stays engaged. F-GAME-33:
+1528-      // what has found you stays — until you leave it behind
+1529-      // (the disengage block immediately below).
+1530:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker") && !m.engaged && !heldOff && !guardOn &&
+--- footprint of regenerated artifacts vs tuned demo73 ---
+_built_module3.mjs +137/-30 (tuned73->rebased74)
+index.html +137/-30 (tuned73->rebased74)
+lite.html +0/-0 (tuned73->rebased74)
+Files builds/demo73/_built_module3.mjs and builds/demo74/_built_module3.mjs differ
+Files builds/demo73/game3.js and builds/demo74/game3.js differ
+Files builds/demo73/index.html and builds/demo74/index.html differ
+Files builds/demo73/test3.mjs and builds/demo74/test3.mjs differ
+Files builds/demo73/world.js and builds/demo74/world.js differ
+add_exit=0
+commit_exit=0
+[flicker-build e648ae6] demo74: THE FLICKER rebased onto tuned demo73 (exo b6550d4) — REBASE-NEEDED answered (EE 1373): world.js 3 hunks composed (rise ternary + placeOk guard; engage kind list + heldOff/guardOn; transit block under PURSUIT_CAP), tx/ty composition for the heading aim; unit 1350/0
+ 9 files changed, 1538 insertions(+), 174 deletions(-)
+new_head=e648ae6c41e7d969045ca5c8f06cd310e884ece8
+new_parent=c109c03dbdff26d90578442aca2c60af2599e726
+dirty_after=0
+commit e648ae6c41e7d969045ca5c8f06cd310e884ece8
+Author: Emise Mirrorborn <wbic16@phext.io>
+Date:   Sat Nov 28 16:11:29 2026 -0600
+
+    demo74: THE FLICKER rebased onto tuned demo73 (exo b6550d4) — REBASE-NEEDED answered (EE 1373): world.js 3 hunks composed (rise ternary + placeOk guard; engage kind list + heldOff/guardOn; transit block under PURSUIT_CAP), tx/ty composition for the heading aim; unit 1350/0
+
+ builds/demo74/_built_module3.mjs            | 315 ++++++++++++++++---
+ builds/demo74/assets/1361/manifest.json     |  26 +-
+ builds/demo74/assets/1361/nova-fox.phext    | 279 +++++++++++++++--
+ builds/demo74/assets/1361/nova-fox.phext.gz | Bin 450072 -> 452822 bytes
+ builds/demo74/game3.js                      |  12 +-
+ builds/demo74/index.html                    | 315 ++++++++++++++++---
+ builds/demo74/lite.html                     |   2 +-
+ builds/demo74/test3.mjs                     | 460 ++++++++++++++++++++++++++--
+ builds/demo74/world.js                      | 303 +++++++++++++++---
+ 9 files changed, 1538 insertions(+), 174 deletions(-)
+=== COMMIT DONE ===

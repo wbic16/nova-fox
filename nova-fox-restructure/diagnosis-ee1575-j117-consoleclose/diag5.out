@@ -1,0 +1,92 @@
+=== DIAG5 demo111 FREE + SPEED CONSTANTS ===
+--- builds on exo head tail ---
+builds/demo101
+builds/demo102
+builds/demo103
+builds/demo105
+builds/demo107
+builds/demo108
+builds/demo109
+builds/demo110
+ls: cannot access 'builds/demo111': No such file or directory
+demo111 in any branch:
+branch scan done
+worktrees:
+/home/wbic16/nf-repo              75a50f8 [exo]
+/home/wbic16/nf-a2-carve          6cc00f3 [a2-carve]
+/home/wbic16/nf-a2-consumer       d53e173 [a2-consumer]
+/home/wbic16/nf-a2-dial           65f7dcb [a2-dial]
+/home/wbic16/nf-a2-grav           124b109 [a2-grav]
+/home/wbic16/nf-a2-harness        c1c1749 [a2-harness]
+/home/wbic16/nf-a2-load           8d0dd54 [a2-load]
+/home/wbic16/nf-a2-monster        c166396 [a2-monster]
+/home/wbic16/nf-a2-move           c380bf8 [a2-move]
+/home/wbic16/nf-a2-narr           a54c94d [a2-narr]
+/home/wbic16/nf-a2-polish         2b0b2d8 [a2-polish]
+/home/wbic16/nf-a2-portal         f156e2a [a2-portal]
+/home/wbic16/nf-a2-skysso         22ec57f [a2-skysso]
+/home/wbic16/nf-accel             e1bd2d5 [accel-motion]
+/home/wbic16/nf-consumer-ee1352   f8edfcd (detached HEAD)
+/home/wbic16/nf-consumer-ee1555   6e951a0 [consumer-ee1555]
+/home/wbic16/nf-consumer-ee1563   87bcf82 [consumer-ee1563]
+/home/wbic16/nf-consumer-item6    6931bc2 (detached HEAD)
+/home/wbic16/nf-consumer-w3       3b98bee (detached HEAD)
+/home/wbic16/nf-consumer42        a17f8ad (detached HEAD)
+/home/wbic16/nf-ee1427            1bc8826 [ee1427-fixes]
+/home/wbic16/nf-ee1522            31cc590 [ee1522-fixes]
+/home/wbic16/nf-ee1551-attack     6465f79 [ee1551-attack-anim]
+/home/wbic16/nf-ee1551-audio      17256c9 [ee1551-audio-cues]
+/home/wbic16/nf-ee1555-hum        ebe0ef4 [ee1555-hum-cue]
+/home/wbic16/nf-encounter         c51efdd [encounter]
+/home/wbic16/nf-f12               7f7f1ec [f12-contracts]
+/home/wbic16/nf-flicker           e648ae6 [flicker-build]
+/home/wbic16/nf-flight            81bce2c [flight-gate]
+/home/wbic16/nf-g10               5fddf91 [g10-probes]
+demo105
+demo107
+demo108
+demo109
+demo110
+--- movement speed constants game3.js ---
+5754:  const speed = (run ? 6.8 : 4.4) * (state.charms.swift ? 1.35 : 1)
+5761:  const maxH = (fwd || strafe) ? speed : 0;
+6451:const DASH_MS = 220, DASH_SPEED = 15, DASH_CD_MS = 1600, CHARGE_MS = 550;
+8105:const INVERT_SLOW = 0.5; // at half speed while it lasts
+13007:  const el = $("speedrun");
+--- state.pos integration ---
+1890:  const hSpeed = Math.hypot(state.vel.x, state.vel.z);
+5159:          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+5757:  state.vel.x += (wishX / wishLen) * (fwd || strafe ? accel : 0) * dt;
+5758:  state.vel.z += (wishZ / wishLen) * (fwd || strafe ? accel : 0) * dt;
+5760:  const hSpeed = Math.hypot(state.vel.x, state.vel.z);
+5764:    state.vel.x *= damp; state.vel.z *= damp;
+5766:    state.vel.x *= speed / hSpeed; state.vel.z *= speed / hSpeed;
+5770:    state.vel.x = state.dashDirX * DASH_SPEED;
+5771:    state.vel.z = state.dashDirZ * DASH_SPEED;
+5786:      state.vel.x += state.feintDirX * FEINT_BIAS * dt;
+5787:      state.vel.z += state.feintDirZ * FEINT_BIAS * dt;
+5800:      state.vel.x += fa.ax * dt;
+5801:      state.vel.z += fa.az * dt;
+5813:  const hitX = moveHorizontal("x", state.vel.x * dt);
+5814:  const hitZ = moveHorizontal("z", state.vel.z * dt);
+5815:  if (hitX) state.vel.x = 0;
+5816:  if (hitZ) state.vel.z = 0;
+5854:  const moving = Math.hypot(state.vel.x, state.vel.z);
+6078:    state.vel.x += (dx / len) * 7;
+6079:    state.vel.z += (dz / len) * 7;
+--- NOVA_FOX3 exposure ---
+13049:window.NOVA_FOX3 = {
+13488:window.NOVA_FOX3.nfConsole = {
+line=13049
+window.NOVA_FOX3 = {
+  state, sub, kernels, BACKEND, playerName, standings, eco,
+  speedrun: {
+    arm: () => speedrunArm(),
+    abort: () => speedrunAbort(),
+    phase: () => sr.phase,
+    elapsed: () => (sr.phase === "running" ? performance.now() - sr.t0
+      : sr.phase === "finished" ? sr.finalMs : 0),
+    recordings: () => srRecordings(),
+    verify: (rec) => verifyRecording(rec || srRecordings()[srRecordings().length - 1]),
+    streamState: () => sr.wsState,
+=== DIAG5 DONE ===

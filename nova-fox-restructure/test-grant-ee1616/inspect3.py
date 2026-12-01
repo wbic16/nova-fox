@@ -1,0 +1,15 @@
+src=open("/home/wbic16/nova-phox/gateway.py").read()
+def show(name, n=1600):
+    i=src.find("def "+name)
+    print("=====",name,"=====")
+    print(src[i:i+n] if i>=0 else "NOT FOUND")
+show("giveaway_token", 900)
+show("giveaway_check_token", 900)
+show("send_mail", 1200)
+show("current_ee", 300)
+print("===== main guard =====")
+i=src.find("__main__")
+print(src[i-200:i+400] if i>=0 else "no main guard found")
+print("===== port env =====")
+for line in open("/home/wbic16/nova-phox/gateway.env"):
+    if line.startswith("NP_PORT") or line.startswith("NP_PUBLIC_BASE"): print(line.strip())

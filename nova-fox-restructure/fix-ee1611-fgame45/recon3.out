@@ -1,0 +1,273 @@
+=== identity exports
+23:export const IDENTITY_LETTER_WORDS = {
+31:export const IDENTITY_DIGIT_WORDS = {
+37:export const IDENTITY_ATLAS36 = {
+78:export function expandUsername(name) {
+90:export function holographicCoordinate(name) {
+101:export function formatCoordinate(c) {
+104:export function parseCoordinate(str) {
+109:export function coordsEqual(a, b) {
+113:export function coordSum(c) { return c.reduce((s, v) => s + v, 0); }
+118:export const IDENTITY_EE_ORIGIN_UNIX = 1795327200;
+119:export function currentEE(nowMs) {
+129:export function playerIdFor(boardNumber, ee, coord) {
+139:export function registerHome(coord, taken) {
+146:export const HOME_COMPONENT_MIN = 1;
+147:export const HOME_COMPONENT_MAX = 999;
+148:export function validHomeChoice(c) {
+159:export function identityLine(name, id, home, ts) {
+162:export function parseIdentityBoard(text) {
+173:export function registeredHomes(board, exceptName) {
+197:export function newIdentityState() {
+219:export function loadIdentityState(raw) {
+256:export function issueIdentity(st, name, boardNumber, nowMs, takenHomes) {
+273:export function homeSelectionOffered(st, isPaid) {
+276:export function chooseHome(st, choice, takenHomes) {
+286:export function resetHome(st, takenHomes) {
+297:export function hardcoreEntryVisible(st, isPaid) {
+302:export function setHardcore(st, on) {
+311:export function burnChosenHome(st, takenHomes) {
+324:export function captureDeath(st, realm, x, y, z, ts) {
+331:export function noteVisited(st, realmId) {
+337:export function beginLife(st, realmId) {
+348:export function applyDeath(st, deathRealm, x, y, z, ts, takenHomes) {
+359:export function clearRescue(st) { st.rescue = null; }
+366:export function hidingTableIndex(coord) {
+369:export function tableShowsTune(st, spotIndex) {
+372:export const IDENTITY_TUNE_LINE = "1 · 6 · 8";
+375:export function noteTuneRevealed(st) { st.knows168 = true; }
+376:export function noteTuneKeyed(st, code) { if (code === 168) st.knows168 = true; }
+384:export function viewportList(st, broken) {
+398:export function viewportUse(vp, broken) {
+406:export function viewportLookView(st, vp) {
+418:export function viewportPlacements(count, cx = 8.5, cz = 8.5, radius = 4.6) {
+=== game3 identity usage
+2058:// ---------- player identity (EE 1372; F-GAME-45/46/54/55/56/57/58) -----------
+2059:// identity.js holds the math and the state machine; this glue owns
+2067:const identity = loadIdentityState(LS.get("nova-phox-identity", null));
+2068:function persistIdentity() { LS.set("nova-phox-identity", identity); }
+2069:function identityTakenHomes() {
+2070:  return registeredHomes(BACKEND.identityBoard || new Map(), playerName);
+2072:function queueIdentityLine() {
+2073:  if (!identity.id || !identity.home) return;
+2075:    identityLine(playerName, identity.id, identity.home, Date.now()));
+2083:function maybeIssueIdentity() {
+2084:  if (!isGenerator(eco) || !eco.entitlement.purchaseNumber || identity.id) return;
+2085:  const id = issueIdentity(identity, playerName,
+2086:    eco.entitlement.purchaseNumber, Date.now(), identityTakenHomes());
+2087:  if (id) { persistIdentity(); queueIdentityLine(); renderIdentity(); }
+2094:function identityEnterRealm(realmId) {
+2095:  noteVisited(identity, realmId);
+2096:  persistIdentity();
+2099:function identityLeaveWorkshop(realmId) {
+2100:  if (identity.rescue) {
+2101:    clearRescue(identity);
+2102:    beginLife(identity, realmId);
+2104:    noteVisited(identity, realmId);
+2106:  persistIdentity();
+2358:  purchaseText: "", // the purchase scroll's raw text, as read back (identity lines ride the same scroll)
+2359:  identityBoard: new Map(), // name -> { id, home, ts }: the identity lines, latest per name (identity.js)
+2730:        BACKEND.identityBoard = parseIdentityBoard(text);
+2849:  maybeIssueIdentity();
+2958:// The identity inside the game token (its payload is a signed
+3183:// beats, and the HUD. collectibles.js / economy.js / identity.js /
+3272:// IDENTITY, stated plainly (a gap, recorded — not smoothed): the
+3273:// design (section 2 step 2) has the GATEWAY receive the X identity
+3276:// the only identity this client holds is its game token's payload
+3282:// sub is not the X identity, matching fails safe (no grant, no
+3283:// beat, no copy line) until the gateway reads the identity from
+3299:function xFactorIdentity() {
+3318:  const identity = xFactorIdentity();
+3319:  if (!identity) return null;
+3325:      body: JSON.stringify(identity),
+3455:// from realm identity and never reads the scroll; the reconcile
+4598:  // (identity.js hidingTableIndex, from the holographic default
+4606:    if (tableShowsTune(identity, idx)) {
+4609:        `<span class="realmstatus">${IDENTITY_TUNE_LINE}</span></div>`;
+4610:      if (!identity.knows168) { noteTuneRevealed(identity); persistIdentity(); }
+6449:// ---------- death: the identity act (F-GAME-55/56/57/58) ---------------------
+6452:// resolves first and Joy's rescue is armed (identity.js
+6454:function identityOnDeath() {
+6456:  const plan = applyDeath(identity, deathRealm,
+6457:    state.pos.x, state.pos.y, state.pos.z, Date.now(), identityTakenHomes());
+6458:  if (plan.burned) queueIdentityLine();
+6459:  persistIdentity();
+6463:// respawn realm its first entry (identity.js beginLife).
+6464:function identityRespawnReset() {
+6465:  beginLife(identity, state.realm);
+6466:  persistIdentity();
+6475:// (identity.rescue) keeps every realm-name surface blank for the
+6476:// visit's duration and clears when he leaves (identityLeaveWorkshop).
+6532:    const deathPlan = identityOnDeath();
+6537:      else { respawnAtArrival(); identityRespawnReset(); }
+8322:  if (target.type === "portal" && target.code === 168 && !identity.knows168) {
+8323:    noteTuneKeyed(identity, 168);
+8324:    persistIdentity();
+8336:// visited in the relevant life (identity.js viewportList — the
+8377:  const list = viewportList(identity, !!identity.rescue);
+8415:  const view = viewportLookView(identity, vm.vp);
+8453:  if (state.realm !== "workshop" || identity.rescue || state.viewportLook) return;
+8490:    if (from === "workshop" && target.realmId !== "workshop") identityLeaveWorkshop(target.realmId);
+8491:    else identityEnterRealm(target.realmId);
+8815:    if (from === "workshop") identityLeaveWorkshop(realmId);
+8816:    else identityEnterRealm(realmId);
+9632:  // F-GAME-56: a rescue visit is unnamed — while identity.rescue
+9634:  const rescueSilence = !!(identity.rescue && state.realm === "workshop");
+9909:  renderIdentity();
+9913:// ---------- the board's identity section (F-GAME-45/46) ----------------------
+9920:function renderIdentity() {
+9921:  const el = document.getElementById("board-identity");
+9923:  if (!homeSelectionOffered(identity, isGenerator(eco))) { el.innerHTML = ""; return; }
+9925:  const inputs = identity.home.map((v, i) =>
+9930:    `<div class="sub">${identity.id} — yours: the number never changes and never moves.</div>` +
+9931:    `<div class="sub">Home: ${formatCoordinate(identity.home)}${identity.homeChosen ? " (chosen)" : " (your holographic default)"}</div>` +
+9939:    const res = chooseHome(identity, choice, identityTakenHomes());
+9945:    persistIdentity();
+9946:    queueIdentityLine();
+9947:    renderIdentity();
+9949:    if (note) note.textContent = `home written: ${formatCoordinate(identity.home)} — it stands in the written record.`;
+9952:    resetHome(identity, identityTakenHomes());
+9953:    persistIdentity();
+9954:    queueIdentityLine();
+9955:    renderIdentity();
+9957:    if (note) note.textContent = `home reset to your holographic default: ${formatCoordinate(identity.home)}`;
+11141:// only while identity.js hardcoreEntryVisible says the unlock
+11148:  if (!hardcoreEntryVisible(identity, isGenerator(eco))) {
+11158:      setMonsterCeilingMode(setHardcore(identity, !identity.hardcore));
+11159:      persistIdentity();
+11166:  if (st) st.textContent = identity.hardcore ? "on" : "off";
+11183:  "nova-phox-identity", "nova-phox-quest-givers",
+12778:// Player identity (EE 1372; F-GAME-54): a saved Hardcore toggle
+12780:if (identity.hardcore && identity.hardcoreUnlocked) setMonsterCeilingMode("hardcore");
+12785:if (identity.rescue) {
+12786:  clearRescue(identity);
+12787:  beginLife(identity, state.realm);
+12788:  persistIdentity();
+12790:  identityEnterRealm(state.realm);
+13951:  // EE 1372 handles (F-GAME-45..58): the identity record as the
+13953:  identityState: () => JSON.parse(JSON.stringify(identity)),
+13955:    broken: !!identity.rescue,
+13956:    list: viewportList(identity, !!identity.rescue),
+=== page3 board purse identity
+301:  /* EE 1034 (item 4): the purse — coins on their own line, always visible. */
+302:  #purse { margin-top: 6px; max-width: 260px; cursor: pointer; font-size: 13px; color: #ffd97a; }
+303:  #purse .pursechip { display: block; font-size: 11px; color: #9fe8ff; margin-top: 1px; }
+304:  #purse .pursetrack { display: block; height: 3px; background: rgba(255,217,122,.18); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+305:  #purse .pursefill { display: block; height: 100%; background: #ffd97a; border-radius: 2px; transition: width .6s ease; }
+309:  #purse .pursehnt { display: block; font-size: 10px; color: #5f7194; margin-top: 2px; }
+310:  #purse.pulse { animation: pursepulse .7s ease; }
+311:  /* EE 1037 (item 4): the fight skills' line, under the purse —
+314:  @keyframes pursepulse { 0% { transform: scale(1); } 30% { transform: scale(1.06); } 100% { transform: scale(1); } }
+449:  #board, #speedrun {
+453:  /* #board's fixed-percentage size is set in the A2-LOAD item 3 block below. */
+454:  #board h2, #speedrun h2 { margin: 0 0 4px; font-family: Georgia, serif; font-weight: normal; font-size: 22px; color: #fff; }
+455:  #board h3, #speedrun h3 { margin: 14px 0 2px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: #19b5ff; }
+456:  #board .sub, #speedrun .sub { color: #93a7cc; font-size: 13px; margin-bottom: 6px; }
+457:  #board-note { color: #7e93bd; font-size: 12px; margin-top: 10px; }
+458:  /* A2-LOAD item 3: the status/quest board, plainly legible — solid
+460:  #board {
+464:  #board h2 { font-size: 28px; color: #ffffff; }
+465:  #board h3 { font-size: 15px; color: #7fd8ff; }
+466:  #board .sub { color: #d6e4ff; font-size: 15.5px; line-height: 1.6; }
+467:  #board-note { color: #d6e4ff; font-size: 14px; }
+468:  #board .realmrow { font-size: 16px; padding: 10px 6px; }
+469:  #board .realmname2 { color: #ffffff; font-size: 16px; }
+470:  #board .realmstatus { color: #d6e4ff; font-size: 15px; }
+471:  #board-status {
+478:     panel's dress — centered hudpanels, the board's headings. The
+480:     keyboard's place in the list. */
+517:  #board input[type="text"], #board input[type="number"], #speedrun input[type="text"] {
+526:  /* The form editor (demo6): a surface inside the board, in the
+527:     board's own dress. The preview stage is the leeway stage —
+558:  /* The telling door's panel (demo8): the board panel's own
+560:     board's input style, its telling in the form editor's. */
+639:  #intro-board { background: #0d2a4a; border: 1px solid #7fd8ff; border-radius: 8px; color: #ffffff; font-size: 17px; font-weight: 700; line-height: 1.55; padding: 12px 14px; }
+824:  <div id="purse" title="your purse — click for the board and the ladder shop"></div>
+844:  <b>hold right mouse + draw</b> a triangle (bridge), circle (home), or diamond (far-off place) · <b>Shift + drag</b> the spectral flute<br>
+845:  <b>G</b> flip down · <b>dial</b> Morse (short tap a dot, long hold a dash; S.O.S brings you home) · <b>H</b> fly (the bought, and dragon-slayers) · <b>click / F</b> strike · <b>click / C</b> chisel (shape the world) · <b>, .</b> brush size · <b>V</b> lamp · <b>N</b> fox vision in the Hall · <b>B</b> the board · <b>I</b> the telling door · <b>M</b> the map of realms · <b>L</b> your log · <b>`</b> the test console<br>
+846:  <span style="color:#5f7194">your marks can save to a map all foxes share — sign in from the board (B) to save there, or save a copy on this machine from the same panel; offline, your marks wait here</span>
+871:  <button class="ghost" id="btn-board">board (B)</button>
+903:  <h2>The status board</h2>
+904:  <div class="sub">The stone screen at Arrival shows the status board — your health, your score, and the quest. Close it whenever you like.</div>
+905:  <div id="intro-board">…</div>
+911:<div class="overlay hudpanel" id="board">
+912:  <h2>The board of foxes</h2>
+913:  <div id="board-status">…</div>
+916:  <div id="board-alltime"></div>
+918:  <div id="board-daily"></div>
+919:  <div id="board-note"></div>
+921:  <div id="board-roadmap"></div>
+924:  <div id="board-purchases"></div>
+925:  <div id="board-identity"></div>
+926:  <h3>Your purse</h3>
+958:  <div id="board-guide"></div>
+960:  <div class="sub">The dial is a small subspace. Key Morse on it to choose your next coordinate. S.O.S (... --- ...) brings you home. Joy teaches the marks as you walk — S and O first, then the rest of the alphabet and the digits. The flip stays free, once a realm each day. The full sweep of magnitude and frequency belongs to a bought key, or to whoever kills the dragon.</div>
+961:  <div id="board-morse"></div>
+962:  <div id="board-shop"></div>
+965:  <div id="board-materials"></div>
+966:  <!-- A2-LOAD item 3, corrected: the "Your form" editor stands in the board again — the board is the ruled form editor's home. Only the figure stays off the board: the form-preview standing-figure canvas is not restored. -->
+968:  <div class="sub">Your shape is yours to write: a little phext, one page a frame, and the frames walk its coordinates in order — that walk is the animation. A page can be svg, a bitmap, a turtle's walk, or plain shapes; pages may mix. The ruled lines are 4 KB of phext and the size of your own body; the build is generous past both, and says so where you stand. What you wear is written to the shared map, so the form is your public shape. Form pictures are pictures — nothing in a form ever runs.</div>
+1016:    <button class="act" id="btn-board-idea">leave an idea</button>
+1034:    <input type="text" id="nfconsole-input" placeholder="where · gravity · purse · rift-straight · rift-veer · rift-slope · runall" autocomplete="off" spellcheck="false">
+1041:  <div class="sub">One run, in the world's own terms: arm at Arrival, the clock starts when you move, and the finish is standing at the Deep Stone in the Unexpected Hall. Splits are taken at Ashfall, the Hall door, and the guardian's fall. A run never touches the shared world — your marks, your purse, and your standings all stand.</div>
+1061:  <div class="sub">A small subspace. Dots and dashes choose the next coordinate. S.O.S brings you home.</div>
+1118:  <div class="sub">Eleven realms, ten rift portals — one for every realm but home. Choose a realm and its portal is brought up where you stand. Step in, and walk through.</div>
+1134:    <button class="menuitem" id="menu-collect">The Homecoming book <span class="st" id="menu-collect-state"></span></button>
+1139:    <div id="menu-confirm-text">Start a new game? This erases your record, your purse, and every mark still waiting on this machine, and the world starts over. Your sign-in, key bindings, and settings stay.</div>
+1185:  <h2>The Homecoming book</h2>
+1186:  <div class="sub">Your own book — who has come home, and where more wait. Names are written here only once you have met them; the rest stand as hints, by realm.</div>
+=== test identity
+70:  coordsEqual, coordSum, currentEE, playerIdFor,
+72:  identityLine, parseIdentityBoard, registeredHomes,
+73:  newIdentityState, loadIdentityState, issueIdentity,
+80:} from "./identity.js";
+3533:  // EE 1372 re-pin: the identity item's viewports add exactly two
+5772:  // The spawn rule: one in four, hashed on the scroll's own identity.
+5773:  check("husk: the rise hash is deterministic on the scroll's identity",
+5922:  check("flicker: the rise hash is deterministic on the scroll's identity",
+6248:  // The spawn rule: one in four, hashed on the scroll's own identity.
+6249:  check("bracehold: the rise hash is deterministic on the scroll's identity",
+6464:  // The spawn rule: one in four, hashed on the scroll's own identity.
+6465:  check("undercut: the rise hash is deterministic on the scroll's identity",
+6711:  // The spawn rule: one in four, hashed on the scroll's own identity.
+6712:  check("stratum: the rise hash is deterministic on the scroll's identity",
+6959:  check("thicket: the rise hash is deterministic on the scroll's identity",
+7191:  check("withe: the rise hash is deterministic on the scroll's identity",
+7414:  check("bloom: the rise hash is deterministic on the scroll's identity",
+7636:  check("reach: the rise hash is deterministic on the scroll's identity",
+7866:  check("pale: the rise hash is deterministic on the scroll's identity",
+8087:  check("pillar: the rise hash is deterministic on the scroll's identity",
+8343:  check("mesa: the rise hash is deterministic on the scroll's identity",
+10259:  check("collect: a scroll headed by another identity is never trusted",
+10598:    check("xfactor: the granting login posts the token's identity to /api/v2/xfactor once, under the game token",
+11580:// --- player identity: F-GAME-45/46/54/55/56/57/58 (EE 1372) ------------------
+11581:// identity.js driven directly (the economy.js discipline), plus
+11592:    issueIdentity(st, name, board, NOW, taken);
+11627:      issueIdentity(st, "dakami", 9, NOW + 420000, new Set()) === st.id && st.n === 2);
+11629:      issueIdentity(newIdentityState(), "dakami", null, NOW, new Set()) === null);
+11635:    game.includes("issueIdentity(identity, playerName,"));
+11638:      const t1 = identityLine("dakami", st.id, st.home, 100);
+11639:      const t2 = identityLine("dakami", st.id, [1, 2, 3, 4, 5, 6, 7, 8, 9], 200);
+11640:      const claim = "dakami|gumroad|50"; // a claim line on the same scroll is not an identity line
+11644:  check("F-GAME-45: the client save carries its copy — the identity state round-trips whole",
+11678:        const line1 = identityLine("aa", a.id, a.home, 100);
+11681:        const line2 = identityLine("aa", a.id, a.home, 200);
+11709:      game.includes("hardcoreEntryVisible(identity, isGenerator(eco))"));
+11724:      game.includes("setMonsterCeilingMode(setHardcore(identity, !identity.hardcore))"));
+11741:      (() => { const line = identityLine("dakami", st.id, st.home, 300);
+11775:      game.indexOf("const deathPlan = identityOnDeath();") <
+11782:      game.includes("const rescueSilence = !!(identity.rescue && state.realm === \"workshop\");") &&
+11793:          game.includes("if (tableShowsTune(identity, idx))"); })());
+11800:          game.includes("noteTuneKeyed(identity, 168)"); })());
+11803:      game.includes("identityLeaveWorkshop(target.realmId)"));
+11814:      game.includes("else identityEnterRealm(target.realmId);"));
+11828:          game.includes("else { respawnAtArrival(); identityRespawnReset(); }"); })());
+11845:      game.includes('if (state.realm !== "workshop" || identity.rescue || state.viewportLook) return;') &&
+11877:      game.indexOf("const deathPlan = identityOnDeath();") >= 0 &&
+11878:      game.indexOf("const deathPlan = identityOnDeath();") <
+11880:      game.includes("applyDeath(identity, deathRealm,"));
+11886:    check("identity build: build3.py assembles identity.js into the built module",
+11887:      build3.includes('read("identity.js")'));
+11889:    // the identity tree's own provenance (its base predated the
+11894:    check("identity build: the built game carries the identity module, under exactly the inherited ship stamp",
+12625:  check("XS-1 pin: the warm multiplier is identity at ambient and leans toward the accent hue when warm",

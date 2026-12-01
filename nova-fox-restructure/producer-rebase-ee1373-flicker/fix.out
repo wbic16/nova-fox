@@ -1,0 +1,82 @@
+=== PRODUCER REBASE EE1373 FLICKER FIX (tx/ty composition) START ===
+fix applied OK
+fix_exit=0
+world_syntax_OK
+--- composed hunt block (decl through step loop) ---
+decl_line=1585
+        let tx = pcx, ty = pcy;
+        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+        // transit. While hunting at range it bursts toward a target
+        // captured at the burst's start (no mid-burst re-aim, no
+        // erratic turns; correction happens on the stop, when the
+        // next burst captures afresh). Once engaged with the fox
+        // within strike reach it does NOT burst at all — it holds
+        // ground on this same pursuit discipline, sluggish and
+        // circle-strafeable like every monster.
+        let flickerTransit = false;
+        if (m.kind === "flicker") {
+          const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+          if (!(m.engaged && cheb <= 2)) {
+            flickerTransit = true;
+            const cyc = flickerCycleTicks(snared);
+            const pos = (m._flickerClock || 0) % cyc;
+            const bursting = pos < FLICKER_BURST_TICKS;
+            m._flickerBursting = bursting;
+            m._flickerClock = (m._flickerClock || 0) + 1;
+            if (!bursting) steps = 0;
+            else {
+              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+            }
+          } else {
+            m._flickerBursting = false;
+          }
+        }
+        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+        // REBASE EE 1373 (Flicker x tuning composition): the turn
+        // and the aim are taken AFTER the flicker block above, so a
+        // bursting flicker's heading bends toward its CAPTURED
+        // target cell — the burst is never re-aimed mid-burst —
+        // while every other kind turns and aims at the fox's own
+        // cell exactly as F-GAME-33/41 wrote it.
+        this._turnMonster(m, tx, ty);
+        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
+        // P-4: a snared thing takes only its split share of the
+        // steps — pursuit here and the drift home below alike, so
+        // any movement this tick drives (a coming search of the
+        // last-known ground included) is slowed by the same
+        // field: the snare sits in the shared step computation,
+        // not in any one behaviour.
+        if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
+        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
+        else if (snared) steps = snaredSteps(m, steps);
+        // The steps run along the heading but stop ON the fox's
+        // cell: the aim cell sets the direction, never a licence
+        // to overshoot the fox the way the old intercept did.
+        for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
+        // EE 1088 (P-3): contact is remembered — the fox's cell is
+        // the pack's last known place, shared with the pack.
+        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+--- install into demo74, rebuild, unit ---
+cp_exit=0
+build_exit=0
+narration: 35 beats embedded, 25 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6169738 bytes (module 6103942 bytes)
+index_bytes=6173106 narration_mentions=70 ship_tokens=1
+unit_exit=0
+  ok  F-GAME-44: a centre behind the eye plane is no target (t < 0) — the co-location case the separation rule removes
+
+1350 passed, 0 failed
+1350
+329:  ok  form: no head scroll is a named parse failure
+330:  ok  form: a form with no frames is a named parse failure
+331:  ok  form: a frame that doesn't declare its type is a named parse failure
+353:  ok  form/bitmap: a row with a mark outside the palette is a named failure
+354:  ok  form/turtle: an unknown command is a named failure, not a silent skip
+356:  ok  form/shapes: a shape with no color is a named failure
+1396:1350 passed, 0 failed
+=== FIX DONE ===

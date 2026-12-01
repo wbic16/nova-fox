@@ -1,0 +1,13 @@
+--- hub-japi.sh content (redacted token lines) ---
+#!/bin/bash
+# Jenkins REST as builders; token=REDACTED read hub-side, never printed.
+TOKEN=REDACTED -n grep 'builders_api_token=REDACTED /root/ldap-credentials.txt | awk '{print $2}')
+BASE=http://100.88.154.1:8080
+JOB=nova-fox-e2e-p2dig-probe
+curl -s -u "builders:$TOKEN=REDACTED "$BASE/job/$JOB/api/json?tree=builds[number,result,building,timestamp],lastBuild[number,result]" | python3 -m json.tool
+--- try japi help / job query ---
+Expecting value: line 1 column 1 (char 0)
+# Jenkins REST as builders; token read hub-side, never printed.
+BASE=http://100.88.154.1:8080
+JOB=nova-fox-e2e-p2dig-probe
+curl -s -u "builders:REDACTED" "$BASE/job/$JOB/api/json?tree=builds[number,result,building,timestamp],lastBuild[number,result]" | python3 -m json.tool

@@ -1,0 +1,508 @@
+=== baseBlockAt dungeon/hall 5050,5230 ===
+// generator itself and by view-layer collision fallback. Callers
+// generating whole columns pass the column height `h` in — heightAt
+// is the expensive call and must run once per column, not per block.
+export function baseBlockAt(sub, realmId, x, y, z, h = heightAt(realmId, x, z)) {
+  if (y < 0 || y >= WORLD_H) return BLOCK.AIR;
+  if (y === 0) return BLOCK.BEDROCK;
+  // The vault caps every column alike when down is up — the dungeon
+  // shaft included (IP-3, 2026-11-26): the shaft's carve below would
+  // otherwise punch a hole through the vault exactly over the shaft,
+  // and a fox walking the vault would fall out of the world there.
+  // Under normal gravity this is inert — no vault exists to cap with.
+  if ((y === CEIL_Y || y === CEIL_Y + 1) && y > h &&
+      sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0) {
+    return BLOCK.VAULT;
+  }
+  // The Workshop (EE ~1395): one block material throughout — the
+  // floor and everything under it are the one block; above the
+  // floor, air. (The inverted-gravity vault cap above still caps
+  // it, as it caps every realm.)
+  if (realmId === "workshop") {
+    return y > h ? BLOCK.AIR : BLOCK.STONE;
+  }
+  // The dungeon is carved into Nova Prime's hill country.
+  if (realmId === DUNGEON.realm && inDungeon(x, z)) {
+    const db = dungeonBlockAt(x, y, z, h);
+    if (db !== null) return db;
+  }
+  // P-5: the realm's recorded generation character (REALM_GEN) —
+  // the strata, surface and subsurface reads below all speak it.
+  const g = realmGenParams(realmId);
+  if (y > h) {
+    // The riftstone vault: generated only where the place's gravity
+    // is turned — the ceiling exists because subspace says down is up.
+    const sx = scrollOfBlock(x), sy = scrollOfBlock(z);
+    if (sub.gravityOf(realmId, sx, sy) < 0 && (y === CEIL_Y || y === CEIL_Y + 1)) {
+      return BLOCK.VAULT;
+    }
+    return BLOCK.AIR;
+  }
+  if (realmId === "ashfall") {
+    if (y === h) return BLOCK.ASH;
+    if (y >= h - 2) return BLOCK.REDROCK;
+    // v5 (feedback #10): shale bands cut the strata, so a cliff
+    // face reads as geology, not wallpaper. P-5: the bands are the
+    // realm's recorded character now (strataBand) — Ashfall's are
+    // its historical period 11, rows 4–5, exactly as before.
+    if (strataBand(realmId, y)) return BLOCK.SHALE;
+    return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+  }
+  // Trust Fall wears the strata form in its own red (item 3) —
+  // and, since P-5, its own bands: period 9, seed-derived phase,
+  // no longer Ashfall's geology copied verbatim. The REDROCK cap
+  // and the two layers under it are untouched, so Trust's surface
+  // and near-surface columns stand exactly as they did.
+  if (realmId === "trust") {
+    if (y === h) return BLOCK.REDROCK;
+    if (y >= h - 2) return BLOCK.REDROCK;
+    if (strataBand(realmId, y)) return BLOCK.SHALE;
+    return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+  }
+  if (y === h) {
+    // v5 (feedback #10, #16): the meadow has character now — lush
+    // patches wear moss, dry flats wear sandstone, and the two
+    // noises disagree enough that the patches wander organically.
+    // EE 995 (item 3): the thresholds and caps are per-realm —
+    // Ni-Knight is stone-flagged, Logos wears sandstone (gold
+    // mesas), Delta's river bed is sandstone, Elven shade is
+    // moss-dominant. P-5: the caps and thresholds are the realm's
+    // recorded mix (REALM_GEN) — the same values, one record —
+    // and the meadow reads are clustered by the patch field.
+    const seed = realmById(realmId).seed;
+    if (g.mix === "flags") {
+      return (x + z) % 17 === 0 ? BLOCK.BRICK : BLOCK.STONE;
+    }
+    if (g.mix === "sand") return BLOCK.SANDSTONE;
+    if (g.mix === "pale") {
+      // Halycon's pale flats: sandstone dusted with shale where
+      // the patch field rides high. (EE 995 left Halycon's surface
+      // byte-identical to Logos'; P-5 parts the mixes measurably.)
+      return patchField(realmId, x, z) > 0.55
+        ? BLOCK.SHALE : BLOCK.SANDSTONE;
+    }
+    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+    // The worn path (nova): the walk from the arrival pad to the
+    // Hall's shaft, worn into the dress. Surface only.
+    if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+    // The meadow mix, clustered (P-5): the slow patch field
+    // (cell 26) breathes on both thresholds, so moss gathers
+    // into meadows and dry sandstone into flats — no two
+    // stretches alike, and none of it static.
+    const patch = patchField(realmId, x, z) - 0.5;
+    const lush = vnoise(`${seed}|lush`, x, z, 9);
+    if (lush > g.lushT + patch * 0.3) return BLOCK.MOSS;
+    const dry = vnoise(`${seed}|dry`, x, z, 14);
+    if (dry > g.dryT - patch * 0.3) return BLOCK.SANDSTONE;
+    return BLOCK.GRASS;
+  }
+  if (y >= h - 3) {
+    if (g.mix === "flags") return BLOCK.STONE;
+    if (g.mix === "sand" || g.mix === "pale") return BLOCK.SANDSTONE;
+    return BLOCK.DIRT;
+  }
+  return BLOCK.STONE;
+}
+
+// The dungeon overlay. Returns a block, or null for "carve air here"
+// handled by the caller via the CARVE sentinel: we return -1 for air
+// that must override terrain.
+const CARVE = -1;
+function dungeonBlockAt(x, y, z, surfaceH) {
+  const D = DUNGEON;
+  const inShaft =
+    x >= D.shaftX && x < D.shaftX + 3 && z >= D.shaftZ && z < D.shaftZ + 3;
+  const inHall = x > D.x0 && x < D.x1 && z > D.z0 && z < D.z1;
+  if (inShaft && y > D.floorY) {
+    // The way down: open air, with one foothold brick per level
+    // walking the shaft's perimeter — a spiral you can climb back up,
+    // one jump at a time. The center stays open for the drop.
+    // F-GAME-60: the spiral runs the shaft's whole span, from the
+    // first level above the hall floor (y = floorY + 1, stand at
+    // floorY + 2 — one rise from the hall floor's stand) up to the
+    // surface. Above the ceiling alone it started 7 levels over the
+    // hall floor with no intermediate stand, and the climb could
+    // not start. Inside the shaft footprint this rule governs the
+    // interior span too (open air + spiral), as it already did
+    // above the ceiling — the hall pillar rule never steps here.
+    // Each level's brick is pegged in the same rotation (pi from
+    // href, the shaft center's heightAt), advancing in rotation
+    // order to the next perimeter column whose own surface still
+    // covers the level (surfaceH > y): pegged to a column the
+    // per-column carve would take, the top steps never existed.
+    // One brick per level wherever a covering column exists; a
+    // level no perimeter column covers gets no brick.
+    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+    const PERIM = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+    // The rotation's raw peg at a level, before the covering
+    // advance: PERIM[(href - level) mod 8].
+    const rawPegAt = (level) => PERIM[(((href - level) % 8) + 8) % 8];
+    const pi0 = (((href - y) % 8) + 8) % 8;
+    let peg = null;
+    for (let k = 0; k < PERIM.length; k++) {
+      const [cx, cz] = PERIM[(pi0 + k) % PERIM.length];
+      if (heightAt(DUNGEON.realm, D.shaftX + cx, D.shaftZ + cz) <= y) continue;
+      // Headroom guard: a brick in the same column as the raw peg
+      // two levels below would seal that foothold's stand (its
+      // head cell is this level). The advance at the shaft top
+      // otherwise repeats a column at distance 2 and the climb
+      // breaks one step from the surface — so the advance keeps
+      // walking the rotation to the next covering column.
+      if (y - 2 > D.floorY) {
+        const [bx, bz] = rawPegAt(y - 2);
+        if (cx === bx && cz === bz) continue;
+      }
+      peg = [cx, cz];
+      break;
+    }
+    if (peg && x - D.shaftX === peg[0] && z - D.shaftZ === peg[1])
+      return BLOCK.BRICK;
+    return CARVE;
+  }
+  if (x === D.x0 || x === D.x1 || z === D.z0 || z === D.z1) {
+    if (y > D.floorY && y <= D.ceilY + 1) return BLOCK.BRICK; // hall walls
+    return null;
+  }
+  if (inHall) {
+    if (y === D.floorY) return BLOCK.BRICK; // hall floor
+    if (y === D.ceilY + 1) return BLOCK.BRICK; // hall ceiling (rock above)
+    if (y > D.floorY && y <= D.ceilY) {
+      // The deep stone on its pedestal.
+      if (x === D.deepStone.x && z === D.deepStone.z) {
+        if (y === D.deepStone.y - 1) return BLOCK.STONE;
+        if (y === D.deepStone.y) return BLOCK.DEEPSTONE;
+      }
+      // A few pillars, deterministic.
+      if ((x - D.x0) % 8 === 4 && (z - D.z0) % 9 === 5) return BLOCK.BRICK;
+      return CARVE;
+    }
+  }
+  return null;
+}
+
+=== where _guardianTick called / guardian in tick ===
+546:    * (m && m.kind === "guardian" ? captainAccelFactor(m._captainStride || 0) : 1);
+647:  const f = m.kind === "guardian" ? THREAT_STANCE_BOSS_FACTOR : 1;
+770:  const f = kind === "guardian" ? STRIKE_FLINCH_BOSS_FACTOR : 1;
+834:  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+844:  const boss = m.kind === "guardian";
+2435:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+2897:    if (m.kind === "guardian") captainAdvanceStride(m, movedCells);
+2982:    const impulse = STRIKE_RECOIL_IMPULSE * (m.kind === "guardian" ? STRIKE_RECOIL_BOSS_FACTOR : 1);
+2989:    if (m.kind === "guardian") {
+3150:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+3227:    if (m.kind === "wisp" || m.kind === "guardian") return false;
+3324:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} is struck and holds (${m.hp} left)`);
+3333:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+3361:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+3391:      const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11; // THE REACH: its spit reaches only nine, like the husk's and the withe's — it must close and cross; the 10-11 band is safe footing against it // THE WITHE: its spit falls short like the husk's — range 9; the 10-11 band is safe footing against it
+3393:        ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+3437:  _guardianTick(m, pcx, pcy) {
+=== fox collides 6920,7000 game3 ===
+  };
+}
+function collides() {
+  const b = playerBox();
+  const x0 = Math.floor(b.minX), x1 = Math.floor(b.maxX - 1e-7);
+  const y0 = Math.floor(b.minY), y1 = Math.floor(b.maxY - 1e-7);
+  const z0 = Math.floor(b.minZ), z1 = Math.floor(b.maxZ - 1e-7);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++)
+        if (solidAt(x, y, z)) return true;
+  return false;
+}
+function moveAxis(axis, delta) {
+  if (delta === 0) return false;
+  // Substep so a fast fall can never tunnel through a 1-block floor.
+  if (axis === "y" && Math.abs(delta) > 0.4) {
+    const steps = Math.ceil(Math.abs(delta) / 0.4);
+    let hit = false;
+    for (let i = 0; i < steps; i++) {
+      if (moveAxis("y", delta / steps)) { hit = true; break; }
+    }
+    return hit;
+  }
+  state.pos[axis] += delta;
+  if (!collides()) return false;
+  // Clamp back to the boundary of the block we hit.
+  const b = playerBox();
+  if (axis === "x") {
+    state.pos.x = delta > 0
+      ? Math.floor(b.maxX) - HALF - 1e-4
+      : Math.floor(b.minX) + 1 + HALF + 1e-4;
+  } else if (axis === "z") {
+    state.pos.z = delta > 0
+      ? Math.floor(b.maxZ) - HALF - 1e-4
+      : Math.floor(b.minZ) + 1 + HALF + 1e-4;
+  } else {
+    if (state.gravDir > 0) {
+      state.pos.y = delta > 0
+        ? Math.floor(b.maxY) - PHEIGHT - 1e-4
+        : Math.floor(b.minY) + 1 + 1e-4;
+    } else {
+      // Feet are the TOP of the box when down is up.
+      state.pos.y = delta > 0
+        ? Math.floor(b.maxY) - 1e-4 + 0 // moving up, feet stop at block bottom
+        : Math.floor(b.minY) + 1 + PHEIGHT + 1e-4;
+      if (delta > 0) state.pos.y = Math.floor(b.maxY) - 1e-4;
+    }
+  }
+  // If still colliding (corner case), revert the move entirely.
+  if (collides()) state.pos[axis] -= delta;
+  return true;
+}
+
+// Horizontal move with a one-block step assist: meadow ground rises
+// and falls a block at a time, and a fox should flow over it, not
+// snag. (Stepping is toward away-from-ground, so it works on a
+// ceiling too.)
+function moveHorizontal(axis, delta) {
+  const startA = state.pos[axis], startY = state.pos.y;
+  if (!moveAxis(axis, delta)) return false;
+  if (!state.onGround) return true;
+  state.pos[axis] = startA;
+  state.pos.y = startY + 1.02 * state.gravDir;
+  if (collides()) {
+    state.pos.y = startY;
+    moveAxis(axis, delta);
+    return true;
+  }
+  if (moveAxis(axis, delta)) {
+    state.pos[axis] = startA;
+    state.pos.y = startY;
+    moveAxis(axis, delta);
+    return true;
+  }
+  return false; // stepped up and moved; gravity settles us
+}
+
+const keys = new Set();
+function updatePlayer(dt) {
+  const { sx, sy } = playerScroll();
+=== test substep 5500,5560 ===
+    ? WORLD.gravityFallArrest : () => null;
+
+  // The hole's precondition, pure: a chunk generated before a flip
+  // carries no vault, though the world's truth lays the vault over
+  // the same column the moment gravity turns. (Column in a NEIGHBOR
+  // scroll — the flip dirties only its own scroll.)
+  const subG = new Subspace();
+  const GX = 84, GZ = 20, GCX = Math.floor(GX / CHUNK), GCZ = Math.floor(GZ / CHUNK);
+  const stale = genChunk(subG, "nova", GCX, GCZ);
+  check("A2-GRAV setup: a pre-flip chunk carries no vault at CEIL_Y",
+    chunkBlock(stale, GX - GCX * CHUNK, CEIL_Y, GZ - GCZ * CHUNK) === BLOCK.AIR);
+  subG.flipGravity("nova", 0, 0);
+  check("A2-GRAV setup: the world's truth lays the vault over that column at once, the stale chunk still has none",
+    baseBlockAt(subG, "nova", GX, CEIL_Y, GZ) === BLOCK.VAULT &&
+    chunkBlock(stale, GX - GCX * CHUNK, CEIL_Y, GZ - GCZ * CHUNK) === BLOCK.AIR);
+
+  // The fall, flown the way game3 flies it: feet at the box's top
+  // when inverted (the flip moves the feet to the span's other
+  // end), gravityStep's Standard pull (23/s^2, terminal 26),
+  // substepped collision against ONE chunk's data — the view's rule
+  // (a loaded chunk's data wins over baseBlockAt). With useArrest,
+  // each tick ends with the view's new landing rule.
+  const simFall = (data, useArrest) => {
+    const PHEIGHT = 1.8, HALF = 0.3, dt = 1 / 60;
+    let y = heightAt("nova", GX, GZ) + 1.01 + PHEIGHT, vel = 0, maxY = y;
+    let landed = false, arrested = false;
+    const collides = (py) => {
+      for (let by = Math.floor(py - PHEIGHT); by <= Math.floor(py - 1e-7); by++)
+        for (let bx = Math.floor(GX + 0.5 - HALF); bx <= Math.floor(GX + 0.5 + HALF - 1e-7); bx++)
+          for (let bz = Math.floor(GZ + 0.5 - HALF); bz <= Math.floor(GZ + 0.5 + HALF - 1e-7); bz++) {
+            const cx = Math.floor(bx / CHUNK), cz = Math.floor(bz / CHUNK);
+            if (cx !== GCX || cz !== GCZ || by < 0 || by >= WORLD_H) continue;
+            if (WORLD.isSolid(chunkBlock(data, bx - cx * CHUNK, by, bz - cz * CHUNK))) return true;
+          }
+      return false;
+    };
+    for (let tick = 0; tick < 1800 && !landed; tick++) {
+      vel += 23 * dt; if (vel > 26) vel = 26;
+      let remaining = vel * dt;
+      while (Math.abs(remaining) > 1e-9) {
+        const step = Math.sign(remaining) * Math.min(0.4, Math.abs(remaining));
+        y += step; remaining -= step;
+        if (collides(y)) { y = Math.floor(y) - 1e-4; landed = true; break; }
+      }
+      if (y > maxY) maxY = y;
+      if (!landed && useArrest) {
+        const a = arrest(-1, y, vel, false);
+        if (a !== null) { y = a; landed = true; arrested = true; }
+      }
+      if (!landed && y > WORLD_H + 14) break; // the fall-out catch's threshold
+    }
+    return { landed, arrested, y, maxY };
+  };
+
+  // Reproduction (demo68's physics, no arrest): the fall against a
+  // stale chunk never lands — it crosses the fall-out threshold
+  // high above the world. That stretch of open sky is The Nothing.
+  const raw = simFall(stale, false);
+  check("A2-GRAV reproduction: unarrested, the inverted fall against a stale chunk reaches The Nothing",
+    !raw.landed && raw.maxY > WORLD_H + 14, `maxY ${raw.maxY.toFixed(1)}`);
+  // The fix: the same fall, arrested at fall time, lands on the
+=== guardian mesh build 5145,5180 + scale context ===
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    // THE CAPTAIN (F-GAME-90 slice 2, EE 1689): the guardian rebuilt
+    // whole as the 1928 captain of MONSTER-REDESIGN-UNCANNY §3.3 —
+    // bulk, belly, peg leg, captain's posture, filling the Hall door
+    // the way he filled the steamboat's bridge. The shared brick
+    // parts are cleared; this kind is built from its own parts,
+    // below. The kind id stays "guardian" and the shipped fight
+    // stands; this is body, gait, timing and voice only.
+    g.clear();
+    g.scale.setScalar(1.7);
+    const bulk = mat(0x14100c, 0x1a0f04, 0.35); // heavy coat-dark, warm at the seams
+    const bulkSoft = mat(0x241a10, 0x241205, 0.3);
+    const skinC = mat(0x9a7a5c, 0x2a1a0c, 0.3); // bare hands: his own skin, no gloves
+    const wood = mat(0x6a4a26, 0x201204, 0.25); // the peg's wood
+    const iron = mat(0x3a3f46, 0x11141a, 0.5); // the peg's iron shoe
+    // Bulk and belly: a torso that leans its weight forward, a belly
+    // sphere carried low — the captain's posture, kept too long.
+    const torsoC = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.72, 0.92), bulk);
+    torsoC.position.set(0, 1.18, 0);
+    g.add(torsoC);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), bulkSoft);
+    belly.scale.set(1.05, 0.92, 1.0);
+    belly.position.set(0.14, 0.86, 0);
+    g.add(belly);
+    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.78), bulk);
+    hips.position.set(0, 0.62, 0);
+    g.add(hips);
+    // Legs: one whole leg with a boot; one PEG — on the wrong side
+    // from the 1928 frames (the frames carry the peg on the other
+    // side; his is here, at +z). The peg is wood with its grain
+    // showing — three growth rings stood proud along the shaft —
+    // and an iron shoe at its foot.
+    const captainLegs = {};
+    {
+      const wholeG = new THREE.Group();
+// THE CAPTAIN (F-GAME-90 slice 2, EE 1689): the guardian's redesign
+// animation — lagged head, never-blinking eyes, the 3 s still phase
+// with its closing grip and mouth-only breath fog, the peg's late
+// strike, the mouth that opens only for the roar. All timing reads
+// the pure helpers in world.js; the shipped fight wheel, accel
+// ceilings and Heart gate are untouched — this is only how the mesh
+// wears them. F-GAME-97 composition: syncCaptain writes ONLY the
+// head group's local yaw, the fingers, the mouth and the fog — the
+// stance lean/crouch/shift are applied by the caller's own block
+// after heading yaw, exactly as shipped, and nothing here touches
+// them. F-GAME-96 composition: nothing here writes mesh position
+// offsets at all, so the recoil/flinch offsets stand untouched.
+const captainRoarAt = new Map(); // monster id -> last roar (ms)
+function syncCaptain(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.captainHead) return;
+  // The held low note: once, when the fight first takes him.
+  const engagedNow = !!(m.engaged || m.aggro);
+  if (engagedNow && !u.captainNoted) { u.captainNoted = true; sfx.captainHeldNote(); }
+  // Head lag: the head wears the heading from CAPTAIN_HEAD_LAG_MS
+  // ago while the body turns, then arrives all at once when the
+  // body stops (captainHeadYaw). The eyes ride the head, so they
+  // track the fox during phases when the body is committed
+  // elsewhere — the head is simply the last thing to arrive.
+  u.captainHeadingHist = u.captainHeadingHist || [];
+  u.captainHeadingHist.push({ t: now, h: m.heading || 0 });
+  while (u.captainHeadingHist.length > 2 && u.captainHeadingHist[1].t <= now - CAPTAIN_HEAD_LAG_MS) u.captainHeadingHist.shift();
+  const curH = m.heading || 0;
+  const bodyTurning = u.captainPrevHeading !== undefined && Math.abs(angleWrap(curH - u.captainPrevHeading)) > 1e-9;
+  u.captainPrevHeading = curH;
+  const headYaw = captainHeadYaw(curH, u.captainHeadingHist[0].h || 0, bodyTurning);
+  u.captainHead.rotation.y = angleWrap(curH - headYaw);
+  // He never blinks: the blink state is open at every time, worn
+  // explicitly so no other system can close these eyes.
+  const blink = captainBlinkState(now);
+  if (u.captainEyes) {
+    u.captainEyes.left.scale.y = blink.leftClosed ? 0.08 : 1;
+    u.captainEyes.right.scale.y = blink.rightClosed ? 0.08 : 1;
+  }
+  // The face does not change at all when the Heart bares: the face
+  // descriptor is the same for every heart state (captainFaceFor) —
+  // syncGuardianHeart flares the chest; the face is not its to move.
+  const face = captainFaceFor(!!(m.boss && m.boss.state === "exposed"));
+  u.captainFace.userData.expression = face.expression;
+  // The still phase: at each phase change (guardianPhase), a full
+  // 3 s of stillness — breath audible once, grip closing on nothing
+  // slowly, breath fog from the mouth only.
+  const ph = guardianPhase(m);
+  if (u.captainPhaseSeen !== undefined && ph !== u.captainPhaseSeen && ph > 0) {
+    u.captainStillStart = now;
+    sfx.captainBreath();
+  }
+  u.captainPhaseSeen = ph;
+  const stillMs = u.captainStillStart === undefined ? null : now - u.captainStillStart;
+  const still = captainStillActive(stillMs);
+  const grip = still ? captainGripClose(stillMs) : 0;
+  if (u.captainFingers) u.captainFingers.forEach((fgr) => { fgr.rotation.z = -grip * 1.15; }); // hands that can fully close, closing on nothing
+  if (u.captainFog) {
+    const fogT = still ? 0.05 + captainGripClose(stillMs) * 0.13 : 0;
+    u.captainFog.material.opacity += (fogT - u.captainFog.material.opacity) * Math.min(1, dt * 3);
+  }
+=== dungeonBlock / hall pillars in gen ===
+35:export const WORLD_H = 64; // block columns are y in [0, WORLD_H)
+457:  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+711:  pillar: [10, 20], // THE PILLAR: Posted at 10, Pillared at 20 — the last unused pair in the grain; a posted thing kindles slowly, like a guard waking in stages
+729:  pillar: ["Flagged", "Posted", "Pillared"],
+747:  pillar: ["guard", "lunge", "spit"], // THE PILLAR: guard first, spit last — the stratum's cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its post and its visibility, not its cycle; all three verbs already exist
+748:  mesa: ["guard", "lunge", "spit"], // THE MESA: guard first, spit last — the stratum/pillar cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its thinness, its range and its glimpses, not its cycle; all three verbs already exist
+753:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6, mesa: 6, moss: 6 };
+834:  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+1151:// Surface height of a column, from the realm seed alone (Life never
+1173:  "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
+1183:  // roll formula yields one level floor (base) at every column; no
+1307:// not move at all; cellDelta >= 22 keeps the adjacent-column
+1546:export const MELT_MAX_DELTA = 2;   // wg8 discipline (§7.5): a column moves at most |delta| <= 2 per melt event
+1554:// EE 1648 (ExoSand micro-opt): the excluded columns of a realm,
+1561:// answers the identical question — a column is excluded iff any
+1582:// Why a column refuses the melt, by name — null when it may melt.
+1603:// amount (a positive count of blocks the column has yielded).
+1610:// The ground a melted column stands at: the edited ground
+1617:// Wading: the fox stands IN his melt where his own column has
+1669:// where the flow pools. Returns the changed columns, once each.
+1795:// silhouette. Canopy-none and pillar realms: none.
+1820:// every candidate column in [-16, 80) x [-16, 80) that is outside
+2048:            : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+2049:            ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight the bracehold's effective rate is 3/16 while Logos keeps 1/4
+2051:            ? "mesa" // THE MESA: a Logos Prime scroll that would rise a surface thing rises a mesa instead when its hash says so (one in four — see mesaRises); placed BEFORE the bracehold branch, so in Logos the bracehold's effective rate is 3/16 while Ni-Knight keeps its pillar-set 3/16 — the two terrace realms end symmetric
+2441:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2454:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && !m.engaged && !heldOff && !guardOn &&
+2489:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && (m.engaged || m.aggro)) {
+2676:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar" && m.kind !== "mesa") || m.realmId !== player.realmId) continue;
+2707:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+2767:    // THE LONG-EARS (F-GAME-90 slice 4): the pillar kind's binary
+2770:    const longEars = m.kind === "pillar" && !opts.hunt;
+2799:    // THE LONG-EARS: BINARY motion on the pillar's NON-HUNT gaits
+2815:    // pillar fight stands unchanged (EE 1731 design pins it), and
+3002:  // EE 1088 (P-3): the surface height of one block column in the
+3026:    return 0; // a column carved to the bedrock: the bedrock holds
+3034:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+3095:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.engaged) this._disengage(m);
+3150:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+3206:        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+3254:    if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+3280:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} braces — the strike glances off`);
+3324:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} is struck and holds (${m.hp} left)`);
+3336:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+3337:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+3361:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+3709:    const d = DUNGEON.deepStone;
+3814:// CEIL_Y/CEIL_Y+1 over every column of an inverted realm, but the
+4150:  // The Deep Stone and the pedestal it stands on: the goal is not
+4152:  if (x === d.deepStone.x && z === d.deepStone.z &&
+4153:      (y === d.deepStone.y || y === d.deepStone.y - 1)) return "deepstone";
+4558:// THE LONG-EARS (F-GAME-90 slice 4, EE 1731 design): the pillar
+4561:// pillar height, a white face, a monument's body. Ni-Knight's
+4562:// pillar is a rabbit who stood still too long. The wrongness is
+4565:// "pillar" — its hp 3, FIGHT_STAGE_TICKS [10, 20], stage names
+4567:// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 11, pillarRises
+4613:// body is pillar-still for minutes; only the ears and eyes move.
+4617:// requantizes the rate and the desired velocity on the pillar's
+4645:// --- The ears' build measure: two black columns at pillar height.
+4646:export const LONGEARS_EAR_H = 1.15; // each ear column's height above the head, local units

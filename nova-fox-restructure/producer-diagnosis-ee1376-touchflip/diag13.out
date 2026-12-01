@@ -1,0 +1,110 @@
+=== crossHome / realm refs 950-1375 ===
+3:      (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+315:  check("clean UI: the standing realm title is optional, off by default",
+316:    await evalJs("getComputedStyle(document.getElementById('realm-big')).display") === "none");
+331:    await evalJs("getComputedStyle(document.getElementById('realm-big')).display") !== "none" &&
+407:  // button needs a realm whose day is fresh. Cross by the bridge
+426:  check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+=== strike section start ===
+line=1007
+    await sleep(60);
+  }
+  await mouse("mouseReleased", 400, Math.max(4, fluteY - fluteSteps * 18), "left", 0, 8);
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+  check("a shift-drag plays the flute (notes sound)",
+    (await evalJs("NOVA_FOX3.state.notesPlayed")) >= notesBeforeFlute + 2,
+    `before=${notesBeforeFlute} after=${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+
+  // A monster's contact costs HP — outside the ward, after the first
+  // jump, exactly the danger the fight beat prepared for. Its kind
+  // must have been FEATURED first (feedback #8). And v5: the landed
+  // hit sounds the synthesized contact noise (feedback #24).
+  await evalJs(`(() => {
+    const a = { x: 8.5, z: 8.5 };
+    const m = NOVA_FOX3.sub.monsters.find(
+      (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+        Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+    return !!m;
+  })()`);
+  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+  // when the audio context exists — sfx.contactNoise() returns
+  // early while sfx.ctx is null, and the context is created by
+  // sfx.unlock() on the note/mouse/touch gesture paths, not by
+  // keyboard play alone (Jenkins #36, investigator cluster B:
+  // HP dropped, the stat never moved, ctx null). Establish the
+  // precondition the played way: one real tune note through the
+  // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+  // the gesture a player makes — no direct unlock call.
+  await key("1", "Digit1");
+  const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+  check("monster contact drops HP (outside the ward)", dropped,
+    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+  const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+  console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+  check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+    (await evalJs("NOVA_FOX3.sfxStats().contactNoises")) > noisesBefore,
+    `ctx=${ctxAtHit} noises ${noisesBefore} -> ${await evalJs("NOVA_FOX3.sfxStats().contactNoises")}`);
+  check("the surface kind was featured before it could hurt (intro)",
+    await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+  const hpPair = await evalJs(`(() => ({
+    hp: NOVA_FOX3.state.hp,
+    text: document.getElementById('hpnum').textContent,
+  }))()`);
+  check("the HUD's numeric HP drops with it",
+    hpPair.text === `HP ${hpPair.hp} / 20`, JSON.stringify(hpPair));
+
+  // The quest: the Deep Stone (debug teleport into the deep room —
+  // the shaft descent itself is unit-verified geometry).
+  await evalJs("NOVA_FOX3.state.pos.set(60.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+  check("reaching the Deep Stone completes the quest",
+    await waitFor("NOVA_FOX3.sub.questDone", 5000, "quest completion"));
+  check("the hat is granted (inscribed)",
+    await evalJs("NOVA_FOX3.sub.hatGranted") === true &&
+    await evalJs("NOVA_FOX3.sub.wal.some(s => s.op === 'grant')") === true);
+  check("the quest fanfare is a chip melody (feedback #13)",
+    (await evalJs("NOVA_FOX3.sfxStats().melodies")) >= 1);
+  check("guide reaches its closing beat",
+    await waitFor("NOVA_FOX3.guideCurrent().id === 'done'", 8000, "closing beat"),
+    await evalJs("NOVA_FOX3.guideCurrent().id"));
+
+  // THE STRIKE HINT (2026-11-26): while the encounter with the
+  // Shadow lasts, the strike binding stands bulging at the view's
+  // edge — the binding as assigned, never lettered by hand — and
+  // fades on its own when the fox runs or the Shadow falls.
+  // Start from quiet ground: step away, so no encounter can stand.
+  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+  await sleep(700);
+  check("strike hint: nothing stands before the guardian is met",
+    await evalJs("NOVA_FOX3.encounterState().guardian") === false &&
+    await evalJs("getComputedStyle(document.getElementById('striker')).display") === "none");
+  const meetShadow = async () => evalJs(`(() => {
+    const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian");
+    if (!g) return false;
+=== TUNNEL_LEN / RIFT_RANGE ===
+game3.js:6584:const RIFT_RANGE = 30; // blocks: the leash (see the rift header)
+game3.js:6585:const RIFT_CARRY_RANGE = 6; // blocks from the ring: carried across with the fox
+world.js:2551:export const TUNNEL_LEN = 15; // blocks of bore from the mouth plane
+=== does fox collide with monsters? grep hurtPlayer/contact in updatePlayer ===
+460:  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+470:  // v5 (feedback #24): the contact cue that replaced the retired
+473:  contactNoise() {
+475:    this.stats.contactNoises++;
+1655:// has an entry here, and their fire sites show nothing. BEAT-contact
+1669:  "BEAT-guardian-contact": "This guardian is confused, Fox. You must strike back. Strike, now!",
+5400:    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+5520:function hurtPlayer(amount, fromPos, why) {
+5524:    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+5525:      hurtPlayer._wardToast = now;
+5573:// latches at the same event that can speak the guardian-contact
+5638:// the rest (hurtPlayer honors both, and the ward).
+5641:// spit and lunges that connected hurt the fox (hurtPlayer honors
+5658:      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+5688:      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+5708:    if (dx * dx + dz * dz >= 1.5 || Math.abs(dy) >= 2.1) contactDwell.delete(m.id);
+5713:      // same event that can speak the guardian-contact line below —
+5722:      const dwellSince = contactDwell.get(m.id);
+5723:      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); continue; }
+5725:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"

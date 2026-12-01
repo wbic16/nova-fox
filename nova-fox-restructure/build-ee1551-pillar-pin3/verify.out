@@ -1,0 +1,183 @@
+=== VERIFY EE1551 BUILD ===
+2026-11-29T12:46:35-06:00
+EE_NOW 1550
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0
+HEAD=f3aaf6dd530ab4ba20d0cbd69ab45a40de526813
+origin_exo=f3aaf6dd530ab4ba20d0cbd69ab45a40de526813
+ls_remote:
+f3aaf6dd530ab4ba20d0cbd69ab45a40de526813	refs/heads/exo
+branch=exo
+tracked_dirty=0
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+--- REBASE-NEEDED top-level md ---
+BUILD-QUEUE.md 0
+JOY-BANTER-DRAFT-EMISE.md 0
+JOY-BANTER.md 0
+MR-ENTRY.md 0
+README.md 0
+REBASE_TOTAL=0
+--- demo102 index ---
+-rw-rw-r-- 1 wbic16 wbic16 6280784 Nov 29 11:13 builds/demo102/index.html
+8941428b72735f8a70f60e0b1bb8883dd82da827eed3dc50f9fb48fa7cac7fe5  builds/demo102/index.html
+6280784 builds/demo102/index.html
+      1 NF_SHIP_EE:1532
+valued_token_count=1
+cf05b16a4e770d78db4657a9a5441cfee85aea5dde7812e4192be852c4406df1  builds/demo102/cdp_test3.mjs
+--- demo103 existence ---
+demo103 FREE
+--- fox vision + glimpses legs L1770-1860 (numbered) ---
+     1	  await crossHomeToNova();
+     2	  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+     3	  await sleep(300);
+     4	  check("fox vision: Arrival is not the Hall",
+     5	    await evalJs("NOVA_FOX3.foxVisionState().inHall") === false);
+     6	  await key("n", "KeyN");
+     7	  await sleep(200);
+     8	  check("fox vision: N outside the Hall switches nothing on",
+     9	    await evalJs("NOVA_FOX3.foxVisionState().on") === false);
+    10	  await evalJs("NOVA_FOX3.state.pos.set(52.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+    11	  check("fox vision: the deep room is the Hall",
+    12	    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+    13	  const guardianId = await evalJs(`(() => {
+    14	    let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+    15	    if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+    16	    return g.id;
+    17	  })()`);
+    18	  // EE1547 pin (EE1546 diagnosis S7; EE1502 S6 second failure of
+    19	  // this name, Jenkins #99/#110): this leg pins m.phase = 1 inside
+    20	  // its reading evaluate but never pinned the Keeper's engagement —
+    21	  // the fox stands at Chebyshev distance 2 from the Keeper's post,
+    22	  // inside its wake radius, so one 650 ms tick in the placement ->
+    23	  // check gap sets engaged = true and monsterVisible returns true
+    24	  // regardless of phase. Put the Keeper back into the leg's premise
+    25	  // state first, exactly as the glimpses leg below does (clear
+    26	  // engaged/aggro, glimpse phase), and reset the boss record to
+    27	  // "guard" when one exists.
+    28	  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; if (m.boss) m.boss.state = "guard"; } return !!m; })()`);
+    29	  const oopDiag = await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (!m) return { missing: true, pass: false }; m.phase = 1; const vis = NOVA_FOX3.sub.monsterVisible(m); const fam = NOVA_FOX3.familiarSeen(${guardianId}); return { engaged: m.engaged, bossState: m.boss ? m.boss.state : null, vis, fam, pass: !vis && !fam }; })()`);
+    30	  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+    31	    oopDiag.pass === true,
+    32	    `engaged=${oopDiag.engaged} bossState=${oopDiag.bossState} monsterVisible=${oopDiag.vis} familiarSeen=${oopDiag.fam}`);
+    33	  await key("n", "KeyN");
+    34	  await sleep(200);
+    35	  check("fox vision: N inside the Hall wakes the sense",
+    36	    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+    37	  check("fox vision: the Keeper stands revealed in a dark phase",
+    38	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+    39	  check("fox vision: the revealed Keeper lights up in the view",
+    40	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+    41	  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+    42	  check("fox vision: a familiar beyond subspace range stays dark",
+    43	    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+    44	  await key("n", "KeyN");
+    45	  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+    46	  // in its glimpse state — but engaged things do not fade
+    47	  // (world.js monsterVisible: engaged => always seen), and the
+    48	  // Keeper engages during this section's own waits above (it
+    49	  // stalks the fox in the Hall), so with the sense down it would
+    50	  // stay seen and the glimpse could never be "restored"
+    51	  // (Jenkins #36, investigator cluster C). Put the measured
+    52	  // Keeper back into the leg's premise state — not engaged —
+    53	  // through the same evaluate state surface this section already
+    54	  // uses for it (the m.phase assignments on the monster object
+    55	  // above): clear engaged/aggro and set the glimpse phase.
+    56	  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; } return !!m; })()`);
+    57	  check("fox vision: putting the sense down restores the glimpses",
+    58	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+    59	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+    60	  await key("n", "KeyN");
+    61	  await sleep(200);
+    62	  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+    63	  check("fox vision: leaving the Hall puts the sense down",
+    64	    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+    65	  // --- the in-game test console (2026-11-26): the checks moved
+    66	  // into the client. Driven here through the real input path
+    67	  // (Backquote key, typed commands) and the console's own handle;
+    68	  // every assertion is on what the console measured and printed,
+    69	  // never on a canned outcome. F-GROK-10: the traversal carve
+    70	  // has landed — the veer and slope legs are expected to CROSS,
+    71	  // and the checks below assert the post-carve behavior Grok's
+    72	  // play report (section 6) measured: a veer through the disc
+    73	  // crosses to Ashfall, and a standable rise crosses with the
+    74	  // ring standing on the ring's own ground. The pre-carve
+    75	  // asserts (FAIL + approach > 1.118 + the old trigger story,
+    76	  // and the anchoring story) are gone.
+    77	  async function conRun(line) {
+    78	    const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+    79	    await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+    80	    return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+    81	  }
+    82	  await key("`", "Backquote");
+    83	  await sleep(400);
+    84	  check("console: Backquote opens the in-game test console",
+    85	    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+    86	    await evalJs("document.getElementById('nfconsole').style.display") === "block");
+    87	  const leakNotes = await evalJs("NOVA_FOX3.state.notesPlayed");
+    88	  const leakPos = await evalJs("JSON.stringify(NOVA_FOX3.state.pos)");
+    89	  await send("Input.insertText", { text: "where" });
+    90	  await key("Enter", "Enter");
+    91	  await sleep(500);
+--- raw L1790-1845 ---
+  // the fox stands at Chebyshev distance 2 from the Keeper's post,
+  // inside its wake radius, so one 650 ms tick in the placement ->
+  // check gap sets engaged = true and monsterVisible returns true
+  // regardless of phase. Put the Keeper back into the leg's premise
+  // state first, exactly as the glimpses leg below does (clear
+  // engaged/aggro, glimpse phase), and reset the boss record to
+  // "guard" when one exists.
+  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; if (m.boss) m.boss.state = "guard"; } return !!m; })()`);
+  const oopDiag = await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (!m) return { missing: true, pass: false }; m.phase = 1; const vis = NOVA_FOX3.sub.monsterVisible(m); const fam = NOVA_FOX3.familiarSeen(${guardianId}); return { engaged: m.engaged, bossState: m.boss ? m.boss.state : null, vis, fam, pass: !vis && !fam }; })()`);
+  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+    oopDiag.pass === true,
+    `engaged=${oopDiag.engaged} bossState=${oopDiag.bossState} monsterVisible=${oopDiag.vis} familiarSeen=${oopDiag.fam}`);
+  await key("n", "KeyN");
+  await sleep(200);
+  check("fox vision: N inside the Hall wakes the sense",
+    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+  check("fox vision: the Keeper stands revealed in a dark phase",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+  check("fox vision: the revealed Keeper lights up in the view",
+    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+  check("fox vision: a familiar beyond subspace range stays dark",
+    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+  await key("n", "KeyN");
+  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+  // in its glimpse state — but engaged things do not fade
+  // (world.js monsterVisible: engaged => always seen), and the
+  // Keeper engages during this section's own waits above (it
+  // stalks the fox in the Hall), so with the sense down it would
+  // stay seen and the glimpse could never be "restored"
+  // (Jenkins #36, investigator cluster C). Put the measured
+  // Keeper back into the leg's premise state — not engaged —
+  // through the same evaluate state surface this section already
+  // uses for it (the m.phase assignments on the monster object
+  // above): clear engaged/aggro and set the glimpse phase.
+  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; } return !!m; })()`);
+  check("fox vision: putting the sense down restores the glimpses",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+  await key("n", "KeyN");
+  await sleep(200);
+  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+  check("fox vision: leaving the Hall puts the sense down",
+    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+  // --- the in-game test console (2026-11-26): the checks moved
+  // into the client. Driven here through the real input path
+  // (Backquote key, typed commands) and the console's own handle;
+  // every assertion is on what the console measured and printed,
+  // never on a canned outcome. F-GROK-10: the traversal carve
+  // has landed — the veer and slope legs are expected to CROSS,
+  // and the checks below assert the post-carve behavior Grok's
+  // play report (section 6) measured: a veer through the disc
+  // crosses to Ashfall, and a standable rise crosses with the
+  // ring standing on the ring's own ground. The pre-carve
+  // asserts (FAIL + approach > 1.118 + the old trigger story,
+  // and the anchoring story) are gone.
+=== DONE ===

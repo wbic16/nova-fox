@@ -1,0 +1,222 @@
+=== DIAG EE1445-4 FOXVISION CODE + BASELINE ===
+--- cdp fox vision section 1700,1780 demo88 ---
+  } catch (e) {
+    fail++;
+    console.log("FAIL  form section error:", e.message);
+  }
+  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+  // The Unexpected Hall the N key is a quiet non-response; inside,
+  // every familiar within subspace range stands revealed in every
+  // phase — seen, strikable, and able to strike back — until the
+  // fox puts the sense down or walks out of the Hall. (Phases are
+  // pinned inside the same eval that reads them: the subspace
+  // ticks every 650 ms and would rotate the phase mid-assertion.)
+  // A2-HARNESS: the touch section above crossed the fox to Ashfall
+  // and never returned, and teleportTo does not change realm — so
+  // on Nova ground below, playerInHall() could never be true and
+  // the Hall legs cascaded. Cross home first, by the suite's own
+  // bridge tune + walk-through (crossHomeToNova); a fox already
+  // home stays home, and the legs then run as written.
+  await crossHomeToNova();
+  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+  await sleep(300);
+  check("fox vision: Arrival is not the Hall",
+    await evalJs("NOVA_FOX3.foxVisionState().inHall") === false);
+  await key("n", "KeyN");
+  await sleep(200);
+  check("fox vision: N outside the Hall switches nothing on",
+    await evalJs("NOVA_FOX3.foxVisionState().on") === false);
+  await evalJs("NOVA_FOX3.state.pos.set(52.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+  check("fox vision: the deep room is the Hall",
+    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+  const guardianId = await evalJs(`(() => {
+    let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+    if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+    return g.id;
+  })()`);
+  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+  await key("n", "KeyN");
+  await sleep(200);
+  check("fox vision: N inside the Hall wakes the sense",
+    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+  check("fox vision: the Keeper stands revealed in a dark phase",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+  check("fox vision: the revealed Keeper lights up in the view",
+    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+  check("fox vision: a familiar beyond subspace range stays dark",
+    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+  await key("n", "KeyN");
+  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+  // in its glimpse state — but engaged things do not fade
+  // (world.js monsterVisible: engaged => always seen), and the
+  // Keeper engages during this section's own waits above (it
+  // stalks the fox in the Hall), so with the sense down it would
+  // stay seen and the glimpse could never be "restored"
+  // (Jenkins #36, investigator cluster C). Put the measured
+  // Keeper back into the leg's premise state — not engaged —
+  // through the same evaluate state surface this section already
+  // uses for it (the m.phase assignments on the monster object
+  // above): clear engaged/aggro and set the glimpse phase.
+  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; } return !!m; })()`);
+  check("fox vision: putting the sense down restores the glimpses",
+    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+  await key("n", "KeyN");
+  await sleep(200);
+  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+  check("fox vision: leaving the Hall puts the sense down",
+    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+  // --- the in-game test console (2026-11-26): the checks moved
+  // into the client. Driven here through the real input path
+  // (Backquote key, typed commands) and the console's own handle;
+  // every assertion is on what the console measured and printed,
+  // never on a canned outcome. F-GROK-10: the traversal carve
+  // has landed — the veer and slope legs are expected to CROSS,
+  // and the checks below assert the post-carve behavior Grok's
+  // play report (section 6) measured: a veer through the disc
+  // crosses to Ashfall, and a standable rise crosses with the
+  // ring standing on the ring's own ground. The pre-carve
+  // asserts (FAIL + approach > 1.118 + the old trigger story,
+  // and the anchoring story) are gone.
+  async function conRun(line) {
+--- game3 inHall / foxVisionState ---
+1857:    inHall: state.realm === "nova" && inDungeon(bx, bz),
+6464:      inHall: state.realm === "nova" && inDungeon(px, pz) });
+7347:    inHall: state.realm === "nova" &&
+12380:    inHall: state.realm === "nova" && inDungeon(state.pos.x, state.pos.z) }),
+12590:  foxVisionState: () => ({
+12591:    on: state.foxVision, inHall: playerInHall(), active: foxVisionActive(),
+--- crossHome call sites context lines ---
+== around 1717 ==
+  // A2-HARNESS: the touch section above crossed the fox to Ashfall
+  // and never returned, and teleportTo does not change realm — so
+  // on Nova ground below, playerInHall() could never be true and
+  // the Hall legs cascaded. Cross home first, by the suite's own
+  // bridge tune + walk-through (crossHomeToNova); a fox already
+  // home stays home, and the legs then run as written.
+  await crossHomeToNova();
+  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+  await sleep(300);
+== around 1875 ==
+    // above was searched wherever the sequence left the fox — in
+    // the full run that is Ashfall ground, where the same probe
+    // crosses and the leg inverts. Normalize first: cross home by
+    // the bridge tune if the fox is not in Nova, then re-run the
+    // verbatim terrain search here and stand on ITS flat stance.
+    if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+      await crossHomeToNova();
+      const veerTerrain = await evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+== around 1944 ==
+    // and the slope legs below never run (Jenkins #36,
+    // investigator cluster D). Apply the veer leg's own pattern:
+    // if the fox is not in Nova, cross home by the bridge tune
+    // and re-run the terrain search verbatim in Nova, adopting
+    // its flat stance, before the teleport.
+    if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+      await crossHomeToNova();
+      const straightTerrain = await evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+== around 1996 ==
+    // A2-HARNESS (fix batch #2, D): the same realm normalization
+    // as the straight leg above — the straight probe's crossing
+    // can leave the fox in Ashfall, and this leg's stance must
+    // be Nova's own steep ground, measured in Nova, before the
+    // teleport (teleportTo does not change realm).
+    if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+      await crossHomeToNova();
+      const slopeTerrain = await evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+--- #82 console files on hub ---
+-rw-rw---- 1 wbic16  wbic16       280 Nov 22 00:28 /tmp/20261122T062826Z-emise-greeting-to-self.md.tmp
+-rw-rw---- 1 wbic16  wbic16       222 Nov 19 04:51 /tmp/build-v182.sh
+-rwxrwx--- 1 wbic16  wbic16       921 Nov 15 08:29 /tmp/check-dns-aletheia-0821.sh
+-rwxrwx--- 1 wbic16  wbic16      1632 Nov 15 08:29 /tmp/check-preview-awsbox-0821.sh
+-rw------- 1 wbic16  wbic16      2626 Nov 24 14:26 /tmp/clojure-8284647331068921751.edn
+-rw------- 1 wbic16  wbic16      2691 Nov 24 14:28 /tmp/clojure-8871992620354018217.edn
+-rw-rw-r-- 1 wbic16  wbic16    100855 Nov 28 21:21 /tmp/demo82-unit1418.log
+-rw-rw---- 1 wbic16  wbic16     10316 Nov 19 04:54 /tmp/docs-v182.py
+-rw-rw-r-- 1 wbic16  wbic16     27406 Nov 28 23:52 /tmp/e2e1438-console.txt
+-rw-rw-r-- 1 wbic16  wbic16         0 Nov 15 17:07 /tmp/holo-phext-ckpt-4074682.phext
+-rw-rw-r-- 1 wbic16  wbic16     61440 Nov 15 17:07 /tmp/holo-phext-ckpt-4074682.wal.phext
+-rw-rw-r-- 1 wbic16  wbic16         0 Nov 15 17:07 /tmp/holo-phext-engine-4074682.phext
+-rw-rw-r-- 1 wbic16  wbic16   2069043 Nov 15 17:08 /tmp/holo-phext-engine-4074682.wal.phext
+-rw-rw-r-- 1 wbic16  wbic16         0 Nov 15 17:07 /tmp/holo-phext-torn-4074682.phext
+-rw-rw-r-- 1 wbic16  wbic16     10055 Nov 15 17:07 /tmp/holo-phext-torn-4074682.wal.phext
+-rwxrwx--- 1 wbic16  wbic16      8861 Nov 28 05:27 /tmp/hub-check-ee1282.sh
+-rw-rw-r-- 1 wbic16  wbic16     14031 Nov 15 11:43 /tmp/kotlin-daemon.2026-11-15.11-43-10-682.00.log
+-rw-rw---- 1 wbic16  wbic16       910 Nov 27 11:57 /tmp/line48221.py
+-rw-rw---- 1 wbic16  wbic16       174 Nov 14 04:19 /tmp/lt-1794651538223636991.sh
+-rw------- 1 wbic16  wbic16         0 Nov 24 12:30 /tmp/lua_IL82xx
+-rw-rw-r-- 1 wbic16  wbic16     20667 Nov 28 23:35 /tmp/nf82-files.txt
+-rw-rw-r-- 1 wbic16  wbic16      1024 Nov 28 23:35 /tmp/nf-diff82-85.txt
+-rw------- 1 wbic16  wbic16     31175 Oct 29 20:29 /tmp/openclaw-web-fetch-bc03d43fd6823f3f.log
+-rw-rw---- 1 wbic16  wbic16     11768 Nov 19 04:51 /tmp/patch-v182.py
+-rw-rw-r-- 1 wbic16  wbic16      3728 Nov 26 01:29 /tmp/phext-lattice-1576484-82
+-rw-rw-r-- 1 wbic16  wbic16      3011 Nov  8 22:14 /tmp/phext-lattice-1615082-10
+-rw-rw-r-- 1 wbic16  wbic16      3011 Nov  8 22:14 /tmp/phext-lattice-1615082-12
+-rw-rw-r-- 1 wbic16  wbic16      3011 Nov  8 22:14 /tmp/phext-lattice-1615082-13
+-rw-rw-r-- 1 wbic16  wbic16      3011 Nov  8 22:14 /tmp/phext-lattice-1615082-14
+-rw-rw-r-- 1 wbic16  wbic16      3011 Nov  8 22:14 /tmp/phext-lattice-1615082-15
+--- all tmp consoles crossHome failed counts ---
+/tmp/console2.txt failed_attempts=0 summary=
+/tmp/demo40-baseline-console.txt failed_attempts=0 summary=
+/tmp/demo41-console24.txt failed_attempts=0 summary=
+/tmp/demo41-console.txt failed_attempts=0 summary=
+/tmp/demo42-probe-console-24.txt failed_attempts=0 summary=
+/tmp/demo42-probe-console-25.txt failed_attempts=0 summary=
+/tmp/demo42-probe-console-26.txt failed_attempts=0 summary=
+/tmp/demo42-probe-console-27.txt failed_attempts=0 summary=
+/tmp/demo67-e2e31-console.txt failed_attempts=0 summary=[2026-11-28T02:25:37.529Z] E2E-SUMMARY: 73 passed, 14 failed
+/tmp/demo68-e2e32-console.txt failed_attempts=0 summary=[2026-11-28T02:42:57.551Z] E2E-SUMMARY: 73 passed, 14 failed
+/tmp/e2e1438-console.txt failed_attempts=5 summary=[2026-11-29T05:51:52.469Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/e2e65-console.txt failed_attempts=4 summary=[2026-11-28T23:14:16.150Z] E2E-SUMMARY: 262 passed, 3 failed
+/tmp/e2e66-console.txt failed_attempts=4 summary=[2026-11-28T23:21:41.176Z] E2E-SUMMARY: 262 passed, 3 failed
+/tmp/e2e69-console.txt failed_attempts=4 summary=[2026-11-29T00:06:51.361Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/e2e72-console.txt failed_attempts=9 summary=[2026-11-29T01:33:21.661Z] E2E-SUMMARY: 198 passed, 8 failed
+/tmp/e2e73-console.txt failed_attempts=4 summary=[2026-11-29T01:52:46.712Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/e2e75-console-diag1426.txt failed_attempts=4 summary=[2026-11-29T02:53:01.889Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/e2e75-console.txt failed_attempts=4 summary=[2026-11-29T02:53:01.889Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/e2e76-console-diag1426.txt failed_attempts=4 summary=[2026-11-29T03:35:32.030Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/e2e77-console-diag1426.txt failed_attempts=5 summary=[2026-11-29T03:51:17.077Z] E2E-SUMMARY: 264 passed, 1 failed
+/tmp/e2e77-console.txt failed_attempts=5 summary=[2026-11-29T03:51:17.077Z] E2E-SUMMARY: 264 passed, 1 failed
+/tmp/e2e78-console-diag1426.txt failed_attempts=4 summary=[2026-11-29T04:07:52.123Z] E2E-SUMMARY: 264 passed, 1 failed
+/tmp/e2e78-console.txt failed_attempts=4 summary=[2026-11-29T04:07:52.123Z] E2E-SUMMARY: 264 passed, 1 failed
+/tmp/e2e79-console.txt failed_attempts=4 summary=[2026-11-29T04:27:42.235Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/ee1128-b24-console.txt failed_attempts=0 summary=[2026-11-27T17:24:52.274Z] E2E-SUMMARY: 79 passed, 8 failed
+/tmp/f-base-console.txt failed_attempts=0 summary=
+/tmp/f-full-console.txt failed_attempts=0 summary=
+/tmp/mp1-console2.txt failed_attempts=0 summary=
+/tmp/mp1-console.txt failed_attempts=0 summary=
+/tmp/nf1352-54-console.txt failed_attempts=4 summary=[2026-11-28T19:52:21.081Z] E2E-SUMMARY: 259 passed, 4 failed
+/tmp/nf1356-55-console.txt failed_attempts=4 summary=[2026-11-28T20:11:40.649Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1358-56-console.txt failed_attempts=4 summary=[2026-11-28T20:32:05.676Z] E2E-SUMMARY: 262 passed, 3 failed
+/tmp/nf1360-57-console.txt failed_attempts=4 summary=[2026-11-28T20:43:45.646Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1366-58-console.txt failed_attempts=0 summary=
+/tmp/nf1367-59-console.txt failed_attempts=4 summary=[2026-11-28T21:32:55.829Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1369b-console.txt failed_attempts=3 summary=[2026-11-28T21:59:00.870Z] E2E-SUMMARY: 257 passed, 8 failed
+/tmp/nf1369-console.txt failed_attempts=3 summary=[2026-11-28T21:50:40.830Z] E2E-SUMMARY: 260 passed, 5 failed
+/tmp/nf1373-console.txt failed_attempts=3 summary=[2026-11-28T22:20:05.977Z] E2E-SUMMARY: 257 passed, 8 failed
+/tmp/nf1379-console64.txt failed_attempts=4 summary=[2026-11-28T22:53:31.058Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1395-70-console.txt failed_attempts=3 summary=[2026-11-29T00:50:36.538Z] E2E-SUMMARY: 260 passed, 5 failed
+/tmp/nf1399-console-copy.txt failed_attempts=4 summary=[2026-11-29T01:15:51.600Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1399-console.txt failed_attempts=4 summary=[2026-11-29T01:15:51.600Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1411-console-copy.txt failed_attempts=4 summary=[2026-11-29T02:40:51.850Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1411-console.txt failed_attempts=4 summary=[2026-11-29T02:40:51.850Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1419-console.txt failed_attempts=4 summary=[2026-11-29T03:35:32.030Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1432-console.txt failed_attempts=4 summary=[2026-11-29T05:11:47.328Z] E2E-SUMMARY: 264 passed, 1 failed
+/tmp/nf1435-console.txt failed_attempts=4 summary=[2026-11-29T05:29:42.403Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/nf1443-console.txt failed_attempts=9 summary=[2026-11-29T06:32:17.609Z] E2E-SUMMARY: 258 passed, 7 failed
+/tmp/nf-e2e-24-console.txt failed_attempts=0 summary=[2026-11-27T17:24:52.274Z] E2E-SUMMARY: 79 passed, 8 failed
+/tmp/nf-e2e-25-console.txt failed_attempts=0 summary=[2026-11-27T17:33:46.028Z] E2E-SUMMARY: 79 passed, 8 failed
+/tmp/nf-e2e-26-console.txt failed_attempts=0 summary=
+/tmp/nf-e2e-27-console.txt failed_attempts=0 summary=[2026-11-27T18:32:56.442Z] E2E-SUMMARY: 83 passed, 8 failed
+/tmp/nf-e2e-last-console.txt failed_attempts=0 summary=[2026-11-28T02:42:57.551Z] E2E-SUMMARY: 73 passed, 14 failed
+/tmp/nf-nova-fox-e2e-mp1-console.txt failed_attempts=0 summary=
+/tmp/nf-nova-fox-e2e-w3keys-console.txt failed_attempts=0 summary=
+/tmp/w3-b1-console.txt failed_attempts=0 summary=
+/tmp/w3cons-e2e29-console.txt failed_attempts=0 summary=[2026-11-27T21:07:01.828Z] E2E-SUMMARY: 73 passed, 14 failed
+/tmp/w3cons-e2e30-console.txt failed_attempts=0 summary=[2026-11-27T23:24:07.245Z] E2E-SUMMARY: 73 passed, 14 failed
+DIAG4_DONE

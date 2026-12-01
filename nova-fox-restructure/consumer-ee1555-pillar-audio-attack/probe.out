@@ -1,0 +1,44 @@
+--- find narration-audio-joy dirs ---
+/home/wbic16/nf-ee1551-audio/audio/narration-audio-joy
+--- EXPECTED_BEATS diff ---
+89c89
+<     "BEAT-death", "BEAT-fall",
+---
+>     "BEAT-death", "BEAT-fall", "BEAT-wash", "BEAT-sandmelt",
+--- full diff -rq demo103 vs audio demo104 (all) count by top dir ---
+      5 assets
+      1 world.js differ
+      1 test3.mjs differ
+      1 lite.html differ
+      1 index.html differ
+      1 game3.js differ
+      1 _built_module3.mjs differ
+      1 build3.py differ
+--- differing files mentioning wash/sand/JOY-cue in audio tree ---
+Only in /home/wbic16/nf-ee1551-audio/builds/demo104/assets/1532: beat-sandmelt.mp3
+Only in /home/wbic16/nf-ee1551-audio/builds/demo104/assets/1532: beat-wash.mp3
+Files /home/wbic16/nf-repo/builds/demo103/assets/1532/manifest.json and /home/wbic16/nf-ee1551-audio/builds/demo104/assets/1532/manifest.json differ
+Files /home/wbic16/nf-repo/builds/demo103/assets/1532/nova-fox.phext and /home/wbic16/nf-ee1551-audio/builds/demo104/assets/1532/nova-fox.phext differ
+Files /home/wbic16/nf-repo/builds/demo103/assets/1532/nova-fox.phext.gz and /home/wbic16/nf-ee1551-audio/builds/demo104/assets/1532/nova-fox.phext.gz differ
+Files /home/wbic16/nf-repo/builds/demo103/build3.py and /home/wbic16/nf-ee1551-audio/builds/demo104/build3.py differ
+Files /home/wbic16/nf-repo/builds/demo103/game3.js and /home/wbic16/nf-ee1551-audio/builds/demo104/game3.js differ
+Files /home/wbic16/nf-repo/builds/demo103/test3.mjs and /home/wbic16/nf-ee1551-audio/builds/demo104/test3.mjs differ
+Files /home/wbic16/nf-repo/builds/demo103/world.js and /home/wbic16/nf-ee1551-audio/builds/demo104/world.js differ
+--- grep cue beat names in audio build3/game3 ---
+JOY-
+JOY-001
+82:EXPECTED_BEATS = [
+110:    assert sorted(k for k in audio if not k.startswith("JOY-")) == sorted(EXPECTED_BEATS), \
+89:    "BEAT-death", "BEAT-fall", "BEAT-wash", "BEAT-sandmelt",
+--- where does build3.py read narration from? ---
+9:lives in the repo at audio/narration-audio-joy/; its files are
+35:AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+112:narration_js = (
+119:# the narration manifest above, and baked in as the SHIP_LOG block,
+150:# audio/music/ (the narration sets' own neighbourhood). The baked
+317:print(f"narration: {len(audio)} beats embedded, {len(manifest)} in manifest, "
+341:    "// ===== narration audio (embedded base64, by beat ID) =====",
+342:    narration_js,
+397:    lite_module = module.replace(narration_js, lite_js).replace(intro_js, lite_intro)
+418:    lite_parts[lite_parts.index(narration_js)] = lite_js
+423:    PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",

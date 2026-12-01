@@ -1,0 +1,40 @@
+=== PRODUCER EE1627 F-GAME-97 RESOLVE ===
+game3 cur side: ["      mesh.rotation.z = sfPose.tilt; // F-GAME-95: the tilt half of the reaction — 0 at rest, so the mesh settles exactly back (sfPose is this frame's strikeFlinchPose)"]
+game3 oth side first/last:       // F-GAME-97 STANCE: an engaged thing stands to fight — leaned |       }
+game3 resolved: F95 assignment line, then F97 stance block verbatim (lean -= lands AFTER flinch =)
+test3 tail first 3: ['}', '', 'console.log(`\\n${pass} passed, ${fail} failed`);']
+test3 resolved: stack blocks (F93+F94) verbatim + closing brace, then F97 block verbatim + closing brace
+py_exit=0
+--- resolved counts ---
+markers game3=0 test3=0 world=0
+game3 tilt_assign=1 lean=1
+game3 order: tilt_line=5820 lean_line=5835 cute_line=5842
+game3 diff cur->resolved changed=23 base->other changed=23
+world diff cur->resolved changed=81 spawnHp=2 strikeFlinchTicks=5 hitsTaken=12 monsterThreatStance=1
+test3 total checks resolved=2238 current=2212 other=2162 base=2136
+test3 f97 checks resolved=26 other=26
+test3 headers: F93=1 F94=1 F95=1 F96=1 F97=2 PRESENCE=1
+test3 EOF order:
+13391:// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+13453:// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+13523:// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+13621:// --- F-GAME-97: threat presentation — facing, stance, approach ----------------
+13632:  console.log("\n== F-GAME-97: threat presentation (facing / stance / approach) ==");
+test3 repins resolved=4 other=4 current=0
+test3 diff cur->resolved removed_lines:
+<   const stageStratum = (snareTicks) => {
+<     for (let i = 0; i < 12; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 }); // the fox at cell (10, 10)
+<   check("stratum: a stalker at normal pace — it closes and presses at the fox's side in twelve ticks",
+<     stageStratum(0) === 11, `gx=${stageStratum(0)}`);
+<   const stageReach = (snareTicks) => {
+<     for (let i = 0; i < 12; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 });
+<   check("reach: a stalker at normal pace — it closes and presses at the fox's side in twelve ticks (the stratum lane)",
+<     stageReach(0) === 11, `gx=${stageReach(0)}`);
+<   const stagePillar = (snareTicks) => {
+<     for (let i = 0; i < 12; i++) s.tick({ realmId: "delta", bx: 21, bz: 21 });
+(end removed)
+--- node --check ---
+world_check=0
+game3_check=0
+test3_check=0
+=== RESOLVE DONE ===

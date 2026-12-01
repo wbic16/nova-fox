@@ -1,0 +1,143 @@
+EXO_HEAD e0d4a6702e30dc715cc02b3fa868ee9129982868
+demo
+demo10
+demo100
+demo101
+demo102
+demo103
+demo105
+demo107
+demo108
+demo109
+demo11
+demo110
+demo111
+demo114
+demo116
+demo12
+demo120
+demo124
+demo126
+demo13
+demo14
+demo15
+demo16
+demo17
+demo18
+demo19
+demo2
+demo20
+demo21
+demo22
+demo23
+demo24
+demo25
+demo26
+demo27
+demo28
+demo29
+demo3
+demo30
+demo31
+demo32
+demo33
+demo34
+demo35
+demo36
+demo37
+demo38
+demo39
+demo4
+demo40
+demo41
+demo42
+demo43
+demo44
+demo45
+demo46
+demo47
+demo48
+demo49
+demo5
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo6
+demo60
+demo61
+demo62
+demo63
+demo64
+demo65
+demo66
+demo68
+demo69
+demo7
+demo70
+demo71
+demo72
+demo73
+demo74
+demo75
+demo76
+demo77
+demo78
+demo79
+demo8
+demo80
+demo81
+demo82
+demo85
+demo86
+demo88
+demo9
+demo90
+demo91
+demo92
+demo93
+demo94
+demo95
+demo96
+demo97
+demo98
+demo99
+--- worktrees main
+/home/wbic16/nf-repo              e0d4a67 [exo]
+/home/wbic16/nf-gfix              e12f0bf [consumer-demo72]
+/home/wbic16/nf-ship73-stamp      0cd784f [consumer-demo73]
+--- identity in demo126
+    427 builds/demo126/identity.js
+  14045 builds/demo126/game3.js
+   1206 builds/demo126/page3.html
+  12827 builds/demo126/test3.mjs
+  28505 total
+1:// ---------- player identity: the holographic ID + home (EE 1372) -------------
+5:// owns persistence (localStorage "nova-phox-identity"), the network,
+127:// board numbers players from 1 (parsePurchaseBoard), so the ID
+128:// number is the board number + 1: the first player is $2.
+129:export function playerIdFor(boardNumber, ee, coord) {
+130:  return `$${boardNumber + 1}:${ee}/${formatCoordinate(coord)}`;
+153:// ---------- the written record: identity lines ---------------------------------
+155:// player, an identity line: id + home. Append-only like the claim
+159:export function identityLine(name, id, home, ts) {
+160:  return `identity|${name}|${id}|${formatCoordinate(home)}|${ts}`;
+163:  const board = new Map();
+166:    if (p[0] !== "identity" || p.length < 5 || !p[2] || p[2][0] !== "$") continue;
+169:    board.set(p[1], { name: p[1], id: p[2], home, ts: +p[4] || 0 });
+171:  return board;
+173:export function registeredHomes(board, exceptName) {
+175:  for (const [name, row] of board) {
+251:// At the generator-grant read-back: the claim has landed, the board
+256:export function issueIdentity(st, name, boardNumber, nowMs, takenHomes) {
+258:  if (!Number.isInteger(boardNumber) || boardNumber < 1) return null;
+263:  st.n = boardNumber + 1;
+264:  st.id = playerIdFor(boardNumber, ee, coord);
+309:// fresh identity line carries the reverted home). The default
+341:// The death branch's identity act, in the design's order: capture

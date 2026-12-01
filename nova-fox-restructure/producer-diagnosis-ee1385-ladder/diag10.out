@@ -1,0 +1,159 @@
+=== game3.js 5400,5470 demo77 (daily feat/prize trigger) ===
+    banterFire({ type: "airborne", airMs: performance.now() - banterAirStart });
+  }
+  // Head-bob + weave: the camera rides the stride; strafing leans.
+  const moving = Math.hypot(state.vel.x, state.vel.z);
+  if (state.onGround && moving > 0.6) {
+    const prevPhase = state.bobPhase;
+    state.bobPhase += dt * moving * 1.9;
+    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) sfx.step();
+    state.movedTotal += moving * dt;
+    if (state.movedTotal - state.dialWalkMark >= 48) {
+      state.dialWalkMark = state.movedTotal;
+      joyMorseOnExplore("explore");
+    }
+  }
+  state._lean = THREE.MathUtils.lerp(state._lean || 0, -strafe * 0.02, 1 - Math.pow(0.001, dt));
+  // The first jump, landed: the ward's second half lifts (feedback #4).
+  if (state.jumped >= 1 && state.onGround) state.firstJumpDone = true;
+  // Fell out of the world entirely (should not happen; bedrock/vault).
+  if (state.pos.y < -12 || state.pos.y > WORLD_H + 14) {
+    playBeat("BEAT-fall");
+    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+    respawnAtArrival();
+  }
+  // Scroll crossing: your passage is written where pages change.
+  const key = `${state.realm}|${sx},${sy}`;
+  if (state.lastScrollKey && key !== state.lastScrollKey) {
+    sub.log("trail", `${realmName(state.realm)} ${sx},${sy}`,
+      "your passage crosses into a new page");
+    ensureNeighborhood(state.realm, sx, sy);
+    // Leaving the pocket page behind: its tune no longer holds us.
+    if (state.pocketScroll &&
+        (state.pocketScroll.sx !== sx || state.pocketScroll.sy !== sy)) {
+      state.pocketChord = null;
+      state.pocketScroll = null;
+    }
+  }
+  state.lastScrollKey = key;
+  // The day's page (DESIGN.md daily cycle): standing in today's
+  // pocket scroll claims the feat, once, in writing.
+  if (checkDaily(sub, state.realm, sx, sy, todayStr())) {
+    sfx.chime();
+    // v5 (#13): the day's own tune, played back as a melody.
+    sfx.melody(dailyPocket(todayStr()).chord, { gap: 170 });
+    // Fork B (D12): the daily prize draw — a small credit prize,
+    // decided by the day itself, the same on every machine.
+    const prize = dailyPrizeDraw(eco, playerName, todayStr(), xCreditMultiplier());
+    persistEco();
+    toast(prize.won
+      ? `You found the place of the day — and the day's prize is yours: ${prize.credits} credit${prize.credits === 1 ? "" : "s"}, in your purse.`
+      : "You found the place of the day — it's on the board.", 7000);
+    recordStandings();
+    syncHud();
+  }
+}
+
+// F-2 (EE 1129): the unstick. Whatever the realm's down, however
+// the fox got where it is, Arrival always answers: the same
+// recovery the fall-catch uses, offered as a verb (Esc menu +
+// this hook). It moves the fox, never the world — the realm
+// keeps its down, the day's shift stays spent; only position is
+// paid. Together with the correction window this is the
+// never-strand guarantee: correct in the window, return after it.
+function unstickToArrival() {
+  respawnAtArrival();
+  toast("Back at this realm's Arrival.", 4000);
+  syncHud();
+}
+
+function respawnAtArrival() {
+  closeRift(); // a carried fox leaves no open rift behind
+  endTransit(); // EE 995: and no walk through it, either
+=== world.js checkDaily 3770,3830 ===
+  while (notes.size < 3) {
+    notes.add(((k >>> 0) % 11) + 1);
+    k = (k >>> 3) + 7;
+  }
+  const chord = [...notes].sort((a, b) => a - b);
+  const dx = (h % 5) - 2 || 1;
+  const dy = ((h >>> 4) % 5) - 2 || -1;
+  return { date: dateStr, chord, sx: dx, sy: dy, realmId: "nova" };
+}
+// Call when the player stands in a scroll: claims the daily feat
+// exactly once per date, inscribed like everything else.
+export function checkDaily(sub, realmId, sx, sy, dateStr) {
+  const d = dailyPocket(dateStr);
+  if (realmId !== d.realmId || sx !== d.sx || sy !== d.sy) return false;
+  if (sub.dailyClaimed.has(dateStr)) return false;
+  sub.dailyClaimed.add(dateStr);
+  sub.log("daily", `${realmById(realmId).name} ${sx},${sy}`,
+    `the day's page (${dateStr}) is reached — tune ${d.chord.join("+")}`);
+  return true;
+}
+
+// ---------- the loading trail -------------------------------------------
+// While the world loads, the load panel carries a quiet trail of
+// words. The trail is not a canned list: it consumes the words of
+// the reads the boot itself performs — the shared chart's scrolls as
+// the gateway answers them, and the local subspace's own inscription
+// log as generation writes it — tokenized as they arrive, so the
+// loading IS the reading and the trail shows its words. Between the
+// read words, classic loading-flavor phrases are woven in so the
+// whole stream reads as whimsical loading chatter. Nothing on any
+// player surface names or explains the trail; it is set dressing.
+// The feed is capped: when reads arrive faster than the trail can
+// show them, words are dropped, never queued — the trail must never
+// slow a load down.
+export const TRAIL_FLAVOR = [
+  "reticulating splines",
+  "charging batteries",
+  "greasing the gears",
+  "polishing the portals",
+  "counting backwards from infinity",
+  "untangling the cables",
+  "feeding the hamsters",
+  "sharpening the pencils",
+  "inflating the tires",
+  "brewing the coffee",
+  "sorting the mail",
+  "winding the clockwork",
+  "dusting the shelves",
+  "aligning the stars",
+  "tuning the instruments",
+  "oiling the hinges",
+  "stacking the crates",
+  "herding the electrons",
+  "shuffling the deck",
+  "tightening the bolts",
+  "waxing the moon",
+  "folding the laundry",
+  "priming the pump",
+  "sweeping the hangar",
+  "labeling the boxes",
+  "testing the echoes",
+=== where is this game3 block called from? search caller name ===
+    if (!wasGround && Math.abs(prevVy) > 9) sfx.land();
+    if (!wasGround && banterAirStart > 0) {
+      banterFire({ type: "land",
+        airMs: performance.now() - banterAirStart,
+        inverted: state.gravDir < 0,
+        flipMidAir: banterLastFlipAt > banterAirStart,
+        descent: (banterAirY - state.pos.y) * state.gravDir,
+        horizDist: Math.hypot(state.pos.x - banterAirX, state.pos.z - banterAirZ) });
+      banterAirStart = 0;
+    }
+    state.vel.y = 0;
+  }
+  if (wasGround && !state.onGround) {
+    banterAirStart = performance.now();
+    banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+    banterAirFired = false;
+  }
+  if (!state.onGround && banterAirStart > 0 && !banterAirFired &&
+      performance.now() - banterAirStart >= 2500) {
+    banterAirFired = true;
+    banterFire({ type: "airborne", airMs: performance.now() - banterAirStart });
+  }
+  // Head-bob + weave: the camera rides the stride; strafing leans.
+=== EE1333 prior diagnosis (hub-diag files in restructure root) ===

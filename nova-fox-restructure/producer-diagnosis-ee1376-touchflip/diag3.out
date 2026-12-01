@@ -1,0 +1,186 @@
+=== grep touch crossing in cdp_test3.mjs ===
+638:    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing"),
+644:  // the F-2 correction window (EE 1129; ruled "F1/F2 good",
+651:  // window must still stand open here — the ceiling landing
+1375:  check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+1376:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+1459:  check("touch: the flip button turns down upside down",
+1460:    await waitFor("NOVA_FOX3.state.gravDir === -1", 20000, "touch flip"));
+1462:    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing (touch)"),
+1465:  // second tap lands inside the 120 s correction window (the
+1466:  // ceiling landing above takes seconds), so it CORRECTS the
+1472:  check("touch: the correction window stands open over the fox's own fresh shift",
+1476:  check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+=== grep in test3.mjs ===
+361:  s.flipGravity("nova", 0, 0);
+362:  check("flip is inscribed", s.wal.length > walBefore && s.wal.at(-1).op === "warp");
+650:  s.flipGravity("nova", 0, 0);
+651:  check("a flip in one page is the whole realm's down",
+653:  const far = genChunk(s, "nova", 4, 0); // a page the flip never named
+654:  check("the vault generates realm-wide after one flip",
+656:  s.flipGravity("nova", 2, 2);
+657:  check("flipping back anywhere restores the realm", s.gravityOf("nova", 0, 0) === 1);
+1719:    const dir = sub.flipGravity(realm, 0, 0);
+1760:  check("gravity: a local flip still turns the realm after attunement",
+1761:    subH.flipGravity("ashfall", 0, 0) === -1 && subH.gravityOf("ashfall", 5, 5) === -1);
+1775:      const i = builtHtml.indexOf("function flipGravityHere()");
+1807:      const i = builtHtml.indexOf("function flipGravityHere()");
+1815:      const i = builtHtml.indexOf("function flipGravityHere()");
+1834:  check("warp: Joy's flip beats are untouched by the announcement layer",
+1835:    builtHtml.includes('playBeat(dir > 0 ? "BEAT-flip-down" : "BEAT-flip-up")'));
+2218:    "Try it. Flip down up, and a dark ceiling appears over this place to catch you — it wasn't there before you flipped.",
+2572:  // gravity: down's long tenure earns #20; a quick flip earns #71
+2575:    const line = banterEvent(bs, { type: "flip", toUp: true }, T0 + 6 * 60000);
+2579:    const quick = banterEvent(bs2, { type: "flip", toUp: true }, T0 + 21000);
+2580:    check("banter: #71 — a quick flip is just 'Oh, that up.'",
+2583:  // landings: the mid-air flip is the clever one; a first inverted
+2588:      type: "land", airMs: 2000, inverted: false, flipMidAir: true, descent: 3, horizDist: 2,
+2590:    check("banter: #77 — flipped mid-air, ears caught up",
+2594:      type: "land", airMs: 1000, inverted: true, flipMidAir: false, descent: 3, horizDist: 2,
+2633:// --- control schemes: preference, flip, variants (demo19) ------------
+2639:// flip, with the flip's result stored by the glue so it happens at
+2642:  const flipTo = (s) => () => s;
+2643:  const noFlip = () => { throw new Error("flip must not be called"); };
+2647:  check("scheme: stored 'awef' beats a WASD flip",
+2648:    resolveScheme({ pref: "awef", legacy: null, flip: flipTo("WASD") }).scheme === "AWEF");
+2649:  check("scheme: stored 'wasd' beats an AWEF flip",
+2650:    resolveScheme({ pref: "wasd", legacy: null, flip: flipTo("AWEF") }).scheme === "WASD");
+2651:  check("scheme: a stored preference never reaches the flip",
+2652:    resolveScheme({ pref: "awef", legacy: "WASD", flip: noFlip }).source === "pref");
+2654:    resolveScheme({ pref: "wasd", legacy: "AWEF", flip: noFlip }).scheme === "WASD");
+2655:  check("scheme: the legacy record carries a prior choice over the flip",
+2656:    resolveScheme({ pref: null, legacy: "AWEF", flip: noFlip }).scheme === "AWEF" &&
+2657:    resolveScheme({ pref: null, legacy: "AWEF", flip: noFlip }).source === "legacy");
+2658:  check("scheme: with nothing stored, the flip decides",
+2659:    resolveScheme({ pref: null, legacy: null, flip: flipTo("AWEF") }).scheme === "AWEF" &&
+2660:    resolveScheme({ pref: null, legacy: null, flip: flipTo("AWEF") }).source === "flip" &&
+2661:    resolveScheme({ pref: undefined, legacy: undefined, flip: flipTo("WASD") }).scheme === "WASD");
+2663:    resolveScheme({ pref: "banana", legacy: "AWEF", flip: noFlip }).scheme === "AWEF");
+2664:  check("scheme: corrupt values everywhere fall back to the flip, never crash",
+2665:    resolveScheme({ pref: "banana", legacy: "sideways", flip: flipTo("WASD") }).scheme === "WASD" &&
+2666:    resolveScheme({ pref: 42, legacy: {}, flip: flipTo("AWEF") }).scheme === "AWEF" &&
+2667:    resolveScheme({ pref: { scheme: "awef" }, legacy: [], flip: flipTo("WASD") }).scheme === "WASD");
+2668:  check("scheme: a broken flip resolves to WASD rather than crashing",
+2669:    resolveScheme({ pref: null, legacy: null, flip: () => "diagonal" }).scheme === "WASD" &&
+2670:    resolveScheme({ pref: null, legacy: null, flip: null }).scheme === "WASD");
+3102:  subInv.flipGravity("nova", 0, 0);
+3177:  check("layout: the small-screen corrections stand in page and build",
+3571:  // the MR for Will's correction if wrong).
+4557:  check("dial: a gdial line does not spend the day's flip",
+4732:      const i = game.indexOf("function flipGravityHere()");
+4886:// F-2 (EE 1129): the gravity correction window — a flip back to
+4888:// window, is a correction of that shift, not a new one.
+4893:  check("F-2 correction: own fresh shift, realm's latest, correctable",
+4895:  check("F-2 correction: window edge still corrects",
+4897:  check("F-2 correction: past the window the day stands spent",
+4899:  check("F-2 correction: another fox's later line closes it",
+4902:  check("F-2 correction: yesterday's shift is not correctable",
+4905:  check("F-2 correction: a corrected shift cannot be re-corrected (no toggle loop)",
+4908:  check("F-2 correction: another realm's record does not speak here",
+4920:  check("F-1/F-2 shape: the view wires the correction, the skip and the unstick",
+4922:    game.includes("&& !correction") &&
+4929:  check("F-2 correction: the daily gate itself is unchanged by the window",
+4937:// build already carrying the correction window + unstick. The hole:
+4940:// chunk data, and a chunk generated BEFORE the flip carries no
+4941:// vault until regenerated; regeneration after a flip is local (the
+4942:// flip's scroll) and gradual (the signature sweep), so a fox
+4944:// the open top of the world. The correction window cannot cover
+4947:// no correction at all. The fix is at fall time: gravityFallArrest
+4960:  // The hole's precondition, pure: a chunk generated before a flip
+4963:  // scroll — the flip dirties only its own scroll.)
+4967:  check("A2-GRAV setup: a pre-flip chunk carries no vault at CEIL_Y",
+4969:  subG.flipGravity("nova", 0, 0);
+4975:  // when inverted (the flip moves the feet to the span's other
+5865:  // A2-SKYSSO correction: the prompt intercepts pointer events ONLY
+=== world/game grep shift/correction ===
+game3.js:1236://     then. A refused beat used to be spent silently. Now beats
+game3.js:1405:    if (!this.unlocked || this.held) return false; // queued, not spent — the gesture (or the return) speaks it
+game3.js:2564:        } else if (res.reason === "spent" || res.reason === "unknown" || res.reason === "format") {
+game3.js:2567:          ecoNote("the shared map has answered, and that gift key is not good — it was already spent, or never issued.");
+game3.js:2604:// outbox like every other inscription and counts as spent from the
+game3.js:5439:// keeps its down, the day's shift stays spent; only position is
+game3.js:5440:// paid. Together with the correction window this is the
+game3.js:5881://   the WARD TURNED OUTWARD — the Ward Charm's charge, spent on the
+game3.js:7272:        // spent Ward Charm if he carries one; otherwise the hold
+game3.js:7277:          toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
+game3.js:7696:  // F-2 (EE 1129): the correction window (gravityCorrection,
+game3.js:7698:  const correction = !dailyOpen && !unlocked
+game3.js:7700:  if (!dailyOpen && !unlocked && !correction) {
+game3.js:7701:    toast("This realm's gravity has already been shifted today — one shift per realm per day.", 5000);
+game3.js:7704:  // A correction is exempt from the write gap (same shift, undone).
+game3.js:7705:  if (!writeGapOpen(known, playerName, state.realm, Date.now()) && !correction) {
+game3.js:7713:  // it — and it spends this fox's one shift in this realm today.
+game3.js:7728:  if (correction) {
+game3.js:7729:    toast("Correction — the down you just left is restored. That was the same shift, undone; the day's shift is spent.", 6000);
+game3.js:8282:    ? (state.wardCharge > 0 ? "ward ready — dash through them" : "ward spent") : null;
+game3.js:8328:  if (state.charms.ward) inv.push(state.wardCharge > 0 ? "Ward Charm (ready)" : "Ward Charm (spent)");
+game3.js:8345:  // ladder shop where credits are spent.
+game3.js:8603:    } else if (res.reason === "spent") {
+game3.js:8604:      ecoNote("that gift key has already been spent — a gift opens one door, once.");
+game3.js:8639:  ecoNote("100 credits spent. Give that key to a friend — they paste it here, and they're a generator for life. The key itself is the gift; keep it somewhere safe until it's theirs.");
+game3.js:8652:  ecoNote(`turned ${res.spent} flux into ${res.converted} credit. The flux is gone; the credit is yours.`);
+game3.js:8715:  const spent = eco.lifetime.ladderSpent;
+game3.js:8717:    (spent ? ` · ${spent} credits laid on it` : "") + `</div>`;
+game3.js:10400:    // helm too -- the splash click is not spent for nothing.
+game3.js:10592:  keys.add(e.code); // A2-MOVE (Play 1, item 1): registered BEFORE the repeat guard, so a held key whose first press was spent dismissing the splash still walks
+game3.js:10630:    // press is never spent on a swing at air. The click strikes too.
+game3.js:12265:    correction: !!gravityCorrection(gravityKnownRecords(), state.realm, playerName, todayStr(), Date.now()),
+world.js:1917:      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+world.js:2412:// spent shift. Pure record logic lives here so the headless tests
+world.js:2450:// outbox already counts as spent.
+world.js:2458:// F-2 (Libby playtest, EE 1129): the correction window. Will's
+world.js:2464:// flip itself spent the day. So: flipping back to the direction
+world.js:2469:// this realm today — after a correction the day is spent either
+world.js:2471:// and yours is the realm's latest line, the correction
+world.js:2502:// teleports it back. The correction window above cannot cover that
+world.js:2505:// record is the latest, so no correction is ever offered), has no
+world.js:2506:// correction at all. So the fall itself is arrested, at fall time,
+economy.js:257:// "grant") — flagged in the MR for Will's correction if wrong.
+economy.js:350:  if (n <= 0) return { converted: 0, spent: 0 };
+economy.js:351:  const spent = n * ECO_RATES.CONVERSION_TOKENS_PER_CREDIT;
+economy.js:352:  eco.tokens -= spent;
+economy.js:358:  return { converted: n, spent };
+economy.js:436:  if (ledger.redeemed.has(hash)) return { ok: false, reason: "spent" };
+economy.js:506:export const LICENSE_REASONS = ["rejected", "refunded", "unknown", "spent", "none", "offline"];
+game3.js:1236://     then. A refused beat used to be spent silently. Now beats
+game3.js:1405:    if (!this.unlocked || this.held) return false; // queued, not spent — the gesture (or the return) speaks it
+game3.js:2564:        } else if (res.reason === "spent" || res.reason === "unknown" || res.reason === "format") {
+game3.js:2567:          ecoNote("the shared map has answered, and that gift key is not good — it was already spent, or never issued.");
+game3.js:2604:// outbox like every other inscription and counts as spent from the
+game3.js:5439:// keeps its down, the day's shift stays spent; only position is
+game3.js:5440:// paid. Together with the correction window this is the
+game3.js:5881://   the WARD TURNED OUTWARD — the Ward Charm's charge, spent on the
+game3.js:7272:        // spent Ward Charm if he carries one; otherwise the hold
+game3.js:7277:          toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
+game3.js:7696:  // F-2 (EE 1129): the correction window (gravityCorrection,
+game3.js:7698:  const correction = !dailyOpen && !unlocked
+game3.js:7700:  if (!dailyOpen && !unlocked && !correction) {
+game3.js:7701:    toast("This realm's gravity has already been shifted today — one shift per realm per day.", 5000);
+game3.js:7704:  // A correction is exempt from the write gap (same shift, undone).
+game3.js:7705:  if (!writeGapOpen(known, playerName, state.realm, Date.now()) && !correction) {
+game3.js:7713:  // it — and it spends this fox's one shift in this realm today.
+game3.js:7728:  if (correction) {
+game3.js:7729:    toast("Correction — the down you just left is restored. That was the same shift, undone; the day's shift is spent.", 6000);
+game3.js:8282:    ? (state.wardCharge > 0 ? "ward ready — dash through them" : "ward spent") : null;
+game3.js:8328:  if (state.charms.ward) inv.push(state.wardCharge > 0 ? "Ward Charm (ready)" : "Ward Charm (spent)");
+game3.js:8345:  // ladder shop where credits are spent.
+game3.js:8603:    } else if (res.reason === "spent") {
+game3.js:8604:      ecoNote("that gift key has already been spent — a gift opens one door, once.");
+game3.js:8639:  ecoNote("100 credits spent. Give that key to a friend — they paste it here, and they're a generator for life. The key itself is the gift; keep it somewhere safe until it's theirs.");
+game3.js:8652:  ecoNote(`turned ${res.spent} flux into ${res.converted} credit. The flux is gone; the credit is yours.`);
+game3.js:8715:  const spent = eco.lifetime.ladderSpent;
+game3.js:8717:    (spent ? ` · ${spent} credits laid on it` : "") + `</div>`;
+game3.js:10400:    // helm too -- the splash click is not spent for nothing.
+game3.js:10592:  keys.add(e.code); // A2-MOVE (Play 1, item 1): registered BEFORE the repeat guard, so a held key whose first press was spent dismissing the splash still walks
+game3.js:10630:    // press is never spent on a swing at air. The click strikes too.
+game3.js:12265:    correction: !!gravityCorrection(gravityKnownRecords(), state.realm, playerName, todayStr(), Date.now()),
+world.js:1917:      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+world.js:2412:// spent shift. Pure record logic lives here so the headless tests
+world.js:2450:// outbox already counts as spent.
+world.js:2458:// F-2 (Libby playtest, EE 1129): the correction window. Will's
+world.js:2464:// flip itself spent the day. So: flipping back to the direction
+world.js:2469:// this realm today — after a correction the day is spent either
+world.js:2471:// and yours is the realm's latest line, the correction
+world.js:2502:// teleports it back. The correction window above cannot cover that
+world.js:2505:// record is the latest, so no correction is ever offered), has no
+world.js:2506:// correction at all. So the fall itself is arrested, at fall time,

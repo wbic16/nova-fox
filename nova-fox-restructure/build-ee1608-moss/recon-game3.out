@@ -1,0 +1,296 @@
+########## game3 monsterHurt/morph 330,430
+  land() { this.noise({ peak: 0.16, decay: 0.1, freq: 220, type: "lowpass" }); },
+  hurt() {
+    this.tone(140, { type: "sawtooth", peak: 0.3, decay: 0.25, slide: -60 });
+    this.noise({ peak: 0.22, decay: 0.18, freq: 300, type: "lowpass" });
+  },
+  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+  // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+  // noise when struck" — the recoil lives in subspace (recoilTicks);
+  // this is its voice, from the same synthesized kit, per kind: a
+  // glimmer yelps high, a husk crackles low (banked embers popping),
+  // the Keeper groans deep, the wisp chirps pale. No assets.
+  monsterHurt(kind) {
+    if (!this.ctx || this.muted) return;
+    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+    if (kind === "flicker") {
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "stratum") {
+      // THE STRATUM: a dry layered crack — band splitting from band.
+      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+    } else if (kind === "thicket") {
+      // THE THICKET: a dry rustle and snap — stems parting, a stem breaking.
+      this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+    } else if (kind === "withe") {
+      // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+      this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+      this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+    } else if (kind === "bloom") {
+      // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+      this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+      this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+    } else if (kind === "reach") {
+      // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+      this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+    } else if (kind === "pale") {
+      // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+      this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+      this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+    } else if (kind === "pillar") {
+      // THE PILLAR: a stone-flag crack — flag-brick parting as the post breaks.
+      this.tone(158, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -75 });
+      this.noise({ peak: 0.21, decay: 0.2, freq: 860, type: "highpass" });
+    } else if (kind === "mesa") {
+      // THE MESA: a thin sandstone cap cracking — a table of stone splitting along its step.
+      this.tone(132, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 560, type: "highpass" });
+    } else if (kind === "undercut") {
+      // THE UNDERCUT: a low wet scrape — the cut answering back.
+      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+    } else if (kind === "wisp") {
+      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+    } else {
+      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+    }
+  },
+  monsterMorph(kind) {
+    // The morph sounds: a rising strain, kind-low for the husk.
+    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "mesa" ? 136 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "mesa" ? 550 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+  },
+  whistlerWhistle() {
+    // THE WHISTLER (F-GAME-90 slice 1, EE 1589): four notes of a
+    // familiar-feeling tune in tempo, the fifth a quarter-tone flat,
+    // then one beat of silence too long. Synthesized from this same
+    // kit — no asset. The peak is whistleGainAt(distance): a
+    // constant, NOT the distance falloff other sounds use — the
+    // whistle stays present however far away he is.
+    if (!this.ctx || this.muted) return;
+    this.stats.whistles = (this.stats.whistles || 0) + 1;
+    for (let i = 0; i < WHISTLE_SEMITONES.length; i++) {
+      const delay = i * (WHISTLE_NOTE_MS / 1000);
+      this.tone(whistleNoteHz(i), { type: "sine", peak: whistleGainAt(0), decay: 0.34, delay });
+      this.tone(whistleNoteHz(i) * 2, { type: "sine", peak: whistleGainAt(0) * 0.3, decay: 0.2, delay });
+    }
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+########## game3 buildMonsterMesh head + eye 4900,4960
+// the view's half of "they turn red when attacked".
+const monsterHitAt = new Map();
+const RED_HOT = new THREE.Color(0xff2418);
+
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "pillar" ? 0xf0c860 : kind === "mesa" ? 0xd9a441 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "pillar" ? 1.2 : kind === "mesa" ? 1.4 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+########## game3 mesh mesa branch + intros + introKindKey 5320,5440
+    const capital = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.18, 1.0), capitalMat);
+    capital.position.y = 1.82;
+    g.add(capital);
+    const capShades = [0x383126, 0x272219, 0x40382a];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.3), slabMat);
+      slab.position.set(-0.3 + i * 0.3, 1.68, (i % 2 === 0 ? 0.3 : -0.3));
+      g.add(slab);
+    });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 1.1), legMat);
+    plinth.position.y = 0.08;
+    g.add(plinth);
+  }
+  if (kind === "mesa") {
+    // THE MESA: a dark-thing body drawn low, wide and flat-topped
+    // like a mesa — a broad sandstone cap slab across the top in
+    // gold-sandstone shades so at a distance it reads as one more
+    // step of the terrace until it moves; the shared eye pair sits
+    // low, under the cap's edge. Wider and flatter than the
+    // bracehold: the bracehold plants on a terrace, the mesa is
+    // one. NO PointLight of its own — the husk owns the low light.
+    dark.color.set(0x120e08);
+    body.scale.set(1.5, 0.6, 1.3);
+    body.position.y = 0.62;
+    const capShades = [0x9a7a44, 0x8a6a38, 0xa8894f, 0x7a5c30];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 1.4), slabMat);
+      slab.position.set(0, 0.9 + i * 0.05, 0);
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE PILLAR", epithet: "a glimmer that learned the ni-knight — it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" },
+  mesa: { name: "THE MESA", epithet: "a glimmer that learned the logos — a table of gold sandstone that shows itself one phase in three and is thinner than it looks; hold the ten-pace band where its spit cannot reach, let it close, and finish it in two strikes on its lunge" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+  if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+  else if (st === "telegraph") target = 0.9;
+  else if (st === "rush") target = 0.85;
+  else if (st === "wind") target = 0.7;
+  else if (visionReveals(m)) target = 0.55;
+  const mt = heart.material;
+  mt.opacity += (target - mt.opacity) * 0.35;
+########## grep mesa in game3 (rift-carry lists etc)
+380:    } else if (kind === "mesa") {
+403:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "mesa" ? 136 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+404:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "mesa" ? 550 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+4937:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "pillar" ? 0xf0c860 : kind === "mesa" ? 0xd9a441 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4938:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "pillar" ? 1.2 : kind === "mesa" ? 1.4 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+5334:  if (kind === "mesa") {
+5418:  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+7995:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar" && m.kind !== "mesa") || m.realmId !== state.realm) continue;
+8269:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar" && m.kind !== "mesa") || m.realmId !== state.realm) continue;

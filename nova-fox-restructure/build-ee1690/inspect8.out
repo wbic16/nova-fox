@@ -1,0 +1,193 @@
+40:  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, STRIKE_RECOIL_IMPULSE, STRIKE_RECOIL_BOSS_FACTOR, AGGRESSION_MAX_HITS, AGGRESSION_ACCEL_PER_HIT, aggressionLevel, monsterAggression, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+6212:    MONSTER_ACCEL.flicker === 2.0 && monsterAccelFor({ kind: "flicker" }) === 2.0);
+6814:    MONSTER_ACCEL.stratum === undefined && monsterAccelFor({ kind: "stratum" }) === 1.0);
+7050:    MONSTER_ACCEL.thicket === undefined && monsterAccelFor({ kind: "thicket" }) === 1.0);
+7282:    MONSTER_ACCEL.withe === 2.0 && monsterAccelFor({ kind: "withe" }) === 2.0);
+7505:    MONSTER_ACCEL.bloom === undefined && monsterAccelFor({ kind: "bloom" }) === 1.0);
+7731:    MONSTER_ACCEL.reach === undefined && monsterAccelFor({ kind: "reach" }) === 1.0);
+7955:    MONSTER_ACCEL.pale === undefined && monsterAccelFor({ kind: "pale" }) === 1.0);
+8201:    MONSTER_ACCEL.pillar === undefined && monsterAccelFor({ kind: "pillar" }) === 1.0);
+8456:    MONSTER_ACCEL.mesa === undefined && monsterAccelFor({ kind: "mesa" }) === 1.0);
+8707:    MONSTER_ACCEL.moss === undefined && monsterAccelFor({ kind: "moss" }) === 1.0);
+9202:    const a0 = monsterAccelFor(ua);
+9204:    const a1 = monsterAccelFor(ua);
+9206:    const a2 = monsterAccelFor(ua);
+9219:      monsterAccelFor({ kind: "surface", hitsTaken: 4 }) === 2.0 &&
+9220:      monsterAccelFor({ kind: "surface", hitsTaken: 99 }) === 2.0 &&
+9271:      !d.engaged && d.hitsTaken === 0 && monsterAccelFor(d) === 1.0,
+=== whistler test block full ===
+}
+
+// --- THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned --
+{
+  console.log("\n== THE WHISTLER (flicker redesign, F-GAME-90) ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const meshSrc = gameSrc.slice(gameSrc.indexOf("function buildMonsterMesh"), gameSrc.indexOf("const MONSTER_INTROS"));
+  const fb = meshSrc.slice(meshSrc.indexOf('if (kind === "flicker")'));
+
+  // Proportions, exactly as designed (§3.1).
+  check("whistler: head-to-body is 1:2.2 (total / head diameter)",
+    Math.abs(WHISTLER_TOTAL_H / WHISTLER_HEAD_D - WHISTLER_HEAD_TO_BODY_RATIO) < 1e-9 &&
+    WHISTLER_HEAD_TO_BODY_RATIO === 2.2, `ratio=${WHISTLER_TOTAL_H / WHISTLER_HEAD_D}`);
+  check("whistler: arms are +12% (whistlerArmLength = base x 1.12)",
+    WHISTLER_ARM_FACTOR === 1.12 && Math.abs(whistlerArmLength() - WHISTLER_ARM_BASE * 1.12) < 1e-12);
+  check("whistler: tail is +30% and an articulated chain of 6 links, lagging ~0.4 s",
+    WHISTLER_TAIL_FACTOR === 1.3 && Math.abs(whistlerTailLength() - WHISTLER_TAIL_BASE * 1.3) < 1e-12 &&
+    WHISTLER_TAIL_SEGMENTS === 6 && WHISTLER_TAIL_LAG_MS === 400);
+
+  // The split blink: left, then right 180–260 ms later, never together,
+  // never while out of phase.
+  check("whistler: blink offset is inside the designed 180–260 ms band",
+    WHISTLER_BLINK_OFFSET_MS >= 180 && WHISTLER_BLINK_OFFSET_MS <= 260, `offset=${WHISTLER_BLINK_OFFSET_MS}`);
+  {
+    let together = 0, leftSeen = 0, rightSeen = 0, orderOk = true;
+    let firstLeft = -1, firstRight = -1;
+    for (let t = 0; t < WHISTLER_BLINK_CYCLE_MS; t += 5) {
+      const b = whistlerBlinkState(t, false);
+      if (b.leftClosed && b.rightClosed) together++;
+      if (b.leftClosed) { leftSeen++; if (firstLeft < 0) firstLeft = t; }
+      if (b.rightClosed) { rightSeen++; if (firstRight < 0) firstRight = t; }
+    }
+    if (!(firstLeft >= 0 && firstRight > firstLeft)) orderOk = false;
+    check("whistler: the blink is split — left first, right later, never together in a full cycle",
+      together === 0 && leftSeen > 0 && rightSeen > 0 && orderOk,
+      `together=${together} left=${leftSeen} right=${rightSeen} firstL=${firstLeft} firstR=${firstRight}`);
+    let anyClosedOutOfPhase = 0;
+    for (let t = 0; t < WHISTLER_BLINK_CYCLE_MS; t += 25) {
+      const b = whistlerBlinkState(t, true);
+      if (b.leftClosed || b.rightClosed) anyClosedOutOfPhase++;
+    }
+    check("whistler: out of phase he does not blink at all (eyes open, unblinking)",
+      anyClosedOutOfPhase === 0);
+  }
+
+  // The grin: +15% wide, held 2.5 s past disengage.
+  check("whistler: grin widened 15% and held exactly 2.5 s past disengage",
+    WHISTLER_GRIN_FACTOR === 1.15 && Math.abs(whistlerGrinWidth() - WHISTLER_GRIN_BASE_W * 1.15) < 1e-12 &&
+    WHISTLER_GRIN_HOLD_MS === 2500 &&
+    whistlerGrinActive(true, null) === true &&
+    whistlerGrinActive(false, 2499) === true &&
+    whistlerGrinActive(false, 2500) === true &&
+    whistlerGrinActive(false, 2501) === false &&
+    whistlerGrinActive(false, null) === false);
+
+  // Stillness: the shipped stop (6 ticks x 650 ms) sits inside the 4 s
+  // cap; the gesture clock freezes whole and resumes mid-gesture.
+  check("whistler: idle stillness cap is 4 s and the shipped stop (3.9 s) fits inside it",
+    WHISTLER_IDLE_STILL_MAX_MS === 4000 && FLICKER_STOP_TICKS * 650 <= WHISTLER_IDLE_STILL_MAX_MS,
+    `stop=${FLICKER_STOP_TICKS * 650}ms`);
+  check("whistler: the gesture clock freezes while still and resumes mid-gesture (never resets)",
+    whistlerGesturePhase(1.3, false, 0.5) === 1.3 &&
+    whistlerGesturePhase(1.3, true, 0.5) === 1.3 + 3.5 &&
+    whistlerGesturePhase(whistlerGesturePhase(2.0, false, 1.0), true, 0.25) === 2.0 + 1.75);
+  check("whistler: re-entry slide is exactly one frame",
+    WHISTLER_REENTRY_SLIDE_FRAMES === 1 && WHISTLER_REENTRY_SLIDE_CELLS > 0);
+
+  // The whistle: semitones [0,2,4,7,9], the fifth a quarter-tone flat,
+  // one beat of silence too long, no distance falloff.
+  check("whistler: the whistle's first four notes are true to the tune's semitones",
+    WHISTLE_SEMITONES.slice(0, 4).every((s, i) => Math.abs(whistleNoteHz(i) - WHISTLE_BASE_HZ * Math.pow(2, s / 12)) < 1e-9));
+  check("whistler: the fifth note is a quarter-tone flat (-50 cents) against its true pitch",
+    Math.abs(whistleNoteHz(4) - WHISTLE_BASE_HZ * Math.pow(2, (WHISTLE_SEMITONES[4] - 0.5) / 12)) < 1e-9 &&
+    WHISTLE_FLAT_CENTS === -50 &&
+    whistleNoteHz(4) < WHISTLE_BASE_HZ * Math.pow(2, WHISTLE_SEMITONES[4] / 12));
+  check("whistler: after the flat note, silence one beat too long (two beats)",
+    WHISTLE_TRAILING_SILENCE_MS === WHISTLE_NOTE_MS * 2, `silence=${WHISTLE_TRAILING_SILENCE_MS} note=${WHISTLE_NOTE_MS}`);
+  check("whistler: whistle volume does NOT fall off with distance",
+    whistleGainAt(0) === WHISTLE_GAIN && whistleGainAt(5) === WHISTLE_GAIN && whistleGainAt(50) === WHISTLE_GAIN);
+
+  // The shipped behaviour is untouched: phase, accel, ceilings.
+  check("whistler: the flicker's phase behaviour and accel entry stand (monsterVisible + MONSTER_ACCEL untouched)",
+    MONSTER_ACCEL.flicker === 2.0 && monsterAccelFor({ kind: "flicker" }) === 2.0);
+  {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const f = s.spawnMonster("nova", 10, 10, "flicker");
+    f._flickerBursting = true; f.phase = 0;
+    check("whistler: while bursting he glimpses on phase 2 only (shipped phase rule)",
+      s.monsterVisible(f) === false && (f.phase = 2, s.monsterVisible(f) === true));
+    f._flickerBursting = false; f.phase = 0;
+    check("whistler: at rest he is fully shown, in every phase (shipped phase rule)",
+      s.monsterVisible(f) === true);
+  }
+
+  // View-source pins: the care is IN the mesh, not promised around it.
+  check("whistler: the mesh is built whole in the flicker branch (cleared shared parts, monochrome)",
+    fb.includes("g.clear()") && fb.includes("THE WHISTLER") && fb.includes("WHISTLER_HEAD_D"));
+  check("whistler: bare knuckled hands — four fingers, knuckle spheres, no gloves",
+    fb.includes("the 1928 count: four fingers") && fb.includes("knuckle") && fb.includes("skin") &&
+    !/gloves/i.test(fb)); // 'gloveless' is the design word; actual gloves must never appear
+  check("whistler: teeth in the grin — upper row, slightly uneven heights",
+    fb.includes("toothHeights") && fb.includes("[0.055, 0.07, 0.048, 0.066, 0.052]") && fb.includes("whistlerGrinWidth()"));
+  check("whistler: one eye-shine point per eye, built OUTSIDE the fade's mat list (lit while faded)",
+    (fb.match(/MeshBasicMaterial/g) || []).length >= 1 && fb.includes("NOT via mat(): never faded") &&
+    fb.includes("whistlerEyes.left") && fb.includes("whistlerEyes.right"));
+  check("whistler: the tail is an articulated chain in the mesh (WHISTLER_TAIL_SEGMENTS links)",
+    fb.includes("WHISTLER_TAIL_SEGMENTS") && fb.includes("whistlerTailLength()") && fb.includes("g.userData.whistlerTail"));
+  check("whistler: button shorts (two white buttons) and oversized shoes are in the mesh",
+    fb.includes("Button shorts") && fb.includes("btn") && fb.includes("oversized: a full head-width long"));
+  check("whistler: syncWhistler wears the design — split blink, tail lag, grin hold, one-frame slide",
+    gameSrc.includes("function syncWhistler(m, mesh, now, dt)") &&
+    gameSrc.includes("whistlerBlinkState(now, !sub.monsterVisible(m))") &&
+    gameSrc.includes("WHISTLER_TAIL_LAG_MS") &&
+    gameSrc.includes("whistlerGrinActive(engagedNow, sinceDis)") &&
+    gameSrc.includes("WHISTLER_REENTRY_SLIDE_FRAMES"));
+  check("whistler: no breath and no charm motion for the flicker (absolute stillness)",
+    gameSrc.includes('m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)') &&
+    gameSrc.includes('if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt);'));
+  check("whistler: the whistle is synthesized in the sfx kit and fired on a glimpse, with a per-thing cooldown",
+    gameSrc.includes("whistlerWhistle()") && gameSrc.includes("whistleNoteHz(i)") &&
+    gameSrc.includes("whistleGainAt(0)") && gameSrc.includes("sfx.whistlerWhistle();") &&
+    gameSrc.includes("whistlerWhistleAt"));
+  check("whistler: his intro card names him THE WHISTLER",
+    gameSrc.includes('flicker: { name: "THE WHISTLER"'));
+}
+
+
+// --- THE BRACEHOLD (monster stream, EE 1409 design) -------------------------
+{
+=== hall resonance / DUNGEON ===
+452:export const DUNGEON = {
+// lights are ON iff the OS reports a light preference. Pure in the
+// preference, so the suite can drive both registers; game3.js reads
+// matchMedia("(prefers-color-scheme: light)").matches into it.
+export function workshopLightsInitial(prefersLight) {
+  return !!prefersLight;
+}
+
+// ---------- the quest (Nova Prime): the Deep Stone ----------------------
+// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+// a hall under the hill, a glowing deep stone at its far end, and a
+// guardian the subspace keeps there.
+
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+// Joy's barrow line sets it up: "Find the Shadow, strike at the
+// Heart. Your vision alone can fix it." Fox Vision is that vision.
+// Inside the Hall the fox's sight agrees with every familiar's
+// slice at once, out to the range at which subspace itself keeps
+=== gameSrc/worldSrc in test ===
+422:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+556:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+2412:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+2446:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+3347:  const g = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+3360:  const w = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+3471:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+3474:  const world = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+3633:  const gameSrc1119 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+3981:  const gameSrcF = readFileSync(new URL("./game3.js", import.meta.url), "utf8");

@@ -1,0 +1,527 @@
+=== world.js _guardianTick 2615-2760 ===
+2615:   _guardianTick(m, pcx, pcy) {
+2616:     if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+2617:     const b = m.boss;
+2618:     const phase = guardianPhase(m);
+2619:     const distC = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+2620:     if (b.state === "guard") {
+2621:       if (distC <= 6) {
+2622:         b.state = "stalk"; b.t = 0;
+2623:         m.engaged = true; m.phase = 0;
+2624:         m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
+2625:         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2626:           "the Shadow wakes — the fight for the Heart begins");
+2627:       } else if (m.gx !== m.hx || m.gy !== m.hy) {
+2628:         this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+2629:       }
+2630:       return;
+2631:     }
+2632:     if (distC > 8 && b.state === "stalk") {
+2633:       b.state = "guard"; b.t = 0; // the fox is gone from the hall's reach
+2634:       return;
+2635:     }
+2636:     b.t++;
+2637:     if (b.state === "stalk") {
+2638:       // F-GAME-41: NO INTERCEPT in the stalk either (an extension
+2639:       // beyond the EE 1328 delta, which left the Shadow its own
+2640:       // intercept) — it aims at the fox's current cell, through
+2641:       // the same capped heading as the generic hunt.
+2642:       this._turnMonster(m, pcx, pcy);
+2643:       // F-GAME-51: the stalk is ONE integration at stalk pace —
+2644:       // steering aims at the fox's cell itself and the bounded
+2645:       // acceleration (A = 1) does the curving the aim cell used
+2646:       // to fake. Slam reach below reads the derived cell, as
+2647:       // shipped.
+2648:       this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+2649:       const nd = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+2650:       if (nd <= 1) {
+2651:         b.state = "telegraph"; b.t = 0;
+2652:         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2653:           "the Shadow rears — its slam is coming");
+2654:       }
+2655:     } else if (b.state === "telegraph") {
+2656:       this._monsterSettle(m); // F-GAME-51: held — it plants its feet and its velocity dies inside the tell
+2657:       if (b.t >= (phase === 3 ? 1 : 2)) {
+2658:         b.state = "slam"; b.t = 0;
+2659:         b.slamTick = this.tickCount;
+2660:         b.slamCell = { gx: m.gx, gy: m.gy };
+2661:         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2662:           "the Shadow falls — the slam lands");
+2663:       }
+2664:     } else if (b.state === "slam") {
+2665:       this._monsterSettle(m); // F-GAME-51: held
+2666:       b.state = "exposed"; b.t = 0;
+2667:     } else if (b.state === "exposed") {
+2668:       this._monsterSettle(m); // F-GAME-51: held
+2669:       if (b.t >= (phase === 3 ? 2 : 3)) {
+2670:         // The wheel alternates its spends: a slam's exposure is
+2671:         // followed (phase 2+) by the rush; a rush's exposure is
+2672:         // followed by the stalk, so the slam always comes round
+2673:         // again — neither attack is the whole fight.
+2674:         if (phase >= 2 && !b.afterRush) { b.state = "wind"; b.t = 0; }
+2675:         else { b.state = "stalk"; b.t = 0; b.afterRush = false; }
+2676:       }
+2677:     } else if (b.state === "wind") {
+2678:       // F-GAME-41: while it winds, the Shadow turns at the cap
+2679:       // like everything else; the rush direction is taken from
+2680:       // that heading at rush start and locked — no mid-rush
+2681:       // re-aim (the rush below reads rushDir only).
+2682:       this._turnMonster(m, pcx, pcy);
+2683:       this._monsterSettle(m); // F-GAME-51: held — the rush starts from a body at rest
+2684:       if (b.t >= 1) {
+2685:         b.rushDir = { x: Math.round(Math.cos(m.heading)), y: Math.round(Math.sin(m.heading)) };
+2686:         b.rushTravelled = 0;
+2687:         b.state = "rush"; b.t = 0;
+2688:       }
+2689:     } else if (b.state === "rush") {
+2690:       // F-GAME-51: steering suspended. The desired velocity is
+2691:       // rushDir x min(4, MONSTER_SPEED_CEILING) (EE 1427/1429) with
+2692:       // A = GUARDIAN_RUSH_ACCEL — rushDir locked
+2693:       // from the heading at rush start, never re-aimed. The rush
+2694:       // accumulates travelled distance and ends at 4 cells or
+2695:       // when the constraint pass fully blocks it; then exposed,
+2696:       // as shipped. The fox's cell refuses it (F-GAME-44) through
+2697:       // the same enterable() as every other motion.
+2698:       const d = b.rushDir || { x: 0, y: 0 };
+2699:       this._monsterKinematics(m);
+2700:       // EE 1427: on the final tick the desired speed is the
+2701:       // distance REMAINING of the 4-cell travel, so the travel
+2702:       // cap stays exact at the capped speed — the rush takes
+2703:       // the ticks it takes. A tick that moves nothing (the
+2704:       // constraint pass let only the in-cell axis through) is a
+2705:       // constraint-block too: the rush ends, exposed.
+2706:       const remain = 4 - (b.rushTravelled || 0);
+2707:       let dvx = d.x * Math.min(4, MONSTER_SPEED_CEILING, remain);
+2708:       let dvy = d.y * Math.min(4, MONSTER_SPEED_CEILING, remain);
+2709:       const dvLen = Math.hypot(dvx, dvy);
+2710:       if (dvLen > remain && dvLen > 1e-12) { dvx *= remain / dvLen; dvy *= remain / dvLen; }
+2711:       const res = this._monsterMove(m, m.px + dvx * 4, m.py + dvy * 4, 0,
+2712:         { desired: { x: dvx, y: dvy }, accel: GUARDIAN_RUSH_ACCEL });
+2713:       b.rushTravelled = (b.rushTravelled || 0) + res.moved;
+2714:       if (res.blocked || res.moved < 1e-9 || b.rushTravelled >= 4 - 1e-9) {
+2715:         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2716:           "the Shadow rushes — and spends itself");
+2717:         b.state = "exposed"; b.t = 0; b.afterRush = true;
+2718:       }
+2719:     }
+2720:   }
+2721: 
+2722:   // --- gravity ---------------------------------------------------------------
+2723:   // v5 (feedback #25): down is remembered per WORLD, not per page.
+2724:   // A flip anywhere in a realm is the realm's down everywhere in
+2725:   // it, from then on — the memory lives on the realm, and every
+2726:   // scroll of the realm is kept in step with it. (PHYSICS Law 3
+2727:   // frames the naming as per-room; the per-world ruling is the
+2728:   // wider memory, and the law's text is Will's to amend — see
+2729:   // V5-REPORT.md.) Scrolls created before any flip still carry
+2730:   // their own gravDir, which gravityOf honors until the realm's
+2731:   // first flip sets the realm memory.
+2732: 
+2733:   gravityOf(realmId, sx, sy) {
+2734:     const remembered = this.realmGravity.get(realmId);
+2735:     if (remembered !== undefined) return remembered;
+2736:     const s = this.getScroll(realmId, sx, sy, false);
+2737:     return s ? s.gravDir : 1;
+2738:   }
+2739:   flipGravity(realmId, sx, sy) {
+2740:     const next = -this.gravityOf(realmId, sx, sy);
+2741:     this.realmGravity.set(realmId, next);
+2742:     for (const s of this.scrolls.values()) {
+2743:       if (s.realmId === realmId) s.gravDir = next;
+2744:     }
+2745:     this.log("warp", realmById(realmId).name,
+2746:       `down is now ${next > 0 ? "down" : "up"} across the whole realm — the world remembers`);
+2747:     return next;
+2748:   }
+2749:   // Attune this view to a gravity the SHARED chart declares (the
+2750:   // gravity scroll, demo10): the realm's down as read back from
+2751:   // subspace, applied without a flip's inscription — reading is not
+2752:   // writing. Every scroll of the realm is kept in step, exactly as
+2753:   // a flip keeps them. Returns true when the realm's down actually
+2754:   // changed under this call.
+2755:   applyRealmGravity(realmId, dir) {
+2756:     const next = dir < 0 ? -1 : 1;
+2757:     const changed = this.realmGravity.get(realmId) !== next;
+2758:     this.realmGravity.set(realmId, next);
+2759:     for (const s of this.scrolls.values()) {
+2760:       if (s.realmId === realmId) s.gravDir = next;
+=== world.js monsterVisible 2420-2510 ===
+2420:     m.restTicks = 0;
+2421:     m.mode = null; // EE 1088 (P-3): carried through a rift, the trail is cold
+2422:     m.lastKnown = null;
+2423:     m.searchTicks = 0;
+2424:     this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+2425:       `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+2426:     return true;
+2427:   }
+2428:   monsterVisible(m) {
+2429:     if (!m.alive) return false;
+2430:     if (m.kind === "wisp") return true; // the training thing stays in the light
+2431:     if (m.engaged) return true; // EE 995: engaged things do not fade
+2432:     // Item #6: the husk does not phase-dance — it stays shown for
+2433:     // two phases of three (the Bright Charm's longer glimpse is
+2434:     // its natural state, inside this same visibility mechanism).
+2435:     if (m.kind === "husk") return m.phase !== 2;
+2436:     if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+2437:     if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+2438:     if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+2439:     if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
+2440:     // THE FLICKER: shown fully at rest; while bursting it is between
+2441:     // glimpses — the phase mechanism inverted from the glimmer,
+2442:     // showing only on phase 2. Visibility only, never invulnerability.
+2443:     if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
+2444:     return m.phase === 0;
+2445:   }
+2446:   // A strike that lands: the thing is edited out of the world, and
+2447:   // the place keeps the scar — an override the generator will honor
+2448:   // on every future derivation of that chunk.
+2449:   strikeMonster(m, strikerCell = null) {
+2450:     if (!m.alive) return false;
+2451:     // A2-MONSTER: a braced thing turns the blow — the guard/brace
+2452:     // action's whole worth. The glance spends the brace, deals
+2453:     // nothing, and does not count as a landed strike (no recoil).
+2454:     // THE BRACEHOLD: its brace turns only a FRONTAL blow (the fox
+2455:     // inside its heading arc, the F-GAME-41 gate read the other
+2456:     // way) — a strike from behind its arc lands true and does not
+2457:     // spend the brace. With no striker cell named, the old rule
+2458:     // stands whole (the blow is read as frontal).
+2459:     if ((m.guardTicks || 0) > 0) {
+2460:       const rearArc = m.kind === "bracehold" && strikerCell &&
+2461:         facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+2462:       if (!rearArc) {
+2463:         m.guardTicks = 0;
+2464:         this.log("guard", realmById(m.realmId).name,
+2465:           `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : "dark thing"} braces — the strike glances off`);
+2466:         return false;
+2467:       }
+2468:     }
+2469:     m.hp--;
+2470:     // A2-MONSTER: every landed strike recoils the thing — the view
+2471:     // flinches its mesh on recoilTicks (the countdown lives
+2472:     // here; movement does not — the hunt's discipline is pinned). hurtSeq lets the view sound
+2473:     // the hurt noise exactly when a strike truly landed.
+2474:     m.recoilTicks = RECOIL_TICKS;
+2475:     m.hurtSeq = (m.hurtSeq || 0) + 1;
+2476:     if (m.hp > 0) {
+2477:       // EE 1023 (item 3): a struck thing AGGROES. It engages —
+2478:       // phase pinned, there to be struck at — and hunts the fox
+2479:       // past its haunt until the grudge cools (the monster step
+2480:       // keeps the clock). The training wisp is exempt: it waits
+2481:       // where it was set, for learning on.
+2482:       if (m.kind !== "wisp") {
+2483:         m.aggro = true;
+2484:         m.aggroTicks = AGGRO_TICKS;
+2485:         if (!m.engaged) { m.engaged = true; m.phase = 0; }
+2486:         // EE 1034 (item 3): the pack answers a blow. Surface things
+2487:         // near a struck thing share its grudge — striking one of a
+2488:         // group is striking the group. Item #6: the husk is
+2489:         // solitary — its blow calls no pack (and, its kind not
+2490:         // being "surface", a pack call never reaches it either).
+2491:         if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+2492:           if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+2493:               o.realmId !== m.realmId) continue;
+2494:           const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+2495:           if (pdx * pdx + pdy * pdy > 64) continue;
+2496:           o.aggro = true;
+2497:           o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+2498:           if (!o.engaged) { o.engaged = true; o.phase = 0; }
+2499:         }
+2500:       }
+2501:       this.log("strike", realmById(m.realmId).name,
+2502:         `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : "dark thing"} is struck and holds (${m.hp} left)`);
+2503:       return false;
+2504:     }
+2505:     m.alive = false;
+2506:     // F-GROK-9 (d): the dead thing's queued fight events die with
+2507:     // it — a status word ("it braces") must never outlive its creature.
+2508:     this.fightEvents = this.fightEvents.filter((ev) => ev.monsterId !== m.id);
+2509:     m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+2510:     const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+=== world.js tick loop head 1730-1765 (phase rotation, interval caller) ===
+1730:       guardOn = !!this.loginGuard;
+1731:     }
+1732:     const speed = this.monsterSpeed();
+1733:     // EE 1034 (item 3): the fox's travel this tick, for intercepts.
+1734:     if (player) {
+1735:       const pvx = cellOfBlock(player.bx), pvy = cellOfBlock(player.bz);
+1736:       this._playerVel = this._playerCell
+1737:         ? { x: pvx - this._playerCell.x, y: pvy - this._playerCell.y }
+1738:         : { x: 0, y: 0 };
+1739:       this._playerCell = { x: pvx, y: pvy };
+1740:     }
+1741:     for (const m of this.monsters) {
+1742:       if (!m.alive) continue;
+1743:       if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+1744:       if (m.aggro && m.aggroTicks !== undefined && --m.aggroTicks <= 0) m.aggro = false;
+1745:       // P-4: the flute snare counts down in ticks, beside the
+1746:       // aggro grudge; `snared` is this tick's truth, read before
+1747:       // the count falls so a fresh snare slows its first tick.
+1748:       const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+1749:       if (snared) m.snareTicks--;
+1750:       if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+1751:       if (!player || player.realmId !== m.realmId) continue;
+1752:       if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+1753:       const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1754:       const ddx = pcx - m.gx, ddy = pcy - m.gy;
+1755:       // EE 1037 (item 3): the Shadow keeps its own counsel — while
+1756:       // the fox is in its realm its fight is the state machine
+1757:       // below, not the generic hunt. (When the tick presents no
+1758:       // player — a featured introduction — the loop has already
+1759:       // continued above, so the fight holds its breath like
+1760:       // everything else.)
+1761:       if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+1762:       if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1763:       // F-GAME-42 (EE 1368): the hysteresis window — while it
+1764:       // runs, the thing neither engages, hunts, nor fights the
+1765:       // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+=== who calls tick / setInterval in game3.js + world.js ===
+game3.js:1167:    this.timer = setInterval(() => this._tick(), 100);
+game3.js:2336:trailTimer = setInterval(trailRender, 110);
+game3.js:3284:setInterval(solverTick, 1000);
+game3.js:8366:setInterval(() => { try { flushDialPending(); } catch (e) { /* the gap will open */ } }, 2000);
+game3.js:11203:        mouseHoldTimer = setInterval(() => {
+game3.js:12043:setInterval(() => {
+game3.js:12207:setInterval(() => { backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, 20000);
+game3.js:12208:setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+game3.js:12427:    const backstop = setInterval(() => {
+index.html:66393:    this.timer = setInterval(() => this._tick(), 100);
+index.html:67562:trailTimer = setInterval(trailRender, 110);
+index.html:68510:setInterval(solverTick, 1000);
+index.html:73592:setInterval(() => { try { flushDialPending(); } catch (e) { /* the gap will open */ } }, 2000);
+index.html:76429:        mouseHoldTimer = setInterval(() => {
+index.html:77269:setInterval(() => {
+index.html:77433:setInterval(() => { backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, 20000);
+index.html:77434:setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+index.html:77653:    const backstop = setInterval(() => {
+890:  tick() {
+1167:    this.timer = setInterval(() => this._tick(), 100);
+1193:  _tick() {
+1250:// is poll-driven, music.tick() derives the wanted state from
+9090:    `tick ${sub.tickCount} · living cells here ${sub.totalLife()} (genesis ${sub.genesisLife ?? "—"}) · monster speed ${sub.monsterSpeed()} · Life density at feet ${density}/9 · neighbor pressure ${pressure.toFixed(2)}`;
+11971:  music.tick(); // MW-2: the music state machine rides the same frame
+12052:  sub.tick(presented ? null : {
+12429:      tick();
+=== game3.js familiarSeen + visionReveals ===
+4982:  else if (visionReveals(m)) target = 0.55;
+5112:    const revealed = visionReveals(m);
+6162:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+6557:    if (!familiarSeen(m)) continue;
+6601:    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+6941:function visionReveals(m) {
+6951:function familiarSeen(m) {
+6952:  return sub.monsterVisible(m) || visionReveals(m);
+13235:  familiarSeen: (id) => {
+13237:    return m ? familiarSeen(m) : false;
+6930: // the sense waking IS the feedback: the dark gives up its shapes,
+6931: // lit. (Joy's Hall line already promised it: "Your vision
+6932: // alone can fix it.") An N press outside the Hall is a quiet
+6933: // non-response — the toggle rule in world.js simply declines.
+6934: function playerInHall() {
+6935:   return state.realm === DUNGEON.realm &&
+6936:     inTheHall(state.pos.x, state.pos.y, state.pos.z);
+6937: }
+6938: function foxVisionActive() {
+6939:   return state.foxVision && playerInHall();
+6940: }
+6941: function visionReveals(m) {
+6942:   if (!foxVisionActive() || !m.alive || m.realmId !== state.realm) return false;
+6943:   return foxVisionReveals(m,
+6944:     cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z)));
+6945: }
+6946: // Seen: shown by the phases, or revealed by Fox Vision. The
+6947: // strike and the reach both read this one word — what the Vision
+6948: // shows the fox, the fox can strike; and it can strike back.
+6949: // Vision cuts both ways, which is what makes it a sense and not
+6950: // a cheat: inside the Hall, everything is simply THERE.
+6951: function familiarSeen(m) {
+6952:   return sub.monsterVisible(m) || visionReveals(m);
+6953: }
+6954: function toggleFoxVision() {
+6955:   state.foxVision = foxVisionToggle(state.foxVision, playerInHall());
+6956: }
+6957: 
+6958: // ---------- the instrument: numbers are the teleport ----------------------------
+6959: 
+6960: const NUMBER_KEYS = {
+6961:   Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6,
+6962:   Digit7: 7, Digit8: 8, Digit9: 9, Digit0: 10, Minus: 11,
+6963: };
+6964: const LETTER_KEYS = ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "BracketLeft"];
+6965: 
+6966: function playNote(n) {
+6967:   sfx.unlock();
+6968:   sfx.pluck(n - 1);
+6969:   state.notesPlayed++;
+6970:   // v5 (feedback #9): repeats count. A tune is three notes played,
+=== cdp harness evalJs / sleep / waitFor definitions ===
+29:function check(name, cond, extra = "") {
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+111:async function evalJs(expression) {
+159:  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+177:  if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+206:  const consoleWasOpen = await evalJs("NOVA_FOX3.nfConsole.isOpen()");
+208:    await evalJs("NOVA_FOX3.nfConsole.close()");
+214:    if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
+215:      await evalJs("NOVA_FOX3.state.gravDir = 1;");
+217:    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+239:      if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+244:      if (await evalJs("!!NOVA_FOX3.state.dead")) { reason = "dead"; break; }
+246:          !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+247:          !(await evalJs("!!NOVA_FOX3.state.transit"))) { reason = "folded"; break; }
+257:    if (consoleWasOpen && !(await evalJs("NOVA_FOX3.nfConsole.isOpen()"))) {
+258:      await evalJs("NOVA_FOX3.nfConsole.open()");
+280:async function waitFor(expr, timeoutMs, label) {
+283:    if (await evalJs(expr)) return true;
+330:    try { booted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+336:    await evalJs("NOVA_FOX3.kernels.usingWasm") === true);
+338:    await evalJs("NOVA_FOX3.state.realm") === "nova");
+345:    await evalJs("Object.keys(NOVA_FOX3.palettes()).length") === 10);
+353:  const novaCoord = await evalJs("NOVA_FOX3.realmCoord('nova')");
+366:    await evalJs("NOVA_FOX3.paletteNow().applied") === "nova" &&
+367:    await evalJs("NOVA_FOX3.paletteNow().fog") === derivedNova.fog &&
+368:    await evalJs("NOVA_FOX3.homePalette().fog") === derivedNova.fog &&
+369:    await evalJs("NOVA_FOX3.homePalette().accent") === derivedNova.accent &&
+370:    await evalJs("NOVA_FOX3.homePalette().accent2") === derivedNova.accent2 &&
+373:    await evalJs("NOVA_FOX3.applyPalette('logos'), NOVA_FOX3.paletteNow().fog") ===
+374:      await evalJs("NOVA_FOX3.palettes().logos.fog") &&
+1: // Nova Fox demo3 — end-to-end playtest of the SHIPPED index.html in
+2: // headless Chrome over CDP. Drives the real input path (keyboard and
+3: // mouse events through the page's own handlers) along the v5
+4: // fresh-player path the re-sequenced guide guarantees:
+5: //   boot under the phext logo panel (bypass it) -> wake/rifts ->
+6: //   walk + jump -> the instrument (one number) -> the bridge tune
+7: //   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+8: //   -> the fight surfaces just in time at the wisp (two strikes,
+9: //   the Star Lance) -> the mark beat: a grand brush shapes the
+10: //   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+11: //   the gesture beat: a drawn triangle crosses -> a repeated-digit
+12: //   tune (2-2-2) opens its rift -> a shift-drag plays the flute ->
+13: //   a monster's contact drops HP and sounds the noise cue -> the
+14: //   Deep Stone completes the quest -> the board -> the Arrival
+15: //   memory screen opens the status board -> zero console errors.
+16: // Run: node cdp_test3.mjs   (exits non-zero on any failure)
+17: import { spawn } from "node:child_process";
+18: import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+19: import { tmpdir } from "node:os";
+20: import { dirname, join } from "node:path";
+21: import { fileURLToPath, pathToFileURL } from "node:url";
+22: import { createHash } from "node:crypto";
+23: 
+24: const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+25: const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+26: const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+27: 
+28: let pass = 0, fail = 0;
+29: function check(name, cond, extra = "") {
+30:   if (cond) { pass++; console.log(`  ok  ${name}`); }
+31:   else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+32: }
+33: const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+34: 
+35: const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+36: const POLICY = process.env.NF_POLICY ||
+37:   "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+38: const policyExists = existsSync(POLICY);
+39: const policySha = policyExists
+40:   ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+41:   : null;
+42: const chromeArgs = [
+43:   "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+44:   "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+45:   "--autoplay-policy=no-user-gesture-required",
+46: ];
+47: if (policyExists) {
+48:   chromeArgs.push(
+49:     `--hatch-webgl-allowed-domains-file=${POLICY}`,
+50:     `--hatch-webgl-allowed-domains-sha256=${policySha}`,
+51:   );
+52: }
+53: chromeArgs.push(
+54:   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+55:   "about:blank",
+56: );
+57: const chrome = spawn(CHROME, chromeArgs,
+58:   { stdio: ["ignore", "ignore", "pipe"] });
+59: let chromeErr = "";
+60: chrome.stderr.on("data", (d) => { chromeErr += d; });
+61: 
+62: async function wsUrl() {
+63:   for (let i = 0; i < 50; i++) {
+64:     try {
+65:       const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+66:       const list = await r.json();
+67:       const page = list.find((t) => t.type === "page");
+68:       if (page) return page.webSocketDebuggerUrl;
+69:     } catch (e) { /* not up yet */ }
+70:     await sleep(200);
+71:   }
+72:   throw new Error("devtools endpoint never came up");
+73: }
+74: 
+75: let msgId = 0;
+76: const pending = new Map();
+77: const consoleErrors = [];
+78: let ws;
+79: function send(method, params = {}) {
+80:   return new Promise((resolve, reject) => {
+81:     const id = ++msgId;
+82:     // Bounded wait (demo14, BUILD return for Item #1): a CDP
+83:     // response that never arrives must FAIL NAMING the call, not
+84:     // hang the harness into Node's "unsettled top-level await"
+85:     // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+86:     // That abort's root cause: this harness shared debugging
+87:     // port 9335 with sibling trees' harnesses; a sibling's
+88:     // wsUrl() finds the FIRST page on the shared port — another
+89:     // tree's Chrome — and its Page.navigate / shutdown steals or
+90:     // kills this run's page mid-evaluate, so the response never
+91:     // comes and, with no timer and no close handling, nothing
+92:     // ever settled the promise. The port is private now (above);
+93:     // this timeout is the second half of the fix: 30 s is far
+94:     // beyond any single call's honest work here, and it does not
+95:     // swallow failures — the check awaiting the call fails, by
+96:     // name, and the summary still prints.
+97:     const timer = setTimeout(() => {
+98:       pending.delete(id);
+99:       reject(new Error(
+100:         `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+101:     }, 30000);
+102:     pending.set(id, {
+103:       label: method,
+104:       resolve: (v) => { clearTimeout(timer); resolve(v); },
+105:       reject: (e) => { clearTimeout(timer); reject(e); },
+106:     });
+107:     try { ws.send(JSON.stringify({ id, method, params })); }
+108:     catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+109:   });
+110: }
+111: async function evalJs(expression) {
+112:   const r = await send("Runtime.evaluate", {
+113:     expression, returnByValue: true, awaitPromise: true,
+114:   });
+115:   if (!r || !r.result) {
+116:     // A CDP error response carries no result; naming it beats the
+117:     // old crash ("Cannot read properties of undefined").
+118:     throw new Error("page evaluate returned no result for: " +
+119:       expression.slice(0, 80));
+120:   }
+121:   if (r.exceptionDetails) {
+122:     throw new Error("page exception: " +
+123:       (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+124:   }
+125:   return r.result.value;
+126: }
+127: async function keyDown(k, code) {
+128:   await send("Input.dispatchKeyEvent", {
+129:     type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+130:   });
+131: }
+132: async function keyUp(k, code) {
+133:   await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+134: }
+135: async function key(k, code) {
+136:   await keyDown(k, code);
+137:   await sleep(90);
+138:   await keyUp(k, code);
+139:   await sleep(130);
+140: }
+=== DONE ===

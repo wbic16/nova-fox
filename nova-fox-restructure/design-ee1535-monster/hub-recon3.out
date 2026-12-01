@@ -1,0 +1,531 @@
+===realmSurfaceCount / cap / pack / shared lists===
+372:export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+377:export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+378:export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+379:export const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
+381:export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+382:export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+388:// composition, PURSUIT_CAP_CELLS) survive as limits on the
+416:// value is min(PURSUIT_CAP_CELLS, ceiling) = the ceiling —
+442:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+669:  return dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+1328:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+1344:          FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+1464:  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+1472:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+1697:    // haunt radius is FAMILIAR_RANGE_CELLS (24 cells since
+1723:      if (gdx * gdx + gdy * gdy > FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS ||
+1760:      // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+1765:          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+1777:          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+1785:      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+1786:      // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+1798:      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+1806:      // armLoginGuard: _disengage opens the REENGAGE window for
+1810:        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+1815:          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+1825:      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+1870:        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — as a DESIRED-velocity ceiling (F-GAME-51): v' = v + a never overshoots the desired velocity, so the cap is a true |v| invariant and escape at a run stays real (the pace factors below only ever take pace away)
+1891:        if (m.kind === "husk") pace = steps * SNARE_FACTOR; // Item #6: slow by nature — half pace, and half spool (A = 0.5)
+1892:        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+1894:        else if (snared) pace = steps * SNARE_FACTOR;
+1903:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+1904:        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+1905:        if (m.kind === "thicket") this._noteSeen(m, pcx, pcy); // THE THICKET shares the pack's memory exactly as a glimmer
+1918:          this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
+1923:        let homePace = m.kind === "husk" ? speed * SNARE_FACTOR
+1924:          : m.kind === "bracehold" ? (snared ? speed * SNARE_FACTOR * SNARE_FACTOR : speed * SNARE_FACTOR)
+1925:          : snared ? speed * SNARE_FACTOR : speed;
+1963:          if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+1969:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+2219:  _realmSurfaceCount(realmId) {
+2232:  _noteSeen(m, pcx, pcy) {
+2255:    m.reengageTicks = REENGAGE_TICKS; // F-GAME-42: the hysteresis window opens with the break
+2274:  // leaves its radius (FAMILIAR_RANGE_CELLS around the login
+3370:// flute moves at SNARE_FACTOR for SNARE_TICKS physics ticks (the
+3375:// come out averaging exactly SNARE_FACTOR over any window
+3377:export const SNARE_TICKS = 6;
+3378:export const SNARE_FACTOR = 0.5;
+3380:  const total = (acc || 0) + steps * SNARE_FACTOR;
+3415:export const FLICKER_SNARED_STOP_TICKS = 10;
+3417:  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+      const pvx = cellOfBlock(player.bx), pvy = cellOfBlock(player.bz);
+      this._playerVel = this._playerCell
+        ? { x: pvx - this._playerCell.x, y: pvy - this._playerCell.y }
+        : { x: 0, y: 0 };
+      this._playerCell = { x: pvx, y: pvy };
+    }
+    for (const m of this.monsters) {
+      if (!m.alive) continue;
+      if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+      if (m.aggro && m.aggroTicks !== undefined && --m.aggroTicks <= 0) m.aggro = false;
+      // P-4: the flute snare counts down in ticks, beside the
+      // aggro grudge; `snared` is this tick's truth, read before
+      // the count falls so a fresh snare slows its first tick.
+      const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+      if (snared) m.snareTicks--;
+      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+      if (!player || player.realmId !== m.realmId) continue;
+      if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+      const ddx = pcx - m.gx, ddy = pcy - m.gy;
+      // EE 1037 (item 3): the Shadow keeps its own counsel — while
+      // the fox is in its realm its fight is the state machine
+      // below, not the generic hunt. (When the tick presents no
+      // player — a featured introduction — the loop has already
+      // continued above, so the fight holds its breath like
+      // everything else.)
+      if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+      // F-GAME-42 (EE 1368): the hysteresis window — while it
+      // runs, the thing neither engages, hunts, nor fights the
+      // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+      // which clears the window on the spot (his choice to fight).
+      let heldOff = false;
+      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") {
+        if ((m.reengageTicks || 0) > 0) {
+          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+          else m.reengageTicks--;
+        }
+        heldOff = (m.reengageTicks || 0) > 0;
+      }
+      // EE 995 (item 9): entering the player's sphere ENGAGES a
+      // surface thing of the dark — its phase pins to visible,
+      // the strike can always find it, and the reaper below will
+      // never sink it back WHILE it stays engaged. F-GAME-33:
+      // what has found you stays — until you leave it behind
+      // (the disengage block immediately below).
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && !m.engaged && !heldOff && !guardOn &&
+          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+        m.engaged = true;
+        m.phase = 0;
+        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the dark thing has entered the fox's sphere — it will not fade now");
+      }
+      // F-GAME-33 (EE 1328): engagement ENDS. A thing the fox has
+      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+      // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+      // radius at once — lets go: _disengage clears the latch with
+      // its fight clock and the pack's memory, and the branches
+      // below then treat it as a thing that never engaged (search
+      // memory gone, it drifts home; the reaper may sink it there).
+      // EE 1368 (F-GAME-42) STRENGTHENING: the range break applies
+      // EVEN WHILE the strike-grudge burns — a4cda5f exempted
+      // aggro, and at the pursuit cap that exemption held a fleeing
+      // fox in a fight for the grudge's whole 300 ticks. Aggro
+      // memory itself is untouched (AGGRO_TICKS unchanged, the
+      // grudge flag keeps its own clock); it may remember the fox,
+      // it may not hold a pursuit: _disengage gates pursuit behind
+      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+      // this block sits below the in-realm continue, so leaving
+      // the realm pauses it, exactly as it pauses the fight clock.
+      // F-GAME-44 (EE 1446): the flicker stands in this list now.
+      // It has always ENGAGED like the others (the engage list above
+      // names it) but could never let go by distance, so an engaged
+      // flicker's fight clock fed on indefinitely. It likewise joins
+      // the hysteresis countdown above and the login-guard clear in
+      // armLoginGuard: _disengage opens the REENGAGE window for
+      // every kind it releases, and the window must be able to run
+      // out for the release to mean what it means for the others.
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && (m.engaged || m.aggro)) {
+        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+        if (ddx * ddx + ddy * ddy > hard * hard) {
+          this._disengage(m);
+        } else if (ddx * ddx + ddy * ddy > rr * rr) {
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
+        }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+---1880-2000---
+        // stay married.
+        this._turnMonster(m, tx, ty);
+        // F-GAME-51: the composed steps become a desired PACE, and
+        // the step-split accumulators (snare x0.5, husk x0.5,
+        // bracehold x0.5, composing multiplicatively) become pace
+        // FACTORS on that desired velocity — the same average pace
+        // over any window, exact continuously instead of by
+        // integer carry. (snaredSteps / huskSteps / braceholdSteps
+        // stay exported and pinned as pure functions; movement
+        // reads the factor.)
+        let pace = steps;
+        if (m.kind === "husk") pace = steps * SNARE_FACTOR; // Item #6: slow by nature — half pace, and half spool (A = 0.5)
+        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above (the burst pace, or 0 on the stop) — the snare's factor must not re-split it */ }
+        else if (snared) pace = steps * SNARE_FACTOR;
+        // ONE integration toward the target — the fox's cell, or
+        // the flicker's captured burst target. The constraint pass
+        // inside _monsterMove holds the F-GAME-44 bubble: the body
+        // presses to the adjacent cell and settles there, still
+        // wanting — it never stops wanting against a living target.
+        this._monsterMove(m, tx, ty, pace, { hunt: true });
+        // EE 1088 (P-3): contact is remembered — the fox's cell is
+        // the pack's last known place, shared with the pack.
+        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+        if (m.kind === "thicket") this._noteSeen(m, pcx, pcy); // THE THICKET shares the pack's memory exactly as a glimmer
+      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") && m.lastKnown &&
+                 (m.mode === "hunt" || m.mode === "search")) {
+        // EE 1088 (P-3): the trail has gone cold — search the last
+        // known place briefly, then give up and go home.
+        if (m.kind === "flicker") {
+          // THE FLICKER searches on its transit beat too: bursts and stops.
+          const cyc = flickerCycleTicks(snared);
+          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+          m._flickerBursting = bursting;
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+        } else {
+          this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
+        }
+      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+        // F-GAME-51: the drift home is ONE integration at the
+        // kind's pace — the splits are pace factors, as in the hunt.
+        let homePace = m.kind === "husk" ? speed * SNARE_FACTOR
+          : m.kind === "bracehold" ? (snared ? speed * SNARE_FACTOR * SNARE_FACTOR : speed * SNARE_FACTOR)
+          : snared ? speed * SNARE_FACTOR : speed;
+        if (m.kind === "flicker") {
+          // THE FLICKER drifts home on the same fixed beat: burst or hold.
+          const cyc = flickerCycleTicks(snared);
+          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+          m._flickerBursting = bursting;
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          homePace = bursting ? (snared ? speed : speed * 2) : 0;
+        }
+        this._monsterMove(m, m.hx, m.hy, homePace);
+      }
+      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+      // with the fox in its realm accrues its fight, morphs, and
+      // acts on its ticks. (A recoiling thing still accrues: the
+      // flinch costs it movement above, not time.)
+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+    }
+    // EE 995 (item 9): things of the dark also RISE at random
+    // intervals while the fox walks a realm — not only when a
+    // scroll is first opened. The wait is drawn fresh each time
+    // from the tick's own hash (45–149 ticks, irregular by
+    // construction); a rise lands at the sphere's approach
+    // (56–66 cells since F-GAME-33 — beyond even the old engage
+    // radius, so it arrives as an encounter, not an ambush); the local hunt is capped at five so a
+    // realm stays wanderable.
+    if (player && player.realmId !== "workshop" && player.realmId !== "blade-guide" && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds; the Workshop (EE ~1395) holds no monsters, so nothing rises there either; the Blade Guide (F-GAME-52) holds no monsters either — the Guide's ground is an audience, not a hunting ground, so nothing rises there
+      if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
+        this._nextSpawnTick = this.tickCount + 45 +
+          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+      }
+      if (this.tickCount >= this._nextSpawnTick) {
+        this._nextSpawnTick = this.tickCount + 45 +
+          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+        let local = 0;
+        for (const m of this.monsters) {
+          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale") || m.realmId !== player.realmId) continue;
+          const dx = m.gx - pcx, dy = m.gy - pcy;
+          if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+        }
+        // EE 1088 (P-3): a rise lands beyond the farthest sight —
+        // never in plain view of the fox it will hunt — and the
+        // realm's standing bound caps the rise as it caps the
+        // scroll-open spawn.
+        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+          const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+          const ang = (hsh % 628) / 100, dist = RISE_MIN_CELLS + ((hsh >> 3) % 11);
+          const gx = pcx + Math.round(Math.cos(ang) * dist);
+          const gy = pcy + Math.round(Math.sin(ang) * dist);
+          this.spawnMonster(player.realmId, gx, gy, "surface");
+          this.log("rise", `${realmById(player.realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+            "unbidden, the dark sends another — it rose at a random hour");
+        }
+      }
+    }
+    // Despawn and reaping (v5, feedback #1).
+    if (this.monsters.length) {
+      const psx = player ? scrollOfBlock(player.bx) : 0;
+      const psy = player ? scrollOfBlock(player.bz) : 0;
+      const kept = [];
+      for (const m of this.monsters) {
+        if (!m.alive) {
+          // Reap the dead once the view has had its minute.
+          if (this.tickCount - (m.diedAt ?? this.tickCount) > 90) continue;
+          kept.push(m);
+          continue;
+        }
+        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") {
+          if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+          const atHome = m.gx === m.hx && m.gy === m.hy;
+          const msx = Math.floor(m.gx / LIFE_N), msy = Math.floor(m.gy / LIFE_N);
+          const unwatched = !player || player.realmId !== m.realmId ||
+            Math.max(Math.abs(msx - psx), Math.abs(msy - psy)) >= 2;
+          if (atHome && unwatched && !m.engaged) {
+            m.restTicks = (m.restTicks || 0) + 1;
+            if (m.restTicks > 150) {
+---2200-2290---
+    const geo = this.geo ? this.geo.get(realmId) : null;
+    if ((!ov || ov.size === 0) && (!geo || geo.size === 0)) return h;
+    for (let y = WORLD_H - 1; y >= 0; y--) {
+      const key = `${bx},${y},${bz}`;
+      let b;
+      if (ov && ov.has(key)) b = ov.get(key);
+      else if (geo && geo.has(key)) b = geo.get(key);
+      else if (y > h) continue; // open air above the generated surface
+      else {
+        b = baseBlockAt(this, realmId, bx, y, bz, h);
+        if (b === CARVE) b = BLOCK.AIR;
+      }
+      if (b !== BLOCK.AIR) return y;
+    }
+    return 0; // a column carved to the bedrock: the bedrock holds
+  }
+
+  // EE 1088 (P-3): how many living surface things a realm holds —
+  // the standing bound both automatic sources consult.
+  _realmSurfaceCount(realmId) {
+    let n = 0;
+    for (const m of this.monsters) {
+      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+    }
+    return n;
+  }
+
+  // EE 1088 (P-3): contact, remembered and shared. The fox's cell
+  // becomes the pack's last known place: packmates within the
+  // strike-aggro radius (the pack is the group that already answers
+  // a blow together) are told, so when the trail dies the whole
+  // pack — not just the one who saw him — searches the same ground.
+  _noteSeen(m, pcx, pcy) {
+    m.mode = "hunt";
+    m.lastKnown = { x: pcx, y: pcy };
+    m.searchTicks = 0;
+    for (const o of this.monsters) {
+      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+          o.realmId !== m.realmId) continue;
+      const dx = o.gx - m.gx, dy = o.gy - m.gy;
+      if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+      o.lastKnown = { x: pcx, y: pcy };
+      if (o.mode === "search") o.searchTicks = SEARCH_TICKS; // fresh trail: full clock
+      else if (!o.mode) o.mode = "hunt"; // at rest: it joins the pack's hunt
+    }
+  }
+
+  // F-GAME-33 (EE 1328): let go. The latch, the fight clock and
+  // the pack's memory of the fox clear together — the thing is a
+  // never-engaged thing again: it drifts home in the hunt's own
+  // else-branch, rests there, and can sink under the reaper's
+  // ordinary unwatched rule. Written in the log, like the engage.
+  _disengage(m) {
+    m.engaged = false;
+    m.beyondTicks = 0;
+    m.reengageTicks = REENGAGE_TICKS; // F-GAME-42: the hysteresis window opens with the break
+    m.fightTicks = 0;
+    m.fightStage = 0;
+    m.nextActionTick = 0;
+    m.actionSeq = 0;
+    m.guardTicks = 0;
+    m.mode = null;
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("disengage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+      "the fox is gone from its world — the dark thing lets go and turns for home");
+  }
+
+  // F-GAME-43 (EE 1368): the login guard. Armed by the view at
+  // spawn (game3.js, beside the Arrival placement): for up to
+  // LOGIN_GUARD_TICKS the fox's threshold is safe — engagements
+  // targeting him from before the login clear at once, nothing
+  // engages, hunts, fights, or rises while it holds (the tick
+  // reads this.loginGuard), and it ends the first tick the fox
+  // leaves its radius (FAMILIAR_RANGE_CELLS around the login
+  // cell) or when its ticks run out, whichever comes first.
+  armLoginGuard(cx, cy) {
+    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+    // F-GAME-44 (EE 1446): the flicker clears with the others below.
+    for (const m of this.monsters) {
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && m.engaged) this._disengage(m);
+    }
+    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+      "the fox arrives under guard — the threshold holds while he finds his feet");
+  }
+
+  // F-GAME-41 (EE 1364): turn the monster's heading toward a cell
+  // by at most the turn cap. A monster with no heading yet (it has
+  // never hunted) takes the desired heading whole — that is its
+  // engagement facing, not a turn. Standing on the target cell
+  // turns nothing: there is no direction to face.
+===TUNNEL / surface branches===
+958:export function patchField(realmId, x, z) {
+3042:const TUNNEL_BLOCKS = {
+3056:  return TUNNEL_BLOCKS[realmId] ?? BLOCK.STONE;
+3883:      return patchField(realmId, x, z) > 0.55
+3894:    const patch = patchField(realmId, x, z) - 0.5;
+// and axis-aligned: the block world is axis-aligned, and a curved
+// bore would need non-block geometry — the fakery this replaces.
+//
+// Line shapes:
+//   tun|<crafter>|<ts>|<endA>|<endB>
+//     an end: <realmId>,<mx>,<mz>,<dx>,<dz>,<floorY>,<gdir>
+//     (mx, mz): the mouth block; (dx, dz): the bore's unit axis,
+//     pointing INTO the tunnel; floorY: the gravity surface's top
+//     block at the mouth; gdir: down there (1 or -1).
+//   tunx|<crafter>|<realmA>|<realmB>|<ts>   (pair sorted)
+
+export const TUNNEL_LEN = 15; // blocks of bore from the mouth plane
+const TUNNEL_BLOCKS = {
+  // A2-CARVE (EE 1245): every realm lines its half of the bore in its
+  // OWN block — one distinct substance per band, all eleven realms —
+  // so the kaleido blend in tunnelBlockAt can actually show the two
+  // realities meeting in the carved walls.
+  nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+  logos: BLOCK.SANDSTONE, willow: BLOCK.MOSS, elven: BLOCK.WOOD,
+  delta: BLOCK.SHALE, halycon: BLOCK.VAULT,
+  "ni-knight": BLOCK.BRICK, orchid: BLOCK.DEEPSTONE, plain: BLOCK.BEDROCK,
+  workshop: BLOCK.CRYSTAL, // EE ~1395: the Workshop lines its bore in crystal — a twelfth distinct lining for a twelfth realm
+  "blade-guide": BLOCK.EMBER, // F-GAME-52: the Blade Guide lines its bore in ember — a thirteenth distinct lining for a thirteenth realm
+  "jenny-codex": BLOCK.REDROCK, // F-GAME-52: the Jenny Codex lines its bore in redrock — a fourteenth distinct lining for a fourteenth realm
+};
+export function tunnelBlockFor(realmId) {
+    if (strataBand(realmId, y)) return BLOCK.SHALE;
+    return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+  }
+  // Trust Fall wears the strata form in its own red (item 3) —
+  // and, since P-5, its own bands: period 9, seed-derived phase,
+  // no longer Ashfall's geology copied verbatim. The REDROCK cap
+  // and the two layers under it are untouched, so Trust's surface
+  // and near-surface columns stand exactly as they did.
+  if (realmId === "trust") {
+    if (y === h) return BLOCK.REDROCK;
+    if (y >= h - 2) return BLOCK.REDROCK;
+    if (strataBand(realmId, y)) return BLOCK.SHALE;
+    return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+  }
+  if (y === h) {
+    // v5 (feedback #10, #16): the meadow has character now — lush
+    // patches wear moss, dry flats wear sandstone, and the two
+    // noises disagree enough that the patches wander organically.
+    // EE 995 (item 3): the thresholds and caps are per-realm —
+    // Ni-Knight is stone-flagged, Logos wears sandstone (gold
+    // mesas), Delta's river bed is sandstone, Elven shade is
+    // moss-dominant. P-5: the caps and thresholds are the realm's
+    // recorded mix (REALM_GEN) — the same values, one record —
+    // and the meadow reads are clustered by the patch field.
+    const seed = realmById(realmId).seed;
+    if (g.mix === "flags") {
+      return (x + z) % 17 === 0 ? BLOCK.BRICK : BLOCK.STONE;
+    }
+    if (g.mix === "sand") return BLOCK.SANDSTONE;
+    if (g.mix === "pale") {
+      // Halycon's pale flats: sandstone dusted with shale where
+      // the patch field rides high. (EE 995 left Halycon's surface
+      // byte-identical to Logos'; P-5 parts the mixes measurably.)
+      return patchField(realmId, x, z) > 0.55
+        ? BLOCK.SHALE : BLOCK.SANDSTONE;
+    }
+    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+    // The worn path (nova): the walk from the arrival pad to the
+    // Hall's shaft, worn into the dress. Surface only.
+    if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+    // The meadow mix, clustered (P-5): the slow patch field
+    // (cell 26) breathes on both thresholds, so moss gathers
+    // into meadows and dry sandstone into flats — no two
+    // stretches alike, and none of it static.
+    const patch = patchField(realmId, x, z) - 0.5;
+    const lush = vnoise(`${seed}|lush`, x, z, 9);
+    if (lush > g.lushT + patch * 0.3) return BLOCK.MOSS;
+    const dry = vnoise(`${seed}|dry`, x, z, 14);
+    if (dry > g.dryT - patch * 0.3) return BLOCK.SANDSTONE;
+    return BLOCK.GRASS;
+  }
+      // LEVEL — a value the physics tick ramps gradually toward what
+      // density and neighbor pressure would support (feedback #6).
+      // A young growth is a single bloom block; a mature one is a
+      // crystal spine. Because the level moves a few percent per
+      // tick, features creep in over many ticks and ebb the same
+      // way. Density and pressure near a border are still fed by the
+      // NEIGHBOR scroll's cells — the non-local effect, now gradual.
+      const gx = cellOfBlock(x), gy = cellOfBlock(z);
+      const isCellCenter = x % 2 === 0 && z % 2 === 0;
+      if (isCellCenter && realmId !== "workshop" && !(realmId === DUNGEON.realm && inDungeon(x, z))) {
+        const level = sub.growthAt(realmId, gx, gy);
+        if (level > 0.45 && h + 1 < CEIL_Y - 1) {
+          const grow = 1 + Math.floor((level - 0.45) * 5); // 1..3 blocks
+          for (let i = 0; i < grow; i++) put(lx, h + 1 + i, lz, BLOCK.CRYSTAL);
+        } else if (level > (realmId === "orchid" ? 0.18 : 0.25) && h + 1 < CEIL_Y - 1 &&
+                   kernels.hash(`${realmId}|bloom|${x},${z}`) % (realmId === "orchid" ? 3 : 4) === 0) {
+          put(lx, h + 1, lz, realmId === "ashfall" ? BLOCK.EMBER : BLOCK.CRYSTAL);
+        }
+      }
+    }
+  }
+
+  // Trees (Nova Prime) / dead snags (Ashfall): placed per column from
+  // the seed hash, with a 2-block margin pass so canopies cross chunk
+  // borders seamlessly. v5 (feedback #16): the density breathes with
+  // a slow grove noise — woods gather into groves, clearings open
+  // between them, and a realm stops reading as one even scatter.
+  // EE 995 (item 3): a realm's trees wear its own form — Elven
+  // shade stands dense and tall, willows droop wide, Ni-Knight
+  // raises stone pillars instead of trees, Halycon stands bare.
+  // P-5: the styles are REALM_GEN's density + form, derived here
+===snare / burst===
+378:export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+391:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+420:// a flicker's search/home burst (speed x 2 = 4 at world
+513:  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+514:  bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+528:  flicker: ["Still", "Stirred", "Alight"],
+543:  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+550:  reach: ["lunge", "spit", "guard"], // THE REACH: lunge first, spit second — the surface/flicker cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its role and its range, not its cycle; all three verbs already exist
+555:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6 };
+1359:        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1360:          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+1763:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") {
+1776:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && !m.engaged && !heldOff && !guardOn &&
+1801:      // F-GAME-44 (EE 1446): the flicker stands in this list now.
+1804:      // flicker's fight clock fed on indefinitely. It likewise joins
+1809:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && (m.engaged || m.aggro)) {
+1843:        // transit. While hunting at range it bursts toward a target
+1844:        // captured at the burst's start (no mid-burst re-aim, no
+1846:        // next burst captures afresh). Once engaged with the fox
+1847:        // within strike reach it does NOT burst at all — it holds
+1850:        let flickerTransit = false;
+1851:        if (m.kind === "flicker") {
+1854:            flickerTransit = true;
+1855:            const cyc = flickerCycleTicks(snared);
+1856:            const pos = (m._flickerClock || 0) % cyc;
+1857:            const bursting = pos < FLICKER_BURST_TICKS;
+1858:            m._flickerBursting = bursting;
+1859:            m._flickerClock = (m._flickerClock || 0) + 1;
+1860:            if (!bursting) steps = 0;
+1862:              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+1863:              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+1867:            m._flickerBursting = false;
+1872:        // is taken AFTER the flicker block above, so a bursting
+1873:        // flicker's heading bends toward its CAPTURED target cell
+1874:        // — the burst is never re-aimed mid-burst — while every
+1893:        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above (the burst pace, or 0 on the stop) — the snare's factor must not re-split it */ }
+1896:        // the flicker's captured burst target. The constraint pass
+1903:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+1906:      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") && m.lastKnown &&
+1910:        if (m.kind === "flicker") {
+1911:          // THE FLICKER searches on its transit beat too: bursts and stops.
+1912:          const cyc = flickerCycleTicks(snared);
+1913:          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+1914:          m._flickerBursting = bursting;
+1915:          m._flickerClock = (m._flickerClock || 0) + 1;
+1916:          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+1926:        if (m.kind === "flicker") {
+1927:          // THE FLICKER drifts home on the same fixed beat: burst or hold.
+1928:          const cyc = flickerCycleTicks(snared);
+1929:          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+1930:          m._flickerBursting = bursting;
+1931:          m._flickerClock = (m._flickerClock || 0) + 1;
+1932:          homePace = bursting ? (snared ? speed : speed * 2) : 0;
+1961:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale") || m.realmId !== player.realmId) continue;
+1992:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") {
+2053:    // hunt, search, drift, burst, stalk, rush and the held-state
+2222:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+2237:      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+2278:    // F-GAME-44 (EE 1446): the flicker clears with the others below.
+2280:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && m.engaged) this._disengage(m);

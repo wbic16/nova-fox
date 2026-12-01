@@ -1,0 +1,317 @@
+=== FAILING CHECK ANATOMY cdp_test3.mjs ===
+1793:  check("fox vision: a familiar beyond subspace range stays dark",
+1768:  check("fox vision: Arrival is not the Hall",
+1772:  check("fox vision: N outside the Hall switches nothing on",
+1775:  check("fox vision: the deep room is the Hall",
+1782:  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+1786:  check("fox vision: N inside the Hall wakes the sense",
+1788:  check("fox vision: the Keeper stands revealed in a dark phase",
+1790:  check("fox vision: the revealed Keeper lights up in the view",
+1793:  check("fox vision: a familiar beyond subspace range stays dark",
+1808:  check("fox vision: putting the sense down restores the glimpses",
+1814:  check("fox vision: leaving the Hall puts the sense down",
+fail_line=1793
+     1	    (await evalJs("NOVA_FOX3.state.notesPlayed")) > notesBefore &&
+     2	    await evalJs("NOVA_FOX3.touchState().mode") === null,
+     3	    `notes ${notesBefore} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+     4	
+     5	  // PLAYER FORMS (demo6): the editor is a surface of the board;
+     6	  // a form is a small phext the fox wears; the chart carries it.
+     7	  // (Its own try, so a failure here still lets the console-error
+     8	  // check below speak.)
+     9	  try {
+    10	  await evalJs(`(() => { const b = document.getElementById('board');
+    11	    if (b.style.display !== 'block') document.getElementById('btn-board').click(); })()`);
+    12	  await sleep(400);
+    13	  check("form: the editor's DOM stands in the board",
+    14	    (await evalJs(`['form-text','form-meter','btn-form-apply','form-pages']` +
+    15	      `.map(id => !!document.getElementById(id)).join(',')`)) === "true,true,true,true" &&
+    16	    (await evalJs(`!!document.getElementById('form-preview')`)) === false,
+    17	    await evalJs(`['form-text','form-meter','btn-form-apply','form-pages','form-preview']` +
+    18	      `.map(id => id + ':' + !!document.getElementById(id)).join(' ')`));
+    19	  check("form: the editor lives in the board, open in-game, with a starter form loaded",
+    20	    (await evalJs("document.getElementById('board').style.display")) === "block" &&
+    21	    (await evalJs("document.getElementById('form-text').value")).includes("type: svg") &&
+    22	    (await evalJs("document.getElementById('form-meter').textContent")).includes("bytes of phext"));
+    23	  check("form: the svg example stands clean (3 frames, inside the ruled lines)",
+    24	    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().svg);
+    25	      return !s.refused && !s.leeway && s.frames.length === 3 &&
+    26	        s.frames.every(f => f.type === 'svg'); })()`) === true);
+    27	  check("form: the mixed example carries svg + bitmap + turtle in one form",
+    28	    await evalJs(`(() => { const s = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().bitmap);
+    29	      const t = NOVA_FOX3.formStanding(NOVA_FOX3.formExamples().turtle);
+    30	      return !s.refused && !t.refused && s.frames[0].type === 'bitmap' &&
+    31	        t.frames[0].type === 'turtle'; })()`) === true);
+    32	  check("form: wearing the svg form applies, persists, and enters the save copy",
+    33	    await evalJs(`(() => { const ex = NOVA_FOX3.formExamples().svg;
+    34	      const r = NOVA_FOX3.formApply(ex);
+    35	      const ls = JSON.parse(localStorage.getItem('nova-phox-form') || 'null');
+    36	      return r.ok && NOVA_FOX3.formWorld().worn && ls && ls.text === ex &&
+    37	        NOVA_FOX3.saveJson().includes('"form"'); })()`) === true);
+    38	  await sleep(300);
+    39	  const formFrameA = await evalJs("NOVA_FOX3.formWorld().frame");
+    40	  check("form: the worn form animates in-world, stepping its coordinates",
+    41	    (await evalJs("NOVA_FOX3.formWorld().spriteInScene")) === true &&
+    42	    (await waitFor("NOVA_FOX3.formWorld().frame !== " + formFrameA,
+    43	      10000, "form frame steps")),
+    44	    `frame ${formFrameA} -> ${await evalJs("NOVA_FOX3.formWorld().frame")}`);
+    45	  check("form: an unfit form is refused at apply and the worn form stands",
+    46	    await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+    47	      '1.1.1/1.1.1/1.1.2','type: svg',
+    48	      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
+    49	      const r = NOVA_FOX3.formApply(big);
+    50	      return !r.ok && r.reason === 'fit' &&
+    51	        NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+    52	  check("form: a script-bearing svg is worn as a picture and never runs",
+    53	    await evalJs(`(() => { const evil = ['1.1.1/1.1.1/1.1.1','name: Evil','',
+    54	      '1.1.1/1.1.1/1.1.2','type: svg',
+    55	      '<svg viewBox="0 0 120 360" xmlns="http://www.w3.org/2000/svg" onload="window.__formPwned=1"><script>window.__formPwned=1</' + 'script><circle cx="60" cy="180" r="30" fill="#fff"/></svg>'].join('\\n');
+    56	      return NOVA_FOX3.formApply(evil).ok; })()`) === true);
+    57	  await sleep(900);
+    58	  check("form: ...and after a second of wearing it, nothing has executed",
+    59	    await evalJs("typeof window.__formPwned") === "undefined");
+    60	  check("form: the editor's hard stop refuses to hold past the ceiling",
+    61	    await evalJs(`(() => { const ta = document.getElementById('form-text');
+    62	      ta.value = 'x'.repeat(90000);
+    63	      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    64	      return new TextEncoder().encode(ta.value).length <= 65536; })()`) === true);
+    65	  check("form: the wear button wears the editor's bitmap, the clear button takes it off",
+    66	    await evalJs(`(() => { const ta = document.getElementById('form-text');
+    67	      ta.value = NOVA_FOX3.formExamples().bitmap;
+    68	      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    69	      document.getElementById('btn-form-apply').click();
+    70	      const worn = NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().bitmap;
+    71	      document.getElementById('btn-form-clear').click();
+    72	      return worn && NOVA_FOX3.formState().text === null &&
+    73	        !NOVA_FOX3.formWorld().worn; })()`) === true);
+    74	  check("form: the preview names the frame it stands on",
+    75	    (await evalJs("document.getElementById('form-frame-line').textContent")).includes("frame"));
+    76	  } catch (e) {
+    77	    fail++;
+    78	    console.log("FAIL  form section error:", e.message);
+    79	  }
+    80	  // FOX VISION (demo11, Will 2026-11-26): the Hall sense. Outside
+    81	  // The Unexpected Hall the N key is a quiet non-response; inside,
+    82	  // every familiar within subspace range stands revealed in every
+    83	  // phase — seen, strikable, and able to strike back — until the
+    84	  // fox puts the sense down or walks out of the Hall. (Phases are
+    85	  // pinned inside the same eval that reads them: the subspace
+    86	  // ticks every 650 ms and would rotate the phase mid-assertion.)
+    87	  // A2-HARNESS: the touch section above crossed the fox to Ashfall
+    88	  // and never returned, and teleportTo does not change realm — so
+    89	  // on Nova ground below, playerInHall() could never be true and
+    90	  // the Hall legs cascaded. Cross home first, by the suite's own
+    91	  // bridge tune + walk-through (crossHomeToNova); a fox already
+    92	  // home stays home, and the legs then run as written.
+    93	  await crossHomeToNova();
+    94	  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+    95	  await sleep(300);
+    96	  check("fox vision: Arrival is not the Hall",
+    97	    await evalJs("NOVA_FOX3.foxVisionState().inHall") === false);
+    98	  await key("n", "KeyN");
+    99	  await sleep(200);
+   100	  check("fox vision: N outside the Hall switches nothing on",
+   101	    await evalJs("NOVA_FOX3.foxVisionState().on") === false);
+   102	  await evalJs("NOVA_FOX3.state.pos.set(52.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+   103	  check("fox vision: the deep room is the Hall",
+   104	    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
+   105	  const guardianId = await evalJs(`(() => {
+   106	    let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+   107	    if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+   108	    return g.id;
+   109	  })()`);
+   110	  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+   111	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+   112	  await key("n", "KeyN");
+   113	  await sleep(200);
+   114	  check("fox vision: N inside the Hall wakes the sense",
+   115	    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+   116	  check("fox vision: the Keeper stands revealed in a dark phase",
+   117	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+   118	  check("fox vision: the revealed Keeper lights up in the view",
+   119	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+   120	  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+   121	  check("fox vision: a familiar beyond subspace range stays dark",
+   122	    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+   123	  await key("n", "KeyN");
+   124	  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+   125	  // in its glimpse state — but engaged things do not fade
+   126	  // (world.js monsterVisible: engaged => always seen), and the
+   127	  // Keeper engages during this section's own waits above (it
+   128	  // stalks the fox in the Hall), so with the sense down it would
+   129	  // stay seen and the glimpse could never be "restored"
+   130	  // (Jenkins #36, investigator cluster C). Put the measured
+   131	  // Keeper back into the leg's premise state — not engaged —
+   132	  // through the same evaluate state surface this section already
+   133	  // uses for it (the m.phase assignments on the monster object
+   134	  // above): clear engaged/aggro and set the glimpse phase.
+   135	  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; } return !!m; })()`);
+   136	  check("fox vision: putting the sense down restores the glimpses",
+   137	    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+   138	    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+   139	  await key("n", "KeyN");
+   140	  await sleep(200);
+   141	  await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+   142	  check("fox vision: leaving the Hall puts the sense down",
+   143	    await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+   144	  // --- the in-game test console (2026-11-26): the checks moved
+   145	  // into the client. Driven here through the real input path
+   146	  // (Backquote key, typed commands) and the console's own handle;
+   147	  // every assertion is on what the console measured and printed,
+   148	  // never on a canned outcome. F-GROK-10: the traversal carve
+   149	  // has landed — the veer and slope legs are expected to CROSS,
+   150	  // and the checks below assert the post-carve behavior Grok's
+   151	  // play report (section 6) measured: a veer through the disc
+   152	  // crosses to Ashfall, and a standable rise crosses with the
+   153	  // ring standing on the ring's own ground. The pre-carve
+   154	  // asserts (FAIL + approach > 1.118 + the old trigger story,
+   155	  // and the anchoring story) are gone.
+   156	  async function conRun(line) {
+   157	    const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+   158	    await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+   159	    return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+   160	  }
+   161	  await key("`", "Backquote");
+   162	  await sleep(400);
+   163	  check("console: Backquote opens the in-game test console",
+   164	    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+   165	    await evalJs("document.getElementById('nfconsole').style.display") === "block");
+   166	  const leakNotes = await evalJs("NOVA_FOX3.state.notesPlayed");
+   167	  const leakPos = await evalJs("JSON.stringify(NOVA_FOX3.state.pos)");
+   168	  await send("Input.insertText", { text: "where" });
+   169	  await key("Enter", "Enter");
+   170	  await sleep(500);
+   171	  const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+   172	  check("console: a typed command runs and prints a live readout",
+   173	    whereOut.includes("> where") && whereOut.includes("scroll"));
+   174	  check("console: typing never reaches the game (no notes, no walking)",
+   175	    await evalJs("NOVA_FOX3.state.notesPlayed") === leakNotes &&
+   176	    await evalJs("JSON.stringify(NOVA_FOX3.state.pos)") === leakPos,
+   177	    `notes ${leakNotes} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+   178	  // A2-HARNESS: the expected EE is this build's own NF_SHIP_EE
+   179	  // token, read from the built HTML this run loaded — never a
+   180	  // hardcoded epoch. A build stamped with another EE still passes;
+   181	  // a version output naming any other EE still fails. (Falls back
+=== check() definition ===
+// Nova Fox demo3 — end-to-end playtest of the SHIPPED index.html in
+// headless Chrome over CDP. Drives the real input path (keyboard and
+// mouse events through the page's own handlers) along the v5
+// fresh-player path the re-sequenced guide guarantees:
+//   boot under the phext logo panel (bypass it) -> wake/rifts ->
+//   walk + jump -> the instrument (one number) -> the bridge tune
+//   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+//   -> the fight surfaces just in time at the wisp (two strikes,
+//   the Star Lance) -> the mark beat: a grand brush shapes the
+//   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+//   the gesture beat: a drawn triangle crosses -> a repeated-digit
+//   tune (2-2-2) opens its rift -> a shift-drag plays the flute ->
+//   a monster's contact drops HP and sounds the noise cue -> the
+//   Deep Stone completes the quest -> the board -> the Arrival
+//   memory screen opens the status board -> zero console errors.
+// Run: node cdp_test3.mjs   (exits non-zero on any failure)
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createHash } from "node:crypto";
+
+const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+  : null;
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+];
+if (policyExists) {
+  chromeArgs.push(
+    `--hatch-webgl-allowed-domains-file=${POLICY}`,
+    `--hatch-webgl-allowed-domains-sha256=${policySha}`,
+  );
+}
+chromeArgs.push(
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+  "about:blank",
+);
+const chrome = spawn(CHROME, chromeArgs,
+  { stdio: ["ignore", "ignore", "pipe"] });
+let chromeErr = "";
+chrome.stderr.on("data", (d) => { chromeErr += d; });
+
+async function wsUrl() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const list = await r.json();
+      const page = list.find((t) => t.type === "page");
+      if (page) return page.webSocketDebuggerUrl;
+    } catch (e) { /* not up yet */ }
+    await sleep(200);
+  }
+  throw new Error("devtools endpoint never came up");
+}
+
+let msgId = 0;
+const pending = new Map();
+const consoleErrors = [];
+let ws;
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+=== sleep/waitFor helpers ===
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+152:  const crossed = await waitFor(
+280:async function waitFor(expr, timeoutMs, label) {
+477:    await waitFor("(() => { const s = NOVA_FOX3.narration.state(); " +
+506:    await waitFor("NOVA_FOX3.state.jumped >= 1 && NOVA_FOX3.state.firstJumpDone", 8000, "first jump landing"),
+511:    await waitFor("NOVA_FOX3.guideCurrent().id === 'numbers'", 8000, "numbers beat"),
+514:    await waitFor("NOVA_FOX3.narration.state().ended.includes('N-01')", 45000, "wake beat ending") &&
+522:    await waitFor("NOVA_FOX3.guideCurrent().id === 'bridge'", 8000, "bridge beat"),
+558:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "ashfall crossing"),
+567:    await waitFor("NOVA_FOX3.state.charms.swift === true", 6000, "swift pickup"));
+569:    await waitFor("NOVA_FOX3.guideCurrent().id === 'ashfall'", 8000, "ashfall beat"),
+576:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home crossing"),
+579:    await waitFor("NOVA_FOX3.guideCurrent().id === 'handover'", 8000, "handover beat"),
+598:    await waitFor("document.getElementById('guide').style.display === 'block'", 8000, "fight surfacing"));
+601:    await waitFor("NOVA_FOX3.state.introduced.has('wisp')", 6000, "wisp intro"),
+636:    await waitFor("NOVA_FOX3.state.wispKills >= 1", 6000, "wisp kill"));
+640:    await waitFor("NOVA_FOX3.guideCurrent().id === 'mark'", 8000, "mark beat"),
+654:    await waitFor("NOVA_FOX3.sub.wal.filter(s => s.op === 'break').length >= 4", 8000, "brush breaks"),
+662:    await waitFor("NOVA_FOX3.state.weapon === 'lance'", 6000, "lance pickup"));
+666:    await waitFor("NOVA_FOX3.guideCurrent().id === 'gravity'", 8000, "gravity beat"),
+672:    await waitFor("NOVA_FOX3.state.gravDir === -1", 6000, "gravity flip"));
+683:    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing"),
+686:    await waitFor("NOVA_FOX3.guideCurrent().id === 'gesture'", 8000, "gesture beat"),
+704:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down") &&
+740:    await waitFor(
+750:  await waitFor("document.pointerLockElement === null", 4000,
+778:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+783:    await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+790:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+805:    await waitFor("NOVA_FOX3.portalState().open", 6000, "link opens"));
+839:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "link crossing"),
+854:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "link return"),
+861:    await waitFor("!NOVA_FOX3.portalState().open", 8000, "range fold"));
+889:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the veer leg");
+895:    await waitFor(`!!NOVA_FOX3.state.rift && ` +
+901:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "veer crossing"),
+906:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "veer return"),
+=== DONE ===

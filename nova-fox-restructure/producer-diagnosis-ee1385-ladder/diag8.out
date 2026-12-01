@@ -1,0 +1,345 @@
+=== demo77 game3.js 12240,12270 (first ecoState) context header ===
+    muffins: sub.items.filter((it) => it.kind === "muffin")
+      .map((it) => ({ id: it.id, realmId: it.realmId, bx: it.bx, bz: it.bz, taken: it.taken,
+        accent2: paletteFor(it.realmId).accent2 })),
+    fightEvents: sub.fightEvents.length,
+    statusLine: statusBoardText() }),
+  monstersNear: () => sub.monsters
+    .filter((m) => m.alive && m.realmId === state.realm)
+    .map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, gx: m.gx, gy: m.gy,
+      fightTicks: m.fightTicks || 0, fightStage: m.fightStage || 0,
+      recoilTicks: m.recoilTicks || 0, guardTicks: m.guardTicks || 0, hurtSeq: m.hurtSeq || 0 })),
+  musicState: () => musicState(),
+  musicBar: () => music.barGrid(),
+  battleState: () => ({ on: battleOn, ins: sfx.stats.battleIns, outs: sfx.stats.battleOuts, winds: sfx.stats.winds, ctx: !!sfx.ctx, cstate: sfx.ctx ? sfx.ctx.state : "none" }),
+  tunnelsState: () => ({ standing: sub.tunnels.size, known: tunnelKnownRecords().length,
+    link: state.riftLink ? (state.riftLink.tunnel ? state.riftLink.tunnel.key : null) : null }),
+  geoState: () => ({ online: BACKEND.online, rows: BACKEND.geoRows.length,
+    known: geoKnownRecords().length,
+    applied: [...sub.geo.entries()].map(([r, m]) => [r, m.size]) }),
+  geoBlockAt: (realm, x, y, z) => {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    return chunkBlock(genChunk(sub, realm, cx, cz), x - cx * CHUNK, y, z - cz * CHUNK);
+  },
+  geoRefusal: (realm, x, y, z, block) => geoEditRefusal(realm, x, y, z, block),
+  realmGenState: () => ({ online: BACKEND.online, rows: BACKEND.genRows.length,
+    known: genKnownRecords().length,
+    agrees: realmGenAgrees(genKnownRecords()) }),
+  genFingerprint: (realm) => realmFingerprint(realm),
+  realmRouteState: () => Object.fromEntries(
+    REALMS.map((r) => [r.id, realmRouteCheck(r.id)])),
+  solverState: () => ({ rows: BACKEND.solverRows ? BACKEND.solverRows.length : null,
+    running: solverSession.running, unit: solverSession.unit,
+    loadAvg: solverSession.loadAvg, completed: solverSession.completed,
+    verified: solverSession.verified, earnedTwelfths: solverSession.earnedTwelfths,
+    fracTwelfths: eco.solver.fracTwelfths, credited: eco.solver.creditedUnits.length }),
+  solverTestDuty: (d) => {
+    solverDutyOverride = (typeof d === "number" && d > 0 && d <= 1) ? d : null;
+    return solverDutyOverride;
+  },
+  solverStartNow: () => solverStart(),
+  solverStopNow: () => solverStop(),
+  ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+  ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
+  waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
+    hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
+  isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+  narration: {
+    ready: (id) => narration.ready(id),
+    play: (id) => narration.play(id),
+    manifest: () => (typeof NARRATION_MANIFEST !== "undefined" ? NARRATION_MANIFEST : {}),
+    state: () => narration.debugState(),
+  },
+=== demo77 game3.js 12360,12410 (second ecoState/ecoAccrue/ecoBuyRung) ===
+    clearForm(formState);
+    persistForm();
+    if (formSprite) formSprite.visible = false;
+    drawPortrait();
+    return true;
+  },
+  formState: () => JSON.parse(JSON.stringify(formState)),
+  formExamples: () => FORM_EXAMPLES,
+  formWorld: () => ({ worn: !!formState.text, frame: formFrameIdx,
+    spriteInScene: !!formSprite, spriteVisible: formSprite ? formSprite.visible : false }),
+  formBench: async (text) => {
+    const t0 = performance.now();
+    const s = formStanding(text);
+    const t1 = performance.now();
+    const fc = formCanvases(text);
+    if (fc) await whenFormReady(fc);
+    const t2 = performance.now();
+    return { bytes: s.bytes, refused: s.refused, frames: fc ? fc.frames.length : 0,
+      parseMs: +(t1 - t0).toFixed(2), rasterMs: fc ? +(t2 - t1).toFixed(2) : null };
+  },
+  // demo4 handles: the economy — ledgers, entitlement, the record.
+  ecoState: () => JSON.parse(JSON.stringify(eco)),
+  ecoAccrue: (seconds) => {
+    accrue(eco, seconds, xCreditMultiplier());
+    persistEco();
+    syncHud();
+    return JSON.parse(JSON.stringify(eco));
+  },
+  // demo5 handles: the ladder shop — buy a rung, read the ladder.
+  ecoBuyRung: (id) => {
+    const r = buyRung(eco, id, Date.now());
+    if (r.ok) { persistEco(); applyLamp(); syncHud(); renderBoard(); }
+    return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+  },
+  ladderState: () => JSON.parse(JSON.stringify(eco.ladder)),
+  // v5 handles (playtest + Will's poking)
+  sfxStats: () => ({ ...sfx.stats }),
+  // 2026-11-26 handles: the unwatched-tab hold, the touch layer,
+  // the optional UI components.
+  audioState: () => ({
+    ctx: sfx.ctx ? sfx.ctx.state : null,
+    heldSuspend: sfx.heldSuspend,
+    narrationHeld: narration.held,
+  }),
+  touchState: () => ({
+    touch: document.body.classList.contains("touch"),
+    mode: touch.mode,
+  }),
+  extrasState: () => state.extras,
+  // 2026-11-26 handle: the Shadow encounter and its strike hint.
+  encounterState: () => ({
+    guardian: state.guardianEncounter,
+    label: strikeBindingLabel(
+      state.scheme, document.body.classList.contains("touch")),
+  }),
+  outboxState: () => ({
+    queued: outbox.length, folded: outboxFolded.length, dropped: outboxDropped,
+  }),
+  dismissSplash,
+  trailState: () => ({ live: trail.live, fed: trail.fed, dropped: trail.dropped }),
+  cycleBrush,
+=== same regions demo73 ===
+    muffins: sub.items.filter((it) => it.kind === "muffin")
+      .map((it) => ({ id: it.id, realmId: it.realmId, bx: it.bx, bz: it.bz, taken: it.taken,
+        accent2: paletteFor(it.realmId).accent2 })),
+    fightEvents: sub.fightEvents.length,
+    statusLine: statusBoardText() }),
+  monstersNear: () => sub.monsters
+    .filter((m) => m.alive && m.realmId === state.realm)
+    .map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, gx: m.gx, gy: m.gy,
+      fightTicks: m.fightTicks || 0, fightStage: m.fightStage || 0,
+      recoilTicks: m.recoilTicks || 0, guardTicks: m.guardTicks || 0, hurtSeq: m.hurtSeq || 0 })),
+  musicState: () => musicState(),
+  musicBar: () => music.barGrid(),
+  battleState: () => ({ on: battleOn, ins: sfx.stats.battleIns, outs: sfx.stats.battleOuts, winds: sfx.stats.winds, ctx: !!sfx.ctx, cstate: sfx.ctx ? sfx.ctx.state : "none" }),
+  tunnelsState: () => ({ standing: sub.tunnels.size, known: tunnelKnownRecords().length,
+    link: state.riftLink ? (state.riftLink.tunnel ? state.riftLink.tunnel.key : null) : null }),
+  geoState: () => ({ online: BACKEND.online, rows: BACKEND.geoRows.length,
+    known: geoKnownRecords().length,
+    applied: [...sub.geo.entries()].map(([r, m]) => [r, m.size]) }),
+  geoBlockAt: (realm, x, y, z) => {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    return chunkBlock(genChunk(sub, realm, cx, cz), x - cx * CHUNK, y, z - cz * CHUNK);
+  },
+  geoRefusal: (realm, x, y, z, block) => geoEditRefusal(realm, x, y, z, block),
+  realmGenState: () => ({ online: BACKEND.online, rows: BACKEND.genRows.length,
+    known: genKnownRecords().length,
+    agrees: realmGenAgrees(genKnownRecords()) }),
+  genFingerprint: (realm) => realmFingerprint(realm),
+  realmRouteState: () => Object.fromEntries(
+    REALMS.map((r) => [r.id, realmRouteCheck(r.id)])),
+  solverState: () => ({ rows: BACKEND.solverRows ? BACKEND.solverRows.length : null,
+    running: solverSession.running, unit: solverSession.unit,
+    loadAvg: solverSession.loadAvg, completed: solverSession.completed,
+    verified: solverSession.verified, earnedTwelfths: solverSession.earnedTwelfths,
+    fracTwelfths: eco.solver.fracTwelfths, credited: eco.solver.creditedUnits.length }),
+  solverTestDuty: (d) => {
+    solverDutyOverride = (typeof d === "number" && d > 0 && d <= 1) ? d : null;
+    return solverDutyOverride;
+  },
+  solverStartNow: () => solverStart(),
+  solverStopNow: () => solverStop(),
+  ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+  ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
+  waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
+    hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
+  isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+  narration: {
+    ready: (id) => narration.ready(id),
+    play: (id) => narration.play(id),
+    manifest: () => (typeof NARRATION_MANIFEST !== "undefined" ? NARRATION_MANIFEST : {}),
+    state: () => narration.debugState(),
+  },
+---
+    clearForm(formState);
+    persistForm();
+    if (formSprite) formSprite.visible = false;
+    drawPortrait();
+    return true;
+  },
+  formState: () => JSON.parse(JSON.stringify(formState)),
+  formExamples: () => FORM_EXAMPLES,
+  formWorld: () => ({ worn: !!formState.text, frame: formFrameIdx,
+    spriteInScene: !!formSprite, spriteVisible: formSprite ? formSprite.visible : false }),
+  formBench: async (text) => {
+    const t0 = performance.now();
+    const s = formStanding(text);
+    const t1 = performance.now();
+    const fc = formCanvases(text);
+    if (fc) await whenFormReady(fc);
+    const t2 = performance.now();
+    return { bytes: s.bytes, refused: s.refused, frames: fc ? fc.frames.length : 0,
+      parseMs: +(t1 - t0).toFixed(2), rasterMs: fc ? +(t2 - t1).toFixed(2) : null };
+  },
+  // demo4 handles: the economy — ledgers, entitlement, the record.
+  ecoState: () => JSON.parse(JSON.stringify(eco)),
+  ecoAccrue: (seconds) => {
+    accrue(eco, seconds, xCreditMultiplier());
+    persistEco();
+    syncHud();
+    return JSON.parse(JSON.stringify(eco));
+  },
+  // demo5 handles: the ladder shop — buy a rung, read the ladder.
+  ecoBuyRung: (id) => {
+    const r = buyRung(eco, id, Date.now());
+    if (r.ok) { persistEco(); applyLamp(); syncHud(); renderBoard(); }
+    return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+  },
+  ladderState: () => JSON.parse(JSON.stringify(eco.ladder)),
+  // v5 handles (playtest + Will's poking)
+  sfxStats: () => ({ ...sfx.stats }),
+  // 2026-11-26 handles: the unwatched-tab hold, the touch layer,
+  // the optional UI components.
+  audioState: () => ({
+    ctx: sfx.ctx ? sfx.ctx.state : null,
+    heldSuspend: sfx.heldSuspend,
+    narrationHeld: narration.held,
+  }),
+  touchState: () => ({
+    touch: document.body.classList.contains("touch"),
+    mode: touch.mode,
+  }),
+  extrasState: () => state.extras,
+  // 2026-11-26 handle: the Shadow encounter and its strike hint.
+  encounterState: () => ({
+    guardian: state.guardianEncounter,
+    label: strikeBindingLabel(
+      state.scheme, document.body.classList.contains("touch")),
+  }),
+  outboxState: () => ({
+    queued: outbox.length, folded: outboxFolded.length, dropped: outboxDropped,
+  }),
+  dismissSplash,
+  trailState: () => ({ live: trail.live, fed: trail.fed, dropped: trail.dropped }),
+  cycleBrush,
+=== game3 diff remaining (after line 250 of diff) ===
+--- builds/demo73/game3.js	2026-11-28 15:41:10.579271801 -0600
++++ builds/demo77/game3.js	2026-11-28 16:07:13.274326530 -0600
+@@ -323,7 +323,11 @@
+   monsterHurt(kind) {
+     if (!this.ctx || this.muted) return;
+     this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+-    if (kind === "husk") {
++    if (kind === "flicker") {
++      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
++      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
++      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
++    } else if (kind === "husk") {
+       this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+       this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+     } else if (kind === "guardian") {
+@@ -338,8 +342,8 @@
+   },
+   monsterMorph(kind) {
+     // The morph sounds: a rising strain, kind-low for the husk.
+-    this.tone(kind === "husk" ? 110 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+-    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : 900, type: "lowpass" });
++    this.tone(kind === "husk" ? 110 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
++    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+   },
+   strikeKill() {
+     this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+@@ -4477,8 +4481,8 @@
+   }
+   const eyeMat = mat(0x140a00,
+     kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+-      : kind === "husk" ? 0xff5a00 : 0xff7a00,
+-    kind === "husk" ? 1.2 : 2.4); // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare
++      : kind === "husk" ? 0xff5a00 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
++    kind === "husk" ? 1.2 : kind === "flicker" ? 3.2 : 2.4); // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+   if (kind === "guardian") eyeMat.userData.isEye = true;
+   for (const dz of [0.2, -0.2]) {
+     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+@@ -4523,6 +4527,17 @@
+     glow.position.y = 1.0;
+     g.add(glow);
+   }
++  if (kind === "flicker") {
++    // THE FLICKER: a glimmer that never learned to stay — the dark
++    // body stretched long, pale silver-white studs, flare eyes above.
++    // Its light is a brief strobe at each stop (syncMonsterMeshes),
++    // dark while it runs: NO steady PointLight here.
++    g.scale.setScalar(0.8);
++    dark.color.set(0x0a1230);
++    studMat.color.set(0xdfe8ee); studMat.emissive.set(0xcfe8ff); studMat.emissiveIntensity = 1.4;
++    body.scale.set(1.5, 1.0, 0.9); // elongated bricks
++    body.position.y = 0.95;
++  }
+   // EE 1023 (item 3): each material's true colors, kept so a struck
+   // thing can burn red and then be itself again.
+   for (const mt of mats) {
+@@ -4542,6 +4557,7 @@
+   surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+   guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+   husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
++  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+ };
+ function startIntro(kind) {
+   if (state.introduced.has(kind)) return;
+@@ -4567,6 +4583,7 @@
+   }, 2100);
+ }
+ function introKindKey(kind) {
++  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+   return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+ }
+ 
+@@ -4756,7 +4773,10 @@
+       const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+       mesh.position.y += bob;
+       // A2-MONSTER: the morph shows — each stage stands larger.
+-      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge
++      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
++      // THE FLICKER strobe: a brief flare at each stop, dark while it
++      // runs — a state flag the mesh reads, never a steady light.
++      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+       // A2-MONSTER: the recoil shows — a struck thing flinches back
+       // from the fox and squashes while subspace's recoilTicks last.
+       if ((m.recoilTicks || 0) > 0) {
+@@ -6877,7 +6897,7 @@
+ function computeCarried(r) {
+   const carried = [];
+   for (const m of sub.monsters) {
+-    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk") || m.realmId !== state.realm) continue;
++    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker") || m.realmId !== state.realm) continue;
+     const p = monsterWorldPos(m);
+     const mdx = p.x - r.x, mdz = p.z - r.z;
+     if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+@@ -7151,7 +7171,7 @@
+   // The door is not the fox's alone: a thing of the dark that
+   // blunders into the standing ring crosses by itself.
+   for (const m of sub.monsters) {
+-    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk") || m.realmId !== state.realm) continue;
++    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker") || m.realmId !== state.realm) continue;
+     if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+     const p = monsterWorldPos(m);
+     const mdx = p.x - r.x, mdz = p.z - r.z;
+@@ -8188,6 +8208,14 @@
+     } catch (e) { /* the Heart canvas is the game's own; if it is unavailable the body still reads */ }
+     return true;
+   }
++  if (who === "flicker") {
++    _portraitPlate(g, opts);
++    _portraitBody(g, 8, 24, 56, 34, "#0a1230", "#0033aa");
++    _portraitStuds(g, [[24, 20, 4.5], [48, 20, 4.5], [24, 27, 3.5], [48, 27, 3.5]], "#dfe8ee", "#cfe8ff");
++    _portraitEllipse(g, 29, 40, 3, 4.5, "#e8ffff");
++    _portraitEllipse(g, 43, 40, 3, 4.5, "#e8ffff");
++    return true;
++  }
+   if (who === "husk") {
+     _portraitPlate(g, opts);
+     _portraitBody(g, 12, 19, 48, 44, "#0b0908", "#7a2800");

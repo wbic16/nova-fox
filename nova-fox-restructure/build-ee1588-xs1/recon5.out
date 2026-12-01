@@ -1,0 +1,128 @@
+=== game3 world import ===
+=== test sub construction ===
+205:    const s = new Subspace();
+223:  const s = new Subspace();
+238:  const s = new Subspace();
+249:    const s = new Subspace();
+268:    const s = new Subspace();
+317:  const s = new Subspace();
+334:  const s = new Subspace();
+404:  const s = new Subspace();
+455:    (() => { const sub = new Subspace();
+465:    (() => { const sub = new Subspace();
+16:  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed,
+12184:    SAND_MELT_CUE_CAP === 2);
+12186:    sandMeltCueAllowed(0) && sandMeltCueAllowed(1) && !sandMeltCueAllowed(2) && !sandMeltCueAllowed(3));
+12189:    game.includes("if (!sandMeltCueAllowed(sandMeltCuesShown)) return;"));
+=== test tail ===
+      qgApproach(st, "the-bard").action === "busy");
+    check("F-GAME-84 S1 pin: the active giver does not re-offer mid-quest",
+      qgApproach(st, "seren").action === "none");
+  }
+  // Counter-delta truth table (grants delta from quest start).
+  {
+    const grants = { a: 100, b: 101 }; // met BEFORE the quest starts
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", qgGrantsCount(grants));
+    check("F-GAME-84 S1 pin: meetings before quest start don't count",
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 0);
+    grants.c = 102; // a NEW first meeting during the quest
+    check("F-GAME-84 S1 pin: a new first meeting during the quest counts",
+      qgSyncProgress(st, qgGrantsCount(grants)) === true && st.progress === 1);
+    check("F-GAME-84 S1 pin: an already-met friend doesn't recount (grants set unchanged, no move)",
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 1);
+    grants.d = 103; grants.e = 104;
+    qgSyncProgress(st, qgGrantsCount(grants));
+    check("F-GAME-84 S1 pin: progress reaches the target at 3 new meetings", st.progress === 3);
+    check("F-GAME-84 S1 pin: at target, returning to the giver completes (approach decision)",
+      qgApproach(st, "seren").action === "complete");
+    // Completion: inscription + score read-back, HUD clears, completed persists.
+    const res = qgComplete(st, "seren");
+    check("F-GAME-84 S1 pin: completion fires once, firstTime", res.done === true && res.firstTime === true);
+    check("F-GAME-84 S1 pin: completion clears the active quest (HUD free state)",
+      st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S1 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime — Seren", detail: "x" }] }) === SCORE_WEIGHTS.giver);
+    check("F-GAME-84 S1 pin: the giver can offer again after completion",
+      qgApproach(st, "seren").action === "offer");
+    check("F-GAME-84 S1 pin: the completed set persists across a re-accept",
+      qgAccept(st, "seren", qgGrantsCount(grants)) === true && st.completed.includes("seren"));
+    const res2 = (() => { st.progress = 3; return qgComplete(st, "seren"); })();
+    check("F-GAME-84 S1 pin: a repeat completion is not a first completion (no re-inscription)",
+      res2.done === true && res2.firstTime === false);
+    check("F-GAME-84 S1 pin: glue inscribes only on firstTime",
+      game.includes("if (res.firstTime) sub.log(QG_OP,"));
+    check("F-GAME-84 S1 pin: completion below target is refused",
+      (() => { const s2 = newQuestGiverState(); qgAccept(s2, "seren", 0); s2.progress = 2; return qgComplete(s2, "seren").done === false && s2.active === "seren"; })());
+  }
+  // HUD priority: questDone > giver quest > guide.
+  check("F-GAME-84 S1 pin: HUD priority — Heart free state beats a giver quest",
+    qgObjectiveChoice(true, true) === "free");
+  check("F-GAME-84 S1 pin: HUD priority — a giver quest beats the guide chain",
+    qgObjectiveChoice(false, true) === "giver");
+  check("F-GAME-84 S1 pin: HUD priority — the guide chain stands when no giver quest is active",
+    qgObjectiveChoice(false, false) === "guide");
+  {
+    const obj = game.slice(game.indexOf("function updateObjective()"), game.indexOf("function updateObjective()") + 700);
+    check("F-GAME-84 S1 pin: updateObjective orders questDone, then giver, then guideCurrent",
+      obj.indexOf("sub.questDone") > -1 &&
+      obj.indexOf("sub.questDone") < obj.indexOf("giverObjectiveText") &&
+      obj.indexOf("giverObjectiveText") < obj.indexOf("guideCurrent()"));
+    check("F-GAME-84 S1 pin: the active giver HUD line names progress toward the target",
+      (() => { const s3 = newQuestGiverState(); qgAccept(s3, "seren", 0); s3.progress = 1; const t = giverObjectiveText(s3); return t.includes("Seren") && t.includes("1 of 3"); })());
+    const ql = game.slice(game.indexOf('("questline")'), game.indexOf('("questline")') + 220);
+    check("F-GAME-84 S1 pin: #questline is NOT touched by the giver system (Heart line only)",
+      ql.includes("The Deep Stone") && !/giver|qgState/i.test(ql));
+  }
+  // Persistence round-trip + NEW_GAME_KEYS.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", 5); st.progress = 2; st.completed = [];
+    const rt = loadQuestGiverState(JSON.parse(JSON.stringify(st)));
+    check("F-GAME-84 S1 pin: quest record survives a save/load round-trip",
+      JSON.stringify(rt) === JSON.stringify(st));
+    const bad = loadQuestGiverState({ active: "nobody", progress: -3, baseline: 1.9, completed: ["seren", "ghost"], offered: "x" });
+    check("F-GAME-84 S1 pin: a corrupt record sanitises (unknown giver drops, counts clamp)",
+      bad.active === null && bad.progress === 0 && JSON.stringify(bad.completed) === '["seren"]');
+    check("F-GAME-84 S1 pin: NEW_GAME_KEYS includes the quest-giver key deliberately",
+      game.slice(game.indexOf("const NEW_GAME_KEYS"), game.indexOf("];", game.indexOf("const NEW_GAME_KEYS"))).includes('"nova-phox-quest-givers"'));
+    check("F-GAME-84 S1 pin: glue persists via the shipped LS idiom under QG_LS_KEY",
+      game.includes('LS.get(QG_LS_KEY, null)') && game.includes("LS.set(QG_LS_KEY, qgState)"));
+    check("F-GAME-84 S1 pin: build3 inlines questgivers.js as a module part",
+      build.includes('read("questgivers.js")') && build.includes('"questgivers"'));
+  }
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== test count mechanism ===
+166:let pass = 0, fail = 0;
+167:function check(name, cond, extra = "") {
+3082:  // ids: submit-ts base36 + 4 random base36 chars, randomness passed in
+4946:  check("dial: an unlocked fox may shift again, once the write gap has passed",
+5307:  // A2-NARR re-pin: this pin once passed on the mere presence of
+10722:    const slam = game.slice(game.indexOf("let slamSeenTick"), game.indexOf("function checkMonsterContact"));
+10983:    const src = game.slice(game.indexOf("function checkMonsterContact()"), game.indexOf("const contactDwell"));
+12354:console.log(`\n${pass} passed, ${fail} failed`);
+=== chunkKey ===
+4547:function chunkKey(cx, cz) {
+4548-  return `${state.realm}|${cx},${cz}`;
+4549-}
+4550-function getBlockWorld(x, y, z) {
+=== FACES def ===
+}
+function solidAt(x, y, z) {
+  return isSolid(getBlockWorld(x, y, z));
+}
+
+const FACES = [
+  { dir: [1, 0, 0], corners: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], tile: 1 },
+  { dir: [-1, 0, 0], corners: [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]], tile: 1 },
+  { dir: [0, 1, 0], corners: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], tile: 0 },
+  { dir: [0, -1, 0], corners: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], tile: 2 },
+  { dir: [0, 0, 1], corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], tile: 1 },
+  { dir: [0, 0, -1], corners: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], tile: 1 },
+];
+const FACE_SHADE = [0.82, 0.82, 1.0, 0.62, 0.7, 0.7];
+
+function buildChunkMesh(cx, cz, data, opts = {}) {

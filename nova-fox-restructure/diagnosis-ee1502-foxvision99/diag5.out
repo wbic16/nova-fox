@@ -1,0 +1,1550 @@
+=== WITHE delta 22f0e0a..2534bfe ===
+2534bfe demo96: THE WITHE (monster stream) — build, unit 1736/0
+ builds/demo96/probe-1037.mjs                       |   898 +
+ builds/demo96/probe-1088-p3.mjs                    |   316 +
+ builds/demo96/probe-995.mjs                        |   356 +
+ builds/demo96/probe-f1f2.mjs                       |   361 +
+ builds/demo96/probe-features.mjs                   |   325 +
+ builds/demo96/probe-gdial.mjs                      |   123 +
+ builds/demo96/probe-menu.mjs                       |    89 +
+ builds/demo96/probe-mp.mjs                         |   591 +
+ builds/demo96/probe-msg.mjs                        |   376 +
+ builds/demo96/probe-p2.mjs                         |   640 +
+ builds/demo96/probe-p4.mjs                         |   830 +
+ builds/demo96/probe-p5.mjs                         |   269 +
+ builds/demo96/probe-p6.mjs                         |   396 +
+ builds/demo96/probe-s1.mjs                         |   677 +
+ builds/demo96/probe-s2.mjs                         |   601 +
+ builds/demo96/probe-s2b.mjs                        |   302 +
+ builds/demo96/probe-t3.mjs                         |   205 +
+ builds/demo96/probe-touch.mjs                      |   436 +
+ builds/demo96/probe-w2.mjs                         |   241 +
+ builds/demo96/probe-w3.mjs                         |   310 +
+ builds/demo96/probe-w4.mjs                         |   260 +
+ builds/demo96/probe-w5.mjs                         |   193 +
+ builds/demo96/scheme.js                            |    76 +
+ builds/demo96/shiplog.js                           |    47 +
+ builds/demo96/solver.js                            |   578 +
+ builds/demo96/speedrun.js                          |   260 +
+ builds/demo96/test3.mjs                            | 10950 +++
+ builds/demo96/world.js                             |  4826 ++
+ builds/demo96/xfactor.js                           |   145 +
+ 1069 files changed, 1722203 insertions(+)
+--- name-only ---
+builds/demo96/GDIAL-PRODUCER-REPORT.md
+builds/demo96/NARRATION.md
+builds/demo96/PLAN.md
+builds/demo96/SHIPLOG.md
+builds/demo96/_built_module3.mjs
+builds/demo96/assets/1073/banter-01.mp3
+builds/demo96/assets/1073/banter-03.mp3
+builds/demo96/assets/1073/banter-04.mp3
+builds/demo96/assets/1073/banter-07.mp3
+builds/demo96/assets/1073/banter-20.mp3
+builds/demo96/assets/1073/banter-29.mp3
+builds/demo96/assets/1073/banter-36.mp3
+builds/demo96/assets/1073/banter-51.mp3
+builds/demo96/assets/1073/banter-70.mp3
+builds/demo96/assets/1073/banter-81.mp3
+builds/demo96/assets/1073/beat-arrival.mp3
+builds/demo96/assets/1073/beat-barrow.mp3
+builds/demo96/assets/1073/beat-border-up.mp3
+builds/demo96/assets/1073/beat-cross-ashfall.mp3
+builds/demo96/assets/1073/beat-cross-nova.mp3
+builds/demo96/assets/1073/beat-death.mp3
+builds/demo96/assets/1073/beat-fall.mp3
+builds/demo96/assets/1073/beat-flip-down.mp3
+builds/demo96/assets/1073/beat-flip-up.mp3
+builds/demo96/assets/1073/beat-guardian-contact.mp3
+builds/demo96/assets/1073/beat-guardian-kill.mp3
+builds/demo96/assets/1073/beat-pocket.mp3
+builds/demo96/assets/1073/beat-quest.mp3
+builds/demo96/assets/1073/beat-stay.mp3
+builds/demo96/assets/1073/beat-strike-kill.mp3
+builds/demo96/assets/1073/manifest.json
+builds/demo96/assets/1073/n-01.mp3
+builds/demo96/assets/1073/n-02.mp3
+builds/demo96/assets/1073/n-03-awef.mp3
+builds/demo96/assets/1073/n-03-wasd.mp3
+builds/demo96/assets/1073/n-04.mp3
+builds/demo96/assets/1073/n-05.mp3
+builds/demo96/assets/1073/n-06.mp3
+builds/demo96/assets/1073/n-07.mp3
+builds/demo96/assets/1073/n-08.mp3
+builds/demo96/assets/1073/n-09.mp3
+builds/demo96/assets/1073/phext-intro-poster.png
+builds/demo96/assets/1073/phext-intro.mp4
+builds/demo96/assets/1081/banter-01.mp3
+builds/demo96/assets/1081/banter-03.mp3
+builds/demo96/assets/1081/banter-04.mp3
+builds/demo96/assets/1081/banter-07.mp3
+builds/demo96/assets/1081/banter-20.mp3
+builds/demo96/assets/1081/banter-29.mp3
+builds/demo96/assets/1081/banter-36.mp3
+builds/demo96/assets/1081/banter-51.mp3
+builds/demo96/assets/1081/banter-70.mp3
+builds/demo96/assets/1081/banter-81.mp3
+builds/demo96/assets/1081/beat-arrival.mp3
+builds/demo96/assets/1081/beat-barrow.mp3
+builds/demo96/assets/1081/beat-border-up.mp3
+builds/demo96/assets/1081/beat-cross-ashfall.mp3
+builds/demo96/assets/1081/beat-cross-nova.mp3
+builds/demo96/assets/1081/beat-death.mp3
+builds/demo96/assets/1081/beat-fall.mp3
+builds/demo96/assets/1081/beat-flip-down.mp3
+builds/demo96/assets/1081/beat-flip-up.mp3
+builds/demo96/assets/1081/beat-guardian-contact.mp3
+builds/demo96/assets/1081/beat-guardian-kill.mp3
+builds/demo96/assets/1081/beat-pocket.mp3
+builds/demo96/assets/1081/beat-quest.mp3
+builds/demo96/assets/1081/beat-stay.mp3
+builds/demo96/assets/1081/beat-strike-kill.mp3
+builds/demo96/assets/1081/manifest.json
+builds/demo96/assets/1081/n-01.mp3
+builds/demo96/assets/1081/n-02.mp3
+builds/demo96/assets/1081/n-03-awef.mp3
+builds/demo96/assets/1081/n-03-wasd.mp3
+builds/demo96/assets/1081/n-04.mp3
+builds/demo96/assets/1081/n-05.mp3
+builds/demo96/assets/1081/n-06.mp3
+builds/demo96/assets/1081/n-07.mp3
+builds/demo96/assets/1081/n-08.mp3
+builds/demo96/assets/1081/n-09.mp3
+builds/demo96/assets/1081/nova-fox.phext
+builds/demo96/assets/1081/nova-fox.phext.gz
+builds/demo96/assets/1081/phext-intro-poster.png
+builds/demo96/assets/1081/phext-intro.mp4
+builds/demo96/assets/1198/banter-01.mp3
+builds/demo96/assets/1198/banter-03.mp3
+builds/demo96/assets/1198/banter-04.mp3
+builds/demo96/assets/1198/banter-07.mp3
+builds/demo96/assets/1198/banter-20.mp3
+builds/demo96/assets/1198/banter-29.mp3
+builds/demo96/assets/1198/banter-36.mp3
+builds/demo96/assets/1198/banter-51.mp3
+builds/demo96/assets/1198/banter-70.mp3
+builds/demo96/assets/1198/banter-81.mp3
+builds/demo96/assets/1198/beat-arrival.mp3
+builds/demo96/assets/1198/beat-barrow.mp3
+builds/demo96/assets/1198/beat-border-up.mp3
+builds/demo96/assets/1198/beat-cross-ashfall.mp3
+builds/demo96/assets/1198/beat-cross-nova.mp3
+builds/demo96/assets/1198/beat-death.mp3
+builds/demo96/assets/1198/beat-fall.mp3
+builds/demo96/assets/1198/beat-flip-down.mp3
+builds/demo96/assets/1198/beat-flip-up.mp3
+builds/demo96/assets/1198/beat-guardian-contact.mp3
+builds/demo96/assets/1198/beat-guardian-kill.mp3
+builds/demo96/assets/1198/beat-pocket.mp3
+builds/demo96/assets/1198/beat-quest.mp3
+builds/demo96/assets/1198/beat-stay.mp3
+builds/demo96/assets/1198/beat-strike-kill.mp3
+builds/demo96/assets/1198/manifest.json
+builds/demo96/assets/1198/n-01.mp3
+builds/demo96/assets/1198/n-02.mp3
+builds/demo96/assets/1198/n-03-awef.mp3
+builds/demo96/assets/1198/n-03-wasd.mp3
+builds/demo96/assets/1198/n-04.mp3
+builds/demo96/assets/1198/n-05.mp3
+builds/demo96/assets/1198/n-06.mp3
+builds/demo96/assets/1198/n-07.mp3
+builds/demo96/assets/1198/n-08.mp3
+builds/demo96/assets/1198/n-09.mp3
+builds/demo96/assets/1198/nova-fox.phext
+builds/demo96/assets/1198/nova-fox.phext.gz
+builds/demo96/assets/1198/phext-intro-poster.png
+builds/demo96/assets/1198/phext-intro.mp4
+builds/demo96/assets/1207/banter-01.mp3
+builds/demo96/assets/1207/banter-03.mp3
+builds/demo96/assets/1207/banter-04.mp3
+builds/demo96/assets/1207/banter-07.mp3
+builds/demo96/assets/1207/banter-20.mp3
+builds/demo96/assets/1207/banter-29.mp3
+builds/demo96/assets/1207/banter-36.mp3
+builds/demo96/assets/1207/banter-51.mp3
+builds/demo96/assets/1207/banter-70.mp3
+builds/demo96/assets/1207/banter-81.mp3
+builds/demo96/assets/1207/beat-arrival.mp3
+builds/demo96/assets/1207/beat-barrow.mp3
+builds/demo96/assets/1207/beat-border-up.mp3
+builds/demo96/assets/1207/beat-cross-ashfall.mp3
+builds/demo96/assets/1207/beat-cross-nova.mp3
+builds/demo96/assets/1207/beat-death.mp3
+builds/demo96/assets/1207/beat-fall.mp3
+builds/demo96/assets/1207/beat-flip-down.mp3
+builds/demo96/assets/1207/beat-flip-up.mp3
+builds/demo96/assets/1207/beat-guardian-contact.mp3
+builds/demo96/assets/1207/beat-guardian-kill.mp3
+builds/demo96/assets/1207/beat-pocket.mp3
+builds/demo96/assets/1207/beat-quest.mp3
+builds/demo96/assets/1207/beat-stay.mp3
+builds/demo96/assets/1207/beat-strike-kill.mp3
+builds/demo96/assets/1207/manifest.json
+builds/demo96/assets/1207/n-01.mp3
+builds/demo96/assets/1207/n-02.mp3
+builds/demo96/assets/1207/n-03-awef.mp3
+builds/demo96/assets/1207/n-03-wasd.mp3
+builds/demo96/assets/1207/n-04.mp3
+builds/demo96/assets/1207/n-05.mp3
+builds/demo96/assets/1207/n-06.mp3
+builds/demo96/assets/1207/n-07.mp3
+builds/demo96/assets/1207/n-08.mp3
+builds/demo96/assets/1207/n-09.mp3
+builds/demo96/assets/1207/nova-fox.phext
+builds/demo96/assets/1207/nova-fox.phext.gz
+builds/demo96/assets/1207/phext-intro-poster.png
+builds/demo96/assets/1207/phext-intro.mp4
+builds/demo96/assets/1273/banter-01.mp3
+builds/demo96/assets/1273/banter-03.mp3
+builds/demo96/assets/1273/banter-04.mp3
+builds/demo96/assets/1273/banter-07.mp3
+builds/demo96/assets/1273/banter-20.mp3
+builds/demo96/assets/1273/banter-29.mp3
+builds/demo96/assets/1273/banter-36.mp3
+builds/demo96/assets/1273/banter-51.mp3
+builds/demo96/assets/1273/banter-70.mp3
+builds/demo96/assets/1273/banter-81.mp3
+builds/demo96/assets/1273/beat-arrival.mp3
+builds/demo96/assets/1273/beat-barrow.mp3
+builds/demo96/assets/1273/beat-border-up.mp3
+builds/demo96/assets/1273/beat-cross-ashfall.mp3
+builds/demo96/assets/1273/beat-cross-nova.mp3
+builds/demo96/assets/1273/beat-death.mp3
+builds/demo96/assets/1273/beat-fall.mp3
+builds/demo96/assets/1273/beat-flip-down.mp3
+builds/demo96/assets/1273/beat-flip-up.mp3
+builds/demo96/assets/1273/beat-guardian-contact.mp3
+builds/demo96/assets/1273/beat-guardian-kill.mp3
+builds/demo96/assets/1273/beat-pocket.mp3
+builds/demo96/assets/1273/beat-quest.mp3
+builds/demo96/assets/1273/beat-stay.mp3
+builds/demo96/assets/1273/beat-strike-kill.mp3
+builds/demo96/assets/1273/manifest.json
+builds/demo96/assets/1273/n-01.mp3
+builds/demo96/assets/1273/n-02.mp3
+builds/demo96/assets/1273/n-03-awef.mp3
+builds/demo96/assets/1273/n-03-wasd.mp3
+builds/demo96/assets/1273/n-04.mp3
+builds/demo96/assets/1273/n-05.mp3
+builds/demo96/assets/1273/n-06.mp3
+builds/demo96/assets/1273/n-07.mp3
+builds/demo96/assets/1273/n-08.mp3
+builds/demo96/assets/1273/n-09.mp3
+builds/demo96/assets/1273/nova-fox.phext
+builds/demo96/assets/1273/nova-fox.phext.gz
+builds/demo96/assets/1273/phext-intro-poster.png
+builds/demo96/assets/1273/phext-intro.mp4
+builds/demo96/assets/1306/banter-01.mp3
+builds/demo96/assets/1306/banter-03.mp3
+builds/demo96/assets/1306/banter-04.mp3
+builds/demo96/assets/1306/banter-07.mp3
+builds/demo96/assets/1306/banter-20.mp3
+builds/demo96/assets/1306/banter-29.mp3
+builds/demo96/assets/1306/banter-36.mp3
+builds/demo96/assets/1306/banter-51.mp3
+builds/demo96/assets/1306/banter-70.mp3
+builds/demo96/assets/1306/banter-81.mp3
+builds/demo96/assets/1306/beat-arrival.mp3
+builds/demo96/assets/1306/beat-barrow.mp3
+builds/demo96/assets/1306/beat-border-up.mp3
+builds/demo96/assets/1306/beat-cross-ashfall.mp3
+builds/demo96/assets/1306/beat-cross-nova.mp3
+builds/demo96/assets/1306/beat-death.mp3
+builds/demo96/assets/1306/beat-fall.mp3
+builds/demo96/assets/1306/beat-flip-down.mp3
+builds/demo96/assets/1306/beat-flip-up.mp3
+builds/demo96/assets/1306/beat-guardian-contact.mp3
+builds/demo96/assets/1306/beat-guardian-kill.mp3
+builds/demo96/assets/1306/beat-pocket.mp3
+builds/demo96/assets/1306/beat-quest.mp3
+builds/demo96/assets/1306/beat-stay.mp3
+builds/demo96/assets/1306/beat-strike-kill.mp3
+builds/demo96/assets/1306/manifest.json
+builds/demo96/assets/1306/n-01.mp3
+builds/demo96/assets/1306/n-02.mp3
+builds/demo96/assets/1306/n-03-awef.mp3
+builds/demo96/assets/1306/n-03-wasd.mp3
+builds/demo96/assets/1306/n-04.mp3
+builds/demo96/assets/1306/n-05.mp3
+builds/demo96/assets/1306/n-06.mp3
+builds/demo96/assets/1306/n-07.mp3
+builds/demo96/assets/1306/n-08.mp3
+builds/demo96/assets/1306/n-09.mp3
+builds/demo96/assets/1306/nova-fox.phext
+builds/demo96/assets/1306/nova-fox.phext.gz
+builds/demo96/assets/1306/phext-intro-poster.png
+builds/demo96/assets/1306/phext-intro.mp4
+builds/demo96/assets/1315/banter-01.mp3
+builds/demo96/assets/1315/banter-03.mp3
+builds/demo96/assets/1315/banter-04.mp3
+builds/demo96/assets/1315/banter-07.mp3
+builds/demo96/assets/1315/banter-20.mp3
+builds/demo96/assets/1315/banter-29.mp3
+builds/demo96/assets/1315/banter-36.mp3
+builds/demo96/assets/1315/banter-51.mp3
+builds/demo96/assets/1315/banter-70.mp3
+builds/demo96/assets/1315/banter-81.mp3
+builds/demo96/assets/1315/beat-arrival.mp3
+builds/demo96/assets/1315/beat-barrow.mp3
+builds/demo96/assets/1315/beat-border-up.mp3
+builds/demo96/assets/1315/beat-cross-ashfall.mp3
+builds/demo96/assets/1315/beat-cross-nova.mp3
+builds/demo96/assets/1315/beat-death.mp3
+builds/demo96/assets/1315/beat-fall.mp3
+builds/demo96/assets/1315/beat-flip-down.mp3
+builds/demo96/assets/1315/beat-flip-up.mp3
+builds/demo96/assets/1315/beat-guardian-contact.mp3
+builds/demo96/assets/1315/beat-guardian-kill.mp3
+builds/demo96/assets/1315/beat-pocket.mp3
+builds/demo96/assets/1315/beat-quest.mp3
+builds/demo96/assets/1315/beat-stay.mp3
+builds/demo96/assets/1315/beat-strike-kill.mp3
+builds/demo96/assets/1315/manifest.json
+builds/demo96/assets/1315/n-01.mp3
+builds/demo96/assets/1315/n-02.mp3
+builds/demo96/assets/1315/n-03-awef.mp3
+builds/demo96/assets/1315/n-03-wasd.mp3
+builds/demo96/assets/1315/n-04.mp3
+builds/demo96/assets/1315/n-05.mp3
+builds/demo96/assets/1315/n-06.mp3
+builds/demo96/assets/1315/n-07.mp3
+builds/demo96/assets/1315/n-08.mp3
+builds/demo96/assets/1315/n-09.mp3
+builds/demo96/assets/1315/nova-fox.phext
+builds/demo96/assets/1315/nova-fox.phext.gz
+builds/demo96/assets/1315/phext-intro-poster.png
+builds/demo96/assets/1315/phext-intro.mp4
+builds/demo96/assets/1319/banter-01.mp3
+builds/demo96/assets/1319/banter-03.mp3
+builds/demo96/assets/1319/banter-04.mp3
+builds/demo96/assets/1319/banter-07.mp3
+builds/demo96/assets/1319/banter-20.mp3
+builds/demo96/assets/1319/banter-29.mp3
+builds/demo96/assets/1319/banter-36.mp3
+builds/demo96/assets/1319/banter-51.mp3
+builds/demo96/assets/1319/banter-70.mp3
+builds/demo96/assets/1319/banter-81.mp3
+builds/demo96/assets/1319/beat-arrival.mp3
+builds/demo96/assets/1319/beat-barrow.mp3
+builds/demo96/assets/1319/beat-border-up.mp3
+builds/demo96/assets/1319/beat-cross-ashfall.mp3
+builds/demo96/assets/1319/beat-cross-nova.mp3
+builds/demo96/assets/1319/beat-death.mp3
+builds/demo96/assets/1319/beat-fall.mp3
+builds/demo96/assets/1319/beat-flip-down.mp3
+builds/demo96/assets/1319/beat-flip-up.mp3
+builds/demo96/assets/1319/beat-guardian-contact.mp3
+builds/demo96/assets/1319/beat-guardian-kill.mp3
+builds/demo96/assets/1319/beat-pocket.mp3
+builds/demo96/assets/1319/beat-quest.mp3
+builds/demo96/assets/1319/beat-stay.mp3
+builds/demo96/assets/1319/beat-strike-kill.mp3
+builds/demo96/assets/1319/manifest.json
+builds/demo96/assets/1319/music/01-nova-prime.ogg
+builds/demo96/assets/1319/music/02-ashfall-haven.ogg
+builds/demo96/assets/1319/music/03-ni-knight.ogg
+builds/demo96/assets/1319/music/04-logos-prime.ogg
+builds/demo96/assets/1319/music/05-elven-path.ogg
+builds/demo96/assets/1319/music/06-orchid-flow.ogg
+builds/demo96/assets/1319/music/07-halycon-vector.ogg
+builds/demo96/assets/1319/music/08-delta-wood.ogg
+builds/demo96/assets/1319/music/09-best-willow.ogg
+builds/demo96/assets/1319/music/10-plain-view.ogg
+builds/demo96/assets/1319/music/11-monster-fight.ogg
+builds/demo96/assets/1319/music/12-rift-traversal.ogg
+builds/demo96/assets/1319/music/manifest.json
+builds/demo96/assets/1319/n-01.mp3
+builds/demo96/assets/1319/n-02.mp3
+builds/demo96/assets/1319/n-03-awef.mp3
+builds/demo96/assets/1319/n-03-wasd.mp3
+builds/demo96/assets/1319/n-04.mp3
+builds/demo96/assets/1319/n-05.mp3
+builds/demo96/assets/1319/n-06.mp3
+builds/demo96/assets/1319/n-07.mp3
+builds/demo96/assets/1319/n-08.mp3
+builds/demo96/assets/1319/n-09.mp3
+builds/demo96/assets/1319/nova-fox.phext
+builds/demo96/assets/1319/nova-fox.phext.gz
+builds/demo96/assets/1319/phext-intro-poster.png
+builds/demo96/assets/1319/phext-intro.mp4
+builds/demo96/assets/1333/banter-01.mp3
+builds/demo96/assets/1333/banter-03.mp3
+builds/demo96/assets/1333/banter-04.mp3
+builds/demo96/assets/1333/banter-07.mp3
+builds/demo96/assets/1333/banter-20.mp3
+builds/demo96/assets/1333/banter-29.mp3
+builds/demo96/assets/1333/banter-36.mp3
+builds/demo96/assets/1333/banter-51.mp3
+builds/demo96/assets/1333/banter-70.mp3
+builds/demo96/assets/1333/banter-81.mp3
+builds/demo96/assets/1333/beat-arrival.mp3
+builds/demo96/assets/1333/beat-barrow.mp3
+builds/demo96/assets/1333/beat-border-up.mp3
+builds/demo96/assets/1333/beat-cross-ashfall.mp3
+builds/demo96/assets/1333/beat-cross-nova.mp3
+builds/demo96/assets/1333/beat-death.mp3
+builds/demo96/assets/1333/beat-fall.mp3
+builds/demo96/assets/1333/beat-flip-down.mp3
+builds/demo96/assets/1333/beat-flip-up.mp3
+builds/demo96/assets/1333/beat-guardian-contact.mp3
+builds/demo96/assets/1333/beat-guardian-kill.mp3
+builds/demo96/assets/1333/beat-pocket.mp3
+builds/demo96/assets/1333/beat-quest.mp3
+builds/demo96/assets/1333/beat-stay.mp3
+builds/demo96/assets/1333/beat-strike-kill.mp3
+builds/demo96/assets/1333/manifest.json
+builds/demo96/assets/1333/music/01-nova-prime.ogg
+builds/demo96/assets/1333/music/02-ashfall-haven.ogg
+builds/demo96/assets/1333/music/03-ni-knight.ogg
+builds/demo96/assets/1333/music/04-logos-prime.ogg
+builds/demo96/assets/1333/music/05-elven-path.ogg
+builds/demo96/assets/1333/music/06-orchid-flow.ogg
+builds/demo96/assets/1333/music/07-halycon-vector.ogg
+builds/demo96/assets/1333/music/08-delta-wood.ogg
+builds/demo96/assets/1333/music/09-best-willow.ogg
+builds/demo96/assets/1333/music/10-plain-view.ogg
+builds/demo96/assets/1333/music/11-monster-fight.ogg
+builds/demo96/assets/1333/music/12-rift-traversal.ogg
+builds/demo96/assets/1333/music/manifest.json
+builds/demo96/assets/1333/n-01.mp3
+builds/demo96/assets/1333/n-02.mp3
+builds/demo96/assets/1333/n-03-awef.mp3
+builds/demo96/assets/1333/n-03-wasd.mp3
+builds/demo96/assets/1333/n-04.mp3
+builds/demo96/assets/1333/n-05.mp3
+builds/demo96/assets/1333/n-06.mp3
+builds/demo96/assets/1333/n-07.mp3
+builds/demo96/assets/1333/n-08.mp3
+builds/demo96/assets/1333/n-09.mp3
+builds/demo96/assets/1333/nova-fox.phext
+builds/demo96/assets/1333/nova-fox.phext.gz
+builds/demo96/assets/1333/phext-intro-poster.png
+builds/demo96/assets/1333/phext-intro.mp4
+builds/demo96/assets/1361/banter-01.mp3
+builds/demo96/assets/1361/banter-03.mp3
+builds/demo96/assets/1361/banter-04.mp3
+builds/demo96/assets/1361/banter-07.mp3
+builds/demo96/assets/1361/banter-20.mp3
+builds/demo96/assets/1361/banter-29.mp3
+builds/demo96/assets/1361/banter-36.mp3
+builds/demo96/assets/1361/banter-51.mp3
+builds/demo96/assets/1361/banter-70.mp3
+builds/demo96/assets/1361/banter-81.mp3
+builds/demo96/assets/1361/beat-arrival.mp3
+builds/demo96/assets/1361/beat-barrow.mp3
+builds/demo96/assets/1361/beat-border-up.mp3
+builds/demo96/assets/1361/beat-cross-ashfall.mp3
+builds/demo96/assets/1361/beat-cross-nova.mp3
+builds/demo96/assets/1361/beat-death.mp3
+builds/demo96/assets/1361/beat-fall.mp3
+builds/demo96/assets/1361/beat-flip-down.mp3
+builds/demo96/assets/1361/beat-flip-up.mp3
+builds/demo96/assets/1361/beat-guardian-contact.mp3
+builds/demo96/assets/1361/beat-guardian-kill.mp3
+builds/demo96/assets/1361/beat-pocket.mp3
+builds/demo96/assets/1361/beat-quest.mp3
+builds/demo96/assets/1361/beat-stay.mp3
+builds/demo96/assets/1361/beat-strike-kill.mp3
+builds/demo96/assets/1361/manifest.json
+builds/demo96/assets/1361/music/01-nova-prime.ogg
+builds/demo96/assets/1361/music/02-ashfall-haven.ogg
+builds/demo96/assets/1361/music/03-ni-knight.ogg
+builds/demo96/assets/1361/music/04-logos-prime.ogg
+builds/demo96/assets/1361/music/05-elven-path.ogg
+builds/demo96/assets/1361/music/06-orchid-flow.ogg
+builds/demo96/assets/1361/music/07-halycon-vector.ogg
+builds/demo96/assets/1361/music/08-delta-wood.ogg
+builds/demo96/assets/1361/music/09-best-willow.ogg
+builds/demo96/assets/1361/music/10-plain-view.ogg
+builds/demo96/assets/1361/music/11-monster-fight.ogg
+builds/demo96/assets/1361/music/12-rift-traversal.ogg
+builds/demo96/assets/1361/music/manifest.json
+builds/demo96/assets/1361/n-01.mp3
+builds/demo96/assets/1361/n-02.mp3
+builds/demo96/assets/1361/n-03-awef.mp3
+builds/demo96/assets/1361/n-03-wasd.mp3
+builds/demo96/assets/1361/n-04.mp3
+builds/demo96/assets/1361/n-05.mp3
+builds/demo96/assets/1361/n-06.mp3
+builds/demo96/assets/1361/n-07.mp3
+builds/demo96/assets/1361/n-08.mp3
+builds/demo96/assets/1361/n-09.mp3
+builds/demo96/assets/1361/nova-fox.phext
+builds/demo96/assets/1361/nova-fox.phext.gz
+builds/demo96/assets/1361/phext-intro-poster.png
+builds/demo96/assets/1361/phext-intro.mp4
+builds/demo96/assets/1390/banter-01.mp3
+builds/demo96/assets/1390/banter-03.mp3
+builds/demo96/assets/1390/banter-04.mp3
+builds/demo96/assets/1390/banter-07.mp3
+builds/demo96/assets/1390/banter-20.mp3
+builds/demo96/assets/1390/banter-29.mp3
+builds/demo96/assets/1390/banter-36.mp3
+builds/demo96/assets/1390/banter-51.mp3
+builds/demo96/assets/1390/banter-70.mp3
+builds/demo96/assets/1390/banter-81.mp3
+builds/demo96/assets/1390/beat-arrival.mp3
+builds/demo96/assets/1390/beat-barrow.mp3
+builds/demo96/assets/1390/beat-border-up.mp3
+builds/demo96/assets/1390/beat-cross-ashfall.mp3
+builds/demo96/assets/1390/beat-cross-nova.mp3
+builds/demo96/assets/1390/beat-death.mp3
+builds/demo96/assets/1390/beat-fall.mp3
+builds/demo96/assets/1390/beat-flip-down.mp3
+builds/demo96/assets/1390/beat-flip-up.mp3
+builds/demo96/assets/1390/beat-guardian-contact.mp3
+builds/demo96/assets/1390/beat-guardian-kill.mp3
+builds/demo96/assets/1390/beat-pocket.mp3
+builds/demo96/assets/1390/beat-quest.mp3
+builds/demo96/assets/1390/beat-stay.mp3
+builds/demo96/assets/1390/beat-strike-kill.mp3
+builds/demo96/assets/1390/manifest.json
+builds/demo96/assets/1390/music/01-nova-prime.ogg
+builds/demo96/assets/1390/music/02-ashfall-haven.ogg
+builds/demo96/assets/1390/music/03-ni-knight.ogg
+builds/demo96/assets/1390/music/04-logos-prime.ogg
+builds/demo96/assets/1390/music/05-elven-path.ogg
+builds/demo96/assets/1390/music/06-orchid-flow.ogg
+builds/demo96/assets/1390/music/07-halycon-vector.ogg
+builds/demo96/assets/1390/music/08-delta-wood.ogg
+builds/demo96/assets/1390/music/09-best-willow.ogg
+builds/demo96/assets/1390/music/10-plain-view.ogg
+builds/demo96/assets/1390/music/11-monster-fight.ogg
+builds/demo96/assets/1390/music/12-rift-traversal.ogg
+builds/demo96/assets/1390/music/manifest.json
+builds/demo96/assets/1390/n-01.mp3
+builds/demo96/assets/1390/n-02.mp3
+builds/demo96/assets/1390/n-03-awef.mp3
+builds/demo96/assets/1390/n-03-wasd.mp3
+builds/demo96/assets/1390/n-04.mp3
+builds/demo96/assets/1390/n-05.mp3
+builds/demo96/assets/1390/n-06.mp3
+builds/demo96/assets/1390/n-07.mp3
+builds/demo96/assets/1390/n-08.mp3
+builds/demo96/assets/1390/n-09.mp3
+builds/demo96/assets/1390/nova-fox.phext
+builds/demo96/assets/1390/nova-fox.phext.gz
+builds/demo96/assets/1390/phext-intro-poster.png
+builds/demo96/assets/1390/phext-intro.mp4
+builds/demo96/assets/1405/banter-01.mp3
+builds/demo96/assets/1405/banter-03.mp3
+builds/demo96/assets/1405/banter-04.mp3
+builds/demo96/assets/1405/banter-07.mp3
+builds/demo96/assets/1405/banter-20.mp3
+builds/demo96/assets/1405/banter-29.mp3
+builds/demo96/assets/1405/banter-36.mp3
+builds/demo96/assets/1405/banter-51.mp3
+builds/demo96/assets/1405/banter-70.mp3
+builds/demo96/assets/1405/banter-81.mp3
+builds/demo96/assets/1405/beat-arrival.mp3
+builds/demo96/assets/1405/beat-barrow.mp3
+builds/demo96/assets/1405/beat-border-up.mp3
+builds/demo96/assets/1405/beat-cross-ashfall.mp3
+builds/demo96/assets/1405/beat-cross-nova.mp3
+builds/demo96/assets/1405/beat-death.mp3
+builds/demo96/assets/1405/beat-fall.mp3
+builds/demo96/assets/1405/beat-flip-down.mp3
+builds/demo96/assets/1405/beat-flip-up.mp3
+builds/demo96/assets/1405/beat-guardian-contact.mp3
+builds/demo96/assets/1405/beat-guardian-kill.mp3
+builds/demo96/assets/1405/beat-pocket.mp3
+builds/demo96/assets/1405/beat-quest.mp3
+builds/demo96/assets/1405/beat-stay.mp3
+builds/demo96/assets/1405/beat-strike-kill.mp3
+builds/demo96/assets/1405/manifest.json
+builds/demo96/assets/1405/music/01-nova-prime.ogg
+builds/demo96/assets/1405/music/02-ashfall-haven.ogg
+builds/demo96/assets/1405/music/03-ni-knight.ogg
+builds/demo96/assets/1405/music/04-logos-prime.ogg
+builds/demo96/assets/1405/music/05-elven-path.ogg
+builds/demo96/assets/1405/music/06-orchid-flow.ogg
+builds/demo96/assets/1405/music/07-halycon-vector.ogg
+builds/demo96/assets/1405/music/08-delta-wood.ogg
+builds/demo96/assets/1405/music/09-best-willow.ogg
+builds/demo96/assets/1405/music/10-plain-view.ogg
+builds/demo96/assets/1405/music/11-monster-fight.ogg
+builds/demo96/assets/1405/music/12-rift-traversal.ogg
+builds/demo96/assets/1405/music/manifest.json
+builds/demo96/assets/1405/n-01.mp3
+builds/demo96/assets/1405/n-02.mp3
+builds/demo96/assets/1405/n-03-awef.mp3
+builds/demo96/assets/1405/n-03-wasd.mp3
+builds/demo96/assets/1405/n-04.mp3
+builds/demo96/assets/1405/n-05.mp3
+builds/demo96/assets/1405/n-06.mp3
+builds/demo96/assets/1405/n-07.mp3
+builds/demo96/assets/1405/n-08.mp3
+builds/demo96/assets/1405/n-09.mp3
+builds/demo96/assets/1405/nova-fox.phext
+builds/demo96/assets/1405/nova-fox.phext.gz
+builds/demo96/assets/1405/phext-intro-poster.png
+builds/demo96/assets/1405/phext-intro.mp4
+builds/demo96/assets/1414/banter-01.mp3
+builds/demo96/assets/1414/banter-03.mp3
+builds/demo96/assets/1414/banter-04.mp3
+builds/demo96/assets/1414/banter-07.mp3
+builds/demo96/assets/1414/banter-20.mp3
+builds/demo96/assets/1414/banter-29.mp3
+builds/demo96/assets/1414/banter-36.mp3
+builds/demo96/assets/1414/banter-51.mp3
+builds/demo96/assets/1414/banter-70.mp3
+builds/demo96/assets/1414/banter-81.mp3
+builds/demo96/assets/1414/beat-arrival.mp3
+builds/demo96/assets/1414/beat-barrow.mp3
+builds/demo96/assets/1414/beat-border-up.mp3
+builds/demo96/assets/1414/beat-cross-ashfall.mp3
+builds/demo96/assets/1414/beat-cross-nova.mp3
+builds/demo96/assets/1414/beat-death.mp3
+builds/demo96/assets/1414/beat-fall.mp3
+builds/demo96/assets/1414/beat-flip-down.mp3
+builds/demo96/assets/1414/beat-flip-up.mp3
+builds/demo96/assets/1414/beat-guardian-contact.mp3
+builds/demo96/assets/1414/beat-guardian-kill.mp3
+builds/demo96/assets/1414/beat-pocket.mp3
+builds/demo96/assets/1414/beat-quest.mp3
+builds/demo96/assets/1414/beat-stay.mp3
+builds/demo96/assets/1414/beat-strike-kill.mp3
+builds/demo96/assets/1414/manifest.json
+builds/demo96/assets/1414/music/01-nova-prime.ogg
+builds/demo96/assets/1414/music/02-ashfall-haven.ogg
+builds/demo96/assets/1414/music/03-ni-knight.ogg
+builds/demo96/assets/1414/music/04-logos-prime.ogg
+builds/demo96/assets/1414/music/05-elven-path.ogg
+builds/demo96/assets/1414/music/06-orchid-flow.ogg
+builds/demo96/assets/1414/music/07-halycon-vector.ogg
+builds/demo96/assets/1414/music/08-delta-wood.ogg
+builds/demo96/assets/1414/music/09-best-willow.ogg
+builds/demo96/assets/1414/music/10-plain-view.ogg
+builds/demo96/assets/1414/music/11-monster-fight.ogg
+builds/demo96/assets/1414/music/12-rift-traversal.ogg
+builds/demo96/assets/1414/music/manifest.json
+builds/demo96/assets/1414/n-01.mp3
+builds/demo96/assets/1414/n-02.mp3
+builds/demo96/assets/1414/n-03-awef.mp3
+builds/demo96/assets/1414/n-03-wasd.mp3
+builds/demo96/assets/1414/n-04.mp3
+builds/demo96/assets/1414/n-05.mp3
+builds/demo96/assets/1414/n-06.mp3
+builds/demo96/assets/1414/n-07.mp3
+builds/demo96/assets/1414/n-08.mp3
+builds/demo96/assets/1414/n-09.mp3
+builds/demo96/assets/1414/nova-fox.phext
+builds/demo96/assets/1414/nova-fox.phext.gz
+builds/demo96/assets/1414/phext-intro-poster.png
+builds/demo96/assets/1414/phext-intro.mp4
+builds/demo96/assets/1427/banter-01.mp3
+builds/demo96/assets/1427/banter-03.mp3
+builds/demo96/assets/1427/banter-04.mp3
+builds/demo96/assets/1427/banter-07.mp3
+builds/demo96/assets/1427/banter-20.mp3
+builds/demo96/assets/1427/banter-29.mp3
+builds/demo96/assets/1427/banter-36.mp3
+builds/demo96/assets/1427/banter-51.mp3
+builds/demo96/assets/1427/banter-70.mp3
+builds/demo96/assets/1427/banter-81.mp3
+builds/demo96/assets/1427/beat-arrival.mp3
+builds/demo96/assets/1427/beat-barrow.mp3
+builds/demo96/assets/1427/beat-border-up.mp3
+builds/demo96/assets/1427/beat-cross-ashfall.mp3
+builds/demo96/assets/1427/beat-cross-nova.mp3
+builds/demo96/assets/1427/beat-death.mp3
+builds/demo96/assets/1427/beat-fall.mp3
+builds/demo96/assets/1427/beat-flip-down.mp3
+builds/demo96/assets/1427/beat-flip-up.mp3
+builds/demo96/assets/1427/beat-guardian-contact.mp3
+builds/demo96/assets/1427/beat-guardian-kill.mp3
+builds/demo96/assets/1427/beat-pocket.mp3
+builds/demo96/assets/1427/beat-quest.mp3
+builds/demo96/assets/1427/beat-stay.mp3
+builds/demo96/assets/1427/beat-strike-kill.mp3
+builds/demo96/assets/1427/manifest.json
+builds/demo96/assets/1427/music/01-nova-prime.ogg
+builds/demo96/assets/1427/music/02-ashfall-haven.ogg
+builds/demo96/assets/1427/music/03-ni-knight.ogg
+builds/demo96/assets/1427/music/04-logos-prime.ogg
+builds/demo96/assets/1427/music/05-elven-path.ogg
+builds/demo96/assets/1427/music/06-orchid-flow.ogg
+builds/demo96/assets/1427/music/07-halycon-vector.ogg
+builds/demo96/assets/1427/music/08-delta-wood.ogg
+builds/demo96/assets/1427/music/09-best-willow.ogg
+builds/demo96/assets/1427/music/10-plain-view.ogg
+builds/demo96/assets/1427/music/11-monster-fight.ogg
+builds/demo96/assets/1427/music/12-rift-traversal.ogg
+builds/demo96/assets/1427/music/manifest.json
+builds/demo96/assets/1427/n-01.mp3
+builds/demo96/assets/1427/n-02.mp3
+builds/demo96/assets/1427/n-03-awef.mp3
+builds/demo96/assets/1427/n-03-wasd.mp3
+builds/demo96/assets/1427/n-04.mp3
+builds/demo96/assets/1427/n-05.mp3
+builds/demo96/assets/1427/n-06.mp3
+builds/demo96/assets/1427/n-07.mp3
+builds/demo96/assets/1427/n-08.mp3
+builds/demo96/assets/1427/n-09.mp3
+builds/demo96/assets/1427/nova-fox.phext
+builds/demo96/assets/1427/nova-fox.phext.gz
+builds/demo96/assets/1427/phext-intro-poster.png
+builds/demo96/assets/1427/phext-intro.mp4
+builds/demo96/assets/1440/banter-01.mp3
+builds/demo96/assets/1440/banter-03.mp3
+builds/demo96/assets/1440/banter-04.mp3
+builds/demo96/assets/1440/banter-07.mp3
+builds/demo96/assets/1440/banter-20.mp3
+builds/demo96/assets/1440/banter-29.mp3
+builds/demo96/assets/1440/banter-36.mp3
+builds/demo96/assets/1440/banter-51.mp3
+builds/demo96/assets/1440/banter-70.mp3
+builds/demo96/assets/1440/banter-81.mp3
+builds/demo96/assets/1440/beat-arrival.mp3
+builds/demo96/assets/1440/beat-barrow.mp3
+builds/demo96/assets/1440/beat-border-up.mp3
+builds/demo96/assets/1440/beat-cross-ashfall.mp3
+builds/demo96/assets/1440/beat-cross-nova.mp3
+builds/demo96/assets/1440/beat-death.mp3
+builds/demo96/assets/1440/beat-fall.mp3
+builds/demo96/assets/1440/beat-flip-down.mp3
+builds/demo96/assets/1440/beat-flip-up.mp3
+builds/demo96/assets/1440/beat-guardian-contact.mp3
+builds/demo96/assets/1440/beat-guardian-kill.mp3
+builds/demo96/assets/1440/beat-pocket.mp3
+builds/demo96/assets/1440/beat-quest.mp3
+builds/demo96/assets/1440/beat-stay.mp3
+builds/demo96/assets/1440/beat-strike-kill.mp3
+builds/demo96/assets/1440/manifest.json
+builds/demo96/assets/1440/music/01-nova-prime.ogg
+builds/demo96/assets/1440/music/02-ashfall-haven.ogg
+builds/demo96/assets/1440/music/03-ni-knight.ogg
+builds/demo96/assets/1440/music/04-logos-prime.ogg
+builds/demo96/assets/1440/music/05-elven-path.ogg
+builds/demo96/assets/1440/music/06-orchid-flow.ogg
+builds/demo96/assets/1440/music/07-halycon-vector.ogg
+builds/demo96/assets/1440/music/08-delta-wood.ogg
+builds/demo96/assets/1440/music/09-best-willow.ogg
+builds/demo96/assets/1440/music/10-plain-view.ogg
+builds/demo96/assets/1440/music/11-monster-fight.ogg
+builds/demo96/assets/1440/music/12-rift-traversal.ogg
+builds/demo96/assets/1440/music/manifest.json
+builds/demo96/assets/1440/n-01.mp3
+builds/demo96/assets/1440/n-02.mp3
+builds/demo96/assets/1440/n-03-awef.mp3
+builds/demo96/assets/1440/n-03-wasd.mp3
+builds/demo96/assets/1440/n-04.mp3
+builds/demo96/assets/1440/n-05.mp3
+builds/demo96/assets/1440/n-06.mp3
+builds/demo96/assets/1440/n-07.mp3
+builds/demo96/assets/1440/n-08.mp3
+builds/demo96/assets/1440/n-09.mp3
+builds/demo96/assets/1440/nova-fox.phext
+builds/demo96/assets/1440/nova-fox.phext.gz
+builds/demo96/assets/1440/phext-intro-poster.png
+builds/demo96/assets/1440/phext-intro.mp4
+builds/demo96/assets/1458/banter-01.mp3
+builds/demo96/assets/1458/banter-03.mp3
+builds/demo96/assets/1458/banter-04.mp3
+builds/demo96/assets/1458/banter-07.mp3
+builds/demo96/assets/1458/banter-20.mp3
+builds/demo96/assets/1458/banter-29.mp3
+builds/demo96/assets/1458/banter-36.mp3
+builds/demo96/assets/1458/banter-51.mp3
+builds/demo96/assets/1458/banter-70.mp3
+builds/demo96/assets/1458/banter-81.mp3
+builds/demo96/assets/1458/beat-arrival.mp3
+builds/demo96/assets/1458/beat-barrow.mp3
+builds/demo96/assets/1458/beat-border-up.mp3
+builds/demo96/assets/1458/beat-cross-ashfall.mp3
+builds/demo96/assets/1458/beat-cross-nova.mp3
+builds/demo96/assets/1458/beat-death.mp3
+builds/demo96/assets/1458/beat-fall.mp3
+builds/demo96/assets/1458/beat-flip-down.mp3
+builds/demo96/assets/1458/beat-flip-up.mp3
+builds/demo96/assets/1458/beat-guardian-contact.mp3
+builds/demo96/assets/1458/beat-guardian-kill.mp3
+builds/demo96/assets/1458/beat-pocket.mp3
+builds/demo96/assets/1458/beat-quest.mp3
+builds/demo96/assets/1458/beat-stay.mp3
+builds/demo96/assets/1458/beat-strike-kill.mp3
+builds/demo96/assets/1458/manifest.json
+builds/demo96/assets/1458/music/01-nova-prime.ogg
+builds/demo96/assets/1458/music/02-ashfall-haven.ogg
+builds/demo96/assets/1458/music/03-ni-knight.ogg
+builds/demo96/assets/1458/music/04-logos-prime.ogg
+builds/demo96/assets/1458/music/05-elven-path.ogg
+builds/demo96/assets/1458/music/06-orchid-flow.ogg
+builds/demo96/assets/1458/music/07-halycon-vector.ogg
+builds/demo96/assets/1458/music/08-delta-wood.ogg
+builds/demo96/assets/1458/music/09-best-willow.ogg
+builds/demo96/assets/1458/music/10-plain-view.ogg
+builds/demo96/assets/1458/music/11-monster-fight.ogg
+builds/demo96/assets/1458/music/12-rift-traversal.ogg
+builds/demo96/assets/1458/music/manifest.json
+builds/demo96/assets/1458/n-01.mp3
+builds/demo96/assets/1458/n-02.mp3
+builds/demo96/assets/1458/n-03-awef.mp3
+builds/demo96/assets/1458/n-03-wasd.mp3
+builds/demo96/assets/1458/n-04.mp3
+builds/demo96/assets/1458/n-05.mp3
+builds/demo96/assets/1458/n-06.mp3
+builds/demo96/assets/1458/n-07.mp3
+builds/demo96/assets/1458/n-08.mp3
+builds/demo96/assets/1458/n-09.mp3
+builds/demo96/assets/1458/nova-fox.phext
+builds/demo96/assets/1458/nova-fox.phext.gz
+builds/demo96/assets/1458/phext-intro-poster.png
+builds/demo96/assets/1458/phext-intro.mp4
+builds/demo96/assets/1467/banter-01.mp3
+builds/demo96/assets/1467/banter-03.mp3
+builds/demo96/assets/1467/banter-04.mp3
+builds/demo96/assets/1467/banter-07.mp3
+builds/demo96/assets/1467/banter-20.mp3
+builds/demo96/assets/1467/banter-29.mp3
+builds/demo96/assets/1467/banter-36.mp3
+builds/demo96/assets/1467/banter-51.mp3
+builds/demo96/assets/1467/banter-70.mp3
+builds/demo96/assets/1467/banter-81.mp3
+builds/demo96/assets/1467/beat-arrival.mp3
+builds/demo96/assets/1467/beat-barrow.mp3
+builds/demo96/assets/1467/beat-border-up.mp3
+builds/demo96/assets/1467/beat-cross-ashfall.mp3
+builds/demo96/assets/1467/beat-cross-nova.mp3
+builds/demo96/assets/1467/beat-death.mp3
+builds/demo96/assets/1467/beat-fall.mp3
+builds/demo96/assets/1467/beat-flip-down.mp3
+builds/demo96/assets/1467/beat-flip-up.mp3
+builds/demo96/assets/1467/beat-guardian-contact.mp3
+builds/demo96/assets/1467/beat-guardian-kill.mp3
+builds/demo96/assets/1467/beat-pocket.mp3
+builds/demo96/assets/1467/beat-quest.mp3
+builds/demo96/assets/1467/beat-stay.mp3
+builds/demo96/assets/1467/beat-strike-kill.mp3
+builds/demo96/assets/1467/manifest.json
+builds/demo96/assets/1467/music/01-nova-prime.ogg
+builds/demo96/assets/1467/music/02-ashfall-haven.ogg
+builds/demo96/assets/1467/music/03-ni-knight.ogg
+builds/demo96/assets/1467/music/04-logos-prime.ogg
+builds/demo96/assets/1467/music/05-elven-path.ogg
+builds/demo96/assets/1467/music/06-orchid-flow.ogg
+builds/demo96/assets/1467/music/07-halycon-vector.ogg
+builds/demo96/assets/1467/music/08-delta-wood.ogg
+builds/demo96/assets/1467/music/09-best-willow.ogg
+builds/demo96/assets/1467/music/10-plain-view.ogg
+builds/demo96/assets/1467/music/11-monster-fight.ogg
+builds/demo96/assets/1467/music/12-rift-traversal.ogg
+builds/demo96/assets/1467/music/manifest.json
+builds/demo96/assets/1467/n-01.mp3
+builds/demo96/assets/1467/n-02.mp3
+builds/demo96/assets/1467/n-03-awef.mp3
+builds/demo96/assets/1467/n-03-wasd.mp3
+builds/demo96/assets/1467/n-04.mp3
+builds/demo96/assets/1467/n-05.mp3
+builds/demo96/assets/1467/n-06.mp3
+builds/demo96/assets/1467/n-07.mp3
+builds/demo96/assets/1467/n-08.mp3
+builds/demo96/assets/1467/n-09.mp3
+builds/demo96/assets/1467/nova-fox.phext
+builds/demo96/assets/1467/nova-fox.phext.gz
+builds/demo96/assets/1467/phext-intro-poster.png
+builds/demo96/assets/1467/phext-intro.mp4
+builds/demo96/assets/1477/banter-01.mp3
+builds/demo96/assets/1477/banter-03.mp3
+builds/demo96/assets/1477/banter-04.mp3
+builds/demo96/assets/1477/banter-07.mp3
+builds/demo96/assets/1477/banter-20.mp3
+builds/demo96/assets/1477/banter-29.mp3
+builds/demo96/assets/1477/banter-36.mp3
+builds/demo96/assets/1477/banter-51.mp3
+builds/demo96/assets/1477/banter-70.mp3
+builds/demo96/assets/1477/banter-81.mp3
+builds/demo96/assets/1477/beat-arrival.mp3
+builds/demo96/assets/1477/beat-barrow.mp3
+builds/demo96/assets/1477/beat-border-up.mp3
+builds/demo96/assets/1477/beat-cross-ashfall.mp3
+builds/demo96/assets/1477/beat-cross-nova.mp3
+builds/demo96/assets/1477/beat-death.mp3
+builds/demo96/assets/1477/beat-fall.mp3
+builds/demo96/assets/1477/beat-flip-down.mp3
+builds/demo96/assets/1477/beat-flip-up.mp3
+builds/demo96/assets/1477/beat-guardian-contact.mp3
+builds/demo96/assets/1477/beat-guardian-kill.mp3
+builds/demo96/assets/1477/beat-pocket.mp3
+builds/demo96/assets/1477/beat-quest.mp3
+builds/demo96/assets/1477/beat-stay.mp3
+builds/demo96/assets/1477/beat-strike-kill.mp3
+builds/demo96/assets/1477/manifest.json
+builds/demo96/assets/1477/music/01-nova-prime.ogg
+builds/demo96/assets/1477/music/02-ashfall-haven.ogg
+builds/demo96/assets/1477/music/03-ni-knight.ogg
+builds/demo96/assets/1477/music/04-logos-prime.ogg
+builds/demo96/assets/1477/music/05-elven-path.ogg
+builds/demo96/assets/1477/music/06-orchid-flow.ogg
+builds/demo96/assets/1477/music/07-halycon-vector.ogg
+builds/demo96/assets/1477/music/08-delta-wood.ogg
+builds/demo96/assets/1477/music/09-best-willow.ogg
+builds/demo96/assets/1477/music/10-plain-view.ogg
+builds/demo96/assets/1477/music/11-monster-fight.ogg
+builds/demo96/assets/1477/music/12-rift-traversal.ogg
+builds/demo96/assets/1477/music/manifest.json
+builds/demo96/assets/1477/n-01.mp3
+builds/demo96/assets/1477/n-02.mp3
+builds/demo96/assets/1477/n-03-awef.mp3
+builds/demo96/assets/1477/n-03-wasd.mp3
+builds/demo96/assets/1477/n-04.mp3
+builds/demo96/assets/1477/n-05.mp3
+builds/demo96/assets/1477/n-06.mp3
+builds/demo96/assets/1477/n-07.mp3
+builds/demo96/assets/1477/n-08.mp3
+builds/demo96/assets/1477/n-09.mp3
+builds/demo96/assets/1477/nova-fox.phext
+builds/demo96/assets/1477/nova-fox.phext.gz
+builds/demo96/assets/1477/phext-intro-poster.png
+builds/demo96/assets/1477/phext-intro.mp4
+builds/demo96/assets/1487/banter-01.mp3
+builds/demo96/assets/1487/banter-03.mp3
+builds/demo96/assets/1487/banter-04.mp3
+builds/demo96/assets/1487/banter-07.mp3
+builds/demo96/assets/1487/banter-20.mp3
+builds/demo96/assets/1487/banter-29.mp3
+builds/demo96/assets/1487/banter-36.mp3
+builds/demo96/assets/1487/banter-51.mp3
+builds/demo96/assets/1487/banter-70.mp3
+builds/demo96/assets/1487/banter-81.mp3
+builds/demo96/assets/1487/beat-arrival.mp3
+builds/demo96/assets/1487/beat-barrow.mp3
+builds/demo96/assets/1487/beat-border-up.mp3
+builds/demo96/assets/1487/beat-cross-ashfall.mp3
+builds/demo96/assets/1487/beat-cross-nova.mp3
+builds/demo96/assets/1487/beat-death.mp3
+builds/demo96/assets/1487/beat-fall.mp3
+builds/demo96/assets/1487/beat-flip-down.mp3
+builds/demo96/assets/1487/beat-flip-up.mp3
+builds/demo96/assets/1487/beat-guardian-contact.mp3
+builds/demo96/assets/1487/beat-guardian-kill.mp3
+builds/demo96/assets/1487/beat-pocket.mp3
+builds/demo96/assets/1487/beat-quest.mp3
+builds/demo96/assets/1487/beat-stay.mp3
+builds/demo96/assets/1487/beat-strike-kill.mp3
+builds/demo96/assets/1487/manifest.json
+builds/demo96/assets/1487/music/01-nova-prime.ogg
+builds/demo96/assets/1487/music/02-ashfall-haven.ogg
+builds/demo96/assets/1487/music/03-ni-knight.ogg
+builds/demo96/assets/1487/music/04-logos-prime.ogg
+builds/demo96/assets/1487/music/05-elven-path.ogg
+builds/demo96/assets/1487/music/06-orchid-flow.ogg
+builds/demo96/assets/1487/music/07-halycon-vector.ogg
+builds/demo96/assets/1487/music/08-delta-wood.ogg
+builds/demo96/assets/1487/music/09-best-willow.ogg
+builds/demo96/assets/1487/music/10-plain-view.ogg
+builds/demo96/assets/1487/music/11-monster-fight.ogg
+builds/demo96/assets/1487/music/12-rift-traversal.ogg
+builds/demo96/assets/1487/music/manifest.json
+builds/demo96/assets/1487/n-01.mp3
+builds/demo96/assets/1487/n-02.mp3
+builds/demo96/assets/1487/n-03-awef.mp3
+builds/demo96/assets/1487/n-03-wasd.mp3
+builds/demo96/assets/1487/n-04.mp3
+builds/demo96/assets/1487/n-05.mp3
+builds/demo96/assets/1487/n-06.mp3
+builds/demo96/assets/1487/n-07.mp3
+builds/demo96/assets/1487/n-08.mp3
+builds/demo96/assets/1487/n-09.mp3
+builds/demo96/assets/1487/nova-fox.phext
+builds/demo96/assets/1487/nova-fox.phext.gz
+builds/demo96/assets/1487/phext-intro-poster.png
+builds/demo96/assets/1487/phext-intro.mp4
+builds/demo96/assets/1494/banter-01.mp3
+builds/demo96/assets/1494/banter-03.mp3
+builds/demo96/assets/1494/banter-04.mp3
+builds/demo96/assets/1494/banter-07.mp3
+builds/demo96/assets/1494/banter-20.mp3
+builds/demo96/assets/1494/banter-29.mp3
+builds/demo96/assets/1494/banter-36.mp3
+builds/demo96/assets/1494/banter-51.mp3
+builds/demo96/assets/1494/banter-70.mp3
+builds/demo96/assets/1494/banter-81.mp3
+builds/demo96/assets/1494/beat-arrival.mp3
+builds/demo96/assets/1494/beat-barrow.mp3
+builds/demo96/assets/1494/beat-border-up.mp3
+builds/demo96/assets/1494/beat-cross-ashfall.mp3
+builds/demo96/assets/1494/beat-cross-nova.mp3
+builds/demo96/assets/1494/beat-death.mp3
+builds/demo96/assets/1494/beat-fall.mp3
+builds/demo96/assets/1494/beat-flip-down.mp3
+builds/demo96/assets/1494/beat-flip-up.mp3
+builds/demo96/assets/1494/beat-guardian-contact.mp3
+builds/demo96/assets/1494/beat-guardian-kill.mp3
+builds/demo96/assets/1494/beat-pocket.mp3
+builds/demo96/assets/1494/beat-quest.mp3
+builds/demo96/assets/1494/beat-stay.mp3
+builds/demo96/assets/1494/beat-strike-kill.mp3
+builds/demo96/assets/1494/manifest.json
+builds/demo96/assets/1494/music/01-nova-prime.ogg
+builds/demo96/assets/1494/music/02-ashfall-haven.ogg
+builds/demo96/assets/1494/music/03-ni-knight.ogg
+builds/demo96/assets/1494/music/04-logos-prime.ogg
+builds/demo96/assets/1494/music/05-elven-path.ogg
+builds/demo96/assets/1494/music/06-orchid-flow.ogg
+builds/demo96/assets/1494/music/07-halycon-vector.ogg
+builds/demo96/assets/1494/music/08-delta-wood.ogg
+builds/demo96/assets/1494/music/09-best-willow.ogg
+builds/demo96/assets/1494/music/10-plain-view.ogg
+builds/demo96/assets/1494/music/11-monster-fight.ogg
+builds/demo96/assets/1494/music/12-rift-traversal.ogg
+builds/demo96/assets/1494/music/manifest.json
+builds/demo96/assets/1494/n-01.mp3
+builds/demo96/assets/1494/n-02.mp3
+builds/demo96/assets/1494/n-03-awef.mp3
+builds/demo96/assets/1494/n-03-wasd.mp3
+builds/demo96/assets/1494/n-04.mp3
+builds/demo96/assets/1494/n-05.mp3
+builds/demo96/assets/1494/n-06.mp3
+builds/demo96/assets/1494/n-07.mp3
+builds/demo96/assets/1494/n-08.mp3
+builds/demo96/assets/1494/n-09.mp3
+builds/demo96/assets/1494/nova-fox.phext
+builds/demo96/assets/1494/nova-fox.phext.gz
+builds/demo96/assets/1494/phext-intro-poster.png
+builds/demo96/assets/1494/phext-intro.mp4
+builds/demo96/assets/cover.jpg
+builds/demo96/assets/textures/atlas-handdrawn-1536x768.png
+builds/demo96/assets/textures/draw_portrait.py
+builds/demo96/assets/textures/draw_textures.py
+builds/demo96/assets/textures/portrait-fox-288.png
+builds/demo96/assets/textures/qc/original-atlas-192x96.png
+builds/demo96/assets/textures/qc/original-portrait-72.png
+builds/demo96/assets/textures/qc/qc-report.json
+builds/demo96/assets/textures/qc/replica_original.py
+builds/demo96/assets/textures/qc/scale-32.png
+builds/demo96/assets/textures/qc/scale-96.png
+builds/demo96/assets/textures/qc/side-by-side-atlas.png
+builds/demo96/assets/textures/qc/side-by-side-portrait.png
+builds/demo96/assets/textures/qc/stack-pale.png
+builds/demo96/assets/textures/qc/wrap-test.png
+builds/demo96/assets/textures/qc_textures.py
+builds/demo96/assets/textures/tiles/tile-00-grass-top.png
+builds/demo96/assets/textures/tiles/tile-01-grass-side.png
+builds/demo96/assets/textures/tiles/tile-02-dirt.png
+builds/demo96/assets/textures/tiles/tile-03-stone.png
+builds/demo96/assets/textures/tiles/tile-04-wood-side.png
+builds/demo96/assets/textures/tiles/tile-05-wood-top.png
+builds/demo96/assets/textures/tiles/tile-06-leaf.png
+builds/demo96/assets/textures/tiles/tile-07-ash-top.png
+builds/demo96/assets/textures/tiles/tile-08-ash-side.png
+builds/demo96/assets/textures/tiles/tile-09-redrock.png
+builds/demo96/assets/textures/tiles/tile-10-basalt.png
+builds/demo96/assets/textures/tiles/tile-11-ember.png
+builds/demo96/assets/textures/tiles/tile-12-brick.png
+builds/demo96/assets/textures/tiles/tile-13-deepstone.png
+builds/demo96/assets/textures/tiles/tile-14-scar.png
+builds/demo96/assets/textures/tiles/tile-15-crystal.png
+builds/demo96/assets/textures/tiles/tile-16-vault.png
+builds/demo96/assets/textures/tiles/tile-17-bedrock.png
+builds/demo96/assets/three.module.js
+builds/demo96/banter.js
+builds/demo96/build3.py
+builds/demo96/cdp_scheme_test.mjs
+builds/demo96/cdp_test3.mjs
+builds/demo96/collectibles.js
+builds/demo96/core.rs
+builds/demo96/diag-charge.mjs
+builds/demo96/diag-charge2.mjs
+builds/demo96/diag-dash.mjs
+builds/demo96/diag-focus.mjs
+builds/demo96/diag-price.mjs
+builds/demo96/economy.js
+builds/demo96/feedback.js
+builds/demo96/forms.js
+builds/demo96/game3.js
+builds/demo96/gdial.js
+builds/demo96/ideas.js
+builds/demo96/identity.js
+builds/demo96/index.html
+builds/demo96/inv36-probe1.mjs
+builds/demo96/inv36-probe2.mjs
+builds/demo96/inv36-probe3.mjs
+builds/demo96/inv36-probe4.mjs
+builds/demo96/lite.html
+builds/demo96/lite_e2e.mjs
+builds/demo96/loader3.html
+builds/demo96/menu_e2e.mjs
+builds/demo96/mp.js
+builds/demo96/nova_core.wasm
+builds/demo96/nova_core_b64.js
+builds/demo96/page3.html
+builds/demo96/probe-1023.mjs
+builds/demo96/probe-1034.mjs
+builds/demo96/probe-1037.mjs
+builds/demo96/probe-1088-p3.mjs
+builds/demo96/probe-995.mjs
+builds/demo96/probe-f1f2.mjs
+builds/demo96/probe-features.mjs
+builds/demo96/probe-gdial.mjs
+builds/demo96/probe-menu.mjs
+builds/demo96/probe-mp.mjs
+builds/demo96/probe-msg.mjs
+builds/demo96/probe-p2.mjs
+builds/demo96/probe-p4.mjs
+builds/demo96/probe-p5.mjs
+builds/demo96/probe-p6.mjs
+builds/demo96/probe-s1.mjs
+builds/demo96/probe-s2.mjs
+builds/demo96/probe-s2b.mjs
+builds/demo96/probe-t3.mjs
+builds/demo96/probe-touch.mjs
+builds/demo96/probe-w2.mjs
+builds/demo96/probe-w3.mjs
+builds/demo96/probe-w4.mjs
+builds/demo96/probe-w5.mjs
+builds/demo96/scheme.js
+builds/demo96/shiplog.js
+builds/demo96/solver.js
+builds/demo96/speedrun.js
+builds/demo96/test3.mjs
+builds/demo96/world.js
+builds/demo96/xfactor.js
+=== per-file diff inside demo96 tree (strip tree prefix) ===
+diff --git a/builds/demo96/game3.js b/builds/demo96/game3.js
+new file mode 100644
+index 0000000..5061496
+--- /dev/null
++++ b/builds/demo96/game3.js
+     67 builds/demo96
+      2 builds/demo96/assets
+     38 builds/demo96/assets/1073
+     40 builds/demo96/assets/1081
+     40 builds/demo96/assets/1198
+     40 builds/demo96/assets/1207
+     40 builds/demo96/assets/1273
+     40 builds/demo96/assets/1306
+     40 builds/demo96/assets/1315
+     40 builds/demo96/assets/1319
+     13 builds/demo96/assets/1319/music
+     40 builds/demo96/assets/1333
+     13 builds/demo96/assets/1333/music
+     40 builds/demo96/assets/1361
+     13 builds/demo96/assets/1361/music
+     40 builds/demo96/assets/1390
+     13 builds/demo96/assets/1390/music
+     40 builds/demo96/assets/1405
+     13 builds/demo96/assets/1405/music
+     40 builds/demo96/assets/1414
+     13 builds/demo96/assets/1414/music
+     40 builds/demo96/assets/1427
+     13 builds/demo96/assets/1427/music
+     40 builds/demo96/assets/1440
+     13 builds/demo96/assets/1440/music
+     40 builds/demo96/assets/1458
+     13 builds/demo96/assets/1458/music
+     40 builds/demo96/assets/1467
+     13 builds/demo96/assets/1467/music
+     40 builds/demo96/assets/1477
+     13 builds/demo96/assets/1477/music
+     40 builds/demo96/assets/1487
+     13 builds/demo96/assets/1487/music
+     40 builds/demo96/assets/1494
+     13 builds/demo96/assets/1494/music
+      5 builds/demo96/assets/textures
+     10 builds/demo96/assets/textures/qc
+     18 builds/demo96/assets/textures/tiles
+=== hunk headers for game/world/cdp/test files in delta ===
+diff --git a/builds/demo96/GDIAL-PRODUCER-REPORT.md b/builds/demo96/GDIAL-PRODUCER-REPORT.md
+@@ -0,0 +1,47 @@
+diff --git a/builds/demo96/NARRATION.md b/builds/demo96/NARRATION.md
+@@ -0,0 +1,167 @@
+diff --git a/builds/demo96/PLAN.md b/builds/demo96/PLAN.md
+@@ -0,0 +1,466 @@
+diff --git a/builds/demo96/SHIPLOG.md b/builds/demo96/SHIPLOG.md
+@@ -0,0 +1,25 @@
+diff --git a/builds/demo96/_built_module3.mjs b/builds/demo96/_built_module3.mjs
+@@ -0,0 +1,77261 @@
+diff --git a/builds/demo96/assets/1073/banter-01.mp3 b/builds/demo96/assets/1073/banter-01.mp3
+diff --git a/builds/demo96/assets/1073/banter-03.mp3 b/builds/demo96/assets/1073/banter-03.mp3
+diff --git a/builds/demo96/assets/1073/banter-04.mp3 b/builds/demo96/assets/1073/banter-04.mp3
+diff --git a/builds/demo96/assets/1073/banter-07.mp3 b/builds/demo96/assets/1073/banter-07.mp3
+diff --git a/builds/demo96/assets/1073/banter-20.mp3 b/builds/demo96/assets/1073/banter-20.mp3
+diff --git a/builds/demo96/assets/1073/banter-29.mp3 b/builds/demo96/assets/1073/banter-29.mp3
+diff --git a/builds/demo96/assets/1073/banter-36.mp3 b/builds/demo96/assets/1073/banter-36.mp3
+diff --git a/builds/demo96/assets/1073/banter-51.mp3 b/builds/demo96/assets/1073/banter-51.mp3
+diff --git a/builds/demo96/assets/1073/banter-70.mp3 b/builds/demo96/assets/1073/banter-70.mp3
+diff --git a/builds/demo96/assets/1073/banter-81.mp3 b/builds/demo96/assets/1073/banter-81.mp3
+diff --git a/builds/demo96/assets/1073/beat-arrival.mp3 b/builds/demo96/assets/1073/beat-arrival.mp3
+diff --git a/builds/demo96/assets/1073/beat-barrow.mp3 b/builds/demo96/assets/1073/beat-barrow.mp3
+diff --git a/builds/demo96/assets/1073/beat-border-up.mp3 b/builds/demo96/assets/1073/beat-border-up.mp3
+diff --git a/builds/demo96/assets/1073/beat-cross-ashfall.mp3 b/builds/demo96/assets/1073/beat-cross-ashfall.mp3
+diff --git a/builds/demo96/assets/1073/beat-cross-nova.mp3 b/builds/demo96/assets/1073/beat-cross-nova.mp3
+diff --git a/builds/demo96/assets/1073/beat-death.mp3 b/builds/demo96/assets/1073/beat-death.mp3
+diff --git a/builds/demo96/assets/1073/beat-fall.mp3 b/builds/demo96/assets/1073/beat-fall.mp3
+diff --git a/builds/demo96/assets/1073/beat-flip-down.mp3 b/builds/demo96/assets/1073/beat-flip-down.mp3
+diff --git a/builds/demo96/assets/1073/beat-flip-up.mp3 b/builds/demo96/assets/1073/beat-flip-up.mp3
+diff --git a/builds/demo96/assets/1073/beat-guardian-contact.mp3 b/builds/demo96/assets/1073/beat-guardian-contact.mp3
+diff --git a/builds/demo96/assets/1073/beat-guardian-kill.mp3 b/builds/demo96/assets/1073/beat-guardian-kill.mp3
+diff --git a/builds/demo96/assets/1073/beat-pocket.mp3 b/builds/demo96/assets/1073/beat-pocket.mp3
+diff --git a/builds/demo96/assets/1073/beat-quest.mp3 b/builds/demo96/assets/1073/beat-quest.mp3
+diff --git a/builds/demo96/assets/1073/beat-stay.mp3 b/builds/demo96/assets/1073/beat-stay.mp3
+diff --git a/builds/demo96/assets/1073/beat-strike-kill.mp3 b/builds/demo96/assets/1073/beat-strike-kill.mp3
+diff --git a/builds/demo96/assets/1073/manifest.json b/builds/demo96/assets/1073/manifest.json
+@@ -0,0 +1,153 @@
+diff --git a/builds/demo96/assets/1073/n-01.mp3 b/builds/demo96/assets/1073/n-01.mp3
+diff --git a/builds/demo96/assets/1073/n-02.mp3 b/builds/demo96/assets/1073/n-02.mp3
+diff --git a/builds/demo96/assets/1073/n-03-awef.mp3 b/builds/demo96/assets/1073/n-03-awef.mp3
+diff --git a/builds/demo96/assets/1073/n-03-wasd.mp3 b/builds/demo96/assets/1073/n-03-wasd.mp3
+diff --git a/builds/demo96/assets/1073/n-04.mp3 b/builds/demo96/assets/1073/n-04.mp3
+diff --git a/builds/demo96/assets/1073/n-05.mp3 b/builds/demo96/assets/1073/n-05.mp3
+diff --git a/builds/demo96/assets/1073/n-06.mp3 b/builds/demo96/assets/1073/n-06.mp3
+diff --git a/builds/demo96/assets/1073/n-07.mp3 b/builds/demo96/assets/1073/n-07.mp3
+diff --git a/builds/demo96/assets/1073/n-08.mp3 b/builds/demo96/assets/1073/n-08.mp3
+diff --git a/builds/demo96/assets/1073/n-09.mp3 b/builds/demo96/assets/1073/n-09.mp3
+diff --git a/builds/demo96/assets/1073/phext-intro-poster.png b/builds/demo96/assets/1073/phext-intro-poster.png
+diff --git a/builds/demo96/assets/1073/phext-intro.mp4 b/builds/demo96/assets/1073/phext-intro.mp4
+diff --git a/builds/demo96/assets/1081/banter-01.mp3 b/builds/demo96/assets/1081/banter-01.mp3
+diff --git a/builds/demo96/assets/1081/banter-03.mp3 b/builds/demo96/assets/1081/banter-03.mp3
+diff --git a/builds/demo96/assets/1081/banter-04.mp3 b/builds/demo96/assets/1081/banter-04.mp3
+diff --git a/builds/demo96/assets/1081/banter-07.mp3 b/builds/demo96/assets/1081/banter-07.mp3
+diff --git a/builds/demo96/assets/1081/banter-20.mp3 b/builds/demo96/assets/1081/banter-20.mp3
+diff --git a/builds/demo96/assets/1081/banter-29.mp3 b/builds/demo96/assets/1081/banter-29.mp3
+diff --git a/builds/demo96/assets/1081/banter-36.mp3 b/builds/demo96/assets/1081/banter-36.mp3
+diff --git a/builds/demo96/assets/1081/banter-51.mp3 b/builds/demo96/assets/1081/banter-51.mp3
+diff --git a/builds/demo96/assets/1081/banter-70.mp3 b/builds/demo96/assets/1081/banter-70.mp3
+diff --git a/builds/demo96/assets/1081/banter-81.mp3 b/builds/demo96/assets/1081/banter-81.mp3
+diff --git a/builds/demo96/assets/1081/beat-arrival.mp3 b/builds/demo96/assets/1081/beat-arrival.mp3
+diff --git a/builds/demo96/assets/1081/beat-barrow.mp3 b/builds/demo96/assets/1081/beat-barrow.mp3
+diff --git a/builds/demo96/assets/1081/beat-border-up.mp3 b/builds/demo96/assets/1081/beat-border-up.mp3
+diff --git a/builds/demo96/assets/1081/beat-cross-ashfall.mp3 b/builds/demo96/assets/1081/beat-cross-ashfall.mp3
+diff --git a/builds/demo96/assets/1081/beat-cross-nova.mp3 b/builds/demo96/assets/1081/beat-cross-nova.mp3
+diff --git a/builds/demo96/assets/1081/beat-death.mp3 b/builds/demo96/assets/1081/beat-death.mp3
+diff --git a/builds/demo96/assets/1081/beat-fall.mp3 b/builds/demo96/assets/1081/beat-fall.mp3
+diff --git a/builds/demo96/assets/1081/beat-flip-down.mp3 b/builds/demo96/assets/1081/beat-flip-down.mp3
+diff --git a/builds/demo96/assets/1081/beat-flip-up.mp3 b/builds/demo96/assets/1081/beat-flip-up.mp3
+diff --git a/builds/demo96/assets/1081/beat-guardian-contact.mp3 b/builds/demo96/assets/1081/beat-guardian-contact.mp3
+diff --git a/builds/demo96/assets/1081/beat-guardian-kill.mp3 b/builds/demo96/assets/1081/beat-guardian-kill.mp3
+diff --git a/builds/demo96/assets/1081/beat-pocket.mp3 b/builds/demo96/assets/1081/beat-pocket.mp3
+diff --git a/builds/demo96/assets/1081/beat-quest.mp3 b/builds/demo96/assets/1081/beat-quest.mp3
+diff --git a/builds/demo96/assets/1081/beat-stay.mp3 b/builds/demo96/assets/1081/beat-stay.mp3
+diff --git a/builds/demo96/assets/1081/beat-strike-kill.mp3 b/builds/demo96/assets/1081/beat-strike-kill.mp3
+diff --git a/builds/demo96/assets/1081/manifest.json b/builds/demo96/assets/1081/manifest.json
+@@ -0,0 +1,391 @@
+diff --git a/builds/demo96/assets/1081/n-01.mp3 b/builds/demo96/assets/1081/n-01.mp3
+diff --git a/builds/demo96/assets/1081/n-02.mp3 b/builds/demo96/assets/1081/n-02.mp3
+diff --git a/builds/demo96/assets/1081/n-03-awef.mp3 b/builds/demo96/assets/1081/n-03-awef.mp3
+diff --git a/builds/demo96/assets/1081/n-03-wasd.mp3 b/builds/demo96/assets/1081/n-03-wasd.mp3
+diff --git a/builds/demo96/assets/1081/n-04.mp3 b/builds/demo96/assets/1081/n-04.mp3
+diff --git a/builds/demo96/assets/1081/n-05.mp3 b/builds/demo96/assets/1081/n-05.mp3
+diff --git a/builds/demo96/assets/1081/n-06.mp3 b/builds/demo96/assets/1081/n-06.mp3
+diff --git a/builds/demo96/assets/1081/n-07.mp3 b/builds/demo96/assets/1081/n-07.mp3
+diff --git a/builds/demo96/assets/1081/n-08.mp3 b/builds/demo96/assets/1081/n-08.mp3
+diff --git a/builds/demo96/assets/1081/n-09.mp3 b/builds/demo96/assets/1081/n-09.mp3
+diff --git a/builds/demo96/assets/1081/nova-fox.phext b/builds/demo96/assets/1081/nova-fox.phext
+@@ -0,0 +1,72991 @@
+diff --git a/builds/demo96/assets/1081/nova-fox.phext.gz b/builds/demo96/assets/1081/nova-fox.phext.gz
+diff --git a/builds/demo96/assets/1081/phext-intro-poster.png b/builds/demo96/assets/1081/phext-intro-poster.png
+diff --git a/builds/demo96/assets/1081/phext-intro.mp4 b/builds/demo96/assets/1081/phext-intro.mp4
+diff --git a/builds/demo96/assets/1198/banter-01.mp3 b/builds/demo96/assets/1198/banter-01.mp3
+diff --git a/builds/demo96/assets/1198/banter-03.mp3 b/builds/demo96/assets/1198/banter-03.mp3
+diff --git a/builds/demo96/assets/1198/banter-04.mp3 b/builds/demo96/assets/1198/banter-04.mp3
+diff --git a/builds/demo96/assets/1198/banter-07.mp3 b/builds/demo96/assets/1198/banter-07.mp3
+diff --git a/builds/demo96/assets/1198/banter-20.mp3 b/builds/demo96/assets/1198/banter-20.mp3
+diff --git a/builds/demo96/assets/1198/banter-29.mp3 b/builds/demo96/assets/1198/banter-29.mp3
+diff --git a/builds/demo96/assets/1198/banter-36.mp3 b/builds/demo96/assets/1198/banter-36.mp3
+diff --git a/builds/demo96/assets/1198/banter-51.mp3 b/builds/demo96/assets/1198/banter-51.mp3
+diff --git a/builds/demo96/assets/1198/banter-70.mp3 b/builds/demo96/assets/1198/banter-70.mp3
+diff --git a/builds/demo96/assets/1198/banter-81.mp3 b/builds/demo96/assets/1198/banter-81.mp3
+diff --git a/builds/demo96/assets/1198/beat-arrival.mp3 b/builds/demo96/assets/1198/beat-arrival.mp3
+diff --git a/builds/demo96/assets/1198/beat-barrow.mp3 b/builds/demo96/assets/1198/beat-barrow.mp3
+diff --git a/builds/demo96/assets/1198/beat-border-up.mp3 b/builds/demo96/assets/1198/beat-border-up.mp3
+diff --git a/builds/demo96/assets/1198/beat-cross-ashfall.mp3 b/builds/demo96/assets/1198/beat-cross-ashfall.mp3
+diff --git a/builds/demo96/assets/1198/beat-cross-nova.mp3 b/builds/demo96/assets/1198/beat-cross-nova.mp3
+diff --git a/builds/demo96/assets/1198/beat-death.mp3 b/builds/demo96/assets/1198/beat-death.mp3
+diff --git a/builds/demo96/assets/1198/beat-fall.mp3 b/builds/demo96/assets/1198/beat-fall.mp3
+diff --git a/builds/demo96/assets/1198/beat-flip-down.mp3 b/builds/demo96/assets/1198/beat-flip-down.mp3
+diff --git a/builds/demo96/assets/1198/beat-flip-up.mp3 b/builds/demo96/assets/1198/beat-flip-up.mp3
+diff --git a/builds/demo96/assets/1198/beat-guardian-contact.mp3 b/builds/demo96/assets/1198/beat-guardian-contact.mp3
+diff --git a/builds/demo96/assets/1198/beat-guardian-kill.mp3 b/builds/demo96/assets/1198/beat-guardian-kill.mp3
+diff --git a/builds/demo96/assets/1198/beat-pocket.mp3 b/builds/demo96/assets/1198/beat-pocket.mp3
+diff --git a/builds/demo96/assets/1198/beat-quest.mp3 b/builds/demo96/assets/1198/beat-quest.mp3
+diff --git a/builds/demo96/assets/1198/beat-stay.mp3 b/builds/demo96/assets/1198/beat-stay.mp3
+diff --git a/builds/demo96/assets/1198/beat-strike-kill.mp3 b/builds/demo96/assets/1198/beat-strike-kill.mp3
+diff --git a/builds/demo96/assets/1198/manifest.json b/builds/demo96/assets/1198/manifest.json
+@@ -0,0 +1,391 @@
+diff --git a/builds/demo96/assets/1198/n-01.mp3 b/builds/demo96/assets/1198/n-01.mp3
+diff --git a/builds/demo96/assets/1198/n-02.mp3 b/builds/demo96/assets/1198/n-02.mp3
+=== delta touches foxVision/Keeper/phase? ===
++   that lives between glimpses"), **THE KEEPER OF THE DEEP ROOM**
++   glimpses stretch — phase-1 things show as faint shapes, so the
++- **Monster visibility:** v2's 3-phase glimpse is now a fade
++| 1073 | demo35 | The EE 1037 batch: the Heart drawn as a heart; the Shadow behind the Heart's gate, six hits and real phases; dash, charged strike, and ward; Joy's fight lines re-recorded. |
++var iridescence_fragment = "#ifdef USE_IRIDESCENCE\n\tconst mat3 XYZ_TO_REC709 = mat3(\n\t\t 3.2404542, -0.9692660,  0.0556434,\n\t\t-1.5371385,  1.8760108, -0.2040259,\n\t\t-0.4985314,  0.0415560,  1.0572252\n\t);\n\tvec3 Fresnel0ToIor( vec3 fresnel0 ) {\n\t\tvec3 sqrtF0 = sqrt( fresnel0 );\n\t\treturn ( vec3( 1.0 ) + sqrtF0 ) / ( vec3( 1.0 ) - sqrtF0 );\n\t}\n\tvec3 IorToFresnel0( vec3 transmittedIor, float incidentIor ) {\n\t\treturn pow2( ( transmittedIor - vec3( incidentIor ) ) / ( transmittedIor + vec3( incidentIor ) ) );\n\t}\n\tfloat IorToFresnel0( float transmittedIor, float incidentIor ) {\n\t\treturn pow2( ( transmittedIor - incidentIor ) / ( transmittedIor + incidentIor ));\n\t}\n\tvec3 evalSensitivity( float OPD, vec3 shift ) {\n\t\tfloat phase = 2.0 * PI * OPD * 1.0e-9;\n\t\tvec3 val = vec3( 5.4856e-13, 4.4201e-13, 5.2481e-13 );\n\t\tvec3 pos = vec3( 1.6810e+06, 1.7953e+06, 2.2084e+06 );\n\t\tvec3 var = vec3( 4.3278e+09, 9.3046e+09, 6.6121e+09 );\n\t\tvec3 xyz = val * sqrt( 2.0 * PI * var ) * cos( pos * phase + shift ) * exp( - pow2( phase ) * var );\n\t\txyz.x += 9.7470e-14 * sqrt( 2.0 * PI * 4.5282e+09 ) * cos( 2.2399e+06 * phase + shift[ 0 ] ) * exp( - 4.5282e+09 * pow2( phase ) );\n\t\txyz /= 1.0685e-7;\n\t\tvec3 rgb = XYZ_TO_REC709 * xyz;\n\t\treturn rgb;\n\t}\n\tvec3 evalIridescence( float outsideIOR, float eta2, float cosTheta1, float thinFilmThickness, vec3 baseF0 ) {\n\t\tvec3 I;\n\t\tfloat iridescenceIOR = mix( outsideIOR, eta2, smoothstep( 0.0, 0.03, thinFilmThickness ) );\n\t\tfloat sinTheta2Sq = pow2( outsideIOR / iridescenceIOR ) * ( 1.0 - pow2( cosTheta1 ) );\n\t\tfloat cosTheta2Sq = 1.0 - sinTheta2Sq;\n\t\tif ( cosTheta2Sq < 0.0 ) {\n\t\t\treturn vec3( 1.0 );\n\t\t}\n\t\tfloat cosTheta2 = sqrt( cosTheta2Sq );\n\t\tfloat R0 = IorToFresnel0( iridescenceIOR, outsideIOR );\n\t\tfloat R12 = F_Schlick( R0, 1.0, cosTheta1 );\n\t\tfloat T121 = 1.0 - R12;\n\t\tfloat phi12 = 0.0;\n\t\tif ( iridescenceIOR < outsideIOR ) phi12 = PI;\n\t\tfloat phi21 = PI - phi12;\n\t\tvec3 baseIOR = Fresnel0ToIor( clamp( baseF0, 0.0, 0.9999 ) );\t\tvec3 R1 = IorToFresnel0( baseIOR, iridescenceIOR );\n\t\tvec3 R23 = F_Schlick( R1, 1.0, cosTheta2 );\n\t\tvec3 phi23 = vec3( 0.0 );\n\t\tif ( baseIOR[ 0 ] < iridescenceIOR ) phi23[ 0 ] = PI;\n\t\tif ( baseIOR[ 1 ] < iridescenceIOR ) phi23[ 1 ] = PI;\n\t\tif ( baseIOR[ 2 ] < iridescenceIOR ) phi23[ 2 ] = PI;\n\t\tfloat OPD = 2.0 * iridescenceIOR * thinFilmThickness * cosTheta2;\n\t\tvec3 phi = vec3( phi21 ) + phi23;\n\t\tvec3 R123 = clamp( R12 * R23, 1e-5, 0.9999 );\n\t\tvec3 r123 = sqrt( R123 );\n\t\tvec3 Rs = pow2( T121 ) * R23 / ( vec3( 1.0 ) - R123 );\n\t\tvec3 C0 = R12 + Rs;\n\t\tI = C0;\n\t\tvec3 Cm = Rs - T121;\n\t\tfor ( int m = 1; m <= 2; ++ m ) {\n\t\t\tCm *= r123;\n\t\t\tvec3 Sm = 2.0 * evalSensitivity( float( m ) * OPD, float( m ) * phi );\n\t\t\tI += Cm * Sm;\n\t\t}\n\t\treturn max( I, vec3( 0.0 ) );\n\t}\n#endif";
++// EE 1037 (item 3): the Shadow's phase, from its wounds alone —
++// phase 1 unwounded-ish (hp 21–30), phase 2 at hp <= 20 (it learns
++// the rush), phase 3 at hp <= 10 (shorter tells, shorter mercy).
++function guardianPhase(m) {
++  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
++  guardian: ["Keeper", "Woken", "Heart-Bared"],
++function foxVisionToggle(on, insideHall) {
++// cell (pcx, pcy)? Range only — phase is the whole point: the
++// Vision sees a familiar in EVERY phase, which is what "night
++// suite can pin it (the foxVisionToggle idiom). The sin(now/340)
++function foxVisionReveals(m, pcx, pcy) {
++    use: "Worn, it works on its own: dark things hold their visible phase longer, so you see them coming.",
++// character (REALM_GEN.strataPeriod); the phase is derived from the
++// and seed-derived phase are its own geology now.
++  const phase = realmId === "ashfall" ? 4
++  return m === phase || m === (phase + 1) % period;
++  //   3. Visibility phases advance (a monster is *there* — visible and
++  //      dangerous — one phase in three: its slice agreeing with yours).
++      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
++      // surface thing of the dark — its phase pins to visible,
++        m.phase = 0;
++      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
++      // charged Lance strikes on the exposed Heart, phases
++    // Item #6: the husk does not phase-dance — it stays shown for
++    // two phases of three (the Bright Charm's longer glimpse is
++    if (m.kind === "husk") return m.phase !== 2;
++    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
++    // glimpses — the phase mechanism inverted from the glimmer,
++    // showing only on phase 2. Visibility only, never invulnerability.
++    if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
++    return m.phase === 0;
++      // phase pinned, there to be struck at — and hunts the fox
++        if (!m.engaged) { m.engaged = true; m.phase = 0; }
++          if (!o.engaged) { o.engaged = true; o.phase = 0; }
++  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+(empty above = no added line mentions those)
+=== withe in demo96 ===
+builds/demo96/world.js:391:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+builds/demo96/world.js:518:  withe: [7, 18], // THE WITHE: Loosed at 7, Fallen at 18 — between the thicket's kindling and the bracehold's slow deepening; its escalation is tempo, not bulk
+builds/demo96/world.js:530:  withe: ["Hung", "Loosed", "Fallen"],
+builds/demo96/world.js:542:  withe: ["lunge", "guard", "spit"], // THE WITHE: lunge first, guard second — the only unused lunge-led generic sequence; all three verbs already exist
+builds/demo96/world.js:546:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6 };
+builds/demo96/world.js:1358:            : realmId === "willow" && witheRises(r.seed, sx, sy)
+builds/demo96/world.js:1359:            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+builds/demo96/world.js:1748:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") {
+builds/demo96/world.js:1761:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && !m.engaged && !heldOff && !guardOn &&
+builds/demo96/world.js:1794:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && (m.engaged || m.aggro)) {
+builds/demo96/world.js:1946:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe") || m.realmId !== player.realmId) continue;
+builds/demo96/world.js:1977:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") {
+builds/demo96/world.js:2207:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+builds/demo96/world.js:2265:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && m.engaged) this._disengage(m);
+builds/demo96/world.js:2357:      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+builds/demo96/world.js:2369:        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+builds/demo96/world.js:2438:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : "dark thing"} braces — the strike glances off`);
+builds/demo96/world.js:2475:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : "dark thing"} is struck and holds (${m.hp} left)`);
+builds/demo96/world.js:2487:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+builds/demo96/world.js:2488:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+builds/demo96/world.js:2512:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+builds/demo96/world.js:2542:      const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe") ? 9 : 11; // THE WITHE: its spit falls short like the husk's — range 9; the 10-11 band is safe footing against it
+builds/demo96/world.js:3442:// THE WITHE: whether a Best Willow scroll rises a withe instead
+builds/demo96/world.js:3445:export function witheRises(seed, sx, sy) {
+builds/demo96/world.js:3446:  return kernels.hash(`${seed}|withe|${sx},${sy}`) % 4 === 0;
+builds/demo96/game3.js:345:    } else if (kind === "withe") {
+builds/demo96/game3.js:346:      // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+builds/demo96/game3.js:368:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "withe" ? 128 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+builds/demo96/game3.js:369:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "withe" ? 520 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+builds/demo96/game3.js:4661:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+builds/demo96/game3.js:4662:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+builds/demo96/game3.js:4781:  if (kind === "withe") {
+builds/demo96/game3.js:4783:    // strands like willow withes — it reads as one more
+builds/demo96/game3.js:4823:  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+builds/demo96/game3.js:4854:  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+builds/demo96/game3.js:7284:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe") || m.realmId !== state.realm) continue;
+builds/demo96/game3.js:7558:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe") || m.realmId !== state.realm) continue;
+builds/demo96/test3.mjs:24:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+builds/demo96/test3.mjs:7047:  check("withe: the rise hash is deterministic on the scroll's identity",
+builds/demo96/test3.mjs:7048:    witheRises("best-willow", 3, 5) === witheRises("best-willow", 3, 5) &&
+builds/demo96/test3.mjs:7049:    witheRises("best-willow", 3, 5) === (kernels.hash("best-willow|withe|3,5") % 4 === 0) &&
+builds/demo96/test3.mjs:7050:    witheRises("best-willow", 7, 2) === (kernels.hash("best-willow|withe|7,2") % 4 === 0));
+builds/demo96/test3.mjs:7054:      if (witheRises("best-willow", sx, sy)) rises++;
+builds/demo96/test3.mjs:7055:    check("withe: the rise hash says so about one time in four (best-willow)",
+builds/demo96/test3.mjs:7061:    const us = s.monsters.filter((m) => m.kind === "withe");
+builds/demo96/test3.mjs:7062:    check("withe: withes rise in Best Willow scrolls", us.length > 0, `withes=${us.length}`);
+builds/demo96/test3.mjs:7063:    check("withe: every scroll-open withe in Best Willow stands where its scroll's hash says so",
+builds/demo96/test3.mjs:7065:        witheRises("best-willow", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+builds/demo96/test3.mjs:7066:    check("withe: Best Willow scrolls whose hash says no rise surface things, never withes",
+builds/demo96/test3.mjs:7068:        !witheRises("best-willow", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+builds/demo96/test3.mjs:7073:    check("withe: no withe rises in Nova Prime or Elven Path",
+builds/demo96/test3.mjs:7074:      !sN.monsters.some((m) => m.kind === "withe") &&
+builds/demo96/test3.mjs:7075:      !sE.monsters.some((m) => m.kind === "withe"));
+builds/demo96/test3.mjs:7081:    s.spawnMonster("willow", 10, 10, "withe");
+builds/demo96/test3.mjs:7082:    s.spawnMonster("willow", 12, 10, "withe");
+builds/demo96/test3.mjs:7084:    check("withe: the realm surface count counts withes", s._realmSurfaceCount("willow") === 3);
+builds/demo96/test3.mjs:7089:      const u = s2.spawnMonster("willow", 200 + i, 200, "withe");
+builds/demo96/test3.mjs:7094:    check("withe: a realm full of withes is at the cap — a new scroll rises nothing",
+builds/demo96/test3.mjs:7101:    const u = s.spawnMonster("willow", 10, 10, "withe");
+builds/demo96/test3.mjs:7102:    check("withe: it rises with 3 hp, always a hunter (never a stalker)", u.hp === 3 && u.role === "hunter");
+builds/demo96/test3.mjs:7103:    check("withe: the guardian's gate is not its gate (damage stands)",
+builds/demo96/test3.mjs:7105:    check("withe: two bare strikes hold, the third fells it (sword x3)",
+builds/demo96/test3.mjs:7108:    const u2 = s.spawnMonster("willow", 12, 12, "withe");
+builds/demo96/test3.mjs:7109:    check("withe: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)",
+builds/demo96/test3.mjs:7113:  check("withe: fight-clock tables — stages [7,18] Hung/Loosed/Fallen, actions lunge/guard/spit, base 6",
+builds/demo96/test3.mjs:7114:    JSON.stringify(FIGHT_STAGE_TICKS.withe) === JSON.stringify([7, 18]) &&
+builds/demo96/test3.mjs:7115:    JSON.stringify(FIGHT_STAGE_NAMES.withe) === JSON.stringify(["Hung", "Loosed", "Fallen"]) &&
+builds/demo96/test3.mjs:7116:    JSON.stringify(MONSTER_ACTIONS.withe) === JSON.stringify(["lunge", "guard", "spit"]) &&
+builds/demo96/test3.mjs:7117:    FIGHT_ACTION_BASE_TICKS.withe === 6 &&
+builds/demo96/test3.mjs:7118:    monsterFightStage("withe", 6) === 0 && monsterFightStage("withe", 7) === 1 &&
+builds/demo96/test3.mjs:7119:    monsterFightStage("withe", 18) === 2 &&
+builds/demo96/test3.mjs:7120:    monsterActionInterval("withe", 0) === 6 && monsterActionInterval("withe", 2) === 4);
+builds/demo96/test3.mjs:7121:  check("withe: MONSTER_ACCEL entry 2.0 — the flicker's spool value",
+builds/demo96/test3.mjs:7122:    MONSTER_ACCEL.withe === 2.0 && monsterAccelFor({ kind: "withe" }) === 2.0);
+builds/demo96/test3.mjs:7123:  check("withe: no burst/stop clock of its own — no hunt-tick branch keys its movement on the flicker clock",
+builds/demo96/test3.mjs:7124:    !worldSrc.includes('m.kind === "withe" && flickerTransit') &&
+builds/demo96/test3.mjs:7125:    !worldSrc.includes('kind === "withe" ? "burst"'));
+builds/demo96/test3.mjs:7130:    const u = s.spawnMonster("willow", 10, 10, "withe");
+builds/demo96/test3.mjs:7134:    check("withe: its first fight action is the lunge (lunge leads the cycle)",
+builds/demo96/test3.mjs:7138:    check("withe: it morphs on its fight clock — Fallen at 18 fight ticks",
+builds/demo96/test3.mjs:7145:    const u = s.spawnMonster("willow", 10, 10, "withe");
+builds/demo96/test3.mjs:7150:    check("withe: its spit reaches at range 9 (the husk's short range)", evs9.length === 1 && evs9[0].damage === 1,
+builds/demo96/test3.mjs:7155:    check("withe: its spit does NOT reach at range 10 — the 10-11 band is safe footing", evs10.length === 0,
+builds/demo96/test3.mjs:7164:    const u = s.spawnMonster("willow", 12, 12, "withe");
+builds/demo96/test3.mjs:7167:    check("withe: striking a withe wakes no pack — it is solitary",
+builds/demo96/test3.mjs:7173:    const u2 = s2.spawnMonster("willow", 15, 12, "withe");
+builds/demo96/test3.mjs:7175:    check("withe: a struck glimmer's pack call never reaches a withe",
+builds/demo96/test3.mjs:7180:    const u3 = s3.spawnMonster("willow", 12, 12, "withe");
+builds/demo96/test3.mjs:7181:    const kin = s3.spawnMonster("willow", 15, 12, "withe");
+builds/demo96/test3.mjs:7183:    check("withe: striking one withe wakes no withe kin either",
+builds/demo96/test3.mjs:7186:    check("withe: the pack's shared memory is NOT told to a withe",
+builds/demo96/test3.mjs:7188:    check("withe: a withe's sighting is never shared to the pack (no _noteSeen call-site names withe)",
+builds/demo96/test3.mjs:7189:      !worldSrc.includes('m.kind === "withe") this._noteSeen') &&
+builds/demo96/test3.mjs:7190:      !worldSrc.includes('"withe") this._noteSeen'));
+builds/demo96/test3.mjs:7196:    const u = s.spawnMonster("willow", 12, 12, "withe");
+builds/demo96/test3.mjs:7199:    check("withe: a guarded strike glances — no damage, guard spent, no recoil",
+builds/demo96/test3.mjs:7202:    check("withe: the glance spends the guard — the next strike lands true",
+builds/demo96/test3.mjs:7204:    const u2 = s.spawnMonster("willow", 20, 12, "withe");
+builds/demo96/test3.mjs:7207:    check("withe: a guarded REAR strike glances too (the shared rule — no frontal-only exception)",
+builds/demo96/test3.mjs:7214:    const m = s.spawnMonster("delta", 30, 10, "withe");
+builds/demo96/test3.mjs:7221:  check("withe: a hunter at normal pace — twelve cells in twelve ticks (the thicket hunter lane)",
+builds/demo96/test3.mjs:7223:  check("withe: the snare reaches it at the standard factor — six cells in twelve ticks",
+builds/demo96/test3.mjs:7225:  check("withe: the flute's body does NOT skip it (only the husk is deaf)",
+builds/demo96/test3.mjs:7226:    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("withe"));
+builds/demo96/test3.mjs:7231:    const u = s.spawnMonster("willow", 12, 12, "withe");
+builds/demo96/test3.mjs:7234:    check("withe: it shows on phase 0, like a glimmer", s.monsterVisible(u) === true);
+builds/demo96/test3.mjs:7236:    check("withe: it is hidden on phase 1, like a glimmer", s.monsterVisible(u) === false);
+builds/demo96/test3.mjs:7238:    check("withe: it is hidden on phase 2, like a glimmer", s.monsterVisible(u) === false);
+builds/demo96/test3.mjs:7244:    const u = s.spawnMonster("willow", 12, 12, "withe");
+builds/demo96/test3.mjs:7245:    check("withe: it can be carried through a rift, like a surface thing",
+builds/demo96/test3.mjs:7247:    check("withe: carrying never rewrites where it rose", u.nativeRealmId === "willow");
+builds/demo96/test3.mjs:7250:    check("withe: on death it leaves the scar, and only the scar",
+builds/demo96/test3.mjs:7252:    check("withe: fallen abroad, its scar line names Best Willow as where it rose",
+builds/demo96/test3.mjs:7255:  check("withe: the intro card stands under its own name",
+builds/demo96/test3.mjs:7256:    gameSrc.includes('withe: { name: "THE WITHE"') &&
+builds/demo96/test3.mjs:7257:    gameSrc.includes('if (kind === "withe") return "withe"') &&
+builds/demo96/test3.mjs:7259:  check("withe: its mesh is hanging strands with NO PointLight of its own",
+builds/demo96/test3.mjs:7260:    gameSrc.includes('if (kind === "withe")') &&
+builds/demo96/test3.mjs:7261:    !gameSrc.slice(gameSrc.indexOf('if (kind === "withe")'), gameSrc.indexOf('if (kind === "withe")') + 1400).includes("PointLight"));
+=== withe spawn realm / scroll condition ===
+388-// composition, PURSUIT_CAP_CELLS) survive as limits on the
+389-// DESIRED velocity, which v' = v + a can never overshoot — a
+390-// true |v| invariant, not a clamp applied to v.
+391:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+392-export const GUARDIAN_RUSH_ACCEL = 4.0; // the lunge: full rush pace inside one tick, as a body
+393-export const RECOIL_IMPULSE = 2.0; // _monsterStepBack's kick, in cells/tick of velocity
+394-export function monsterAccelFor(m) { return MONSTER_ACCEL[m.kind] ?? 1.0; }
+--
+515-  undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+516-  stratum: [8, 20], // THE STRATUM: Layered at 8, Faulted at 20 — the bracehold's slower kindling; a strata thing deepens slowly
+517-  thicket: [6, 16], // THE THICKET: Shaded at 6, Canopied at 16 — between the glimmer's quick kindling and the bracehold's slow deepening; its escalation is the pack in the canopy
+518:  withe: [7, 18], // THE WITHE: Loosed at 7, Fallen at 18 — between the thicket's kindling and the bracehold's slow deepening; its escalation is tempo, not bulk
+519-  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+520-  wisp: [],
+521-};
+--
+527-  undercut: ["Scored", "Carved", "Hollowed"],
+528-  stratum: ["Layered", "Faulted", "Sheer"],
+529-  thicket: ["Shaded", "Canopied", "Crowned"],
+530:  withe: ["Hung", "Loosed", "Fallen"],
+531-  guardian: ["Keeper", "Woken", "Heart-Bared"],
+532-  wisp: ["Pale"],
+533-};
+--
+539-  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+540-  stratum: ["guard", "lunge", "spit"], // THE STRATUM: guard first — its identity verb leads the cycle; all three verbs already exist
+541-  thicket: ["guard", "spit", "lunge"], // THE THICKET: guard first, spit second — the last unused generic sequence; all three verbs already exist
+542:  withe: ["lunge", "guard", "spit"], // THE WITHE: lunge first, guard second — the only unused lunge-led generic sequence; all three verbs already exist
+543-  guardian: ["shadow-spit", "roar"],
+544-  wisp: [],
+545-};
+546:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6 };
+547-export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+548-export function monsterFightStage(kind, fightTicks) {
+549-  const th = FIGHT_STAGE_TICKS[kind] || [];
+--
+1355-            ? "stratum" // THE STRATUM: a Trust Fall scroll that would rise a surface thing rises a stratum instead when its hash says so (one in four — see stratumRises)
+1356-            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+1357-            ? "thicket" // THE THICKET: an Elven Path scroll that would rise a surface thing rises a thicket instead when its hash says so (one in four — see thicketRises)
+1358:            : realmId === "willow" && witheRises(r.seed, sx, sy)
+1359:            ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+1360-            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1361-            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1362-      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+--
+1745-      // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+1746-      // which clears the window on the spot (his choice to fight).
+1747-      let heldOff = false;
+1748:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") {
+1749-        if ((m.reengageTicks || 0) > 0) {
+1750-          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+1751-          else m.reengageTicks--;
+--
+1758-      // never sink it back WHILE it stays engaged. F-GAME-33:
+1759-      // what has found you stays — until you leave it behind
+1760-      // (the disengage block immediately below).
+1761:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && !m.engaged && !heldOff && !guardOn &&
+1762-          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+1763-        m.engaged = true;
+1764-        m.phase = 0;
+--
+1791-      // armLoginGuard: _disengage opens the REENGAGE window for
+1792-      // every kind it releases, and the window must be able to run
+1793-      // out for the release to mean what it means for the others.
+1794:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && (m.engaged || m.aggro)) {
+1795-        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+1796-        if (ddx * ddx + ddy * ddy > hard * hard) {
+1797-          this._disengage(m);
+--
+1943-        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1944-        let local = 0;
+1945-        for (const m of this.monsters) {
+1946:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe") || m.realmId !== player.realmId) continue;
+1947-          const dx = m.gx - pcx, dy = m.gy - pcy;
+1948-          if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+1949-        }
+--
+1974-          kept.push(m);
+1975-          continue;
+1976-        }
+1977:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") {
+1978-          if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+1979-          const atHome = m.gx === m.hx && m.gy === m.hy;
+1980-          const msx = Math.floor(m.gx / LIFE_N), msy = Math.floor(m.gy / LIFE_N);
+--
+2204-  _realmSurfaceCount(realmId) {
+2205-    let n = 0;
+2206-    for (const m of this.monsters) {
+2207:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+2208-    }
+2209-    return n;
+2210-  }
+--
+2262-    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+2263-    // F-GAME-44 (EE 1446): the flicker clears with the others below.
+2264-    for (const m of this.monsters) {
+2265:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe") && m.engaged) this._disengage(m);
+2266-    }
+2267-    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+2268-      "the fox arrives under guard — the threshold holds while he finds his feet");
+--
+2354-      // Heart is deepened behind the same gate: hp 30, ten
+2355-      // charged Lance strikes on the exposed Heart, phases
+2356-      // still at the thirds (20/10). The gate still teaches.
+2357:      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2358-      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+2359-      // EE 1034 (item 3): one surface thing in three is a STALKER —
+2360-      // it runs to cut the fox off; the rest are hunters.
+--
+2366-        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+2367-        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+2368-        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+2369:        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+2370-        : kind,
+2371-    };
+2372-    this.monsters.push(m);
+--
+2435-      if (!rearArc) {
+2436-        m.guardTicks = 0;
+2437-        this.log("guard", realmById(m.realmId).name,

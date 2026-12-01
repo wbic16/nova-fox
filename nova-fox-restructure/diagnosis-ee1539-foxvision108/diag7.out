@@ -1,0 +1,646 @@
+=== world 340-390 FAMILIAR_RANGE ===
+
+// ---------- the quest (Nova Prime): the Deep Stone ----------------------
+// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+// a hall under the hill, a glowing deep stone at its far end, and a
+// guardian the subspace keeps there.
+
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+// Joy's barrow line sets it up: "Find the Shadow, strike at the
+// Heart. Your vision alone can fix it." Fox Vision is that vision.
+// Inside the Hall the fox's sight agrees with every familiar's
+// slice at once, out to the range at which subspace itself keeps
+// a familiar engaged with the fox — its haunt radius. (The words
+// "subspace range" live in these comments and the view's only;
+// nothing player-facing names the mechanism.)
+
+// The familiar's subspace range, in Life cells: the haunt radius
+// the physics tick hunts within (see tick()). One constant, two
+// readers — the hunt and the Vision can never drift apart.
+export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+export const AGGRO_TICKS = 300; // EE 1023: a struck familiar's grudge, in physics ticks (~3 min)
+// EE 1088 (P-3): monsters, second pass — the pack remembers, and the
+// ground it hunts over is the ground as edited.
+export const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+export const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
+export const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+// F-GAME-51 (EE 1420): acceleration control — a monster's velocity
+// changes only through a bounded acceleration, and its position
+// only through its velocity. A_kind (cells/tick^2) is the spool a
+// fox can see. Desired-speed ceilings (the monsterSpeed
+// composition, PURSUIT_CAP_CELLS) survive as limits on the
+// DESIRED velocity, which v' = v + a can never overshoot — a
+// true |v| invariant, not a clamp applied to v.
+=== world 600-700 foxVisionToggle/Reveals ===
+// underside, still below ceilY. The lower bound keeps the void
+// below the world (the safety-net fall) from counting as inside.
+// x, z are world positions; y is the fox's feet height.
+export function inTheHall(x, y, z) {
+  return inDungeon(Math.floor(x), Math.floor(z)) &&
+    y < DUNGEON.ceilY && y > DUNGEON.floorY - 2;
+}
+
+// The toggle rule, pure so the suite can pin it: Fox Vision can
+// only be switched ON inside the Hall. Switching off is always
+// allowed — a sense you cannot put down would be a trap. An ON
+// press outside the Hall is a quiet non-response: nothing changes.
+export function foxVisionToggle(on, insideHall) {
+  if (on) return false;
+  return !!insideHall;
+}
+
+// Does Fox Vision reveal this familiar to a fox standing at Life
+// cell (pcx, pcy)? Range only — phase is the whole point: the
+// Vision sees a familiar in EVERY phase, which is what "night
+// vision of all familiars" means. The dead are not revealed;
+// they are already only a scar and a memory.
+// ---------- Joy's station (F-GAME-62) --------------------------------------
+// Will (EE 1427 playtest, verbatim): "joy hides / doesn't stay in
+// view". Joy is a companion light meant to be seen (EE 995, item 8:
+// "Joy should be present, visually"), but stepJoy stationed her
+// BEHIND the fox (back 1.15, side 0.95, up 2.35): with forward =
+// (-sin yaw, -cos yaw) and right = (cos yaw, -sin yaw) — the code's
+// own convention (cf. riftEnd's dirx/dirz) — that anchor sits in the
+// camera's blind spot, and every turn re-anchored her behind the
+// new facing. The anchor geometry was the whole defect; she was
+// never visibility-flagged off.
+//
+// Her new station is the front-quarter: AHEAD of the fox and to the
+// same (right) side, at her unchanged hovering height. The numbers
+// are forced by the real camera rig (game3.js: PerspectiveCamera
+// vertical FOV 74 deg, half-angle 37 deg; eye at pos.y + 1.62;
+// standing pitch -0.05 rad): the anchor's perpendicular offset from
+// the view axis can never fall below ~1.24 blocks (side 0.95 across,
+// up 2.35 - 1.62 = 0.73 above the eye), so a forward reach of 1.35
+// would still sit 43.4 deg off axis at rest — outside the cone. At
+// ahead 2.8 the rest angle is 25.0 deg, and the movement sims in
+// test3.mjs (run at 6.8 blocks/s; full turns at 1.5 rad/s, bob
+// included) stay inside the cone with margin. Side and up are the
+// original station's values, unchanged: only the forward sign and
+// reach moved, and the follow rate below.
+//
+// The follow keeps stepJoy's exponential law, k = 1 - exp(-rate*dt),
+// stiffened from 3.2 to JOY_FOLLOW_RATE: at 3.2 the run steady-state
+// lag (speed / rate = 6.8 / 3.2 = 2.13 blocks) trails her back out
+// of the cone (run sim worst 61.7 deg at the new station); at 10 the
+// lag is 0.68 blocks and every sim stays <= 32.5 deg.
+export const JOY_ANCHOR_AHEAD = 2.8; // blocks ahead of the fox (was: 1.15 BEHIND)
+export const JOY_ANCHOR_SIDE = 0.95; // blocks to his right (unchanged)
+export const JOY_ANCHOR_UP = 2.35; // blocks above his feet (unchanged hovering height)
+export const JOY_FOLLOW_RATE = 10; // exponential chase rate, 1/s (was 3.2)
+
+// Joy's anchor point for a fox at pos facing yaw — pure so the
+// suite can pin it (the foxVisionToggle idiom). The sin(now/340)
+// bob is NOT here; stepJoy adds it to the returned y.
+export function joyAnchor(pos, yaw) {
+  const sx = Math.sin(yaw), cz = Math.cos(yaw);
+  return {
+    x: pos.x - sx * JOY_ANCHOR_AHEAD + cz * JOY_ANCHOR_SIDE,
+    y: pos.y + JOY_ANCHOR_UP,
+    z: pos.z - cz * JOY_ANCHOR_AHEAD - sx * JOY_ANCHOR_SIDE,
+  };
+}
+
+export function foxVisionReveals(m, pcx, pcy) {
+  if (!m || !m.alive) return false;
+  const dx = m.gx - pcx, dy = m.gy - pcy;
+  return dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+}
+
+// ---------- things placed in the world: a weapon, three charms --------
+// Feedback #9: a real weapon beyond the bare strike, and powerups
+// with visible effects, placed so a first session meets both. The
+// Star Lance waits in Nova Prime's spawn scroll, in plain sight of
+// Arrival; the charms sit one per place a first session visits.
+// Placement is deterministic (seed hashes), like everything else.
+
+export const ITEM_DEFS = {
+  sword: {
+    kind: "sword", name: "the Small Sword", weapon: true,
+    range: 5.2, damage: 1,
+    blurb: "a small sword, bright and ready — it reaches a little farther than your bare paw",
+    use: "A weapon. Swung, it hits for 1 at 5.2 blocks — three landed swings fell a glimmer.",
+  },
+  lance: {
+    kind: "lance", name: "the Star Lance", weapon: true,
+    range: 7.5, damage: 2,
+    blurb: "it reaches farther and hits harder",
+    use: "A weapon. Swung, it hits for 2 at 7.5 blocks — two landed swings fell even a glimmer.",
+  },
+  swift: {
+    kind: "swift", name: "the Swift Charm", weapon: false,
+    blurb: "your stride lengthens — the meadow goes by quicker",
+    use: "Worn, it works on its own — no key, no keeping: your stride is a third longer, everywhere.",
+  },
+  ward: {
+=== spawnMonster def ===
+world.js:1256:    this.monsters = []; // monster records (see spawnMonster)
+world.js:1382:      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+world.js:1385:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+world.js:1979:          this.spawnMonster(player.realmId, gx, gy, "surface");
+world.js:2339:  spawnMonster(realmId, gx, gy, kind) {
+game3.js:175:state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+        "the search cools — the pack disperses, each to where it rose");
+      return;
+    }
+    const lk = m.lastKnown;
+    let tx = lk.x, ty = lk.y;
+    if (m.gx === lk.x && m.gy === lk.y) {
+      // At the place: work the ring. The slice turns every 15 ticks.
+      const RING = [[2, 0], [0, 2], [-2, 0], [0, -2],
+                    [2, 2], [-2, 2], [2, -2], [-2, -2]];
+      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+      tx = lk.x + RING[idx][0];
+      ty = lk.y + RING[idx][1];
+      if (m.gx === tx && m.gy === ty) return; // holding this waypoint
+    }
+    this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
+  }
+
+  // --- monsters ------------------------------------------------------------
+
+  spawnMonster(realmId, gx, gy, kind) {
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      px: gx, py: gy, vx: 0, vy: 0, // F-GAME-51: continuous position + velocity (cells, cells/tick); gx/gy are the DERIVED cell (Math.round of p), written here at spawn placement and by the integrator's sync only
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+      // A2-MONSTER: the fight clock — ticks in this fight, the morph
+      // stage they have earned, the action cycle, brace and recoil.
+      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+      // THE FLICKER: its fixed burst/stop beat — clock, current state,
+      // and the burst target captured at the burst's start.
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+        : kind === "bloom" ? "hunter" // THE BLOOM: always a hunter, never a stalker — it comes straight at the fox, alone in the lush
+        : kind === "reach" ? "stalker" // THE REACH: always a stalker, never a hunter — it runs to cut the fox off, across the flat
+        : kind === "pale" ? "hunter" // THE PALE: always a hunter, never a stalker — it comes straight at the fox across the bare flats, alone in the light
+        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. 'surface' things and cinder husks
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+    if (m.kind === "wisp" || m.kind === "guardian") return false;
+    const nativeId = m.nativeRealmId ?? m.realmId;
+    m.realmId = toRealmId;
+    m.gx = gx;
+    m.gy = gy;
+    m.px = gx; m.py = gy; m.vx = 0; m.vy = 0; // F-GAME-51: a carried thing arrives at rest — its continuous state is re-placed with its cell
+    m.hx = gx;
+    m.hy = gy;
+    m.restTicks = 0;
+    m.mode = null; // EE 1088 (P-3): carried through a rift, the trail is cold
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+    return true;
+  }
+  monsterVisible(m) {
+=== tick phase advance / monster loop 1566-1600 + 1680-1830 ===
+  // One tick of the world's own physics, all of it in subspace:
+  //   1. Life steps on every live scroll, with neighbor counts read
+  //      across scroll borders (non-local coupling — a birth on your
+  //      edge can be caused by cells in the next scroll).
+  //   2. Monsters step toward the player (largest-gap axis), in cell
+  //      space; crossing a scroll border is a press-in, and is logged.
+  //   3. Visibility phases advance (a monster is *there* — visible and
+  //      dangerous — one phase in three: its slice agreeing with yours).
+  // player: {realmId, bx, bz} in block coords, or null.
+  //
+  // v5 (feedback #8): the tick is LOCAL. With a player present, only
+  // the scrolls in the player's neighborhood (their realm, within one
+  // scroll in every direction) step Life and growth; scrolls farther
+  // off sleep, and catch up in bounded steps when the neighborhood
+  // reaches them again — the dormancy PHYSICS Law 5's engine note
+  // already proposed for monsters, applied to the whole physics.
+  // With no player (tests, tools), every scroll steps, as before.
+  tick(player) {
+    this.tickCount++;
+    let live = [...this.scrolls.values()];
+    if (player) {
+      const psx = scrollOfBlock(player.bx), psy = scrollOfBlock(player.bz);
+      const active = [];
+      for (const s of live) {
+        let near = s.realmId === player.realmId &&
+          Math.abs(s.sx - psx) <= 1 && Math.abs(s.sy - psy) <= 1;
+        if (!near && this.riftLinks.size) {
+          // EE 1023 (item 1): a stitched scroll — an end of a
+          // standing rift — steps too, though it is nowhere near
+          // the fox. The door keeps both its ends alive.
+          for (const L of this.riftLinks.values()) {
+            if ((s.realmId === L.aRealm && s.sx === L.asx && s.sy === L.asy) ||
+                (s.realmId === L.bRealm && s.sx === L.bsx && s.sy === L.bsy)) {
+              near = true;
+              break;
+            }
+          }
+        }
+        if (near) {
+          // Catch-up: a scroll that slept steps its own Life forward
+          // in bounded strides (its borders read as they are now —
+          // an approximation the growth ramp forgives), then rejoins
+          // the coupled step below.
+          const missed = s.missedTicks || 0;
+          if (missed > 0) {
+---
+              Math.max(Math.abs(gx - pcxG), Math.abs(gy - pcyG)) <= TRAVERSAL_CELLS) {
+            const lend = TRAVERSAL_GROWTH_FLOOR * Math.min(1, player.pace / 3);
+            if (lend > target) target = lend;
+          }
+          const key = `${s.realmId}|${gx},${gy}`;
+          const cur = this.growth.get(key) || 0;
+          if (target === 0 && cur === 0) continue;
+          const next = cur + (target - cur) * 0.07;
+          if (next < 0.01 && target === 0) this.growth.delete(key);
+          else this.growth.set(key, next);
+        }
+      }
+    }
+    // Monsters. A thing of the dark hunts the ground it haunts —
+    // and only that ground. (Playtest 1, 2026-11-22: homing had no
+    // range limit and nothing ever despawned, so every scroll a
+    // player ever visited converged on the fox — a fleeing,
+    // non-fighting player died twice in a 7-minute watch, and
+    // exploration itself was the punishment. Mario's worlds are
+    // safe to wander; the threat must be local.) Within its haunt
+    // a monster steps toward the player; beyond it, the
+    // monster drifts back to where it rose and rests there. The
+    // haunt radius is FAMILIAR_RANGE_CELLS (24 cells since
+    // F-GAME-33, three quarters of a scroll): a thing engages
+    // when it is a presence in the fox's vicinity, and — the
+    // other half of F-GAME-33 — engagement now ENDS again (see
+    // the disengage block below): outdistance a thing and it
+    // lets go, turns home, and can rest and sink like a thing
+    // that never engaged. Fox Vision reads the same constant: the
+    // range a familiar can hunt the fox over is the range the
+    // fox's Vision returns the gaze across.
+    //
+    // v5 (feedback #1): and things DO leave. A monster that has
+    // rested at its rise-place, unwatched, for a long while sinks
+    // back into the dark it came from — the record goes, the place
+    // keeps only what was written in it (scars stay; a cleared
+    // ground stays cleared). The dead are reaped on the same
+    // schedule: a struck-out record lingers ~a minute so the view
+    // can finish with it, then it is gone from the roll. Neither
+    // ever happens near the player: "unwatched" means the player
+    // is in another realm or at least two scrolls away.
+    this._gummyTick(player); // wg9: gummy bears wander / amble away — no fight state is touched
+    // F-GAME-43: the login guard's life — it ends the first tick
+    // the fox leaves its radius, or when its ticks run out.
+    let guardOn = false;
+    if (player && this.loginGuard) {
+      const g = this.loginGuard;
+      const gdx = cellOfBlock(player.bx) - g.x, gdy = cellOfBlock(player.bz) - g.y;
+      if (gdx * gdx + gdy * gdy > FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS ||
+          --g.ticksLeft <= 0) this.loginGuard = null;
+      guardOn = !!this.loginGuard;
+    }
+    const speed = this.monsterSpeed();
+    // EE 1034 (item 3): the fox's travel this tick, for intercepts.
+    if (player) {
+      const pvx = cellOfBlock(player.bx), pvy = cellOfBlock(player.bz);
+      this._playerVel = this._playerCell
+        ? { x: pvx - this._playerCell.x, y: pvy - this._playerCell.y }
+        : { x: 0, y: 0 };
+      this._playerCell = { x: pvx, y: pvy };
+    }
+    for (const m of this.monsters) {
+      if (!m.alive) continue;
+      if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+      if (m.aggro && m.aggroTicks !== undefined && --m.aggroTicks <= 0) m.aggro = false;
+      // P-4: the flute snare counts down in ticks, beside the
+      // aggro grudge; `snared` is this tick's truth, read before
+      // the count falls so a fresh snare slows its first tick.
+      const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+      if (snared) m.snareTicks--;
+      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+      if (!player || player.realmId !== m.realmId) continue;
+      if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+      const ddx = pcx - m.gx, ddy = pcy - m.gy;
+      // EE 1037 (item 3): the Shadow keeps its own counsel — while
+      // the fox is in its realm its fight is the state machine
+      // below, not the generic hunt. (When the tick presents no
+      // player — a featured introduction — the loop has already
+      // continued above, so the fight holds its breath like
+      // everything else.)
+      if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+      // F-GAME-42 (EE 1368): the hysteresis window — while it
+      // runs, the thing neither engages, hunts, nor fights the
+      // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+      // which clears the window on the spot (his choice to fight).
+      let heldOff = false;
+      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") {
+        if ((m.reengageTicks || 0) > 0) {
+          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+          else m.reengageTicks--;
+        }
+        heldOff = (m.reengageTicks || 0) > 0;
+      }
+      // EE 995 (item 9): entering the player's sphere ENGAGES a
+      // surface thing of the dark — its phase pins to visible,
+      // the strike can always find it, and the reaper below will
+      // never sink it back WHILE it stays engaged. F-GAME-33:
+      // what has found you stays — until you leave it behind
+      // (the disengage block immediately below).
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && !m.engaged && !heldOff && !guardOn &&
+          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+        m.engaged = true;
+        m.phase = 0;
+        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the dark thing has entered the fox's sphere — it will not fade now");
+      }
+      // F-GAME-33 (EE 1328): engagement ENDS. A thing the fox has
+      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+      // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+      // radius at once — lets go: _disengage clears the latch with
+      // its fight clock and the pack's memory, and the branches
+      // below then treat it as a thing that never engaged (search
+      // memory gone, it drifts home; the reaper may sink it there).
+      // EE 1368 (F-GAME-42) STRENGTHENING: the range break applies
+      // EVEN WHILE the strike-grudge burns — a4cda5f exempted
+      // aggro, and at the pursuit cap that exemption held a fleeing
+      // fox in a fight for the grudge's whole 300 ticks. Aggro
+      // memory itself is untouched (AGGRO_TICKS unchanged, the
+      // grudge flag keeps its own clock); it may remember the fox,
+      // it may not hold a pursuit: _disengage gates pursuit behind
+      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+      // this block sits below the in-realm continue, so leaving
+      // the realm pauses it, exactly as it pauses the fight clock.
+      // F-GAME-44 (EE 1446): the flicker stands in this list now.
+      // It has always ENGAGED like the others (the engage list above
+      // names it) but could never let go by distance, so an engaged
+      // flicker's fight clock fed on indefinitely. It likewise joins
+      // the hysteresis countdown above and the login-guard clear in
+      // armLoginGuard: _disengage opens the REENGAGE window for
+      // every kind it releases, and the window must be able to run
+      // out for the release to mean what it means for the others.
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && (m.engaged || m.aggro)) {
+        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+        if (ddx * ddx + ddy * ddy > hard * hard) {
+          this._disengage(m);
+        } else if (ddx * ddx + ddy * ddy > rr * rr) {
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
+        }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+      // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+      // the haunt radius is for the unprovoked — and steps faster.
+      // F-GAME-42/43 gates: not while held off by the hysteresis,
+      // and not while the login guard holds.
+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+        // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
+        // aggroed thing at where the fox was GOING (his cell plus
+        // his last tick's travel); a thing now aims at the cell
+        // the fox stands on — a chase that can be dodged is a
+        // fight, one that cuts off every line is a tax. A STALKER
+=== game3 visionReveals/familiarSeen 6920-6960 ===
+  applyLamp();
+  toast(state.lamp ? "Lamp on." : "Lamp off.", 2500);
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) --------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace
+// range." The rules live in world.js (inTheHall, foxVisionToggle,
+// foxVisionReveals, FAMILIAR_RANGE_CELLS); the view composes them.
+// No cost, no cooldown: the Hall is the gate. No toast, no beat —
+// the sense waking IS the feedback: the dark gives up its shapes,
+// lit. (Joy's Hall line already promised it: "Your vision
+// alone can fix it.") An N press outside the Hall is a quiet
+// non-response — the toggle rule in world.js simply declines.
+function playerInHall() {
+  return state.realm === DUNGEON.realm &&
+    inTheHall(state.pos.x, state.pos.y, state.pos.z);
+}
+function foxVisionActive() {
+  return state.foxVision && playerInHall();
+}
+function visionReveals(m) {
+  if (!foxVisionActive() || !m.alive || m.realmId !== state.realm) return false;
+  return foxVisionReveals(m,
+    cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z)));
+}
+// Seen: shown by the phases, or revealed by Fox Vision. The
+// strike and the reach both read this one word — what the Vision
+// shows the fox, the fox can strike; and it can strike back.
+// Vision cuts both ways, which is what makes it a sense and not
+// a cheat: inside the Hall, everything is simply THERE.
+function familiarSeen(m) {
+  return sub.monsterVisible(m) || visionReveals(m);
+}
+function toggleFoxVision() {
+  state.foxVision = foxVisionToggle(state.foxVision, playerInHall());
+}
+
+// ---------- the instrument: numbers are the teleport ----------------------------
+
+const NUMBER_KEYS = {
+  Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4, Digit5: 5, Digit6: 6,
+  Digit7: 7, Digit8: 8, Digit9: 9, Digit0: 10, Minus: 11,
+};
+const LETTER_KEYS = ["KeyQ", "KeyW", "KeyE", "KeyR", "KeyT", "KeyY", "KeyU", "KeyI", "KeyO", "KeyP", "BracketLeft"];
+
+=== game3 familiarSeen handle 13225-13250 ===
+  trailState: () => ({ live: trail.live, fed: trail.fed, dropped: trail.dropped }),
+  cycleBrush,
+  setBrush: (i) => { state.brush = i; },
+  toggleLamp,
+  // Fox Vision handles (demo11): the sense's state, and per-thing
+  // readings a test can take without trusting pixels.
+  toggleFoxVision,
+  foxVisionState: () => ({
+    on: state.foxVision, inHall: playerInHall(), active: foxVisionActive(),
+  }),
+  familiarSeen: (id) => {
+    const m = sub.monsters.find((mm) => mm.id === id);
+    return m ? familiarSeen(m) : false;
+  },
+  monsterLit: (id) => {
+    const mesh = monsterMeshes.get(id);
+    return mesh ? mesh.userData.visionLit === true : false;
+  },
+  monsterOpacity: (id) => {
+    const mesh = monsterMeshes.get(id);
+    return mesh ? (mesh.userData.opacity || 0) : 0;
+  },
+  openIntroViewer, closeIntroViewer,
+  introVideoReady: () => !!window.__INTRO_VIDEO,
+  // feedback #27 handles: portal views + realm palettes
+  portalState: () => state.rift ? {
+    open: true, view: !!portalView, viewOk: state.rift.viewOk,
+    renders: portalView ? portalView.renders : 0,
+    destRealm: portalView ? portalView.dest.realmId : null,
+    targetType: state.rift.target.type,
+    // the link (Will, 2026-11-24): one door, two ends — a test
+=== game3 subspace interval 12040-12070 ===
+// ---------- subspace physics tick -------------------------------------------------------------
+
+let lastTickPos = null;
+setInterval(() => {
+  // During a featured introduction the things hold their places —
+  // presented, not hunting (feedback #8). Life and growth go on.
+  const presented = performance.now() < state.introUntil;
+  // EE 1023 (item 7): how far the fox has travelled since the last
+  // tick — the traversal the growth lend in subspace reads.
+  const pace = lastTickPos
+    ? Math.hypot(state.pos.x - lastTickPos.x, state.pos.z - lastTickPos.z) : 0;
+  lastTickPos = { x: state.pos.x, z: state.pos.z };
+  sub.tick(presented ? null : {
+    realmId: state.realm,
+    bx: Math.floor(state.pos.x),
+    bz: Math.floor(state.pos.z),
+    pace,
+  });
+  if (!presented) stepFightEvents(); // A2-MONSTER: land the fight clock's actions
+  // Life moved: the chunk signature sweep in the frame loop notices
+  // which loaded chunks' inputs drifted and re-derives only those.
+  syncReadout();
+}, 650);
+
+// ---------- the load-time sign-in prompt (A2-SKYSSO) ----------
+// Shown on load when no session stands (authPromptDecision in
+// economy.js): no game token from the SSO handoff and no license
+// key already held. Dismissible, never a gate: the game proceeds
+// as a full free session either way (the W-3 contract).
+let authPromptDismissed = false;
+let authPromptShown = false;
+=== spawnMonster usages for surface in tests ===
+test3.mjs:728:  const m = s.spawnMonster("nova", 32, gy, "surface"); // west edge of scroll (1,0)
+test3.mjs:742:  const m = s.spawnMonster("nova", 10, 10, "surface");
+test3.mjs:752:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+test3.mjs:768:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+test3.mjs:783:  const m = s.spawnMonster("nova", 10, 10, "surface");
+test3.mjs:794:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+test3.mjs:849:  const w = s.spawnMonster("nova", 9, 6, "wisp");
+test3.mjs:903:  const m = s.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:934:  const m = s.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:941:  const m2 = s2.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:948:  const m3 = s3.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:962:  const m = s.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:974:  const w = s.spawnMonster("nova", 9, 6, "wisp");
+test3.mjs:977:  const g = s.spawnMonster("nova", 27, 19, "guardian");
+test3.mjs:980:  const d = s.spawnMonster("nova", 14, 14, "surface");
+test3.mjs:1032:  const m = s.spawnMonster("nova", 42, 12, "surface"); // EE 1368 re-stage: 30 cells from the fox — beyond the haunt, inside the 36-cell hard break (at EE 1023’s 58 cells the F-GAME-42 break now fires on the first tick, by design)
+test3.mjs:1044:  const w = s.spawnMonster("nova", 9, 6, "wisp");
+test3.mjs:3302:    const m = s.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:3649:  const m = s.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:3650:  const pal = s.spawnMonster("nova", 15, 12, "surface");
+test3.mjs:3664:    const c = sR.spawnMonster("nova", 4 + (i % 12), 4 + Math.floor(i / 12), "surface");
+test3.mjs:3689:  const h2 = sH.spawnMonster("nova", 14, 14, "surface");
+test3.mjs:3703:    const h = sx.spawnMonster("nova", 20, 10, "surface");
+test3.mjs:3725:      return s.spawnMonster("nova", 5, 5, "surface").hp === 3 &&
+test3.mjs:3726:        s.spawnMonster("nova", 5, 6, "wisp").hp === 2 &&
+test3.mjs:3727:        s.spawnMonster("nova", 27, 19, "guardian").hp === 30;
+test3.mjs:3798:      const m = s.spawnMonster("plain", gx, gy, "surface");
+test3.mjs:3827:      const m = s.spawnMonster("plain", gx, gy, "surface");
+test3.mjs:3848:    const m2 = s.spawnMonster("nova", 14, 10, "surface"); // no contact of its own — 25 cells from the fox (outside the sphere, so it never engages and the F-GAME-42 break never touches it), 4 behind the hunter’s post-step cell (inside the pack radius)
+test3.mjs:3849:    const m1 = s.spawnMonster("nova", 19, 10, "surface"); // aggroed: contact at any range
+test3.mjs:3900:      const mm = s2.spawnMonster("nova", 14 + (i % 8), 14 + Math.floor(i / 8), "surface");
+test3.mjs:4294:    const m = s.spawnMonster("nova", 30, 10, "surface");
+test3.mjs:5787:    s.spawnMonster("ashfall", 10, 10, "husk");
+test3.mjs:5788:    s.spawnMonster("ashfall", 12, 10, "husk");
+test3.mjs:5789:    s.spawnMonster("ashfall", 14, 10, "surface");
+test3.mjs:5795:      const h = s2.spawnMonster("ashfall", 200 + i, 200, "husk");
+test3.mjs:5809:    const h = s.spawnMonster("ashfall", 10, 10, "husk");
+test3.mjs:5816:    const h2 = s.spawnMonster("ashfall", 12, 12, "husk");
+test3.mjs:5829:    const m = s.spawnMonster("nova", 30, 10, "husk");
+test3.mjs:5848:    const h = s.spawnMonster("nova", 12, 12, "husk");
+test3.mjs:5849:    const pal = s.spawnMonster("nova", 15, 12, "surface");
+test3.mjs:5856:    const m2 = s2.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:5857:    const h2 = s2.spawnMonster("nova", 15, 12, "husk");
+test3.mjs:5871:    const h = s.spawnMonster("ashfall", 12, 12, "husk");
+test3.mjs:5878:    const g = s.spawnMonster("nova", 20, 20, "surface");
+test3.mjs:5936:    s.spawnMonster("nova", 10, 10, "flicker");
+test3.mjs:5937:    s.spawnMonster("nova", 12, 10, "flicker");
+test3.mjs:5938:    s.spawnMonster("nova", 14, 10, "surface");
+test3.mjs:5944:      const f = s2.spawnMonster("nova", 200 + i, 200, "flicker");
+test3.mjs:5957:    const f = s.spawnMonster("nova", 10, 10, "flicker");
+test3.mjs:5964:    const f2 = s.spawnMonster("nova", 12, 12, "flicker");
+test3.mjs:5967:    const f3 = s.spawnMonster("nova", 14, 14, "flicker");
+test3.mjs:5977:    const m = s.spawnMonster("nova", 30, 10, "flicker");
+test3.mjs:5997:    const f = s.spawnMonster("nova", 12, 10, "flicker");
+test3.mjs:6008:    const f = s.spawnMonster("nova", 12, 12, "flicker");
+test3.mjs:6009:    const pal = s.spawnMonster("nova", 15, 12, "surface");
+test3.mjs:6016:    const m2 = s2.spawnMonster("nova", 12, 12, "surface");
+test3.mjs:6017:    const f2 = s2.spawnMonster("nova", 15, 12, "flicker");
+test3.mjs:6027:    const f3 = s3.spawnMonster("nova", 12, 12, "flicker");
+test3.mjs:6028:    const pal3 = s3.spawnMonster("nova", 15, 12, "surface");
+=== DONE ===

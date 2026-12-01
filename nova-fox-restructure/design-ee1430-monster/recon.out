@@ -1,0 +1,2080 @@
+===SECTION1 HEAD===
+Sun Nov 29 04:44:17 AM UTC 2026
+Sat Nov 28 10:44:17 PM CST 2026
+EE 1430
+exo
+d115c749dc85e56f16daef5686350e7c5c9846c1
+d115c749dc85e56f16daef5686350e7c5c9846c1
+d115c749dc85e56f16daef5686350e7c5c9846c1	refs/heads/exo
+d115c74 demo82: stamp NF_SHIP_EE:1427
+2089be0 cadence: EE 1420 daily pass (2026-11-28) — 46 items, median i2b 8 EE, median i2deploy-ready 23 EE; Play 1 batch + 7 more ships landed (EE 1273-1414); F-1/F-2 false-ready closed at true deploy-ready EE 1361; GATE-RULES.md gate defaults enacted (flake rule, persisted fixture verdicts, gate-tree HEAD check)
+c8e7068 demo82: crossHomeToNova per-attempt logging instrumentation (engine stream, EE 1418)
+500eb1d demo81: stamp NF_SHIP_EE:1414
+a8e152a demo81: THE BRACEHOLD — new monster kind (monster stream, EE 1409 design)
+tracked_dirty_count:
+0
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+builds highest:
+demo78
+demo79
+demo80
+demo81
+demo82
+builds/demo8
+builds/demo80
+builds/demo81
+builds/demo82
+builds/demo9
+REBASE-NEEDED top md:
+BUILD-QUEUE.md:0
+JOY-BANTER-DRAFT-EMISE.md:0
+JOY-BANTER.md:0
+MR-ENTRY.md:0
+README.md:0
+total 0
+TREE=builds/demo82
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs
+probe-1088-p3.mjs
+probe-995.mjs
+   4439 builds/demo82/world.js
+  12719 builds/demo82/game3.js
+   8588 builds/demo82/test3.mjs
+    559 builds/demo82/build3.py
+  26305 total
+===SECTION2 TABLES world.js===
+357:export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+362:export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+363:export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+367:export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+369:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+372:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+439:export const FIGHT_STAGE_TICKS = {
+447:export const FIGHT_STAGE_NAMES = {
+455:export const MONSTER_ACTIONS = {
+463:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+464:export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+466:  const th = FIGHT_STAGE_TICKS[kind] || [];
+476:  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+530:  return dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+1172:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+1188:          FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+1294:  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+1302:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+1527:    // haunt radius is FAMILIAR_RANGE_CELLS (24 cells since
+1553:      if (gdx * gdx + gdy * gdy > FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS ||
+1607:          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+1615:      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+1628:      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+1632:        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+1637:          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+1647:      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+1692:        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+1773:          if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+1779:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+1964:    m.reengageTicks = REENGAGE_TICKS; // F-GAME-42: the hysteresis window opens with the break
+1983:  // leaves its radius (FAMILIAR_RANGE_CELLS around the login
+2146:        facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+2159:    m.recoilTicks = RECOIL_TICKS;
+2213:    const rep = MONSTER_ACTIONS[m.kind] || [];
+2224:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+2237:    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+2243:    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+3033:// flute moves at SNARE_FACTOR for SNARE_TICKS physics ticks (the
+3038:// come out averaging exactly SNARE_FACTOR over any window
+3040:export const SNARE_TICKS = 6;
+3041:export const SNARE_FACTOR = 0.5;
+3043:  const total = (acc || 0) + steps * SNARE_FACTOR;
+--- tables context 400-520 ---
+}
+// The mesh's yaw for a subspace heading: the view's convention is
+// atan2(dx, dz) - PI/2 over world axes, and a cell heading's
+// (cos, sin) is exactly the (dx, dz) direction it names.
+export function monsterMeshYaw(heading) {
+  return Math.atan2(Math.cos(heading), Math.sin(heading)) - Math.PI / 2;
+}
+
+// EE 1037 (item 3): the Shadow's phase, from its wounds alone —
+// phase 1 unwounded-ish (hp 5–6), phase 2 at hp <= 4 (it learns
+// the rush), phase 3 at hp <= 2 (shorter tells, shorter mercy).
+export function guardianPhase(m) {
+  if (!m || m.kind !== "guardian") return 0;
+  return m.hp <= 2 ? 3 : m.hp <= 4 ? 2 : 1;
+}
+
+// EE 1037 (item 3): what a strike against the Shadow is WORTH, in
+// hit points of damage — the Heart gate, pure so the suite pins it
+// and the view quotes it. Exposed Heart: the weapon's damage, +1
+// for a charged blow (item 4). Shuttered Heart: a charged blow
+// cracks the shutter for 1; anything else glances — 0. Non-guardian
+// things are not gated: the weapon's damage stands.
+
+// ---------- Attempt 2 (A2-MONSTER): the fight clock ---------------------
+// Will (Play 1): "monster fights are no fun — write RPG-style actions
+// for the enemies that apply on timer ticks, have them morph and grow
+// more dangerous." The fight clock lives here, in subspace, beside
+// the hunt: while a thing is ENGAGED (or aggroed) with the fox in its
+// realm, its fight ticks accrue; on its action interval it performs
+// the next action in its kind's repertoire (a deterministic cycle —
+// every client reads the same fight); at its kind's thresholds it
+// MORPHS — a visible stage change the view renders larger and hotter
+// — and grows more dangerous: action damage rises with the stage,
+// the action interval shortens, and at the final stage its pursuit
+// gains a step. The wisp is exempt from all of it: it cannot hurt
+// you, learns no actions, and never morphs. The husk never summons
+// and never calls a pack — it is solitary (Item #6) — and no kind
+// summons here at all: a struck glimmer's pack already answers
+// through the strike share, and a second caller would double it.
+export const FIGHT_STAGE_TICKS = {
+  surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+  husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+  bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+  wisp: [],
+};
+export const FIGHT_STAGE_NAMES = {
+  surface: ["Glimpse-true", "Kindled", "Unbound"],
+  husk: ["Banked", "Cracked", "Molten"],
+  flicker: ["Still", "Stirred", "Alight"],
+  bracehold: ["Settled", "Rooted", "Entrenched"],
+  guardian: ["Keeper", "Woken", "Heart-Bared"],
+  wisp: ["Pale"],
+};
+export const MONSTER_ACTIONS = {
+  surface: ["lunge", "spit", "guard"],
+  husk: ["spit", "lunge", "brace"],
+  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+  guardian: ["shadow-spit", "roar"],
+  wisp: [],
+};
+export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+export function monsterFightStage(kind, fightTicks) {
+  const th = FIGHT_STAGE_TICKS[kind] || [];
+  let s = 0;
+  for (const t of th) if ((fightTicks || 0) >= t) s++;
+  return s;
+}
+export function monsterActionDamage(m, base) {
+  const stage = typeof m === "object" && m ? (m.fightStage || 0) : 0;
+  return base + stage; // the morph is the menace: every stage lands harder
+}
+export function monsterActionInterval(kind, stage) {
+  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+  if (!b) return 0;
+  return Math.max(3, b - (stage || 0));
+}
+// Low-HP white-out (Play 1): below a quarter of full health the
+// screen starts to go white, deepening as the fox fades. Pure, so
+// the suite pins the curve the view (syncHud) renders verbatim.
+export const LOW_HP_FRAC = 0.25;
+export function lowHpWhite(hp, maxHp) {
+  if (!maxHp || maxHp <= 0) return { on: false, opacity: 0 };
+  const frac = Math.max(0, hp) / maxHp;
+  if (frac >= LOW_HP_FRAC) return { on: false, opacity: 0 };
+  const k = (LOW_HP_FRAC - frac) / LOW_HP_FRAC; // 0 at the threshold, 1 at empty
+  return { on: true, opacity: Math.min(0.88, k * 0.88) };
+}
+
+export function guardianStrikeDamage(m, opts = {}) {
+  const base = opts.damage ?? 1;
+  if (!m || m.kind !== "guardian") return base;
+  const exposed = !!(m.boss && m.boss.state === "exposed");
+  if (exposed) return base + (opts.charged ? 1 : 0);
+  return opts.charged ? 1 : 0;
+}
+
+// Inside The Unexpected Hall: within the footprint AND down in
+// the hall's own air. The hill above the hall shares the
+// footprint (its surface stands at 20-24, far above the ceiling
+// line) — standing on the hill is not inside; standing on the
+// hall floor is, and so is standing flipped against the ceiling's
+// underside, still below ceilY. The lower bound keeps the void
+// below the world (the safety-net fall) from counting as inside.
+// x, z are world positions; y is the fox's feet height.
+export function inTheHall(x, y, z) {
+  return inDungeon(Math.floor(x), Math.floor(z)) &&
+    y < DUNGEON.ceilY && y > DUNGEON.floorY - 2;
+}
+
+// The toggle rule, pure so the suite can pin it: Fox Vision can
+// only be switched ON inside the Hall. Switching off is always
+// allowed — a sense you cannot put down would be a trap. An ON
+// press outside the Hall is a quiet non-response: nothing changes.
+export function foxVisionToggle(on, insideHall) {
+  if (on) return false;
+  return !!insideHall;
+}
+
+// Does Fox Vision reveal this familiar to a fox standing at Life
+// cell (pcx, pcy)? Range only — phase is the whole point: the
+// Vision sees a familiar in EVERY phase, which is what "night
+// vision of all familiars" means. The dead are not revealed;
+// they are already only a scar and a memory.
+export function foxVisionReveals(m, pcx, pcy) {
+  if (!m || !m.alive) return false;
+  const dx = m.gx - pcx, dy = m.gy - pcy;
+  return dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+}
+
+// ---------- things placed in the world: a weapon, three charms --------
+// Feedback #9: a real weapon beyond the bare strike, and powerups
+// with visible effects, placed so a first session meets both. The
+// Star Lance waits in Nova Prime's spawn scroll, in plain sight of
+// Arrival; the charms sit one per place a first session visits.
+// Placement is deterministic (seed hashes), like everything else.
+
+export const ITEM_DEFS = {
+===REALMS===
+86:export const REALMS = [
+612:// Meadow-mix realms (REALM_GEN mix === "meadow"): the gummy bears'
+749:// REALM_GEN. Verticality (mode + measures), feature density and
+757:// and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+759:export const REALM_GEN = {
+760:  nova:      { mode: "roll",    base: 11, amp: 7,   amp2: 2.5, s1: 18, s2: 5, density: 0.011, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+761:  ashfall:   { mode: "ridge",   base: 9,  amp: 13,  amp2: 3,   s1: 18, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 11 },
+762:  "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
+763:  logos:     { mode: "terrace", base: 11, amp: 8,  amp2: 2,   s1: 30, s2: 8, step: 2, density: 0.004, trunk: 3, canopy: "none", mix: "sand" },
+764:  elven:     { mode: "roll",    base: 11, amp: 6,  amp2: 2.5, s1: 16, s2: 5, density: 0.02,  trunk: 4, canopy: "oak",    mix: "meadow", lushT: 0.45, dryT: 0.66 },
+765:  orchid:    { mode: "roll",    base: 11, amp: 3,  amp2: 1.5, s1: 20, s2: 6, density: 0.005, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.75, dryT: 0.66 },
+766:  halycon:   { mode: "roll",    base: 12, amp: 2,  amp2: 1,   s1: 34, s2: 10, density: 0,     trunk: 3, canopy: "none",   mix: "pale" },
+767:  delta:     { mode: "channel", base: 11, amp: 6,  amp2: 2.5, s1: 18, s2: 5, density: 0.009, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+768:  willow:    { mode: "roll",    base: 11, amp: 8,  amp2: 3,   s1: 20, s2: 6, density: 0.011, trunk: 4, canopy: "willow", mix: "meadow", lushT: 0.55, dryT: 0.66 },
+769:  plain:     { mode: "roll",    base: 12, amp: 1.2, amp2: 0.6, s1: 40, s2: 12, density: 0.003, trunk: 3, canopy: "oak",   mix: "meadow", lushT: 0.62, dryT: 0.80 },
+770:  trust:     { mode: "ridge",   base: 8,  amp: 17,  amp2: 3.5, s1: 16, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 9 },
+775:  workshop:  { mode: "roll",    base: 14, amp: 0,   amp2: 0,   s1: 18, s2: 5, density: 0,     trunk: 0, canopy: "none",   mix: "flat" },
+778:  return REALM_GEN[realmId] || REALM_GEN.nova;
+780:export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+782:    const t = { mode: g.mode, base: g.base, amp: g.amp, amp2: g.amp2, s1: g.s1, s2: g.s2 };
+790:// character (REALM_GEN.strataPeriod); the phase is derived from the
+873:// WORLDGEO-DESIGN-EE1311 §3: REALM_GEN and the historical height
+939:// stay REALM_GEN's — the named differences stay named.
+964:    mode: realmGenParams(realmId).mode,
+1111:    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+2050:      mode: null, lastKnown: null, searchTicks: 0,
+2392:    const remembered = this.realmGravity.get(realmId);
+2399:    this.realmGravity.set(realmId, next);
+2415:    const changed = this.realmGravity.get(realmId) !== next;
+2416:    this.realmGravity.set(realmId, next);
+3200:// Feature 5's record: each realm's generation parameters (REALM_GEN
+3437:  // P-5: the realm's recorded generation character (REALM_GEN) —
+3478:    // recorded mix (REALM_GEN) — the same values, one record —
+3662:  // P-5: the styles are REALM_GEN's density + form, derived here
+4113:    const grav = sub.realmGravity.get(r.id);
+// scroll was ever written AT them — the shape names those doors
+// without filling them. Every other landmark is an occupied scroll.
+// Distances are the lattice's own: the Euclidean length of the
+// coordinate difference. The portal ring's geometry is a function
+// of that difference (riftRingGeometry, below; game3.js renders it).
+
+export const REALMS = [
+  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
+  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+  { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+  // The Workshop (EE ~1395): a realm of its own, named only by the
+  // 168 portal tune — it stands in REALMS so every enumeration that
+  // iterates the realms (route checks, the realmgen record) meets a
+  // defined realm, but it is NOT one of the eleven the realm map
+  // offers (game3's PORTAL_ORDER never names it) and it carries
+  // open: true like every realm here (the map's list, not this
+  // flag, is the map's mechanism). Its coordinate repeats its code
+  // (the Blade Guide precedent: a code's destination coordinate
+  // repeats the code); its colors do NOT derive from it — see
+  // workshopPalette, the ruled exception below.
+  { id: "workshop", name: "The Workshop", seed: "the-workshop", open: true, coord: [168, 168, 168, 168, 168, 168, 168, 168, 168] },
+];
+export function realmById(id) {
+  return REALMS.find((r) => r.id === id);
+}
+// A realm's subspace coordinate (a copy — callers may not rewrite
+// the map), or null for an unknown id.
+export function realmCoord(id) {
+  const r = realmById(id);
+  return r ? [...r.coord] : null;
+}
+// The coordinate difference B − A in the 9-component space: the
+// jump a rift between the two realms actually spans.
+export function subspaceDelta(idA, idB) {
+  const a = realmCoord(idA), b = realmCoord(idB);
+  return b.map((v, i) => v - a[i]);
+}
+// The subspace distance between two realms: the Euclidean length
+// of their coordinate difference — the straight line through the
+// lattice, the metric the space itself carries.
+export function subspaceDistance(idA, idB) {
+  return Math.hypot(...subspaceDelta(idA, idB));
+}
+// The geometry of a rift ring between two realms, as a pure
+// function of their coordinate difference — no table: any pair's
+// ring is computed from the pair's own coordinates. The ring's
+// SIZE carries the distance (radius grows with the jump and
+// saturates, so the farthest doors stay walkable: 1.00 for a
+// within-realm hop, ~1.56 for Nova→Ashfall, ~2.03 for the widest
+// jump the shape affords); its FACETS carry the difference's
+// support (one step of smoothness per axis the jump crosses);
+// tube and disc keep the proportions of the ring as built.
+export function riftRingGeometry(idA, idB) {
+  const delta = subspaceDelta(idA, idB);
+  const distance = Math.hypot(...delta);
+  const axes = delta.filter((v) => v !== 0).length;
+  const radius = 1 + 1.3 * (distance / (distance + 24));
+  return {
+    delta, distance, axes, radius,
+    tube: radius * (0.07 / 1.55),
+    disc: radius * (1.46 / 1.55),
+    segments: 24 + 3 * axes,
+  };
+}
+// Where a crossing lands you in each open realm (block x, z).
+export const ARRIVAL = {
+  nova: { x: 8, z: 8 }, ashfall: { x: 8, z: 8 }, "ni-knight": { x: 8, z: 8 },
+  logos: { x: 8, z: 8 }, elven: { x: 8, z: 8 }, orchid: { x: 8, z: 8 },
+  halycon: { x: 8, z: 8 }, delta: { x: 8, z: 8 }, willow: { x: 8, z: 8 },
+  plain: { x: 8, z: 8 }, trust: { x: 8, z: 8 }, workshop: { x: 8, z: 8 },
+};
+
+// The bridge tune: the one chord the guide teaches. In Nova Prime it
+// crosses to Ashfall Haven; in Ashfall Haven it crosses home.
+export const BRIDGE_CHORD = [1, 4, 9];
+
+// Portal codes (EE 1338 — Will, verbatim: "portal codes infer from
+// CYOA"; design note PORTAL-CODES-DESIGN.md, EE 1339). Keyed on the
+// SORTED note set, the instrument's own grammar (chordTarget sorts,
+// and playNote counts repeats — 6, 6, 6 registers like any tune):
+//   666 {6,6,6} the Blade Guide — CYOA choose-your-own-adventure.phext
+//       @ 666.666.666/666.666.666/666.666.666, "Aetheris: Blade Guide".
+//   867 {6,7,8} the Call — the Jenny Codex @ 8.6.7/5.3.9/7.3.6: a
+//       ritual call to awaken dormant systems; "Hello, World".
+//   539 {3,5,9} the Weave — the same Jenny Codex scroll, its second
+//       triplet: the spiral tapestry the call reveals (WEAK as a
+//       distinct effect — a reading of the passage's second half).
+//   314 {1,3,4} the Round Rift — @ 3.1.4/7.10.100/8.8.1 ("314: a
+//       number with infinite echo trapped in finite digits. A sacred
+//       loop with teeth"): a loop crossing, full circle.
+// 168 {1,6,8} The Workshop — the two rulings of record: ABSENT per
+// EE 1339 (UNGROUNDED: no CYOA passage grounds it, so it kept the
+// ordinary hash pocket-hop); a DESTINATION per EE ~1395 — the tune
+--- REALM_GEN context ---
+612:// Meadow-mix realms (REALM_GEN mix === "meadow"): the gummy bears'
+749:// REALM_GEN. Verticality (mode + measures), feature density and
+757:// and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+759:export const REALM_GEN = {
+778:  return REALM_GEN[realmId] || REALM_GEN.nova;
+780:export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+790:// character (REALM_GEN.strataPeriod); the phase is derived from the
+873:// WORLDGEO-DESIGN-EE1311 §3: REALM_GEN and the historical height
+939:// stay REALM_GEN's — the named differences stay named.
+3200:// Feature 5's record: each realm's generation parameters (REALM_GEN
+// Surface height of a column, from the realm seed alone (Life never
+// moves the ground itself — it grows features on it; see genChunk).
+// EE 995 feedback (Will, 2026-11-26): "all of the worlds are
+// identical — still using coordinates." Each realm now has its own
+// landform language, not just its own noise seed: a terrain profile
+// (mode + measures) read by heightAt, baseBlockAt and genChunk.
+// Nova Prime and Ashfall Haven keep their exact historical formulas
+// (their profiles encode them) — the played world does not move.
+// P-5 (EE 1087 batch, Feature 5): one generation record per realm —
+// REALM_GEN. Verticality (mode + measures), feature density and
+// tree form, and the block-mix character, in ONE table keyed by
+// realm identity, read by heightAt, baseBlockAt and genChunk. The
+// measures below are the EE 995 values verbatim — Nova Prime and
+// Ashfall Haven keep their exact historical formulas (their records
+// encode them) and no realm's heights move; what P-5 adds is the
+// record itself, the world-record scroll that carries it (the
+// realmgen section below), and the organic dressing in baseBlockAt
+// and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+// verticality slice, so its existing readers never move.
+export const REALM_GEN = {
+  nova:      { mode: "roll",    base: 11, amp: 7,   amp2: 2.5, s1: 18, s2: 5, density: 0.011, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+  ashfall:   { mode: "ridge",   base: 9,  amp: 13,  amp2: 3,   s1: 18, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 11 },
+  "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
+  logos:     { mode: "terrace", base: 11, amp: 8,  amp2: 2,   s1: 30, s2: 8, step: 2, density: 0.004, trunk: 3, canopy: "none", mix: "sand" },
+  elven:     { mode: "roll",    base: 11, amp: 6,  amp2: 2.5, s1: 16, s2: 5, density: 0.02,  trunk: 4, canopy: "oak",    mix: "meadow", lushT: 0.45, dryT: 0.66 },
+  orchid:    { mode: "roll",    base: 11, amp: 3,  amp2: 1.5, s1: 20, s2: 6, density: 0.005, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.75, dryT: 0.66 },
+  halycon:   { mode: "roll",    base: 12, amp: 2,  amp2: 1,   s1: 34, s2: 10, density: 0,     trunk: 3, canopy: "none",   mix: "pale" },
+  delta:     { mode: "channel", base: 11, amp: 6,  amp2: 2.5, s1: 18, s2: 5, density: 0.009, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+  willow:    { mode: "roll",    base: 11, amp: 8,  amp2: 3,   s1: 20, s2: 6, density: 0.011, trunk: 4, canopy: "willow", mix: "meadow", lushT: 0.55, dryT: 0.66 },
+  plain:     { mode: "roll",    base: 12, amp: 1.2, amp2: 0.6, s1: 40, s2: 12, density: 0.003, trunk: 3, canopy: "oak",   mix: "meadow", lushT: 0.62, dryT: 0.80 },
+  trust:     { mode: "ridge",   base: 8,  amp: 17,  amp2: 3.5, s1: 16, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 9 },
+  // The Workshop (EE ~1395): FLAT by record — amp/amp2 are 0, so the
+  // roll formula yields one level floor (base) at every column; no
+  // density, no canopy. baseBlockAt's workshop branch supplies the
+  // single material; genChunk's guards keep every feature pass out.
+  workshop:  { mode: "roll",    base: 14, amp: 0,   amp2: 0,   s1: 18, s2: 5, density: 0,     trunk: 0, canopy: "none",   mix: "flat" },
+};
+export function realmGenParams(realmId) {
+  return REALM_GEN[realmId] || REALM_GEN.nova;
+}
+export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+  .map(([id, g]) => {
+    const t = { mode: g.mode, base: g.base, amp: g.amp, amp2: g.amp2, s1: g.s1, s2: g.s2 };
+    if (g.step) t.step = g.step;
+    return [id, t];
+  }));
+export function terrainFor(realmId) {
+  return REALM_TERRAIN[realmId] || REALM_TERRAIN.nova;
+}
+// A strata realm's shale bands: the period is the realm's recorded
+// character (REALM_GEN.strataPeriod); the phase is derived from the
+// realm's seed — except Ashfall's, whose bands are historical
+// (period 11, rows 4–5) and pinned exactly where they always were.
+// Trust Fall wore Ashfall's bands verbatim until P-5; its period 9
+// and seed-derived phase are its own geology now.
+export function strataBand(realmId, y) {
+  const g = realmGenParams(realmId);
+  const period = g.strataPeriod || 11;
+  const phase = realmId === "ashfall" ? 4
+    : kernels.hash(`${realmById(realmId).seed}|strata`) % period;
+  const m = ((y % period) + period) % period;
+  return m === phase || m === (phase + 1) % period;
+}
+// The two slow fields P-5's organic dressing reads (exported so
+// the suite can pin the dressing against the fields themselves):
+// the patch field (cell 26) that clusters the meadow mix and
+// Halycon's dusting, and the cluster field (cell 17) that gathers
+// the boulders. Pure functions of the realm's seed, as all
+// generation inputs are.
+export function patchField(realmId, x, z) {
+  return vnoise(`${realmById(realmId).seed}|patch`, x, z, 26);
+}
+export function clusterField(realmId, x, z) {
+  return vnoise(`${realmById(realmId).seed}|cluster`, x, z, 17);
+}
+// The worn path (nova, P-5): the walked way from the arrival pad
+// to the Hall's shaft mouth, worn into the surface dress — a pure
+// function of the two endpoints. Dress only: it never moves a
+// height, and it stops at the dungeon's edge (the Hall's own
+// ground is built, not worn).
+export function hallPathWear(x, z) {
+  if (inDungeon(x, z)) return false;
+  const ax = ARRIVAL.nova.x, az = ARRIVAL.nova.z;
+  const bx = DUNGEON.shaftX + 1, bz = DUNGEON.shaftZ + 1;
+  const dx = bx - ax, dz = bz - az;
+  const t = Math.max(0, Math.min(1,
+    ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+  const px = ax + t * dx, pz = az + t * dz;
+  return Math.hypot(x - px, z - pz) <= 1.6;
+}
+// Delta Wood's river: the same noise read by heightAt (which carves
+===SPAWN / RISE===
+329:// guardian the subspace keeps there.
+337:  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+369:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+411:export function guardianPhase(m) {
+412:  if (!m || m.kind !== "guardian") return 0;
+420:// cracks the shutter for 1; anything else glances — 0. Non-guardian
+434:// gains a step. The wisp is exempt from all of it: it cannot hurt
+444:  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+445:  wisp: [],
+452:  guardian: ["Keeper", "Woken", "Heart-Bared"],
+453:  wisp: ["Pale"],
+460:  guardian: ["shadow-spit", "roar"],
+461:  wisp: [],
+463:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+492:export function guardianStrikeDamage(m, opts = {}) {
+494:  if (!m || m.kind !== "guardian") return base;
+1100:    this.monsters = []; // monster records (see spawnMonster)
+1139:    if (!s && create) s = this._createScroll(realmId, sx, sy);
+1143:  _createScroll(realmId, sx, sy) {
+1172:        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+1200:      // hash says so (one in four — see huskRises).
+1201:      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+1203:        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1204:          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+1205:          : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1206:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1207:      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1210:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1211:        "guardian");
+1302:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+1568:      if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+1587:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1779:        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+1784:          this.spawnMonster(player.realmId, gx, gy, "surface");
+1846:      // search, drift home, the guardian's stalk alike — the
+1886:    if (m.kind === "guardian") {
+1887:      // The guardian keeps the hall.
+1928:  _realmSurfaceCount(realmId) {
+2042:  spawnMonster(realmId, gx, gy, kind) {
+2070:      // dies. The wisp keeps two; it is for learning on.
+2074:      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2075:      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+2097:  // (Item #6) are carriable — wisps wait where they were set, and
+2098:  // the guardian keeps its hall.
+2101:    if (m.kind === "wisp" || m.kind === "guardian") return false;
+2118:    if (m.kind === "wisp") return true; // the training thing stays in the light
+2165:      // keeps the clock). The training wisp is exempt: it waits
+2167:      if (m.kind !== "wisp") {
+2187:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} is struck and holds (${m.hp} left)`);
+2196:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+2214:    if (!rep.length) return; // the wisp learns nothing
+2224:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+2240:    // guardian's slam is NOT here and takes no gate: it is an
+2254:      const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+2256:        ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+2273:  // The Unexpected Hall's guardian becomes a real fight. In the
+2297:  // Phases derive from hp (guardianPhase): the fight tightens as
+2300:  _guardianTick(m, pcx, pcy) {
+2303:    const phase = guardianPhase(m);
+3068:export function huskRises(seed, sx, sy) {
+3082:export function flickerRises(seed, sx, sy) {
+3099:// scroll's own identity, exactly the huskRises idiom.
+3100:export function braceholdRises(seed, sx, sy) {
+--- spawnMonster ---
+1100:    this.monsters = []; // monster records (see spawnMonster)
+1207:      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1210:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1784:          this.spawnMonster(player.realmId, gx, gy, "surface");
+2042:  spawnMonster(realmId, gx, gy, kind) {
+>> around 1100
+// reads generation inputs from here and reports events back here.
+
+export class Subspace {
+  constructor() {
+    this.scrolls = new Map(); // scrollKey -> ScrollState
+    this.monsters = []; // monster records (see spawnMonster)
+    this.overrides = new Map(); // realmId -> Map("x,y,z" -> block)
+    this.wal = []; // inscription segments, in order
+    this.seq = 0;
+    this.tickCount = 0;
+    this.hatGranted = false;
+    this.questDone = false;
+    this.growth = new Map(); // "realm|gx,gy" -> 0..1 growth level (ramps, never snaps)
+    this.chisel = new Map(); // realmId -> Map("x,y,z" -> 1|2) sub-block shaping
+    this.items = []; // placed things (weapon + charms), see ITEM_DEFS
+    this.dailyClaimed = new Set(); // date strings whose daily pocket was reached
+    this.realmGravity = new Map(); // realmId -> +1|-1: down, remembered per WORLD (v5, feedback #25)
+    this._itemsPlaced = new Set(); // realmIds whose (0,0)-scroll items exist
+    this.genesisLife = null; // total alive cells when the first scrolls opened
+    this._monsterSeq = 0;
+    this.gummies = []; // wg9: gummy-bear records (creatures, NOT monsters \u2014 no hp, no fight state)
+    this._gummySeq = 0;
+    this._muffinsPlaced = new Set(); // wg9: realmIds whose muffin items exist
+    this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
+    this.fightEvents = []; // A2-MONSTER: actions/morphs the view applies (hurt, cues)
+    this.loginGuard = null; // F-GAME-43: {x, y, ticksLeft} while the login guard holds, else null (armLoginGuard)
+    this._nextSpawnTick = 0; // EE 995: the random-rise clock (item 9)
+    this.transitPocket = null; // EE 995: the wormhole's room (items 5+6) — set by beginTransit (restored, Attempt 2)
+    this.riftLinks = new Map(); // EE 1023: standing rift links, registered by the view (item 1)
+    this.tunnels = new Map(); // EE 1034: standing wormholes, key -> record (the chart's resolved set)
+    this.geo = new Map(); // P-1: resolved shared geometry, realmId -> Map("x,y,z" -> block) (the chart's record, replayed)
+    this.dragonKilled = false; // EE 1034: the dragon flag (Beat 2 sets it; nothing here does yet) — EE 1338: no longer a flight gate
+    this.log("genesis", "the chart", "the world is loaded; the dark is counted, not empty");
+  }
+
+  log(op, where, detail) {
+    this.wal.push({ seq: ++this.seq, op, where, detail });
+  }
+
+  // --- scrolls ---------------------------------------------------------
+
+  getScroll(realmId, sx, sy, create = true) {
+    const key = scrollKey(realmId, sx, sy);
+    let s = this.scrolls.get(key);
+    if (!s && create) s = this._createScroll(realmId, sx, sy);
+    return s || null;
+  }
+
+  _createScroll(realmId, sx, sy) {
+    const r = realmById(realmId);
+    const seed = kernels.hash(`${r.seed}|scroll|${sx},${sy}`);
+    const foam = kernels.foam(seed, LIFE_N, LIFE_N);
+    let grid = new Uint8Array(LIFE_N * LIFE_N);
+    for (let i = 0; i < foam.length; i++) grid[i] = foam[i] === "=" ? 1 : 0;
+    // Pockets arrive already grown: evolve before anyone enters.
+    for (let i = 0; i < 12; i++) grid = kernels.life(grid, LIFE_N, LIFE_N);
+    const s = {
+      realmId, sx, sy, seed,
+      grid, // Uint8Array LIFE_N*LIFE_N — the scroll's living state
+      gravDir: 1, // +1: down is -y. -1: down is +y (the place remembers)
+      born: this.tickCount,
+    };
+    this.scrolls.set(scrollKey(realmId, sx, sy), s);
+    this.log("scroll", `${r.name} ${sx},${sy}`,
+      `a page of the chart opens (${this.lifeOf(s)} living cells)`);
+    if (this.genesisLife === null) {
+      // Baseline for the escalation law, taken once the spawn
+      // neighborhood exists (the game ensures 3x3 at boot).
+      let total = 0;
+      for (const sc of this.scrolls.values()) total += this.lifeOf(sc);
+      if (this.scrolls.size >= 9) this.genesisLife = total;
+    }
+    // Monsters live in subspace from the start: most scrolls hold one.
+    // EE 1088 (P-3): the realm's standing bound — a scroll opens its
+    // monster only while the realm holds fewer than the cap.
+    if (realmId !== "workshop" &&
+        kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+      let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
+      let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+      // F-GAME-43 (EE 1368): home-realm placement clearing — a
+      // scroll-spawn monster in Nova may not be placed within the
+      // engage radius (24 cells) of the Arrival cell: boot builds
+      // a 3x3 neighbourhood, so an uncleared placement could sit
+      // ~3 cells from the fox's first breath. Relocation follows
+      // the placement hash idiom (fresh salts, same 6-25 in-scroll
+>> around 1207
+        ? "husk"
+        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+          : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+    }
+    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+        "guardian");
+    }
+    if (sx === 0 && sy === 0 && !this._itemsPlaced.has(realmId)) {
+      this._itemsPlaced.add(realmId);
+      for (const def of Object.values(ITEM_DEFS)) {
+        const spot = ITEM_SPOTS[def.kind];
+        if (spot.realmId !== realmId) continue;
+        this.items.push({
+          id: def.kind, kind: def.kind, realmId,
+          bx: spot.bx, bz: spot.bz, y: spot.y ?? null, taken: false,
+        });
+      }
+    }
+    // wg9: starstuff muffins \u2014 placed items in the same idiom,
+    // exactly MUFFINS_PER_REALM per open realm, from the deterministic
+    // placement table (muffinSpotsFor, below).
+    if (sx === 0 && sy === 0 && !this._muffinsPlaced.has(realmId)) {
+      this._muffinsPlaced.add(realmId);
+      const r0 = realmById(realmId);
+      if (r0 && r0.open) {
+        muffinSpotsFor(realmId).forEach((spot, i) => {
+          this.items.push({
+            id: `muffin-${realmId}-${i}`, kind: "muffin", realmId,
+            bx: spot.bx, bz: spot.bz, y: null, taken: false,
+          });
+        });
+      }
+    }
+    // wg9: gummy bears \u2014 guaranteed presence in meadow realms once
+    // either of the first two scrolls (0,0) / (1,0) has opened.
+    if ((sx === 0 && sy === 0) || (sx === 1 && sy === 0)) this.ensureGummies(realmId);
+    return s;
+  }
+
+  // Take a placed thing. Returns the def exactly once; after that the
+  // thing is yours and the place no longer holds it. The taking is
+  // inscribed — written outlasts shown, for gear as for scars.
+  pickupItem(id) {
+    const it = this.items.find((i) => i.id === id && !i.taken);
+    if (!it) return null;
+    it.taken = true;
+    const def = ITEM_DEFS[it.kind] || (it.kind === "muffin" ? MUFFIN_DEF : null);
+    if (it.kind === "muffin") {
+      // wg9: consumption inscribed via the existing override
+      // mechanism \u2014 an AIR override at the muffin's ground cell,
+      // which genChunk honors on every regeneration this visit.
+      this.setOverride(it.realmId, it.bx, heightAt(it.realmId, it.bx, it.bz) + 1, it.bz, BLOCK.AIR);
+    }
+    this.log("pickup", realmById(it.realmId).name,
+      `${def.name} is taken up — ${def.blurb}`);
+    return def;
+  }
+  itemAt(realmId, bx, bz, radius = 1.6) {
+    for (const it of this.items) {
+      if (it.taken || it.realmId !== realmId) continue;
+      if (Math.abs(it.bx + 0.5 - bx) <= radius && Math.abs(it.bz + 0.5 - bz) <= radius) {
+        return it;
+      }
+    }
+    return null;
+  }
+
+  // --- wg9: gummy bears (creatures, NOT monsters) ------------------
+  // They ride the monster stream's substrate idiom (spawn records in
+  // cell coords with a home, wander in the physics tick, the realm
+  // population bound consulted at spawn) but live in their OWN roll:
+  // this.gummies, never this.monsters. They carry no hp, no fight
+  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+  // the fightEvents stream can never see them, so no fight record
+  // of any kind can name one.
+  spawnGummyBear(realmId, gx, gy, spot = -1) {
+    const g = {
+      id: ++this._gummySeq, kind: "gummy", realmId, gx, gy,
+      hx: gx, hy: gy, spot, alive: true, gentle: true,
+    };
+    this.gummies.push(g);
+    this.log("gummy", `${realmById(realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+>> around 1210
+          : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+    }
+    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+        "guardian");
+    }
+    if (sx === 0 && sy === 0 && !this._itemsPlaced.has(realmId)) {
+      this._itemsPlaced.add(realmId);
+      for (const def of Object.values(ITEM_DEFS)) {
+        const spot = ITEM_SPOTS[def.kind];
+        if (spot.realmId !== realmId) continue;
+        this.items.push({
+          id: def.kind, kind: def.kind, realmId,
+          bx: spot.bx, bz: spot.bz, y: spot.y ?? null, taken: false,
+        });
+      }
+    }
+    // wg9: starstuff muffins \u2014 placed items in the same idiom,
+    // exactly MUFFINS_PER_REALM per open realm, from the deterministic
+    // placement table (muffinSpotsFor, below).
+    if (sx === 0 && sy === 0 && !this._muffinsPlaced.has(realmId)) {
+      this._muffinsPlaced.add(realmId);
+      const r0 = realmById(realmId);
+      if (r0 && r0.open) {
+        muffinSpotsFor(realmId).forEach((spot, i) => {
+          this.items.push({
+            id: `muffin-${realmId}-${i}`, kind: "muffin", realmId,
+            bx: spot.bx, bz: spot.bz, y: null, taken: false,
+          });
+        });
+      }
+    }
+    // wg9: gummy bears \u2014 guaranteed presence in meadow realms once
+    // either of the first two scrolls (0,0) / (1,0) has opened.
+    if ((sx === 0 && sy === 0) || (sx === 1 && sy === 0)) this.ensureGummies(realmId);
+    return s;
+  }
+
+  // Take a placed thing. Returns the def exactly once; after that the
+  // thing is yours and the place no longer holds it. The taking is
+  // inscribed — written outlasts shown, for gear as for scars.
+  pickupItem(id) {
+    const it = this.items.find((i) => i.id === id && !i.taken);
+    if (!it) return null;
+    it.taken = true;
+    const def = ITEM_DEFS[it.kind] || (it.kind === "muffin" ? MUFFIN_DEF : null);
+    if (it.kind === "muffin") {
+      // wg9: consumption inscribed via the existing override
+      // mechanism \u2014 an AIR override at the muffin's ground cell,
+      // which genChunk honors on every regeneration this visit.
+      this.setOverride(it.realmId, it.bx, heightAt(it.realmId, it.bx, it.bz) + 1, it.bz, BLOCK.AIR);
+    }
+    this.log("pickup", realmById(it.realmId).name,
+      `${def.name} is taken up — ${def.blurb}`);
+    return def;
+  }
+  itemAt(realmId, bx, bz, radius = 1.6) {
+    for (const it of this.items) {
+      if (it.taken || it.realmId !== realmId) continue;
+      if (Math.abs(it.bx + 0.5 - bx) <= radius && Math.abs(it.bz + 0.5 - bz) <= radius) {
+        return it;
+      }
+    }
+    return null;
+  }
+
+  // --- wg9: gummy bears (creatures, NOT monsters) ------------------
+  // They ride the monster stream's substrate idiom (spawn records in
+  // cell coords with a home, wander in the physics tick, the realm
+  // population bound consulted at spawn) but live in their OWN roll:
+  // this.gummies, never this.monsters. They carry no hp, no fight
+  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+  // the fightEvents stream can never see them, so no fight record
+  // of any kind can name one.
+  spawnGummyBear(realmId, gx, gy, spot = -1) {
+    const g = {
+      id: ++this._gummySeq, kind: "gummy", realmId, gx, gy,
+      hx: gx, hy: gy, spot, alive: true, gentle: true,
+    };
+    this.gummies.push(g);
+    this.log("gummy", `${realmById(realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      "a gummy bear ambles into the meadow \u2014 soft, translucent, and entirely unbothered");
+    return g;
+  }
+===CREATE SCROLL RISE===
+    for (let i = 0; i < 12; i++) grid = kernels.life(grid, LIFE_N, LIFE_N);
+    const s = {
+      realmId, sx, sy, seed,
+      grid, // Uint8Array LIFE_N*LIFE_N — the scroll's living state
+      gravDir: 1, // +1: down is -y. -1: down is +y (the place remembers)
+      born: this.tickCount,
+    };
+    this.scrolls.set(scrollKey(realmId, sx, sy), s);
+    this.log("scroll", `${r.name} ${sx},${sy}`,
+      `a page of the chart opens (${this.lifeOf(s)} living cells)`);
+    if (this.genesisLife === null) {
+      // Baseline for the escalation law, taken once the spawn
+      // neighborhood exists (the game ensures 3x3 at boot).
+      let total = 0;
+      for (const sc of this.scrolls.values()) total += this.lifeOf(sc);
+      if (this.scrolls.size >= 9) this.genesisLife = total;
+    }
+    // Monsters live in subspace from the start: most scrolls hold one.
+    // EE 1088 (P-3): the realm's standing bound — a scroll opens its
+    // monster only while the realm holds fewer than the cap.
+    if (realmId !== "workshop" &&
+        kernels.hash(`${r.seed}|mon|${sx},${sy}`) % 100 < 70 &&
+        this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+      let gx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx|${sx},${sy}`) % 20);
+      let gy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my|${sx},${sy}`) % 20);
+      // F-GAME-43 (EE 1368): home-realm placement clearing — a
+      // scroll-spawn monster in Nova may not be placed within the
+      // engage radius (24 cells) of the Arrival cell: boot builds
+      // a 3x3 neighbourhood, so an uncleared placement could sit
+      // ~3 cells from the fox's first breath. Relocation follows
+      // the placement hash idiom (fresh salts, same 6-25 in-scroll
+      // band); if no tried cell clears the radius, the spawn is
+      // suppressed — the scroll opens quiet. Other realms are
+      // unchanged (their Arrivals are not the login threshold).
+      let placeOk = true;
+      if (realmId === "nova") {
+        const acx = cellOfBlock(ARRIVAL.nova.x), acy = cellOfBlock(ARRIVAL.nova.z);
+        const clears = (x, y) => (x - acx) * (x - acx) + (y - acy) * (y - acy) >=
+          FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+        if (!clears(gx, gy)) {
+          placeOk = false;
+          for (let k = 0; k < 40 && !placeOk; k++) {
+            const cx = sx * LIFE_N + 6 + (kernels.hash(`${r.seed}|mx2|${sx},${sy}|${k}`) % 20);
+            const cy = sy * LIFE_N + 6 + (kernels.hash(`${r.seed}|my2|${sx},${sy}|${k}`) % 20);
+            if (clears(cx, cy)) { gx = cx; gy = cy; placeOk = true; }
+          }
+        }
+      }
+      // Item #6 (THE CINDER HUSK): an Ashfall scroll that would rise
+      // a surface thing rises a husk instead when the scroll's own
+      // hash says so (one in four — see huskRises).
+      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+        ? "husk"
+        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+          ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+          : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+    }
+    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+        "guardian");
+    }
+    if (sx === 0 && sy === 0 && !this._itemsPlaced.has(realmId)) {
+      this._itemsPlaced.add(realmId);
+      for (const def of Object.values(ITEM_DEFS)) {
+        const spot = ITEM_SPOTS[def.kind];
+        if (spot.realmId !== realmId) continue;
+        this.items.push({
+          id: def.kind, kind: def.kind, realmId,
+          bx: spot.bx, bz: spot.bz, y: spot.y ?? null, taken: false,
+        });
+      }
+    }
+    // wg9: starstuff muffins \u2014 placed items in the same idiom,
+    // exactly MUFFINS_PER_REALM per open realm, from the deterministic
+    // placement table (muffinSpotsFor, below).
+    if (sx === 0 && sy === 0 && !this._muffinsPlaced.has(realmId)) {
+      this._muffinsPlaced.add(realmId);
+      const r0 = realmById(realmId);
+      if (r0 && r0.open) {
+        muffinSpotsFor(realmId).forEach((spot, i) => {
+          this.items.push({
+            id: `muffin-${realmId}-${i}`, kind: "muffin", realmId,
+            bx: spot.bx, bz: spot.bz, y: null, taken: false,
+          });
+        });
+      }
+    }
+    // wg9: gummy bears \u2014 guaranteed presence in meadow realms once
+    // either of the first two scrolls (0,0) / (1,0) has opened.
+    if ((sx === 0 && sy === 0) || (sx === 1 && sy === 0)) this.ensureGummies(realmId);
+    return s;
+  }
+
+  // Take a placed thing. Returns the def exactly once; after that the
+  // thing is yours and the place no longer holds it. The taking is
+  // inscribed — written outlasts shown, for gear as for scars.
+  pickupItem(id) {
+    const it = this.items.find((i) => i.id === id && !i.taken);
+    if (!it) return null;
+===FIGHT TICK / STRIKE===
+492:export function guardianStrikeDamage(m, opts = {}) {
+1278:  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+1587:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1750:      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+1969:    m.guardTicks = 0;
+2062:      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+2099:  carryMonster(m, toRealmId, gx, gy) {
+2116:  monsterVisible(m) {
+2134:  strikeMonster(m, strikerCell = null) {
+2144:    if ((m.guardTicks || 0) > 0) {
+2148:        m.guardTicks = 0;
+2209:  // (a brace raises guardTicks), and its view half —
+2212:  _fightTick(m, pcx, pcy) {
+2215:    if ((m.guardTicks || 0) > 0) m.guardTicks--;
+2260:      m.guardTicks = 3; // braced for the next three ticks; one glance spends it
+>> around 492
+  return { on: true, opacity: Math.min(0.88, k * 0.88) };
+}
+
+export function guardianStrikeDamage(m, opts = {}) {
+  const base = opts.damage ?? 1;
+  if (!m || m.kind !== "guardian") return base;
+  const exposed = !!(m.boss && m.boss.state === "exposed");
+  if (exposed) return base + (opts.charged ? 1 : 0);
+  return opts.charged ? 1 : 0;
+}
+
+// Inside The Unexpected Hall: within the footprint AND down in
+// the hall's own air. The hill above the hall shares the
+// footprint (its surface stands at 20-24, far above the ceiling
+// line) — standing on the hill is not inside; standing on the
+// hall floor is, and so is standing flipped against the ceiling's
+// underside, still below ceilY. The lower bound keeps the void
+// below the world (the safety-net fall) from counting as inside.
+// x, z are world positions; y is the fox's feet height.
+export function inTheHall(x, y, z) {
+  return inDungeon(Math.floor(x), Math.floor(z)) &&
+    y < DUNGEON.ceilY && y > DUNGEON.floorY - 2;
+}
+
+// The toggle rule, pure so the suite can pin it: Fox Vision can
+// only be switched ON inside the Hall. Switching off is always
+// allowed — a sense you cannot put down would be a trap. An ON
+// press outside the Hall is a quiet non-response: nothing changes.
+export function foxVisionToggle(on, insideHall) {
+  if (on) return false;
+  return !!insideHall;
+}
+
+// Does Fox Vision reveal this familiar to a fox standing at Life
+// cell (pcx, pcy)? Range only — phase is the whole point: the
+// Vision sees a familiar in EVERY phase, which is what "night
+// vision of all familiars" means. The dead are not revealed;
+// they are already only a scar and a memory.
+export function foxVisionReveals(m, pcx, pcy) {
+  if (!m || !m.alive) return false;
+  const dx = m.gx - pcx, dy = m.gy - pcy;
+  return dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS;
+}
+
+// ---------- things placed in the world: a weapon, three charms --------
+// Feedback #9: a real weapon beyond the bare strike, and powerups
+// with visible effects, placed so a first session meets both. The
+// Star Lance waits in Nova Prime's spawn scroll, in plain sight of
+// Arrival; the charms sit one per place a first session visits.
+// Placement is deterministic (seed hashes), like everything else.
+
+export const ITEM_DEFS = {
+  sword: {
+    kind: "sword", name: "the Small Sword", weapon: true,
+    range: 5.2, damage: 1,
+    blurb: "a small sword, bright and ready — it reaches a little farther than your bare paw",
+    use: "A weapon. Swung, it hits for 1 at 5.2 blocks — three landed swings fell a glimmer.",
+  },
+  lance: {
+    kind: "lance", name: "the Star Lance", weapon: true,
+    range: 7.5, damage: 2,
+    blurb: "it reaches farther and hits harder",
+    use: "A weapon. Swung, it hits for 2 at 7.5 blocks — two landed swings fell even a glimmer.",
+  },
+  swift: {
+    kind: "swift", name: "the Swift Charm", weapon: false,
+    blurb: "your stride lengthens — the meadow goes by quicker",
+    use: "Worn, it works on its own — no key, no keeping: your stride is a third longer, everywhere.",
+  },
+  ward: {
+    kind: "ward", name: "the Ward Charm", weapon: false,
+    blurb: "it will turn one blow aside for you",
+    use: "Worn, it works on its own: the next blow that would land on you is turned aside, once.",
+  },
+  bright: {
+    kind: "bright", name: "the Bright Charm", weapon: false,
+    blurb: "the glimpses last longer; the dark gives up its shapes sooner",
+    use: "Worn, it works on its own: dark things hold their visible phase longer, so you see them coming.",
+  },
+};
+// Where each item stands: {realmId, bx, bz} in block coords. The
+// view computes the standing height; the hall charm sits on the
+// barrow floor (fixed y handled there too).
+export const ITEM_SPOTS = {
+  sword: { realmId: "nova", bx: 11, bz: 10 },
+  lance: { realmId: "nova", bx: 15, bz: 12 },
+  bright: { realmId: "nova", bx: 24, bz: 6 },
+  swift: { realmId: "ashfall", bx: 13, bz: 11 },
+  ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },
+};
+
+// Crafting tables (EE ~1395): fixtures, not takeable items — they
+// stand in the Workshop's arrival scroll (0,0), flanking Arrival,
+// placed by genChunk on the generation path in the ITEM_SPOTS /
+--- fightTick ---
+  // --- wg9: gummy bears (creatures, NOT monsters) ------------------
+  // They ride the monster stream's substrate idiom (spawn records in
+  // cell coords with a home, wander in the physics tick, the realm
+  // population bound consulted at spawn) but live in their OWN roll:
+  // this.gummies, never this.monsters. They carry no hp, no fight
+  // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+  // the fightEvents stream can never see them, so no fight record
+  // of any kind can name one.
+  spawnGummyBear(realmId, gx, gy, spot = -1) {
+    const g = {
+      id: ++this._gummySeq, kind: "gummy", realmId, gx, gy,
+      hx: gx, hy: gy, spot, alive: true, gentle: true,
+    };
+    this.gummies.push(g);
+    this.log("gummy", `${realmById(realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      "a gummy bear ambles into the meadow \u2014 soft, translucent, and entirely unbothered");
+    return g;
+  }
+  // Maintain the guaranteed presence: GUMMIES_PER_REALM living bears
+  // at their deterministic home spots (gummySpotsFor) in every
+  // meadow realm, subject to the realm's standing surface bound
+  // (the REALM_SURFACE_CAP idiom the monster stream consults).
+  ensureGummies(realmId) {
+    if (!GUMMY_REALMS.includes(realmId)) return [];
+    const spots = gummySpotsFor(realmId);
+    const out = [];
+    for (let i = 0; i < spots.length; i++) {
+      let g = this.gummies.find((x) => x.alive && x.realmId === realmId && x.spot === i);
+      if (!g) {
+        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+        g = this.spawnGummyBear(realmId, spots[i].gx, spots[i].gy, i);
+      }
+      out.push(g);
+    }
+    this._gummiesEnsured.add(realmId);
+    return out;
+  }
+  _gummyStepAway(g, player) {
+    const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+    const dx = g.gx - pcx, dy = g.gy - pcy;
+    const axes = (dx === 0 && dy === 0) ? [[1, 0], [0, 1]]
+      : Math.abs(dx) >= Math.abs(dy)
+      ? [[Math.sign(dx), 0], [0, Math.sign(dy)]]
+      : [[0, Math.sign(dy)], [Math.sign(dx), 0]];
+    for (const [mx, my] of axes) {
+      if (!mx && !my) continue;
+      const nx = g.gx + mx, ny = g.gy + my;
+      if (this._monsterPassable(g, nx, ny)) { g.gx = nx; g.gy = ny; return true; }
+    }
+    return false;
+  }
+  // The gummy tick: wander slowly near home; when the fox comes
+  // within 2 blocks, amble away a few blocks. Nothing else \u2014 no
+  // hunt, no engagement, no fight clock.
+  _gummyTick(player) {
+    if (player) this.ensureGummies(player.realmId);
+    for (const g of this.gummies) {
+      if (!g.alive) continue;
+      if (player && player.realmId === g.realmId) {
+        const bx = g.gx * 2 + 1, bz = g.gy * 2 + 1;
+        const dist = Math.hypot(bx - player.bx, bz - player.bz);
+        if (dist <= 2) {
+          for (let s2 = 0; s2 < 2; s2++) if (!this._gummyStepAway(g, player)) break;
+          continue;
+        }
+      }
+      if ((this.tickCount + g.id) % 4 !== 0) continue; // slow wander
+      const dir = kernels.hash(`gummy|${this.tickCount}|${g.id}`) % 4;
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      const nx = g.gx + dirs[dir][0], ny = g.gy + dirs[dir][1];
+      if (Math.abs(nx - g.hx) > 6 || Math.abs(ny - g.hy) > 6) continue;
+      const a = ARRIVAL[g.realmId] || ARRIVAL.nova;
+      if (Math.max(Math.abs(nx * 2 + 1 - a.x), Math.abs(ny * 2 + 1 - a.z)) <= 5) continue; // keep clear of the Arrival pad
+      if (this._monsterPassable(g, nx, ny)) { g.gx = nx; g.gy = ny; }
+    }
+  }
+
+  // The growth level of one global cell (0 when nothing grows there).
+  growthAt(realmId, gx, gy) {
+    return this.growth.get(`${realmId}|${gx},${gy}`) || 0;
+  }
+
+  lifeOf(scroll) {
+    let n = 0;
+    for (let i = 0; i < scroll.grid.length; i++) n += scroll.grid[i];
+    return n;
+  }
+  totalLife() {
+    let n = 0;
+    for (const s of this.scrolls.values()) n += this.lifeOf(s);
+    return n;
+  }
+  // The escalation law, demo measure: monster speed follows the size
+  // of the living world — Life-cell total across opened scrolls.
+  monsterSpeed() {
+    if (this.genesisLife === null) return 1;
+    return this.totalLife() >= this.genesisLife * 2 ? 2 : 1;
+  }
+
+  // Read one Life cell in GLOBAL cell coords (crosses scroll borders
+  // transparently — this is what makes the physics non-local).
+  cellAlive(realmId, gx, gy, create = false) {
+    const sx = Math.floor(gx / LIFE_N), sy = Math.floor(gy / LIFE_N);
+    const s = this.getScroll(realmId, sx, sy, create);
+    if (!s) return 0;
+    const lx = gx - sx * LIFE_N, ly = gy - sy * LIFE_N;
+    return s.grid[ly * LIFE_N + lx];
+  }
+  // Density of living cells in the 3x3 neighborhood of a global cell.
+  cellDensity(realmId, gx, gy) {
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++)
+        n += this.cellAlive(realmId, gx + dx, gy + dy, false);
+    return n;
+  }
+
+  // --- physics tick ------------------------------------------------------
+  // One tick of the world's own physics, all of it in subspace:
+  //   1. Life steps on every live scroll, with neighbor counts read
+  //      across scroll borders (non-local coupling — a birth on your
+  //      edge can be caused by cells in the next scroll).
+  //   2. Monsters step toward the player (largest-gap axis), in cell
+  //      space; crossing a scroll border is a press-in, and is logged.
+  //   3. Visibility phases advance (a monster is *there* — visible and
+  //      dangerous — one phase in three: its slice agreeing with yours).
+  // player: {realmId, bx, bz} in block coords, or null.
+  //
+  // v5 (feedback #8): the tick is LOCAL. With a player present, only
+  // the scrolls in the player's neighborhood (their realm, within one
+  // scroll in every direction) step Life and growth; scrolls farther
+  // off sleep, and catch up in bounded steps when the neighborhood
+  // reaches them again — the dormancy PHYSICS Law 5's engine note
+  // already proposed for monsters, applied to the whole physics.
+  // With no player (tests, tools), every scroll steps, as before.
+  tick(player) {
+    this.tickCount++;
+    let live = [...this.scrolls.values()];
+    if (player) {
+      const psx = scrollOfBlock(player.bx), psy = scrollOfBlock(player.bz);
+      const active = [];
+      for (const s of live) {
+        let near = s.realmId === player.realmId &&
+          Math.abs(s.sx - psx) <= 1 && Math.abs(s.sy - psy) <= 1;
+        if (!near && this.riftLinks.size) {
+          // EE 1023 (item 1): a stitched scroll — an end of a
+===HUNT / SNARE / DISENGAGE===
+6://     here; monsters step here; gravity is a per-scroll fact stored
+39:export const CEIL_Y = 46; // riftstone vault underside when gravity flips
+362:export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+363:export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+364:export const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
+366:export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+1521:    // player ever visited converged on the fox — a fleeing,
+1531:    // the disengage block below): outdistance a thing and it
+1570:      // P-4: the flute snare counts down in ticks, beside the
+1571:      // aggro grudge; `snared` is this tick's truth, read before
+1572:      // the count falls so a fresh snare slows its first tick.
+1573:      const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+1574:      if (snared) m.snareTicks--;
+1590:      // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+1595:          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+1605:      // (the disengage block immediately below).
+1615:      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+1616:      // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+1617:      // radius at once — lets go: _disengage clears the latch with
+1623:      // aggro, and at the pursuit cap that exemption held a fleeing
+1627:      // it may not hold a pursuit: _disengage gates pursuit behind
+1628:      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+1632:        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+1634:          this._disengage(m);
+1637:          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+1677:            const cyc = flickerCycleTicks(snared);
+1686:              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+1692:        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+1701:        // P-4: a snared thing takes only its split share of the
+1705:        // field: the snare sits in the shared step computation,
+1708:        else if (m.kind === "bracehold") { steps = braceholdSteps(m, steps); if (snared) steps = snaredSteps(m, steps); } // THE BRACEHOLD: the slowest hunter — the same step-split pace through its OWN ledger; and it HEARS the flute (unlike the husk), so a snare splits its steps again
+1709:        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
+1710:        else if (snared) steps = snaredSteps(m, steps);
+1724:          const cyc = flickerCycleTicks(snared);
+1728:          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+1730:          this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
+1734:          : m.kind === "bracehold" ? (snared ? snaredSteps(m, braceholdSteps(m, speed)) : braceholdSteps(m, speed))
+1735:          : snared ? snaredSteps(m, speed) : speed;
+1738:          const cyc = flickerCycleTicks(snared);
+1742:          homeSteps = bursting ? (snared ? speed : speed * 2) : 0;
+1961:  _disengage(m) {
+1964:    m.reengageTicks = REENGAGE_TICKS; // F-GAME-42: the hysteresis window opens with the break
+1973:    this.log("disengage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+1988:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") && m.engaged) this._disengage(m);
+2051:      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+2053:      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+2061:      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+2247:      // discipline (the hunt's steps, the snare's split, the husk's
+2380:  // --- gravity ---------------------------------------------------------------
+2388:  // their own gravDir, which gravityOf honors until the realm's
+2391:  gravityOf(realmId, sx, sy) {
+2397:  flipGravity(realmId, sx, sy) {
+2398:    const next = -this.gravityOf(realmId, sx, sy);
+2407:  // Attune this view to a gravity the SHARED chart declares (the
+2408:  // gravity scroll, demo10): the realm's down as read back from
+2558:// ---------- gravity on the shared chart (demo10) --------------------------
+2559:// Will's ruling (2026-11-26): gravity is stored in subspace on a
+2561:// may shift a realm's gravity at most once per day per realm. The
+2563:// gravity scroll): every shift is one line, and the realm's current
+2573:export function gravityShiftLine(realmId, dir, player, day, ts) {
+2606:export function gravityShiftAllowed(records, realmId, player, day) {
+2630:export function gravityCorrection(records, realmId, player, day, now) {
+2647:// gravity fall that has passed the plane where its landing surface
+2666:// under normal gravity: feet can never lawfully stand below the
+2668:// gravity term's place and answers to its own controls. Returns
+2670:export function gravityFallArrest(gravDir, y, velY, flying) {
+2686:// the shared chart (scroll 1.1.1/1.1.8/1.1.1, append-only, gravity's
+2702://     pointing INTO the tunnel; floorY: the gravity surface's top
+2776:  // Height against the gravity surface at the mouth: rel 0 is the
+2778:  // the air under normal gravity; down off the vault when inverted).
+2849:// (callers order by ts, read-back last on ties, as gravity does):
+2892:// scroll is the cell's truth, the same latest-line-wins gravity
+2950:// The write-time playability check (gravity's precedent, Will
+2985:// world system — the geometry record, the realm's declared gravity,
+2989:// read-only by construction, the snare is a field on the monster,
+3011:// The gravity feint: for a breath, the fox's personal gravity
+3013:// movement step integrates (blocks/s^2): standing gravity is
+3014:// -23 * gravDir on y (the game's gravity constant, the view's own
+3032:// The flute snare: a thing of the dark that hears the spectral
+3033:// flute moves at SNARE_FACTOR for SNARE_TICKS physics ticks (the
+3036:// halving is an accumulator carried on the monster: snaredSteps
+3038:// come out averaging exactly SNARE_FACTOR over any window
+3040:export const SNARE_TICKS = 6;
+3041:export const SNARE_FACTOR = 0.5;
+3042:export function snareStepSplit(acc, steps) {
+3043:  const total = (acc || 0) + steps * SNARE_FACTOR;
+3047:export function snaredSteps(m, steps) {
+3048:  const [whole, acc] = snareStepSplit(m._snareAcc, steps);
+3049:  m._snareAcc = acc;
+3054:// nature, not by status — the snare's step-split discipline above
+3055:// applied through its own accumulator (never the snare's field:
+3059:  const [whole, acc] = snareStepSplit(m._huskAcc, steps);
+3074:// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
+3078:export const FLICKER_SNARED_STOP_TICKS = 10;
+3079:export function flickerCycleTicks(snared) {
+3080:  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+3088:// the snare's is the snare's, and this thing hears the flute, so a
+3089:// snare splits its already-split steps again in the hunt). Over
+3092:  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+3420:  // Under normal gravity this is inert — no vault exists to cap with.
+3422:      sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0) {
+3427:  // floor, air. (The inverted-gravity vault cap above still caps
+3441:    // The riftstone vault: generated only where the place's gravity
+3444:    if (sub.gravityOf(realmId, sx, sy) < 0 && (y === CEIL_Y || y === CEIL_Y + 1)) {
+    // keeps only what was written in it (scars stay; a cleared
+    // ground stays cleared). The dead are reaped on the same
+    // schedule: a struck-out record lingers ~a minute so the view
+    // can finish with it, then it is gone from the roll. Neither
+    // ever happens near the player: "unwatched" means the player
+    // is in another realm or at least two scrolls away.
+    this._gummyTick(player); // wg9: gummy bears wander / amble away — no fight state is touched
+    // F-GAME-43: the login guard's life — it ends the first tick
+    // the fox leaves its radius, or when its ticks run out.
+    let guardOn = false;
+    if (player && this.loginGuard) {
+      const g = this.loginGuard;
+      const gdx = cellOfBlock(player.bx) - g.x, gdy = cellOfBlock(player.bz) - g.y;
+      if (gdx * gdx + gdy * gdy > FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS ||
+          --g.ticksLeft <= 0) this.loginGuard = null;
+      guardOn = !!this.loginGuard;
+    }
+    const speed = this.monsterSpeed();
+    // EE 1034 (item 3): the fox's travel this tick, for intercepts.
+    if (player) {
+      const pvx = cellOfBlock(player.bx), pvy = cellOfBlock(player.bz);
+      this._playerVel = this._playerCell
+        ? { x: pvx - this._playerCell.x, y: pvy - this._playerCell.y }
+        : { x: 0, y: 0 };
+      this._playerCell = { x: pvx, y: pvy };
+    }
+    for (const m of this.monsters) {
+      if (!m.alive) continue;
+      if (m.kind === "wisp") continue; // it waits where it was set; it is for learning on
+      if (m.aggro && m.aggroTicks !== undefined && --m.aggroTicks <= 0) m.aggro = false;
+      // P-4: the flute snare counts down in ticks, beside the
+      // aggro grudge; `snared` is this tick's truth, read before
+      // the count falls so a fresh snare slows its first tick.
+      const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+      if (snared) m.snareTicks--;
+      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+      if (!player || player.realmId !== m.realmId) continue;
+      if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+      const ddx = pcx - m.gx, ddy = pcy - m.gy;
+      // EE 1037 (item 3): the Shadow keeps its own counsel — while
+      // the fox is in its realm its fight is the state machine
+      // below, not the generic hunt. (When the tick presents no
+      // player — a featured introduction — the loop has already
+      // continued above, so the fight holds its breath like
+      // everything else.)
+      if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+      // F-GAME-42 (EE 1368): the hysteresis window — while it
+      // runs, the thing neither engages, hunts, nor fights the
+      // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+      // which clears the window on the spot (his choice to fight).
+      let heldOff = false;
+      if (m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") {
+        if ((m.reengageTicks || 0) > 0) {
+          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+          else m.reengageTicks--;
+        }
+        heldOff = (m.reengageTicks || 0) > 0;
+      }
+      // EE 995 (item 9): entering the player's sphere ENGAGES a
+      // surface thing of the dark — its phase pins to visible,
+      // the strike can always find it, and the reaper below will
+      // never sink it back WHILE it stays engaged. F-GAME-33:
+      // what has found you stays — until you leave it behind
+      // (the disengage block immediately below).
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && !m.engaged && !heldOff && !guardOn &&
+          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+        m.engaged = true;
+        m.phase = 0;
+        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the dark thing has entered the fox's sphere — it will not fade now");
+      }
+      // F-GAME-33 (EE 1328): engagement ENDS. A thing the fox has
+      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+      // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+      // radius at once — lets go: _disengage clears the latch with
+      // its fight clock and the pack's memory, and the branches
+      // below then treat it as a thing that never engaged (search
+      // memory gone, it drifts home; the reaper may sink it there).
+      // EE 1368 (F-GAME-42) STRENGTHENING: the range break applies
+      // EVEN WHILE the strike-grudge burns — a4cda5f exempted
+      // aggro, and at the pursuit cap that exemption held a fleeing
+      // fox in a fight for the grudge's whole 300 ticks. Aggro
+      // memory itself is untouched (AGGRO_TICKS unchanged, the
+      // grudge flag keeps its own clock); it may remember the fox,
+      // it may not hold a pursuit: _disengage gates pursuit behind
+      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+      // this block sits below the in-realm continue, so leaving
+      // the realm pauses it, exactly as it pauses the fight clock.
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") && (m.engaged || m.aggro)) {
+        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+        if (ddx * ddx + ddy * ddy > hard * hard) {
+          this._disengage(m);
+        } else if (ddx * ddx + ddy * ddy > rr * rr) {
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
+        }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+      // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+      // the haunt radius is for the unprovoked — and steps faster.
+      // F-GAME-42/43 gates: not while held off by the hysteresis,
+      // and not while the login guard holds.
+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+        // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
+        // aggroed thing at where the fox was GOING (his cell plus
+        // his last tick's travel); a thing now aims at the cell
+        // the fox stands on — a chase that can be dodged is a
+        // fight, one that cuts off every line is a tax. A STALKER
+        // also runs while the fox is far (one step more beyond 6
+        // cells); close in, it walks.
+        // F-GAME-41: the aim is then bent through the heading —
+        // the heading turns toward the fox's cell by at most
+        // MONSTER_TURN_RAD_PER_TICK and the steps run at an aim
+        // cell along the heading, so the path curves smoothly
+        // (wall-slides preserved: _monsterStep still chooses the
+        // step) and can never jink or reverse faster than the cap.
+        let tx = pcx, ty = pcy;
+        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+        // transit. While hunting at range it bursts toward a target
+        // captured at the burst's start (no mid-burst re-aim, no
+        // erratic turns; correction happens on the stop, when the
+        // next burst captures afresh). Once engaged with the fox
+        // within strike reach it does NOT burst at all — it holds
+        // ground on this same pursuit discipline, sluggish and
+        // circle-strafeable like every monster.
+        let flickerTransit = false;
+        if (m.kind === "flicker") {
+          const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+          if (!(m.engaged && cheb <= 2)) {
+            flickerTransit = true;
+            const cyc = flickerCycleTicks(snared);
+            const pos = (m._flickerClock || 0) % cyc;
+            const bursting = pos < FLICKER_BURST_TICKS;
+            m._flickerBursting = bursting;
+            m._flickerClock = (m._flickerClock || 0) + 1;
+            if (!bursting) steps = 0;
+            else {
+              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+            }
+          } else {
+            m._flickerBursting = false;
+          }
+        }
+        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+        // REBASE EE 1373 (Flicker x tuning composition): the turn
+        // and the aim are taken AFTER the flicker block above, so a
+        // bursting flicker's heading bends toward its CAPTURED
+        // target cell — the burst is never re-aimed mid-burst —
+        // while every other kind turns and aims at the fox's own
+        // cell exactly as F-GAME-33/41 wrote it.
+        this._turnMonster(m, tx, ty);
+        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
+        // P-4: a snared thing takes only its split share of the
+        // steps — pursuit here and the drift home below alike, so
+        // any movement this tick drives (a coming search of the
+        // last-known ground included) is slowed by the same
+        // field: the snare sits in the shared step computation,
+        // not in any one behaviour.
+        if (m.kind === "husk") steps = huskSteps(m, steps); // Item #6: slow by nature — the step-split discipline as its pace, not a status
+        else if (m.kind === "bracehold") { steps = braceholdSteps(m, steps); if (snared) steps = snaredSteps(m, steps); } // THE BRACEHOLD: the slowest hunter — the same step-split pace through its OWN ledger; and it HEARS the flute (unlike the husk), so a snare splits its steps again
+        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above — the snare's split must not re-split it */ }
+        else if (snared) steps = snaredSteps(m, steps);
+        // The steps run along the heading but stop ON the fox's
+        // cell: the aim cell sets the direction, never a licence
+        // to overshoot the fox the way the old intercept did.
+        for (let step = 0; step < steps; step++) { this._monsterStep(m, aim.x, aim.y); if (m.gx === tx && m.gy === ty) break; }
+        // EE 1088 (P-3): contact is remembered — the fox's cell is
+        // the pack's last known place, shared with the pack.
+        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+      } else if ((m.kind === "surface" || m.kind === "flicker") && m.lastKnown &&
+                 (m.mode === "hunt" || m.mode === "search")) {
+        // EE 1088 (P-3): the trail has gone cold — search the last
+        // known place briefly, then give up and go home.
+        if (m.kind === "flicker") {
+          // THE FLICKER searches on its transit beat too: bursts and stops.
+          const cyc = flickerCycleTicks(snared);
+          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+          m._flickerBursting = bursting;
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+        } else {
+          this._monsterSearch(m, snared ? snaredSteps(m, speed) : speed); // consumer composition (P-3 x P-4): a snared pack searches slower
+        }
+      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+        let homeSteps = m.kind === "husk" ? huskSteps(m, speed)
+          : m.kind === "bracehold" ? (snared ? snaredSteps(m, braceholdSteps(m, speed)) : braceholdSteps(m, speed))
+          : snared ? snaredSteps(m, speed) : speed;
+        if (m.kind === "flicker") {
+          // THE FLICKER drifts home on the same fixed beat: burst or hold.
+          const cyc = flickerCycleTicks(snared);
+          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+          m._flickerBursting = bursting;
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          homeSteps = bursting ? (snared ? speed : speed * 2) : 0;
+        }
+        for (let step = 0; step < homeSteps; step++) this._monsterStep(m, m.hx, m.hy);
+      }
+      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+      // with the fox in its realm accrues its fight, morphs, and
+      // acts on its ticks. (A recoiling thing still accrues: the
+      // flinch costs it movement above, not time.)
+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+    }
+    // EE 995 (item 9): things of the dark also RISE at random
+    // intervals while the fox walks a realm — not only when a
+    // scroll is first opened. The wait is drawn fresh each time
+    // from the tick's own hash (45–149 ticks, irregular by
+    // construction); a rise lands at the sphere's approach
+    // (56–66 cells since F-GAME-33 — beyond even the old engage
+    // radius, so it arrives as an encounter, not an ambush); the local hunt is capped at five so a
+    // realm stays wanderable.
+    if (player && player.realmId !== "workshop" && !this.transitPocket && !guardOn) { // F-GAME-43: nothing rises while the login guard holds; the Workshop (EE ~1395) holds no monsters, so nothing rises there either
+      if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
+        this._nextSpawnTick = this.tickCount + 45 +
+          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+      }
+      if (this.tickCount >= this._nextSpawnTick) {
+        this._nextSpawnTick = this.tickCount + 45 +
+          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+        const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+        let local = 0;
+        for (const m of this.monsters) {
+          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== player.realmId) continue;
+          const dx = m.gx - pcx, dy = m.gy - pcy;
+          if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+        }
+        // EE 1088 (P-3): a rise lands beyond the farthest sight —
+        // never in plain view of the fox it will hunt — and the
+        // realm's standing bound caps the rise as it caps the
+        // scroll-open spawn.
+        if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+          const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+          const ang = (hsh % 628) / 100, dist = RISE_MIN_CELLS + ((hsh >> 3) % 11);
+          const gx = pcx + Math.round(Math.cos(ang) * dist);
+          const gy = pcy + Math.round(Math.sin(ang) * dist);
+          this.spawnMonster(player.realmId, gx, gy, "surface");
+          this.log("rise", `${realmById(player.realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+            "unbidden, the dark sends another — it rose at a random hour");
+        }
+      }
+    }
+    // Despawn and reaping (v5, feedback #1).
+    if (this.monsters.length) {
+      const psx = player ? scrollOfBlock(player.bx) : 0;
+      const psy = player ? scrollOfBlock(player.bz) : 0;
+      const kept = [];
+      for (const m of this.monsters) {
+        if (!m.alive) {
+          // Reap the dead once the view has had its minute.
+          if (this.tickCount - (m.diedAt ?? this.tickCount) > 90) continue;
+          kept.push(m);
+          continue;
+===ACTIONS VERBS in fight===
+456:  surface: ["lunge", "spit", "guard"],
+457:  husk: ["spit", "lunge", "brace"],
+458:  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+459:  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+460:  guardian: ["shadow-spit", "roar"],
+2236:    // spit, shadow-spit) connects only with the fox inside
+2244:    if (action === "lunge") {
+2253:    } else if (action === "spit" || action === "shadow-spit") {
+===DROPS/SCAR===
+24:// pops in or out of existence. Inscriptions (overrides, scars,
+44:  DEEPSTONE: 11, SCAR: 12, CRYSTAL: 13, VAULT: 14, BEDROCK: 15,
+526:// they are already only a scar and a memory.
+1094:// the block overrides (scars), and the inscription log. The game view
+1247:  // inscribed — written outlasts shown, for gear as for scars.
+1540:    // keeps only what was written in it (scars stay; a cleared
+2132:  // the place keeps the scar — an override the generator will honor
+2197:    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+2198:    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+2200:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+2201:        : "struck out of the world; the place keeps the scar");
+2423:  // --- overrides (scars and other inscribed block edits) ----------------------
+2712:  nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+3527:    // one jump at a time. The center stays open for the drop.
+3708:  // dropped where the hash drops them, and one standing stone per
+3822:  // player's own scar still wins on their own client).
+3860://   scar (a thing struck out) ........  50
+3867:  cross: 100, tune: 25, scar: 50, pickup: 40, break: 10,
+3943:// show them, words are dropped, never queued — the trail must never
+3993:    this.dropped = 0; // words let go because the cap was full
+4003:      if (this.q.length >= this.cap) { this.dropped++; continue; }
+===GAME3 MONSTER===
+136:  wispKills: 0,
+161:  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
+163:  jitShown: new Set(), // just-in-time guide steps already surfaced (#19)
+166:// Spawn: Nova Prime, on the surface of the arrival column.
+171:// The training wisp (feedback #2): a pale, harmless thing set in the
+173:state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+322:  // glimmer yelps high, a husk crackles low (banked embers popping),
+323:  // the Keeper groans deep, the wisp chirps pale. No assets.
+327:    if (kind === "flicker") {
+331:    } else if (kind === "bracehold") {
+335:    } else if (kind === "husk") {
+338:    } else if (kind === "guardian") {
+341:    } else if (kind === "wisp") {
+349:    // The morph sounds: a rising strain, kind-low for the husk.
+350:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+351:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+358:    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+543:// BASE), realm crossfades, and the musicState() probe surface. The
+778:  // test surface: a swap reversed before its bar line is
+854:  // gain stage over the whole bus, bound to the narration surface
+912:  // The probe surface (§1.1): every music claim a fixture may make
+1220:// _executeSwap, with _cancelSwap as its internal/test surface).
+1678:  "BEAT-guardian-contact": "This guardian is confused, Fox. You must strike back. Strike, now!",
+1680:  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+1708:// what it returns on the narration line surface (#banter-line),
+2224:// whichever comes first. No player-facing surface names it.
+2669:// ---------- collectibles: the Homecoming encounter + surfaces (EE 1348) -----
+2675:// surfaceStandY's (the realm's generated ground, gravity-aware),
+2883:      // On the ground: surfaceStandY is the game's own stand
+2885:      mesh.position.set(p.bx + 0.5, surfaceStandY(state.realm, p.bx, p.bz) - 0.01, p.bz + 0.5);
+2893:// The surfaces (design section 3): the board's count line and the
+2920:// ---------- the X factor on the game surface (EE 1350) ----------------
+2921:// X-FACTOR-DESIGN.md sections 4 + 5.4(c): the game-surface halves
+2969:// boot). The welcome beat renders through the game's beat surface
+3418:// either surface), and the realm's down at the mouth.
+3537:// wash of the declaration's deep teal — and every surface that shows
+4533:function buildMonsterMesh(kind) {
+4565:    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+4566:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4567:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4568:  if (kind === "guardian") eyeMat.userData.isEye = true;
+4574:  if (kind === "wisp") {
+4579:  if (kind === "guardian") {
+4595:  if (kind === "husk") {
+4596:    // Item #6 (THE CINDER HUSK): a glimmer that burned and did not
+4598:    // seams, a low steady light, one step larger than a glimmer.
+4612:  if (kind === "bracehold") {
+4616:    // own — the husk owns the low light; this thing owns stillness.
+4626:  if (kind === "flicker") {
+4627:    // THE FLICKER: a glimmer that never learned to stay — the dark
+4651:const MONSTER_INTROS = {
+4652:  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+4653:  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+4654:  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+4655:  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+4656:  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+4657:  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+4665:  const intro = MONSTER_INTROS[introKindKey(kind)];
+4670:  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+4682:function introKindKey(kind) {
+4683:  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+4684:  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+4685:  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+4689:// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+4743:  const y = m.kind === "guardian"
+4757:  if (m.kind !== "wisp") {
+4761:      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+4785:    // is a glimpse; its ending is one too. The wisp stays in the
+4787:    if (m.kind !== "wisp") {
+4802:              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+4822:      mesh = buildMonsterMesh(m.kind);
+4836:    if (m.kind === "wisp") target = 1;
+4871:      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+4874:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+4877:      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+4891:      if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+4894:      // to the fox per frame. Kinds without a heading (the wisp:
+4896:      if (m.kind !== "wisp" && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+4903:      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+4924:// code path from a gummy mesh to any combat surface.
+5116:  g.position.set(DUNGEON.shaftX + 0.5, DUNGEON.surfaceY, DUNGEON.shaftZ + 0.5);
+5176:  const fight = state.guardianEncounter ? 1 : (battleOn ? 0.6 : 0);
+5422:  // jump key to rise AWAY from the gravity surface (in an
+5466:  // A2-GRAV (F-2, the fall itself): if the fall found no surface in
+5571:  // stand height is surfaceStandY's — the same gravity-aware helper
+5574:  // surface (CEIL_Y - 0.01) at the Arrival xz, standing on the
+5575:  // ceiling; under normal gravity surfaceStandY is exactly the old
+5577:  // this, respawn always used the normal-gravity surface: inside
+5584:  state.pos.set(a.x + 0.5, surfaceStandY(state.realm, a.x, a.z), a.z + 0.5);
+5691:// latches at the same event that can speak the guardian-contact
+5692:// line (the guardian's touch, in checkMonsterContact below) and
+5719:  if (state.guardianEncounter === on) return;
+5720:  state.guardianEncounter = on;
+5732:      if (!state.guardianEncounter) el.style.display = "none";
+5737:  if (!state.guardianEncounter) return;
+5739:    (m) => m.kind === "guardian" && m.realmId === state.realm);
+5785:    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+5829:      if (m.kind === "wisp") return; // the training thing cannot hurt you
+5831:      // same event that can speak the guardian-contact line below —
+5834:      if (m.kind === "guardian") setGuardianEncounter(true);
+5838:      // (The guardian encounter above has already begun at the
+5843:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+5844:        ? "The guardian reaches you. Strike it back — click, or F."
+5862:        // no toast. The guardian keeps its own spoken line; it is
+5864:        if (m.kind === "guardian") {
+5865:          playBeat("BEAT-guardian-contact");
+5870:          toast(BEAT_LINES["BEAT-guardian-contact"]);
+5874:          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+5885:// EE 1034 (item 3): battle mode, heard. Combat is a surface
+5886:// thing or the guardian engaged with the fox — aggroed, or
+5897:      if (!m.alive || m.realmId !== state.realm || m.kind === "wisp") continue;
+5959:// flightUnlocked, bound to the entitlement surfaces that
+6132:// fight is a state machine, not the hunt), and the wisp waits
+6138:    if (m.kind === "guardian" || m.kind === "wisp" || m.kind === "husk") continue; // Item #6: the husk is deaf — the snare cannot touch it
+6159:    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+6160:    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+6161:    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+6170:    if (m.kind === "wisp") {
+6171:      state.wispKills++;
+6174:      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+6211:    const gated = m.kind === "guardian"
+6212:      ? guardianStrikeDamage(m, { damage: dmg, charged: false }) : dmg;
+6273:  // exposure — the gate lives in subspace (guardianStrikeDamage);
+6277:  const baseLanded = best.kind === "guardian"
+6278:    ? guardianStrikeDamage(best, { damage, charged }) : damage + (charged ? 1 : 0);
+6294:    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+6295:    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+6296:    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+6305:    if (best.kind === "wisp") {
+6306:      state.wispKills++;
+6309:      toast(BEAT_LINES[best.kind === "guardian"
+6310:        ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+6764:    const mesh = buildMonsterMesh(m.kind);
+6822:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+6851:// The surface a realm's gravity presses a fox to at this column,
+6855:// heightAt, feet rest a hair above its face. Inverted, the surface
+6858:// feetY + 1) on both surfaces, so riftStep's dy reads ~0 for a fox
+6868:function surfaceStandY(realmId, x, z) {
+7008:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
+7033:      surfaceStandY(state.realm, other.landX, other.landZ),
+7282:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
+7380:        surfaceStandY(state.realm, land.landX, land.landZ),
+7414:      // rides it, in the world's terms, on the surfaces the world
+7907:// once the wisp has fallen, gravity once a mark exists or the fox
+7994:      "Before the dark tests you, let's practice. A pale wisp is waiting in the meadow, east of where you woke. It can't hurt you — and you're still safe here.",
+7998:    until: () => state.wispKills >= 1,
+7999:    hint: "Find the pale wisp. Face it. Click or F, twice.",
+8005:    // The wisp's scar was written silently and the chisel was never
+8010:    when: () => state.wispKills >= 1,
+8012:      "Look at the ground where the wisp fell. See the dark scar? It's still there. This place remembers every mark made in it.",
+8073:    // explorer's way. The frame loop surfaces it when `when` fires.
+8184:    step.id === "fight" ? "strike the pale wisp — click or F" :
+8201:// realm-derived elements on the NEW surfaces are the background
+8203:// The fox keeps its shipped surfaces: HUD plate #000a18 is the canvas
+8205:// side (+x) of buildMonsterMesh() -- the design page's named
+8292:  const guardian = !!(opts && (opts.fight === "guardian" || opts.guardianEncounter));
+8293:  const fight = guardian || !!(opts && opts.fight);
+8295:  if (fight) { core = "#f9dd74"; if (guardian) ring = "#2fae94"; }
+8310:  if (who === "wisp") {
+8318:  if (who === "surface") {
+8326:  if (who === "guardian") {
+8343:  if (who === "flicker") {
+8351:  if (who === "husk") {
+8367:    if (typeof state !== "undefined" && state && state.guardianEncounter) fight = "guardian";
+8910:// player's words can become a script surface. Copy stays under
+9147:// and the chart. The editor is a surface of this board — a player
+9342:// ---------- the form editor: this board's own surface ---------------------------
+10479:  // F-GROK-8: the sign-in card is a splash-state surface. On the
+11116:// rather than the one canvas element keeps the drag surface the
+11361:  // A just-in-time step surfaces the moment its occasion arrives.
+12322:    const g = sub.monsters.find((m) => m.kind === "guardian");
+12323:    return g ? { alive: g.alive, hp: g.hp, phase: guardianPhase(g),
+12420:  xFactor: () => ({ status: xfState.status, og: xfState.og, halo: xfState.halo, creditMultiplier: xfState.creditMultiplier, copyLine: xCopyLineNow(), surface: xSurfaceStringsNow() }),
+12545:    guardian: state.guardianEncounter,
+12652:    // gravity-aware stand (surfaceStandY) and the same gravDir
+12655:    state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+12661:  surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+12709:// The test console's handle (2026-11-26): the same surface the
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+  else if (st === "telegraph") target = 0.9;
+  else if (st === "rush") target = 0.85;
+  else if (st === "wind") target = 0.7;
+  else if (visionReveals(m)) target = 0.55;
+  const mt = heart.material;
+  mt.opacity += (target - mt.opacity) * 0.35;
+  heart.scale.setScalar(hs);
+  if (st === "telegraph") {
+    mesh.position.y += 0.22; // the rear: it rises on its legs to fall
+    mesh.scale.multiplyScalar(1.07);
+    for (const mtx of mesh.userData.mats) {
+      if (mtx.userData.isEye) mtx.emissiveIntensity = (mtx.userData.baseEI ?? 1) * 2.2;
+    }
+  }
+}
+
+// EE 1037 (item 1): the Heart at the Deep Stone — a sprite of the
+// shared drawing, floating over the pedestal as the heart floats in
+// access-granted, breathing on the Drectorize pulse (brighten,
+// settle; ~4 s). Claimed, it dims to an ember: the piece is taken,
+// the place remembers. Built once, in the Hall's own register.
+let stoneHeart = null;
+function buildStoneHeart() {
+  if (stoneHeart) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: heartTexture(), transparent: true, opacity: 0.95, depthWrite: false }));
+  sp.position.set(DUNGEON.deepStone.x + 0.5, DUNGEON.deepStone.y + 1.7, DUNGEON.deepStone.z + 0.5);
+  sp.scale.setScalar(1.15);
+  scene.add(sp);
+  stoneHeart = sp;
+}
+===TEST3 pattern===
+24:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+5563:// --- Item #6: THE CINDER HUSK (monster stream) ------------------------------
+5565:  console.log("\n== Item #6: THE CINDER HUSK ==");
+5569:  check("husk: the rise hash is deterministic on the scroll's identity",
+5570:    huskRises("ashfall-haven", 3, 5) === huskRises("ashfall-haven", 3, 5));
+5573:    if (huskRises("ashfall-haven", sx, sy)) rises++;
+5574:  check("husk: the rise hash says so about one time in four",
+5577:  // Scroll-open spawning: husks rise only in Ashfall, and only where
+5582:    const husks = s.monsters.filter((m) => m.kind === "husk");
+5583:    check("husk: husks rise in Ashfall scrolls", husks.length > 0, `husks=${husks.length}`);
+5584:    check("husk: every scroll-open husk stands where its scroll's hash says so",
+5585:      husks.every((m) => m.realmId === "ashfall" &&
+5586:        huskRises("ashfall-haven", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5587:    check("husk: Ashfall scrolls whose hash says no rise surface things, never husks",
+5589:        !huskRises("ashfall-haven", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5592:    check("husk: no husk rises in Nova Prime",
+5593:      !sN.monsters.some((m) => m.kind === "husk"));
+5596:  // The realm cap counts husks exactly as surface things.
+5601:    s.spawnMonster("ashfall", 10, 10, "husk");
+5602:    s.spawnMonster("ashfall", 12, 10, "husk");
+5604:    check("husk: the realm surface count counts husks", s._realmSurfaceCount("ashfall") === 3);
+5609:      const h = s2.spawnMonster("ashfall", 200 + i, 200, "husk");
+5614:    check("husk: a realm full of husks is at the cap — a new scroll rises nothing",
+5623:    const h = s.spawnMonster("ashfall", 10, 10, "husk");
+5624:    check("husk: it rises with 4 hp, always a hunter", h.hp === 4 && h.role === "hunter");
+5625:    check("husk: the guardian's gate is not its gate (damage stands)",
+5627:    check("husk: three bare strikes hold, the fourth fells it (sword x4)",
+5630:    const h2 = s.spawnMonster("ashfall", 12, 12, "husk");
+5632:    // Lance's built damage) — two such blows fell the husk.
+5633:    check("husk: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)",
+5643:    const m = s.spawnMonster("nova", 30, 10, "husk");
+5650:  check("husk: half the steps a glimmer takes — six cells in twelve ticks",
+5652:  check("husk: the snare leaves its steps unchanged (it does not hear the flute)",
+5654:  check("husk: the flute's body skips the husk beside the Shadow and the wisp",
+5655:    gameSrc.includes('m.kind === "husk") continue; // Item #6'));
+5662:    const h = s.spawnMonster("nova", 12, 12, "husk");
+5665:    check("husk: striking a husk does not wake the pack",
+5671:    const h2 = s2.spawnMonster("nova", 15, 12, "husk");
+5673:    check("husk: a struck glimmer's pack call does not wake the husk",
+5676:    check("husk: the pack's shared memory is never told to a husk",
+5685:    const h = s.spawnMonster("ashfall", 12, 12, "husk");
+5686:    check("husk: it can be carried through a rift, like a surface thing",
+5688:    check("husk: carrying never rewrites where it rose", h.nativeRealmId === "ashfall");
+5690:    check("husk: it stays shown longer — visible in phase 1, where a glimmer is not",
+5694:    check("husk: (control) a glimmer in phase 1 is between glimpses",
+5698:    check("husk: on death it leaves the scar, and only the scar",
+5700:    check("husk: fallen abroad, its scar line names Ashfall as where it rose",
+5705:  check("husk: the intro card stands under its own name",
+5706:    gameSrc.includes('husk: { name: "THE CINDER HUSK"') &&
+5707:    gameSrc.includes('|| kind === "husk" ? kind : "surface"') &&
+5742:    check("flicker: no flicker rises in Ashfall (the husk's realm)",
+5913:// --- THE BRACEHOLD (monster stream, EE 1409 design) -------------------------
+5915:  console.log("\n== THE BRACEHOLD ==");
+5919:  check("bracehold: the rise hash is deterministic on the scroll's identity",
+5920:    braceholdRises("ni-knight", 3, 5) === braceholdRises("ni-knight", 3, 5) &&
+5921:    braceholdRises("logos-prime", 3, 5) === braceholdRises("logos-prime", 3, 5));
+5925:      if (braceholdRises(seed, sx, sy)) rises++;
+5926:    check(`bracehold: the rise hash says so about one time in four (${seed})`,
+5930:  // Scroll-open spawning: braceholds rise only in the two terrace
+5935:    const bs = s.monsters.filter((m) => m.kind === "bracehold");
+5936:    check(`bracehold: braceholds rise in ${realm} scrolls`, bs.length > 0, `braceholds=${bs.length}`);
+5937:    check(`bracehold: every scroll-open bracehold in ${realm} stands where its scroll's hash says so`,
+5939:        braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5940:    check(`bracehold: ${realm} scrolls whose hash says no rise surface things, never braceholds`,
+5942:        !braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5949:    check("bracehold: no bracehold rises in Nova Prime or Ashfall",
+5950:      !sN.monsters.some((m) => m.kind === "bracehold") &&
+5951:      !sA.monsters.some((m) => m.kind === "bracehold"));
+5954:  // The realm cap counts braceholds exactly as surface things.
+5959:    s.spawnMonster("ni-knight", 10, 10, "bracehold");
+5960:    s.spawnMonster("ni-knight", 12, 10, "bracehold");
+5962:    check("bracehold: the realm surface count counts braceholds", s._realmSurfaceCount("ni-knight") === 3);
+5967:      const b = s2.spawnMonster("logos", 200 + i, 200, "bracehold");
+5972:    check("bracehold: a realm full of braceholds is at the cap — a new scroll rises nothing",
+5981:    const b = s.spawnMonster("ni-knight", 10, 10, "bracehold");
+5982:    check("bracehold: it rises with 4 hp, always a hunter", b.hp === 4 && b.role === "hunter");
+5983:    check("bracehold: the guardian's gate is not its gate (damage stands)",
+5985:    check("bracehold: three bare strikes hold, the fourth fells it (sword x4)",
+5988:    const b2 = s.spawnMonster("logos", 12, 12, "bracehold");
+5989:    check("bracehold: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)",
+6001:    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+6005:    check("bracehold: a braced frontal strike glances — no damage, brace spent, no recoil",
+6008:    check("bracehold: the glance spends the brace — the next frontal strike lands true",
+6010:    const b2 = s.spawnMonster("ni-knight", 20, 12, "bracehold");
+6013:    check("bracehold: a braced rear-arc strike lands true and does not spend the brace",
+6015:    const b3 = s.spawnMonster("ni-knight", 28, 12, "bracehold");
+6017:    check("bracehold: with no striker cell named, the braced glance stands (the old rule whole)",
+6023:  check("bracehold: fight-clock tables — stages [8,20] Settled/Rooted/Entrenched, actions brace/spit/lunge, base 6",
+6024:    JSON.stringify(FIGHT_STAGE_TICKS.bracehold) === JSON.stringify([8, 20]) &&
+6025:    JSON.stringify(FIGHT_STAGE_NAMES.bracehold) === JSON.stringify(["Settled", "Rooted", "Entrenched"]) &&
+6026:    JSON.stringify(MONSTER_ACTIONS.bracehold) === JSON.stringify(["brace", "spit", "lunge"]) &&
+6027:    FIGHT_ACTION_BASE_TICKS.bracehold === 6 &&
+6028:    monsterFightStage("bracehold", 7) === 0 && monsterFightStage("bracehold", 8) === 1 &&
+6029:    monsterFightStage("bracehold", 20) === 2 &&
+6030:    monsterActionInterval("bracehold", 0) === 6 && monsterActionInterval("bracehold", 2) === 4);
+6035:    const b = s.spawnMonster("ni-knight", 10, 10, "bracehold");
+6039:    check("bracehold: its first fight action is the brace (brace leads the cycle)",
+6043:    check("bracehold: it morphs on its fight clock — Entrenched at 20 fight ticks",
+6053:    const m = s.spawnMonster("ni-knight", 30, 10, "bracehold");
+6060:  check("bracehold: half the steps a glimmer takes — six cells in twelve ticks (the slowest hunter)",
+6062:  check("bracehold: the snare reaches it — snared, it takes fewer steps still (3 cells in twelve ticks, a quarter pace)",
+6064:  check("bracehold: the flute's body does NOT skip it (only the husk is deaf)",
+6065:    !gameSrc.slice(gameSrc.indexOf("function fluteSnare()"), gameSrc.indexOf("function fluteSnare()") + 700).includes("bracehold"));
+6072:    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+6075:    check("bracehold: striking a bracehold does not wake the pack",
+6081:    const b2 = s2.spawnMonster("ni-knight", 15, 12, "bracehold");
+6083:    check("bracehold: a struck glimmer's pack call does not wake the bracehold",
+6086:    check("bracehold: the pack's shared memory is never told to a bracehold",
+6089:    check("bracehold: a bracehold's sighting is never shared to the pack (the hunt's _noteSeen call names surface/flicker only)",
+6094:  // the scar — a carried bracehold's scar names its native realm.
+6099:    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+6100:    check("bracehold: it can be carried through a rift, like a surface thing",
+6102:    check("bracehold: carrying never rewrites where it rose", b.nativeRealmId === "ni-knight");
+6104:    check("bracehold: it stays shown longer — visible in phase 1, where a glimmer is not",
+6108:    check("bracehold: on death it leaves the scar, and only the scar",
+6110:    check("bracehold: fallen abroad, its scar line names Ni-Knight as where it rose",
+6115:    const b3 = s3.spawnMonster("logos", 12, 12, "bracehold");
+6118:    check("bracehold: a Logos-born bracehold's scar abroad names Logos Prime",
+6123:  check("bracehold: the intro card stands under its own name",
+6124:    gameSrc.includes('bracehold: { name: "THE BRACEHOLD"') &&
+===BUILD3===
+2:"""Assemble demo22/index.html — the self-contained playable build.
+4:Narration (demo22): the build carries JOY's recorded voice — the
+13:in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+27:# demo30: --lite emits, in the same run, the Full artifact (index.html,
+33:# Repo layout: this tree is builds/demo22, the audio sets live at
+57:world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+68:# into this build — demo17's audio hook is not in this lineage.
+75:        # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+137:# The ship EE: from the stamp token in game3.js, overridable at ship
+141:_game3 = read("game3.js")
+344:    "// ===== subspace + generator (source: world.js) =====",
+372:    "// ===== game (source: game3.js) =====",
+373:    music_js + read("game3.js"),
+builds/demo82/build3.py
+builds/demo82/_built_module3.mjs
+builds/demo82/cdp_scheme_test.mjs
+builds/demo82/cdp_test3.mjs
+builds/demo82/diag-charge2.mjs
+builds/demo82/diag-charge.mjs
+builds/demo82/diag-dash.mjs
+builds/demo82/diag-focus.mjs
+builds/demo82/diag-price.mjs
+builds/demo82/inv36-probe1.mjs
+builds/demo82/inv36-probe2.mjs
+builds/demo82/inv36-probe3.mjs
+builds/demo82/inv36-probe4.mjs
+builds/demo82/lite_e2e.mjs
+builds/demo82/menu_e2e.mjs
+builds/demo82/probe-1023.mjs
+builds/demo82/probe-1034.mjs
+builds/demo82/probe-1037.mjs
+builds/demo82/probe-1088-p3.mjs
+builds/demo82/probe-995.mjs
+builds/demo82/probe-f1f2.mjs
+builds/demo82/probe-features.mjs
+builds/demo82/probe-gdial.mjs
+builds/demo82/probe-menu.mjs
+builds/demo82/probe-mp.mjs
+builds/demo82/probe-msg.mjs
+builds/demo82/probe-p2.mjs
+builds/demo82/probe-p4.mjs
+builds/demo82/probe-p5.mjs
+builds/demo82/probe-p6.mjs
+builds/demo82/probe-s1.mjs
+builds/demo82/probe-s2b.mjs
+builds/demo82/probe-s2.mjs
+builds/demo82/probe-t3.mjs
+builds/demo82/probe-touch.mjs
+builds/demo82/probe-w2.mjs
+builds/demo82/probe-w3.mjs
+builds/demo82/probe-w4.mjs
+builds/demo82/probe-w5.mjs
+builds/demo82/test3.mjs
+===PORTALS TERRAIN WATER SLOPE===
+83:// coordinate difference. The portal ring's geometry is a function
+99:  // 168 portal tune — it stands in REALMS so every enumeration that
+164:// Portal codes (EE 1338 — Will, verbatim: "portal codes infer from
+192:export function portalCodeFor(chord) {
+762:  "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
+763:  logos:     { mode: "terrace", base: 11, amp: 8,  amp2: 2,   s1: 30, s2: 8, step: 2, density: 0.004, trunk: 3, canopy: "none", mix: "sand" },
+830:// Delta Wood's river: the same noise read by heightAt (which carves
+853:  } else if (t.mode === "terrace") {
+893://   (d) standing tunnel/carve footprints and the transit pocket:
+929:// generation, baseBlockAt's default, the stand paths, carve floor
+983:// gate the pass itself applies (density \u00d7 grove noise, slope,
+1002:// gate, \u00b11), outside the dungeon, and on gentle ground (slope
+1206:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1923:    return 0; // a column carved to the bedrock: the bedrock holds
+2522:    // EE 1023 (item 8): single click to carve. One stroke now does
+2532:      "carved through in a single stroke — the mark stays");
+2711:  // realities meeting in the carved walls.
+2748:// — a single-end match is not enough (EE 1119): the slope link's
+2750:// mouth, so an either-end rule served the slope link a tunnel
+2751:// whose Nova end was the Arrival mouth, not the slope ring, and
+2786:  // carved walls' MATERIAL, not in any overlay. The lining is a
+2882://   <block> is the resulting BLOCK id: 0 (AIR) is a carve; a
+2937:// placed type. Where the record is silent, or has carved the cell
+2940:// base-only, so a placed block re-filling a carved ground cell
+2952:// the inversion"). Judged BEFORE an edit is carved or recorded; a
+2955:// edit's resulting block: AIR for a carve, solid for a raise/fill.
+3168:  // portal so the crossing itself (game3 doCross) runs their
+3171:  const portal = portalCodeFor(sorted);
+3172:  if (portal) {
+3173:    if (portal.kind === "workshop") {
+3175:      // the target's realm + home scroll; game3's portalDestInfo
+3176:      // resolves a workshop portal target to that Arrival, and
+3181:      return { type: "portal", code: portal.code, kind: portal.kind,
+3184:    if (portal.kind === "round") {
+3185:      return { type: "portal", code: portal.code, kind: portal.kind,
+3188:    return { type: "portal", code: portal.code, kind: portal.kind,
+3217:const GEN_MODES = new Set(["roll", "ridge", "terrace", "channel"]);
+3417:  // shaft included (IP-3, 2026-11-26): the shaft's carve below would
+3432:  // The dungeon is carved into Nova Prime's hill country.
+3515:// The dungeon overlay. Returns a block, or null for "carve air here"
+3793:  // inscribed overrides (a carve inside a tunnel still wins: it
+3820:  // (a geometry carve through a bore's lining is a later, shared
+3949:  "polishing the portals",

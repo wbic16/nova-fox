@@ -1,0 +1,78 @@
+  await sleep(200);
+  check("the viewer closes — the status board is closable",
+    (await evalJs("document.getElementById('intro-viewer').style.display")) === "none");
+
+  // THE QUEUE'S HONESTY (v5, UPDATE-CHECK-1): the save copy carries
+  // the fold, and the outbox reports its true shape.
+  check("the local save is v3 and carries the folded queue and the purse",
+    await evalJs("(() => { const s = JSON.parse(NOVA_FOX3.saveJson()); " +
+      "return s.version === 3 && Array.isArray(s.folded) && !!s.economy && Array.isArray(s.ecoOutbox); })()") === true);
+  check("the outbox state is readable and undistorted",
+    await evalJs("(() => { const o = NOVA_FOX3.outboxState(); " +
+      "return o.queued >= 0 && o.folded >= 0 && o.dropped === 0; })()") === true);
+
+  // ---- 2026-11-26 pass: clean UI, the unwatched tab, touch --------
+
+  // CLEAN UI (Will, 2026-11-26): "the ui needs to be clean, move
+  // all of the distractions to optional components." The default
+  // view keeps only what play requires; the rest is one toggle
+  // away and nothing is deleted.
+  check("clean UI: the key wall is an optional component, off by default",
+    await evalJs("getComputedStyle(document.getElementById('help')).display") === "none");
+  check("clean UI: the standing realm title is optional, off by default",
+    await evalJs("getComputedStyle(document.getElementById('realm-big')).display") === "none");
+  check("clean UI: quest, score and sync lines are optional, off by default",
+    await evalJs("getComputedStyle(document.getElementById('questline')).display") === "none" &&
+    await evalJs("getComputedStyle(document.getElementById('scoreline')).display") === "none" &&
+    await evalJs("getComputedStyle(document.getElementById('syncline')).display") === "none");
+  check("clean UI: the portrait is on screen by default (F-GROK-12)",
+    await evalJs("getComputedStyle(document.getElementById('portrait')).display") !== "none");
+  check("clean UI: what play requires stays — hearts, chord, objective, instrument",
+    await evalJs("getComputedStyle(document.getElementById('hearts')).display") !== "none" &&
+    await evalJs("getComputedStyle(document.getElementById('chord')).display") !== "none" &&
+    await evalJs("getComputedStyle(document.getElementById('objective')).display") !== "none" &&
+    await evalJs("getComputedStyle(document.getElementById('instrument')).display") !== "none");
+  await evalJs("document.getElementById('btn-extras').click()");
+  check("clean UI: the extras toggle brings them all back, and the choice persists",
+    await evalJs("getComputedStyle(document.getElementById('help')).display") !== "none" &&
+    await evalJs("getComputedStyle(document.getElementById('realm-big')).display") !== "none" &&
+    await evalJs("getComputedStyle(document.getElementById('scoreline')).display") !== "none" &&
+    await evalJs("NOVA_FOX3.extrasState()") === true &&
+    await evalJs("JSON.parse(localStorage.getItem('nova-phox-controls')).extras") === true);
+  await evalJs("document.getElementById('btn-extras').click()");
+  check("clean UI: and the toggle tucks them away again",
+    await evalJs("getComputedStyle(document.getElementById('help')).display") === "none" &&
+    await evalJs("NOVA_FOX3.extrasState()") === false);
+
+  // THE UNWATCHED TAB (Will, 2026-11-26): "audio should stop when
+  // the tab isn't active." The voice's interrupted beat returns to
+  // the head of the queue whole and speaks from its start on
+  // return; the engine's clock suspends (a stop, not a mute). There
+  // is no film to pause or resume (A2-LOAD items 4+5): the viewer
+  // holds the status board, which stays presented through the hold.
+  // Visibility is driven synthetically — the handler reads
+  // document.hidden, so the test shadows it and fires the event.
+  const setHidden = async (h) => {
+    await evalJs(`(() => {
+      Object.defineProperty(document, "hidden",
+        { configurable: true, get: () => ${h} });
+      document.dispatchEvent(new Event("visibilitychange"));
+    })()`);
+  };
+  // The voice must be at rest before the hold can be observed:
+  // whatever the road here left speaking or queued drains first.
+  await waitFor("NOVA_FOX3.narration.state().speaking === null && " +
+    "NOVA_FOX3.narration.state().pending.length === 0", 90000, "the voice at rest");
+  await evalJs("NOVA_FOX3.openIntroViewer()");
+  await sleep(300);
+  check("the status board stands in the viewer for the visibility test (no video element)",
+    (await evalJs("document.getElementById('intro-viewer').style.display")) === "block" &&
+    (await evalJs("document.getElementById('intro-video')")) === null &&
+    (await evalJs("!!document.getElementById('intro-board')")) === true &&
+---URL PORT lines---
+25:const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+54:  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
+65:      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+865:  // PORTAL REGRESSION (EE 954 — PORTAL-DIAGNOSIS.md): the crossing
+1179:        `http://127.0.0.1:${PORT}/json/version`)).json();
+1549:  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the

@@ -1,0 +1,27 @@
+function cuteMotion(m, mesh, now, dt) {
+  if (m.aggro || m.engaged || state.transit || now < state.introUntil) return; // F-GAME-97: an ENGAGED thing never charms either — the neighbour-turn and the twirl below override the mesh yaw the heading just set, which is the face-away defect in the view
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+    for (const o of sub.monsters) {
+      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+      const d = Math.hypot(o.gx - m.gx, o.gy - m.gy);
+      if (d > 0 && d <= 2.6) { near = o; break; }
+    }
+    if (near && h < 30) {
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+      const ph = (now % 2600) / 2600;
+      if (ph > 0.55) mesh.position.y += Math.abs(Math.sin(ph * Math.PI * 4)) * 0.16;
+      return;
+    }
+  }
+  // A lone familiar near the fox, feeling fine: a slow twirl.
+  const dFox = Math.hypot(m.gx * 2 + 1 - state.pos.x, m.gy * 2 + 1 - state.pos.z);
+3436:    g.includes("monsterHitAt") && g.includes("RED_HOT") && g.includes("function cuteMotion("));
+6380:    gameSrc.includes('if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt);'));
+8871:    gameSrc.includes('m.kind !== "flicker" && m.kind !== "pillar") cuteMotion'));
+12237:    const src = game.slice(game.indexOf("function monsterWorldPos(m)"), game.indexOf("function cuteMotion"));
+14279:  // FACING — view seam: cuteMotion never overrides an engaged thing.
+14280:  check("f97 facing (source): cuteMotion stands down for engaged as well as aggroed monsters",

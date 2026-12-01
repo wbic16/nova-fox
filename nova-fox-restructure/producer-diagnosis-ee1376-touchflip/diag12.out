@@ -1,0 +1,114 @@
+=== transitStep 7060-7140 ===
+// rings by its full throw, the far mouth by its tail.
+function stepTransitLight(T) {
+  if (!T.lamp) return;
+  const eye = eyePos();
+  T.lamp.position.set(eye.x, eye.y, eye.z);
+}
+
+function transitStep(now, dt) {
+  const T = state.transit;
+  if (!T) return;
+  if (state.dead) { endTransit(); return; }
+  const r = state.rift;
+  if (!r || !state.riftLink) { endTransit(); return; }
+  sfx.whirr(true); // A2-CARVE: the bore whirrs all through the walk
+  if (r.viewOk) renderPortalView(now);
+  stepTransitMotes(T, now);
+  stepTransitLight(T); // F-GROK-14: the lining stays lit the whole walk
+  if (T.crossed) return;
+  const tun = T.tunnel;
+  if (!tun) {
+    // No tunnel could be crafted or found (its record could not
+    // be composed): the ring alone remains, and crossing at its
+    // disc is the honest remainder — never a faked passage.
+    T.crossed = true;
+    crossThroughRift(T.carried);
+    endTransit();
+    return;
+  }
+  const end = tunnelEndAt(tun, state.realm);
+  if (!end) { endTransit(); return; }
+  const p = tunnelProgress(end, state.pos.x, state.pos.z);
+  if (p.along >= TUNNEL_LEN - 3) {
+    T.crossed = true;
+    crossThroughRift(T.carried); // the arrival is the crossing's own
+    endTransit();
+    return;
+  }
+  if (p.along < -2 || Math.abs(p.lat) > 3) {
+    // Walked back out, or strayed out of the bore's line: the
+    // crossing is unmade by the fox's own feet. The ring disarms,
+    // so stepping back in is a fresh decision, not a hair trigger.
+    endTransit();
+    if (state.rift) state.rift.armed = false;
+    toast("You step back out of the tunnel — the crossing unmade.", 2200);
+  }
+}
+
+function disposeTransitMeshes() {
+  const T = state.transit;
+  if (T && T.meshes) {
+    scene.remove(T.meshes);
+    T.meshes = null;
+    T.motes = null;
+    T.lamp = null;
+  }
+}
+
+function endTransit() {
+  motif.onTransitEnd(!!(state.transit && state.transit.crossed)); // MW-3: arrival holds the fold; an abort lets the standing link's motif return fresh
+  disposeTransitMeshes();
+  sfx.whirr(false);
+  state.transit = null;
+}
+
+// Play 1 (A2-CARVE, ported from A2-PORTAL): a standing portal
+// pulsates and whirrs — it never spins. The ring breathes (scale,
+// all axes together); the whirr sounds while the fox is within
+// earshot of the carved mouth.
+function pulseRift(now, dist) {
+  const r = state.rift;
+  if (!r) return;
+  r.mesh.scale.setScalar(1 + 0.045 * Math.sin(now / 240));
+  sfx.whirr(dist < 12);
+}
+
+function riftStep(now, dt) {
+  const r = state.rift, link = state.riftLink;
+  if (!r || !link) return;
+  pulseRift(now, Math.hypot(state.pos.x - r.x, state.pos.z - r.z));
+  if (r.viewOk) renderPortalView(now);
+  else r.disc.material.opacity = 0.42 + 0.14 * Math.sin(now / 280);
+=== line 4639 context (cuteMotion intro?) ===
+
+function monsterWorldPos(m) {
+  const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+  const y = m.kind === "guardian"
+    ? DUNGEON.floorY + 1
+    : heightAt(m.realmId, bx, bz) + 1;
+  return { x: bx + 0.5, y, z: bz + 0.5 };
+}
+// EE 1023 (item 3): the cute interactions. When nothing is wrong —
+// no grudge, no featured introduction, no crossing — neighbours
+// sometimes turn to each other and hop in turns, and a thing near
+// the fox sometimes twirls, pleased with itself. Deterministic
+// windows off the tick hash, so every client sees the same charm.
+function cuteMotion(m, mesh, now, dt) {
+  if (m.aggro || state.transit || now < state.introUntil) return;
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+    for (const o of sub.monsters) {
+      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+      const d = Math.hypot(o.gx - m.gx, o.gy - m.gy);
+      if (d > 0 && d <= 2.6) { near = o; break; }
+    }
+    if (near && h < 30) {
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+      const ph = (now % 2600) / 2600;
+      if (ph > 0.55) mesh.position.y += Math.abs(Math.sin(ph * Math.PI * 4)) * 0.16;
+      return;
+    }

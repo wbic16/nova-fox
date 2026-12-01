@@ -1,0 +1,192 @@
+=== menu gate checks full block ===
+2268:  check("menu: a new game asks first — nothing is wiped yet",
+2272:  check("menu: keeping playing disarms the gate, record intact",
+2283:  check("menu: confirming starts over — the old record and name are gone",
+2287:  check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
+--- sed block around them ---
+quit_line=2247
+REL      1	  const wpMenu = await evalJs("(() => { const r = NOVA_FOX3.worldPhext(); return { scrolls: r.scrolls, genesis: r.text.includes('the world is loaded') }; })()");
+REL      2	  check("menu: the export is this session's world, inscription log included",
+REL      3	    wpMenu.scrolls >= 13 && wpMenu.genesis === true, `${wpMenu.scrolls} scrolls`);
+REL      4	
+REL      5	  await evalJs("document.getElementById('menu-quit').click()");
+REL      6	  check("menu: quit closes the menu and lands on the title",
+REL      7	    await evalJs("NOVA_FOX3.menuState().open") === false &&
+REL      8	    await evalJs("NOVA_FOX3.state.splash") === true &&
+REL      9	    (await evalJs("document.getElementById('splash').style.display")) === "flex");
+REL     10	  await evalJs("document.getElementById('splash-btn').click()");
+REL     11	  await sleep(200);
+REL     12	
+REL     13	  // The new game, last — confirming reloads the page.
+REL     14	  // A2-HARNESS (fix batch #4): the standings premise goes through
+REL     15	  // the game's own state, not localStorage alone: recordStandings()
+REL     16	  // (5 s interval) overwrites localStorage from the in-memory
+REL     17	  // standings object, so a localStorage-only premise is raced by
+REL     18	  // the next tick (in #38, 4242 was replaced by the stale
+REL     19	  // in-memory best ~4 s in). NOVA_FOX3.standings IS that object —
+REL     20	  // write best through it and mirror to localStorage, so every
+REL     21	  // later tick re-writes 4242 instead of destroying the premise.
+REL     22	  await evalJs("NOVA_FOX3.standings.best = 4242; " +
+REL     23	    "localStorage.setItem('nova-phox-standings', JSON.stringify({ ...NOVA_FOX3.standings, best: 4242, score: 4242 }))");
+REL     24	  await evalJs("localStorage.setItem('nova-phox-name', JSON.stringify('e2e-old-name'))");
+REL     25	  await key("Escape", "Escape");
+REL     26	  await evalJs("document.getElementById('menu-newgame').click()");
+REL     27	  check("menu: a new game asks first — nothing is wiped yet",
+REL     28	    await evalJs("NOVA_FOX3.menuState().newGameArmed") === true &&
+REL     29	    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+REL     30	  await evalJs("document.getElementById('menu-confirm-no').click()");
+REL     31	  check("menu: keeping playing disarms the gate, record intact",
+REL     32	    await evalJs("NOVA_FOX3.menuState().newGameArmed") === false &&
+REL     33	    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+REL     34	  await evalJs("document.getElementById('menu-newgame').click()");
+REL     35	  await evalJs("document.getElementById('menu-confirm-yes').click()");
+REL     36	  let rebooted = false;
+REL     37	  for (let i = 0; i < 60 && !rebooted; i++) {
+REL     38	    await sleep(250);
+REL     39	    try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* reloading */ }
+REL     40	  }
+REL     41	  await sleep(800);
+REL     42	  check("menu: confirming starts over — the old record and name are gone",
+REL     43	    rebooted === true &&
+REL     44	    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== 4242 &&
+REL     45	    (await evalJs("NOVA_FOX3.saveJson().name")) !== "e2e-old-name");
+REL     46	  check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
+REL     47	    await evalJs("localStorage.getItem('nova-phox-bindings')") !== null &&
+REL     48	    await evalJs("localStorage.getItem('nova-phox-settings')") !== null &&
+REL     49	    await evalJs("localStorage.getItem('nova-phox-controls')") !== null);
+REL     50	  check("menu: the fresh game wakes at the first guide beat",
+REL     51	    await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+REL     52	  // ---- demo16: speedrun mode — play, record, stream ----------------
+REL     53	  // Arm a run through the game's own handle, start its clock with a
+REL     54	  // real key held down, finish it standing at the stone (the quest
+REL     55	  // is already done by here — the finish is a place, tested every
+REL     56	  // frame, so the run still counts), and read the recording back.
+REL     57	  await evalJs("NOVA_FOX3.speedrun.arm()");
+REL     58	  check("speedrun: arming a run stands the fox at Arrival, clock waiting",
+REL     59	    await evalJs("NOVA_FOX3.speedrun.phase()") === "armed" &&
+REL     60	    await evalJs("NOVA_FOX3.state.realm") === "nova");
+REL     61	  await keyDown("w", "KeyW");
+REL     62	  let srStarted = false;
+REL     63	  for (let i = 0; i < 24 && !srStarted; i++) {
+REL     64	    await sleep(500);
+REL     65	    srStarted = await evalJs("NOVA_FOX3.speedrun.phase()") === "running";
+REL     66	  }
+REL     67	  await keyUp("w", "KeyW");
+REL     68	  check("speedrun: the clock starts on first movement", srStarted);
+REL     69	  check("speedrun: the race clock stands on screen while a run is live",
+REL     70	    await evalJs("document.getElementById('runtimer').style.display") === "block");
+REL     71	  await evalJs("NOVA_FOX3.state.pos.set(60.5, 7.01, 35.5)");
+REL     72	  await waitFor("NOVA_FOX3.speedrun.phase() === 'finished'", 6000,
+REL     73	    "the run finishes at the stone");
+REL     74	  const srVerify = await evalJs("NOVA_FOX3.speedrun.verify()");
+REL     75	  check("speedrun: the recorded run verifies against its own stream, finish reproduced",
+REL     76	    !!srVerify && srVerify.ok === true && srVerify.finishMs > 0,
+REL     77	    JSON.stringify(srVerify));
+REL     78	  check("speedrun: the finished run is written into the book",
+REL     79	    (await evalJs("NOVA_FOX3.speedrun.recordings().length")) >= 1);
+REL     80	
+REL     81	  // The stream: a minimal WebSocket listener in this process —
+REL     82	  // handshake and masked-frame decode, just enough to drink what
+REL     83	  // the game pours — and a second run under its eye.
+REL     84	  const { createServer } = await import("node:http");
+REL     85	  const srMessages = [];
+REL     86	  const srHttp = createServer();
+REL     87	  srHttp.on("upgrade", (req, socket) => {
+REL     88	    const accept = createHash("sha1")
+REL     89	      .update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+REL     90	      .digest("base64");
+REL     91	    socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n" +
+REL     92	      "Connection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+REL     93	    let buf = Buffer.alloc(0);
+REL     94	    socket.on("data", (chunk) => {
+REL     95	      buf = Buffer.concat([buf, chunk]);
+REL     96	      while (buf.length >= 2) {
+REL     97	        const op = buf[0] & 0x0f;
+REL     98	        let len = buf[1] & 0x7f;
+REL     99	        let off = 2;
+REL    100	        if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+REL    101	        else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+REL    102	        const masked = buf[1] & 0x80;
+REL    103	        const maskOff = off;
+REL    104	        if (masked) off += 4;
+REL    105	        if (buf.length < off + len) return;
+REL    106	        const payload = Buffer.from(buf.subarray(off, off + len));
+REL    107	        if (masked) {
+REL    108	          const mask = buf.subarray(maskOff, maskOff + 4);
+REL    109	          for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
+REL    110	        }
+REL    111	        buf = buf.subarray(off + len);
+REL    112	        if (op === 1) { try { srMessages.push(JSON.parse(payload.toString("utf8"))); } catch (e) { /* not ours */ } }
+REL    113	        if (op === 8) socket.end();
+REL    114	      }
+REL    115	    });
+REL    116	    socket.on("error", () => {});
+REL    117	  });
+REL    118	  await new Promise((r) => srHttp.listen(9713, "127.0.0.1", r));
+REL    119	  await evalJs("NOVA_FOX3.speedrun.connect('ws://127.0.0.1:9713')");
+REL    120	  await waitFor("NOVA_FOX3.speedrun.streamState() === 'open'", 6000, "the stream connects");
+REL    121	  await evalJs("NOVA_FOX3.speedrun.arm()");
+REL    122	  await keyDown("w", "KeyW");
+REL    123	  let srStarted2 = false;
+REL    124	  for (let i = 0; i < 28 && !srStarted2; i++) {
+REL    125	    await sleep(500);
+REL    126	    srStarted2 = await evalJs("NOVA_FOX3.speedrun.phase()") === "running";
+=== helpers: check/waitFor/key definitions ===
+29:function check(name, cond, extra = "") {
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+280:async function waitFor(expr, timeoutMs, label) {
+=== PALE DELTA demo98 vs demo99 (hand files) ===
+--- world.js diff_lines=75 ---
+--- game3.js diff_lines=49 ---
+--- test3.mjs diff_lines=227 ---
+--- cdp_test3.mjs diff_lines=0 ---
+--- build3.py diff_lines=0 ---
+--- page3.html diff_lines=0 ---
+--- world.js hunks headers ---
+520a521
+534a536
+548a551
+552c555
+1369a1373,1374
+1758c1763
+1771c1776
+1804c1809
+1956c1961
+1987c1992
+2217c2222
+2275c2280
+2367c2372
+2381a2387
+2425a2432
+2451c2458
+2488c2495
+2500,2501c2507,2508
+2525c2532
+3473a3481,3487
+--- game3.js hunks headers ---
+356a357,360
+376,377c380,381
+4669,4670c4673,4674
+4844a4849,4867
+4871a4895
+4904a4929
+7334c7359
+7608c7633
+--- menu/storage/newgame keyword hits in delta ---
+world_delta_menu_hits_exit=1
+game3_delta_menu_hits_exit=1
+test_delta_menu_hits done
+--- cdp identical? ---
+CDP_IDENTICAL
+=== game-side gate code (game3.js) ===
+10367:let newGameArmed = false;
+10380:  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); openPanel("menu"); }
+10386:  $("menu-confirm").style.display = newGameArmed ? "block" : "none";
+10391:    if (newGameArmed) return [$("menu-confirm-yes"), $("menu-confirm-no")];
+11018:  newGameArmed = true;
+11024:  newGameArmed = false;
+13316:      newGameArmed,
+13320:  newGameKeys: () => [...NEW_GAME_KEYS],
+=== DONE ===

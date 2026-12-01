@@ -1,0 +1,662 @@
+=== contactNoise fn demo90 (470-510) ===
+  // v5 (feedback #13): little chip tunes — square-wave melodies on
+  // the instrument's own eleven notes, for the moments that earn
+  // one (a pickup's two-note lift, the day's tune played back as a
+  // melody when its page is claimed, the quest's fanfare). Music
+  // only: the old no-sound-effects note stands for everything else.
+  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+  melody(notes, { gap = 150 } = {}) {
+    if (!this.ctx || this.muted) return;
+    this.stats.melodies++;
+    notes.forEach((n, i) => {
+      const f = 196 * Math.pow(2, NOTE_SCALE[(n - 1) % 11] / 12);
+      this.tone(f, { type: "square", peak: 0.15, decay: 0.32, delay: (i * gap) / 1000 });
+      this.tone(f * 2, { type: "square", peak: 0.05, decay: 0.18, delay: (i * gap) / 1000 });
+    });
+  },
+  // v5 (feedback #24): the contact cue that replaced the retired
+  // spoken line — a short, low burst of noise when a hit lands.
+  // Not a voice, not a word: just the sound of being reached.
+  contactNoise() {
+    if (!this.ctx || this.muted) return;
+    this.stats.contactNoises++;
+    this.noise({ peak: 0.34, decay: 0.22, freq: 240, type: "lowpass" });
+    this.noise({ peak: 0.16, decay: 0.1, freq: 900 });
+  },
+  // EE 1034 (item 3): the battle cues — quiet, from this same
+  // kit. In: two low tones, close together. Out: one soft
+  // falling tone. Underneath, while combat lasts: two detuned
+  // sines at the edge of hearing.
+  slam() {
+    // EE 1037 (item 3): the Shadow's fall — weight, not volume: a
+    // low sine dropping, and the room's noise under it.
+    this.noise({ peak: 0.3, decay: 0.28, freq: 220 });
+    this.tone(52, { type: "sine", peak: 0.22, decay: 0.34, slide: -14 });
+  },
+  battleIn() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleIns++;
+    this.tone(98, { type: "sine", peak: 0.12, decay: 0.5 });
+    this.tone(147, { type: "sine", peak: 0.08, decay: 0.6, delay: 0.09 });
+  },
+  battleOut() {
+=== contactNoise fn demo88 ===
+  // one (a pickup's two-note lift, the day's tune played back as a
+  // melody when its page is claimed, the quest's fanfare). Music
+  // only: the old no-sound-effects note stands for everything else.
+  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+  melody(notes, { gap = 150 } = {}) {
+    if (!this.ctx || this.muted) return;
+    this.stats.melodies++;
+    notes.forEach((n, i) => {
+      const f = 196 * Math.pow(2, NOTE_SCALE[(n - 1) % 11] / 12);
+      this.tone(f, { type: "square", peak: 0.15, decay: 0.32, delay: (i * gap) / 1000 });
+      this.tone(f * 2, { type: "square", peak: 0.05, decay: 0.18, delay: (i * gap) / 1000 });
+    });
+  },
+  // v5 (feedback #24): the contact cue that replaced the retired
+  // spoken line — a short, low burst of noise when a hit lands.
+  // Not a voice, not a word: just the sound of being reached.
+  contactNoise() {
+    if (!this.ctx || this.muted) return;
+    this.stats.contactNoises++;
+    this.noise({ peak: 0.34, decay: 0.22, freq: 240, type: "lowpass" });
+    this.noise({ peak: 0.16, decay: 0.1, freq: 900 });
+  },
+  // EE 1034 (item 3): the battle cues — quiet, from this same
+  // kit. In: two low tones, close together. Out: one soft
+  // falling tone. Underneath, while combat lasts: two detuned
+  // sines at the edge of hearing.
+  slam() {
+    // EE 1037 (item 3): the Shadow's fall — weight, not volume: a
+    // low sine dropping, and the room's noise under it.
+    this.noise({ peak: 0.3, decay: 0.28, freq: 220 });
+    this.tone(52, { type: "sine", peak: 0.22, decay: 0.34, slide: -14 });
+  },
+  battleIn() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleIns++;
+    this.tone(98, { type: "sine", peak: 0.12, decay: 0.5 });
+    this.tone(147, { type: "sine", peak: 0.08, decay: 0.6, delay: 0.09 });
+  },
+  battleOut() {
+    if (!this.ctx || this.muted) return;
+    this.stats.battleOuts++;
+=== checkMonsterContact demo90 (5981-6070) ===
+function checkMonsterContact() {
+  if (state.dead) return;
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+    const p = monsterWorldPos(m);
+    const dx = state.pos.x - p.x, dz = state.pos.z - p.z;
+    const dy = (state.pos.y + 0.9) - (p.y + 0.9);
+    if (dx * dx + dz * dz >= 1.5 || Math.abs(dy) >= 2.1) contactDwell.delete(m.id);
+    if (dx * dx + dz * dz < 1.5 && Math.abs(dy) < 2.1) {
+      const before = state.hp;
+      if (m.kind === "wisp") return; // the training thing cannot hurt you
+      // The encounter with the Shadow begins at its touch — the
+      // same event that can speak the guardian-contact line below —
+      // and the strike hint stands for as long as the encounter
+      // lasts (updateGuardianEncounter keeps its end).
+      if (m.kind === "guardian") setGuardianEncounter(true);
+      // F-GAME-44 (EE 1446): the dwell runs only while the thing is
+      // in the fox's front hemisphere. A monster at closest approach
+      // directly BEHIND the fox could otherwise dwell out its touch
+      // and hurt him while his own strike — which reads only where
+      // he looks — could never find it: damage from an attacker he
+      // can neither see nor target. Behind him the dwell clears; it
+      // starts again only when he turns or the thing comes around.
+      const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+      if (fx * (p.x - state.pos.x) + fz * (p.z - state.pos.z) <= 0) {
+        contactDwell.delete(m.id);
+        continue;
+      }
+      // EE 1034 (item 3): the telegraph — a touch must dwell
+      // ~0.35 s before it can land. A fox who keeps moving is
+      // grazed, not hit; a fox who stands in it is reached.
+      // (The guardian encounter above has already begun at the
+      // touch itself — the hint stands while the blow gathers.)
+      const dwellSince = contactDwell.get(m.id);
+      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); continue; }
+      if (performance.now() - dwellSince < 350) continue;
+      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+        ? "The guardian reaches you. Strike it back — click, or F."
+        : null);
+      // It recoils to a distance — in subspace, where it lives —
+      // whether or not the blow landed, so a turned-aside thing does
+      // not camp on the fox and re-trigger every frame.
+      const away = { x: Math.sign(m.gx - cellOfBlock(Math.floor(state.pos.x))) || 1,
+                     y: Math.sign(m.gy - cellOfBlock(Math.floor(state.pos.z))) || 0 };
+      sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
+      if (state.hp < before) {
+        // The spoken line is for a hit that LANDS. (Playtest 1 /
+        // Will, 2026-11-22: the beat used to fire on every contact
+        // attempt — dozens of repeats of the same line in one
+        // session. A landed hit is an event; a blocked one is not.)
+        // BEAT-contact is RETIRED from the spoken rotation (feedback
+        // #24, Will: the line "should just be a noise"): an ordinary
+        // thing's landed hit cues with the damage flash, the hurt
+        // sound, and — v5 completes the replacement — a short burst
+        // of synthesized noise, the contact cue itself. No voice,
+        // no toast. The guardian keeps its own spoken line; it is
+        // one named foe, not a repeat.
+        if (m.kind === "guardian") {
+          playBeat("BEAT-guardian-contact");
+          // S-1 (EE 1100): the line SHOWS, like every other beat's.
+          // This was the one fire site with no toast, and the beat
+          // is not among the ruled text-exempt (border-down silent,
+          // strike-hold no dialogue, contact sound-only).
+          toast(BEAT_LINES["BEAT-guardian-contact"]);
+        }
+        else sfx.contactNoise();
+        sub.log("contact", realmName(state.realm),
+          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+      }
+    }
+  }
+}
+
+// EE 1034 (item 3): contact must DWELL before it can land —
+// the telegraph a fox can read and step out of. First-touch
+// times by monster id; an entry dies the frame the touch does.
+const contactDwell = new Map();
+
+// EE 1034 (item 3): battle mode, heard. Combat is a surface
+// thing or the guardian engaged with the fox — aggroed, or
+// hunting its grudge — within 12 blocks, in this realm. The
+// edges cue (in: two low tones; out: a soft fall) and a quiet
+// detuned drone rides underneath while it lasts. All from
+// the existing sfx kit; no new assets.
+let battleOn = false;
+function battleStep(now) {
+  const px = Math.floor(state.pos.x), pz = Math.floor(state.pos.z);
+  let on = false;
+  if (!state.dead) {
+    for (const m of sub.monsters) {
+      if (!m.alive || m.realmId !== state.realm || m.kind === "wisp") continue;
+      if (!m.engaged && !m.aggro) continue;
+      const p = monsterWorldPos(m);
+      const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+      if (dx * dx + dz * dz <= 144) { on = true; break; }
+=== checkMonsterContact demo88 (approx 5830-5950) ===
+5840:function checkMonsterContact() {
+function checkMonsterContact() {
+  if (state.dead) return;
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+    const p = monsterWorldPos(m);
+    const dx = state.pos.x - p.x, dz = state.pos.z - p.z;
+    const dy = (state.pos.y + 0.9) - (p.y + 0.9);
+    if (dx * dx + dz * dz >= 1.5 || Math.abs(dy) >= 2.1) contactDwell.delete(m.id);
+    if (dx * dx + dz * dz < 1.5 && Math.abs(dy) < 2.1) {
+      const before = state.hp;
+      if (m.kind === "wisp") return; // the training thing cannot hurt you
+      // The encounter with the Shadow begins at its touch — the
+      // same event that can speak the guardian-contact line below —
+      // and the strike hint stands for as long as the encounter
+      // lasts (updateGuardianEncounter keeps its end).
+      if (m.kind === "guardian") setGuardianEncounter(true);
+      // EE 1034 (item 3): the telegraph — a touch must dwell
+      // ~0.35 s before it can land. A fox who keeps moving is
+      // grazed, not hit; a fox who stands in it is reached.
+      // (The guardian encounter above has already begun at the
+      // touch itself — the hint stands while the blow gathers.)
+      const dwellSince = contactDwell.get(m.id);
+      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); continue; }
+      if (performance.now() - dwellSince < 350) continue;
+      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+        ? "The guardian reaches you. Strike it back — click, or F."
+        : null);
+      // It recoils to a distance — in subspace, where it lives —
+      // whether or not the blow landed, so a turned-aside thing does
+      // not camp on the fox and re-trigger every frame.
+      const away = { x: Math.sign(m.gx - cellOfBlock(Math.floor(state.pos.x))) || 1,
+                     y: Math.sign(m.gy - cellOfBlock(Math.floor(state.pos.z))) || 0 };
+      sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
+      if (state.hp < before) {
+        // The spoken line is for a hit that LANDS. (Playtest 1 /
+        // Will, 2026-11-22: the beat used to fire on every contact
+        // attempt — dozens of repeats of the same line in one
+        // session. A landed hit is an event; a blocked one is not.)
+        // BEAT-contact is RETIRED from the spoken rotation (feedback
+        // #24, Will: the line "should just be a noise"): an ordinary
+        // thing's landed hit cues with the damage flash, the hurt
+        // sound, and — v5 completes the replacement — a short burst
+        // of synthesized noise, the contact cue itself. No voice,
+        // no toast. The guardian keeps its own spoken line; it is
+        // one named foe, not a repeat.
+        if (m.kind === "guardian") {
+          playBeat("BEAT-guardian-contact");
+          // S-1 (EE 1100): the line SHOWS, like every other beat's.
+          // This was the one fire site with no toast, and the beat
+          // is not among the ruled text-exempt (border-down silent,
+          // strike-hold no dialogue, contact sound-only).
+          toast(BEAT_LINES["BEAT-guardian-contact"]);
+        }
+        else sfx.contactNoise();
+        sub.log("contact", realmName(state.realm),
+          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+      }
+    }
+  }
+}
+
+// EE 1034 (item 3): contact must DWELL before it can land —
+// the telegraph a fox can read and step out of. First-touch
+// times by monster id; an entry dies the frame the touch does.
+const contactDwell = new Map();
+
+// EE 1034 (item 3): battle mode, heard. Combat is a surface
+// thing or the guardian engaged with the fox — aggroed, or
+// hunting its grudge — within 12 blocks, in this realm. The
+// edges cue (in: two low tones; out: a soft fall) and a quiet
+// detuned drone rides underneath while it lasts. All from
+// the existing sfx kit; no new assets.
+let battleOn = false;
+function battleStep(now) {
+  const px = Math.floor(state.pos.x), pz = Math.floor(state.pos.z);
+  let on = false;
+  if (!state.dead) {
+    for (const m of sub.monsters) {
+      if (!m.alive || m.realmId !== state.realm || m.kind === "wisp") continue;
+      if (!m.engaged && !m.aggro) continue;
+      const p = monsterWorldPos(m);
+      const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+      if (dx * dx + dz * dz <= 144) { on = true; break; }
+    }
+  }
+  if (on === battleOn) return;
+  battleOn = on;
+  if (on) { sfx.battleIn(); sfx.battleDrone(true); }
+  else { sfx.battleOut(); sfx.battleDrone(false); }
+}
+
+function showSwing() {
+  state.swingT = 0; // the frame loop sweeps the arc (see animate)
+}
+let dmgPopupOwner = null; // F-GROK-9 (d): the creature a status popup belongs to, if any
+function damagePopup(text, color = "#aee6ff", ownerId = null) {
+=== stepFightEvents demo90 (5905-5980) ===
+// jump, a ledge, flight — and the dash's untouchable breath covers
+// the rest (hurtPlayer honors both, and the ward).
+// A2-MONSTER: the fight clock's view half. subspace fired an RPG
+// action on its timer tick (world.js _fightTick); here it lands:
+// spit and lunges that connected hurt the fox (hurtPlayer honors
+// the ward and the invulnerable breath, as every hurt does), a
+// morph announces itself, a brace shows its word, a roar sounds.
+// F-GAME-44 (EE 1446): the fight layer resolves actions on cell
+// distance alone (world.js _fightTick is 2D — it has no Y to read),
+// so a damaging action is applied in stepFightEvents only when the
+// fox's feet stand within this many blocks of the monster's centre.
+// The band sits between the contact rule's 2.1 (a touch, same stand)
+// and the slam's 2.6 (stepGuardianSlam's own gate; the slam does not
+// travel this path). Without it, a thing could spit or lunge through
+// a floor or a ceiling — the Shadow striking up through the Hall's
+// roof at a fox walking the hill, a surface thing spitting down at
+// a fox inside — damage from a monster the fox can neither see nor
+// answer. Same-level stands sit at |dy| ~0-1: untouched.
+const FIGHT_HEIGHT_TOLERANCE = 2.5;
+function stepFightEvents() {
+  for (const ev of sub.drainFightEvents()) {
+    const m = sub.monsters.find((mm) => mm.id === ev.monsterId);
+    if (!m || !m.alive || ev.realmId !== state.realm) continue; // F-GROK-9 (d): an event whose creature is dead (or gone) speaks nothing
+    const p = monsterWorldPos(m);
+    if (ev.action === "morph") {
+      sfx.monsterMorph(ev.kind);
+      damagePopup(`${FIGHT_STAGE_NAMES[ev.kind][ev.stage]} — it grows more dangerous`, "#ffb37f", ev.monsterId);
+      continue;
+    }
+    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.damage > 0 && Math.abs(state.pos.y - p.y) <= FIGHT_HEIGHT_TOLERANCE) {
+      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+    } else if (ev.action === "lunge") {
+      damagePopup("it lunges — wide", "#d8f4ff", ev.monsterId);
+    }
+  }
+}
+let slamSeenTick = -1, slamRing = null, slamRingUntil = 0;
+function stepGuardianSlam(now) {
+  const g = sub.monsters.find(
+    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+  if (g && g.boss && g.boss.slamTick > slamSeenTick) {
+    slamSeenTick = g.boss.slamTick;
+    const p = monsterWorldPos(g);
+    if (!slamRing) {
+      slamRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.7, 1.05, 40),
+        new THREE.MeshBasicMaterial({ color: 0xf9dd74, transparent: true,
+          opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+      slamRing.rotation.x = -Math.PI / 2;
+      scene.add(slamRing);
+    }
+    slamRing.position.set(p.x, DUNGEON.floorY + 1.06, p.z);
+    slamRing.visible = true;
+    slamRingUntil = now + 420;
+    sfx.slam();
+    const sc = g.boss.slamCell;
+    const fc = { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) };
+    const inReach = sc && Math.abs(fc.x - sc.gx) <= 1 && Math.abs(fc.y - sc.gy) <= 1;
+    const lowEnough = state.pos.y < DUNGEON.floorY + 2.6;
+    if (inReach && lowEnough && !state.dead) {
+      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+    }
+  }
+  if (slamRing && slamRing.visible) {
+    if (now > slamRingUntil) slamRing.visible = false;
+    else {
+      const k = 1 - (slamRingUntil - now) / 420;
+      slamRing.scale.setScalar(0.6 + k * 2.6);
+      slamRing.material.opacity = 0.85 * (1 - k);
+    }
+  }
+}
+
+=== stepFightEvents demo88 ===
+function stepFightEvents() {
+  for (const ev of sub.drainFightEvents()) {
+    const m = sub.monsters.find((mm) => mm.id === ev.monsterId);
+    if (!m || !m.alive || ev.realmId !== state.realm) continue; // F-GROK-9 (d): an event whose creature is dead (or gone) speaks nothing
+    const p = monsterWorldPos(m);
+    if (ev.action === "morph") {
+      sfx.monsterMorph(ev.kind);
+      damagePopup(`${FIGHT_STAGE_NAMES[ev.kind][ev.stage]} — it grows more dangerous`, "#ffb37f", ev.monsterId);
+      continue;
+    }
+    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.damage > 0) {
+      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+    } else if (ev.action === "lunge") {
+      damagePopup("it lunges — wide", "#d8f4ff", ev.monsterId);
+    }
+  }
+}
+let slamSeenTick = -1, slamRing = null, slamRingUntil = 0;
+function stepGuardianSlam(now) {
+  const g = sub.monsters.find(
+    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+  if (g && g.boss && g.boss.slamTick > slamSeenTick) {
+    slamSeenTick = g.boss.slamTick;
+    const p = monsterWorldPos(g);
+    if (!slamRing) {
+      slamRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.7, 1.05, 40),
+        new THREE.MeshBasicMaterial({ color: 0xf9dd74, transparent: true,
+          opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+      slamRing.rotation.x = -Math.PI / 2;
+      scene.add(slamRing);
+    }
+    slamRing.position.set(p.x, DUNGEON.floorY + 1.06, p.z);
+    slamRing.visible = true;
+    slamRingUntil = now + 420;
+    sfx.slam();
+    const sc = g.boss.slamCell;
+    const fc = { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) };
+    const inReach = sc && Math.abs(fc.x - sc.gx) <= 1 && Math.abs(fc.y - sc.gy) <= 1;
+    const lowEnough = state.pos.y < DUNGEON.floorY + 2.6;
+    if (inReach && lowEnough && !state.dead) {
+      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+    }
+  }
+  if (slamRing && slamRing.visible) {
+    if (now > slamRingUntil) slamRing.visible = false;
+    else {
+      const k = 1 - (slamRingUntil - now) / 420;
+      slamRing.scale.setScalar(0.6 + k * 2.6);
+      slamRing.material.opacity = 0.85 * (1 - k);
+    }
+  }
+}
+
+function checkMonsterContact() {
+  if (state.dead) return;
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+    const p = monsterWorldPos(m);
+    const dx = state.pos.x - p.x, dz = state.pos.z - p.z;
+    const dy = (state.pos.y + 0.9) - (p.y + 0.9);
+    if (dx * dx + dz * dz >= 1.5 || Math.abs(dy) >= 2.1) contactDwell.delete(m.id);
+    if (dx * dx + dz * dz < 1.5 && Math.abs(dy) < 2.1) {
+      const before = state.hp;
+      if (m.kind === "wisp") return; // the training thing cannot hurt you
+      // The encounter with the Shadow begins at its touch — the
+      // same event that can speak the guardian-contact line below —
+      // and the strike hint stands for as long as the encounter
+      // lasts (updateGuardianEncounter keeps its end).
+      if (m.kind === "guardian") setGuardianEncounter(true);
+      // EE 1034 (item 3): the telegraph — a touch must dwell
+      // ~0.35 s before it can land. A fox who keeps moving is
+      // grazed, not hit; a fox who stands in it is reached.
+=== hurtPlayer demo90 ===
+line=5786
+function hurtPlayer(amount, fromPos, why) {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.dead) return;
+  if (isWarded()) {
+    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+      hurtPlayer._wardToast = now;
+      toast("You're safe here — nothing can hurt you at Arrival.", 3500);
+    }
+    return;
+  }
+  if (state.wardCharge > 0) {
+    state.wardCharge--;
+    state.invulnUntil = now + 1200;
+    sfx.chime();
+    toast("The Ward Charm turns the blow aside.", 4000);
+    syncHud();
+    return;
+  }
+  state.hp -= amount;
+  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+  state.invulnUntil = now + 1200;
+  sfx.hurt();
+  flashDamage();
+  if (fromPos) {
+    const dx = state.pos.x - fromPos.x, dz = state.pos.z - fromPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    state.vel.x += (dx / len) * 7;
+    state.vel.z += (dz / len) * 7;
+    state.vel.y += 3.5 * state.gravDir;
+  }
+  if (state.hp <= 0) {
+    state.flying = false;
+    state.dead = true;
+    playBeat("BEAT-death");
+    sub.log("return", realmName(state.realm),
+      "carried back to Arrival; everything written stayed written");
+    toast(BEAT_LINES["BEAT-death"], 8000);
+    const deathPlan = identityOnDeath();
+    setTimeout(() => {
+      state.hp = 10;
+      state.dead = false;
+      if (deathPlan.rescue) rescueArrive(deathPlan.deathRealm);
+      else { respawnAtArrival(); identityRespawnReset(); }
+      syncHud();
+    }, 900);
+  } else if (why) {
+    toast(why);
+  }
+  syncHud();
+}
+
+// ---------- the strike hint (2026-11-26) -------------------------------------
+// While the encounter with the Shadow is in progress, the fox's
+// strike binding stands at the view's edge, bulging — the control
+// the moment asks for, impossible to forget while it matters. It
+// latches at the same event that can speak the guardian-contact
+// line (the guardian's touch, in checkMonsterContact below) and
+// it fades on its own when the encounter ends: the Shadow struck
+// down, or the fox gone beyond the leash — run away, and the
+// moment is over. No dismissal, nothing to close; meeting the
+// Shadow again raises it again.
+=== hurtPlayer demo88 ===
+line=5659
+function hurtPlayer(amount, fromPos, why) {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.dead) return;
+  if (isWarded()) {
+    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+      hurtPlayer._wardToast = now;
+      toast("You're safe here — nothing can hurt you at Arrival.", 3500);
+    }
+    return;
+  }
+  if (state.wardCharge > 0) {
+    state.wardCharge--;
+    state.invulnUntil = now + 1200;
+    sfx.chime();
+    toast("The Ward Charm turns the blow aside.", 4000);
+    syncHud();
+    return;
+  }
+  state.hp -= amount;
+  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+  state.invulnUntil = now + 1200;
+  sfx.hurt();
+  flashDamage();
+  if (fromPos) {
+    const dx = state.pos.x - fromPos.x, dz = state.pos.z - fromPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    state.vel.x += (dx / len) * 7;
+    state.vel.z += (dz / len) * 7;
+    state.vel.y += 3.5 * state.gravDir;
+  }
+  if (state.hp <= 0) {
+    state.flying = false;
+    state.dead = true;
+    playBeat("BEAT-death");
+    sub.log("return", realmName(state.realm),
+      "carried back to Arrival; everything written stayed written");
+    toast(BEAT_LINES["BEAT-death"], 8000);
+    setTimeout(() => {
+      state.hp = 10;
+      state.dead = false;
+      respawnAtArrival();
+      syncHud();
+    }, 900);
+  } else if (why) {
+    toast(why);
+  }
+  syncHud();
+}
+
+// ---------- the strike hint (2026-11-26) -------------------------------------
+// While the encounter with the Shadow is in progress, the fox's
+// strike binding stands at the view's edge, bulging — the control
+// the moment asks for, impossible to forget while it matters. It
+// latches at the same event that can speak the guardian-contact
+// line (the guardian's touch, in checkMonsterContact below) and
+// it fades on its own when the encounter ends: the Shadow struck
+// down, or the fox gone beyond the leash — run away, and the
+// moment is over. No dismissal, nothing to close; meeting the
+// Shadow again raises it again.
+//
+// The binding is read from the assignment itself, never lettered
+=== DIFF checkMonsterContact region 88->90 ===
+726 /tmp/diff8890-game3.txt
+3:@@ -153,6 +153,8 @@
+12:@@ -1866,6 +1868,58 @@
+71:@@ -2114,6 +2168,8 @@
+80:@@ -2483,6 +2539,8 @@
+89:@@ -2601,6 +2659,7 @@
+97:@@ -4226,15 +4285,18 @@
+119:@@ -4243,6 +4305,23 @@
+143:@@ -4763,7 +4842,7 @@
+152:@@ -5176,12 +5255,14 @@
+173:@@ -5656,6 +5737,52 @@
+226:@@ -5693,10 +5820,12 @@
+240:@@ -5780,6 +5909,18 @@
+259:@@ -5792,7 +5933,7 @@
+268:@@ -5853,6 +5994,18 @@
+287:@@ -6968,7 +7121,7 @@
+296:@@ -6979,7 +7132,25 @@
+323:@@ -6988,7 +7159,9 @@
+334:@@ -7355,6 +7528,12 @@
+347:@@ -7363,6 +7542,140 @@
+488:@@ -7385,6 +7698,8 @@
+497:@@ -7708,6 +8023,8 @@
+506:@@ -8497,8 +8814,11 @@
+520:@@ -8766,9 +9086,58 @@
+579:@@ -9940,9 +10309,43 @@
+623:@@ -9957,6 +10360,7 @@
+631:@@ -10580,11 +10984,13 @@
+645:@@ -10756,6 +11162,8 @@
+654:@@ -10816,6 +11224,7 @@
+662:@@ -11215,6 +11624,7 @@
+670:@@ -11280,9 +11690,10 @@
+682:@@ -11406,6 +11817,7 @@
+690:@@ -11508,6 +11920,20 @@
+711:@@ -12662,6 +13088,15 @@
+=== Jenkins 82/84 consoles via API (read-only) ===
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+permalinks
+--- build 82 log fight lines ---
+112:[2026-11-29T05:51:52.468Z]   ok  monster contact drops HP (outside the ward)
+113:[2026-11-29T05:51:52.468Z]   .. fight #24: audio ctx at the hit: running
+114:[2026-11-29T05:51:52.468Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+115:[2026-11-29T05:51:52.468Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+--- build 84 log fight lines ---
+112:[2026-11-29T06:52:13.041Z]   ok  monster contact drops HP (outside the ward)
+113:[2026-11-29T06:52:13.041Z]   .. fight #24: audio ctx at the hit: running
+114:[2026-11-29T06:52:13.041Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+115:[2026-11-29T06:52:13.041Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+--- build 85 log fight lines ---
+112:[2026-11-29T07:19:52.863Z]   ok  monster contact drops HP (outside the ward)
+113:[2026-11-29T07:19:52.863Z]   .. fight #24: audio ctx at the hit: running
+114:[2026-11-29T07:19:52.863Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+115:[2026-11-29T07:19:52.863Z]   .. timeout waiting for: contact noise
+116:[2026-11-29T07:19:52.863Z] FAIL  the landed hit sounds the contact noise, not a voice (feedback #24) ctx=running src=surface#1 noises 0 -> 0
+-rw-rw-r-- 1 wbic16 wbic16 27406 Nov 28 23:52 /tmp/e2e1438-console.txt
+112:[2026-11-29T05:51:52.468Z]   ok  monster contact drops HP (outside the ward)
+113:[2026-11-29T05:51:52.468Z]   .. fight #24: audio ctx at the hit: running
+114:[2026-11-29T05:51:52.468Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+115:[2026-11-29T05:51:52.468Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+=== F-GAME-44 commits in phantom worktree ===
+22dff5d demo89: F-GAME-44 pins (20) — the real stepFightEvents refuses damage across the Hall's ceiling and floor in both directions and still lands the Hall fight itself and a same-stand lunge, band edge pinned at 2.5; the real checkMonsterContact dwells and deals in front, never behind, and reaches the same thing once the fox turns; the real monsterWorldPos stands on unedited ground as before and on a 5-block carve at the edited height, guardian placement untouched; a real-Subspace flicker engages, holds 9 ticks beyond the radius, disengages on the 10th under the flee law, its hysteresis window counts down and expires, and the login guard clears its engagement at once. Suite on the stacked tree: 1605 passed, 0 failed (stacked baseline 1585/0 after the stack re-pin)
+ed06e20 demo89: F-GAME-44 phantom fixes — (a) stepFightEvents applies fight damage only within FIGHT_HEIGHT_TOLERANCE (2.5 blocks) of the monster's centre: no more spits/lunges through the Hall's floor or ceiling; (b) checkMonsterContact's dwell runs only in the fox's front hemisphere — a closest-approach thing behind the fox deals nothing until he turns or it comes around; (c) monsterWorldPos stands the mesh on the EDITED ground (sub.groundHeightAt, as _monsterPassable reads) instead of unedited generation; (d) the flicker joins the flee law — disengage list, REENGAGE hysteresis countdown, and the login-guard clear in armLoginGuard (world.js)
+1eb0e61 demo89 stack re-pin: the identity build stamp pin binds to the game source's own NF_SHIP_EE token (was the literal 1427, the identity tree's provenance; on this stack the inherited stamp is the base ship's 1440). Exactly-one assertions unchanged.
+46d8aab demo89: stacked tree for the F-GAME-44 phantom item — stamped demo86 (cb394e9) + player-identity delta (demo87: identity.js, game3.js, test3.mjs, build3.py, page3.html) + ee1427 batch delta (F-GAME-60 world.js/game3.js, F-GAME-61 world.js, F-GAME-62 world.js/test3.mjs) applied in log order, build outputs regenerated (build3.py --lite)
+500900f demo87: the fresh tree (demo86 copy) + regenerated build outputs (build3.py --lite) — index.html and lite.html each carry exactly 1 x NF_SHIP_EE:1427, inherited and unstamped by this item
+59dc57c demo87: identity pins + build wiring — 66 new checks (F-GAME-45 ten anchors from the embedded constants alone, issuance $2-first/never-changes, nudge/release/reset, bounds, free-tier gates, Hardcore visibility + ceiling both ways, burn scope incl. open-item 4/5/6 pins, rescue routing/silence/table parity/knows168 incl. open-item 9 pin, visited freeze/reset, viewport counts/mode split, golden latest-held incl. open-item 14 pin); build3.py assembles identity.js (PART_NAMES gains 'identity')
+48a9856 demo87: viewports in the Workshop (F-GAME-57/58) — per-life visited record shown as framed windows in an arc around the waking point (Workshop-register frames, golden frame in Joy's flare gold, places in their own derived colors, no labels); look via the portal view's far-scene machinery (live window from the realm's Arrival; the golden look is the held death moment, still); stepping through crosses via openRift+crossThroughRift in a normal presence only — browse-only while identity.rescue stands; re-pin: surfaceStandY call-site count 6 -> 8 for the two new gravity-aware stands (suite's own re-pin idiom)
+db39617 demo87: the death branch — burn + Joy's rescue (F-GAME-55/56): death-moment capture before re-route; Hardcore death burns a chosen home back to the nudged default in record + save (default never burns, normal mode never burns — open item 4 reading); rescue re-routes respawn to the Workshop Arrival with Joy beside the fox, the return rift planted silently (openRift opts.silent), realm-name surfaces blank for the visit; hiding table (default-coordinate parity) reveals the 1 · 6 · 8 tune line and sets knows168, as does untaught keying; visited record written on doCross/dialArrive, rescue exit begins the new life
+commit ed06e2058a2589b8340b08865cec13b130214027
+Author: Emise Mirrorborn <wbic16@phext.io>
+Date:   Sun Nov 29 00:45:01 2026 -0600
+
+    demo89: F-GAME-44 phantom fixes — (a) stepFightEvents applies fight damage only within FIGHT_HEIGHT_TOLERANCE (2.5 blocks) of the monster's centre: no more spits/lunges through the Hall's floor or ceiling; (b) checkMonsterContact's dwell runs only in the fox's front hemisphere — a closest-approach thing behind the fox deals nothing until he turns or it comes around; (c) monsterWorldPos stands the mesh on the EDITED ground (sub.groundHeightAt, as _monsterPassable reads) instead of unedited generation; (d) the flicker joins the flee law — disengage list, REENGAGE hysteresis countdown, and the login-guard clear in armLoginGuard (world.js)
+
+ builds/demo89/game3.js | 28 ++++++++++++++++++++++++++--
+ builds/demo89/world.js | 15 ++++++++++++---
+ 2 files changed, 38 insertions(+), 5 deletions(-)
+commit 22dff5d5f475d24ea9577342ff609d019fa1bcf7
+Author: Emise Mirrorborn <wbic16@phext.io>
+Date:   Sun Nov 29 00:50:22 2026 -0600
+
+    demo89: F-GAME-44 pins (20) — the real stepFightEvents refuses damage across the Hall's ceiling and floor in both directions and still lands the Hall fight itself and a same-stand lunge, band edge pinned at 2.5; the real checkMonsterContact dwells and deals in front, never behind, and reaches the same thing once the fox turns; the real monsterWorldPos stands on unedited ground as before and on a 5-block carve at the edited height, guardian placement untouched; a real-Subspace flicker engages, holds 9 ticks beyond the radius, disengages on the 10th under the flee law, its hysteresis window counts down and expires, and the login guard clears its engagement at once. Suite on the stacked tree: 1605 passed, 0 failed (stacked baseline 1585/0 after the stack re-pin)
+
+ builds/demo89/test3.mjs | 148 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 148 insertions(+)
+=== DONE ===

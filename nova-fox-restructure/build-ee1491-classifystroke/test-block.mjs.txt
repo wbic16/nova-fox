@@ -1,0 +1,94 @@
+
+// --- classifyStroke: closing-segment seam (EE 1491, engine) ------------------
+// The corner walk in game3.js classifyStroke was linear, never
+// cyclic: the turn at pts[0] — between the closing edge and the
+// first edge — was never compared, so a stroke starting exactly
+// on a vertex lost that vertex's corner (triangle counted 2
+// corners -> "circle", EE 976; diamond counted 3 -> "triangle").
+// The fix captures firstDir, forces a closing sample into the
+// appended start point, and counts the seam turn under the same
+// 0.8 rad / refractory rules. These are the function's first unit
+// pins (grep count was 0 before this item).
+//
+// Route to the function: test3.mjs does not load game3.js's
+// gesture code, so the pins extract the REAL classifyStroke
+// source from game3.js and bind it to a stub `gesture` (the
+// function only touches gesture._raw). Synthetic strokes are
+// sampled along straight edges like real draws (points kept on
+// movement) and end one step short of the start — no exact
+// closing duplicate, whose zero-length hop would inject a
+// noise direction.
+{
+  console.log("\n== classifyStroke: closing-segment seam ==");
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const fnStart = gameSrc.indexOf("function classifyStroke(pts) {");
+  const fnEnd = gameSrc.indexOf("\n}\n", fnStart);
+  check("classifyStroke seam: the function is extractable from game3.js for pinning",
+    fnStart >= 0 && fnEnd > fnStart, `start=${fnStart} end=${fnEnd}`);
+  const classifyStroke = new Function("gesture",
+    gameSrc.slice(fnStart, fnEnd + 3) + "\nreturn classifyStroke;")({});
+  // Closed polygon sampled from a chosen start vertex, stepsPerEdge
+  // points per edge (endpoint of each edge is the next edge's start).
+  const polyFrom = (verts, stepsPerEdge, startVertex) => {
+    const V = verts.map((_, i) => verts[(i + startVertex) % verts.length]);
+    const pts = [];
+    for (let v = 0; v < V.length; v++) {
+      const a = V[v], b = V[(v + 1) % V.length];
+      for (let i = 0; i < stepsPerEdge; i++) {
+        pts.push({ x: a[0] + (b[0] - a[0]) * (i / stepsPerEdge), y: a[1] + (b[1] - a[1]) * (i / stepsPerEdge) });
+      }
+    }
+    return pts;
+  };
+  // Same polygon, but the stroke starts at the midpoint of the
+  // first edge and runs the full loop back toward that midpoint.
+  const polyFromMidEdge = (verts, stepsPerEdge) => {
+    const mid = [(verts[0][0] + verts[1][0]) / 2, (verts[0][1] + verts[1][1]) / 2];
+    const seq = [mid, ...verts.slice(1), verts[0], mid];
+    const pts = [];
+    for (let v = 0; v < seq.length - 1; v++) {
+      const a = seq[v], b = seq[v + 1];
+      const steps = Math.max(2, Math.round(stepsPerEdge * Math.hypot(b[0] - a[0], b[1] - a[1]) / 200));
+      for (let i = 0; i < steps; i++) {
+        pts.push({ x: a[0] + (b[0] - a[0]) * (i / steps), y: a[1] + (b[1] - a[1]) * (i / steps) });
+      }
+    }
+    return pts;
+  };
+  const circleFrom = (n, startAngle) => {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const t = startAngle + i * 2 * Math.PI / n;
+      pts.push({ x: 200 + 120 * Math.cos(t), y: 200 + 120 * Math.sin(t) });
+    }
+    return pts;
+  };
+  const TRI = [[200, 80], [360, 320], [40, 320]];
+  const DIA = [[200, 60], [380, 200], [200, 340], [20, 200]];
+  check("classifyStroke seam: a triangle starting on vertex 0 is a triangle",
+    classifyStroke(polyFrom(TRI, 14, 0)) === "triangle");
+  check("classifyStroke seam: a triangle starting on vertex 1 is a triangle",
+    classifyStroke(polyFrom(TRI, 14, 1)) === "triangle");
+  check("classifyStroke seam: a triangle starting on vertex 2 is a triangle",
+    classifyStroke(polyFrom(TRI, 14, 2)) === "triangle");
+  check("classifyStroke seam: a triangle starting mid-edge is a triangle",
+    classifyStroke(polyFromMidEdge(TRI, 14)) === "triangle");
+  check("classifyStroke seam: a long triangle starting on a vertex is a triangle (stride > 1, closing sample forced)",
+    classifyStroke(polyFrom(TRI, 30, 0)) === "triangle");
+  check("classifyStroke seam: a diamond starting on vertex 0 is a diamond",
+    classifyStroke(polyFrom(DIA, 12, 0)) === "diamond");
+  check("classifyStroke seam: a diamond starting on vertex 1 is a diamond",
+    classifyStroke(polyFrom(DIA, 12, 1)) === "diamond");
+  check("classifyStroke seam: a diamond starting mid-edge is a diamond",
+    classifyStroke(polyFromMidEdge(DIA, 8)) === "diamond");
+  check("classifyStroke seam: a circle starting at angle 0 is a circle",
+    classifyStroke(circleFrom(40, 0)) === "circle");
+  check("classifyStroke seam: a circle starting at a quarter turn is a circle",
+    classifyStroke(circleFrom(40, Math.PI / 2)) === "circle");
+  check("classifyStroke seam: an open stroke is no shape (gate)",
+    classifyStroke(Array.from({ length: 20 }, (_, i) => ({ x: 50 + i * 15, y: 100 }))) === null);
+  check("classifyStroke seam: a too-small stroke is no shape (gate)",
+    classifyStroke(polyFrom([[200, 200], [210, 220], [190, 220]], 5, 0)) === null);
+  check("classifyStroke seam: fewer than 6 points is no shape (gate)",
+    classifyStroke(polyFrom(TRI, 1, 0).slice(0, 5)) === null);
+}

@@ -1,0 +1,295 @@
+=== cdp L1760-1870 (console section intro, conRun def search) ===
+1780:  async function conRun(line) {
+1817:    (await conRun("version")).includes(`EE ${shipEE}`),
+1820:    (await conRun("purse")).includes("flux"));
+1822:    (await conRun("gravity")).includes("subspace"));
+1823:  const geoOut = await conRun("geometry");
+1829:    (await conRun("bridge")).includes("PASS"));
+1914:    const veerOut = await conRun("rift-veer");
+1983:    const straightOut = await conRun("rift-straight");
+2028:    const slopeOut = await conRun("rift-slope");
+2054:  const runallOut = await conRun("runall");
+1760:   check("fox vision: putting the sense down restores the glimpses",
+1761:     await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true &&
+1762:     await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) === false`, 30000, "keeper unlit"));
+1763:   await key("n", "KeyN");
+1764:   await sleep(200);
+1765:   await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+1766:   check("fox vision: leaving the Hall puts the sense down",
+1767:     await waitFor("NOVA_FOX3.foxVisionState().on === false", 15000, "vision auto-off"));
+1768:   // --- the in-game test console (2026-11-26): the checks moved
+1769:   // into the client. Driven here through the real input path
+1770:   // (Backquote key, typed commands) and the console's own handle;
+1771:   // every assertion is on what the console measured and printed,
+1772:   // never on a canned outcome. F-GROK-10: the traversal carve
+1773:   // has landed — the veer and slope legs are expected to CROSS,
+1774:   // and the checks below assert the post-carve behavior Grok's
+1775:   // play report (section 6) measured: a veer through the disc
+1776:   // crosses to Ashfall, and a standable rise crosses with the
+1777:   // ring standing on the ring's own ground. The pre-carve
+1778:   // asserts (FAIL + approach > 1.118 + the old trigger story,
+1779:   // and the anchoring story) are gone.
+1780:   async function conRun(line) {
+1781:     const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+1782:     await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+1783:     return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+1784:   }
+1785:   await key("`", "Backquote");
+1786:   await sleep(400);
+1787:   check("console: Backquote opens the in-game test console",
+1788:     await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+1789:     await evalJs("document.getElementById('nfconsole').style.display") === "block");
+1790:   const leakNotes = await evalJs("NOVA_FOX3.state.notesPlayed");
+1791:   const leakPos = await evalJs("JSON.stringify(NOVA_FOX3.state.pos)");
+1792:   await send("Input.insertText", { text: "where" });
+1793:   await key("Enter", "Enter");
+1794:   await sleep(500);
+1795:   const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+1796:   check("console: a typed command runs and prints a live readout",
+1797:     whereOut.includes("> where") && whereOut.includes("scroll"));
+1798:   check("console: typing never reaches the game (no notes, no walking)",
+1799:     await evalJs("NOVA_FOX3.state.notesPlayed") === leakNotes &&
+1800:     await evalJs("JSON.stringify(NOVA_FOX3.state.pos)") === leakPos,
+1801:     `notes ${leakNotes} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+1802:   // A2-HARNESS: the expected EE is this build's own NF_SHIP_EE
+1803:   // token, read from the built HTML this run loaded — never a
+1804:   // hardcoded epoch. A build stamped with another EE still passes;
+1805:   // a version output naming any other EE still fails. (Falls back
+1806:   // to the token's on-screen stand, #ee-line, when the loaded URL
+1807:   // is not a local file.)
+1808:   const shipEE = (() => {
+1809:     try {
+1810:       const m = readFileSync(fileURLToPath(URL), "utf8")
+1811:         .match(/NF_SHIP_EE:(\d+)/);
+1812:       return m ? m[1] : null;
+1813:     } catch (e) { return null; }
+1814:   })() || (await evalJs("document.getElementById('ee-line').textContent"))
+1815:     .replace(/\D/g, "");
+1816:   check("console: version reports the build's ship EE",
+1817:     (await conRun("version")).includes(`EE ${shipEE}`),
+1818:     `build token EE ${shipEE}`);
+1819:   check("console: purse reads the live economy state",
+1820:     (await conRun("purse")).includes("flux"));
+1821:   check("console: gravity reports the subspace value",
+1822:     (await conRun("gravity")).includes("subspace"));
+1823:   const geoOut = await conRun("geometry");
+1824:   check("console: geometry check passes against the live function",
+1825:     geoOut.includes("PASS") && geoOut.includes("1.5571"), geoOut.trim().split("\n").pop());
+1826:   check("console: the geometry check measures the dead band",
+1827:     geoOut.includes("dead ground"), geoOut.trim());
+1828:   check("console: bridge check resolves the tune live",
+1829:     (await conRun("bridge")).includes("PASS"));
+1830:   // Terrain at hand, measured off the live heightAt (surfaceY):
+1831:   // a flat stance (a level 3.4-block path) and a steep one (a
+1832:   // STANDABLE rise across the gap: steepest rise in [2.4, 4.0]
+1833:   // — Grok's slope case, F-GROK-10; the first cliff >= 2.6 is
+1834:   // not the slope case, a cliff legitimately fails the 2.4
+1835:   // height gate), wherever the fox now is.
+1836:   const terrain = await evalJs(`(() => {
+1837:     const S = NOVA_FOX3, st = S.state;
+1838:     const g = (x, z) => S.surfaceY(x, z) - 1;
+1839:     const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+1840:     let flat = null, steep = null;
+1841:     for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+1842:       for (let z = cz - 48; z <= cz + 48 && !(flat && steep); z++) {
+1843:         const g0 = g(x, z);
+1844:         let maxRise = -Infinity;
+1845:         for (let i = 0; i < 36; i++) {
+1846:           const yaw = i / 36 * Math.PI * 2;
+1847:           const gr = g(Math.floor(x + 0.5 - Math.sin(yaw) * 3.4), Math.floor(z + 0.5 - Math.cos(yaw) * 3.4));
+1848:           if (gr - g0 > maxRise) maxRise = gr - g0;
+1849:           if (!flat && maxRise <= 1) {
+1850:             let level = true;
+1851:             for (const s of [0.85, 1.7, 2.55, 3.4]) {
+1852:               const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+1853:               if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+1854:             }
+1855:             if (level) flat = { x, z, yaw };
+1856:           }
+1857:         }
+1858:         if (!steep && maxRise >= 2.4 && maxRise <= 4.0) steep = { x, z, rise: maxRise };
+1859:       }
+1860:     }
+1861:     return { flat, steep };
+1862:   })()`);
+1863:   check("console: terrain for the legs exists in this realm (flat + steep)",
+1864:     !!terrain.flat && !!terrain.steep, JSON.stringify(terrain));
+1865:   if (terrain.flat) {
+1866:     // A2-HARNESS: the veer leg is measured from a
+1867:     // matched-terrain Nova stance (the investigator's method:
+1868:     // verbatim terrain search + token + rift-veer). The terrain
+1869:     // above was searched wherever the sequence left the fox — in
+1870:     // the full run that is Ashfall ground, where the same probe
+=== cdp L1900-2070 ===
+1900:     }
+1901:     return { flat, steep };
+1902:   })()`);
+1903:       if (veerTerrain && veerTerrain.flat) terrain.flat = veerTerrain.flat;
+1904:     }
+1905:     await evalJs(`NOVA_FOX3.teleportTo(${terrain.flat.x}, ${terrain.flat.z})`);
+1906:     await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+1907:     // S-2b (EE 1105): the legs refuse in themselves now, so
+1908:     // this section stands the token for each traversal leg
+1909:     // it runs — the S-2 accommodation, extended from
+1910:     // straight to veer, slope, and runall — and removes it
+1911:     // again after each, so the sections below still meet
+1912:     // the logged-out fox they assert.
+1913:     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+1914:     const veerOut = await conRun("rift-veer");
+1915:     await evalJs("localStorage.removeItem('nova-phox-token')");
+1916:     const veerD = veerOut.match(/closest approach ([\d.]+)/);
+1917:     check("console: veer probe measures a real closest approach",
+1918:       !!veerD, veerOut.trim().split("\n").pop());
+1919:     // F-GROK-10 (Grok's play report, section 6): the carve —
+1920:     // a veer through the visible disc now CROSSES. Grok's
+1921:     // replacement assertions, as written.
+1922:     const veerDisc = veerOut.match(/of a ([\d.]+) disc/);
+1923:     check("console: veer probe crosses to Ashfall Haven (the carve)",
+1924:       /PASS\s+crossed to Ashfall/.test(veerOut),
+1925:       veerOut.trim().split("\n").pop());
+1926:     check("console: veer probe's closest approach is inside the disc",
+1927:       !!veerD && !!veerDisc && Number(veerD[1]) <= Number(veerDisc[1]),
+1928:       veerOut.trim().split("\n").pop());
+1929:     check("console: veer probe tells no pre-carve story (no dead band, no 1.118 trigger)",
+1930:       !veerOut.includes("did not take him") &&
+1931:       !veerOut.includes("trigger radius of 1.118"),
+1932:       veerOut.trim().split("\n").pop());
+1933:     // A2-HARNESS (fix batch #2, D): the veer leg above crosses
+1934:     // the fox to Ashfall and leaves it there — teleportTo does
+1935:     // not change realm, so standing this leg on the Nova flat
+1936:     // stance while stranded would measure Ashfall ground under
+1937:     // Ashfall's gravity residue with worn HP: the fox goes down
+1938:     // and the slope legs below never run (Jenkins #36,
+1939:     // investigator cluster D). Apply the veer leg's own pattern:
+1940:     // if the fox is not in Nova, cross home by the bridge tune
+1941:     // and re-run the terrain search verbatim in Nova, adopting
+1942:     // its flat stance, before the teleport.
+1943:     if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+1944:       await crossHomeToNova();
+1945:       const straightTerrain = await evalJs(`(() => {
+1946:     const S = NOVA_FOX3, st = S.state;
+1947:     const g = (x, z) => S.surfaceY(x, z) - 1;
+1948:     const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+1949:     let flat = null, steep = null;
+1950:     for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+1951:       for (let z = cz - 48; z <= cz + 48 && !(flat && steep); z++) {
+1952:         const g0 = g(x, z);
+1953:         let maxRise = -Infinity;
+1954:         for (let i = 0; i < 36; i++) {
+1955:           const yaw = i / 36 * Math.PI * 2;
+1956:           const gr = g(Math.floor(x + 0.5 - Math.sin(yaw) * 3.4), Math.floor(z + 0.5 - Math.cos(yaw) * 3.4));
+1957:           if (gr - g0 > maxRise) maxRise = gr - g0;
+1958:           if (!flat && maxRise <= 1) {
+1959:             let level = true;
+1960:             for (const s of [0.85, 1.7, 2.55, 3.4]) {
+1961:               const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+1962:               if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+1963:             }
+1964:             if (level) flat = { x, z, yaw };
+1965:           }
+1966:         }
+1967:         if (!steep && maxRise >= 2.4 && maxRise <= 4.0) steep = { x, z, rise: maxRise };
+1968:       }
+1969:     }
+1970:     return { flat, steep };
+1971:   })()`);
+1972:       if (straightTerrain && straightTerrain.flat) terrain.flat = straightTerrain.flat;
+1973:     }
+1974:     await evalJs(`NOVA_FOX3.teleportTo(${terrain.flat.x}, ${terrain.flat.z})`);
+1975:     await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+1976:     // S-2 (EE 1100): rift-straight is signed-in-only in the client
+1977:     // now (the console gate — a traversal test in a shared world
+1978:     // stands behind the login token). This section runs the leg as
+1979:     // a signed-in fox: the token stands only for this one command
+1980:     // and is removed again immediately, so the merge and door
+1981:     // sections below still meet the logged-out fox they assert.
+1982:     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+1983:     const straightOut = await conRun("rift-straight");
+1984:     await evalJs("localStorage.removeItem('nova-phox-token')");
+1985:     check("console: straight probe crosses dead-center on flat ground",
+1986:       straightOut.includes("PASS") && straightOut.includes("crossed"),
+1987:       straightOut.trim().split("\n").pop());
+1988:   }
+1989:   if (terrain.steep) {
+1990:     // A2-HARNESS (fix batch #2, D): the same realm normalization
+1991:     // as the straight leg above — the straight probe's crossing
+1992:     // can leave the fox in Ashfall, and this leg's stance must
+1993:     // be Nova's own steep ground, measured in Nova, before the
+1994:     // teleport (teleportTo does not change realm).
+1995:     if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+1996:       await crossHomeToNova();
+1997:       const slopeTerrain = await evalJs(`(() => {
+1998:     const S = NOVA_FOX3, st = S.state;
+1999:     const g = (x, z) => S.surfaceY(x, z) - 1;
+2000:     const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+2001:     let flat = null, steep = null;
+2002:     for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+2003:       for (let z = cz - 48; z <= cz + 48 && !(flat && steep); z++) {
+2004:         const g0 = g(x, z);
+2005:         let maxRise = -Infinity;
+2006:         for (let i = 0; i < 36; i++) {
+2007:           const yaw = i / 36 * Math.PI * 2;
+2008:           const gr = g(Math.floor(x + 0.5 - Math.sin(yaw) * 3.4), Math.floor(z + 0.5 - Math.cos(yaw) * 3.4));
+2009:           if (gr - g0 > maxRise) maxRise = gr - g0;
+2010:           if (!flat && maxRise <= 1) {
+2011:             let level = true;
+2012:             for (const s of [0.85, 1.7, 2.55, 3.4]) {
+2013:               const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
+2014:               if (Math.abs(gs - g0) > 0.5) { level = false; break; }
+2015:             }
+2016:             if (level) flat = { x, z, yaw };
+2017:           }
+2018:         }
+2019:         if (!steep && maxRise >= 2.4 && maxRise <= 4.0) steep = { x, z, rise: maxRise };
+2020:       }
+2021:     }
+2022:     return { flat, steep };
+2023:   })()`);
+2024:       if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+2025:     }
+2026:     await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+2027:     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2028:     const slopeOut = await conRun("rift-slope");
+2029:     await evalJs("localStorage.removeItem('nova-phox-token')");
+2030:     check("console: slope probe runs on a real rise",
+2031:       slopeOut.includes("steepest rise"),
+2032:       slopeOut.trim().split("\n").pop());
+2033:     // F-GROK-10 (Grok's play report, section 6): the slope leg
+2034:     // stands on a STANDABLE rise (terrain.steep above is a rise
+2035:     // in [2.4, 4.0] across the 3.4-block gap, not the first
+2036:     // cliff >= 2.6). Grok's replacement assertions, as written:
+2037:     // the anchoring regression assert (the ring's feetY IS the
+2038:     // ring's own ground), the crossing, no pre-carve story.
+2039:     const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+2040:     const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2041:     check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2042:       !!slopeFeet && !!slopeRingGround &&
+2043:       Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+2044:       slopeOut.trim().split("\n").pop());
+2045:     check("console: slope probe crosses on a standable rise (the carve)",
+2046:       /PASS\s+crossed/.test(slopeOut),
+2047:       slopeOut.trim().split("\n").pop());
+2048:     check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2049:       !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2050:       !slopeOut.includes("anchored to the ground where the tune was played"),
+2051:       slopeOut.trim().split("\n").pop());
+2052:   }
+2053:   await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2054:   const runallOut = await conRun("runall");
+2055:   await evalJs("localStorage.removeItem('nova-phox-token')");
+2056:   check("console: runall summarizes real counts, geometry among them",
+2057:     /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+2058:     runallOut.includes("geometry: pass"),
+2059:     runallOut.trim().split("\n").pop());
+2060:   await key("`", "Backquote");
+2061:   await sleep(200);
+2062:   check("console: Backquote closes it again",
+2063:     await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+2064:   const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2065:   await keyDown("w", "KeyW");
+2066:   await sleep(900);
+2067:   await keyUp("w", "KeyW");
+2068:   const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2069:   check("console: play resumes unbroken after it closes",
+2070:     Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+DIAG3_DONE

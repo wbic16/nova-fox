@@ -1,0 +1,75 @@
+468:    PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+479:            module_names[_c] = PART_NAMES[_ci]
+483:    assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
+    PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+                  "economy", "identity", "solver", "forms", "speedrun", "banter",
+                  "scheme", "ideas", "collectibles", "questgivers", "xfactor", "gdial",
+                  "feedback", "shiplog", "mp", "music", "game"]
+    module_coords = []
+    module_names = {}
+    _ci = 0
+    for _i, _t in enumerate(stripped_parts):
+        _c = f"1.1.2/1.1.{_i + 1}/1.1.1"
+        module_coords.append(_c)
+        if _t:
+            module_names[_c] = PART_NAMES[_ci]
+            _ci += 1
+        else:
+            module_names[_c] = "join"
+    assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
+    shell_text = stamp(read("page3.html"))
+    assert "/*__BUILT_MODULE__*/" in shell_text
+
+    # The asset directory: the same raw files Full embeds, plus the
+    # film and poster, with a sha256 manifest (name -> bytes/sha256).
+    def _snapshot_git_guard(path):
+        # GATE-RULES rule 6 (EE 1631): per-epoch snapshot output under
+        # assets/<EE>/ is build output. It must be git-ignored and
+        # untracked; if either fails, the duplicate-checkin pattern is
+        # back - fail the build loudly rather than feed it.
+        top = None
+        try:
+            _r = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                                capture_output=True, text=True, cwd=HERE)
+            if _r.returncode == 0:
+    print(f"lite: comment strip freed {_pre_strip - len(lite_module)} bytes")
+    # ---- T-3 (EE 1130, Will): Lite is a loader + a .phext.gz ----
+    # The monolithic lite.html is retired. The Lite module survives
+    # whole: it is carried as scrolls of one phext (below), and the
+    # loader joins the module scrolls with newlines to rebuild the
+    # exact bytes stripped and node-checked above. Fail closed on
+    # any drift: per-part strips must reassemble into lite_module.
+    lite_parts = list(parts)
+    lite_parts[lite_parts.index(narration_js)] = lite_js
+    lite_parts[lite_parts.index(intro_js)] = lite_intro
+    stripped_parts = [strip_full_line_comments(t) for t in lite_parts]
+    assert "\n".join(stripped_parts) == lite_module, \
+        "per-part strip assembly differs from the whole-module strip"
+    PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+                  "economy", "identity", "solver", "forms", "speedrun", "banter",
+                  "scheme", "ideas", "collectibles", "questgivers", "xfactor", "gdial",
+                  "feedback", "shiplog", "mp", "music", "game"]
+    module_coords = []
+    module_names = {}
+    _ci = 0
+    for _i, _t in enumerate(stripped_parts):
+        _c = f"1.1.2/1.1.{_i + 1}/1.1.1"
+        module_coords.append(_c)
+        if _t:
+            module_names[_c] = PART_NAMES[_ci]
+            _ci += 1
+        else:
+            module_names[_c] = "join"
+    assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
+    shell_text = stamp(read("page3.html"))
+    assert "/*__BUILT_MODULE__*/" in shell_text
+
+    # The asset directory: the same raw files Full embeds, plus the
+    # film and poster, with a sha256 manifest (name -> bytes/sha256).
+    def _snapshot_git_guard(path):
+        # GATE-RULES rule 6 (EE 1631): per-epoch snapshot output under
+        # assets/<EE>/ is build output. It must be git-ignored and
+        # untracked; if either fails, the duplicate-checkin pattern is
+        # back - fail the build loudly rather than feed it.
+        top = None
+        try:

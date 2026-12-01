@@ -1,0 +1,393 @@
+=== DUNGEON def 445-530 ===
+}
+
+// ---------- the quest (Nova Prime): the Deep Stone ----------------------
+// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+// a hall under the hill, a glowing deep stone at its far end, and a
+// guardian the subspace keeps there.
+
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+// Joy's barrow line sets it up: "Find the Shadow, strike at the
+// Heart. Your vision alone can fix it." Fox Vision is that vision.
+// Inside the Hall the fox's sight agrees with every familiar's
+// slice at once, out to the range at which subspace itself keeps
+// a familiar engaged with the fox — its haunt radius. (The words
+// "subspace range" live in these comments and the view's only;
+// nothing player-facing names the mechanism.)
+
+// The familiar's subspace range, in Life cells: the haunt radius
+// the physics tick hunts within (see tick()). One constant, two
+// readers — the hunt and the Vision can never drift apart.
+export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+export const AGGRO_TICKS = 300; // EE 1023: a struck familiar's grudge, in physics ticks (~3 min)
+// EE 1088 (P-3): monsters, second pass — the pack remembers, and the
+// ground it hunts over is the ground as edited.
+export const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+export const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
+export const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+// F-GAME-51 (EE 1420): acceleration control — a monster's velocity
+// changes only through a bounded acceleration, and its position
+// only through its velocity. A_kind (cells/tick^2) is the spool a
+// fox can see. Desired-speed ceilings (the monsterSpeed
+// composition, PURSUIT_CAP_CELLS) survive as limits on the
+// DESIRED velocity, which v' = v + a can never overshoot — a
+// true |v| invariant, not a clamp applied to v.
+export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+export const GUARDIAN_RUSH_ACCEL = 4.0; // the lunge: full rush pace inside one tick, as a body
+export const RECOIL_IMPULSE = 2.0; // _monsterStepBack's kick, in cells/tick of velocity
+// F-GAME-96 (EE 1613, Will: "include monster recoil when struck - they
+// also get more aggressive per hit"): a LANDED strike (strikeMonster,
+// past the brace/glance return) does two things to the struck thing.
+// (a) RECOIL: an impulse in velocity away from the striker —
+// STRIKE_RECOIL_IMPULSE, the contact recoil's magnitude (one step
+// back, not three), halved for the guardian. The impulse writes NO
+// position; displacement happens only as the ordinary integrations
+// carry the velocity, so every recoil step passes _monsterMove's
+// constraint pass (_monsterEnterable: the F-GAME-44 bubble plus
+// _monsterPassable's ground-jump <= 3 and the guardian's Hall
+// bounds) — no through walls, no off ledges, no softlocks, by
+// construction. This is physics state, distinct from and composing
+// with F-GAME-95's mesh-only strikeFlinchTicks and the older
+// recoilTicks mesh flinch; neither of those is touched.
+// (b) AGGRESSION: m.hitsTaken counts landed strikes taken in the
+// current fight; the escalation level is capped at
+// AGGRESSION_MAX_HITS. Two dials move, both INSIDE the fight:
+// the accel rate (monsterAccelFor, below) and the strike cadence
+// (monsterActionInterval). Engage range is deliberately NOT a dial
+// (extending FAMILIAR_RANGE_CELLS would extend pursuit against
+// F-GAME-42) and grudge length is NOT extended (a landed strike
+// already refreshes the full AGGRO_TICKS). No dial raises a desired
+// velocity, so the EE 1427/1429 ceilings stand at every hit count.
+export const STRIKE_RECOIL_IMPULSE = 2.0; // a landed strike's kick, in cells/tick of velocity
+export const STRIKE_RECOIL_BOSS_FACTOR = 0.5; // the guardian recoils at half impulse — rooted, like its flinch (F-GAME-95)
+export const AGGRESSION_MAX_HITS = 4; // the named escalation cap: hits past the fourth add nothing
+export const AGGRESSION_ACCEL_PER_HIT = 0.25; // accel-rate gain per hit taken, up to the cap (x2.0 at the cap)
+export function aggressionLevel(m) {
+  return Math.max(0, Math.min(AGGRESSION_MAX_HITS, (m && m.hitsTaken) || 0));
+}
+export function monsterAggression(m) {
+=== Hall volume gen 4140,4360 ===
+export function geoEditRefusal(realmId, x, y, z, block) {
+  // The arrival pad, any realm: carving strands arrivals in a pit,
+  // filling buries them. The surface block and the air above it.
+  const a = ARRIVAL[realmId];
+  if (a && Math.abs(x - a.x) <= 1 && Math.abs(z - a.z) <= 1) {
+    const h = heightAt(realmId, x, z);
+    if (y === h || y === h + 1) return "spawn";
+  }
+  if (realmId !== DUNGEON.realm) return null;
+  const d = DUNGEON;
+  // The Deep Stone and the pedestal it stands on: the goal is not
+  // geometry.
+  if (x === d.deepStone.x && z === d.deepStone.z &&
+      (y === d.deepStone.y || y === d.deepStone.y - 1)) return "deepstone";
+  // The Hall's volume — its built structure and its interior air.
+  // The Hall is a built place, not terrain.
+  if (x >= d.x0 && x <= d.x1 && z >= d.z0 && z <= d.z1 &&
+      y >= d.floorY && y <= d.ceilY) return "hall";
+  // The entrance shaft: a solid fill above the ceiling seals the
+  // only route down. Carving the shaft's walls seals nothing.
+  if (block !== BLOCK.AIR &&
+      Math.abs(x - d.shaftX) <= 1 && Math.abs(z - d.shaftZ) <= 1 &&
+      y > d.ceilY) return "sealed-route";
+  return null;
+}
+
+// ---------- fight skills, tier 2: the world skills (EE 1087 batch, P-4) -----
+// Tier 1 (demo35) drew on the fox; tier 2 draws each skill from a
+// world system — the geometry record, the realm's declared gravity,
+// the spectral flute. The pure arithmetic lives here, beside the
+// systems themselves; the view (game3.js) holds the stamps and the
+// verbs. Nothing in this section writes to any scroll: the feint is
+// read-only by construction, the snare is a field on the monster,
+// and the shaping strike writes through P-1's geometry path in the
+// view, gated by the pure gate below.
+
+// The shaping strike's combat rate limit: one block mid-fight can
+// never out-dig the shaping tools. A chisel stroke at the grand
+// brush writes 16 geometry lines at a click; the strike writes ONE
+// line, at most once per SHAPE_STRIKE_CD_MS, and at most
+// SHAPE_STRIKE_WINDOW_MAX times in any SHAPE_STRIKE_WINDOW_MS
+// window — a small, named share of the gateway's ~115/min insert
+// budget the whole chart shares. Pure gate; the view keeps the
+// counters (lastMs, windowStartMs, windowCount).
+export const SHAPE_STRIKE_CD_MS = 1200;
+export const SHAPE_STRIKE_WINDOW_MS = 60000;
+export const SHAPE_STRIKE_WINDOW_MAX = 30;
+export function shapeStrikeAllowed(nowMs, lastMs, windowStartMs, windowCount) {
+  if (nowMs - lastMs < SHAPE_STRIKE_CD_MS) return false;
+  if (nowMs - windowStartMs < SHAPE_STRIKE_WINDOW_MS &&
+      windowCount >= SHAPE_STRIKE_WINDOW_MAX) return false;
+  return true;
+}
+
+// The gravity feint: for a breath, the fox's personal gravity
+// tilts toward the dodge. feintAccel returns the acceleration the
+// movement step integrates (blocks/s^2): standing gravity is
+// -23 * gravDir on y (the game's gravity constant, the view's own
+// term); feinting quarters that pull (FEINT_GRAV_SCALE — the fox
+// hangs) and lends the sideways bias FEINT_BIAS along the dodge
+// direction. The y term follows gravDir, so the feint hangs
+// toward the ceiling in an inverted realm exactly as it hangs
+// toward the floor in an honest one. It reads the realm's
+// declared down; it writes nothing, anywhere.
+export const FEINT_GRAV_SCALE = 0.25;
+export const FEINT_BIAS = 30;
+export function feintAccel(gravDir, dirX, dirZ, active) {
+  if (!active) return { ax: 0, ay: -23 * gravDir, az: 0 };
+  return {
+    ax: dirX * FEINT_BIAS,
+    ay: -23 * gravDir * FEINT_GRAV_SCALE,
+    az: dirZ * FEINT_BIAS,
+  };
+}
+
+// The flute snare: a thing of the dark that hears the spectral
+// flute moves at SNARE_FACTOR for SNARE_TICKS physics ticks (the
+// tick runs every 650 ms; 6 ticks is about 3.9 s from the last
+// note). Monster movement is whole cell-steps per tick, so the
+// halving is an accumulator carried on the monster: snaredSteps
+// feeds the tick's step count through it, and the whole steps
+// come out averaging exactly SNARE_FACTOR over any window
+// (speed 1 alternates 0,1; speed 2 takes 1; speed 3 takes 1,2).
+export const SNARE_TICKS = 6;
+export const SNARE_FACTOR = 0.5;
+export function snareStepSplit(acc, steps) {
+  const total = (acc || 0) + steps * SNARE_FACTOR;
+  const whole = Math.floor(total);
+  return [whole, total - whole];
+}
+export function snaredSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._snareAcc, steps);
+  m._snareAcc = acc;
+  return whole;
+}
+
+// Item #6 (THE CINDER HUSK): the husk's own pace. It is slow by
+// nature, not by status — the snare's step-split discipline above
+// applied through its own accumulator (never the snare's field:
+// the husk is deaf, and the two must never share a ledger). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function huskSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._huskAcc, steps);
+  m._huskAcc = acc;
+  return whole;
+}
+
+// Item #6: whether an Ashfall scroll rises a husk instead of a
+// surface thing — one in four, hashed on the scroll's own identity
+// (the realm seed and its coordinates, the phase/role hash idiom),
+// so every derivation of the same scroll agrees.
+export function huskRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|husk|${sx},${sy}`) % 4 === 0;
+}
+
+// THE FLICKER: its fixed, readable beat — never randomized. It bursts
+// for FLICKER_BURST_TICKS ticks, then holds perfectly still for
+// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
+// the tick slows its burst pace to ordinary glimmer pace).
+export const FLICKER_BURST_TICKS = 3;
+export const FLICKER_STOP_TICKS = 6;
+export const FLICKER_SNARED_STOP_TICKS = 10;
+export function flickerCycleTicks(snared) {
+  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+}
+export function flickerRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
+}
+
+// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned
+// per MONSTER-REDESIGN-UNCANNY §3.1 — the 1928 mouse (Steamboat Willie
+// iteration, public domain 2024): round ears, long thin tail, button
+// shorts, oversized shoes, BARE knuckled hands, subspace monochrome.
+// The wrongness is measured, and the measures live here as named
+// constants + pure helpers so the suite can pin them exactly. The
+// kind id stays "flicker" — its phase behaviour, fight tables, accel
+// entry (2.0) and F-GAME-44 gates are untouched; this is its body,
+// face, timing and voice, rebuilt with care.
+export const WHISTLER_HEAD_D = 0.704; // head diameter, local units
+export const WHISTLER_TOTAL_H = 1.5488; // = WHISTLER_HEAD_D x 2.2 exactly // total standing height, local units
+export const WHISTLER_HEAD_TO_BODY_RATIO = 2.2; // head : total = 1 : 2.2 (the model's sheet reads ~1:3)
+export const WHISTLER_ARM_BASE = 0.7; // the proportional arm for this body, local units
+export const WHISTLER_ARM_FACTOR = 1.12; // arms +12% long — the hands reach the knees
+export function whistlerArmLength() { return WHISTLER_ARM_BASE * WHISTLER_ARM_FACTOR; }
+export const WHISTLER_TAIL_BASE = 0.951; // the proportional tail for this body, local units
+export const WHISTLER_TAIL_FACTOR = 1.3; // tail +30% long
+export const WHISTLER_TAIL_SEGMENTS = 6; // the tail is its own articulated chain, not a line
+export const WHISTLER_TAIL_LAG_MS = 400; // it moves against his turn — ~0.4 s of lag
+export function whistlerTailLength() { return WHISTLER_TAIL_BASE * WHISTLER_TAIL_FACTOR; }
+// The split blink: left eye, then the right 180–260 ms later, NEVER
+// together; while he is out of phase the eyes stay open, unblinking.
+export const WHISTLER_BLINK_CYCLE_MS = 3600;
+export const WHISTLER_BLINK_CLOSE_MS = 140;
+export const WHISTLER_BLINK_OFFSET_MS = 220; // inside the designed 180–260 ms band
+export function whistlerBlinkState(tMs, outOfPhase) {
+  if (outOfPhase) return { leftClosed: false, rightClosed: false };
+  const t = ((tMs % WHISTLER_BLINK_CYCLE_MS) + WHISTLER_BLINK_CYCLE_MS) % WHISTLER_BLINK_CYCLE_MS;
+  return {
+    leftClosed: t < WHISTLER_BLINK_CLOSE_MS,
+    rightClosed: t >= WHISTLER_BLINK_OFFSET_MS && t < WHISTLER_BLINK_OFFSET_MS + WHISTLER_BLINK_CLOSE_MS,
+  };
+}
+// The grin: the 1928 grin widened 15%, held 2.5 s past disengage.
+export const WHISTLER_GRIN_BASE_W = 0.3;
+export const WHISTLER_GRIN_FACTOR = 1.15;
+export const WHISTLER_GRIN_HOLD_MS = 2500;
+export function whistlerGrinWidth() { return WHISTLER_GRIN_BASE_W * WHISTLER_GRIN_FACTOR; }
+export function whistlerGrinActive(engaged, msSinceDisengage) {
+  if (engaged) return true;
+  return msSinceDisengage !== null && msSinceDisengage !== undefined && msSinceDisengage <= WHISTLER_GRIN_HOLD_MS;
+}
+// Idle: absolute stillness (no breath) up to 4 s. The shipped stop is
+// FLICKER_STOP_TICKS x 650 ms = 3.9 s — inside this cap by design.
+export const WHISTLER_IDLE_STILL_MAX_MS = 4000;
+// Re-entry: he materializes mid-stride, with ONE frame of slide before
+// the accel curve catches him (the shipped accel model is unchanged).
+export const WHISTLER_REENTRY_SLIDE_FRAMES = 1;
+export const WHISTLER_REENTRY_SLIDE_CELLS = 0.3;
+// The gesture clock: advances only while he moves, frozen whole in
+// the stillness — so he resumes MID-gesture, never from a reset pose.
+export function whistlerGesturePhase(phase, moving, dtS) {
+  return moving ? phase + dtS * 7 : phase;
+}
+// The whistle: four notes of a familiar-feeling tune in tempo, the
+// fifth a quarter-tone flat (-50 cents), then silence one beat too
+// long (two beats where one is expected). Its volume does NOT fall
+// off with distance the way other sounds do — whistleGainAt is a
+// constant, and that constancy is the design.
+export const WHISTLE_BASE_HZ = 784;
+export const WHISTLE_SEMITONES = [0, 2, 4, 7, 9];
+export const WHISTLE_FLAT_CENTS = -50;
+export const WHISTLE_NOTE_MS = 240;
+export const WHISTLE_TRAILING_SILENCE_MS = 480;
+export const WHISTLE_GAIN = 0.16;
+export function whistleNoteHz(i) {
+  const semi = WHISTLE_SEMITONES[i] + (i === WHISTLE_SEMITONES.length - 1 ? WHISTLE_FLAT_CENTS / 100 : 0);
+  return WHISTLE_BASE_HZ * Math.pow(2, semi / 12);
+}
+export function whistleGainAt(distanceCells) { return WHISTLE_GAIN; }
+
+// THE CAPTAIN (F-GAME-90 slice 2, EE 1689 design): the guardian
+// redesigned per MONSTER-REDESIGN-UNCANNY §3.3 — Pete as depicted in
+// the 1928 cartoons (Steamboat Willie iteration, public domain 2024):
+// bulk, belly, peg leg, captain's posture, at guardian scale in the
+// Unexpected Hall. The wrongness is measured, and the measures live
+// here as named constants + pure helpers so the suite can pin them
+// exactly. The kind id stays "guardian" — its phases (exact-thirds,
+// F-GAME-61), bared Heart and its gate, slam with its shipped Y-gate,
+// shadow-spit / roar repertoire, hp and fight tables are untouched;
+// this is its body, gait, timing and voice, rebuilt with care.
+// Teaching addition (§3.3): authority kept too long in the dark.
+// --- Proportion: the head is 8% too SMALL for the bulk (the inverse
+// of the Whistler's drift — the roster varies its direction).
+export const CAPTAIN_HEAD_BASE_D = 0.68; // the proportional head diameter for this bulk, local units
+export const CAPTAIN_HEAD_SCALE = 0.92; // head 8% too small: the stated drift
+export function captainHeadD() { return CAPTAIN_HEAD_BASE_D * CAPTAIN_HEAD_SCALE; }
+export const CAPTAIN_TOTAL_H = 1.9; // total standing height, local units (before the shipped 1.7 guardian scale)
+// --- The limp: the peg leg is on the WRONG side from the 1928 frames
+// (the mesh carries it on the side the frames do not), and the gait
+// asymmetry is built into the accel model: accel on the whole-leg
+// stride 100%, on the peg stride 62%. A stride is CAPTAIN_STRIDE_CELLS
+=== guardianPhase ===
+671:export function guardianPhase(m) {
+856:export function guardianStrikeDamage(m, opts = {}) {
+3434:  // Phases derive from hp (guardianPhase): the fight tightens as
+3440:    const phase = guardianPhase(m);
+4402:// it at each phase change (guardianPhase) and wears it.
+// PAUSE: a stalker, once per engagement, plants for
+// STALK_PAUSE_TICKS when its distance to the fox first enters the
+// [MIN, MAX] mid-range band, then closes on its committed line.
+// Neither dynamic ever raises a desired velocity: the commit only
+// chooses WHICH cell is aimed at, and the pause only ever sets pace 0.
+export const COMMIT_TICKS = 8;
+export const COMMIT_RECAPTURE_CELLS = 2;
+export const STALK_PAUSE_TICKS = 3;
+export const STALK_PAUSE_MIN_CELLS = 5;
+export const STALK_PAUSE_MAX_CELLS = 8;
+
+// EE 1037 (item 3): the Shadow's phase, from its wounds alone —
+// phase 1 unwounded-ish (hp 21–30), phase 2 at hp <= 20 (it learns
+// the rush), phase 3 at hp <= 10 (shorter tells, shorter mercy).
+// F-GAME-61: the thresholds are the thirds of its depth (hp 30).
+export function guardianPhase(m) {
+  if (!m || m.kind !== "guardian") return 0;
+  return m.hp <= 10 ? 3 : m.hp <= 20 ? 2 : 1;
+}
+
+// EE 1037 (item 3): what a strike against the Shadow is WORTH, in
+// hit points of damage — the Heart gate, pure so the suite pins it
+// and the view quotes it. Exposed Heart: the weapon's damage, +1
+// for a charged blow (item 4). Shuttered Heart: a charged blow
+// cracks the shutter for 1; anything else glances — 0. Non-guardian
+// things are not gated: the weapon's damage stands.
+
+// ---------- Attempt 2 (A2-MONSTER): the fight clock ---------------------
+// Will (Play 1): "monster fights are no fun — write RPG-style actions
+// for the enemies that apply on timer ticks, have them morph and grow
+// more dangerous." The fight clock lives here, in subspace, beside
+// the hunt: while a thing is ENGAGED (or aggroed) with the fox in its
+// realm, its fight ticks accrue; on its action interval it performs
+// the next action in its kind's repertoire (a deterministic cycle —
+// every client reads the same fight); at its kind's thresholds it
+// MORPHS — a visible stage change the view renders larger and hotter
+// — and grows more dangerous: action damage rises with the stage,
+// the action interval shortens, and at the final stage its pursuit
+// gains a step. The wisp is exempt from all of it: it cannot hurt
+// you, learns no actions, and never morphs. The husk never summons
+// and never calls a pack — it is solitary (Item #6) — and no kind
+=== spawnMonster direct write 3215,3250 ===
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. 'surface' things and cinder husks
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+    if (m.kind === "wisp" || m.kind === "guardian") return false;
+    const nativeId = m.nativeRealmId ?? m.realmId;
+    m.realmId = toRealmId;
+    m.gx = gx;
+    m.gy = gy;
+    m.px = gx; m.py = gy; m.vx = 0; m.vy = 0; // F-GAME-51: a carried thing arrives at rest — its continuous state is re-placed with its cell
+    m.hx = gx;
+    m.hy = gy;
+    m.restTicks = 0;
+    m.mode = null; // EE 1088 (P-3): carried through a rift, the trail is cold
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("carry", `${realmById(toRealmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+      `the dark thing is carried through a rift from ${realmById(nativeId).name}, where it rose, to ${realmById(toRealmId).name}, where it now lives`);
+    return true;
+  }
+  monsterVisible(m) {
+    if (!m.alive) return false;
+    if (m.kind === "wisp") return true; // the training thing stays in the light
+    if (m.engaged) return true; // EE 995: engaged things do not fade
+    // Item #6: the husk does not phase-dance — it stays shown for
+    // two phases of three (the Bright Charm's longer glimpse is
+    // its natural state, inside this same visibility mechanism).
+    if (m.kind === "husk") return m.phase !== 2;

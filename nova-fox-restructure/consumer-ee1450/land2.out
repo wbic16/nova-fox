@@ -1,0 +1,121 @@
+=== CONSUMER EE1450 LAND2 (repair + redo) START ===
+now=2026-11-29T01:10:34-06:00 EE_NOW=1451
+pre_reset_head=8c6cda9c1ca04a1d4534c8392e2d75997b0e1346 origin_exo=d80111da4e06dc61d92b0033f3c1f063c6542b24 lsremote=d80111da4e06dc61d92b0033f3c1f063c6542b24	refs/heads/exo
+HEAD is now at d80111d demo88: slope-probe harness hardening — slope-crosses FAIL detail carries full slopeOut transcript (was last-line only)
+post_reset_head=d80111da4e06dc61d92b0033f3c1f063c6542b24 tracked_dirty=0 demo90=absent
+CHAIN_OK f60/f61 world
+CHAIN_OK f61/f62 world
+CHAIN_OK f61/f62 game3
+NOTE f60 game3 == f61 game3 (F61 touches no game3, expected)
+cp_exit=0
+diff_exit=0
+demo90_cdp_sha=068d3b0db70097ae13c42a8a737779f2312863c315dfbac187cab1f6be6b2ef3  builds/demo90/cdp_test3.mjs
+--- MR1 PLAYER IDENTITY ---
+identity.js sha=f76a3a09b6f982a6e40e437a4f94384d5b4fcf734ab00d134b1b02a542168c1c  builds/demo90/identity.js
+MERGE ID:game3 rc=0 file=builds/demo90/game3.js
+MERGE ID:test3 rc=0 file=builds/demo90/test3.mjs
+MERGE ID:build3 rc=0 file=builds/demo90/build3.py
+MERGE ID:page3 rc=0 file=builds/demo90/page3.html
+      1 NF_SHIP_EE:1440
+check identity OK
+check game3 OK
+check test3 OK
+ create mode 100644 builds/demo90/test3.mjs
+commit_now=ee53fe9b1c6fc0f19a2bcf0289b9a7b3ee010393
+-rw-rw---- 1 wbic16 wbic16 19041 Nov 29 01:10 builds/demo90/identity.js
+--- MR2 F-GAME-60 ---
+MERGE F60:world rc=0 file=builds/demo90/world.js
+MERGE F60:game3 rc=0 file=builds/demo90/game3.js
+MERGE F60:test3 rc=1 file=builds/demo90/test3.mjs
+CONFLICT_IN F60:test3 builds/demo90/test3.mjs rc=1
+9377:<<<<<<< builds/demo90/test3.mjs
+F60 test3 plain merge conflicted — retrying with --union (pin-append union)
+MERGE_UNION F60:test3 rc=0 file=builds/demo90/test3.mjs
+check world OK
+check game3 OK
+check test3 OK
+ create mode 100644 builds/demo90/world.js
+commit_now=168cd776da03b7459657470802672656c75b4573
+--- MR3 F-GAME-61 ---
+MERGE F61:world rc=0 file=builds/demo90/world.js
+MERGE F61:test3 rc=0 file=builds/demo90/test3.mjs
+check world OK
+check test3 OK
+ 2 files changed, 103 insertions(+), 18 deletions(-)
+commit_now=5f3cd1bc1d8fdade6d0b102cad1aa6e19a1d4069
+--- MR4 F-GAME-62 ---
+MERGE F62:game3 rc=0 file=builds/demo90/game3.js
+MERGE F62:world rc=0 file=builds/demo90/world.js
+MERGE F62:test3 rc=0 file=builds/demo90/test3.mjs
+joyAnchor_hits 1
+check world OK
+check game3 OK
+check test3 OK
+ 3 files changed, 169 insertions(+), 6 deletions(-)
+commit_now=7704ff479b6a42f602819ced030269da1dfc6639
+--- MR5 F-GAME-44 ---
+MERGE F44:game3 rc=0 file=builds/demo90/game3.js
+MERGE F44:world rc=0 file=builds/demo90/world.js
+MERGE F44:test3 rc=0 file=builds/demo90/test3.mjs
+fight_height_tol_hits 2
+check world OK
+check game3 OK
+check test3 OK
+ 3 files changed, 186 insertions(+), 5 deletions(-)
+commit_now=fd6d8d315a0cc5afa1ae7aeea37140287107e88c
+--- STACK RE-PIN check ---
+REPIN_NEEDED: applying named stack re-pin exactly as 1eb0e61
+repin_merge_rc=0
+literal1427_after 0
+7764:  const eeM = game.match(/NF_SHIP_EE:(\d+)/);
+9844:      (html.match(new RegExp(game.match(/NF_SHIP_EE:\d+/)[0], "g")) || []).length === 1 &&
+check test3 OK
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+commit_now=ebeddc136847390d26fa79b329ba3d67f95ebd93
+--- MR6 slope-probe verification ---
+demo90_cdp_sha=068d3b0db70097ae13c42a8a737779f2312863c315dfbac187cab1f6be6b2ef3  builds/demo90/cdp_test3.mjs
+    check("console: slope probe crosses on a standable rise (the carve)",
+      /PASS\s+crossed/.test(slopeOut),
+      slopeOut.trim());
+    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+--- COMPOSITION VERIFICATION vs phantom stacked ground truth (demo89 @ 22dff5d) ---
+IDENTICAL demo90/game3.js == demo89/game3.js
+IDENTICAL demo90/world.js == demo89/world.js
+DIFFERS demo90/test3.mjs vs demo89/test3.mjs: 2 diff-lines
+9849a9850
+> 
+IDENTICAL identity.js
+IDENTICAL build3.py (vs demo87)
+page3.html differs vs demo87 (stamp token expected): 4 diff-lines
+12c12
+< <title>Nova Fox (EE1440)</title>
+---
+> <title>Nova Fox (EE1427)</title>
+--- REGEN ---
+-rw-rw---- 1 wbic16 wbic16 19041 Nov 29 01:10 builds/demo90/identity.js
+lite: 35 voice files as raw assets under assets/1440/
+narration: 35 beats embedded, 25 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6252105 bytes (module 6185931 bytes)
+lite: comment strip freed 407812 bytes
+package: phext 2037525 B -> gz 466212 B (0.229), 43 scrolls
+lite.html (Lite loader): 10856 bytes
+assets/1440/: 51 files + manifest.json
+build_exit=0
+      1 NF_SHIP_EE:1440
+narration: 35 beats embedded, 25 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+regen_staged=798 files
+ create mode 100644 builds/demo90/xfactor.js
+commit_regen=0b32d0268759ef8d4054c4ad4154c36001cd5a84
+0b32d02 demo90: regenerate build outputs (build3.py --lite) after identity/F60/F61/F62/F44 landings (consumer EE 1450)
+ebeddc1 demo90: stack re-pin — identity stamp pin binds to the game source's own NF_SHIP_EE token (named stack re-pin, exactly as phantom 1eb0e61; consumer EE 1450)
+fd6d8d3 demo90: land F-GAME-44 delta — phantom fixes: fight vertical gate, front-hemisphere contact, edited-ground monster render, flicker flee law (consumer EE 1450; producer ee1440-phantom-f44 ed06e20+22dff5d)
+7704ff4 demo90: land F-GAME-62 delta — Joy stays in view: front-quarter joyAnchor + follow rate 10 (consumer EE 1450; producer ee1427-fixes 1bc8826, hub-local)
+5f3cd1b demo90: land F-GAME-61 delta — Hall boss hp 6 -> 30, phase thresholds at the thirds (consumer EE 1450; producer ee1427-fixes d28ccb5, hub-local)
+168cd77 demo90: land F-GAME-60 delta — the softlock: shaft foothold spiral + Hall rifts ground at the fox's standing level (consumer EE 1450; producer ee1427-fixes f5511e3, hub-local; test3 pin-append union)
+ee53fe9 demo90: land PLAYER IDENTITY delta (F-GAME-45/46/54/55/56/57/58) — identity.js + issuance/home/Hardcore/burn/rescue/viewport glue (consumer EE 1450; producer player-identity-build 500900f)
+d80111d demo88: slope-probe harness hardening — slope-crosses FAIL detail carries full slopeOut transcript (was last-line only)
+cb394e9 demo86: stamp NF_SHIP_EE:1440
+e0411b2 demo86: regenerate build outputs (build3.py --lite) after F-50/F-52/F-51 landings (consumer EE 1438)
+tracked_dirty_after=0
+=== LAND2 DONE ===

@@ -1,0 +1,509 @@
+===TIME EE===
+2026-11-29T03:33:16-06:00
+unix=1795944796 EE_NOW=1471
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+fetch_exit=0
+branch=exo
+head=8b141318e70ed36cd82b3763e3b708e862e7df91
+origin_exo=8b141318e70ed36cd82b3763e3b708e862e7df91
+lsremote=8b141318e70ed36cd82b3763e3b708e862e7df91	refs/heads/exo
+8b14131 demo92: stamp NF_SHIP_EE:1467
+6131851 demo92: remove stray probe scratch file left by the stratum pace probe
+6773936 demo92: THE STRATUM (monster stream) — build, unit 1644/0
+b313975 demo91: stamp NF_SHIP_EE:1458
+c6cd3b2 demo91: contact-noise fix (EE 1453) — F-GAME-44(b) near-zero offset counts as front; #24 e2e leg stands beside monster and faces it; overlap unit pins
+tracked_dirty=0
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+demo92_present:
+builds/demo92
+demo93_present:
+ls: cannot access 'builds/demo93': No such file or directory
+cdp_sha=5534e33ee30156e5d1db4225fdbacd5a082c05adfe57625f011733b4bff8d127
+index_sha=4c72a82de74d3efe4dfa55b335048089698e0242dde4363cbe8c427d68b8c4fa
+stamp_count=1
+NF_SHIP_EE:1467
+===CDP CROSSHOME 120-260===
+120:   }
+121:   if (r.exceptionDetails) {
+122:     throw new Error("page exception: " +
+123:       (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+124:   }
+125:   return r.result.value;
+126: }
+127: async function keyDown(k, code) {
+128:   await send("Input.dispatchKeyEvent", {
+129:     type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+130:   });
+131: }
+132: async function keyUp(k, code) {
+133:   await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+134: }
+135: async function key(k, code) {
+136:   await keyDown(k, code);
+137:   await sleep(90);
+138:   await keyUp(k, code);
+139:   await sleep(130);
+140: }
+141: // Playtest 1: a played tune OPENS a rift a few steps ahead instead
+142: // of teleporting — the crossing happens by walking through it.
+143: // A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+144: // composed scene runs far slower under SwiftShader than the legs
+145: // were tuned on, so a 12 s hold can expire mid-bore and the fox
+146: // stops short of the far side (the crossing is position-driven).
+147: // Hold W and poll for the target realm instead, with the same
+148: // 60 s patience crossHomeToNova uses; W is released the moment
+149: // the realm changes. Returns whether the crossing landed.
+150: async function walkThroughRift(targetRealm) {
+151:   await keyDown("w", "KeyW");
+152:   const crossed = await waitFor(
+153:     `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+154:     `walk through rift to ${targetRealm}`);
+155:   await keyUp("w", "KeyW");
+156:   return crossed;
+157: }
+158: async function crossHomeSnap(tag) {
+159:   const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+160:     realm: st.realm,
+161:     pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+162:     yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+163:     dead: !!st.dead, gravDir: st.gravDir }; })()`);
+164:   console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+165:   return s;
+166: }
+167: // A2-HARNESS: cross home to Nova Prime by the player's own path —
+168: // the bridge tune (1-4-9) opens the rift and walking through it
+169: // carries the fox home, exactly as the suite's home-crossing legs
+170: // do. A no-op when the fox already stands in Nova. Returns whether
+171: // the fox stands in Nova afterwards.
+172: async function crossHomeToNova() {
+173:   if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") return true;
+174:   // A2-HARNESS (fix batch #4): retry-until-crossed (up to 3
+175:   // attempts), and a corrected record on batch #3's gravDir
+176:   // write. The write cannot hold as gravity: updatePlayer
+177:   // reconciles gravDir from the subspace's per-scroll gravity
+178:   // every frame (game3.js), so no state write sets a realm's
+179:   // down. What the write actually does — measured in the #38
+180:   // strand state (Ashfall, flipped, fox on the vault) — is one
+181:   // frame deep: with gravDir desynced from the scroll's
+182:   // gravity, the reconcile moves the feet to the body span's
+183:   // other end on the first frame after teleportTo, so the
+184:   // flipped collision box starts clear of the ground instead
+185:   // of ratcheting through the floor to the world bottom
+186:   // (sampled: no write — 0 crossings in 5 attempts, the fox
+187:   // grounded at the ground plane and slid to y=0 while the
+188:   // rift stood at feetY 45; with the write — crossed in
+189:   // ~4.5 s, twice). It is kept, inside every attempt, as that
+190:   // teleport precondition — not as a gravity fix. The #37
+191:   // entry-state failure and #38's intermittency are addressed
+192:   // by the retry loop around it: a folded rift, a dead fox,
+193:   // or an attempt timeout retries from a fresh teleport.
+194:   for (let attempt = 1; attempt <= 3; attempt++) {
+195:     if ((await evalJs("NOVA_FOX3.state.gravDir")) === -1) {
+196:       await evalJs("NOVA_FOX3.state.gravDir = 1;");
+197:     }
+198:     await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+199:     await sleep(300);
+200:     await crossHomeSnap(`attempt ${attempt} start`);
+201:     await key("1", "Digit1");
+202:     await key("4", "Digit4");
+203:     await key("9", "Digit9");
+204:     // Walk until the crossing lands: on this build the passage is
+205:     // a walked corridor (the EE 995 transit), so a fixed hold is
+206:     // pace-dependent — hold W and poll for Nova instead, with a
+207:     // per-attempt patience of ~30 s. A folded rift (null after
+208:     // arming) or a dead fox fails the attempt early.
+209:     await keyDown("w", "KeyW");
+210:     let crossed = false;
+211:     let reason = "timeout";
+212:     const t0 = Date.now();
+213:     while (Date.now() - t0 < 30000) {
+214:       if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+215:         crossed = true;
+216:         reason = "crossed";
+217:         break;
+218:       }
+219:       if (await evalJs("!!NOVA_FOX3.state.dead")) { reason = "dead"; break; }
+220:       if (Date.now() - t0 > 4000 && Date.now() - t0 < 10000 &&
+221:           !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+222:           !(await evalJs("!!NOVA_FOX3.state.transit"))) { reason = "folded"; break; }
+223:       await sleep(250);
+224:     }
+225:     await keyUp("w", "KeyW");
+226:     await crossHomeSnap(`attempt ${attempt} exit crossed=${crossed} reason=${reason}`);
+227:     if (crossed) return true;
+228:     console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+229:   }
+230:   return false;
+231: }
+232: async function mouse(type, x, y, button, buttons, modifiers = 0) {
+233:   await send("Input.dispatchMouseEvent", {
+234:     type, x, y, button: button || "none", buttons: buttons || 0,
+235:     clickCount: 1, modifiers,
+236:   });
+237: }
+238: // Touch (2026-11-26 pass): real touch events through the same CDP
+239: // input path. touchEnd releases every point (empty list).
+240: async function touchEv(type, points) {
+241:   await send("Input.dispatchTouchEvent", {
+242:     type,
+243:     touchPoints: points.map(([x, y], i) => ({
+244:       x, y, id: i + 1, radiusX: 6, radiusY: 6, force: 1,
+245:     })),
+246:   });
+247: }
+248: async function waitFor(expr, timeoutMs, label) {
+249:   const t0 = Date.now();
+250:   while (Date.now() - t0 < timeoutMs) {
+251:     if (await evalJs(expr)) return true;
+252:     await sleep(250);
+253:   }
+254:   console.log(`  .. timeout waiting for: ${label}`);
+255:   return false;
+256: }
+257: 
+258: try {
+259:   ws = new WebSocket(await wsUrl());
+260:   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+===PORTAL / RIFT STATE game3===
+153:  scheme: "WASD", // control scheme (feedback #5); the other is AWEF
+1351:  // scheme's N-03 variant is prefetched — the other is on-trigger.
+1356:    const variant = (typeof state !== "undefined" && state.scheme === "AWEF")
+1985:// Control prefs (v5, feedback #5; scheme preference demo19, Will
+1986:// 2026-11-26 16:17): the chosen key scheme and the chisel's brush
+1987:// size persist on this machine. The scheme itself resolves in
+1988:// scheme.js's order: the player's stored preference (localStorage
+1989:// "nf.scheme": 'wasd' | 'awef') first; then the scheme the v5
+1993:// stores, so the flip happens at most once per browser, the scheme
+2001:// the scheme once in a browser on a machine and it is simply always
+2002:// that scheme there, from then on.
+2007:  try { localStorage.setItem(SCHEME_PREF_KEY, prefForScheme(state.scheme)); }
+2018:  state.scheme = resolveScheme({
+2020:    legacy: ctl ? ctl.scheme : null,
+2022:  }).scheme;
+2023:  saveCtlPrefs(); // the resolved scheme lands in both stores at boot
+2028:    scheme: state.scheme, brush: state.brush, extras: state.extras,
+2032:// setScheme: the one door every scheme change walks through (the
+2033:// title panel's toggle, the keys button). state.scheme is read live
+2035:// strike hint, so the new scheme applies the moment this returns —
+2037:// guide's move lesson is on screen, it re-renders in the new scheme
+2041:  state.scheme = s;
+2049:  if (b) b.textContent = `Controls: ${state.scheme}`;
+2050:  const t = $("btn-scheme-splash");
+2051:  if (t) t.textContent = `Controls: ${state.scheme}`;
+2072:  { id: "workshopLights", label: "Workshop lights", def: "Quote" }, // EE ~1397: Quote is verified unbound — it plays no note (not in NUMBER_KEYS/LETTER_KEYS), walks in no scheme, and no verb or menu reads it; it does NOT ride the lamp verb V (the lamp stays the fox's own light, which must still shine in a dark Workshop)
+2079:  { id: "fly", label: "Fly", def: "KeyH" }, // EE 1034 (item 5): H is no note key and no scheme key
+2080:  { id: "dash", label: "Dash", def: "KeyJ" }, // EE 1037 (item 4): J likewise — no note, no scheme key
+2112:// Keys a binding may not take, and why — the note rows, the scheme's
+2125:    r[c] = "already walks — the scheme keys are the keys button's, below";
+3133:  const link = state.riftLink;
+3912:// derived scheme, exactly as before. The lights state is the fox's
+3919:// The OS color-scheme preference, read at Workshop entry: light
+3921:// off — the game's pages declare color-scheme: dark statically, so
+3926:      window.matchMedia("(prefers-color-scheme: light)").matches);
+5484:  // The walking keys themselves are the chosen scheme's (feedback
+5486:  const mv = state.scheme === "AWEF"
+5878:function strikeBindingLabel(scheme, touch) {
+5880:  return scheme === "AWEF" ? "CLICK" : "F";
+5887:    state.scheme, document.body.classList.contains("touch"));
+6897:  // pre-ROYGBIV table (ashfall blue, nova deep blue) is why scheme
+7010:  const pv = portalView, r = state.rift;
+7045:  if (state.rift) {
+7046:    scene.remove(state.rift.mesh);
+7047:    state.rift = null;
+7049:  if (state.riftLink) sub.clearRiftLink(state.riftLink.id); // EE 1023: the stitch ends with the door
+7050:  state.riftLink = null;
+7097:  const link = state.riftLink;
+7099:  if (state.rift) {
+7100:    scene.remove(state.rift.mesh);
+7101:    state.rift = null;
+7148:  state.rift = {
+7187:  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+7188:  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+7189:  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+7190:  motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+7212:  const link = state.riftLink;
+7246:  const link = state.riftLink, r = state.rift;
+7302:  if (state.transit || !state.rift || !state.riftLink) return;
+7303:  const link = state.riftLink, r = state.rift;
+7334:    state.rift && state.rift.viewOk && portalRT
+7428:  const r = state.rift;
+7429:  if (!r || !state.riftLink) { endTransit(); return; }
+7459:    if (state.rift) state.rift.armed = false;
+7486:  const r = state.rift;
+7493:  const r = state.rift, link = state.riftLink;
+7674:  if (state.rift) showRiftEnd(state.rift.end); // the standing door's own view is rebuilt
+8303:// resolved scheme, exactly as its recorded beat does (renderGuide).
+8476:    // N-03 was recorded in both schemes (NARRATION.md): the fox
+8478:    beat = state.scheme === "AWEF" ? "N-03-AWEF" : "N-03-WASD";
+8485:    ? [MOVE_LINES[state.scheme] || MOVE_LINES.WASD]
+8535:      nbeat = state.scheme === "AWEF" ? "N-03-AWEF" : "N-03-WASD";
+10809:    <div class="setrow"><span>Walk — the scheme</span>
+10810:    <button class="ghost" id="bind-scheme">${state.scheme}</button></div>`);
+10814:  if (ev.target.id === "bind-scheme") { $("btn-keys").click(); renderBindings(); return; }
+11235:  // updatePlayer, exactly like the scheme's own left/right keys.
+11243:  // In the AWEF scheme, E is a walking key, not a note (feedback #5).
+11244:  if (state.scheme === "AWEF" && e.code === "KeyE") return;
+11265:    const awefWalkStrike = state.scheme === "AWEF" && BIND.strike === "KeyF";
+11412:  setScheme(otherScheme(state.scheme));
+11413:  toast(state.scheme === "AWEF"
+11414:    ? "Keys: A W E F — F walks forward in this scheme, and strikes when a monster is in reach; the click strikes too."
+11418:// player first lands, so the scheme can be set before the first
+11422:// the panel's own click-to-dismiss never fires. Setting the scheme
+11425:  const schemeBtn = $("btn-scheme-splash");
+11426:  if (schemeBtn) {
+11427:    schemeBtn.addEventListener("mousedown", (e) => e.stopPropagation());
+11428:    schemeBtn.addEventListener("touchstart", (e) => e.stopPropagation(),
+11430:    schemeBtn.addEventListener("click", (e) => {
+11432:      setScheme(otherScheme(state.scheme));
+11433:      toast(state.scheme === "AWEF"
+11434:        ? "Keys: A W E F — F walks forward in this scheme, and strikes when a monster is in reach; the click strikes too."
+11497://   - the stick walks: it presses the scheme's own key codes into
+11532:  return state.scheme === "AWEF"
+12060:function nfConsoleToggle(force) {
+12086:    nfConsoleToggle();
+12091:  if (e.code === "Escape") { nfConsoleToggle(false); return; }
+12097:      nfConsoleRun(line);
+12113:$("nfconsole-close").addEventListener("click", () => nfConsoleToggle(false));
+12114:$("btn-console").addEventListener("click", () => nfConsoleToggle());
+12121:tBtn("nfconsole-close", () => nfConsoleToggle(false));
+12122:tBtn("btn-console", () => nfConsoleToggle());
+12129:  nfPrint(`${realmName(state.realm)} (${state.realm}) · pos ${state.pos.x.toFixed(1)}, ${state.pos.y.toFixed(1)}, ${state.pos.z.toFixed(1)} · scroll ${sx},${sy} · block ${Math.floor(state.pos.x)}, ${Math.floor(state.pos.y)}, ${Math.floor(state.pos.z)} · facing ${(state.yaw * 180 / Math.PI).toFixed(0)}° · keys: ${state.scheme}`);
+12144:  const r = state.rift, link = state.riftLink;
+12197:  return state.rift || null;
+12210:    const r = state.rift;
+12212:    const fwdCode = state.scheme === "AWEF" ? "KeyF" : "KeyW"; // the scheme's own forward key — canonical AWEF walks forward on F
+12214:    const crosses0 = state.riftLink ? state.riftLink.crosses : 0;
+12232:        (state.riftLink && state.riftLink.crosses > crosses0);
+12233:      const folded = !state.rift && !crossed;
+12369:async function nfConsoleRun(line) {
+12801:  portalState: () => (state.lastPortal ? { ...state.lastPortal } : null), // EE 1339: the last portal-code crossing
+12855:    link: state.riftLink ? (state.riftLink.tunnel ? state.riftLink.tunnel.key : null) : null }),
+13034:      state.scheme, document.body.classList.contains("touch")),
+13065:  portalState: () => state.rift ? {
+13066:    open: true, view: !!portalView, viewOk: state.rift.viewOk,
+13069:    targetType: state.rift.target.type,
+13072:    linkId: state.riftLink ? state.riftLink.id : null,
+13073:    crosses: state.riftLink ? state.riftLink.crosses : 0,
+13074:    end: state.rift.end,
+13077:    delta: state.rift.geo ? state.rift.geo.delta : null,
+13078:    distance: state.rift.geo ? state.rift.geo.distance : null,
+13079:    ringRadius: state.rift.geo ? state.rift.geo.radius : null,
+13080:    ringSegments: state.rift.geo ? state.rift.geo.segments : null,
+13207:window.NOVA_FOX3.nfConsole = {
+13208:  open: () => nfConsoleToggle(true),
+13209:  close: () => nfConsoleToggle(false),
+13210:  toggle: () => nfConsoleToggle(),
+13211:  isOpen: () => nfCon.open,
+13213:  run: (line) => nfConsoleRun(line),
+===PORTALSTATE DEF===
+13040:   trailState: () => ({ live: trail.live, fed: trail.fed, dropped: trail.dropped }),
+13041:   cycleBrush,
+13042:   setBrush: (i) => { state.brush = i; },
+13043:   toggleLamp,
+13044:   // Fox Vision handles (demo11): the sense's state, and per-thing
+13045:   // readings a test can take without trusting pixels.
+13046:   toggleFoxVision,
+13047:   foxVisionState: () => ({
+13048:     on: state.foxVision, inHall: playerInHall(), active: foxVisionActive(),
+13049:   }),
+13050:   familiarSeen: (id) => {
+13051:     const m = sub.monsters.find((mm) => mm.id === id);
+13052:     return m ? familiarSeen(m) : false;
+13053:   },
+13054:   monsterLit: (id) => {
+13055:     const mesh = monsterMeshes.get(id);
+13056:     return mesh ? mesh.userData.visionLit === true : false;
+13057:   },
+13058:   monsterOpacity: (id) => {
+13059:     const mesh = monsterMeshes.get(id);
+13060:     return mesh ? (mesh.userData.opacity || 0) : 0;
+13061:   },
+13062:   openIntroViewer, closeIntroViewer,
+13063:   introVideoReady: () => !!window.__INTRO_VIDEO,
+13064:   // feedback #27 handles: portal views + realm palettes
+13065:   portalState: () => state.rift ? {
+13066:     open: true, view: !!portalView, viewOk: state.rift.viewOk,
+13067:     renders: portalView ? portalView.renders : 0,
+13068:     destRealm: portalView ? portalView.dest.realmId : null,
+13069:     targetType: state.rift.target.type,
+13070:     // the link (Will, 2026-11-24): one door, two ends — a test
+13071:     // can tell the same door crossed twice from two doors.
+13072:     linkId: state.riftLink ? state.riftLink.id : null,
+13073:     crosses: state.riftLink ? state.riftLink.crosses : 0,
+13074:     end: state.rift.end,
+13075:     // the link's subspace span (Leg A): the coordinate difference
+13076:     // the standing door crosses, and the ring geometry it bought.
+13077:     delta: state.rift.geo ? state.rift.geo.delta : null,
+13078:     distance: state.rift.geo ? state.rift.geo.distance : null,
+13079:     ringRadius: state.rift.geo ? state.rift.geo.radius : null,
+13080:     ringSegments: state.rift.geo ? state.rift.geo.segments : null,
+13081:   } : { open: false },
+13082:   portalPixels: () => {
+13083:     if (!portalRT || !portalView) return null;
+13084:     renderPortalView(performance.now(), true);
+13085:     const w = portalRT.width, h = portalRT.height;
+13086:     const buf = new Uint8Array(w * h * 4);
+13087:     renderer.readRenderTargetPixels(portalRT, 0, 0, w, h, buf);
+13088:     const fog = paletteFor(portalView.dest.realmId).fog;
+13089:     const fr = (fog >> 16) & 255, fg = (fog >> 8) & 255, fb = fog & 255;
+13090:     let paleCool = 0, nonFog = 0;
+13091:     for (let i = 0; i < buf.length; i += 4) {
+13092:       const r = buf[i], g = buf[i + 1], b = buf[i + 2];
+13093:       if (b > r + 25 && b > 120) paleCool++;
+13094:       if (Math.abs(r - fr) + Math.abs(g - fg) + Math.abs(b - fb) > 24) nonFog++;
+13095:     }
+13096:     return { paleCool, nonFog, total: w * h };
+13097:   },
+13098:   palettes: () => Object.fromEntries(Object.keys(REALM_PALETTES).map((k) => [k, paletteFor(k)])), // wg7: derived palettes, not the non-color constants table
+13099:   // Leg A handles: the realms' subspace coordinates and the ring
+13100:   // geometry any pair's difference implies (no rift need stand).
+13101:   realmCoord: (id) => realmCoord(id),
+13102:   riftGeometry: (a, b) => riftRingGeometry(a, b),
+13103:   homePalette: () => paletteFor("nova"), // wg7: HOME_PALETTE now holds only non-color constants; the home palette is the derived one
+13104:   paletteNow: () => ({
+13105:     realm: state.realm, applied: appliedPaletteRealm,
+13106:     fog: scene.fog ? scene.fog.color.getHex() : null,
+13107:     tableFog: viewPalette(state.realm).fog,
+13108:   }),
+13109:   // EE ~1395-1397 handles: The Workshop — lights state, the pure
+13110:   // initial-lights seam driven by a stated preference, the toggle,
+13111:   // and the crafting tables (spots, aimed, panel).
+13112:   workshopState: () => ({
+13113:     realm: state.realm, lights: state.workshopLights,
+13114:     palette: viewPalette("workshop"),
+13115:     derived: paletteFor("workshop"),
+13116:     tables: craftingTableSpotsFor(state.realm),
+13117:     tableAimed: craftingTableAimed(),
+13118:     panelOpen: $("crafting").style.display === "block",
+13119:   }),
+13120:   workshopInitial: (prefersLight) => workshopLightsInitial(prefersLight),
+13121:   workshopToggle: () => toggleWorkshopLights(),
+13122:   // EE 1372 handles (F-GAME-45..58): the identity record as the
+13123:   // save holds it, and the Workshop's viewport state.
+13124:   identityState: () => JSON.parse(JSON.stringify(identity)),
+13125:   viewportState: () => ({
+13126:     broken: !!identity.rescue,
+13127:     list: viewportList(identity, !!identity.rescue),
+13128:     aimed: viewportAimed() ? viewportAimed().vp : null,
+13129:     looking: state.viewportLook ? state.viewportLook.view : null,
+13130:   }),
+13131:   craftingToggle: (force) => toggleCrafting(force),
+13132:   applyPalette: (id) => applyRealmPalette(id),
+13133:   screenPos: () => (introScreen ? introScreen.position : null),
+13134:   // demo8 handles: the telling door — queue, read-back, the door.
+13135:   ideaState: () => ({
+13136:     coord: BACKEND.ideaCoord,
+13137:     queued: ideaOutbox.length,
+13138:     rows: JSON.parse(JSON.stringify(BACKEND.ideaRows)),
+13139:     panelOpen: $("ideas").style.display === "block",
+13140:   }),
+13141:   ideaSubmit: (title, body) => submitIdea(title, body),
+13142:   ideaToggle: (force) => toggleIdeas(force),
+13143:   doorPos: () => (tellingDoor ? tellingDoor.position : null),
+13144:   doorAimed: () => tellingDoorAimed(),
+13145:   teleportTo(x, z) {
+13146:     // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+13147:     // of the normal-gravity placement — it now takes the same
+13148:     // gravity-aware stand (surfaceStandY) and the same gravDir
+13149:     // sync as respawnAtArrival, so a debug teleport inside an
+13150:     // inverted realm lands on the vault, not through the floor.
+13151:     state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+13152:     state.vel.set(0, 0, 0);
+13153:     state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(x), scrollOfBlock(z));
+13154:     const { sx, sy } = playerScroll();
+13155:     ensureNeighborhood(state.realm, sx, sy);
+13156:   },
+13157:   surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+13158:   // The Esc menu (2026-11-26): state + the same doors the menu's
+13159:   // own rows take, so tests exercise the real behavior.
+13160:   menuState() {
+13161:     return {
+13162:       open: menuIsOpen(),
+13163:       panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+13164:       newGameArmed,
+13165:     };
+13166:   },
+13167:   toggleMenu: (f) => toggleMenu(f),
+13168:   newGameKeys: () => [...NEW_GAME_KEYS],
+13169:   bindings: () => ({ ...BIND }),
+13170:   bindingFor: (action) => BIND[action],
+13171:   setBinding: (action, code) => { setBinding(action, code); return { ...BIND }; },
+13172:   settings: () => ({ ...SETTINGS }),
+13173:   masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+13174:   renderScaleNow: () => (renderer ? renderer.getPixelRatio() : null),
+13175:   renderRadius: () => RENDER_R,
+13176:   lanState: () => LAN.state(),
+13177:   // MP-1 handle: the room as this client judges it — probes assert
+13178:   // from the client's own state, never the server's log.
+13179:   mpState: () => ({
+13180:     pref: mp.pref, connected: mp.connected, id: mp.selfId, realm: mp.realm,
+===CDP SCHEME / CONSOLE GREP===
+355:  check("narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+358:    await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
+371:  // SCHEME PIN (demo19): first play now resolves the scheme by coin
+373:  // and this suite's later legs are written against WASD (F strikes
+374:  // there; in AWEF it walks backward). Pin the stored preference and
+376:  // itself is exercised by cdp_scheme_test.mjs.
+377:  await evalJs("localStorage.setItem('nf.scheme', 'wasd')");
+388:  check("the stored preference resolves to WASD on reload (demo19)",
+389:    await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+390:    await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
+410:  // button flips WASD <-> AWEF and the choice persists on this
+411:  // machine — in the controls record and in nf.scheme alike.
+413:  check("the keys button switches to AWEF and persists it",
+414:    await evalJs("NOVA_FOX3.state.scheme") === "AWEF" &&
+415:    await evalJs("JSON.parse(localStorage.getItem('nova-phox-controls')).scheme") === "AWEF" &&
+416:    await evalJs("localStorage.getItem('nf.scheme')") === "awef");
+418:  check("and back to WASD",
+419:    await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+420:    await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
+436:  check("the move step shows the scheme's N-03 text (WASD — the harness flipped back) (demo22)",
+513:    await evalJs("NOVA_FOX3.portalState().viewOk") === true &&
+514:    await evalJs("NOVA_FOX3.portalState().destRealm") === "ashfall" &&
+515:    await evalJs("NOVA_FOX3.portalState().renders") >= 1);
+770:    await waitFor("NOVA_FOX3.portalState().open", 6000, "link opens"));
+771:  const linkId = await evalJs("NOVA_FOX3.portalState().linkId");
+777:    await evalJs("NOVA_FOX3.portalState().distance") === 18 &&
+778:    JSON.stringify(await evalJs("NOVA_FOX3.portalState().delta")) ===
+781:    Math.abs((await evalJs("NOVA_FOX3.portalState().ringRadius")) - 1.5571) < 0.001 &&
+782:    await evalJs("NOVA_FOX3.portalState().ringSegments") === 36);
+800:    await evalJs("NOVA_FOX3.portalState().open") === true &&
+801:    await evalJs("NOVA_FOX3.portalState().linkId") === linkId);
+807:    await evalJs("NOVA_FOX3.portalState().open") === true &&
+808:    await evalJs("NOVA_FOX3.portalState().linkId") === linkId &&
+809:    await evalJs("NOVA_FOX3.portalState().end") === "b");
+822:    await evalJs("NOVA_FOX3.portalState().linkId") === linkId &&
+823:    await evalJs("NOVA_FOX3.portalState().crosses") === 2);
+826:    await waitFor("!NOVA_FOX3.portalState().open", 8000, "range fold"));
+855:  const veerLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+861:      `NOVA_FOX3.portalState().linkId !== ${veerLinkBefore}`,
+889:  const slopeLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+895:      `NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+924:    await evalJs("NOVA_FOX3.portalState().viewOk") === true &&
+925:    await evalJs("NOVA_FOX3.portalState().targetType") === "pocket" &&
+926:    await evalJs("NOVA_FOX3.portalState().renders") >= 1);
+928:    await evalJs("NOVA_FOX3.portalState().distance") === 0 &&
+929:    await evalJs("NOVA_FOX3.portalState().ringRadius") === 1);
+1061:  check("strike hint: the cap stands and names the assigned binding (WASD: F)",
+1068:  check("strike hint: reassigning the scheme re-letters the cap (AWEF: the click)",
+1073:  check("strike hint: and back again (WASD: F)",
+1362:  // N-03 speaks in the fox's scheme variant (demo22): resolve
+1365:    "NOVA_FOX3.state.scheme === 'AWEF' ? 'N-03-AWEF' : 'N-03-WASD'");
+1794:    const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+1795:    await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+1796:    return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+1801:    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+1808:  const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+2076:    await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+===GAME RIFT OBJECT===
+7050:  state.riftLink = null;
+7096:function showRiftEnd(which) {
+7187:  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+7191:  showRiftEnd("a");
+7271:  showRiftEnd(fromEnd === "a" ? "b" : "a");
+7674:  if (state.rift) showRiftEnd(state.rift.end); // the standing door's own view is rebuilt

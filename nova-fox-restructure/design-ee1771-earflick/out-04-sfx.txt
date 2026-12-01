@@ -1,0 +1,822 @@
+=== sfx object 205-720 ===
+   205	const sfx = {
+   206	  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
+   207	  heldSuspend: false, // the unwatched-tab hold froze the clock (2026-11-26)
+   208	  unlock() {
+   209	    if (this.ctx) {
+   210	      if (this.ctx.state === "suspended") this.ctx.resume();
+   211	      return;
+   212	    }
+   213	    try {
+   214	      const AC = window.AudioContext || window.webkitAudioContext;
+   215	      this.ctx = new AC();
+   216	      this.master = this.ctx.createGain();
+   217	      this.master.gain.value = SETTINGS.master;
+   218	      this.master.connect(this.ctx.destination);
+   219	      // Ambient wind: looped noise through a low filter, barely there.
+   220	      const len = this.ctx.sampleRate * 2;
+   221	      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+   222	      const d = buf.getChannelData(0);
+   223	      let last = 0;
+   224	      for (let i = 0; i < len; i++) {
+   225	        const white = Math.random() * 2 - 1;
+   226	        last = (last + 0.02 * white) / 1.02;
+   227	        d[i] = last * 3.2;
+   228	      }
+   229	      const src = this.ctx.createBufferSource();
+   230	      src.buffer = buf; src.loop = true;
+   231	      const filt = this.ctx.createBiquadFilter();
+   232	      filt.type = "lowpass"; filt.frequency.value = 420;
+   233	      this.windGain = this.ctx.createGain();
+   234	      this.windGain.gain.value = 0.05;
+   235	      src.connect(filt).connect(this.windGain).connect(this.master);
+   236	      src.start();
+   237	      const lfo = this.ctx.createOscillator();
+   238	      const lfoGain = this.ctx.createGain();
+   239	      lfo.frequency.value = 0.07; lfoGain.gain.value = 0.02;
+   240	      lfo.connect(lfoGain).connect(this.windGain.gain);
+   241	      lfo.start();
+   242	    } catch (e) {
+   243	      this.ctx = null; // audio failed; the game goes on
+   244	    }
+   245	  },
+   246	  env(gain, t, peak, decay) {
+   247	    gain.gain.setValueAtTime(0, t);
+   248	    gain.gain.linearRampToValueAtTime(peak, t + 0.012);
+   249	    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+   250	  },
+   251	  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+   252	    if (!this.ctx || this.muted) return;
+   253	    const t = this.ctx.currentTime + delay;
+   254	    const osc = this.ctx.createOscillator();
+   255	    const g = this.ctx.createGain();
+   256	    osc.type = type;
+   257	    osc.frequency.setValueAtTime(freq, t);
+   258	    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
+   259	    this.env(g, t, peak, decay);
+   260	    osc.connect(g).connect(this.master);
+   261	    osc.start(t); osc.stop(t + decay + 0.05);
+   262	  },
+   263	  // The gravity dial's voice: the same oscillator, stacked as
+   264	  // harmonic partials (gdial.js tonePartials). No samples.
+   265	  partial(hz, { peak = 0.1, decay = 0.18, delay = 0 } = {}) {
+   266	    for (const p of tonePartials(hz)) {
+   267	      this.tone(p.hz, {
+   268	        type: p.n === 1 ? "sine" : "triangle",
+   269	        peak: peak * p.gain,
+   270	        decay: Math.max(0.05, decay * (1.05 - p.n * 0.12)),
+   271	        delay,
+   272	      });
+   273	    }
+   274	  },
+   275	  sidetone(el, freqIndex) {
+   276	    const hz = tapPitch(el, freqIndex);
+   277	    if (!hz) return;
+   278	    this.partial(hz, { peak: el === "-" ? 0.09 : 0.07, decay: el === "-" ? 0.32 : 0.12 });
+   279	  },
+   280	  confirm(symbol) {
+   281	    const chord = confirmChord(symbol);
+   282	    if (!chord) return;
+   283	    chord.forEach((n, i) => this.partial(n.hz, { peak: 0.08, decay: 0.55, delay: i * 0.03 }));
+   284	  },
+   285	  sos() {
+   286	    sosCadence().forEach((n, i) => this.partial(n.hz, { peak: 0.1, decay: n.hold + 0.35, delay: i * 0.26 }));
+   287	  },
+   288	  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+   289	    if (!this.ctx || this.muted) return;
+   290	    const t = this.ctx.currentTime + delay;
+   291	    const len = Math.max(1, (decay + 0.05) * this.ctx.sampleRate);
+   292	    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+   293	    const d = buf.getChannelData(0);
+   294	    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+   295	    const src = this.ctx.createBufferSource();
+   296	    src.buffer = buf;
+   297	    const f = this.ctx.createBiquadFilter();
+   298	    f.type = type; f.frequency.value = freq;
+   299	    const g = this.ctx.createGain();
+   300	    g.gain.value = peak;
+   301	    src.connect(f).connect(g).connect(this.master);
+   302	    src.start(t);
+   303	  },
+   304	  pluck(noteIdx) {
+   305	    // The instrument: a plucked string, bright attack, long ring.
+   306	    const f = 196 * Math.pow(2, NOTE_SCALE[noteIdx] / 12);
+   307	    this.tone(f, { type: "triangle", peak: 0.5, decay: 0.9 });
+   308	    this.tone(f * 2, { type: "sine", peak: 0.18, decay: 0.45 });
+   309	  },
+   310	  humTone(freq, { peak = 0.06, decay = 0.5 } = {}) {
+   311	    // F-GAME-87: Joy's hum voice — sine-led, lowpassed, soft attack/release.
+   312	    if (!this.ctx || this.muted) return;
+   313	    const t = this.ctx.currentTime;
+   314	    const osc = this.ctx.createOscillator(); osc.type = "sine"; osc.frequency.setValueAtTime(freq, t);
+   315	    const osc2 = this.ctx.createOscillator(); osc2.type = "triangle"; osc2.frequency.setValueAtTime(freq * 2, t);
+   316	    const filt = this.ctx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 900;
+   317	    const gn = this.ctx.createGain();
+   318	    gn.gain.setValueAtTime(0, t);
+   319	    gn.gain.linearRampToValueAtTime(peak, t + 0.09);
+   320	    gn.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+   321	    const g2 = this.ctx.createGain(); g2.gain.value = 0.25;
+   322	    osc.connect(filt); osc2.connect(g2).connect(filt); filt.connect(gn).connect(this.master);
+   323	    osc.start(t); osc2.start(t); osc.stop(t + decay + 0.05); osc2.stop(t + decay + 0.05);
+   324	  },
+   325	  step() {
+   326	    this.stepAlt = !this.stepAlt;
+   327	    this.noise({ peak: 0.10, decay: 0.07, freq: this.stepAlt ? 500 : 380 });
+   328	  },
+   329	  jump() { this.tone(300, { type: "sine", peak: 0.15, decay: 0.18, slide: 160 }); },
+   330	  land() { this.noise({ peak: 0.16, decay: 0.1, freq: 220, type: "lowpass" }); },
+   331	  hurt() {
+   332	    this.tone(140, { type: "sawtooth", peak: 0.3, decay: 0.25, slide: -60 });
+   333	    this.noise({ peak: 0.22, decay: 0.18, freq: 300, type: "lowpass" });
+   334	  },
+   335	  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+   336	  // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+   337	  // noise when struck" — the recoil lives in subspace (recoilTicks);
+   338	  // this is its voice, from the same synthesized kit, per kind: a
+   339	  // glimmer yelps high, a husk crackles low (banked embers popping),
+   340	  // the Keeper groans deep, the wisp chirps pale. No assets.
+   341	  monsterHurt(kind) {
+   342	    if (!this.ctx || this.muted) return;
+   343	    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+   344	    if (kind === "flicker") {
+   345	      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+   346	      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+   347	      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+   348	    } else if (kind === "bracehold") {
+   349	      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+   350	      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+   351	      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+   352	    } else if (kind === "stratum") {
+   353	      // THE STRATUM: a dry layered crack — band splitting from band.
+   354	      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+   355	      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+   356	    } else if (kind === "thicket") {
+   357	      // THE THICKET: a dry rustle and snap — stems parting, a stem breaking.
+   358	      this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+   359	      this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+   360	    } else if (kind === "withe") {
+   361	      // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+   362	      this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+   363	      this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+   364	    } else if (kind === "bloom") {
+   365	      // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+   366	      this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+   367	      this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+   368	    } else if (kind === "reach") {
+   369	      // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+   370	      this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+   371	      this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+   372	    } else if (kind === "pale") {
+   373	      // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+   374	      this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+   375	      this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+   376	    } else if (kind === "pillar") {
+   377	      // THE PILLAR: a stone-flag crack — flag-brick parting as the post breaks.
+   378	      this.tone(158, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -75 });
+   379	      this.noise({ peak: 0.21, decay: 0.2, freq: 860, type: "highpass" });
+   380	    } else if (kind === "mesa") {
+   381	      // THE MESA: a thin sandstone cap cracking — a table of stone splitting along its step.
+   382	      this.tone(132, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+   383	      this.noise({ peak: 0.22, decay: 0.2, freq: 560, type: "highpass" });
+   384	    } else if (kind === "moss") {
+   385	      // THE MOSS: a soft mat-tear — damp moss parting as the mat breaks.
+   386	      this.tone(122, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+   387	      this.noise({ peak: 0.22, decay: 0.2, freq: 640, type: "highpass" });
+   388	    } else if (kind === "undercut") {
+   389	      // THE UNDERCUT: a low wet scrape — the cut answering back.
+   390	      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+   391	      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+   392	    } else if (kind === "husk") {
+   393	      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+   394	      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+   395	    } else if (kind === "guardian") {
+   396	      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+   397	      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+   398	    } else if (kind === "wisp") {
+   399	      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+   400	    } else {
+   401	      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+   402	      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+   403	    }
+   404	  },
+   405	  monsterMorph(kind) {
+   406	    // The morph sounds: a rising strain, kind-low for the husk.
+   407	    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "mesa" ? 136 : kind === "moss" ? 124 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+   408	    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "mesa" ? 550 : kind === "moss" ? 440 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+   409	  },
+   410	  whistlerWhistle() {
+   411	    // THE WHISTLER (F-GAME-90 slice 1, EE 1589): four notes of a
+   412	    // familiar-feeling tune in tempo, the fifth a quarter-tone flat,
+   413	    // then one beat of silence too long. Synthesized from this same
+   414	    // kit — no asset. The peak is whistleGainAt(distance): a
+   415	    // constant, NOT the distance falloff other sounds use — the
+   416	    // whistle stays present however far away he is.
+   417	    if (!this.ctx || this.muted) return;
+   418	    this.stats.whistles = (this.stats.whistles || 0) + 1;
+   419	    for (let i = 0; i < WHISTLE_SEMITONES.length; i++) {
+   420	      const delay = i * (WHISTLE_NOTE_MS / 1000);
+   421	      this.tone(whistleNoteHz(i), { type: "sine", peak: whistleGainAt(0), decay: 0.34, delay });
+   422	      this.tone(whistleNoteHz(i) * 2, { type: "sine", peak: whistleGainAt(0) * 0.3, decay: 0.2, delay });
+   423	    }
+   424	  },
+   425	  captainHeldNote() {
+   426	    // THE CAPTAIN (F-GAME-90 slice 2, EE 1689): he does not whistle —
+   427	    // a low note, held, from nowhere in particular in the Hall, a
+   428	    // fifth below the Whistler's first note (captainNoteHz, world.js:
+   429	    // whistleNoteHz(0) = 784 Hz, -7 semitones = 523.25 Hz). One held
+   430	    // sine with its sub-octave shadow; no phrase, no falloff games.
+   431	    if (!this.ctx || this.muted) return;
+   432	    this.stats.captainNotes = (this.stats.captainNotes || 0) + 1;
+   433	    this.tone(captainNoteHz(), { type: "sine", peak: CAPTAIN_NOTE_GAIN, decay: CAPTAIN_NOTE_HOLD_MS / 1000 });
+   434	    this.tone(captainNoteHz() / 2, { type: "sine", peak: CAPTAIN_NOTE_GAIN * 0.5, decay: CAPTAIN_NOTE_HOLD_MS / 1000 });
+   435	  },
+   436	  captainPegStrike() {
+   437	    // THE CAPTAIN: the peg strikes the floor a sixteenth late against
+   438	    // his step cycle (captainPegStrikeDelayMs) — wood and iron,
+   439	    // arriving after the step it belongs to.
+   440	    if (!this.ctx || this.muted) return;
+   441	    this.stats.captainPegStrikes = (this.stats.captainPegStrikes || 0) + 1;
+   442	    const delay = captainPegStrikeDelayMs(CAPTAIN_STEP_CYCLE_MS) / 1000;
+   443	    this.noise({ peak: 0.16, decay: 0.12, freq: 300, type: "lowpass", delay });
+   444	    this.tone(64, { type: "sine", peak: 0.2, decay: 0.15, delay });
+   445	  },
+   446	  captainRoar() {
+   447	    // THE CAPTAIN: the roar, pitched a quarter-tone under the Hall's
+   448	    // own resonance (captainRoarHz, world.js).
+   449	    if (!this.ctx || this.muted) return;
+   450	    this.stats.captainRoars = (this.stats.captainRoars || 0) + 1;
+   451	    this.tone(captainRoarHz(), { type: "sawtooth", peak: 0.3, decay: 1.1, slide: -8 });
+   452	    this.noise({ peak: 0.2, decay: 0.8, freq: 200, type: "lowpass" });
+   453	  },
+   454	  captainBreath() {
+   455	    // THE CAPTAIN: the still phase's audible breath — one slow
+   456	    // exhale through the mouth, nothing more.
+   457	    if (!this.ctx || this.muted) return;
+   458	    this.stats.captainBreaths = (this.stats.captainBreaths || 0) + 1;
+   459	    this.noise({ peak: 0.07, decay: 1.4, freq: 320, type: "lowpass" });
+   460	  },
+   461	  honeybearHum() {
+   462	    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): a hum in the
+   463	    // bear's register — the notes arrive in the right order but
+   464	    // with the gaps wrong: the rests are where the notes should
+   465	    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+   466	    // one null slot). Synthesized from this same kit — no asset.
+   467	    // The rest slot still takes its time: the phrase's length is
+   468	    // unchanged, only its note is missing.
+   469	    if (!this.ctx || this.muted) return;
+   470	    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+   471	    const phrase = honeybearHumPhrase();
+   472	    for (let i = 0; i < phrase.length; i++) {
+   473	      const hz = honeybearHumNoteHz(i);
+   474	      if (hz === null) continue; // the rest where a note should be
+   475	      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+   476	      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+   477	      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+   478	    }
+   479	  },
+   480	  longearsTick() {
+   481	    // THE LONG-EARS (F-GAME-90 slice 4, EE 1731): nothing at range;
+   482	    // inside 6 cells (the sync gates on longearsTickAudible), a
+   483	    // very quiet ticking — two ticks, never three, at the ears'
+   484	    // lag interval: the tick offsets ARE the two ear lags
+   485	    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+   486	    // Synthesized from this same kit — no asset.
+   487	    if (!this.ctx || this.muted) return;
+   488	    this.stats.longearsTicks = (this.stats.longearsTicks || 0) + 1;
+   489	    const offsets = longearsTickOffsetsMs();
+   490	    for (let i = 0; i < offsets.length; i++) {
+   491	      this.tone(LONGEARS_TICK_HZ, { type: "sine", peak: LONGEARS_TICK_GAIN, decay: 0.07, delay: offsets[i] / 1000 });
+   492	    }
+   493	  },
+   494	  princeBranchSnap(trueBearingDeg) {
+   495	    // THE PRINCE (F-GAME-90 slice 5, EE 1760): a single branch-snap,
+   496	    // once, from the wrong direction — the pan disagrees with his
+   497	    // position by ~40 degrees (princeBranchSnapPanDeg, world.js).
+   498	    // The sync is the once-only gate (princeBranchSnapShouldFire);
+   499	    // this voice sounds the snap at the panned bearing.
+   500	    if (!this.ctx || this.muted) return;
+   501	    this.stats.princeBranchSnaps = (this.stats.princeBranchSnaps || 0) + 1;
+   502	    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+   503	    const pan = Math.max(-1, Math.min(1, Math.sin(panDeg * Math.PI / 180)));
+   504	    if (this.ctx.createStereoPanner) {
+   505	      const t = this.ctx.currentTime;
+   506	      const len = Math.max(1, 0.12 * this.ctx.sampleRate);
+   507	      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+   508	      const d = buf.getChannelData(0);
+   509	      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+   510	      const src = this.ctx.createBufferSource(); src.buffer = buf;
+   511	      const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = PRINCE_BRANCH_SNAP_HZ;
+   512	      const g = this.ctx.createGain(); g.gain.value = PRINCE_BRANCH_SNAP_GAIN;
+   513	      const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; // panned ~40 degrees off his true position
+   514	      src.connect(f); f.connect(g); g.connect(pn); pn.connect(this.master);
+   515	      src.start(t);
+   516	    } else {
+   517	      this.noise({ peak: PRINCE_BRANCH_SNAP_GAIN, decay: 0.08, freq: PRINCE_BRANCH_SNAP_HZ, type: "bandpass" });
+   518	    }
+   519	  },
+   520	  strikeKill() {
+   521	    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+   522	    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+   523	  },
+   524	  windsOfChange() {
+   525	    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+   526	    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+   527	    // spoken text. When the Shadow falls, the moment itself carries
+   528	    // it: a gust through the hall and a divine swell under Joy's
+   529	    // line. Sound design, synthesized from this same kit — no asset,
+   530	    // no voice, and the parenthetical is never fed to any speech.
+   531	    if (!this.ctx || this.muted) return;
+   532	    this.stats.winds++;
+   533	    const t = this.ctx.currentTime;
+   534	    // The gust: brown noise (the ambient wind's integrator) given an
+   535	    // arc, breathing through a band that opens and closes.
+   536	    const dur = 5.5;
+   537	    const len = Math.floor(dur * this.ctx.sampleRate);
+   538	    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+   539	    const d = buf.getChannelData(0);
+   540	    let last = 0;
+   541	    for (let i = 0; i < len; i++) {
+   542	      const white = Math.random() * 2 - 1;
+   543	      last = (last + 0.02 * white) / 1.02;
+   544	      const arc = Math.sin(Math.PI * (i / len));
+   545	      d[i] = last * 3.2 * arc * arc;
+   546	    }
+   547	    const src = this.ctx.createBufferSource();
+   548	    src.buffer = buf;
+   549	    const f = this.ctx.createBiquadFilter();
+   550	    f.type = "bandpass"; f.Q.value = 0.8;
+   551	    f.frequency.setValueAtTime(320, t);
+   552	    f.frequency.linearRampToValueAtTime(880, t + dur * 0.45);
+   553	    f.frequency.linearRampToValueAtTime(300, t + dur);
+   554	    const g = this.ctx.createGain();
+   555	    g.gain.value = 0.5;
+   556	    src.connect(f).connect(g).connect(this.master);
+   557	    src.start(t);
+   558	    // The swell: the instrument's root chord blooming — root, third,
+   559	    // fifth, octave, ninth — sines arriving in turn, ringing long,
+   560	    // quiet under the voice.
+   561	    [0, 4, 7, 12, 14].forEach((st, i) => {
+   562	      const o = this.ctx.createOscillator();
+   563	      const og = this.ctx.createGain();
+   564	      o.type = "sine";
+   565	      o.frequency.value = 196 * Math.pow(2, st / 12);
+   566	      const t0 = t + 0.25 + i * 0.16;
+   567	      og.gain.setValueAtTime(0, t0);
+   568	      og.gain.linearRampToValueAtTime(0.11, t0 + 1.1);
+   569	      og.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.2);
+   570	      o.connect(og).connect(this.master);
+   571	      o.start(t0); o.stop(t0 + 5.4);
+   572	    });
+   573	  },
+   574	  flip() {
+   575	    this.tone(180, { type: "sine", peak: 0.25, decay: 0.5, slide: 240 });
+   576	    this.tone(270, { type: "sine", peak: 0.15, decay: 0.5, slide: 360, delay: 0.06 });
+   577	  },
+   578	  degauss() {
+   579	    // The CRT's thunk-buzz (demo10): a low thunk as the coil
+   580	    // fires, then its hum — a sagging buzz at twice-mains that
+   581	    // rings down as the field settles. Synthesized from the same
+   582	    // tone/noise kit as every sound here; no asset, no download.
+   583	    this.tone(64, { type: "sine", peak: 0.5, decay: 0.28, slide: -22 });
+   584	    this.noise({ peak: 0.25, decay: 0.2, freq: 240, type: "lowpass" });
+   585	    this.tone(118, { type: "sawtooth", peak: 0.16, decay: 1.5, slide: -30, delay: 0.03 });
+   586	    this.tone(236, { type: "sawtooth", peak: 0.07, decay: 1.1, slide: -55, delay: 0.03 });
+   587	    this.tone(59, { type: "square", peak: 0.1, decay: 0.9, slide: -12, delay: 0.03 });
+   588	  },
+   589	  portal() {
+   590	    [0, 4, 7, 11].forEach((st, i) =>
+   591	      this.tone(220 * Math.pow(2, st / 12), { peak: 0.22, decay: 0.8, delay: i * 0.07 }));
+   592	    this.noise({ peak: 0.12, decay: 0.7, freq: 1200, type: "highpass" });
+   593	  },
+   594	  whirrNodes: null,
+   595	  whirr(on) {
+   596	    // Play 1 (Attempt 2, ported by A2-CARVE): a standing portal
+   597	    // WHIRRS while the fox is near it (and all through a transit)
+   598	    // — two detuned sines at the edge of hearing, the battleDrone
+   599	    // idiom. No spin, just sound.
+   600	    if (!this.ctx) return;
+   601	    if (on && !this.whirrNodes) {
+   602	      try {
+   603	        const gn = this.ctx.createGain(); gn.gain.value = 0;
+   604	        gn.gain.linearRampToValueAtTime(0.035, this.ctx.currentTime + 0.6);
+   605	        const o1 = this.ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 82;
+   606	        const o2 = this.ctx.createOscillator(); o2.type = "triangle"; o2.frequency.value = 164.5;
+   607	        o1.connect(gn); o2.connect(gn); gn.connect(this.master);
+   608	        o1.start(); o2.start();
+   609	        this.whirrNodes = { g: gn, o1, o2 };
+   610	      } catch (e) { /* no whirr; the portal still pulses */ }
+   611	    } else if (!on && this.whirrNodes) {
+   612	      const wn = this.whirrNodes; this.whirrNodes = null;
+   613	      try {
+   614	        wn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.35);
+   615	        wn.o1.stop(this.ctx.currentTime + 0.45); wn.o2.stop(this.ctx.currentTime + 0.45);
+   616	      } catch (e) { /* already silent */ }
+   617	    }
+   618	  },
+   619	  chime() {
+   620	    [0, 4, 7, 12].forEach((st, i) =>
+   621	      this.tone(523 * Math.pow(2, st / 12), { type: "sine", peak: 0.25, decay: 0.9, delay: i * 0.09 }));
+   622	  },
+   623	  powerup() {
+   624	    // EE 995 (item 10): a found powerup gets its own sound — a
+   625	    // rising major climb with a shimmer over it, distinct from
+   626	    // the quest chime and the warp boom.
+   627	    [0, 4, 7, 12, 16].forEach((st, i) =>
+   628	      this.tone(392 * Math.pow(2, st / 12), { type: "sine", peak: 0.24, decay: 0.7, delay: i * 0.06 }));
+   629	    this.noise({ peak: 0.07, decay: 0.5, freq: 2600, type: "highpass", delay: 0.04 });
+   630	  },
+   631	  // v5 (feedback #13): little chip tunes — square-wave melodies on
+   632	  // the instrument's own eleven notes, for the moments that earn
+   633	  // one (a pickup's two-note lift, the day's tune played back as a
+   634	  // melody when its page is claimed, the quest's fanfare). Music
+   635	  // only: the old no-sound-effects note stands for everything else.
+   636	  stats: { melodies: 0, contactNoises: 0, battleIns: 0, battleOuts: 0, winds: 0 },
+   637	  melody(notes, { gap = 150 } = {}) {
+   638	    if (!this.ctx || this.muted) return;
+   639	    this.stats.melodies++;
+   640	    notes.forEach((n, i) => {
+   641	      const f = 196 * Math.pow(2, NOTE_SCALE[(n - 1) % 11] / 12);
+   642	      this.tone(f, { type: "square", peak: 0.15, decay: 0.32, delay: (i * gap) / 1000 });
+   643	      this.tone(f * 2, { type: "square", peak: 0.05, decay: 0.18, delay: (i * gap) / 1000 });
+   644	    });
+   645	  },
+   646	  // v5 (feedback #24): the contact cue that replaced the retired
+   647	  // spoken line — a short, low burst of noise when a hit lands.
+   648	  // Not a voice, not a word: just the sound of being reached.
+   649	  contactNoise() {
+   650	    if (!this.ctx || this.muted) return;
+   651	    this.stats.contactNoises++;
+   652	    this.noise({ peak: 0.34, decay: 0.22, freq: 240, type: "lowpass" });
+   653	    this.noise({ peak: 0.16, decay: 0.1, freq: 900 });
+   654	  },
+   655	  // EE 1034 (item 3): the battle cues — quiet, from this same
+   656	  // kit. In: two low tones, close together. Out: one soft
+   657	  // falling tone. Underneath, while combat lasts: two detuned
+   658	  // sines at the edge of hearing.
+   659	  slam() {
+   660	    // EE 1037 (item 3): the Shadow's fall — weight, not volume: a
+   661	    // low sine dropping, and the room's noise under it.
+   662	    this.noise({ peak: 0.3, decay: 0.28, freq: 220 });
+   663	    this.tone(52, { type: "sine", peak: 0.22, decay: 0.34, slide: -14 });
+   664	  },
+   665	  battleIn() {
+   666	    if (!this.ctx || this.muted) return;
+   667	    this.stats.battleIns++;
+   668	    this.tone(98, { type: "sine", peak: 0.12, decay: 0.5 });
+   669	    this.tone(147, { type: "sine", peak: 0.08, decay: 0.6, delay: 0.09 });
+   670	  },
+   671	  battleOut() {
+   672	    if (!this.ctx || this.muted) return;
+   673	    this.stats.battleOuts++;
+   674	    this.tone(147, { type: "sine", peak: 0.07, decay: 0.5, slide: -49 });
+   675	  },
+   676	  droneNodes: null,
+   677	  battleDrone(on) {
+   678	    if (!this.ctx) return;
+   679	    if (on && !this.droneNodes) {
+   680	      try {
+   681	        const g = this.ctx.createGain();
+   682	        g.gain.value = 0;
+   683	        g.gain.linearRampToValueAtTime(0.03, this.ctx.currentTime + 0.8);
+   684	        const o1 = this.ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
+   685	        const o2 = this.ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = 55.4;
+   686	        o1.connect(g); o2.connect(g); g.connect(this.master);
+   687	        o1.start(); o2.start();
+   688	        this.droneNodes = { g, o1, o2 };
+   689	      } catch (e) { /* no drone; the edge cues still speak */ }
+   690	    } else if (!on && this.droneNodes) {
+   691	      const dn = this.droneNodes; this.droneNodes = null;
+   692	      try {
+   693	        dn.g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.4);
+   694	        dn.o1.stop(this.ctx.currentTime + 0.5); dn.o2.stop(this.ctx.currentTime + 0.5);
+   695	      } catch (e) { /* already silent */ }
+   696	    }
+   697	  },
+   698	  coinChime() {
+   699	    // EE 1034 (item 4): a whole credit landing — one soft high
+   700	    // tone, deliberately quieter than any fanfare.
+   701	    this.tone(880, { type: "sine", peak: 0.09, decay: 0.5 });
+   702	    this.tone(1318, { type: "sine", peak: 0.05, decay: 0.6, delay: 0.07 });
+   703	  },
+   704	};
+   705	
+   706	// ---------- music (MW-1/MW-2: the realm loops ride one bus) ---------------
+   707	// The wiring design of record is MUSIC-WIRING-DESIGN.md (EE 1323)
+   708	// §1-§3. MW-2 delivers the engine: the bus, the duck, the state
+   709	// machine skeleton (BASE/TRANSIT/FIGHT, priority FIGHT > TRANSIT >
+   710	// BASE), realm crossfades, and the musicState() probe surface. The
+   711	// rift-shift motif synth is MW-3; the fight/transit edge executors
+   712	// (bar-line swap, transit hooks) are MW-4 — the transitions below
+   713	// are the skeleton those executors will refine, not the contract.
+   714	// The pure music core lives in music.js (Modularization Step 1, EE 1624); the engine below consumes it.
+   715	
+   716	const music = {
+   717	  bus: null, duck: null, slots: {},
+   718	  buffers: new Map(), failed: new Set(), loading: new Map(),
+   719	  curState: "BASE", curTrackId: null, curRealm: null, baseRealm: null,
+   720	  basePending: null, transitFromRealm: null, duckDb: 0, preloaded: false,
+=== world prince helpers 4820,4850 ===
+  4820	  if (Array.isArray(a.occupied) && a.occupied.some((o) => o && o.x === a.candidate.x && o.y === a.candidate.y)) return false; // never onto occupied ground
+  4821	  return true;
+  4822	}
+  4823	// --- Sound: a single branch-snap, ONCE, from the wrong direction —
+  4824	// the audio pan disagrees with his position by ~40 degrees. The
+  4825	// once-only flag lives on the monster (m._princeSnapFired); this
+  4826	// helper is its only reader in world terms.
+  4827	export const PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG = 40; // ~40 degrees off his true position, exactly as designed
+  4828	export const PRINCE_BRANCH_SNAP_HZ = 1800; // a dry snap
+  4829	export const PRINCE_BRANCH_SNAP_GAIN = 0.14;
+  4830	export function princeBranchSnapPanDeg(trueBearingDeg) { return (trueBearingDeg || 0) + PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG; }
+  4831	export function princeBranchSnapShouldFire(m) { return !!m && !m._princeSnapFired; }
+  4832	export function princeMarkBranchSnapFired(m) { if (m) m._princeSnapFired = true; return !!m; }
+  4833	// --- Ears: ear flicks that arrive a HALF-SECOND after the sound
+  4834	// that caused them.
+  4835	export const PRINCE_EAR_FLICK_DELAY_MS = 500; // 0.5 s after the causing sound, exactly as designed
+  4836	export function princeEarFlickAt(soundAtMs) { return (soundAtMs || 0) + PRINCE_EAR_FLICK_DELAY_MS; }
+  4837	export function princeEarFlickDue(soundAtMs, nowMs) {
+  4838	  if (soundAtMs === null || soundAtMs === undefined) return false;
+  4839	  return (nowMs || 0) >= princeEarFlickAt(soundAtMs);
+  4840	}
+  4841	// --- Breath: visible in COLD realms only, timed to a resting
+  4842	// deer's rate — 20% slower than it should be (0.8x resting). The
+  4843	// cold list names the realms whose air shows breath; Logos Prime,
+  4844	// his native ground, is not among them — his breath shows only
+  4845	// when he is carried abroad into the cold.
+  4846	export const PRINCE_BREATH_RATE_FACTOR = 0.8; // 0.8x resting, exactly as designed
+  4847	export const PRINCE_RESTING_BREATH_MS = 3000; // a resting deer's breath period
+  4848	export const PRINCE_COLD_REALMS = ["ashfall", "ni-knight", "halycon", "trust"]; // the cold realms
+  4849	export function princeBreathPeriodMs() { return PRINCE_RESTING_BREATH_MS / PRINCE_BREATH_RATE_FACTOR; }
+  4850	export function princeBreathVisible(realmId) { return PRINCE_COLD_REALMS.includes(realmId); }
+=== all sfx. call sites ===
+732:  // sfx.master. Built lazily on the first tick that finds sfx.ctx —
+737:    if (!sfx.ctx || !sfx.master) return false;
+738:    const ctx = sfx.ctx;
+742:    this.bus.connect(this.duck); this.duck.connect(sfx.master);
+756:    if (!this.bus || !sfx.ctx) return;
+758:      sfx.ctx.currentTime, 0.03);
+772:    }).then((buf) => sfx.ctx.decodeAudioData(buf)).then((audio) => {
+791:    const ctx = sfx.ctx, t = ctx.currentTime;
+834:    if (!slot || !sfx.ctx) return;
+835:    slot.gain.gain.setTargetAtTime(level, sfx.ctx.currentTime,
+909:    if (started === null || started === undefined || !tempo || !sfx.ctx) return null;
+910:    const now = sfx.ctx.currentTime;
+967:      sfx.ctx ? sfx.ctx.currentTime : 0);
+993:    else if (this.pendingSwap && sfx.ctx &&
+994:        sfx.ctx.currentTime >= this.pendingSwap.executeAt) this._executeSwap();
+1003:        sfx.ctx.currentTime, Math.max(0.01, tc));
+1017:        !this.baseTempoBpm || !sfx.ctx) return null;
+1018:    const now = sfx.ctx.currentTime;
+1070:// 60+pc), triangle voices in the sfx kit's idiom (sfx.env's
+1130:    return sfx.ctx ? sfx.ctx.currentTime : performance.now() / 1000;
+1243:    if (this.gainNode || !sfx.ctx) return;
+1246:    this.gainNode = sfx.ctx.createGain();
+1249:    this.outGainNode = sfx.ctx.createGain();
+1276:    if (!this.gainNode || !sfx.ctx) return;
+1301:    if (!this.active || !sfx.ctx || sfx.muted) return;
+1319:    if (!this.gainNode || !sfx.ctx) return;
+1321:      const osc = sfx.ctx.createOscillator();
+1322:      const g = sfx.ctx.createGain();
+1325:      sfx.env(g, at, [0.16, 0.11, 0.08][v], 1.4);
+1535:    if (!this.ready(id) || sfx.muted) return false;
+1733:  // ArrowUp alone) must leave sfx.ctx running, not silent until a
+1735:  window.addEventListener(ev, () => { narration.unlock(); sfx.unlock(); }, true);
+1750:  if (sfx.ctx && sfx.ctx.state === "running") {
+1751:    sfx.heldSuspend = true;
+1752:    sfx.ctx.suspend();
+1759:  if (sfx.heldSuspend) {
+1760:    sfx.heldSuspend = false;
+1761:    if (sfx.ctx && sfx.ctx.state === "suspended") sfx.ctx.resume();
+1913:    sfx.humTone(humNoteHz(humNoteStep++), { peak: 0.06, decay: Math.max(0.25, sched.noteLengthMs / 1000) });
+2461:  if (sfx.master) sfx.master.gain.value = sfx.muted ? 0 : SETTINGS.master;
+6278:  if (engagedNow && !u.captainNoted) { u.captainNoted = true; sfx.captainHeldNote(); }
+6310:    sfx.captainBreath();
+6334:  if (u.captainStrideSeen !== undefined && stride !== u.captainStrideSeen && captainStrideIsPeg(stride)) sfx.captainPegStrike();
+6456:    sfx.longearsTick();
+6501:    sfx.princeBranchSnap(bearingDeg);
+6546:          sfx.whistlerWhistle();
+6552:          sfx.honeybearHum();
+7008:      sfx.powerup(); // EE 995 (item 10): a found powerup SOUNDS...
+7010:      sfx.melody([5, 9], { gap: 90 }); // v5: a pickup's two-note lift (#13)
+7184:    sfx.noise({ peak: 0.05, decay: 0.18, freq: 900 });
+7195:    sfx.noise({ peak: 0.04, decay: 0.14, freq: 1400 });
+7276:    if (!wasGround && Math.abs(prevVy) > 9) sfx.land();
+7303:    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); }
+7351:    sfx.chime();
+7353:    sfx.melody(dailyPocket(todayStr()).chord, { gap: 170 });
+7510:    sfx.chime();
+7518:  sfx.hurt();
+7641:      sfx.monsterMorph(ev.kind);
+7645:    if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
+7648:      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+7673:    sfx.slam();
+7765:        else sfx.contactNoise();
+7799:  if (on) { sfx.battleIn(); sfx.battleDrone(true); }
+7800:  else { sfx.battleOut(); sfx.battleDrone(false); }
+7926:    sfx.tone(120, { type: "sine", peak: 0.12, decay: 0.3, slide: -40 });
+8089:    sfx.noise({ peak: 0.12, decay: 0.2, freq: 300 });
+8111:  sfx.noise({ peak: 0.08, decay: 0.08, freq: 2000 }); // the swing itself
+8145:      sfx.noise({ peak: 0.16, decay: 0.09, freq: 500 });
+8186:  if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+8189:    sfx.strikeKill();
+8191:    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+8210:    sfx.strikeHit();
+8247:      sfx.noise({ peak: 0.1, decay: 0.08, freq: 700 });
+8253:    sfx.tone(660, { type: "sine", peak: 0.12, decay: 0.22, slide: 220 });
+8294:  sfx.noise({ peak: 0.08, decay: 0.08, freq: 2000 }); // the swing itself
+8314:    sfx.noise({ peak: 0.14, decay: 0.09, freq: 700 });
+8322:  if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+8325:    sfx.strikeKill();
+8327:    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+8347:    sfx.strikeHit();
+8462:    sfx.noise({ peak: 0.16, decay: 0.09, freq: broke ? 500 : 1100 });
+8571:    sfx.noise({ peak: 0.12, decay: 0.07, freq: 700 });
+8645:  sfx.unlock();
+8646:  sfx.pluck(n - 1); humNoteFoxAction();
+8876:  sfx.whirr(false);
+9032:  sfx.portal();
+9161:  sfx.portal();
+9278:  sfx.whirr(true); // A2-CARVE: the bore whirrs all through the walk
+9340:  sfx.whirr(false);
+9352:  sfx.whirr(dist < 12);
+9749:  sfx.degauss();
+9868:    sfx.tone(120, { type: "sine", peak: 0.12, decay: 0.3, slide: -40 });
+9888:  if (pitch) sfx.partial(pitch.hz, { peak: 0.08, decay: 0.4 });
+9930:  sfx.unlock();
+9931:  sfx.sidetone(el, state.dialFreq);
+9996:    sfx.sos();
+10004:  if (pitch) sfx.partial(pitch.hz, { peak: 0.09, decay: 0.45 });
+10005:  if (intent.call) sfx.confirm(intent.call);
+10085:    sfx.unlock();
+10139:  sfx.flip();
+10712:    sfx.tone(880, { type: "sine", peak: 0.06, decay: 0.18 });
+12302:  $("aud-mute").textContent = sfx.muted ? "off" : "on";
+12464:    sfx.chime();
+13014:  sfx.unlock();
+13111:    sfx.portal();
+13207:    sfx.jump(); humNoteFoxAction();
+13249:  sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
+13400:    sfx.unlock();
+13463:  sfx.muted = !sfx.muted;
+13465:  if (sfx.muted) narration.stop(); // sound off means the voice too
+13466:  e.target.textContent = sfx.muted ? "sound: off" : "sound: on";
+13551:    sfx.unlock();
+13633:  sfx.unlock();
+13666:  sfx.unlock();
+13750:    sfx.unlock();
+13769:  sfx.unlock();
+13887:      sfx.chime();
+13888:      sfx.melody([1, 4, 9, 11, 9], { gap: 130 }); // v5: the quest fanfare (#13)
+14128:  if (minted.creditsMinted) { coinFloater(`+${minted.creditsMinted} credit${minted.creditsMinted === 1 ? "" : "s"}`); sfx.coinChime(); }
+14993:  battleState: () => ({ on: battleOn, ins: sfx.stats.battleIns, outs: sfx.stats.battleOuts, winds: sfx.stats.winds, ctx: !!sfx.ctx, cstate: sfx.ctx ? sfx.ctx.state : "none" }),
+15162:  sfxStats: () => ({ ...sfx.stats }),
+15166:    ctx: sfx.ctx ? sfx.ctx.state : null,
+15167:    heldSuspend: sfx.heldSuspend,
+15319:  masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+=== strike/spit definitions anywhere ===
+120:  weapon: null, // null = bare strike; "lance" = the Star Lance
+126:  // strike. dashUntil/dashCdUntil are performance.now() stamps;
+127:  // the charge lives between a strike press and its release.
+130:  // strike's rate-limit counters (the gate itself is world.js's
+163:  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
+174:// spawn meadow for learning the strike on. It never hunts, never hurts.
+335:  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+437:    // THE CAPTAIN: the peg strikes the floor a sixteenth late against
+520:  strikeKill() {
+1790:// and BEAT-strike-hold has NO DIALOGUE under the script: neither
+1815:  "BEAT-barrow": "The Unexpected Hall, Fox. Find the Shadow, strike at the Heart. Your vision alone can fix it.",
+1817:  "BEAT-guardian-contact": "This guardian is confused, Fox. You must strike back. Strike, now!",
+1818:  "BEAT-strike-kill": "It is done.",
+2348:// strike hint, so the new scheme applies the moment this returns —
+2372:// NOVA_FOX3.bindings() (the strike hint's "currently-assigned
+2373:// binding" is BIND.strike). Both stores persist with the game's
+2379:  { id: "strike", label: "Strike", def: "KeyF" },
+2395:  { id: "shapeStrike", label: "Shaping strike", def: "BracketRight" }, // P-4 (tier 2): "]" — its left twin plays a note; this one shapes
+4257:// Lance's 1.5x, the charged strike's 1.35x, and the arc's in-swing
+4708:// idiom: the fox uses one by clicking it, or by pressing the strike
+4709:// verb (F) while facing it — canvasClickAction and the strike
+6062:  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+6063:  surface: { name: "THE HONEYBEAR", epithet: "the glimmer, kept too long in the dark — not everything slow is safe, and not everything familiar is itself; strike when it shows itself" }, // THE HONEYBEAR (F-GAME-90 slice 3): the redesign renames him on his own card
+6064:  guardian: { name: "THE CAPTAIN", epithet: "the guardian of the Unexpected Hall — authority kept too long in the dark; strike at the Heart when it bares" }, // THE CAPTAIN (F-GAME-90 slice 2): the redesign renames him on his own card
+6066:  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+6067:  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+6068:  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+6069:  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+6070:  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+6071:  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+6072:  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+6073:  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+6074:  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+6075:  pillar: { name: "THE LONG-EARS", epithet: "the pillar of ni-knight, kept too long in the dark — stillness is a posture, not an absence; it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" }, // THE LONG-EARS (F-GAME-90 slice 4): the redesign renames him on his own card
+6076:  mesa: { name: "THE PRINCE", epithet: "the mesa, kept too long in the dark — some things are not hunting you; they are watching you, which is different, and worse; hold the ten-pace band where its spit cannot reach, and finish it in two strikes on its lunge" }, // THE PRINCE (F-GAME-90 slice 5): the redesign renames him on his own card
+6077:  moss: { name: "THE MOSS", epithet: "a glimmer that learned the elven shade — it does not chase you, it creeps to the moss on the way you are going and lies there; break your line so its post is worthless, and strike on the spit beat, never on its opening guard" },
+6263:// strike, the mouth that opens only for the roar. All timing reads
+6322:  // the still phase; the peg's strike sounds a sixteenth late when
+6484:  // Sound ledger: any strike/spit sound from this thing is a
+6513:    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+6634:      // F-GAME-95: the strike-applied reaction — the struck thing itself
+6636:      // pulses, decaying with strikeFlinchTicks back to rest. VISUAL
+6642:      const sfPose = strikeFlinchPose(m.strikeFlinchTicks || 0, m.kind);
+6660:      mesh.rotation.z = sfPose.tilt; // F-GAME-95: the tilt half of the reaction — 0 at rest, so the mesh settles exactly back (sfPose is this frame's strikeFlinchPose)
+6667:      // -= so a strike flinch's own rotation.z (F-GAME-95, assigned
+6717:// this view layer can strike, hurt, or fight them: there is no
+6870:// she speaks. No collision, no strike target, not a monster — a
+7024:  if (def.weapon) u += ` In hand it strikes with ${keyName(BIND.strike)}; swap what the hand holds with ${keyName(BIND.equip)}.`;
+7411:// F-GROK-9 (b): the strike tell at CONTACT range. The monster's own
+7414:// block. So a landed strike ALSO flashes this: a red ring at the
+7548:// ---------- the strike hint (2026-11-26) -------------------------------------
+7550:// strike binding stands at the view's edge, bulging — the control
+7560:// by hand: under WASD the strike lives on F; under AWEF, F walks
+7561:// forward and strikes only when a target is already in reach
+7563:// strike that always answers; on touch it is the strike button.
+7566:function strikeBindingLabel(scheme, touch) {
+7572:  const cap = $("striker-cap");
+7574:  const label = strikeBindingLabel(
+7577:  $("striker-word").style.display = label === "STRIKE" ? "none" : "block";
+7582:  const el = $("striker");
+7620:// spit and lunges that connected hurt the fox (hurtPlayer honors
+7629:// travel this path). Without it, a thing could spit or lunge through
+7631:// roof at a fox walking the hill, a surface thing spitting down at
+7648:      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+7649:      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+7705:      // and the strike hint stands for as long as the encounter
+7711:      // and hurt him while his own strike — which reads only where
+7762:          // strike-hold no dialogue, contact sound-only).
+7893:    toast("Nothing to equip yet — your strike is your own.", 1800);
+7944://   the CHARGED STRIKE — the strike, held: the tap lands as it
+7951://     and the ward strikes it as you pass. A glance (the shuttered
+7981://   the SHAPING STRIKE — the strike, aimed at the world instead
+8000://     is its own machine. The price is the strike window: while
+8001://     the flute sounds, strikes are refused (fluteHandsPopup).
+8101:    damagePopup("the shaping strike is still gathering", "#8d99b0");
+8146:      damagePopup("shaping strike — broken through", "#ff9d5c");
+8178:// dash's ward-strike lands with the same weight as a held strike.
+8182:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+8184:  // A2-MONSTER: recoil is set in subspace by the landed strike; the
+8185:  // hurt noise sounds only if a strike truly landed (not a glance).
+8187:  if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+8189:    sfx.strikeKill();
+8190:    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+8203:      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+8205:      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+8207:    guideNotify("strike");
+8210:    sfx.strikeHit();
+8211:    playBeat("BEAT-strike-hold");
+8218:// The dash's ward-strike, stepped per frame while the burst lasts:
+8220:// the same gate the held strike answers to.
+8250:    applyStrikeHit(m, mpLanded(gated)); // MP-1: strength in numbers rides the ward-strike too
+8262:// asks this before spending a press on a strike; a press with a
+8263:// target in reach strikes, a press without one just walks.)
+8264:function strikeTarget() {
+8287:  // P-4: while the spectral flute sounds, the strike window is
+8288:  // the snare's price — the hand that would strike is holding
+8295:  // The weapon decides the arm (feedback #9): bare strike is close
+8302:  const best = strikeTarget();
+8316:    return true; // the strike WAS this click's verb — no chisel follows
+8320:  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+8322:  if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+8323:  if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+8325:    sfx.strikeKill();
+8326:    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+8339:      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+8342:        ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+8344:    guideNotify("strike");
+8347:    sfx.strikeHit();
+8348:    playBeat("BEAT-strike-hold");
+8351:    // BEAT-strike-hold: NO DIALOGUE under the final script — the
+8361:// (C, or a click that isn't a strike — feedback #3). EE 1023 (item
+8625:// strike and the reach both read this one word — what the Vision
+8626:// shows the fox, the fox can strike; and it can strike back.
+10263:      "Walk up to it, face it, and strike: click, or press F. Watch your swing, and watch where the blow lands. Two hits will finish it.",
+10456:    step.id === "fight" ? "strike the pale wisp — click or F" :
+10726:  const charge = state.chargeReady ? "CHARGED — release to strike"
+10727:    : state.charging ? "charging…" : `hold ${keyName(BIND.strike)} to charge`;
+10972:    ["Charged strike", `hold ${keyName(BIND.strike)} past the gather and release — +1 damage, and the blow that cracks a shuttered Heart.`],
+10973:    ["The Ward, turned outward", "with the Ward Charm's charge ready, dash through a thing of the dark — the ward strikes it as you pass. A glance does not spend it."],
+10974:    ["Shaping strike", `${keyName(BIND.shapeStrike)} — one block, carved mid-fight, written into the world's shared shape for every fox. It gathers its breath between strikes, and the Hall, the arrival ground, and the Deep Stone refuse it by name.`],
+10976:    ["Flute snare", "play the spectral flute (shift, and drag) near things of the dark — the tune slows them for a few seconds. While you play, your strike waits: your hands are on the flute. The Shadow does not hear it."],
+11291:    // aimed at a field lands on the world instead (strike/chisel).
+12372:// numbers (EE ~1153 — nearby foxes lift your strike, solo never
+12634:      t.textContent = `together ×${mp.together.count} — strikes +${Math.round(mp.together.bonus * 100)}%`;
+12661:          now < danceUntil ? "dance" : (state.swingT < 1 ? "strike" : "")));
+13001:// screen if that is what you are looking at, a strike if a thing of
+13046:      // the EE 1037 mouse charge on this path; the strike key's
+13313:  if (e.code === BIND.strike) {
+13318:    // F-GROK-7: in AWEF, F walks forward AND is the strike binding.
+13319:    // The press strikes when a thing of the dark is already in
+13320:    // strike reach (strikeTarget -- the same targeting the blow
+13322:    // an AWEF fox is never without a keyboard strike and a walking
+13323:    // press is never spent on a swing at air. The click strikes too.
+13324:    const awefWalkStrike = state.scheme === "AWEF" && BIND.strike === "KeyF";
+13325:    if (!awefWalkStrike || strikeTarget()) {
+13383:  if (e.code === BIND.strike) chargeEnd(); // EE 1037 (item 4)
+13483:    ? "Keys: A W E F — F walks forward in this scheme, and strikes when a monster is in reach; the click strikes too."
+13503:        ? "Keys: A W E F — F walks forward in this scheme, and strikes when a monster is in reach; the click strikes too."
+13574://     is what you face, a strike if a dark thing is in reach, the
+13576://   - the round buttons carry jump / strike / chisel / flip /
+13725:      // A tap is the click (see the header): screen, strike, chisel.
+13756:tBtn("t-strike", () => { tryStrike(); });
+14758:// strike and the flip get the same treatment: one wrap each, at
+14782:    recEvent(sr.rec, srNow(), "strike", {});
+14954:    // P-4 (tier 2): the feint's and the shaping strike's clocks.
+15175:  // 2026-11-26 handle: the Shadow encounter and its strike hint.
+15178:    label: strikeBindingLabel(

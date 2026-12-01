@@ -1,0 +1,37 @@
+=== game3 world imports ===
+5344:    const HD = WHISTLER_HEAD_D;
+3:// Three.js renders a first-person voxel world GENERATED from subspace
+14:// Nova Fox versions derive from the Exocortical Epoch they ship
+28:// The Full build's own loading bar: #nf-progress is driven HERE, from
+32:// frame — never from the Lite narration prefetch (that driver needs
+58:    // The hold runs from completion, not from first show: the
+60:    // block the main thread, so a hold measured from first show
+82:const wasmBytes = Uint8Array.from(atob(NOVA_CORE_WASM_B64), (c) =>
+5878:  u.whistlerGesture = whistlerGesturePhase(u.whistlerGesture || 0, moved > 0.001, dt);
+=== sfx whistler/captain ===
+410:  whistlerWhistle() {
+425:  captainHeldNote() {
+436:  captainPegStrike() {
+438:    // his step cycle (captainPegStrikeDelayMs) — wood and iron,
+441:    this.stats.captainPegStrikes = (this.stats.captainPegStrikes || 0) + 1;
+442:    const delay = captainPegStrikeDelayMs(CAPTAIN_STEP_CYCLE_MS) / 1000;
+446:  captainRoar() {
+448:    // own resonance (captainRoarHz, world.js).
+450:    this.stats.captainRoars = (this.stats.captainRoars || 0) + 1;
+451:    this.tone(captainRoarHz(), { type: "sawtooth", peak: 0.3, decay: 1.1, slide: -8 });
+454:  captainBreath() {
+458:    this.stats.captainBreaths = (this.stats.captainBreaths || 0) + 1;
+5869:const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
+5927:const captainRoarAt = new Map(); // monster id -> last roar (ms)
+5933:  if (engagedNow && !u.captainNoted) { u.captainNoted = true; sfx.captainHeldNote(); }
+5965:    sfx.captainBreath();
+5989:  if (u.captainStrideSeen !== undefined && stride !== u.captainStrideSeen && captainStrideIsPeg(stride)) sfx.captainPegStrike();
+5992:  const roarAt = captainRoarAt.get(m.id);
+6037:        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+6038:          whistlerWhistleAt.set(m.id, bNow);
+=== cuteMotion ===
+5839:function cuteMotion(m, mesh, now, dt) {
+=== stance world ===
+638:export const THREAT_STANCE_BOSS_FACTOR = 0.5; // the guardian is rooted: half stance, like its flinch/recoil factors
+639:export function monsterThreatStance(m) {
+647:  const f = m.kind === "guardian" ? THREAT_STANCE_BOSS_FACTOR : 1;

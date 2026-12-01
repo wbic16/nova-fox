@@ -1,0 +1,168 @@
+=== DIAG EE1641 START ===
+now=2026-11-29T23:24:22-06:00 EE_NOW=1641
+--- hub HEADs ---
+nf-repo HEAD=b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38 branch=ee1613-recoil-aggression dirty=5
+c443d5c6ed614e9a3d58d726ed7b4a103bd88669	refs/heads/exo
+consumer-ee1638: b32bf55519a54cf2659deba2ceb0e02f745e6f13 status=0
+producer-ee1640: 1b6b167f938a6abf44723456de87b257dc2bcaf7 branch=ee1641-fgame98-rebase-fresh
+/home/wbic16/nf-consumer-ee1638/builds/demo145
+/home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146
+== /home/wbic16/nf-consumer-ee1638/builds/demo145 ==
+97bbce6abf28eab82eb8fc96a1e07a3efa601b0dbe664593a8a6c102dac4c937  /home/wbic16/nf-consumer-ee1638/builds/demo145/index.html
+ea1fa551581bb6a1b6ad9aba45c29c3c927e87a4f549bc3ac37bf556dbfcbb47  /home/wbic16/nf-consumer-ee1638/builds/demo145/cdp_test3.mjs
+da9144b57a1bf45efe416950a5f758efde03d68b504e07d3be20b522ee1e9b4b  /home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js
+4e23d69801a209cb839106a863c7286495a828b6a65b3ddddc582716a25fdb11  /home/wbic16/nf-consumer-ee1638/builds/demo145/world.js
+      1 NF_SHIP_EE:1630
+   2640 /home/wbic16/nf-consumer-ee1638/builds/demo145/cdp_test3.mjs
+  14318 /home/wbic16/nf-consumer-ee1638/builds/demo145/game3.js
+   5594 /home/wbic16/nf-consumer-ee1638/builds/demo145/world.js
+  22552 total
+== /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146 ==
+671ebc1800b30882a150d9fb3be24fdf726cbac70159889057369c7cf3559821  /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/index.html
+ea1fa551581bb6a1b6ad9aba45c29c3c927e87a4f549bc3ac37bf556dbfcbb47  /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/cdp_test3.mjs
+05100579735ad983633247c48142fb4baae7959718c75c3849ba7ec698e4a6e5  /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/game3.js
+4e23d69801a209cb839106a863c7286495a828b6a65b3ddddc582716a25fdb11  /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/world.js
+      1 NF_SHIP_EE:1630
+   2640 /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/cdp_test3.mjs
+  14370 /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/game3.js
+   5594 /home/wbic16/nf-producer-ee1640-f98fresh/builds/demo146/world.js
+  22604 total
+--- diff demo145 vs demo146 cdp/game/world (expect cdp identical, game differs only F98) ---
+cdp_diff_rc=0
+10381c10381,10389
+<   if (show) renderBoard();
+---
+>   if (show) {
+>     el.scrollTop = 0;
+>     renderBoard();
+>     // F-GAME-98: the board is worked with the mouse — its fields
+>     // are the point — so showing it hands the pointer back, as the
+>     // telling door's panel already does. Under the lock a click
+>     // aimed at a field lands on the world instead (strike/chisel).
+>     if (document.exitPointerLock) document.exitPointerLock();
+>   }
+11992,11999c12000,12012
+<   // F-GROK-8: the sign-in card is a splash-state surface. On the
+<   // splash it sits docked at the top-left (F-GAME-5 pin: left 14,
+<   // top 14, width 430, clear of Begin); once the splash steps
+<   // aside the card steps aside with it, so it never covers the
+<   // objective, the hearts, or the status board's status line
+<   // (B) in play. Starting the game is the card's own "play free"
+<   // choice, taken by playing. The card was presented on load and
+<   // stays usable for as long as the splash is up.
+---
+>   // F-GROK-8: the sign-in card is a splash-state surface. Once
+>   // the splash steps aside the card steps aside with it, so it
+>   // never covers the objective, the hearts, or the status board's
+>   // status line (B) in play. Starting the game is the card's own
+>   // "play free" choice, taken by playing. The card was presented
+>   // on load and stays usable for as long as the splash is up.
+>   // F-GAME-98 (addendum, EE 1631): the card sits viewport-centered
+>   // (the A2-SKYSSO dock at the top-left, F-GAME-5 era, answered an
+>   // overlap with the splash panel's controls; the card is now the
+>   // splash's foreground while it is up, and its own dismiss button
+>   // steps it aside and uncovers Begin). "Stays usable" is kept by
+>   // the input handlers: a press or a key aimed at the card no
+>   // longer dismisses the splash out from under it.
+12030a12044,12046
+>   // F-GAME-98: an unlock the board asked for (toggleBoard hands the
+>   // pointer back so its fields can be clicked) is not the player's
+>   // Esc — the menu does not answer it.
+12032c12048,12049
+<       !nfCon.open && !bindingCapture) {
+---
+>       !nfCon.open && !bindingCapture &&
+>       $("board").style.display !== "block") {
+12073a12091,12098
+>     // F-GAME-98 (addendum, EE 1631): a press inside the sign-in card
+>     // belongs to the card. The card is a splash-state surface, and
+>     // this branch dismissed the splash — and the card with it — on
+>     // ANY press, so the press meant to focus its code field
+>     // destroyed the card before the click could land: the card was
+>     // unusable by mouse. Presses elsewhere keep the splash's rule
+>     // (click anywhere steps it aside).
+>     if (e.target && e.target.closest && e.target.closest("#authprompt")) return;
+12263,12265c12288,12298
+< document.addEventListener("keydown", (e) => {
+<   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
+<     e.preventDefault();
+---
+> // F-GAME-98: what counts as a text-entry field, for the keydown
+> // guard below — text-like inputs, textareas, selects, and anything
+> // content-editable. Range sliders and buttons are NOT fields: the
+> // menu's own key routing still owns those.
+> function isTypingTarget(t) {
+>   if (!t) return false;
+>   if (t.isContentEditable) return true;
+>   if (t.tagName === "TEXTAREA" || t.tagName === "SELECT") return true;
+>   if (t.tagName === "INPUT") {
+>     const ty = (t.type || "text").toLowerCase();
+>     return ["text", "number", "search", "password", "email", "url", "tel"].includes(ty);
+12267,12270c12300,12311
+<   // Typing in the telling door's fields is typing: no game verb
+<   // fires from inside them (a title with an "i" in it must not
+<   // shut the door it is being written at).
+<   if (e.target && (e.target.id === "idea-title" || e.target.id === "idea-body")) {
+---
+>   return false;
+> }
+> document.addEventListener("keydown", (e) => {
+>   // F-GAME-98: typing in a field is typing. A keystroke aimed at a
+>   // text-entry field — the purse's key field, the telling door's
+--- cdp: function index ---
+29:function check(name, cond, extra = "") {
+62:async function wsUrl() {
+79:function send(method, params = {}) {
+111:async function evalJs(expression) {
+127:async function keyDown(k, code) {
+132:async function keyUp(k, code) {
+135:async function key(k, code) {
+148:// 60 s patience crossHomeToNova uses; W is released the moment
+150:async function walkThroughRift(targetRealm) {
+158:async function crossHomeSnap(tag) {
+168:  console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+176:async function crossHomeToNova() {
+210:    console.log("  .. crossHomeToNova: console was open on entry - closed for the crossing, re-opens on return");
+219:    await crossHomeSnap(`attempt ${attempt} start`);
+223:    await crossHomeSnap(`attempt ${attempt} posttune`);
+237:        await crossHomeSnap(`attempt ${attempt} midpoll`);
+251:    await crossHomeSnap(`attempt ${attempt} exit crossed=${crossed} reason=${reason}`);
+253:    console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+260:      console.log("  .. crossHomeToNova: console re-opened on return (it was open on entry)");
+264:async function mouse(type, x, y, button, buttons, modifiers = 0) {
+272:async function touchEv(type, points) {
+280:async function waitFor(expr, timeoutMs, label) {
+556:  await walkThroughRift("ashfall");
+574:  await walkThroughRift("nova");
+776:  await walkThroughRift("ashfall");
+788:  await walkThroughRift("nova");
+811:  check("the standing door reports its subspace span: entry to corridor, 18",
+837:  await walkThroughRift("ashfall");
+838:  check("crossing through the standing door reaches Ashfall",
+852:  await walkThroughRift("nova");
+853:  check("the same door takes you home — no tune replayed",
+854:    await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "link return"),
+856:  check("one link, two crossings",
+877:  const faceTheRing = async () => evalJs(`(() => {
+899:  await walkThroughRift("ashfall");
+904:  await walkThroughRift("nova");
+934:  await walkThroughRift("ashfall");
+939:  await walkThroughRift("nova");
+1086:  const meetShadow = async () => evalJs(`(() => {
+1175:  const evalFreshFoxPlaysFree = async () => {
+1225:      const bEval = async (expression) => {
+1384:  const setHidden = async (h) => {
+1459:  // walkThroughRift above inherited wherever the strike-hint
+1466:  // as a cascade). Mirror crossHomeToNova's established robust
+1486:  // (3) Align patience with walkThroughRift's proven 60 s poll
+1490:  const touchSnap = async (tag) => {
+1553:  const worldPoint = async (fx, fy) => evalJs(`(() => {
+1573:  const centerOf = async (id) => evalJs(`(() => {
+1577:  const tap = async (id) => {
+1768:  // bridge tune + walk-through (crossHomeToNova); a fox already
+1770:  await crossHomeToNova();
+1868:  async function conRun(line) {
+1963:      await crossHomeToNova();
+2032:      await crossHomeToNova();
+2084:      await crossHomeToNova();
+2182:  // (walkThroughRift / crossHomeToNova / touch crossing) expires;

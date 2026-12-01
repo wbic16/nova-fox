@@ -1,0 +1,199 @@
+=== DIAG3 FOXVISION + HARNESS DIFF START ===
+--- harness diff stat ---
+diff_lines=0
+--- diff -rq demo103 vs demo105 (non-asset) ---
+Files builds/demo103/build3.py and builds/demo105/build3.py differ
+Files builds/demo103/game3.js and builds/demo105/game3.js differ
+Files builds/demo103/test3.mjs and builds/demo105/test3.mjs differ
+Files builds/demo103/world.js and builds/demo105/world.js differ
+--- beyond-range leg demo105 ---
+1817:  check("fox vision: a familiar beyond subspace range stays dark",
+1809-  await sleep(200);
+1810-  check("fox vision: N inside the Hall wakes the sense",
+1811-    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+1812-  check("fox vision: the Keeper stands revealed in a dark phase",
+1813-    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1814-  check("fox vision: the revealed Keeper lights up in the view",
+1815-    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+1816-  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+1817:  check("fox vision: a familiar beyond subspace range stays dark",
+1818-    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+1819-  await key("n", "KeyN");
+1820-  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+1821-  // in its glimpse state — but engaged things do not fade
+1822-  // (world.js monsterVisible: engaged => always seen), and the
+1823-  // Keeper engages during this section's own waits above (it
+1824-  // stalks the fox in the Hall), so with the sense down it would
+1825-  // stay seen and the glimpse could never be "restored"
+--- beyond-range leg demo103 ---
+1809-  await sleep(200);
+1810-  check("fox vision: N inside the Hall wakes the sense",
+1811-    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+1812-  check("fox vision: the Keeper stands revealed in a dark phase",
+1813-    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 2; return NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
+1814-  check("fox vision: the revealed Keeper lights up in the view",
+1815-    await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+1816-  const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
+1817:  check("fox vision: a familiar beyond subspace range stays dark",
+1818-    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
+1819-  await key("n", "KeyN");
+1820-  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+1821-  // in its glimpse state — but engaged things do not fade
+1822-  // (world.js monsterVisible: engaged => always seen), and the
+1823-  // Keeper engages during this section's own waits above (it
+1824-  // stalks the fox in the Hall), so with the sense down it would
+1825-  // stay seen and the glimpse could never be "restored"
+--- out-of-phase leg demo105 (pin check) ---
+1803-  // reset is dropped entirely.
+1804-  const oopDiag = await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (!m) return { missing: true, pass: false }; m.engaged = false; m.aggro = false; m.phase = 1; const vis = NOVA_FOX3.sub.monsterVisible(m); const fam = NOVA_FOX3.familiarSeen(${guardianId}); return { engaged: m.engaged, bossState: m.boss ? m.boss.state : null, vis, fam, pass: !vis && !fam }; })()`);
+1805:  check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+1806-    oopDiag.pass === true,
+1807-    `engaged=${oopDiag.engaged} bossState=${oopDiag.bossState} monsterVisible=${oopDiag.vis} familiarSeen=${oopDiag.fam}`);
+1808-  await key("n", "KeyN");
+1809-  await sleep(200);
+1810-  check("fox vision: N inside the Hall wakes the sense",
+1811-    await evalJs("NOVA_FOX3.foxVisionState().active") === true);
+--- world.js monsterVisible / spawn phase / tick ---
+372:export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+1286:    this._monsterSeq = 0;
+1974:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1978:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1991:          const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+2357:      id: ++this._monsterSeq, realmId, gx, gy, kind,
+2377:      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+2398:        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+3426:// (the realm seed and its coordinates, the phase/role hash idiom),
+1766:      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+2444:  monsterVisible(m) {
+--- do audio/attack deltas touch foxvision path? file lists ---
+builds/demo104/GDIAL-PRODUCER-REPORT.md
+builds/demo104/NARRATION.md
+builds/demo104/PLAN.md
+builds/demo104/SHIPLOG.md
+builds/demo104/banter.js
+builds/demo104/build3.py
+builds/demo104/cdp_scheme_test.mjs
+builds/demo104/cdp_test3.mjs
+builds/demo104/collectibles.js
+builds/demo104/core.rs
+builds/demo104/diag-charge.mjs
+builds/demo104/diag-charge2.mjs
+builds/demo104/diag-dash.mjs
+builds/demo104/diag-focus.mjs
+builds/demo104/diag-price.mjs
+builds/demo104/economy.js
+builds/demo104/feedback.js
+builds/demo104/forms.js
+builds/demo104/game3.js
+builds/demo104/gdial.js
+builds/demo104/ideas.js
+builds/demo104/identity.js
+builds/demo104/inv36-probe1.mjs
+builds/demo104/inv36-probe2.mjs
+builds/demo104/inv36-probe3.mjs
+builds/demo104/inv36-probe4.mjs
+builds/demo104/lite.html
+builds/demo104/lite_e2e.mjs
+builds/demo104/loader3.html
+builds/demo104/menu_e2e.mjs
+builds/demo104/mp.js
+builds/demo104/nova_core.wasm
+builds/demo104/nova_core_b64.js
+builds/demo104/page3.html
+builds/demo104/probe-1023.mjs
+builds/demo104/probe-1034.mjs
+builds/demo104/probe-1037.mjs
+builds/demo104/probe-1088-p3.mjs
+builds/demo104/probe-995.mjs
+builds/demo104/probe-f1f2.mjs
+builds/demo104/probe-features.mjs
+builds/demo104/probe-gdial.mjs
+builds/demo104/probe-menu.mjs
+builds/demo104/probe-mp.mjs
+builds/demo104/probe-msg.mjs
+builds/demo104/probe-p2.mjs
+builds/demo104/probe-p4.mjs
+builds/demo104/probe-p5.mjs
+builds/demo104/probe-p6.mjs
+builds/demo104/probe-s1.mjs
+builds/demo104/probe-s2.mjs
+builds/demo104/probe-s2b.mjs
+builds/demo104/probe-t3.mjs
+builds/demo104/probe-touch.mjs
+builds/demo104/probe-w2.mjs
+builds/demo104/probe-w3.mjs
+builds/demo104/probe-w4.mjs
+builds/demo104/probe-w5.mjs
+builds/demo104/scheme.js
+builds/demo104/shiplog.js
+builds/demo104/solver.js
+builds/demo104/speedrun.js
+builds/demo104/test3.mjs
+builds/demo104/world.js
+builds/demo104/xfactor.js
+builds/demo104/GDIAL-PRODUCER-REPORT.md
+builds/demo104/NARRATION.md
+builds/demo104/PLAN.md
+builds/demo104/SHIPLOG.md
+builds/demo104/banter.js
+builds/demo104/build3.py
+builds/demo104/cdp_scheme_test.mjs
+builds/demo104/cdp_test3.mjs
+builds/demo104/collectibles.js
+builds/demo104/core.rs
+builds/demo104/diag-charge.mjs
+builds/demo104/diag-charge2.mjs
+builds/demo104/diag-dash.mjs
+builds/demo104/diag-focus.mjs
+builds/demo104/diag-price.mjs
+builds/demo104/economy.js
+builds/demo104/feedback.js
+builds/demo104/forms.js
+builds/demo104/game3.js
+builds/demo104/gdial.js
+builds/demo104/ideas.js
+builds/demo104/identity.js
+builds/demo104/inv36-probe1.mjs
+builds/demo104/inv36-probe2.mjs
+builds/demo104/inv36-probe3.mjs
+builds/demo104/inv36-probe4.mjs
+builds/demo104/lite.html
+builds/demo104/lite_e2e.mjs
+builds/demo104/loader3.html
+builds/demo104/menu_e2e.mjs
+builds/demo104/mp.js
+builds/demo104/nova_core.wasm
+builds/demo104/nova_core_b64.js
+builds/demo104/page3.html
+builds/demo104/probe-1023.mjs
+builds/demo104/probe-1034.mjs
+builds/demo104/probe-1037.mjs
+builds/demo104/probe-1088-p3.mjs
+builds/demo104/probe-995.mjs
+builds/demo104/probe-f1f2.mjs
+builds/demo104/probe-features.mjs
+builds/demo104/probe-gdial.mjs
+builds/demo104/probe-menu.mjs
+builds/demo104/probe-mp.mjs
+builds/demo104/probe-msg.mjs
+builds/demo104/probe-p2.mjs
+builds/demo104/probe-p4.mjs
+builds/demo104/probe-p5.mjs
+builds/demo104/probe-p6.mjs
+builds/demo104/probe-s1.mjs
+builds/demo104/probe-s2.mjs
+builds/demo104/probe-s2b.mjs
+builds/demo104/probe-t3.mjs
+builds/demo104/probe-touch.mjs
+builds/demo104/probe-w2.mjs
+builds/demo104/probe-w3.mjs
+builds/demo104/probe-w4.mjs
+builds/demo104/probe-w5.mjs
+builds/demo104/scheme.js
+builds/demo104/shiplog.js
+builds/demo104/solver.js
+builds/demo104/speedrun.js
+builds/demo104/test3.mjs
+builds/demo104/world.js
+builds/demo104/xfactor.js
+=== DIAG3 DONE ===

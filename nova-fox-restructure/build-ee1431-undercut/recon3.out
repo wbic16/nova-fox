@@ -1,0 +1,249 @@
+=== game3 bracehold refs ===
+331:    } else if (kind === "bracehold") {
+350:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+351:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+4566:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4567:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4612:  if (kind === "bracehold") {
+4657:  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+4684:  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+4874:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+7008:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
+7282:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
+=== MONSTER_INTROS ===
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+=== buildMonsterMesh sig ===
+324:  monsterHurt(kind) {
+326:    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+348:  monsterMorph(kind) {
+4533:function buildMonsterMesh(kind) {
+4822:      mesh = buildMonsterMesh(m.kind);
+5768:      sfx.monsterMorph(ev.kind);
+5772:    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+6155:  if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+6290:  if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+6764:    const mesh = buildMonsterMesh(m.kind);
+8205:// side (+x) of buildMonsterMesh() -- the design page's named
+=== test3 imports ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  guardianPhase, guardianStrikeDamage,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial,
+  flightUnlocked,
+  ladderLampBonuses,
+=== test3 bracehold section ===
+24:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+5919:  check("bracehold: the rise hash is deterministic on the scroll's identity",
+5920:    braceholdRises("ni-knight", 3, 5) === braceholdRises("ni-knight", 3, 5) &&
+5921:    braceholdRises("logos-prime", 3, 5) === braceholdRises("logos-prime", 3, 5));
+5925:      if (braceholdRises(seed, sx, sy)) rises++;
+5926:    check(`bracehold: the rise hash says so about one time in four (${seed})`,
+5930:  // Scroll-open spawning: braceholds rise only in the two terrace
+5935:    const bs = s.monsters.filter((m) => m.kind === "bracehold");
+5936:    check(`bracehold: braceholds rise in ${realm} scrolls`, bs.length > 0, `braceholds=${bs.length}`);
+5937:    check(`bracehold: every scroll-open bracehold in ${realm} stands where its scroll's hash says so`,
+5939:        braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5940:    check(`bracehold: ${realm} scrolls whose hash says no rise surface things, never braceholds`,
+5942:        !braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5949:    check("bracehold: no bracehold rises in Nova Prime or Ashfall",
+5950:      !sN.monsters.some((m) => m.kind === "bracehold") &&
+5951:      !sA.monsters.some((m) => m.kind === "bracehold"));
+5954:  // The realm cap counts braceholds exactly as surface things.
+5959:    s.spawnMonster("ni-knight", 10, 10, "bracehold");
+5960:    s.spawnMonster("ni-knight", 12, 10, "bracehold");
+5962:    check("bracehold: the realm surface count counts braceholds", s._realmSurfaceCount("ni-knight") === 3);
+5967:      const b = s2.spawnMonster("logos", 200 + i, 200, "bracehold");
+5972:    check("bracehold: a realm full of braceholds is at the cap — a new scroll rises nothing",
+5981:    const b = s.spawnMonster("ni-knight", 10, 10, "bracehold");
+5982:    check("bracehold: it rises with 4 hp, always a hunter", b.hp === 4 && b.role === "hunter");
+5983:    check("bracehold: the guardian's gate is not its gate (damage stands)",
+5985:    check("bracehold: three bare strikes hold, the fourth fells it (sword x4)",
+5988:    const b2 = s.spawnMonster("logos", 12, 12, "bracehold");
+5989:    check("bracehold: one Star Lance strike (damage 2) wounds, the second fells it (lance x2)",
+6001:    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");
+6005:    check("bracehold: a braced frontal strike glances — no damage, brace spent, no recoil",
+6008:    check("bracehold: the glance spends the brace — the next frontal strike lands true",
+6010:    const b2 = s.spawnMonster("ni-knight", 20, 12, "bracehold");
+6013:    check("bracehold: a braced rear-arc strike lands true and does not spend the brace",
+6015:    const b3 = s.spawnMonster("ni-knight", 28, 12, "bracehold");
+6017:    check("bracehold: with no striker cell named, the braced glance stands (the old rule whole)",
+6023:  check("bracehold: fight-clock tables — stages [8,20] Settled/Rooted/Entrenched, actions brace/spit/lunge, base 6",
+6024:    JSON.stringify(FIGHT_STAGE_TICKS.bracehold) === JSON.stringify([8, 20]) &&
+6025:    JSON.stringify(FIGHT_STAGE_NAMES.bracehold) === JSON.stringify(["Settled", "Rooted", "Entrenched"]) &&
+6026:    JSON.stringify(MONSTER_ACTIONS.bracehold) === JSON.stringify(["brace", "spit", "lunge"]) &&
+6027:    FIGHT_ACTION_BASE_TICKS.bracehold === 6 &&
+=== build3.py ===
+#!/usr/bin/env python3
+"""Assemble demo22/index.html — the self-contained playable build.
+
+Narration (demo22): the build carries JOY's recorded voice — the
+final script (NARRATION.md, Will's review 2026-11-26) read by
+Voice 1 — embedded base64 as NARRATION_AUDIO (beat ID -> data URI)
+with NARRATION_MANIFEST parsed from the set's MANIFEST.md, so the
+single file still opens from file:// with no network. The Joy set
+lives in the repo at audio/narration-audio-joy/; its files are
+named in lowercase (n-01.mp3, beat-arrival.mp3) and N-03 exists in
+both control-scheme variants (n-03-wasd.mp3 / n-03-awef.mp3), so
+filenames are mapped to beat IDs below. The ten banter takes ride
+in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+not in this lineage, so they are not embedded. (~2.5 MB of MP3 ->
+~3.3 MB embedded.)
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# demo30: --lite emits, in the same run, the Full artifact (index.html,
+# exactly the construction below) AND lite.html + assets/<EE>/ — the
+# nimble core with media as raw files (see ASSET-LOADING-EVALUATION.md).
+LITE = "--lite" in sys.argv
+
+HERE = Path(__file__).resolve().parent
+# Repo layout: this tree is builds/demo22, the audio sets live at
+# the repo root under audio/, the film under media/.
+AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+
+
+def read(p):
+    return (HERE / p).read_text(encoding="utf-8")
+
+
+three = read("assets/three.module.js")
+m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
+assert m, "three export block not found"
+entries = []
+for item in m.group(1).split(","):
+    item = item.strip()
+    if not item:
+        continue
+    if " as " in item:
+        local, alias = [s.strip() for s in item.split(" as ")]
+        entries.append(f"{alias}: {local}")
+    else:
+        entries.append(item)
+three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+
+world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
+speedrun = re.sub(r"^export ", "", read("speedrun.js"), flags=re.M)
+banter = re.sub(r"^export ", "", read("banter.js"), flags=re.M)
+scheme = re.sub(r"^export ", "", read("scheme.js"), flags=re.M)
+
+# Narration audio: embed every script beat, keyed by beat ID.
+# Joy filenames -> beat IDs: n-01.mp3 -> N-01, n-03-wasd.mp3 ->
+# N-03-WASD, beat-arrival.mp3 -> BEAT-arrival. Anything else in the
+# set (the banter takes) is carried in the repo set but NOT hooked
+# into this build — demo17's audio hook is not in this lineage.
+def beat_id_for(stem):
+    if stem.startswith("n-"):
+        return "N-" + stem[2:].upper()
+    if stem.startswith("beat-"):
+        return "BEAT-" + stem[5:]
+    if stem.startswith("banter-"):
+        # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+        # the audio hook merged in the everything ship (EE 985+).
+        return "JOY-" + stem[7:].zfill(3)
+    return None
+
+

@@ -1,0 +1,371 @@
+{'const REALMS': 86, 'REALM_PALETTES': 242, 'MONSTER_ACCEL': 391, 'FIGHT_STAGE_TICKS': 510, 'REALM_GEN =': 901}
+---const REALMS L84-156---
+84: // of that difference (riftRingGeometry, below; game3.js renders it).
+85: 
+86: export const REALMS = [
+87:   { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+88:   { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
+89:   { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+90:   { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+91:   { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+92:   { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
+93:   { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
+94:   { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+95:   { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
+96:   { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+97:   { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+98:   // The Workshop (EE ~1395): a realm of its own, named only by the
+99:   // 168 portal tune — it stands in REALMS so every enumeration that
+100:   // iterates the realms (route checks, the realmgen record) meets a
+101:   // defined realm, but it is NOT one of the eleven the realm map
+102:   // offers (game3's PORTAL_ORDER never names it) and it carries
+103:   // open: true like every realm here (the map's list, not this
+104:   // flag, is the map's mechanism). Its coordinate repeats its code
+105:   // (the Blade Guide precedent: a code's destination coordinate
+106:   // repeats the code); its colors do NOT derive from it — see
+107:   // workshopPalette, the ruled exception below.
+108:   { id: "workshop", name: "The Workshop", seed: "the-workshop", open: true, coord: [168, 168, 168, 168, 168, 168, 168, 168, 168] },
+109:   // The Blade Guide (F-GAME-52): a realm of its own, named only by
+110:   // its tune (666) — it stands in REALMS so every enumeration that
+111:   // iterates the realms meets a defined realm, but it is NOT one of
+112:   // the eleven the realm map offers (game3's PORTAL_ORDER never
+113:   // names it). Its coordinate repeats its code (the Workshop's own
+114:   // precedent, above).
+115:   { id: "blade-guide", name: "The Blade Guide", seed: "blade-guide", open: true, coord: [666, 666, 666, 666, 666, 666, 666, 666, 666] },
+116:   // The Jenny Codex (F-GAME-52): a realm of its own, named only by
+117:   // its tunes — the Call (867) and the Weave (539), the two tunes to
+118:   // the same ground. NOT one of the eleven the realm map offers
+119:   // (PORTAL_ORDER never names it). Its coordinate is the Codex
+120:   // scroll's own, 8.6.7/5.3.9/7.3.6, read as the realm's
+121:   // 9-component coordinate.
+122:   { id: "jenny-codex", name: "The Jenny Codex", seed: "jenny-codex", open: true, coord: [8, 6, 7, 5, 3, 9, 7, 3, 6] },
+123: ];
+124: export function realmById(id) {
+125:   return REALMS.find((r) => r.id === id);
+126: }
+127: // A realm's subspace coordinate (a copy — callers may not rewrite
+128: // the map), or null for an unknown id.
+129: export function realmCoord(id) {
+130:   const r = realmById(id);
+131:   return r ? [...r.coord] : null;
+132: }
+133: // The coordinate difference B − A in the 9-component space: the
+134: // jump a rift between the two realms actually spans.
+135: export function subspaceDelta(idA, idB) {
+136:   const a = realmCoord(idA), b = realmCoord(idB);
+137:   return b.map((v, i) => v - a[i]);
+138: }
+139: // The subspace distance between two realms: the Euclidean length
+140: // of their coordinate difference — the straight line through the
+141: // lattice, the metric the space itself carries.
+142: export function subspaceDistance(idA, idB) {
+143:   return Math.hypot(...subspaceDelta(idA, idB));
+144: }
+145: // The geometry of a rift ring between two realms, as a pure
+146: // function of their coordinate difference — no table: any pair's
+147: // ring is computed from the pair's own coordinates. The ring's
+148: // SIZE carries the distance (radius grows with the jump and
+149: // saturates, so the farthest doors stay walkable: 1.00 for a
+150: // within-realm hop, ~1.56 for Nova→Ashfall, ~2.03 for the widest
+151: // jump the shape affords); its FACETS carry the difference's
+152: // support (one step of smoothness per axis the jump crosses);
+153: // tube and disc keep the proportions of the ring as built.
+154: export function riftRingGeometry(idA, idB) {
+155:   const delta = subspaceDelta(idA, idB);
+156:   const distance = Math.hypot(...delta);
+---REALM_PALETTES L240-312---
+240:   fogNear: 34, fogFar: 110, hemiI: 0.95, sunI: 1.6,
+241: };
+242: export const REALM_PALETTES = {
+243:   ashfall: { fogNear: 26, fogFar: 88, hemiI: 0.7, sunI: 1.25 },
+244:   "ni-knight": { fogNear: 30, fogFar: 100, hemiI: 0.8, sunI: 1.35 },
+245:   logos: { fogNear: 32, fogFar: 105, hemiI: 0.85, sunI: 1.55 },
+246:   elven: { fogNear: 30, fogFar: 100, hemiI: 0.8, sunI: 1.3 },
+247:   orchid: { fogNear: 30, fogFar: 98, hemiI: 0.8, sunI: 1.35 },
+248:   halycon: { fogNear: 36, fogFar: 120, hemiI: 1.1, sunI: 1.7 },
+249:   delta: { fogNear: 30, fogFar: 102, hemiI: 0.85, sunI: 1.4 },
+250:   willow: { fogNear: 30, fogFar: 100, hemiI: 0.85, sunI: 1.45 },
+251:   plain: { fogNear: 32, fogFar: 108, hemiI: 0.95, sunI: 1.7 },
+252:   trust: { fogNear: 28, fogFar: 92, hemiI: 0.75, sunI: 1.3 },
+253: };
+254: // The coordinate -> color rule (design \§2.1, exact): read
+255: // c = realmCoord(id) as triplets T1=(c0,c1,c2), T2=(c3,c4,c5),
+256: // T3=(c6,c7,c8). k(v) = ((v-1) mod 15 + 1) x 17 for v >= 1, k(0) = 0;
+257: // K(triplet) is the (R,G,B) byte triple of k() over the triplet.
+258: // accent=K(T1) raw; accent2=K(T2) raw; hemiSky=mix(K(T3),white,0.45);
+259: // sun=mix(K(T3),white,0.68); fog=dark(K(T1),0.16) (per-channel floor);
+260: // hemiGround=dark(K(T2),0.14); tint=mix(K(T1),white,0.72); atlas hue =
+261: // HSL hue of accent in degrees (0 if grey); atlas sat = 1.0 if accent
+262: // is grey, else clamp(HSL sat of accent, 0.85, 1.10); void stays
+263: // 0x000000. Nova derives neutral grey \— NO home exception; the rule
+264: // is pure. Unknown realm -> derive from Nova's coordinate.
+265: function coordKeyByte(v) {
+266:   return v >= 1 ? (((v - 1) % 15) + 1) * 17 : 0;
+267: }
+268: function coordTripletHex(trip) {
+269:   return ((coordKeyByte(trip[0]) << 16) | (coordKeyByte(trip[1]) << 8)
+270:     | coordKeyByte(trip[2])) >>> 0;
+271: }
+272: function darkHex(hex, f) {
+273:   return ((Math.floor(((hex >> 16) & 255) * f) << 16)
+274:     | (Math.floor(((hex >> 8) & 255) * f) << 8)
+275:     | Math.floor((hex & 255) * f)) >>> 0;
+276: }
+277: function hslHueSat(hex) {
+278:   const r = ((hex >> 16) & 255) / 255, gg = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255;
+279:   const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
+280:   if (d === 0) return { hue: 0, sat: 0, grey: true };
+281:   const l = (mx + mn) / 2;
+282:   const sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+283:   let hue;
+284:   if (mx === r) hue = ((gg - b) / d + (gg < b ? 6 : 0)) * 60;
+285:   else if (mx === gg) hue = ((b - r) / d + 2) * 60;
+286:   else hue = ((r - gg) / d + 4) * 60;
+287:   return { hue, sat, grey: false };
+288: }
+289: export function derivedPaletteFor(realmId) {
+290:   const c = realmCoord(realmId) || realmCoord("nova");
+291:   const nc = REALM_PALETTES[realmId] || HOME_PALETTE;
+292:   const k1 = coordTripletHex([c[0], c[1], c[2]]);
+293:   const k2 = coordTripletHex([c[3], c[4], c[5]]);
+294:   const k3 = coordTripletHex([c[6], c[7], c[8]]);
+295:   const hs = hslHueSat(k1);
+296:   return {
+297:     void: 0x000000,
+298:     fog: darkHex(k1, 0.16), fogNear: nc.fogNear, fogFar: nc.fogFar,
+299:     hemiSky: mixHex(k3, 0xffffff, 0.45), hemiGround: darkHex(k2, 0.14),
+300:     hemiI: nc.hemiI,
+301:     sun: mixHex(k3, 0xffffff, 0.68), sunI: nc.sunI,
+302:     accent: k1, accent2: k2,
+303:     hue: hs.grey ? 0 : hs.hue,
+304:     sat: hs.grey ? 1.0 : Math.max(0.85, Math.min(1.10, hs.sat)),
+305:     tint: mixHex(k1, 0xffffff, 0.72),
+306:   };
+307: }
+308: export function paletteFor(realmId) {
+309:   return derivedPaletteFor(realmId);
+310: }
+311: 
+312: // The Workshop's palette (EE ~1395-1397) — a RULED EXCEPTION to the
+---MONSTER_ACCEL L389-461---
+389: // DESIRED velocity, which v' = v + a can never overshoot — a
+390: // true |v| invariant, not a clamp applied to v.
+391: export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+392: export const GUARDIAN_RUSH_ACCEL = 4.0; // the lunge: full rush pace inside one tick, as a body
+393: export const RECOIL_IMPULSE = 2.0; // _monsterStepBack's kick, in cells/tick of velocity
+394: export function monsterAccelFor(m) { return MONSTER_ACCEL[m.kind] ?? 1.0; }
+395: // EE 1427 (Will, verbatim): "make sure monsters max velocity is
+396: // 65% of the player's" — a HARD INVARIANT over every movement
+397: // path. EE 1429 (Will, verbatim): "yes, 65% of normal run
+398: // speed...keep the current rate for hardcore mode lol" — the
+399: // ceiling's basis is the fox's NORMAL RUN speed; the EE 1427
+400: // dash-based rate is preserved as the HARDCORE ceiling. The
+401: // two bases, from game3.js:
+402: //   normal run: the movement step clamps horizontal speed to
+403: //     (run ? 6.8 : 4.4) x (swift charm ? 1.35 : 1) blocks/s;
+404: //     best sustained run+swift = 9.18 blocks/s = 9.18 x 0.65
+405: //     s-per-tick / 2 blocks-per-cell = 2.9835 cells/tick.
+406: //   the dash: the dash OVERRIDES velocity outright —
+407: //     state.vel = dashDir x DASH_SPEED with DASH_SPEED = 15
+408: //     blocks/s = 4.875 cells/tick.
+409: // Enforcement point: the DESIRED velocity is clamped to the
+410: // ACTIVE ceiling inside _monsterMove — the one point every
+411: // movement path passes through — and the recoil impulse is
+412: // clamped after its kick. Since v' = v + a never overshoots
+413: // D, |v| <= ceiling then holds as a true invariant of the
+414: // motion, not a clamp applied to v. Consequences at the
+415: // normal ceiling (1.939275): the pursuit cap's effective
+416: // value is min(PURSUIT_CAP_CELLS, ceiling) = the ceiling —
+417: // EE 1429 shaves F-GAME-33's cap of 2 slightly (in hardcore
+418: // it is min(2, 3.16875) = 2, the EE 1427 value exactly);
+419: // the guardian rush's desired speed becomes min(4, ceiling);
+420: // a flicker's search/home burst (speed x 2 = 4 at world
+421: // speed 2) is likewise bounded by the ceiling.
+422: // EE 1429: NO player-facing hardcore switch exists yet —
+423: // the ceiling mode is a named parameter (default "normal"),
+424: // selected only through setMonsterCeilingMode; no game code
+425: // calls it today. A mode UI is not this item's to invent.
+426: export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+427: export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+428: export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+429: export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+430: export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+431: let _monsterCeilingMode = "normal";
+432: export function monsterCeilingMode() { return _monsterCeilingMode; }
+433: export function setMonsterCeilingMode(mode) {
+434:   if (mode !== "normal" && mode !== "hardcore") throw new Error(`unknown monster ceiling mode: ${mode}`);
+435:   _monsterCeilingMode = mode;
+436:   MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+437:   return MONSTER_SPEED_CEILING;
+438: }
+439: export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+440: export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+441: export const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
+442: export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+443: export const TRAVERSAL_GROWTH_FLOOR = 0.34; // EE 1023: growth lent to cells around a moving fox
+444: export const TRAVERSAL_CELLS = 10; // EE 1023: the traversal lend's reach, in Life cells
+445: 
+446: // F-GAME-41 (EE 1364): monster heading — a state every hunting
+447: // monster carries, in subspace cell space (radians, atan2(dy, dx)
+448: // over cells). Pursuit turns it toward the fox at a capped rate
+449: // and steps along it, so a monster's path curves and can never
+450: // jink or reverse inside a tick; its strikes and its rendered
+451: // facing both read the same heading.
+452: export function angleWrap(a) {
+453:   while (a > Math.PI) a -= 2 * Math.PI;
+454:   while (a <= -Math.PI) a += 2 * Math.PI;
+455:   return a;
+456: }
+457: export function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
+458:   if (heading === null || heading === undefined || !isFinite(heading)) return desired;
+459:   const d = angleWrap(desired - heading);
+460:   if (Math.abs(d) <= cap) return desired;
+461:   return heading + Math.sign(d) * cap;
+---FIGHT_STAGE_TICKS L508-580---
+508: // summons here at all: a struck glimmer's pack already answers
+509: // through the strike share, and a second caller would double it.
+510: export const FIGHT_STAGE_TICKS = {
+511:   surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+512:   husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+513:   flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+514:   bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+515:   undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+516:   stratum: [8, 20], // THE STRATUM: Layered at 8, Faulted at 20 — the bracehold's slower kindling; a strata thing deepens slowly
+517:   thicket: [6, 16], // THE THICKET: Shaded at 6, Canopied at 16 — between the glimmer's quick kindling and the bracehold's slow deepening; its escalation is the pack in the canopy
+518:   withe: [7, 18], // THE WITHE: Loosed at 7, Fallen at 18 — between the thicket's kindling and the bracehold's slow deepening; its escalation is tempo, not bulk
+519:   bloom: [9, 22], // THE BLOOM: Bloomed at 9, Overblown at 22 — between the bracehold's deepening and the guardian's waking; a lush thing kindles slowly
+520:   reach: [7, 17], // THE REACH: Level at 7, Crossed at 17 — between the thicket's kindling and the withe's falling; a level thing kindles at a measured pace
+521:   pale: [6, 18], // THE PALE: Shaled at 6, Bared at 18 — the thicket's first tick at a slower second deepening; a dusting kindles as the light works on it
+522:   pillar: [10, 20], // THE PILLAR: Posted at 10, Pillared at 20 — the last unused pair in the grain; a posted thing kindles slowly, like a guard waking in stages
+523:   guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+524:   wisp: [],
+525: };
+526: export const FIGHT_STAGE_NAMES = {
+527:   surface: ["Glimpse-true", "Kindled", "Unbound"],
+528:   husk: ["Banked", "Cracked", "Molten"],
+529:   flicker: ["Still", "Stirred", "Alight"],
+530:   bracehold: ["Settled", "Rooted", "Entrenched"],
+531:   undercut: ["Scored", "Carved", "Hollowed"],
+532:   stratum: ["Layered", "Faulted", "Sheer"],
+533:   thicket: ["Shaded", "Canopied", "Crowned"],
+534:   withe: ["Hung", "Loosed", "Fallen"],
+535:   bloom: ["Budded", "Bloomed", "Overblown"],
+536:   reach: ["Flat", "Level", "Crossed"],
+537:   pale: ["Dusted", "Shaled", "Bared"],
+538:   pillar: ["Flagged", "Posted", "Pillared"],
+539:   guardian: ["Keeper", "Woken", "Heart-Bared"],
+540:   wisp: ["Pale"],
+541: };
+542: export const MONSTER_ACTIONS = {
+543:   surface: ["lunge", "spit", "guard"],
+544:   husk: ["spit", "lunge", "brace"],
+545:   flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+546:   bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+547:   undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+548:   stratum: ["guard", "lunge", "spit"], // THE STRATUM: guard first — its identity verb leads the cycle; all three verbs already exist
+549:   thicket: ["guard", "spit", "lunge"], // THE THICKET: guard first, spit second — the last unused generic sequence; all three verbs already exist
+550:   withe: ["lunge", "guard", "spit"], // THE WITHE: lunge first, guard second — the only unused lunge-led generic sequence; all three verbs already exist
+551:   bloom: ["spit", "lunge", "guard"], // THE BLOOM: spit first, guard last — the last unused brace-free generic sequence; it opens at range and closes covered; all three verbs already exist
+552:   reach: ["lunge", "spit", "guard"], // THE REACH: lunge first, spit second — the surface/flicker cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its role and its range, not its cycle; all three verbs already exist
+553:   pale: ["spit", "lunge", "guard"], // THE PALE: spit first, guard last — the bloom's cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its light and its thinness, not its cycle; all three verbs already exist
+554:   pillar: ["guard", "lunge", "spit"], // THE PILLAR: guard first, spit last — the stratum's cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its post and its visibility, not its cycle; all three verbs already exist
+555:   guardian: ["shadow-spit", "roar"],
+556:   wisp: [],
+557: };
+558: export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6 };
+559: export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+560: export function monsterFightStage(kind, fightTicks) {
+561:   const th = FIGHT_STAGE_TICKS[kind] || [];
+562:   let s = 0;
+563:   for (const t of th) if ((fightTicks || 0) >= t) s++;
+564:   return s;
+565: }
+566: export function monsterActionDamage(m, base) {
+567:   const stage = typeof m === "object" && m ? (m.fightStage || 0) : 0;
+568:   return base + stage; // the morph is the menace: every stage lands harder
+569: }
+570: export function monsterActionInterval(kind, stage) {
+571:   const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+572:   if (!b) return 0;
+573:   return Math.max(3, b - (stage || 0));
+574: }
+575: // Low-HP white-out (Play 1): below a quarter of full health the
+576: // screen starts to go white, deepening as the fox fades. Pure, so
+577: // the suite pins the curve the view (syncHud) renders verbatim.
+578: export const LOW_HP_FRAC = 0.25;
+579: export function lowHpWhite(hp, maxHp) {
+580:   if (!maxHp || maxHp <= 0) return { on: false, opacity: 0 };
+---REALM_GEN = L899-971---
+899: // and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+900: // verticality slice, so its existing readers never move.
+901: export const REALM_GEN = {
+902:   nova:      { mode: "roll",    base: 11, amp: 7,   amp2: 2.5, s1: 18, s2: 5, density: 0.011, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+903:   ashfall:   { mode: "ridge",   base: 9,  amp: 13,  amp2: 3,   s1: 18, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 11 },
+904:   "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
+905:   logos:     { mode: "terrace", base: 11, amp: 8,  amp2: 2,   s1: 30, s2: 8, step: 2, density: 0.004, trunk: 3, canopy: "none", mix: "sand" },
+906:   elven:     { mode: "roll",    base: 11, amp: 6,  amp2: 2.5, s1: 16, s2: 5, density: 0.02,  trunk: 4, canopy: "oak",    mix: "meadow", lushT: 0.45, dryT: 0.66 },
+907:   orchid:    { mode: "roll",    base: 11, amp: 3,  amp2: 1.5, s1: 20, s2: 6, density: 0.005, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.75, dryT: 0.66 },
+908:   halycon:   { mode: "roll",    base: 12, amp: 2,  amp2: 1,   s1: 34, s2: 10, density: 0,     trunk: 3, canopy: "none",   mix: "pale" },
+909:   delta:     { mode: "channel", base: 11, amp: 6,  amp2: 2.5, s1: 18, s2: 5, density: 0.009, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+910:   willow:    { mode: "roll",    base: 11, amp: 8,  amp2: 3,   s1: 20, s2: 6, density: 0.011, trunk: 4, canopy: "willow", mix: "meadow", lushT: 0.55, dryT: 0.66 },
+911:   plain:     { mode: "roll",    base: 12, amp: 1.2, amp2: 0.6, s1: 40, s2: 12, density: 0.003, trunk: 3, canopy: "oak",   mix: "meadow", lushT: 0.62, dryT: 0.80 },
+912:   trust:     { mode: "ridge",   base: 8,  amp: 17,  amp2: 3.5, s1: 16, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 9 },
+913:   // The Workshop (EE ~1395): FLAT by record — amp/amp2 are 0, so the
+914:   // roll formula yields one level floor (base) at every column; no
+915:   // density, no canopy. baseBlockAt's workshop branch supplies the
+916:   // single material; genChunk's guards keep every feature pass out.
+917:   workshop:  { mode: "roll",    base: 14, amp: 0,   amp2: 0,   s1: 18, s2: 5, density: 0,     trunk: 0, canopy: "none",   mix: "flat" },
+918:   // The Blade Guide (F-GAME-52): stepped, symmetric ground
+919:   // (terrace, the family's stepped measures), bare — no canopy, no
+920:   // tree density. Its population guards stand at the monster-seed
+921:   // and muffin sites below.
+922:   "blade-guide": { mode: "terrace", base: 12, amp: 9, amp2: 2, s1: 22, s2: 6, step: 3, density: 0, trunk: 0, canopy: "none", mix: "flags" },
+923:   // The Jenny Codex (F-GAME-52): woven, stepped ground (terrace)
+924:   // under its own seed — a meadow-canopied terrace in the family's
+925:   // range; the world's general law populates it (it sleeps and
+926:   // wakes, not a steward's audience).
+927:   "jenny-codex": { mode: "terrace", base: 11, amp: 8, amp2: 2, s1: 24, s2: 7, step: 2, density: 0.005, trunk: 3, canopy: "oak", mix: "meadow", lushT: 0.58, dryT: 0.66 },
+928: };
+929: export function realmGenParams(realmId) {
+930:   return REALM_GEN[realmId] || REALM_GEN.nova;
+931: }
+932: export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+933:   .map(([id, g]) => {
+934:     const t = { mode: g.mode, base: g.base, amp: g.amp, amp2: g.amp2, s1: g.s1, s2: g.s2 };
+935:     if (g.step) t.step = g.step;
+936:     return [id, t];
+937:   }));
+938: export function terrainFor(realmId) {
+939:   return REALM_TERRAIN[realmId] || REALM_TERRAIN.nova;
+940: }
+941: // A strata realm's shale bands: the period is the realm's recorded
+942: // character (REALM_GEN.strataPeriod); the phase is derived from the
+943: // realm's seed — except Ashfall's, whose bands are historical
+944: // (period 11, rows 4–5) and pinned exactly where they always were.
+945: // Trust Fall wore Ashfall's bands verbatim until P-5; its period 9
+946: // and seed-derived phase are its own geology now.
+947: export function strataBand(realmId, y) {
+948:   const g = realmGenParams(realmId);
+949:   const period = g.strataPeriod || 11;
+950:   const phase = realmId === "ashfall" ? 4
+951:     : kernels.hash(`${realmById(realmId).seed}|strata`) % period;
+952:   const m = ((y % period) + period) % period;
+953:   return m === phase || m === (phase + 1) % period;
+954: }
+955: // The two slow fields P-5's organic dressing reads (exported so
+956: // the suite can pin the dressing against the fields themselves):
+957: // the patch field (cell 26) that clusters the meadow mix and
+958: // Halycon's dusting, and the cluster field (cell 17) that gathers
+959: // the boulders. Pure functions of the realm's seed, as all
+960: // generation inputs are.
+961: export function patchField(realmId, x, z) {
+962:   return vnoise(`${realmById(realmId).seed}|patch`, x, z, 26);
+963: }
+964: export function clusterField(realmId, x, z) {
+965:   return vnoise(`${realmById(realmId).seed}|cluster`, x, z, 17);
+966: }
+967: // The worn path (nova, P-5): the walked way from the arrival pad
+968: // to the Hall's shaft mouth, worn into the surface dress — a pure
+969: // function of the two endpoints. Dress only: it never moves a
+970: // height, and it stops at the dungeon's edge (the Hall's own
+971: // ground is built, not worn).

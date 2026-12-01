@@ -1,0 +1,41 @@
+      "collectRequestBody", "applyCollectAnswer", "queueCollect", "nearestMeeting", "collectFnv1a64",
+      "collectBoardLine", "collectBookLines",
+      sec + "\nreturn { collectState, collectRecords, collectReadBack, collectPost, collectTick, collectFlushQueue, collectPlacements, collectBookLinesNow, collectBoardLineNow, BACKEND };")(
+      BACKEND2, LS2, () => token, (t) => toasts.push(t), state2, REALMS2,
+      () => ({ accent: 0xaaaa11, accent2: 0x222222 }), () => 20, {}, { add() {}, remove() {} },
+      { createElement: () => ({}) }, () => null,
+      COLLECT_REGISTRY_COORD, newCollectState, parseCollectRegistryIndex, parseCollectionScroll,
+      collectionCoordFor, parseCollectRecord, placementsForRealm, collectVariantFor, collectBeatText,
+      collectRequestBody, applyCollectAnswer, queueCollect, nearestMeeting, collectFnv1a64,
+      collectBoardLine, collectBookLines);
+    return { api, calls, toasts, state: state2, BACKEND: BACKEND2, setToken: (t) => { token = t; },
+      store, collectCalls: () => calls.filter((c) => c.url.includes("/api/v2/collect")) };
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 15));
+
+  // Scenario 1: read-back, approach trigger, the collect post, the count.
+  {
+    const server = { grants: {}, nextEE: 1400 };
+    const c = makeClient(server);
+    await c.api.collectReadBack(); await settle();
+    check("collect: read-back loads the registry from the gateway surface (rows + total)",
+      c.BACKEND.collectRows.length === 2 && c.BACKEND.collectTotal === 2);
+    const cell = c.api.collectPlacements("ashfall")[0];
+    const far = await c.api.collectTick();
+    check("collect: no meeting fires from far away (no beat, no post)",
+      far === null && c.toasts.length === 0 && c.collectCalls().length === 0);
+    c.state.pos.x = cell.bx + 0.5; c.state.pos.z = cell.bz + 0.5;
+    await c.api.collectTick();
+    check("collect: approaching a character plays the meeting beat, sourced from their record",
+      c.toasts.length === 1 && c.toasts[0].includes("Theia") && c.toasts[0].includes("You have brought Theia home."), c.toasts[0] || "");
+    check("collect: the meeting posts the right character id to /api/v2/collect, unqueued",
+      c.collectCalls().length === 1 && JSON.parse(c.collectCalls()[0].opts.body).character === "theia" &&
+      JSON.parse(c.collectCalls()[0].opts.body).queued === undefined);
+    check("collect: a landed meeting enters the view at the gateway's EE; the board counts it",
+      c.api.collectState.grants.theia === 1400 && c.api.collectBoardLineNow() === "Brought home: 1 of 2");
+    await c.api.collectTick();
+    check("collect: standing in place does not re-play or re-post the meeting",
+      c.toasts.length === 1 && c.collectCalls().length === 1);
+    const book = c.api.collectBookLinesNow().join("\n");
+    check("collect: the book shows the met by name and the unmet as a hint only (no Grok)",
+      book.includes("Theia") && book.includes("EE 1400") && book.includes("1 more waits in Delta Wood") && !book.includes("Grok"), book);

@@ -1,0 +1,96 @@
+=== CONSUMER EE1369 LAND2 (MR1 only; Flicker conflict evidence) START ===
+now=2026-11-28T15:41:44-06:00 unix=1795902104 EE_NOW=1369
+--- world.js conflict hunks (from attempted 3-way merge) ---
+--- CONFLICT 1 at line 1128 ---
+1125:       // a surface thing rises a husk instead when the scroll's own
+1126:       // hash says so (one in four — see huskRises).
+1127:       const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+1128: <<<<<<< /tmp/nf-consumer-1369/work-world.js
+1129:         ? "husk"
+1130:         : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1131:           ? "flicker" : "surface"; // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+1132:       this.spawnMonster(realmId, gx, gy, riseKind);
+1133: =======
+1134:         ? "husk" : "surface";
+1135:       if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1136: >>>>>>> /tmp/nf-consumer-1369/tuned-world.js
+
+--- CONFLICT 2 at line 1530 ---
+1527:         heldOff = (m.reengageTicks || 0) > 0;
+1528:       }
+1529:       // EE 995 (item 9): entering the player's sphere ENGAGES a
+1530: <<<<<<< /tmp/nf-consumer-1369/work-world.js
+1531:       // surface thing of the dark, permanently — its phase pins to
+1532:       // visible, the strike can always find it, and the reaper
+1533:       // below will never sink it back. What has found you stays.
+1534:       if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker") && !m.engaged &&
+1535: =======
+1536:       // surface thing of the dark — its phase pins to visible,
+1537:       // the strike can always find it, and the reaper below will
+1538:       // never sink it back WHILE it stays engaged. F-GAME-33:
+1539:       // what has found you stays — until you leave it behind
+1540:       // (the disengage block immediately below).
+1541:       if ((m.kind === "surface" || m.kind === "husk") && !m.engaged && !heldOff && !guardOn &&
+1542: >>>>>>> /tmp/nf-consumer-1369/tuned-world.js
+
+--- CONFLICT 3 at line 1602 ---
+1599:         const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
+1600:         let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+1601:         if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+1602: <<<<<<< /tmp/nf-consumer-1369/work-world.js
+1603:         // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+1604:         // transit. While hunting at range it bursts toward a target
+1605:         // captured at the burst's start (no mid-burst re-aim, no
+1606:         // erratic turns; correction happens on the stop, when the
+1607:         // next burst captures afresh). Once engaged with the fox
+1608:         // within strike reach it does NOT burst at all — it holds
+1609:         // ground on this same pursuit discipline, sluggish and
+1610:         // circle-strafeable like every monster.
+1611:         let flickerTransit = false;
+1612:         if (m.kind === "flicker") {
+1613:           const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+1614:           if (!(m.engaged && cheb <= 2)) {
+1615:             flickerTransit = true;
+1616:             const cyc = flickerCycleTicks(snared);
+1617:             const pos = (m._flickerClock || 0) % cyc;
+1618:             const bursting = pos < FLICKER_BURST_TICKS;
+1619:             m._flickerBursting = bursting;
+1620:             m._flickerClock = (m._flickerClock || 0) + 1;
+1621:             if (!bursting) steps = 0;
+1622:             else {
+1623:               if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+1624:               tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+1625:               steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+1626:             }
+1627:           } else {
+1628:             m._flickerBursting = false;
+1629:           }
+1630:         }
+1631: =======
+1632:         steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — the total a thing may pursue in one tick, so escape at a run is always a real choice (the husk/snare splits below only ever take steps away)
+1633: >>>>>>> /tmp/nf-consumer-1369/tuned-world.js
+
+total_conflicts 3
+--- untracked demo74 identity vs committed demo74 (nf-flicker) ---
+diff_rq_exit=0
+head_now=b6550d4b5654bd8238f2515023a47e3f33a00c7d
+--- remove consumer demo75 attempt (conflict markers; my creation this tick) ---
+rm75_exit=0
+demo75_gone_check_done
+--- push MR1 landing to exo (ff only) ---
+To github.com:wbic16/nova-fox.git
+   ebd9b62..b6550d4  exo -> exo
+push_exit=0
+lsremote=b6550d4b5654bd8238f2515023a47e3f33a00c7d	refs/heads/exo
+--- create consumer tree demo75 from TUNED demo73 (b6550d4) ---
+cp_exit=0
+demo75 tokens:
+      1 NF_SHIP_EE:1361
+FAMILIAR_RANGE_CELLS = 24
+0cea899c3074e2ff708a8a713c5ba97c37eedc46f4644420df60b2b81e870ccd  index.html
+eb89af4885824fb68387f6e16093a6f9e50d0ab5c8b523eb56fc354c0e1d4276  lite.html
+--- UNIT demo75 (unstamped) ---
+unit_exit=0
+  ok  dial: an unlocked fox may shift again, once the write gap has passed
+1314 passed, 0 failed
+=== LAND2 DONE ===

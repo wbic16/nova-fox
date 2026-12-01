@@ -1,0 +1,110 @@
+=== BUILD EE1547 demo102 ===
+2026-11-29T12:23:03-06:00
+EE_NOW 1547
+HEAD_before=615cbf1b1b7c3a53a1b8b448841a82e0a9c01d37
+copy_exit=0
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+EDIT_OK
+edit_exit=0
+--- syntax check ---
+node_check_exit=0
+--- diff demo101 vs demo102 cdp_test3.mjs ---
+--- builds/demo101/cdp_test3.mjs	2026-11-29 11:55:12.303499208 -0600
++++ builds/demo102/cdp_test3.mjs	2026-11-29 12:23:04.491872648 -0600
+@@ -1119,7 +1119,9 @@
+   check("strike hint: re-entering the encounter raises the cap again",
+     await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+   let shadowDown = false;
++  let shadowIters = 0;
+   for (let i = 0; i < 90 && !shadowDown; i++) {
++    shadowIters = i + 1;
+     shadowDown = await evalJs(`(() => {
+       const S = NOVA_FOX3;
+       const g = S.sub.monsters.find((m) => m.kind === "guardian");
+@@ -1139,11 +1141,14 @@
+     })()`);
+     if (!shadowDown) await sleep(220);
+   }
+-  check("strike hint: the Shadow falls to the fox's own strike", shadowDown);
++  const shadowDiag = await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return { gHp: g ? g.hp : null, gAlive: g ? g.alive : null, bossState: g && g.boss ? g.boss.state : null, hurtSeq: g ? g.hurtSeq : null, foxHp: NOVA_FOX3.state.hp, foxDead: NOVA_FOX3.state.dead }; })()`);
++  check("strike hint: the Shadow falls to the fox's own strike", shadowDown,
++    `gHp=${shadowDiag.gHp} gAlive=${shadowDiag.gAlive} bossState=${shadowDiag.bossState} hurtSeq=${shadowDiag.hurtSeq} foxHp=${shadowDiag.foxHp} foxDead=${shadowDiag.foxDead} iters=${shadowIters}`);
+   check("strike hint: the vanquish ends the encounter, and the cap fades",
+     await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter won") &&
+     await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+-      20000, "cap faded after the kill"));
++      20000, "cap faded after the kill"),
++    await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return "gHp=" + (g ? g.hp : null) + " gAlive=" + (g ? g.alive : null) + " bossState=" + (g && g.boss ? g.boss.state : null) + " hurtSeq=" + (g ? g.hurtSeq : null) + " foxHp=" + NOVA_FOX3.state.hp + " foxDead=" + NOVA_FOX3.state.dead + " iters=" + ${shadowIters}; })()`));
+ 
+   // THE BOARD: your own row, honestly labeled sync state.
+   await key("b", "KeyB");
+@@ -1779,8 +1784,21 @@
+     if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+     return g.id;
+   })()`);
++  // EE1547 pin (EE1546 diagnosis S7; EE1502 S6 second failure of
++  // this name, Jenkins #99/#110): this leg pins m.phase = 1 inside
++  // its reading evaluate but never pinned the Keeper's engagement —
++  // the fox stands at Chebyshev distance 2 from the Keeper's post,
++  // inside its wake radius, so one 650 ms tick in the placement ->
++  // check gap sets engaged = true and monsterVisible returns true
++  // regardless of phase. Put the Keeper back into the leg's premise
++  // state first, exactly as the glimpses leg below does (clear
++  // engaged/aggro, glimpse phase), and reset the boss record to
++  // "guard" when one exists.
++  await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (m) { m.engaged = false; m.aggro = false; m.phase = 1; if (m.boss) m.boss.state = "guard"; } return !!m; })()`);
++  const oopDiag = await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); if (!m) return { missing: true, pass: false }; m.phase = 1; const vis = NOVA_FOX3.sub.monsterVisible(m); const fam = NOVA_FOX3.familiarSeen(${guardianId}); return { engaged: m.engaged, bossState: m.boss ? m.boss.state : null, vis, fam, pass: !vis && !fam }; })()`);
+   check("fox vision: out of phase, the Keeper is not seen the ordinary way",
+-    await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${guardianId}); m.phase = 1; return !NOVA_FOX3.sub.monsterVisible(m) && !NOVA_FOX3.familiarSeen(${guardianId}); })()`) === true);
++    oopDiag.pass === true,
++    `engaged=${oopDiag.engaged} bossState=${oopDiag.bossState} monsterVisible=${oopDiag.vis} familiarSeen=${oopDiag.fam}`);
+   await key("n", "KeyN");
+   await sleep(200);
+   check("fox vision: N inside the Hall wakes the sense",
+diff_exit=1
+--- game-bytes-identical proof: recursive diff ---
+Files builds/demo101/cdp_test3.mjs and builds/demo102/cdp_test3.mjs differ
+diff_rq_exit=1
+--- per-file sha256 demo101 vs demo102 (excluding cdp_test3.mjs) ---
+d101_exit=0
+d102_exit=0
+sha_diff_exit=0
+files_compared=1280
+9b09181815da97aca21cc5bf9c83e5e2e989d4b13d046738bfaa000c0d99ed3e  builds/demo101/cdp_test3.mjs
+cf05b16a4e770d78db4657a9a5441cfee85aea5dde7812e4192be852c4406df1  builds/demo102/cdp_test3.mjs
+--- demo102 index ---
+-rw-rw-r-- 1 wbic16 wbic16 6280784 Nov 29 11:13 builds/demo102/index.html
+8941428b72735f8a70f60e0b1bb8883dd82da827eed3dc50f9fb48fa7cac7fe5  builds/demo102/index.html
+6280784 builds/demo102/index.html
+      1 NF_SHIP_EE:1532
+valued_token_count=1
+=== DONE ===

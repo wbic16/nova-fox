@@ -1,0 +1,22 @@
+== sanity: verify-only on the intact broken-copy base (expect OK) ==
+regen-variants: verify OK — 11 pins on all three surfaces, stamp NF_SHIP_EE:1665 is not a pin
+exit=0
+== DEMO A: manifest pin missing from a surface (1659 removed from fragments copy) ==
+removed 1659 from fragments copy; pins now 10
+regen-variants: FAIL: manifest pin 1659 missing from fragments.json
+exit=1
+== DEMO B: field drift (one hash character flipped in registry copy) ==
+flipped first char of pins[0].fullSha256 (ee 1659)
+regen-variants: FAIL: variants-registry.json: pins differ from the manifest pins reversed (newest-first) by some field or order
+exit=1
+== DEMO C: pin ee == carrying build stamp (game3.js copy stamped 1659; regen mode must refuse) ==
+NF_SHIP_EE:1659
+regen-variants: FAIL: pin ee 1659 equals the carrying build's NF_SHIP_EE:1659 — refusing to regenerate
+exit=1
+== real archive + real tree untouched by demos? ==
+d725407a73ef6d20fc39191629c3b7f8586bd17c127fff5831200afa06b01660  /home/wbic16/nf-variants/fragments.json
+751918157675731b5c2654d5f4ea340b784f3fe263829f6733f7219058fc9648  /home/wbic16/nf-variants/manifest.json
+bc94d111aba090d7ebd7b8b5133ceba5e206f21e32cec9664111f59406fd37e4  /home/wbic16/nf-build-ee1679/builds/demo157/variants-registry.json
+f2c54df05479c917868c72070e8331e1ff55d8e446c85e3a5d1f26d9b0b41452  /home/wbic16/nf-build-ee1679/builds/demo157/page3.html
+4daaefb0cf75fa04e34501c3157d17383b8824c7d3b1c22f21e63d1c5d82d512  /home/wbic16/nf-build-ee1679/builds/demo157/game3.js
+broken copy removed

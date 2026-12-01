@@ -1,0 +1,134 @@
+=== DIAG3 GAME CODE demo110 pause/resume/movement ===
+--- console open/close in game3.js ---
+12321:// console is open, capture-phase handlers keep every keystroke
+--- pause / paused ---
+1301://     what that costs in real play: the wake beat was paused at
+1638:      paused: this.speaking ? this.speaking.paused : true,
+1667:// resumes only if this hold was what paused it — a film the
+1668:// player paused themselves stays paused.
+1677:  if (v && !v.paused && !v.ended) { filmHeldPause = true; v.pause(); }
+3328:  if (document.hidden) return "paused — this tab is hidden; the solver only runs where you can see it";
+3331:      ? "paused — on battery, and the charge is under half"
+3332:      : "paused — on battery; plug in and it resumes on its own";
+--- requestAnimationFrame / tick / main loop ---
+4345:// The door's nearness, polled from animate(): the first approach
+5979:  requestAnimationFrame(() => {
+5991:  requestAnimationFrame(() => {
+8091:  requestAnimationFrame(() => {
+8111:// The degauss treatment, driven per frame from animate(): the
+9978:// Called from animate(): the worn form walks its neighborhood,
+10915:// The per-frame step, called from animate() beside the monster
+12000:function animate() {
+12253:requestAnimationFrame(() => requestAnimationFrame(() => bootProgress.complete()));
+12519:      requestAnimationFrame(tick);
+12522:    requestAnimationFrame(tick);
+12849:// The frame's word on the run, called from animate() beside the
+--- movement keys / velocity ---
+1890:  const hSpeed = Math.hypot(state.vel.x, state.vel.z);
+5159:          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+5701:    state.vel.y = 0;
+5757:  state.vel.x += (wishX / wishLen) * (fwd || strafe ? accel : 0) * dt;
+5758:  state.vel.z += (wishZ / wishLen) * (fwd || strafe ? accel : 0) * dt;
+5760:  const hSpeed = Math.hypot(state.vel.x, state.vel.z);
+5764:    state.vel.x *= damp; state.vel.z *= damp;
+5766:    state.vel.x *= speed / hSpeed; state.vel.z *= speed / hSpeed;
+5770:    state.vel.x = state.dashDirX * DASH_SPEED;
+5771:    state.vel.z = state.dashDirZ * DASH_SPEED;
+5782:    state.vel.y += (target - state.vel.y) * Math.min(1, dt * 8);
+5786:      state.vel.x += state.feintDirX * FEINT_BIAS * dt;
+5787:      state.vel.z += state.feintDirZ * FEINT_BIAS * dt;
+5796:    state.vel.y += fa.ay * dt;
+5800:      state.vel.x += fa.ax * dt;
+5801:      state.vel.z += fa.az * dt;
+5803:    if (state.vel.y > 26) state.vel.y = 26;
+5804:    if (state.vel.y < -26) state.vel.y = -26;
+5807:    state.vel.y -= pull.perSec * dt;
+5808:    if (state.vel.y > pull.terminal) state.vel.y = pull.terminal;
+5809:    if (state.vel.y < -pull.terminal) state.vel.y = -pull.terminal;
+5812:  const prevVy = state.vel.y;
+5813:  const hitX = moveHorizontal("x", state.vel.x * dt);
+5814:  const hitZ = moveHorizontal("z", state.vel.z * dt);
+5815:  if (hitX) state.vel.x = 0;
+5816:  if (hitZ) state.vel.z = 0;
+5817:  const falling = Math.sign(state.vel.y) === -state.gravDir && state.vel.y !== 0;
+5818:  const hitY = moveAxis("y", state.vel.y * dt);
+5826:    : gravityFallArrest(state.gravDir, state.pos.y, state.vel.y, state.flying);
+5841:    state.vel.y = 0;
+5854:  const moving = Math.hypot(state.vel.x, state.vel.z);
+5954:  state.vel.set(0, 0, 0);
+6078:    state.vel.x += (dx / len) * 7;
+6079:    state.vel.z += (dz / len) * 7;
+6080:    state.vel.y += 3.5 * state.gravDir;
+6451:const DASH_MS = 220, DASH_SPEED = 15, DASH_CD_MS = 1600, CHARGE_MS = 550;
+7514:    state.vel.set(0, 0, 0);
+8008:      state.vel.set(0, 0, 0);
+8071:    state.vel.set(0, 0, 0);
+11452:    state.vel.y = 8.8 * state.gravDir;
+12767:  state.vel.set(0, 0, 0);
+13433:    state.vel.set(0, 0, 0);
+--- Backquote handling ---
+2197:    Backquote: "`", Backslash: "\\", Equal: "=",
+12319:// Toggle: Backquote (`) — checked free against the keydown switch,
+12363:  if (e.code === "Backquote") {
+--- gravity / slide / idle wander ---
+98:  gravDir: 1,
+142:  swingT: 1, // swing-arc animation clock (1 = idle)
+251:  tone(freq, { type = "triangle", peak = 0.3, decay = 0.6, slide = 0, delay = 0 } = {}) {
+258:    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
+329:  jump() { this.tone(300, { type: "sine", peak: 0.15, decay: 0.18, slide: 160 }); },
+332:    this.tone(140, { type: "sawtooth", peak: 0.3, decay: 0.25, slide: -60 });
+346:      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+350:      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+354:      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+358:      this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+362:      this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+366:      this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+370:      this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+374:      this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+378:      this.tone(158, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -75 });
+382:      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+386:      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+388:      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+391:      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+393:      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+399:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+403:    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+457:    this.tone(180, { type: "sine", peak: 0.25, decay: 0.5, slide: 240 });
+458:    this.tone(270, { type: "sine", peak: 0.15, decay: 0.5, slide: 360, delay: 0.06 });
+465:    this.tone(64, { type: "sine", peak: 0.5, decay: 0.28, slide: -22 });
+467:    this.tone(118, { type: "sawtooth", peak: 0.16, decay: 1.5, slide: -30, delay: 0.03 });
+468:    this.tone(236, { type: "sawtooth", peak: 0.07, decay: 1.1, slide: -55, delay: 0.03 });
+469:    this.tone(59, { type: "square", peak: 0.1, decay: 0.9, slide: -12, delay: 0.03 });
+545:    this.tone(52, { type: "sine", peak: 0.22, decay: 0.34, slide: -14 });
+556:    this.tone(147, { type: "sine", peak: 0.07, decay: 0.5, slide: -49 });
+1389:  // sizes); the film warms the HTTP cache at idle. Only the resolved
+1408:    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 4000));
+1409:    idle(() => {
+1896:  const idleMs = now - banterInputAt;
+1897:  if (idleMs >= BANTER_TUNABLES.pauseMinMs) banterIdlePeak = idleMs;
+1898:  else if (banterIdlePeak > 0 && idleMs < 2000) {
+1943:    yaw: state.yaw, onGround: state.onGround, hSpeed, idleMs,
+1944:    gravDir: state.gravDir,
+5608:  const minY = state.gravDir > 0 ? state.pos.y : state.pos.y - PHEIGHT;
+5650:    if (state.gravDir > 0) {
+5676:  state.pos.y = startY + 1.02 * state.gravDir;
+5695:  if (g !== state.gravDir) {
+5702:    state.gravDir = g;
+5722:  strafe *= state.gravDir;
+5777:  // vel.y follows gravDir), release it to hover. Collision is
+5781:    const target = (keys.has(BIND.jump) ? 5.5 : 0) * state.gravDir;
+5792:    // sideways along the dodge). Read-only: gravDir is the view's
+5795:    const fa = feintAccel(state.gravDir, state.feintDirX, state.feintDirZ, true);
+5806:    const pull = gravityStep(state.dialMag, state.dialFreq, state.gravDir, performance.now() / 1000);
+5817:  const falling = Math.sign(state.vel.y) === -state.gravDir && state.vel.y !== 0;
+5826:    : gravityFallArrest(state.gravDir, state.pos.y, state.vel.y, state.flying);
+5835:        inverted: state.gravDir < 0,
+5837:        descent: (banterAirY - state.pos.y) * state.gravDir,
+5956:  // first frame: gravDir is set from the authoritative source
+5960:  state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(a.x), scrollOfBlock(a.z));
+6080:    state.vel.y += 3.5 * state.gravDir;
+6424:    sfx.tone(120, { type: "sine", peak: 0.12, decay: 0.3, slide: -40 });
+6492://     (state.gravDir, the view's standing read of the scroll) and
+6671:    sfx.tone(660, { type: "sine", peak: 0.12, decay: 0.22, slide: 220 });
+7110:// RANGE — it folds when the fox wanders more than RIFT_RANGE
+=== DIAG3 DONE ===

@@ -1,0 +1,82 @@
+=== A. standFeetY body ===
+function standFeetY(realmId, x, z) {
+  if (sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0)
+    return CEIL_Y - 1;
+  return heightAt(realmId, Math.floor(x), Math.floor(z));
+}
+=== B. interpretLock region (gdial.js 180,245) ===
+export function applyTap(pattern, el, sinceLastMs, letterGapMs = LETTER_GAP_MS) {
+  let p = String(pattern || "");
+  if (p && sinceLastMs >= letterGapMs) p = appendLetterGap(p);
+  return appendElement(p, el);
+}
+
+function realmByCoord(coord) {
+  return DIAL_REALMS.find((r) => r.coord.length === coord.length && r.coord.every((v, i) => v === coord[i])) || null;
+}
+
+// What a locked pattern means.
+//   home  — the word SOS. Nova Prime, the arrival pad.
+//   realm — one call letter.
+//   coord — nine number-words matching a realm's subspace coordinate.
+//   mag   — Q and a digit 1–5 (Float … Crushing).
+//   freq  — Y and a digit 1–5 (Still … Keen).
+export function interpretLock(pattern) {
+  const decoded = decodeMorse(pattern);
+  if (!decoded) return { ok: false, reason: pattern && String(pattern).trim() ? "garbled" : "empty" };
+  const word = decoded.words.length === 1 ? decoded.words[0] : null;
+  if (word === "SOS") {
+    const home = DIAL_REALMS[0];
+    return {
+      ok: true, kind: "home", realmId: HOME_REALM, name: home.name,
+      coord: [...home.coord], arrival: { ...HOME_ARRIVAL }, text: "SOS",
+    };
+  }
+  if (word && word.length === 1 && CALL_BY_LETTER.has(word)) {
+    const r = CALL_BY_LETTER.get(word);
+    return {
+      ok: true, kind: "realm", realmId: r.id, name: r.name, call: r.call,
+      coord: [...r.coord], arrival: { ...HOME_ARRIVAL }, text: word,
+    };
+  }
+  if (word && /^Q[1-5]$/.test(word)) {
+    return { ok: true, kind: "mag", index: Number(word[1]) - 1, text: word };
+  }
+  if (word && /^Y[1-5]$/.test(word)) {
+    return { ok: true, kind: "freq", index: Number(word[1]) - 1, text: word };
+  }
+  if (decoded.words.length === 9 && decoded.words.every((w) => /^\d+$/.test(w))) {
+    const coord = decoded.words.map((w) => Number(w));
+    const r = realmByCoord(coord);
+    if (!r) return { ok: false, reason: "unknown-coord", coord, text: decoded.text };
+    return {
+      ok: true, kind: "coord", realmId: r.id, name: r.name,
+      coord: [...r.coord], arrival: { ...HOME_ARRIVAL }, text: decoded.text,
+    };
+  }
+  return { ok: false, reason: "unknown", text: decoded.text };
+}
+
+// ---------- magnitude, frequency, the gate, the scroll --------------------
+
+export function clampStop(i) {
+  const n = Number(i);
+  if (!Number.isInteger(n) || n < 0 || n > 4) return null;
+  return n;
+}
+
+// The flight gate's truth table, named for the dial. Paid wins when
+// both are true, exactly as flightUnlocked does. The game passes
+// isGenerator(eco) and sub.dragonKilled — the purchase scroll is
+// what makes a fox paid, the world's flag is the dragon.
+export function dialRangeUnlocked(paid, dragonKilled) {
+  if (paid) return { ok: true, via: "paid" };
+=== C. FREE_MAG / FREE_FREQ ===
+23:export const FREE_MAG = 2; // Standard — the free dial's only magnitude
+24:export const FREE_FREQ = 0; // Still — the free dial's only frequency
+254:  if (!unlocked && (mag !== FREE_MAG || freq !== FREE_FREQ)) {
+255:    return { ok: false, reason: "locked", mag: FREE_MAG, freq: FREE_FREQ };
+263:  const mag = MAG_STOPS[clampStop(magIndex) ?? FREE_MAG].mul;
+264:  const hz = FREQ_STOPS[clampStop(freqIndex) ?? FREE_FREQ].hz;
+371:  if (!unlocked) return { mag: FREE_MAG, freq: FREE_FREQ, locked: true };
+372:  if (!rec) return { mag: FREE_MAG, freq: FREE_FREQ, locked: false };

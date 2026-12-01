@@ -1,0 +1,441 @@
+
+##### sfx monsterHurt 330,410 #####
+  land() { this.noise({ peak: 0.16, decay: 0.1, freq: 220, type: "lowpass" }); },
+  hurt() {
+    this.tone(140, { type: "sawtooth", peak: 0.3, decay: 0.25, slide: -60 });
+    this.noise({ peak: 0.22, decay: 0.18, freq: 300, type: "lowpass" });
+  },
+  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+  // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+  // noise when struck" — the recoil lives in subspace (recoilTicks);
+  // this is its voice, from the same synthesized kit, per kind: a
+  // glimmer yelps high, a husk crackles low (banked embers popping),
+  // the Keeper groans deep, the wisp chirps pale. No assets.
+  monsterHurt(kind) {
+    if (!this.ctx || this.muted) return;
+    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+    if (kind === "flicker") {
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "stratum") {
+      // THE STRATUM: a dry layered crack — band splitting from band.
+      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+    } else if (kind === "thicket") {
+      // THE THICKET: a dry rustle and snap — stems parting, a stem breaking.
+      this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+    } else if (kind === "withe") {
+      // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+      this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+      this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+    } else if (kind === "bloom") {
+      // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+      this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+      this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+    } else if (kind === "reach") {
+      // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+      this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+    } else if (kind === "pale") {
+      // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+      this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+      this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+    } else if (kind === "pillar") {
+      // THE PILLAR: a stone-flag crack — flag-brick parting as the post breaks.
+      this.tone(158, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -75 });
+      this.noise({ peak: 0.21, decay: 0.2, freq: 860, type: "highpass" });
+    } else if (kind === "mesa") {
+      // THE MESA: a thin sandstone cap cracking — a table of stone splitting along its step.
+      this.tone(132, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 560, type: "highpass" });
+    } else if (kind === "moss") {
+      // THE MOSS: a soft mat-tear — damp moss parting as the mat breaks.
+      this.tone(122, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 640, type: "highpass" });
+    } else if (kind === "undercut") {
+      // THE UNDERCUT: a low wet scrape — the cut answering back.
+      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+    } else if (kind === "wisp") {
+      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+    } else {
+      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+    }
+  },
+  monsterMorph(kind) {
+    // The morph sounds: a rising strain, kind-low for the husk.
+    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "mesa" ? 136 : kind === "moss" ? 124 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "mesa" ? 550 : kind === "moss" ? 440 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+  },
+  whistlerWhistle() {
+
+##### sfx voices 410,540 #####
+  whistlerWhistle() {
+    // THE WHISTLER (F-GAME-90 slice 1, EE 1589): four notes of a
+    // familiar-feeling tune in tempo, the fifth a quarter-tone flat,
+    // then one beat of silence too long. Synthesized from this same
+    // kit — no asset. The peak is whistleGainAt(distance): a
+    // constant, NOT the distance falloff other sounds use — the
+    // whistle stays present however far away he is.
+    if (!this.ctx || this.muted) return;
+    this.stats.whistles = (this.stats.whistles || 0) + 1;
+    for (let i = 0; i < WHISTLE_SEMITONES.length; i++) {
+      const delay = i * (WHISTLE_NOTE_MS / 1000);
+      this.tone(whistleNoteHz(i), { type: "sine", peak: whistleGainAt(0), decay: 0.34, delay });
+      this.tone(whistleNoteHz(i) * 2, { type: "sine", peak: whistleGainAt(0) * 0.3, decay: 0.2, delay });
+    }
+  },
+  captainHeldNote() {
+    // THE CAPTAIN (F-GAME-90 slice 2, EE 1689): he does not whistle —
+    // a low note, held, from nowhere in particular in the Hall, a
+    // fifth below the Whistler's first note (captainNoteHz, world.js:
+    // whistleNoteHz(0) = 784 Hz, -7 semitones = 523.25 Hz). One held
+    // sine with its sub-octave shadow; no phrase, no falloff games.
+    if (!this.ctx || this.muted) return;
+    this.stats.captainNotes = (this.stats.captainNotes || 0) + 1;
+    this.tone(captainNoteHz(), { type: "sine", peak: CAPTAIN_NOTE_GAIN, decay: CAPTAIN_NOTE_HOLD_MS / 1000 });
+    this.tone(captainNoteHz() / 2, { type: "sine", peak: CAPTAIN_NOTE_GAIN * 0.5, decay: CAPTAIN_NOTE_HOLD_MS / 1000 });
+  },
+  captainPegStrike() {
+    // THE CAPTAIN: the peg strikes the floor a sixteenth late against
+    // his step cycle (captainPegStrikeDelayMs) — wood and iron,
+    // arriving after the step it belongs to.
+    if (!this.ctx || this.muted) return;
+    this.stats.captainPegStrikes = (this.stats.captainPegStrikes || 0) + 1;
+    const delay = captainPegStrikeDelayMs(CAPTAIN_STEP_CYCLE_MS) / 1000;
+    this.noise({ peak: 0.16, decay: 0.12, freq: 300, type: "lowpass", delay });
+    this.tone(64, { type: "sine", peak: 0.2, decay: 0.15, delay });
+  },
+  captainRoar() {
+    // THE CAPTAIN: the roar, pitched a quarter-tone under the Hall's
+    // own resonance (captainRoarHz, world.js).
+    if (!this.ctx || this.muted) return;
+    this.stats.captainRoars = (this.stats.captainRoars || 0) + 1;
+    this.tone(captainRoarHz(), { type: "sawtooth", peak: 0.3, decay: 1.1, slide: -8 });
+    this.noise({ peak: 0.2, decay: 0.8, freq: 200, type: "lowpass" });
+  },
+  captainBreath() {
+    // THE CAPTAIN: the still phase's audible breath — one slow
+    // exhale through the mouth, nothing more.
+    if (!this.ctx || this.muted) return;
+    this.stats.captainBreaths = (this.stats.captainBreaths || 0) + 1;
+    this.noise({ peak: 0.07, decay: 1.4, freq: 320, type: "lowpass" });
+  },
+  honeybearHum() {
+    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): a hum in the
+    // bear's register — the notes arrive in the right order but
+    // with the gaps wrong: the rests are where the notes should
+    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+    // one null slot). Synthesized from this same kit — no asset.
+    // The rest slot still takes its time: the phrase's length is
+    // unchanged, only its note is missing.
+    if (!this.ctx || this.muted) return;
+    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+    const phrase = honeybearHumPhrase();
+    for (let i = 0; i < phrase.length; i++) {
+      const hz = honeybearHumNoteHz(i);
+      if (hz === null) continue; // the rest where a note should be
+      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+    }
+  },
+  longearsTick() {
+    // THE LONG-EARS (F-GAME-90 slice 4, EE 1731): nothing at range;
+    // inside 6 cells (the sync gates on longearsTickAudible), a
+    // very quiet ticking — two ticks, never three, at the ears'
+    // lag interval: the tick offsets ARE the two ear lags
+    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+    // Synthesized from this same kit — no asset.
+    if (!this.ctx || this.muted) return;
+    this.stats.longearsTicks = (this.stats.longearsTicks || 0) + 1;
+    const offsets = longearsTickOffsetsMs();
+    for (let i = 0; i < offsets.length; i++) {
+      this.tone(LONGEARS_TICK_HZ, { type: "sine", peak: LONGEARS_TICK_GAIN, decay: 0.07, delay: offsets[i] / 1000 });
+    }
+  },
+  princeBranchSnap(trueBearingDeg) {
+    // THE PRINCE (F-GAME-90 slice 5, EE 1760): a single branch-snap,
+    // once, from the wrong direction — the pan disagrees with his
+    // position by ~40 degrees (princeBranchSnapPanDeg, world.js).
+    // The sync is the once-only gate (princeBranchSnapShouldFire);
+    // this voice sounds the snap at the panned bearing.
+    if (!this.ctx || this.muted) return;
+    this.stats.princeBranchSnaps = (this.stats.princeBranchSnaps || 0) + 1;
+    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+    const pan = Math.max(-1, Math.min(1, Math.sin(panDeg * Math.PI / 180)));
+    if (this.ctx.createStereoPanner) {
+      const t = this.ctx.currentTime;
+      const len = Math.max(1, 0.12 * this.ctx.sampleRate);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = PRINCE_BRANCH_SNAP_HZ;
+      const g = this.ctx.createGain(); g.gain.value = PRINCE_BRANCH_SNAP_GAIN;
+      const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; // panned ~40 degrees off his true position
+      src.connect(f); f.connect(g); g.connect(pn); pn.connect(this.master);
+      src.start(t);
+    } else {
+      this.noise({ peak: PRINCE_BRANCH_SNAP_GAIN, decay: 0.08, freq: PRINCE_BRANCH_SNAP_HZ, type: "bandpass" });
+    }
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+    // no voice, and the parenthetical is never fed to any speech.
+    if (!this.ctx || this.muted) return;
+    this.stats.winds++;
+    const t = this.ctx.currentTime;
+    // The gust: brown noise (the ambient wind's integrator) given an
+    // arc, breathing through a band that opens and closes.
+    const dur = 5.5;
+    const len = Math.floor(dur * this.ctx.sampleRate);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+
+##### buildMonsterMesh head 5131,5200 #####
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "pillar" ? 0xf0c860 : kind === "mesa" ? 0xd9a441 : kind === "moss" ? 0x7fae5a : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "pillar" ? 1.2 : kind === "mesa" ? 1.4 : kind === "moss" ? 1.25 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    // THE CAPTAIN (F-GAME-90 slice 2, EE 1689): the guardian rebuilt
+    // whole as the 1928 captain of MONSTER-REDESIGN-UNCANNY §3.3 —
+    // bulk, belly, peg leg, captain's posture, filling the Hall door
+    // the way he filled the steamboat's bridge. The shared brick
+    // parts are cleared; this kind is built from its own parts,
+    // below. The kind id stays "guardian" and the shipped fight
+    // stands; this is body, gait, timing and voice only.
+    g.clear();
+    g.scale.setScalar(1.7);
+    const bulk = mat(0x14100c, 0x1a0f04, 0.35); // heavy coat-dark, warm at the seams
+    const bulkSoft = mat(0x241a10, 0x241205, 0.3);
+    const skinC = mat(0x9a7a5c, 0x2a1a0c, 0.3); // bare hands: his own skin, no gloves
+    const wood = mat(0x6a4a26, 0x201204, 0.25); // the peg's wood
+    const iron = mat(0x3a3f46, 0x11141a, 0.5); // the peg's iron shoe
+    // Bulk and belly: a torso that leans its weight forward, a belly
+    // sphere carried low — the captain's posture, kept too long.
+    const torsoC = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.72, 0.92), bulk);
+    torsoC.position.set(0, 1.18, 0);
+    g.add(torsoC);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), bulkSoft);
+    belly.scale.set(1.05, 0.92, 1.0);
+    belly.position.set(0.14, 0.86, 0);
+    g.add(belly);
+
+##### mesa mesh branch 5944,6030 #####
+  if (kind === "mesa") {
+    // THE MESA: a dark-thing body drawn low, wide and flat-topped
+    // like a mesa — a broad sandstone cap slab across the top in
+    // gold-sandstone shades so at a distance it reads as one more
+    // step of the terrace until it moves; the shared eye pair sits
+    // low, under the cap's edge. Wider and flatter than the
+    // bracehold: the bracehold plants on a terrace, the mesa is
+    // one. NO PointLight of its own — the husk owns the low light.
+    dark.color.set(0x120e08);
+    body.scale.set(1.5, 0.6, 1.3);
+    body.position.y = 0.62;
+    const capShades = [0x9a7a44, 0x8a6a38, 0xa8894f, 0x7a5c30];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 1.4), slabMat);
+      slab.position.set(0, 0.9 + i * 0.05, 0);
+      g.add(slab);
+    });
+    // THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa redesigned
+    // per MONSTER-REDESIGN-UNCANNY §3.5 — Salten's stag on the high
+    // flat ground. The mesa body above stands; what is added is the
+    // stag who wears it: a head group (syncPrince turns it at the
+    // constant 12 degrees/s), individually modelled antler points
+    // (left exactly one more than right, left odd — the count must
+    // survive a screenshot), ears that flick half a second late,
+    // deer eyes with the shine doubled (two specular points per
+    // eye), a shadow cast 10 degrees off the realm sun, and a
+    // breath plane that shows only in cold realms.
+    const princeHead = new THREE.Group();
+    princeHead.position.set(0.72, 1.28, 0);
+    const princeHeadMesh = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.42, 0.38), mat(0x2a1e10, 0x140c04, 0.3)); // the stag's head
+    princeHead.add(princeHeadMesh);
+    const princeAntlers = { left: [], right: [] };
+    for (const sd of [-1, 1]) {
+      const side = sd > 0 ? "left" : "right";
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.05), mat(0xd8cbb0, 0x2a2114, 0.2)); // an antler beam
+      beam.position.set(-0.08, 0.48, sd * 0.14);
+      beam.rotation.z = -0.25;
+      princeHead.add(beam);
+      const n = princeAntlerPoints(side); // individually modelled antler points
+      for (let i = 0; i < n; i++) {
+        const pt = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.2, 0.035), mat(0xe2d6ba, 0x2a2114, 0.2)); // an individual antler point
+        pt.position.set(-0.08 - i * 0.045, 0.62 + (i % 3) * 0.09, sd * (0.14 + i * 0.028));
+        pt.rotation.z = -0.5 + i * 0.12;
+        princeHead.add(pt);
+        princeAntlers[side].push(pt);
+      }
+    }
+    const princeEars = {};
+    for (const sd of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.26, 0.16), mat(0x241a0e, 0x100a02, 0.2)); // a deer ear, flicked by syncPrince
+      ear.position.set(-0.12, 0.3, sd * 0.3);
+      princeHead.add(ear);
+      if (sd > 0) princeEars.left = ear; else princeEars.right = ear;
+    }
+    const princeSpeculars = [];
+    for (const sd of [-1, 1]) {
+      for (let k = 0; k < PRINCE_SPECULAR_PER_EYE; k++) { // two specular points per eye
+        const spec = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.025), mat(0xffffff, 0xffffff, 1.6)); // a specular point
+        spec.position.set(0.27, 0.06 + k * 0.05, sd * 0.11 + (k ? 0.02 : -0.02));
+        princeHead.add(spec);
+        princeSpeculars.push(spec);
+      }
+    }
+    const princeBreath = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.18), mat(0xdff2ff, 0x9fc8e8, 0.25)); // breath, visible in cold realms only (syncPrince)
+    princeBreath.position.set(0.34, -0.08, 0);
+    princeBreath.visible = false;
+    princeHead.add(princeBreath);
+    g.add(princeHead);
+    // His shadow: a dark cast shape laid 10 degrees off the realm
+    // sun (princeShadowAzimuthDeg, world.js) — the shadow disagrees
+    // with every other shadow in the realm by that offset.
+    const princeShadow = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.03, 1.15), mat(0x060402, 0x000000, 0)); // the Prince's shadow, cast off the realm sun
+    princeShadow.position.set(0.35, 0.04, 0.35);
+    princeShadow.rotation.y = -PRINCE_SHADOW_SUN_OFFSET_DEG * Math.PI / 180;
+    g.add(princeShadow);
+    g.userData.princeHead = princeHead;
+    g.userData.princeAntlers = princeAntlers;
+    g.userData.princeEars = princeEars;
+    g.userData.princeSpeculars = princeSpeculars;
+    g.userData.princeShadow = princeShadow;
+    g.userData.princeBreath = princeBreath;
+  }
+  if (kind === "moss") {
+    // THE MOSS: a dark-thing body drawn low and wide like a mat
+    // — a broken cap of moss slabs across the crown in the
+    // realm's own greens, so at a distance it reads as one more
+
+##### moss mesh branch + end of buildMonsterMesh 6027,6075 #####
+  if (kind === "moss") {
+    // THE MOSS: a dark-thing body drawn low and wide like a mat
+    // — a broken cap of moss slabs across the crown in the
+    // realm's own greens, so at a distance it reads as one more
+    // moss patch of the Elven dressing until it moves; the shared
+    // eye pair sits low at the mat's front edge. Patterned on the
+    // thicket branch (the same realm family). NO PointLight of
+    // its own — the husk owns the low light.
+    dark.color.set(0x0d150b);
+    body.scale.set(1.15, 0.5, 1.15);
+    body.position.y = 0.5;
+    const capShades = [0x4a6a34, 0x5a7a3e, 0x3c5a2a, 0x6a8a48];
+    const capSpots = [[-0.3, -0.28], [0.3, -0.26], [-0.27, 0.29], [0.29, 0.27]];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x14200c, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.34), slabMat);
+      slab.position.set(capSpots[i][0], 0.78 + (i % 2) * 0.03, capSpots[i][1]);
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE HONEYBEAR", epithet: "the glimmer, kept too long in the dark — not everything slow is safe, and not everything familiar is itself; strike when it shows itself" }, // THE HONEYBEAR (F-GAME-90 slice 3): the redesign renames him on his own card
+  guardian: { name: "THE CAPTAIN", epithet: "the guardian of the Unexpected Hall — authority kept too long in the dark; strike at the Heart when it bares" }, // THE CAPTAIN (F-GAME-90 slice 2): the redesign renames him on his own card
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE LONG-EARS", epithet: "the pillar of ni-knight, kept too long in the dark — stillness is a posture, not an absence; it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" }, // THE LONG-EARS (F-GAME-90 slice 4): the redesign renames him on his own card
+
+##### intro cards grep #####
+381:      // THE MESA: a thin sandstone cap cracking — a table of stone splitting along its step.
+495:    // THE PRINCE (F-GAME-90 slice 5, EE 1760): a single branch-snap,
+5945:    // THE MESA: a dark-thing body drawn low, wide and flat-topped
+5962:    // THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa redesigned
+6061:const MONSTER_INTROS = {
+6076:  mesa: { name: "THE PRINCE", epithet: "the mesa, kept too long in the dark — some things are not hunting you; they are watching you, which is different, and worse; hold the ten-pace band where its spit cannot reach, and finish it in two strikes on its lunge" }, // THE PRINCE (F-GAME-90 slice 5): the redesign renames him on his own card
+6085:  const intro = MONSTER_INTROS[introKindKey(kind)];
+6113:  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+6460:// THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa's redesign
+6685:      if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
+15208:  introVideoReady: () => !!window.__INTRO_VIDEO,

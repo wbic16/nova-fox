@@ -1,0 +1,213 @@
+=== check() L29 + key() L135 + evalJs ===
+const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const profile = mkdtempSync(join(tmpdir(), "novafox3-cdp-"));
+const POLICY = process.env.NF_POLICY ||
+  "/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt";
+const policyExists = existsSync(POLICY);
+const policySha = policyExists
+  ? createHash("sha256").update(readFileSync(POLICY)).digest("hex")
+  : null;
+const chromeArgs = [
+  "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+  "--autoplay-policy=no-user-gesture-required",
+        `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+    }, 30000);
+    pending.set(id, {
+      label: method,
+      resolve: (v) => { clearTimeout(timer); resolve(v); },
+      reject: (e) => { clearTimeout(timer); reject(e); },
+    });
+    try { ws.send(JSON.stringify({ id, method, params })); }
+    catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+  });
+}
+async function evalJs(expression) {
+  const r = await send("Runtime.evaluate", {
+    expression, returnByValue: true, awaitPromise: true,
+  });
+  if (!r || !r.result) {
+    // A CDP error response carries no result; naming it beats the
+    // old crash ("Cannot read properties of undefined").
+    throw new Error("page evaluate returned no result for: " +
+      expression.slice(0, 80));
+  }
+  if (r.exceptionDetails) {
+    throw new Error("page exception: " +
+      (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+  }
+  return r.result.value;
+}
+async function keyDown(k, code) {
+  await send("Input.dispatchKeyEvent", {
+    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+  });
+}
+async function keyUp(k, code) {
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+}
+async function key(k, code) {
+  await keyDown(k, code);
+  await sleep(90);
+  await keyUp(k, code);
+  await sleep(130);
+}
+// Playtest 1: a played tune OPENS a rift a few steps ahead instead
+// of teleporting — the crossing happens by walking through it.
+// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+// composed scene runs far slower under SwiftShader than the legs
+// were tuned on, so a 12 s hold can expire mid-bore and the fox
+=== game3 menu-newgame handler ~11000-11040 ===
+$("btn-menu").addEventListener("click", () => toggleMenu());
+// --- The feedback door (build 42, W-2) -----------------------------------
+// One action from the Esc menu to the Nova Wiki's feedback page:
+// the player tells us what the build did, in their own words. The
+// URL is feedback.js's named constant; the epoch attached is this
+// artifact's own runtime stamp (SHIP_EE), so a note always lands
+// on the build that was played. No sign-in, no token: the door
+// works signed out and in — the wiki keeps its own door policy.
+function openFeedbackDoor() {
+  window.open(feedbackUrl(SHIP_EE), "_blank", "noopener");
+  menuNote("The wiki's feedback page opens in a new tab — this build's epoch rides along, so your words land on the build you played.");
+}
+$("menu-close").addEventListener("click", () => { closeMenu(); lockPointer(); });
+$("menu-unstick").addEventListener("click", () => {
+  closeMenu();
+  unstickToArrival();
+});
+$("menu-newgame").addEventListener("click", () => {
+  newGameArmed = true;
+  syncMenuConfirm();
+  panelFocus = { panel: "menu", index: 0 };
+  markSelection();
+});
+$("menu-confirm-no").addEventListener("click", () => {
+  newGameArmed = false;
+  syncMenuConfirm();
+  panelFocus = { panel: "menu", index: 0 };
+  markSelection();
+});
+$("menu-confirm-yes").addEventListener("click", () => startNewGame());
+$("menu-lan").addEventListener("click", () => {
+  const r = LAN.openToLan();
+  menuNote(r.ok
+    ? "open to LAN — this session can be joined from the local network."
+    : "Open to LAN: this build has no LAN transport yet, so nothing was opened. LAN play is ruled for the download build (D2) and is still being built.");
+  refreshMenuStates();
+});
+$("menu-mp").addEventListener("click", () => {
+  mp.pref = !mp.pref;
+  LS.set(MP_LS_KEY, mp.pref);
+  if (!mp.pref) mpDisconnect();
+  menuNote(mp.pref
+    ? "multiplayer on — your fox announces itself to its realm's room and hears who answers. Your pulse (the echolocation key) heals the friends it finds, and theirs heals you."
+    : "multiplayer off — this session is solo. Nothing announces, nothing renders.");
+  refreshMenuStates();
+});
+=== menuState expose ~13300-13330 ===
+    // gravity-aware stand (surfaceStandY) and the same gravDir
+    // sync as respawnAtArrival, so a debug teleport inside an
+    // inverted realm lands on the vault, not through the floor.
+    state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+    state.vel.set(0, 0, 0);
+    state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(x), scrollOfBlock(z));
+    const { sx, sy } = playerScroll();
+    ensureNeighborhood(state.realm, sx, sy);
+  },
+  surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+  // The Esc menu (2026-11-26): state + the same doors the menu's
+  // own rows take, so tests exercise the real behavior.
+  menuState() {
+    return {
+      open: menuIsOpen(),
+      panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+      newGameArmed,
+    };
+  },
+  toggleMenu: (f) => toggleMenu(f),
+  newGameKeys: () => [...NEW_GAME_KEYS],
+  bindings: () => ({ ...BIND }),
+  bindingFor: (action) => BIND[action],
+  setBinding: (action, code) => { setBinding(action, code); return { ...BIND }; },
+  settings: () => ({ ...SETTINGS }),
+  masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+  renderScaleNow: () => (renderer ? renderer.getPixelRatio() : null),
+  renderRadius: () => RENDER_R,
+  lanState: () => LAN.state(),
+  // MP-1 handle: the room as this client judges it — probes assert
+  // from the client's own state, never the server's log.
+=== standings: definition + recordStandings + interval ===
+3566:const standings = LS.get("nova-phox-standings", { best: 0, daily: {} });
+3567:function recordStandings() {
+3574:  LS.set("nova-phox-standings", standings);
+5795:    recordStandings();
+9035:  recordStandings();
+10287:      LS.set("nova-phox-standings", data.standings);
+10513:  "nova-phox-name", "nova-phox-standings", "nova-phox-introduced",
+12175:setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
+=== Escape/menu open handling ===
+2147:  r.Escape = "is the menu key";
+10378:function toggleMenu(force) {
+10421:  if (e.code === "Escape") {
+11000:$("btn-menu").addEventListener("click", () => toggleMenu());
+11345:    if (e.code === "Escape") e.target.blur();
+11353:  // for its key, the next keydown IS the answer — Escape cancels,
+11358:    if (e.code !== "Escape") {
+11376:  if (state.dialOpen && (e.code === "Slash" || e.code === "Escape" || e.code === "Enter"
+11379:    if (e.code === "Escape") { toggleDial(false); return; }
+11445:    case "Escape":
+11446:      if (state.introOpen) closeIntroViewer(); else toggleMenu();
+11453:    case "Escape":
+12243:  if (e.code === "Escape") { nfConsoleToggle(false); return; }
+13312:  menuState() {
+13319:  toggleMenu: (f) => toggleMenu(f),
+=== splash-btn handler ===
+=== NEW_GAME_KEYS ===
+8625:// (which clears the key, see NEW_GAME_KEYS) plays it again.
+10511:const NEW_GAME_KEYS = [
+10519:  for (const k of NEW_GAME_KEYS) {
+13320:  newGameKeys: () => [...NEW_GAME_KEYS],
+const NEW_GAME_KEYS = [
+  "nova-phox-guide",
+  "nova-phox-name", "nova-phox-standings", "nova-phox-introduced",
+  "nova-phox-outbox", "nova-phox-outbox-folded", "nova-phox-outbox-dropped",
+  "nova-phox-posted", "nova-phox-economy", "nova-phox-eco-outbox",
+  "nova-phox-identity",
+];
+=== confirm-yes handler (wipe) ===
+    if (newGameArmed) return [$("menu-confirm-yes"), $("menu-confirm-no")];
+    return ["menu-newgame", "menu-unstick", "menu-lan", "menu-mp", "menu-savephext", "menu-merge",
+      "menu-keys", "menu-video", "menu-audio", "menu-collect", "menu-feedback", "menu-quit", "menu-close"].map($);
+  }
+  if (id === "bindings-panel") {
+    return [...$("bindings-list").querySelectorAll("button"),
+      $("bindings-reset"), $("bindings-back")];
+  }
+  if (id === "video-panel") {
+    return [$("vid-scale"), $("vid-view"), $("vid-full"), $("video-back")];
+  }
+  if (id === "collect-panel") {
+    return [$("collect-back")];
+  }
+  if (id === "audio-panel") {
+    return [$("aud-master"), $("aud-narration"), $("aud-mute"), $("audio-back")];
+  }
+  return [];
+}
+function markSelection() {
+  for (const p of MENU_PANELS) {
+    for (const el of $(p).querySelectorAll(".sel")) el.classList.remove("sel");
+  }
+  if (!panelFocus.panel) return;
+  const ctl = panelControls(panelFocus.panel)[panelFocus.index];
+  if (ctl) ctl.classList.add("sel");
+=== DONE ===

@@ -1,0 +1,197 @@
+=== A. crossHomeToNova (all files) ===
+cdp_test3.mjs:148:// 60 s patience crossHomeToNova uses; W is released the moment
+cdp_test3.mjs:164:  console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+cdp_test3.mjs:172:async function crossHomeToNova() {
+cdp_test3.mjs:228:    console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+cdp_test3.mjs:1413:  // as a cascade). Mirror crossHomeToNova's established robust
+cdp_test3.mjs:1715:  // bridge tune + walk-through (crossHomeToNova); a fox already
+cdp_test3.mjs:1717:  await crossHomeToNova();
+cdp_test3.mjs:1875:      await crossHomeToNova();
+cdp_test3.mjs:1944:      await crossHomeToNova();
+cdp_test3.mjs:1996:      await crossHomeToNova();
+=== B. S.O.S. / sos path (game3.js) ===
+7651:  if (want !== "SOS") reviewCard(morseDeck, want, ok, Date.now());
+7789:      const patPrompt = joyMorsePrompt === "SOS" ? SOS_PATTERN : encodeMorse(joyMorsePrompt);
+9700:    kind: "nova-phox-save", version: 3, exportedAt: new Date().toISOString(),
+10267:    exportedAt: new Date().toISOString(),
+12041:    startedAt: new Date().toISOString(),
+12257:    else if (b.id === "gdial-sos") { state.dialPattern = SOS_PATTERN; dialLock(); }
+=== C. dial open / refusal (game3.js) ===
+119:  dialOpen: false, dialPattern: "", dialTapAt: 0, dialDownAt: 0, dialWalkMark: 0,
+1920:  if (state.dialOpen) renderDial();
+7597:  if (state.dialOpen) renderDial();
+7644:  if (state.dialOpen) renderDial();
+7807:function toggleDial(force) {
+7811:  state.dialOpen = show;
+10755:  if (state.dialOpen && (e.code === "Slash" || e.code === "Escape" || e.code === "Enter"
+10758:    if (e.code === "Escape") { toggleDial(false); return; }
+10850:    if (state.dialOpen) dialTap(classifyTap(ms));
+11218:tBtn("t-dial", () => toggleDial());
+12246:if (btnDial) btnDial.addEventListener("click", () => toggleDial());
+12258:    else if (b.id === "gdial-close") toggleDial(false);
+12441:    mag: state.dialMag, freq: state.dialFreq, open: state.dialOpen,
+=== D. dial + dungeon/combat gates ===
+1807:    if (inDungeon(bx, bz) && state.pos.y > DUNGEON.ceilY + 3) banterWasAbove = true;
+1811:    if (!inDungeon(bx, bz) && dHall < 16 && !banterApproachArmed) {
+1853:    inHall: state.realm === "nova" && inDungeon(bx, bz),
+6443:      inHall: state.realm === "nova" && inDungeon(px, pz) });
+7323:      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+8415:  const inside = state.realm === "nova" && inDungeon(state.pos.x, state.pos.z);
+11248:let inDungeonBefore = false;
+11319:    if (inDungeon(bx, bz) && !inDungeonBefore) {
+11326:    inDungeonBefore = inDungeon(bx, bz);
+12108:      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z));
+12350:    inHall: state.realm === "nova" && inDungeon(state.pos.x, state.pos.z) }),
+=== E. guardian death in strikeMonster (world.js 2160,2240) ===
+    m.hurtSeq = (m.hurtSeq || 0) + 1;
+    if (m.hp > 0) {
+      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+      // phase pinned, there to be struck at — and hunts the fox
+      // past its haunt until the grudge cools (the monster step
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group. Item #6: the husk is
+        // solitary — its blow calls no pack (and, its kind not
+        // being "surface", a pack call never reaches it either).
+        if (m.kind === "surface" || m.kind === "flicker") for (const o of this.monsters) {
+          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
+              o.realmId !== m.realmId) continue;
+          const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+          if (pdx * pdx + pdy * pdy > 64) continue;
+          o.aggro = true;
+          o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+        }
+      }
+      this.log("strike", realmById(m.realmId).name,
+        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} is struck and holds (${m.hp} left)`);
+      return false;
+    }
+    m.alive = false;
+    // F-GROK-9 (d): the dead thing's queued fight events die with
+    // it — a status word ("it braces") must never outlive its creature.
+    this.fightEvents = this.fightEvents.filter((ev) => ev.monsterId !== m.id);
+    m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+    const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+        : "struck out of the world; the place keeps the scar");
+    return true;
+  }
+
+  // A2-MONSTER: one tick of the fight clock for one engaged thing.
+  // Runs after its movement (the stage a tick earns never moves the
+  // thing on that same tick). Fires the next repertoire action when
+  // the schedule comes due; the action's world half happens here
+  // (a brace raises guardTicks), and its view half —
+  // hurt for the fox, sounds, words — is queued as a fight event
+  // the view drains (the boss.slamTick idiom, generalized).
+  _fightTick(m, pcx, pcy) {
+    const rep = MONSTER_ACTIONS[m.kind] || [];
+    if (!rep.length) return; // the wisp learns nothing
+    if ((m.guardTicks || 0) > 0) m.guardTicks--;
+    m.fightTicks = (m.fightTicks || 0) + 1;
+    const stage = monsterFightStage(m.kind, m.fightTicks);
+    if (stage !== (m.fightStage || 0)) {
+      m.fightStage = stage;
+      this.fightEvents.push({ type: "monsterAction", action: "morph",
+        monsterId: m.id, kind: m.kind, damage: 0, stage,
+        gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+      this.log("morph", realmById(m.realmId).name,
+        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+    }
+    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage) - 1; // first action lands ON the interval-th fight tick
+    if (this.tickCount < m.nextActionTick) return;
+    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage);
+    const action = rep[(m.actionSeq || 0) % rep.length];
+    m.actionSeq = (m.actionSeq || 0) + 1;
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
+    const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+    // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+    // spit, shadow-spit) connects only with the fox inside
+    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+    // strike tick. A monster with no heading yet has never
+    // hunted; it faces its fox by the old rule (error 0). The
+    // guardian's slam is NOT here and takes no gate: it is an
+=== F. world.js exports ===
+35:export const WORLD_H = 64; // block columns are y in [0, WORLD_H)
+36:export const CHUNK = 16; // chunk edge, in blocks
+37:export const SCROLL = 64; // scroll edge, in blocks (4x4 chunks)
+38:export const LIFE_N = 32; // Life grid edge, in cells (1 cell = 2 blocks)
+39:export const CEIL_Y = 46; // riftstone vault underside when gravity flips
+41:export const BLOCK = {
+51:export function isSolid(b) {
+86:export const REALMS = [
+110:export function realmById(id) {
+115:export function realmCoord(id) {
+121:export function subspaceDelta(idA, idB) {
+128:export function subspaceDistance(idA, idB) {
+140:export function riftRingGeometry(idA, idB) {
+153:export const ARRIVAL = {
+162:export const BRIDGE_CHORD = [1, 4, 9];
+185:export const PORTAL_CODES = [
+192:export function portalCodeFor(chord) {
+224:export const HOME_PALETTE = {
+227:export const REALM_PALETTES = {
+274:export function derivedPaletteFor(realmId) {
+293:export function paletteFor(realmId) {
+308:export function workshopPalette(lightsOn) {
+322:export function workshopLightsInitial(prefersLight) {
+331:export const DUNGEON = {
+339:export function inDungeon(x, z) {
+357:export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+358:export const AGGRO_TICKS = 300; // EE 1023: a struck familiar's grudge, in physics ticks (~3 min)
+361:export const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+362:export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+363:export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+364:export const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
+365:export const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+366:export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+367:export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+368:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+369:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+370:export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+371:export const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
+372:export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+373:export const TRAVERSAL_GROWTH_FLOOR = 0.34; // EE 1023: growth lent to cells around a moving fox
+374:export const TRAVERSAL_CELLS = 10; // EE 1023: the traversal lend's reach, in Life cells
+382:export function angleWrap(a) {
+387:export function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
+393:export function headingAimCell(m, dist = 8) {
+397:export function facingErrorRad(m, tx, ty) {
+404:export function monsterMeshYaw(heading) {
+411:export function guardianPhase(m) {
+439:export const FIGHT_STAGE_TICKS = {
+447:export const FIGHT_STAGE_NAMES = {
+455:export const MONSTER_ACTIONS = {
+463:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
+464:export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+465:export function monsterFightStage(kind, fightTicks) {
+471:export function monsterActionDamage(m, base) {
+475:export function monsterActionInterval(kind, stage) {
+483:export const LOW_HP_FRAC = 0.25;
+484:export function lowHpWhite(hp, maxHp) {
+492:export function guardianStrikeDamage(m, opts = {}) {
+508:export function inTheHall(x, y, z) {
+517:export function foxVisionToggle(on, insideHall) {
+527:export function foxVisionReveals(m, pcx, pcy) {
+540:export const ITEM_DEFS = {
+572:export const ITEM_SPOTS = {
+586:export const CRAFTING_TABLE_SPOTS = [
+590:export function craftingTableSpotsFor(realmId) {
+605:export const MUFFIN_HEAL = 2;
+606:export const MUFFIN_DEF = {
+614:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+615:export const MUFFINS_PER_REALM = 3;
+616:export const GUMMIES_PER_REALM = 2;

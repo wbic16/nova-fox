@@ -1,0 +1,309 @@
+=== DIAG2 DELTA demo82 vs demo85 ===
+--- diffstat world.js ---
+52
+--- diffstat game3.js ---
+33
+--- diffstat cdp_test3.mjs ---
+0
+--- diffstat test3.mjs ---
+250
+=== FULL DIFF world.js demo82->demo85 ===
+--- builds/demo82/world.js	2026-11-28 20:24:14.171886164 -0600
++++ builds/demo85/world.js	2026-11-28 22:57:08.422489692 -0600
+@@ -441,6 +441,7 @@
+   husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+   flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+   bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
++  undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+   guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+   wisp: [],
+ };
+@@ -449,6 +450,7 @@
+   husk: ["Banked", "Cracked", "Molten"],
+   flicker: ["Still", "Stirred", "Alight"],
+   bracehold: ["Settled", "Rooted", "Entrenched"],
++  undercut: ["Scored", "Carved", "Hollowed"],
+   guardian: ["Keeper", "Woken", "Heart-Bared"],
+   wisp: ["Pale"],
+ };
+@@ -457,10 +459,11 @@
+   husk: ["spit", "lunge", "brace"],
+   flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+   bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
++  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+   guardian: ["shadow-spit", "roar"],
+   wisp: [],
+ };
+-export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6 };
++export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5 };
+ export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+ export function monsterFightStage(kind, fightTicks) {
+   const th = FIGHT_STAGE_TICKS[kind] || [];
+@@ -1202,7 +1205,9 @@
+         ? "husk"
+         : realmId === "nova" && flickerRises(r.seed, sx, sy)
+           ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+-          : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
++          : realmId === "delta" && undercutRises(r.seed, sx, sy)
++            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
++            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+             ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+       if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+     }
+@@ -1590,7 +1595,7 @@
+       // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+       // which clears the window on the spot (his choice to fight).
+       let heldOff = false;
+-      if (m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") {
++      if (m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") {
+         if ((m.reengageTicks || 0) > 0) {
+           if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+           else m.reengageTicks--;
+@@ -1603,7 +1608,7 @@
+       // never sink it back WHILE it stays engaged. F-GAME-33:
+       // what has found you stays — until you leave it behind
+       // (the disengage block immediately below).
+-      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && !m.engaged && !heldOff && !guardOn &&
++      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && !m.engaged && !heldOff && !guardOn &&
+           ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+         m.engaged = true;
+         m.phase = 0;
+@@ -1628,7 +1633,7 @@
+       // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+       // this block sits below the in-realm continue, so leaving
+       // the realm pauses it, exactly as it pauses the fight clock.
+-      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") && (m.engaged || m.aggro)) {
++      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
+         const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+         if (ddx * ddx + ddy * ddy > hard * hard) {
+           this._disengage(m);
+@@ -1715,7 +1720,8 @@
+         // EE 1088 (P-3): contact is remembered — the fox's cell is
+         // the pack's last known place, shared with the pack.
+         if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+-      } else if ((m.kind === "surface" || m.kind === "flicker") && m.lastKnown &&
++        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
++      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") && m.lastKnown &&
+                  (m.mode === "hunt" || m.mode === "search")) {
+         // EE 1088 (P-3): the trail has gone cold — search the last
+         // known place briefly, then give up and go home.
+@@ -1768,7 +1774,7 @@
+         const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+         let local = 0;
+         for (const m of this.monsters) {
+-          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== player.realmId) continue;
++          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== player.realmId) continue;
+           const dx = m.gx - pcx, dy = m.gy - pcy;
+           if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+         }
+@@ -1799,7 +1805,7 @@
+           kept.push(m);
+           continue;
+         }
+-        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") {
++        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") {
+           if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+           const atHome = m.gx === m.hx && m.gy === m.hy;
+           const msx = Math.floor(m.gx / LIFE_N), msy = Math.floor(m.gy / LIFE_N);
+@@ -1928,7 +1934,7 @@
+   _realmSurfaceCount(realmId) {
+     let n = 0;
+     for (const m of this.monsters) {
+-      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
++      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+     }
+     return n;
+   }
+@@ -1943,7 +1949,7 @@
+     m.lastKnown = { x: pcx, y: pcy };
+     m.searchTicks = 0;
+     for (const o of this.monsters) {
+-      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
++      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+           o.realmId !== m.realmId) continue;
+       const dx = o.gx - m.gx, dy = o.gy - m.gy;
+       if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+@@ -1985,7 +1991,7 @@
+   armLoginGuard(cx, cy) {
+     this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+     for (const m of this.monsters) {
+-      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") && m.engaged) this._disengage(m);
++      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") && m.engaged) this._disengage(m);
+     }
+     this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+       "the fox arrives under guard — the threshold holds while he finds his feet");
+@@ -2071,7 +2077,7 @@
+       // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+       // but see the gate below: most strikes are not true. The
+       // number is not the difficulty; the shuttered Heart is.
+-      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
++      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+       boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+       // EE 1034 (item 3): one surface thing in three is a STALKER —
+       // it runs to cut the fox off; the rest are hunters.
+@@ -2080,6 +2086,7 @@
+         : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+         : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+         : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
++        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+         : kind,
+     };
+     this.monsters.push(m);
+@@ -2147,7 +2154,7 @@
+       if (!rearArc) {
+         m.guardTicks = 0;
+         this.log("guard", realmById(m.realmId).name,
+-          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} braces — the strike glances off`);
++          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} braces — the strike glances off`);
+         return false;
+       }
+     }
+@@ -2173,8 +2180,8 @@
+         // group is striking the group. Item #6: the husk is
+         // solitary — its blow calls no pack (and, its kind not
+         // being "surface", a pack call never reaches it either).
+-        if (m.kind === "surface" || m.kind === "flicker") for (const o of this.monsters) {
+-          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker") ||
++        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") for (const o of this.monsters) {
++          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+               o.realmId !== m.realmId) continue;
+           const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+           if (pdx * pdx + pdy * pdy > 64) continue;
+@@ -2184,7 +2191,7 @@
+         }
+       }
+       this.log("strike", realmById(m.realmId).name,
+-        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} is struck and holds (${m.hp} left)`);
++        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} is struck and holds (${m.hp} left)`);
+       return false;
+     }
+     m.alive = false;
+@@ -2196,8 +2203,8 @@
+     const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+     this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+     this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+-      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+-        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
++      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.nativeRealmId && m.nativeRealmId !== m.realmId
++        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+         : "struck out of the world; the place keeps the scar");
+     return true;
+   }
+@@ -2221,7 +2228,7 @@
+         monsterId: m.id, kind: m.kind, damage: 0, stage,
+         gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+       this.log("morph", realmById(m.realmId).name,
+-        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
++        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+     }
+     if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage) - 1; // first action lands ON the interval-th fight tick
+     if (this.tickCount < m.nextActionTick) return;
+@@ -3101,6 +3108,13 @@
+   return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+ }
+ 
++// THE UNDERCUT: whether a Delta Wood scroll rises an undercut
++// instead of a surface thing — one in four, hashed on the scroll's
++// own identity, exactly the huskRises idiom.
++export function undercutRises(seed, sx, sy) {
++  return kernels.hash(`${seed}|undercut|${sx},${sy}`) % 4 === 0;
++}
++
+ export const BRUSHES = [
+   { id: "one", label: "single block", dims: [1, 1, 1] },
+   { id: "flat", label: "2 by 2 by 3", dims: [2, 2, 3] },
+=== FULL DIFF game3.js demo82->demo85 ===
+--- builds/demo82/game3.js	2026-11-28 22:30:07.325175492 -0600
++++ builds/demo85/game3.js	2026-11-28 22:57:08.436489416 -0600
+@@ -332,6 +332,10 @@
+       // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+       this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+       this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
++    } else if (kind === "undercut") {
++      // THE UNDERCUT: a low wet scrape — the cut answering back.
++      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
++      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+     } else if (kind === "husk") {
+       this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+       this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+@@ -347,8 +351,8 @@
+   },
+   monsterMorph(kind) {
+     // The morph sounds: a rising strain, kind-low for the husk.
+-    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+-    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
++    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
++    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+   },
+   strikeKill() {
+     this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+@@ -4563,8 +4567,8 @@
+   }
+   const eyeMat = mat(0x140a00,
+     kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+-      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+-    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
++      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
++    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+   if (kind === "guardian") eyeMat.userData.isEye = true;
+   for (const dz of [0.2, -0.2]) {
+     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+@@ -4634,6 +4638,21 @@
+     body.scale.set(1.5, 1.0, 0.9); // elongated bricks
+     body.position.y = 0.95;
+   }
++  if (kind === "undercut") {
++    // THE UNDERCUT: a long, low dark-thing hugging the channel bed —
++    // the body stretched long and sunk low, a pale scored line along
++    // its flank at the carve's depth, eyes set just above the bed's
++    // edge. No PointLight of its own — the husk owns the low light;
++    // this thing owns the cut.
++    g.scale.setScalar(0.95);
++    dark.color.set(0x0a0f14);
++    body.scale.set(1.6, 0.55, 0.9); // long and low
++    body.position.y = 0.55;
++    const scoreMat = mat(0x2a2f28, 0xcfd8c2, 0.8);
++    const score = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.05), scoreMat);
++    score.position.set(0, 0.62, 0.47);
++    g.add(score);
++  }
+   // EE 1023 (item 3): each material's true colors, kept so a struck
+   // thing can burn red and then be itself again.
+   for (const mt of mats) {
+@@ -4655,6 +4674,7 @@
+   husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+   flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+   bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
++  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+ };
+ function startIntro(kind) {
+   if (state.introduced.has(kind)) return;
+@@ -4682,6 +4702,7 @@
+ function introKindKey(kind) {
+   if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+   if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
++  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+   return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+ }
+ 
+@@ -7005,7 +7026,7 @@
+ function computeCarried(r) {
+   const carried = [];
+   for (const m of sub.monsters) {
+-    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
++    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+     const p = monsterWorldPos(m);
+     const mdx = p.x - r.x, mdz = p.z - r.z;
+     if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+@@ -7279,7 +7300,7 @@
+   // The door is not the fox's alone: a thing of the dark that
+   // blunders into the standing ring crosses by itself.
+   for (const m of sub.monsters) {
+-    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold") || m.realmId !== state.realm) continue;
++    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+     if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+     const p = monsterWorldPos(m);
+     const mdx = p.x - r.x, mdz = p.z - r.z;
+=== DIFF cdp_test3.mjs demo82->demo85 (harness) ===
+cdp_diff_exit=0
+DIAG2_DONE

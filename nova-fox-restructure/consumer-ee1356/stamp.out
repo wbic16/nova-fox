@@ -1,0 +1,159 @@
+=== SHIP EE1356 STAMP START ===
+now=2026-11-28T14:12:11-06:00 unix=1795896731 EE_NOW=1357
+--- install.sh search ---
+/home/wbic16/nf-repo/engine/backend/fox-launch/install.sh
+#!/bin/bash
+# Nova Phox launch for fox.phext.io + the phext.tech API locations.
+#
+# Run on awsbox as wbic16; the script sudo's the root steps (Will's
+# password is asked once or twice). Follows the docs.phext.io
+# launch pattern (~/docs-phext-launch/deploy.sh):
+#
+#   1. webroot /sites/web/fox.phext.io + the game (demo3/index.html)
+#   2. HTTP bootstrap vhost -> certbot webroot -> HTTPS site vhost
+#   3. phext.tech vhost patch: /api/v2/ and /api/game-login proxy
+#      to the nova-phox gateway (127.0.0.1:18942, a user service
+#      that is already running — see ~/nova-phox/)
+#   4. nginx -t gates every reload; the patch rolls back on failure
+#   5. smoke checks at the end
+#
+# Exit: 0 ok · 3 fox.phext.io DNS does not resolve to this box ·
+#       1 other failure
+set -u
+
+SITE=fox.phext.io
+WEBROOT=/sites/web/fox.phext.io
+PUBIP=44.248.235.76
+LAUNCH="$HOME/fox-phext-launch"
+PHEXT_VHOST=/etc/nginx/sites-available/phext.tech
+
+say() { echo "[fox] $*"; }
+die() { echo "[fox] FATAL: $*" >&2; exit 1; }
+
+# --- 0. DNS sanity: never ask certbot for a name that isn't us.
+RESOLVED=$(getent hosts "$SITE" | awk '{print $1}' | head -1)
+say "DNS: $SITE -> ${RESOLVED:-<none>} (this box: $PUBIP)"
+if [ "$RESOLVED" != "$PUBIP" ]; then
+  echo "[fox] FATAL: $SITE does not resolve to this box yet." >&2
+  exit 3
+fi
+
+# --- 1. Webroot + game.
+sudo mkdir -p "$WEBROOT/.well-known/acme-challenge"
+[ -f "$LAUNCH/site/index.html" ] || die "missing $LAUNCH/site/index.html"
+sudo cp "$LAUNCH/site/index.html" "$WEBROOT/index.html"
+sudo chown -R www-data:www-data "$WEBROOT"
+sudo chmod 755 "$WEBROOT" "$WEBROOT/.well-known" "$WEBROOT/.well-known/acme-challenge"
+sudo chmod 644 "$WEBROOT/index.html"
+say "game installed at $WEBROOT/index.html ($(stat -c%s "$WEBROOT/index.html") bytes)"
+
+# --- 2. Bootstrap vhost, then the certificate, then the real site.
+sudo cp "$LAUNCH/nginx/fox.phext.io.bootstrap" /etc/nginx/sites-available/fox.phext.io
+sudo ln -sf /etc/nginx/sites-available/fox.phext.io /etc/nginx/sites-enabled/fox.phext.io
+sudo nginx -t || die "nginx -t failed on the bootstrap vhost"
+sudo systemctl reload nginx
+say "bootstrap vhost live; requesting certificate"
+sudo certbot certonly --webroot -w "$WEBROOT" -d "$SITE" \
+  --non-interactive --agree-tos --register-unsafely-without-email \
+  || die "certbot failed for $SITE"
+sudo cp "$LAUNCH/nginx/fox.phext.io.site" /etc/nginx/sites-available/fox.phext.io
+sudo nginx -t || die "nginx -t failed on the HTTPS vhost"
+sudo systemctl reload nginx
+say "HTTPS vhost live for $SITE"
+
+# --- 3. phext.tech: the Nova Phox API locations.
+BACKUPS=$(ls "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | wc -l)
+sudo python3 "$LAUNCH/patch-phext-tech.py" || die "phext.tech patch failed"
+if ! sudo nginx -t; then
+  NEWEST=$(ls -t "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | head -1)
+  COUNT=$(ls "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | wc -l)
+  if [ -n "$NEWEST" ] && [ "$COUNT" -gt "$BACKUPS" ]; then
+    sudo cp "$NEWEST" "$PHEXT_VHOST"
+    sudo nginx -t && say "phext.tech rolled back to $NEWEST"
+  fi
+  die "nginx -t failed after the phext.tech patch — rolled back"
+fi
+sudo systemctl reload nginx
+say "phext.tech now proxies /api/v2/ and /api/game-login to the nova-phox gateway"
+
+# --- 4. Smoke checks.
+say "smoke checks:"
+code=$(curl -s -o /tmp/fox-smoke.html -w '%{http_code}' --max-time 10 "https://$SITE/")
+grep -qi "Nova" /tmp/fox-smoke.html && TITLE=ok || TITLE=MISSING
+echo "  https://$SITE/            -> $code (title: $TITLE)"
+ver=$(curl -s --max-time 10 https://phext.tech/api/v2/version)
+echo "  https://phext.tech/api/v2/version -> $ver"
+board=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/v2/select?p=nova-phox-world&c=1.1.1/1.1.2/1.1.1")
+echo "  board select             -> $board (want 200)"
+ins=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST --data-binary 'smoke' "https://phext.tech/api/v2/insert?p=nova-phox-world&c=1.1.1/1.1.1/1.1.1")
+echo "  insert without a token   -> $ins (want 401)"
+login=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/game-login?back=https://fox.phext.io/")
+echo "  game-login (signed out)  -> $login (want 302 to phext.tech sign-in)"
+[ "$code" = 200 ] && [ "$ver" = "0.6.0" ] && [ "$board" = 200 ] && [ "$ins" = 401 ] && [ "$login" = 302 ] \
+  && say "SMOKE PASS — Nova Phox is live at https://$SITE/" \
+  || say "SMOKE: something above is off — read the lines before believing this"
+--- worktree setup ---
+Preparing worktree (new branch 'consumer-ee1356')
+Updating files:  11% (1022/8991)Updating files:  12% (1079/8991)Updating files:  13% (1169/8991)Updating files:  14% (1259/8991)Updating files:  15% (1349/8991)Updating files:  16% (1439/8991)Updating files:  17% (1529/8991)Updating files:  18% (1619/8991)Updating files:  19% (1709/8991)Updating files:  20% (1799/8991)Updating files:  21% (1889/8991)Updating files:  22% (1979/8991)Updating files:  23% (2068/8991)Updating files:  24% (2158/8991)Updating files:  24% (2191/8991)Updating files:  25% (2248/8991)Updating files:  26% (2338/8991)Updating files:  27% (2428/8991)Updating files:  28% (2518/8991)Updating files:  29% (2608/8991)Updating files:  30% (2698/8991)Updating files:  31% (2788/8991)Updating files:  32% (2878/8991)Updating files:  33% (2968/8991)Updating files:  34% (3057/8991)Updating files:  35% (3147/8991)Updating files:  36% (3237/8991)Updating files:  37% (3327/8991)Updating files:  38% (3417/8991)Updating files:  39% (3507/8991)Updating files:  40% (3597/8991)Updating files:  41% (3687/8991)Updating files:  42% (3777/8991)Updating files:  42% (3813/8991)Updating files:  43% (3867/8991)Updating files:  44% (3957/8991)Updating files:  45% (4046/8991)Updating files:  46% (4136/8991)Updating files:  47% (4226/8991)Updating files:  48% (4316/8991)Updating files:  49% (4406/8991)Updating files:  50% (4496/8991)Updating files:  51% (4586/8991)Updating files:  52% (4676/8991)Updating files:  53% (4766/8991)Updating files:  54% (4856/8991)Updating files:  55% (4946/8991)Updating files:  56% (5035/8991)Updating files:  57% (5125/8991)Updating files:  58% (5215/8991)Updating files:  59% (5305/8991)Updating files:  60% (5395/8991)Updating files:  60% (5422/8991)Updating files:  61% (5485/8991)Updating files:  62% (5575/8991)Updating files:  63% (5665/8991)Updating files:  64% (5755/8991)Updating files:  65% (5845/8991)Updating files:  66% (5935/8991)Updating files:  67% (6024/8991)Updating files:  68% (6114/8991)Updating files:  69% (6204/8991)Updating files:  70% (6294/8991)Updating files:  71% (6384/8991)Updating files:  72% (6474/8991)Updating files:  73% (6564/8991)Updating files:  74% (6654/8991)Updating files:  75% (6744/8991)Updating files:  76% (6834/8991)Updating files:  77% (6924/8991)Updating files:  78% (7013/8991)Updating files:  79% (7103/8991)Updating files:  80% (7193/8991)Updating files:  80% (7251/8991)Updating files:  81% (7283/8991)Updating files:  82% (7373/8991)Updating files:  83% (7463/8991)Updating files:  84% (7553/8991)Updating files:  85% (7643/8991)Updating files:  86% (7733/8991)Updating files:  87% (7823/8991)Updating files:  88% (7913/8991)Updating files:  89% (8002/8991)Updating files:  90% (8092/8991)Updating files:  91% (8182/8991)Updating files:  92% (8272/8991)Updating files:  93% (8362/8991)Updating files:  94% (8452/8991)Updating files:  95% (8542/8991)Updating files:  96% (8632/8991)Updating files:  97% (8722/8991)Updating files:  98% (8812/8991)Updating files:  99% (8902/8991)Updating files:  99% (8946/8991)Updating files: 100% (8991/8991)Updating files: 100% (8991/8991), done.
+HEAD is now at f8edfcd X-factor surfaces: MR entry (producer leg B, EE 1351)
+wt_exit=0
+head=f8edfcdb26f454953335c2c23695323317648f8f status=0
+SHIP_EE=1357
+before tokens:
+game3.js:23:const NF_SHIP_EE = "NF_SHIP_EE:1333";
+game3.js:24:const SHIP_EE = NF_SHIP_EE.split(":")[1];
+game3.js:11477:  nfPrint(`Nova Fox — EE ${SHIP_EE}: the epoch this build shipped within (stamp token ${NF_SHIP_EE}, standing in #ee-line).`);
+Nova Fox (EE1333)
+after tokens:
+game3.js:23:const NF_SHIP_EE = "NF_SHIP_EE:1357";
+game3.js:24:const SHIP_EE = NF_SHIP_EE.split(":")[1];
+game3.js:11477:  nfPrint(`Nova Fox — EE ${SHIP_EE}: the epoch this build shipped within (stamp token ${NF_SHIP_EE}, standing in #ee-line).`);
+=== BUILD --lite ===
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1357/music/ (7807978 bytes, sha256 manifest)
+lite: 35 voice files as raw assets under assets/1357/
+narration: 35 beats embedded, 25 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6147612 bytes (module 6081816 bytes)
+lite: comment strip freed 361066 bytes
+Traceback (most recent call last):
+  File "/home/wbic16/nf-ship-ee1356/builds/demo73/build3.py", line 430, in <module>
+    module_names[_c] = PART_NAMES[_ci]
+                       ~~~~~~~~~~^^^^^
+IndexError: list index out of range
+build_exit=1
+-rw-rw-r-- 1 wbic16 wbic16 6150874 Nov 28 14:12 index.html
+-rw-rw-r-- 1 wbic16 wbic16   10870 Nov 28 14:12 lite.html
+c804210d1f10d89034596958eaf2ca63d82417d42b4ece04fe3189c5bc4104c7  index.html
+7ed3141fe6b3abc69e9ce1a673ec559fe90e796a9f6d6e13423af2e12e7c7415  lite.html
+index_NF:
+      1 NF_SHIP_EE:1357
+lite_NF:
+      1 NF_SHIP_EE:1333
+title_full:
+<title>Nova Fox (EE1357)</title>
+<title>${t.id}</title>
+assets_count=13
+1073
+1081
+1198
+1207
+1273
+1306
+1315
+1319
+1333
+1357
+cover.jpg
+textures
+three.module.js
+=== UNIT stamped ===
+unit_exit=1
+  ok  dial: an unlocked fox may shift again, once the write gap has passed
+ M builds/demo73/_built_module3.mjs
+ M builds/demo73/game3.js
+ M builds/demo73/index.html
+ M builds/demo73/page3.html
+?? builds/demo73/assets/1357/
+status_count=5
+=== STAMP DONE (no commit yet) ===

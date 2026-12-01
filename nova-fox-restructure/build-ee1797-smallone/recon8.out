@@ -1,0 +1,161 @@
+##### GAME: bouncer mesh branch
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x14200c, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.34), slabMat);
+      slab.position.set(capSpots[i][0], 0.78 + (i % 2) * 0.03, capSpots[i][1]);
+      g.add(slab);
+    });
+  }
+  if (kind === "bouncer") {
+    // THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): a NEW KIND — a
+    // long, striped, spring-hindquartered figure after Shepard's
+    // 1928 drawings in The House at Pooh Corner: a long low body,
+    // hindquarters wound like springs that never compress, a long
+    // tail in articulated segments, and stripes INDIVIDUALLY
+    // modelled (one mesh each) so their spacing drift — x1.02 per
+    // bounce, world.js — survives a screenshot. Ordinary monster
+    // scale, the realm's palette worn dark. NO PointLight of its
+    // own — the husk owns the low light.
+    dark.color.set(0x1a0f06);
+    body.scale.set(1.35, 0.78, 0.8);
+    body.position.y = 0.82;
+    const stripeMat = mat(0xd9822b, 0x3a1c04, 0.35); // the bouncer's stripes — amber against the dark
+    const bouncerStripes = [];
+    for (let i = 0; i < BOUNCER_STRIPE_COUNT; i++) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.86, 0.86), stripeMat);
+      stripe.position.set(bouncerStripeOffsetAt(i, 0), 0.82, 0); // spacing at bounce zero; syncBouncer drifts it
+      g.add(stripe);
+      bouncerStripes.push(stripe);
+    }
+    // Hindquarters: two spring coils at the rear — torus stacks
+    // that read as springs and never shorten (syncBouncer moves
+    // the whole mesh on its arc; nothing here compresses).
+    const springMat = mat(0x8a5a20, 0x241204, 0.3);
+    const bouncerSprings = [];
+    for (const sd of [-1, 1]) {
+      const coil = new THREE.Group();
+      for (let r = 0; r < 4; r++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 18), springMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.12 + r * 0.13;
+        coil.add(ring);
+      }
+      coil.position.set(-0.52, 0, sd * 0.26);
+      g.add(coil);
+      bouncerSprings.push(coil);
+    }
+    // The tail: a long articulated chain of segments, each its
+    // own mesh, lagging behind the bounce in syncBouncer.
+    const tailMat = mat(0x120a04, 0x1c0e02, 0.25);
+    const bouncerTail = [];
+    for (let i = 0; i < 5; i++) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.3 - i * 0.03, 0.16 - i * 0.015, 0.16 - i * 0.015), i % 2 ? stripeMat : tailMat);
+      seg.position.set(-0.85 - i * 0.26, 0.95 + Math.sin(i * 0.7) * 0.08, 0);
+      g.add(seg);
+      bouncerTail.push(seg);
+    }
+    // The head: long, low, ears up — a face with no pinned
+    // measure (§3.6 pins none); the shared eye pair stands.
+    const bouncerHead = new THREE.Group();
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.42), mat(0x241305, 0x140a02, 0.3));
+    bouncerHead.add(skull);
+    for (const sd of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.3, 0.14), mat(0x1c0e04, 0x100802, 0.25));
+      ear.position.set(-0.1, 0.32, sd * 0.14);
+      bouncerHead.add(ear);
+    }
+    bouncerHead.position.set(0.85, 1.05, 0);
+    g.add(bouncerHead);
+    g.userData.bouncerStripes = bouncerStripes;
+    g.userData.bouncerSprings = bouncerSprings;
+    g.userData.bouncerTail = bouncerTail;
+    g.userData.bouncerHead = bouncerHead;
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+##### GAME: mesh group scale handling (generic start)
+4317:    inner.scale.setScalar(0.55 * ATTACK_ANIM_SCALE); // F-GAME-83: 0.275 - half the EE 1532 held-sword size
+5201:    g.scale.setScalar(1.7);
+5521:    g.scale.setScalar(1.3);
+5539:    g.scale.setScalar(1.1);
+5740:    g.scale.setScalar(0.95);
+6219:  heart.scale.setScalar(hs);
+6240:  sp.scale.setScalar(1.15);
+6250:  stoneHeart.scale.setScalar((claimed ? 0.8 : 1.15) * (1 + pulse * 0.06));
+6750:      mesh.scale.setScalar(s);
+6867:  grp.scale.setScalar(0.85); // roughly fox-cub scale
+7094:  joyMesh.scale.setScalar(joyMesh.scale.x + (target - joyMesh.scale.x) * Math.min(1, dt * 6));
+7805:      slamRing.scale.setScalar(0.6 + k * 2.6);
+9470:  r.mesh.scale.setScalar(1 + 0.045 * Math.sin(now / 240));
+11663:// units) centered in the leeway stage (box x ceiling scale).
+12641:    r.mesh.scale.setScalar(0.5 + f * (MP_TOGETHER_RADIUS - 0.5));
+12695:  glint.scale.setScalar(0.55); glint.position.y = 1.55; g.add(glint);
+13962:        swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size
+##### TEST: imports head
+25:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, bouncerRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+31:  BOUNCER_APEX_HANG_MS, BOUNCER_BOUNCE_FRAMES, BOUNCER_FRAME_MS, BOUNCER_STRIPE_COUNT, BOUNCER_STRIPE_BASE_SPACING, BOUNCER_STRIPE_DRIFT, BOUNCER_SPRING_LEAD_MS, BOUNCER_SPRING_HZ, BOUNCER_SPRING_GAIN, BOUNCER_BOUNCE_HEIGHT, BOUNCER_LANDING_COMPRESSION, bouncerCycleMs, bouncerCycleIndexAt, bouncerPhaseMsAt, bouncerArcAt, bouncerMeshYOffsetAt, bouncerCompressionAt, bouncerStripeCount, bouncerStripeSpacingAt, bouncerStripeOffsetAt, bouncerNextLandingMs, bouncerSpringAtMs, bouncerSpringDue,
+58:} from "./world.js";
+59:import * as WORLD from "./world.js";
+9533:    bouncerRises("nova-prime", 3, 5) === bouncerRises("nova-prime", 3, 5) &&
+9534:    bouncerRises("nova-prime", 3, 5) === (kernels.hash("nova-prime|bouncer|3,5") % 4 === 0) &&
+9535:    bouncerRises("nova-prime", 7, 2) === (kernels.hash("nova-prime|bouncer|7,2") % 4 === 0));
+9539:      if (bouncerRises("nova-prime", sx, sy)) rises++;
+9543:  check("bouncer: the riseKind chain names flickerRises BEFORE bouncerRises (source ordering pin — flicker keeps precedence in Nova Prime)",
+9545:    worldSrc.indexOf('realmId === "nova" && bouncerRises') > worldSrc.indexOf('realmId === "nova" && flickerRises'));
+9551:      else if (bouncerRises("nova-prime", sx, sy)) eff++;
+9564:        bouncerRises("nova-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+9711:    BOUNCER_APEX_HANG_MS === 350 && BOUNCER_BOUNCE_FRAMES === 47 && BOUNCER_STRIPE_DRIFT === 1.02 &&
+9712:    BOUNCER_SPRING_LEAD_MS === 180 &&
+9713:    [2, 3, 5, 7, 11, 13, 17, 23].every((p) => BOUNCER_BOUNCE_FRAMES % p !== 0));
+9715:    bouncerCycleMs() === BOUNCER_BOUNCE_FRAMES * BOUNCER_FRAME_MS &&
+9720:    const leg = (cyc - BOUNCER_APEX_HANG_MS) / 2;
+9727:      Math.abs(bouncerMeshYOffsetAt(leg + 100) - BOUNCER_BOUNCE_HEIGHT) < 1e-9);
+9730:    BOUNCER_LANDING_COMPRESSION === 0 && bouncerCompressionAt(0) === 0 &&
+9742:      !outside.includes("bouncerArcAt") && !outside.includes("bouncerMeshYOffsetAt") && !outside.includes("BOUNCER_BOUNCE") &&
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, waterSurfaceY, waterCellsForChunk, windFor, WIND_GUST_AT, WATER_MIN_DEPTH, WATER_FOAM_DEPTH, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  arrivalBeatId, yawFacing, arrivalLineFor,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, approachProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, bouncerRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+  CAPTAIN_HEAD_BASE_D, CAPTAIN_HEAD_SCALE, captainHeadD, CAPTAIN_TOTAL_H, CAPTAIN_STRIDE_CELLS, CAPTAIN_LIMP_WHOLE_FACTOR, CAPTAIN_LIMP_PEG_FACTOR, captainStrideIsPeg, captainAccelFactor, captainAdvanceStride, captainBlinkState, CAPTAIN_HEAD_LAG_MS, captainHeadYaw, CAPTAIN_STILL_MS, captainStillActive, captainGripClose, captainGesturePhase, captainFaceFor, CAPTAIN_MOUTH_OPEN_MS, captainMouthOpen, CAPTAIN_NOTE_INTERVAL_SEMITONES, CAPTAIN_NOTE_HOLD_MS, CAPTAIN_NOTE_GAIN, captainNoteHz, CAPTAIN_STEP_CYCLE_MS, CAPTAIN_PEG_LATE_FRACTION, captainPegStrikeDelayMs, CAPTAIN_HALL_RESONANCE_HZ, CAPTAIN_ROAR_CENTS, captainRoarHz,
+  HONEYBEAR_HEAD_BASE_D, HONEYBEAR_HEAD_SCALE, honeybearHeadD, HONEYBEAR_TOTAL_H, HONEYBEAR_HEAD_TILT_DEG, honeybearHeadTiltRad, honeybearHeadTiltAt, HONEYBEAR_STEP_CELLS, HONEYBEAR_HITCH_EVERY, honeybearStepIsHitch, honeybearWalkCycleFrames, honeybearAdvanceSteps, HONEYBEAR_ACCEL_FACTOR, HONEYBEAR_HITCH_ACCEL_FACTOR, honeybearAccelFactor, HONEYBEAR_DECEL_FACTOR, honeybearGesturePhase, HONEYBEAR_GAZE_OFFSET_DEG, honeybearGazeOffsetRad, honeybearGazeYaw, honeybearHeadOpacity, HONEYBEAR_BREATH_MS, honeybearBreathScale, HONEYBEAR_HUM_BASE_HZ, HONEYBEAR_HUM_SEMITONES, HONEYBEAR_HUM_REST_INDEX, HONEYBEAR_HUM_NOTE_MS, HONEYBEAR_HUM_GAIN, honeybearHumPhrase, honeybearHumNoteHz,
+  LONGEARS_EAR_FOX_LAG_MS, LONGEARS_EAR_BEHIND_LAG_MS, longearsEarLagMs, longearsEarTarget, LONGEARS_BEHIND_CELLS, longearsBehindPoint, longearsLaggedYaw, LONGEARS_FACE_D, LONGEARS_LEFT_EYE_CLOSE_DIR, LONGEARS_RIGHT_EYE_CLOSE_DIR, LONGEARS_BLINK_CYCLE_MS, LONGEARS_BLINK_CLOSE_MS, longearsEyeClose, longearsFaceOpacity, LONGEARS_REST_TICKS, longearsBinaryAccel, longearsStrideVelocity, LONGEARS_TICK_RANGE_CELLS, LONGEARS_TICK_COUNT, LONGEARS_TICK_HZ, LONGEARS_TICK_GAIN, LONGEARS_TICK_CYCLE_MS, longearsTickOffsetsMs, longearsTickAudible, LONGEARS_EAR_H,
+  PRINCE_ANTLER_POINTS_LEFT, PRINCE_ANTLER_POINTS_RIGHT, princeAntlerPoints, PRINCE_HEAD_TURN_DEG_PER_S, princeHeadTurnRadPerS, princeHeadYaw, PRINCE_SPECULAR_PER_EYE, princeSpecularCount, PRINCE_SHADOW_SUN_OFFSET_DEG, princeShadowAzimuthDeg, PRINCE_RING_WIDTH_CELLS, princeRingIndex, princeRingCrossed, PRINCE_WATCH_HALF_ANGLE_DEG, princeFoxCanWatch, princeRepositionAllowed, PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG, PRINCE_BRANCH_SNAP_HZ, PRINCE_BRANCH_SNAP_GAIN, princeBranchSnapPanDeg, princeBranchSnapShouldFire, princeMarkBranchSnapFired, PRINCE_EAR_FLICK_DELAY_MS, princeEarFlickAt, princeEarFlickDue, PRINCE_BREATH_RATE_FACTOR, PRINCE_RESTING_BREATH_MS, PRINCE_COLD_REALMS, princeBreathPeriodMs, princeBreathVisible, princeBreathScale,
+  BOUNCER_APEX_HANG_MS, BOUNCER_BOUNCE_FRAMES, BOUNCER_FRAME_MS, BOUNCER_STRIPE_COUNT, BOUNCER_STRIPE_BASE_SPACING, BOUNCER_STRIPE_DRIFT, BOUNCER_SPRING_LEAD_MS, BOUNCER_SPRING_HZ, BOUNCER_SPRING_GAIN, BOUNCER_BOUNCE_HEIGHT, BOUNCER_LANDING_COMPRESSION, bouncerCycleMs, bouncerCycleIndexAt, bouncerPhaseMsAt, bouncerArcAt, bouncerMeshYOffsetAt, bouncerCompressionAt, bouncerStripeCount, bouncerStripeSpacingAt, bouncerStripeOffsetAt, bouncerNextLandingMs, bouncerSpringAtMs, bouncerSpringDue,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,

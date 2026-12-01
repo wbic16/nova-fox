@@ -1,0 +1,179 @@
+=== demo141 build3.py parts region (lines 355-395) ===
+    re.sub(r"^export ", "", read("forms.js"), flags=re.M),
+    "// ===== speedrun mode: the run, its recording, its stream (source: speedrun.js) =====",
+    speedrun,
+    "// ===== Joy's banter: the hundred lines + trigger engine (source: banter.js) =====",
+    banter,
+    "// ===== control schemes: preference, flip, N-03 variants (source: scheme.js) =====",
+    scheme,
+    "// ===== player ideas: the telling door's chart lines (source: ideas.js) =====",
+    re.sub(r"^export ", "", read("ideas.js"), flags=re.M),
+    "// ===== collectibles: the Homecoming chart logic (source: collectibles.js) =====",
+    re.sub(r"^export ", "", read("collectibles.js"), flags=re.M),
+    "// ===== quest givers: the shared giver loop (source: questgivers.js) =====",
+    re.sub(r"^export ", "", read("questgivers.js"), flags=re.M),
+    "// ===== the X factor: welcome + credit-flag surfaces (source: xfactor.js) =====",
+    re.sub(r"^export ", "", read("xfactor.js"), flags=re.M),
+    "// ===== the gravity dial: Morse, magnitude, frequency (source: gdial.js) =====",
+    re.sub(r"^export ", "", read("gdial.js"), flags=re.M),
+    "// ===== the feedback door: to the wiki, with the stamp (source: feedback.js) =====",
+    re.sub(r"^export ", "", read("feedback.js"), flags=re.M),
+    "// ===== the ship log: recent builds, as shipped (data: SHIPLOG.md baked; helpers: shiplog.js) =====",
+    shiplog_js + re.sub(r"^export ", "", read("shiplog.js"), flags=re.M),
+    "// ===== multiplayer presence: echolocation, strength in numbers, the healing pulse (source: mp.js) =====",
+    re.sub(r"^export ", "", read("mp.js"), flags=re.M),
+    "// ===== music core: bus, duck, state order, track map (source: music.js) =====",
+    musiccore,
+    "// ===== game (source: game3.js) =====",
+    music_js + read("game3.js"),
+]
+module = "\n".join(parts)
+assert "</script" not in module.lower(), "module contains </script"
+(HERE / "_built_module3.mjs").write_text(module, encoding="utf-8")
+
+def stamp(text):
+    return re.sub(r"NF_SHIP_EE:\d+", f"NF_SHIP_EE:{EE}", text)
+
+
+page = read("page3.html")
+assert "/*__BUILT_MODULE__*/" in page
+page = page.replace("/*__BUILT_MODULE__*/", module)
+(HERE / "index.html").write_text(stamp(page), encoding="utf-8")
+print(f"index.html (Full): {len(page)} bytes (module {len(module)} bytes)")
+=== demo141 build3.py PART_NAMES region (lines 420,440) ===
+    # exact bytes stripped and node-checked above. Fail closed on
+    # any drift: per-part strips must reassemble into lite_module.
+    lite_parts = list(parts)
+    lite_parts[lite_parts.index(narration_js)] = lite_js
+    lite_parts[lite_parts.index(intro_js)] = lite_intro
+    stripped_parts = [strip_full_line_comments(t) for t in lite_parts]
+    assert "\n".join(stripped_parts) == lite_module, \
+        "per-part strip assembly differs from the whole-module strip"
+    PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+                  "economy", "identity", "solver", "forms", "speedrun", "banter",
+                  "scheme", "ideas", "collectibles", "questgivers", "xfactor", "gdial",
+                  "feedback", "shiplog", "mp", "music", "game"]
+    module_coords = []
+    module_names = {}
+    _ci = 0
+    for _i, _t in enumerate(stripped_parts):
+        _c = f"1.1.2/1.1.{_i + 1}/1.1.1"
+        module_coords.append(_c)
+        if _t:
+            module_names[_c] = PART_NAMES[_ci]
+            _ci += 1
+=== demo141 music.js MUSIC-CORE marker lines ===
+14:// block between the MUSIC-CORE-BEGIN / MUSIC-CORE-END markers
+19:// MUSIC-CORE-BEGIN — pure helpers; test3.mjs extracts this block
+64:// MUSIC-CORE-END
+=== demo141 game3.js 'function music' lines ===
+953:function musicState() { return music.state(); }
+=== python parts-order analysis ===
+demo141 parts assignment lines (1-based): [337]
+demo141 parts block lines 337 to 382
+  P337: parts = [
+  P338:     "// ===== three.js r160 (vendored; export block -> THREE namespace) =====",
+  P339:     three,
+  P340:     "// ===== the WASM core (embedded base64) =====",
+  P341:     read("nova_core_b64.js"),
+  P342:     "// ===== narration audio (embedded base64, by beat ID) =====",
+  P343:     narration_js,
+  P344:     "// ===== the intro film (embedded base64) =====",
+  P345:     intro_js,
+  P346:     "// ===== subspace + generator (source: world.js) =====",
+  P347:     world,
+  P348:     "// ===== the economy: entitlement, ledgers, faucets (source: economy.js) =====",
+  P349:     economy,
+  P350:     "// ===== player identity: the holographic ID + home (source: identity.js) =====",
+  P351:     identity,
+  P352:     "// ===== the solver: contribute cycles, earn credits (source: solver.js) =====",
+  P353:     solver,
+  P354:     "// ===== player forms: the phext a fox wears (source: forms.js) =====",
+  P355:     re.sub(r"^export ", "", read("forms.js"), flags=re.M),
+  P356:     "// ===== speedrun mode: the run, its recording, its stream (source: speedrun.js) =====",
+  P357:     speedrun,
+  P358:     "// ===== Joy's banter: the hundred lines + trigger engine (source: banter.js) =====",
+  P359:     banter,
+  P360:     "// ===== control schemes: preference, flip, N-03 variants (source: scheme.js) =====",
+  P361:     scheme,
+  P362:     "// ===== player ideas: the telling door's chart lines (source: ideas.js) =====",
+  P363:     re.sub(r"^export ", "", read("ideas.js"), flags=re.M),
+  P364:     "// ===== collectibles: the Homecoming chart logic (source: collectibles.js) =====",
+  P365:     re.sub(r"^export ", "", read("collectibles.js"), flags=re.M),
+  P366:     "// ===== quest givers: the shared giver loop (source: questgivers.js) =====",
+  P367:     re.sub(r"^export ", "", read("questgivers.js"), flags=re.M),
+  P368:     "// ===== the X factor: welcome + credit-flag surfaces (source: xfactor.js) =====",
+  P369:     re.sub(r"^export ", "", read("xfactor.js"), flags=re.M),
+  P370:     "// ===== the gravity dial: Morse, magnitude, frequency (source: gdial.js) =====",
+  P371:     re.sub(r"^export ", "", read("gdial.js"), flags=re.M),
+  P372:     "// ===== the feedback door: to the wiki, with the stamp (source: feedback.js) =====",
+  P373:     re.sub(r"^export ", "", read("feedback.js"), flags=re.M),
+  P374:     "// ===== the ship log: recent builds, as shipped (data: SHIPLOG.md baked; helpers: shiplog.js) =====",
+  P375:     shiplog_js + re.sub(r"^export ", "", read("shiplog.js"), flags=re.M),
+  P376:     "// ===== multiplayer presence: echolocation, strength in numbers, the healing pulse (source: mp.js) =====",
+  P377:     re.sub(r"^export ", "", read("mp.js"), flags=re.M),
+  P378:     "// ===== music core: bus, duck, state order, track map (source: music.js) =====",
+  P379:     musiccore,
+  P380:     "// ===== game (source: game3.js) =====",
+  P381:     music_js + read("game3.js"),
+  P382: ]
+demo141 banner order: ['the economy', 'player identity', 'the solver', 'player forms', 'speedrun mode', 'control schemes', 'player ideas', 'collectibles', 'quest givers', 'the gravity dial', 'the feedback door', 'the ship log', 'multiplayer presence', 'music core']
+demo141 banner first-words: ['the', 'player', 'the', 'player', 'speedrun', 'control', 'player', 'collectibles', 'quest', 'the', 'the', 'the', 'multiplayer', 'music']
+demo141 mp -> music -> game consecutive in parts: False
+demo141 PART_NAMES line: ['PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",', 'module_names[_c] = PART_NAMES[_ci]', 'assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"']
+demo141 PART_NAMES seq line: "feedback", "shiplog", "mp", "music", "game"]
+demo156 parts assignment lines (1-based): [338]
+demo156 parts block lines 338 to 385
+  P338: parts = [
+  P339:     "// ===== three.js r160 (vendored; export block -> THREE namespace) =====",
+  P340:     three,
+  P341:     "// ===== the WASM core (embedded base64) =====",
+  P342:     read("nova_core_b64.js"),
+  P343:     "// ===== narration audio (embedded base64, by beat ID) =====",
+  P344:     narration_js,
+  P345:     "// ===== the intro film (embedded base64) =====",
+  P346:     intro_js,
+  P347:     "// ===== subspace + generator (source: world.js) =====",
+  P348:     world,
+  P349:     "// ===== the economy: entitlement, ledgers, faucets (source: economy.js) =====",
+  P350:     economy,
+  P351:     "// ===== player identity: the holographic ID + home (source: identity.js) =====",
+  P352:     identity,
+  P353:     "// ===== the solver: contribute cycles, earn credits (source: solver.js) =====",
+  P354:     solver,
+  P355:     "// ===== player forms: the phext a fox wears (source: forms.js) =====",
+  P356:     re.sub(r"^export ", "", read("forms.js"), flags=re.M),
+  P357:     "// ===== speedrun mode: the run, its recording, its stream (source: speedrun.js) =====",
+  P358:     speedrun,
+  P359:     "// ===== Joy's banter: the hundred lines + trigger engine (source: banter.js) =====",
+  P360:     banter,
+  P361:     "// ===== control schemes: preference, flip, N-03 variants (source: scheme.js) =====",
+  P362:     scheme,
+  P363:     "// ===== player ideas: the telling door's chart lines (source: ideas.js) =====",
+  P364:     re.sub(r"^export ", "", read("ideas.js"), flags=re.M),
+  P365:     "// ===== collectibles: the Homecoming chart logic (source: collectibles.js) =====",
+  P366:     re.sub(r"^export ", "", read("collectibles.js"), flags=re.M),
+  P367:     "// ===== quest givers: the shared giver loop (source: questgivers.js) =====",
+  P368:     re.sub(r"^export ", "", read("questgivers.js"), flags=re.M),
+  P369:     "// ===== the X factor: welcome + credit-flag surfaces (source: xfactor.js) =====",
+  P370:     re.sub(r"^export ", "", read("xfactor.js"), flags=re.M),
+  P371:     "// ===== the gravity dial: Morse, magnitude, frequency (source: gdial.js) =====",
+  P372:     re.sub(r"^export ", "", read("gdial.js"), flags=re.M),
+  P373:     "// ===== the feedback door: to the wiki, with the stamp (source: feedback.js) =====",
+  P374:     re.sub(r"^export ", "", read("feedback.js"), flags=re.M),
+  P375:     "// ===== the ship log: recent builds, as shipped (data: SHIPLOG.md baked; helpers: shiplog.js) =====",
+  P376:     shiplog_js + re.sub(r"^export ", "", read("shiplog.js"), flags=re.M),
+  P377:     "// ===== multiplayer presence: echolocation, strength in numbers, the healing pulse (source: mp.js) =====",
+  P378:     re.sub(r"^export ", "", read("mp.js"), flags=re.M),
+  P379:     "// ===== music core: bus, duck, state order, track map (source: music.js) =====",
+  P380:     musiccore,
+  P381:     "// ===== game (source: game3.js) =====",
+  P382:     music_js + read("game3.js"),
+  P383:     "// ===== telemetry: the game reports its own exploration (source: telemetry.js) =====",
+  P384:     telemetry,
+  P385: ]
+demo156 banner order: ['the economy', 'player identity', 'the solver', 'player forms', 'speedrun mode', 'control schemes', 'player ideas', 'collectibles', 'quest givers', 'the gravity dial', 'the feedback door', 'the ship log', 'multiplayer presence', 'music core', 'telemetry']
+demo156 banner first-words: ['the', 'player', 'the', 'player', 'speedrun', 'control', 'player', 'collectibles', 'quest', 'the', 'the', 'the', 'multiplayer', 'music', 'telemetry']
+demo156 mp -> music -> game consecutive in parts: False
+demo156 PART_NAMES line: ['PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",', 'module_names[_c] = PART_NAMES[_ci]', 'assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"']
+demo156 PART_NAMES seq line: "feedback", "shiplog", "mp", "music", "game", "telemetry"]

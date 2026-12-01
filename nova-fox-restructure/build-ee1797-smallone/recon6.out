@@ -1,0 +1,130 @@
+##### GAME: monsterHurt 335-400
+  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+  // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+  // noise when struck" — the recoil lives in subspace (recoilTicks);
+  // this is its voice, from the same synthesized kit, per kind: a
+  // glimmer yelps high, a husk crackles low (banked embers popping),
+  // the Keeper groans deep, the wisp chirps pale. No assets.
+  monsterHurt(kind) {
+    if (!this.ctx || this.muted) return;
+    this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+    if (kind === "flicker") {
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "stratum") {
+      // THE STRATUM: a dry layered crack — band splitting from band.
+      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+    } else if (kind === "thicket") {
+      // THE THICKET: a dry rustle and snap — stems parting, a stem breaking.
+      this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+    } else if (kind === "withe") {
+      // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+      this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+      this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+    } else if (kind === "bloom") {
+      // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+      this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+      this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+    } else if (kind === "reach") {
+      // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+      this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+    } else if (kind === "pale") {
+      // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+      this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+      this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+    } else if (kind === "pillar") {
+      // THE PILLAR: a stone-flag crack — flag-brick parting as the post breaks.
+      this.tone(158, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -75 });
+      this.noise({ peak: 0.21, decay: 0.2, freq: 860, type: "highpass" });
+    } else if (kind === "mesa") {
+      // THE MESA: a thin sandstone cap cracking — a table of stone splitting along its step.
+      this.tone(132, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 560, type: "highpass" });
+    } else if (kind === "moss") {
+      // THE MOSS: a soft mat-tear — damp moss parting as the mat breaks.
+      this.tone(122, { type: "sawtooth", peak: 0.18, decay: 0.2, slide: -48 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 640, type: "highpass" });
+    } else if (kind === "bouncer") {
+      // THE BOUNCER: a spring uncoiling wrong — a bright twang and a papery stripe-tear.
+      this.tone(146, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -58 });
+      this.noise({ peak: 0.21, decay: 0.2, freq: 720, type: "highpass" });
+    } else if (kind === "undercut") {
+      // THE UNDERCUT: a low wet scrape — the cut answering back.
+      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+##### GAME: bouncerSpring voice 515,545
+      const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = PRINCE_BRANCH_SNAP_HZ;
+      const g = this.ctx.createGain(); g.gain.value = PRINCE_BRANCH_SNAP_GAIN;
+      const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; // panned ~40 degrees off his true position
+      src.connect(f); f.connect(g); g.connect(pn); pn.connect(this.master);
+      src.start(t);
+    } else {
+      this.noise({ peak: PRINCE_BRANCH_SNAP_GAIN, decay: 0.08, freq: PRINCE_BRANCH_SNAP_HZ, type: "bandpass" });
+    }
+  },
+  bouncerSpring() {
+    // THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): the spring of
+    // him — a dry twang that arrives BEFORE the landing it belongs
+    // to (syncBouncer fires it BOUNCER_SPRING_LEAD_MS early, the
+    // world.js helpers keeping the time). Synthesized from this
+    // same kit — no asset.
+    if (!this.ctx || this.muted) return;
+    this.stats.bouncerSprings = (this.stats.bouncerSprings || 0) + 1;
+    this.tone(BOUNCER_SPRING_HZ, { type: "triangle", peak: BOUNCER_SPRING_GAIN, decay: 0.16, slide: -700 });
+    this.noise({ peak: BOUNCER_SPRING_GAIN * 0.7, decay: 0.1, freq: 900, type: "bandpass" });
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+    // no voice, and the parenthetical is never fed to any speech.
+##### GAME: showSwing + swingT
+  renderAggroDiag();
+  return aggroDiagOn;
+}
+
+function showSwing() {
+  state.swingT = 0; // the frame loop sweeps the arc (see animate)
+}
+let dmgPopupOwner = null; // F-GROK-9 (d): the creature a status popup belongs to, if any
+function damagePopup(text, color = "#aee6ff", ownerId = null) {
+  const el = $("dmgnum");
+  dmgPopupOwner = ownerId;
+  el.textContent = text;
+  el.style.color = color;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
+}
+// F-GROK-9 (d): a creature-bound status word ends when its creature
+// does — or when the scene (realm) it was spoken in is left. Called
+// per frame from syncMonsterMeshes, which already walks the living.
+function clearOrphanPopup() {
+142:  swingT: 1, // swing-arc animation clock (1 = idle)
+7980:  state.swingT = 0; // the frame loop sweeps the arc (see animate)
+12780:          now < danceUntil ? "dance" : (state.swingT < 1 ? "strike" : "")));
+13947:    if (state.swingT < 1) {
+13948:      state.swingT = Math.min(1, state.swingT + dt / 0.26);
+13952:        const t = state.swingT, lift = Math.sin(t * Math.PI);
+13959:        swoosh.rotation.z = -0.7 + state.swingT * 1.9;
+13960:        swoosh.material.opacity = 0.75 * (1 - state.swingT);
+13962:        swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size

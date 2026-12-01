@@ -1,0 +1,242 @@
+=== tick monster driver 2420-2660 ===
+      // the count falls so a fresh snare slows its first tick.
+      const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+      if (snared) m.snareTicks--;
+      if (!m.engaged) m.phase = (m.phase + 1) % 3; // engaged things hold their phase: they are THERE
+      if (!player || player.realmId !== m.realmId) continue;
+      if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+      const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+      const ddx = pcx - m.gx, ddy = pcy - m.gy;
+      // EE 1037 (item 3): the Shadow keeps its own counsel — while
+      // the fox is in its realm its fight is the state machine
+      // below, not the generic hunt. (When the tick presents no
+      // player — a featured introduction — the loop has already
+      // continued above, so the fight holds its breath like
+      // everything else.)
+      if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+      // F-GAME-42 (EE 1368): the hysteresis window — while it
+      // runs, the thing neither engages, hunts, nor fights the
+      // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+      // which clears the window on the spot (his choice to fight).
+      let heldOff = false;
+      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") {
+        if ((m.reengageTicks || 0) > 0) {
+          if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+          else m.reengageTicks--;
+        }
+        heldOff = (m.reengageTicks || 0) > 0;
+      }
+      // EE 995 (item 9): entering the player's sphere ENGAGES a
+      // surface thing of the dark — its phase pins to visible,
+      // the strike can always find it, and the reaper below will
+      // never sink it back WHILE it stays engaged. F-GAME-33:
+      // what has found you stays — until you leave it behind
+      // (the disengage block immediately below).
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && !m.engaged && !heldOff && !guardOn &&
+          ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+        m.engaged = true;
+        m.phase = 0;
+        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+        m.commitTx = null; m.commitTy = null; m.commitTicks = 0; // F-GAME-97: a fresh engagement starts a fresh committed line
+        m.stalkPauseTicks = 0; m.stalkPaused = false; // F-GAME-97: and may take its stalker's pause again
+        this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the dark thing has entered the fox's sphere — it will not fade now");
+      }
+      // F-GAME-33 (EE 1328): engagement ENDS. A thing the fox has
+      // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+      // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+      // radius at once — lets go: _disengage clears the latch with
+      // its fight clock and the pack's memory, and the branches
+      // below then treat it as a thing that never engaged (search
+      // memory gone, it drifts home; the reaper may sink it there).
+      // EE 1368 (F-GAME-42) STRENGTHENING: the range break applies
+      // EVEN WHILE the strike-grudge burns — a4cda5f exempted
+      // aggro, and at the pursuit cap that exemption held a fleeing
+      // fox in a fight for the grudge's whole 300 ticks. Aggro
+      // memory itself is untouched (AGGRO_TICKS unchanged, the
+      // grudge flag keeps its own clock); it may remember the fox,
+      // it may not hold a pursuit: _disengage gates pursuit behind
+      // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+      // this block sits below the in-realm continue, so leaving
+      // the realm pauses it, exactly as it pauses the fight clock.
+      // F-GAME-44 (EE 1446): the flicker stands in this list now.
+      // It has always ENGAGED like the others (the engage list above
+      // names it) but could never let go by distance, so an engaged
+      // flicker's fight clock fed on indefinitely. It likewise joins
+      // the hysteresis countdown above and the login-guard clear in
+      // armLoginGuard: _disengage opens the REENGAGE window for
+      // every kind it releases, and the window must be able to run
+      // out for the release to mean what it means for the others.
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && (m.engaged || m.aggro)) {
+        const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+        if (ddx * ddx + ddy * ddy > hard * hard) {
+          this._disengage(m);
+        } else if (ddx * ddx + ddy * ddy > rr * rr) {
+          m.beyondTicks = (m.beyondTicks || 0) + 1;
+          if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+        } else {
+          m.beyondTicks = 0;
+        }
+      }
+      if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+      // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+      // the haunt radius is for the unprovoked — and steps faster.
+      // F-GAME-42/43 gates: not while held off by the hysteresis,
+      // and not while the login guard holds.
+      let facedThisTick = false; // F-GAME-97: single-turn discipline — the heading turns at most once per tick, at the F-GAME-41 cap
+      if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+        // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
+        // aggroed thing at where the fox was GOING (his cell plus
+        // his last tick's travel); a thing now aims at the cell
+        // the fox stands on — a chase that can be dodged is a
+        // fight, one that cuts off every line is a tax. A STALKER
+        // also runs while the fox is far (one step more beyond 6
+        // cells); close in, it walks.
+        // F-GAME-41: the aim is then bent through the heading —
+        // the heading turns toward the fox's cell by at most
+        // MONSTER_TURN_RAD_PER_TICK and the steps run at an aim
+        // cell along the heading, so the path curves smoothly
+        // (wall-slides preserved: _monsterStep still chooses the
+        // step) and can never jink or reverse faster than the cap.
+        let tx = pcx, ty = pcy;
+        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+        if (m.role === "stalker" && ddx * ddx + ddy * ddy > 36) steps += 1;
+        // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
+        // transit. While hunting at range it bursts toward a target
+        // captured at the burst's start (no mid-burst re-aim, no
+        // erratic turns; correction happens on the stop, when the
+        // next burst captures afresh). Once engaged with the fox
+        // within strike reach it does NOT burst at all — it holds
+        // ground on this same pursuit discipline, sluggish and
+        // circle-strafeable like every monster.
+        let flickerTransit = false;
+        if (m.kind === "flicker") {
+          const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+          if (!(m.engaged && cheb <= 2)) {
+            flickerTransit = true;
+            const cyc = flickerCycleTicks(snared);
+            const pos = (m._flickerClock || 0) % cyc;
+            const bursting = pos < FLICKER_BURST_TICKS;
+            m._flickerBursting = bursting;
+            m._flickerClock = (m._flickerClock || 0) + 1;
+            if (!bursting) steps = 0;
+            else {
+              if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
+              tx = m._flickerTarget.x; ty = m._flickerTarget.y;
+              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+            }
+          } else {
+            m._flickerBursting = false;
+          }
+        }
+        steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — as a DESIRED-velocity ceiling (F-GAME-51): v' = v + a never overshoots the desired velocity, so the cap is a true |v| invariant and escape at a run stays real (the pace factors below only ever take pace away)
+        // REBASE EE 1373 (Flicker x tuning composition): the turn
+        // is taken AFTER the flicker block above, so a bursting
+        // flicker's heading bends toward its CAPTURED target cell
+        // — the burst is never re-aimed mid-burst — while every
+        // other kind turns toward the fox's own cell exactly as
+        // F-GAME-33/41 wrote it. F-GAME-51: movement itself no
+        // longer reads the aim cell — steering aims at the target
+        // and the bounded acceleration does the curving; the
+        // heading still turns at the cap so facing and travel
+        // stay married.
+        this._turnMonster(m, flickerTransit ? pcx : tx, flickerTransit ? pcy : ty); // F-GAME-97: FACING turns toward the fox's own cell — for a bursting flicker that is NOT its movement aim (the burst still runs at the captured target below; movement never read the heading), so an engaged thing's front tracks the fox even in transit
+        facedThisTick = true;
+        // F-GAME-51: the composed steps become a desired PACE, and
+        // the step-split accumulators (snare x0.5, husk x0.5,
+        // bracehold x0.5, composing multiplicatively) become pace
+        // FACTORS on that desired velocity — the same average pace
+        // over any window, exact continuously instead of by
+        // integer carry. (snaredSteps / huskSteps / braceholdSteps
+        // stay exported and pinned as pure functions; movement
+        // reads the factor.)
+        let pace = steps;
+        if (m.kind === "husk") pace = steps * SNARE_FACTOR; // Item #6: slow by nature — half pace, and half spool (A = 0.5)
+        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above (the burst pace, or 0 on the stop) — the snare's factor must not re-split it */ }
+        else if (snared) pace = steps * SNARE_FACTOR;
+        // ONE integration toward the target — the fox's cell, or
+        // the flicker's captured burst target. The constraint pass
+        // inside _monsterMove holds the F-GAME-44 bubble: the body
+        // presses to the adjacent cell and settles there, still
+        // wanting — it never stops wanting against a living target.
+        // F-GAME-97 APPROACH: the committed line and the stalker's
+        // pause, inside the shipped accel model. The aim cell is the
+        // commit target (see the constants); the pause sets pace 0
+        // through this same move, so the body brakes inside the
+        // model and its facing (turned above) keeps tracking. The
+        // flicker is exempt: its burst/stop beat is its own pinned
+        // approach, and its pace above is already its transit pace.
+        let aimTx = tx, aimTy = ty, movePace = pace;
+        if (m.kind !== "flicker" && (m.engaged || m.aggro)) {
+          this._monsterKinematics(m);
+          const f97dist = Math.hypot(pcx - m.px, pcy - m.py);
+          if (m.role === "stalker" && !m.stalkPaused &&
+              f97dist >= STALK_PAUSE_MIN_CELLS && f97dist <= STALK_PAUSE_MAX_CELLS) {
+            m.stalkPaused = true; m.stalkPauseTicks = STALK_PAUSE_TICKS;
+          }
+          if ((m.stalkPauseTicks || 0) > 0) {
+            m.stalkPauseTicks--; movePace = 0;
+          } else {
+            if (m.commitTx === null || m.commitTx === undefined || (m.commitTicks || 0) <= 0 ||
+                Math.hypot(pcx - m.commitTx, pcy - m.commitTy) >= COMMIT_RECAPTURE_CELLS || f97dist <= 2) {
+              m.commitTx = pcx; m.commitTy = pcy; m.commitTicks = COMMIT_TICKS;
+            } else m.commitTicks--;
+            aimTx = m.commitTx; aimTy = m.commitTy;
+          }
+        }
+        this._monsterMove(m, aimTx, aimTy, movePace, { hunt: true });
+        // EE 1088 (P-3): contact is remembered — the fox's cell is
+        // the pack's last known place, shared with the pack.
+        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+        if (m.kind === "thicket") this._noteSeen(m, pcx, pcy); // THE THICKET shares the pack's memory exactly as a glimmer
+      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") && m.lastKnown &&
+                 (m.mode === "hunt" || m.mode === "search")) {
+        // EE 1088 (P-3): the trail has gone cold — search the last
+        // known place briefly, then give up and go home.
+        if (m.kind === "flicker") {
+          // THE FLICKER searches on its transit beat too: bursts and stops.
+          const cyc = flickerCycleTicks(snared);
+          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+          m._flickerBursting = bursting;
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+        } else {
+          this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
+        }
+      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+        // F-GAME-51: the drift home is ONE integration at the
+        // kind's pace — the splits are pace factors, as in the hunt.
+        let homePace = m.kind === "husk" ? speed * SNARE_FACTOR
+          : m.kind === "bracehold" ? (snared ? speed * SNARE_FACTOR * SNARE_FACTOR : speed * SNARE_FACTOR)
+          : snared ? speed * SNARE_FACTOR : speed;
+        if (m.kind === "flicker") {
+          // THE FLICKER drifts home on the same fixed beat: burst or hold.
+          const cyc = flickerCycleTicks(snared);
+          const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
+          m._flickerBursting = bursting;
+          m._flickerClock = (m._flickerClock || 0) + 1;
+          homePace = bursting ? (snared ? speed : speed * 2) : 0;
+        }
+        this._monsterMove(m, m.hx, m.hy, homePace);
+      }
+      // F-GAME-97 FACING PASS: a monster the hunt branch did not
+      // already turn this tick — one holding/fighting in the
+      // disengage window beyond the engage radius, or searching
+      // while still engaged — still turns its heading toward the
+      // fox, at the same cap, never twice in a tick. It never
+      // pursues: facing is presentation, and F-GAME-42's held-off
+      // and F-GAME-43's guard windows are respected exactly.
+      if (!facedThisTick && (m.engaged || m.aggro) && !heldOff && !guardOn) this._turnMonster(m, pcx, pcy);
+      // A2-MONSTER: the fight clock — an engaged or aggroed thing
+      // with the fox in its realm accrues its fight, morphs, and
+      // acts on its ticks. (A recoiling thing still accrues: the
+      // flinch costs it movement above, not time.)
+      if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+    }
+    // EE 995 (item 9): things of the dark also RISE at random
+    // intervals while the fox walks a realm — not only when a
+    // scroll is first opened. The wait is drawn fresh each time
+    // from the tick's own hash (45–149 ticks, irregular by

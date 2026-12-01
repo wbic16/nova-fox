@@ -1,0 +1,184 @@
+=== stalker 3680,3760 ===
+// --- EE 1034: monsters with intent -----------------------------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 12, 12, "surface");
+  const pal = s.spawnMonster("nova", 15, 12, "surface");
+  check("F-GROK-9: a surface thing has hp 3", m.hp === 3);
+  check("the first strike wounds, wakes it, and calls the pack",
+    s.strikeMonster(m) === false && m.alive && m.engaged === true &&
+    pal.aggro === true);
+  check("the second strike holds (F-GROK-9: hp 3)", s.strikeMonster(m) === false && m.alive);
+  check("the third strike kills", s.strikeMonster(m) === true && !m.alive);
+
+  // Roles: some surface things rise as stalkers.
+  const sR = new Subspace();
+  sR.getScroll("nova", 0, 0); sR.getScroll("nova", 1, 0);
+  sR.monsters.length = 0;
+  let stalker = null, hunter = null;
+  for (let i = 0; i < 24 && !(stalker && hunter); i++) {
+    const c = sR.spawnMonster("nova", 4 + (i % 12), 4 + Math.floor(i / 12), "surface");
+    if (c.role === "stalker" && !stalker) stalker = c;
+    if (c.role !== "stalker" && !hunter) hunter = c;
+  }
+  check("some surface things rise as stalkers", !!stalker && !!hunter);
+  // A stalker beyond 6 cells closes one step more than a hunter.
+  const place = (c, gx, gy) => { c.gx = gx; c.gy = gy; c.hx = gx; c.hy = gy; c.aggro = false; c.engaged = false; };
+  place(stalker, 14, 10); place(hunter, 14, 14);
+  sR.monsters = [stalker, hunter];
+  sR.tick({ realmId: "nova", bx: 49, bz: 29 }); // the fox at cell (24, 14)... stalker's row first
+  // RE-PIN (F-GAME-51, EE 1427): "closes two cells at a step" was
+  // the old machine's instant start — it teleported at full pace
+  // on its first tick. The acceleration machine spools: |v| <= A
+  // = 1 on tick one, so the stalker closes ONE cell first; its
+  // higher pace (2 vs the hunter's 1) shows from the second tick.
+  // The ruled distinction — a stalker closes faster than a
+  // hunter — stands, measured over the spool.
+  check("a stalker beyond reach spools up — one cell on its first tick (F-GAME-51: no instant start)",
+    stalker.gx === 15, `gx=${stalker.gx}`);
+  sR.tick({ realmId: "nova", bx: 49, bz: 29 });
+  check("a stalker at full pace closes two cells on its second tick (a hunter closes one per tick, below)",
+    stalker.gx === 17, `gx=${stalker.gx}`);
+  const sH = new Subspace();
+  sH.getScroll("nova", 0, 0); sH.getScroll("nova", 1, 0);
+  sH.monsters.length = 0;
+  const h2 = sH.spawnMonster("nova", 14, 14, "surface");
+  h2.role = "hunter"; h2.aggro = false; h2.engaged = false;
+  sH.tick({ realmId: "nova", bx: 49, bz: 29 });
+  check("a hunter at the same distance closes one",
+    h2.gx === 15, `gx=${h2.gx}`);
+
+  // No intercept (F-GAME-33, re-pinning EE 1034): an aggroed thing
+  // runs to the fox's CURRENT cell — the overshoot is gone, with
+  // the reason stated in world.js: a chase that can be dodged is
+  // a fight, one that cuts off every line is a tax.
+  const mk = (lastCell) => {
+    const sx = new Subspace();
+    sx.getScroll("nova", 0, 0); sx.getScroll("nova", 1, 0);
+    sx.monsters.length = 0;
+    const h = sx.spawnMonster("nova", 20, 10, "surface");
+    h.aggro = true; h.aggroTicks = 9999;
+    sx._playerCell = { x: lastCell, y: 10 };
+    sx.tick({ realmId: "nova", bx: 43, bz: 21 }); // the fox at cell (21, 10)
+    return h.gx;
+  };
+  check("F-GAME-33/44: a running fox is NOT intercepted — the hunter closes to the cell beside his current cell, never his next (EE 1034’s overshoot is gone; F-GAME-44: it may not land ON his cell)",
+    mk(19) === 20, `gx=${mk(19)}`);
+  check("a standing fox is reached to closest approach — the adjacent cell, held (F-GAME-44 separation)",
+    mk(21) === 20, `gx=${mk(21)}`);
+}
+
+
+// --- EE 1088 (P-3): monsters, second pass --------------------------------------
+// Behavior only: the pack paths over the world AS EDITED, remembers
+// the fox's last known place and searches it, and the realm's spawns
+// keep their hygiene. No stat moves — hp and damage stand as shipped.
+{
+  console.log("\n== EE 1088 (P-3): monsters — edited ground, pack memory, hygiene ==");
+  check("P-3: stats stand as shipped (surface 3 per F-GROK-9, wisp 2, guardian 30 per F-GAME-61)",
+    (() => {
+      const s = new Subspace();
+=== f96 9400,9500 ===
+    check("F-GAME-95: a glanced strike (braced) produces NO reaction",
+      (h.strikeFlinchTicks || 0) === 0 && h.hurtSeq === 0, `flinch=${h.strikeFlinchTicks} hurt=${h.hurtSeq}`);
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    s.strikeMonster(g);
+    const bossPose = strikeFlinchPose(g.strikeFlinchTicks, g.kind);
+    check("F-GAME-95: the guardian (boss) reacts too, at the named half magnitude",
+      g.strikeFlinchTicks === STRIKE_FLINCH_TICKS && bossPose.offset === STRIKE_FLINCH_OFFSET * STRIKE_FLINCH_BOSS_FACTOR && bossPose.tilt === STRIKE_FLINCH_TILT_RAD * STRIKE_FLINCH_BOSS_FACTOR,
+      `flinch=${g.strikeFlinchTicks} pose=${JSON.stringify(bossPose)}`);
+    const w = s.spawnMonster("nova", 8, 8, "wisp");
+    s.strikeMonster(w);
+    const wBefore = w.strikeFlinchTicks;
+    s.tick(fox);
+    check("F-GAME-95: the wisp reacts and its timer counts down too (every kind)",
+      wBefore === STRIKE_FLINCH_TICKS && w.strikeFlinchTicks === STRIKE_FLINCH_TICKS - 1, `before=${wBefore} after=${w.strikeFlinchTicks}`);
+  }
+
+  // F-GAME-95 physics isolation: the timer/pose never move a body.
+  {
+    const mk = (flinch) => {
+      const s = new Subspace();
+      s.getScroll("nova", 0, 0);
+      s.monsters.length = 0;
+      const m = s.spawnMonster("nova", 12, 12, "surface");
+      m.strikeFlinchTicks = flinch;
+      return { s, m };
+    };
+    const a = mk(STRIKE_FLINCH_TICKS), b = mk(0);
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    let identical = true;
+    for (let i = 0; i < STRIKE_FLINCH_TICKS + 4; i++) {
+      a.s.tick(fox); b.s.tick(fox);
+      if (a.m.px !== b.m.px || a.m.py !== b.m.py || a.m.vx !== b.m.vx || a.m.vy !== b.m.vy || a.m.gx !== b.m.gx || a.m.gy !== b.m.gy) identical = false;
+    }
+    check("F-GAME-95: monster physics (px/py/vx/vy/gx/gy) are identical with and without the reaction over the same ticks",
+      identical, `a=${a.m.px},${a.m.py},${a.m.vx},${a.m.vy} b=${b.m.px},${b.m.py},${b.m.vx},${b.m.vy}`);
+    check("F-GAME-95: view — the mesh carries the reaction (pose read, mesh-only offset/tilt/pulse), and the fox swing scale is untouched",
+      game.includes("strikeFlinchPose(m.strikeFlinchTicks || 0, m.kind)") && game.includes("mesh.rotation.z = sfPose.tilt") && game.includes("mesh.scale.multiplyScalar(sfPose.scalePulse)") && game.includes("const ATTACK_ANIM_SCALE = 0.5;"));
+  }
+  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+  // strike displaces the body in the physics state (impulse -> the
+  // integrator carries it, terrain-clamped) and escalates the struck
+  // thing's accel + cadence per hit, capped, reset at fight end; the
+  // ceilings and F-GAME-42's disengage stand at every hit count.
+  {
+    check("f96: recoil/aggression constants stand and the ruled ceilings are unchanged",
+      STRIKE_RECOIL_IMPULSE === 2.0 && STRIKE_RECOIL_BOSS_FACTOR === 0.5 &&
+      AGGRESSION_MAX_HITS === 4 && AGGRESSION_ACCEL_PER_HIT === 0.25 &&
+      Math.abs(MONSTER_CEILING_NORMAL - 1.939275) < 1e-9 &&
+      Math.abs(MONSTER_CEILING_HARDCORE - 3.16875) < 1e-9);
+
+    // Landed strike: impulse in the blow's direction, no teleport at
+    // the strike instant, measurable displacement on the next tick.
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 12, 12, "surface");
+    const fox = { realmId: "nova", bx: 21, bz: 25 }; // the fox's cell is (10,12), west of the thing
+    s.strikeMonster(m, { x: 10, y: 12 });
+    check("f96: a landed strike kicks the velocity away from the blow and writes no position at the strike instant (impulse, not teleport)",
+      m.vx > 1.9 && Math.abs(m.vy) < 1e-9 && m.px === 12 && m.py === 12 && m.hitsTaken === 1 &&
+      m.recoilTicks === RECOIL_TICKS,
+      `vx=${m.vx} vy=${m.vy} px=${m.px} hits=${m.hitsTaken}`);
+    const pxBefore = m.px;
+    s.tick(fox);
+    check("f96: the recoil displaces the body measurably away from the blow on the next tick",
+      m.px > pxBefore + 0.3, `px ${pxBefore} -> ${m.px}`);
+    check("f96: speed after the recoil tick stays under the active ceiling",
+      Math.hypot(m.vx, m.vy) <= MONSTER_SPEED_CEILING + 1e-9,
+      `|v|=${Math.hypot(m.vx, m.vy)} ceiling=${MONSTER_SPEED_CEILING}`);
+
+    // Glance: nothing displaces, no hit counts.
+    const sg = new Subspace();
+    sg.getScroll("nova", 0, 0);
+    sg.monsters.length = 0;
+    const hg = sg.spawnMonster("nova", 14, 12, "husk");
+    hg.guardTicks = 3;
+    sg.strikeMonster(hg, { x: 12, y: 12 });
+    check("f96: a glance displaces nothing and counts no hit",
+      (hg.vx || 0) === 0 && (hg.vy || 0) === 0 && (hg.hitsTaken || 0) === 0 && hg.px === 14,
+      `vx=${hg.vx} hits=${hg.hitsTaken}`);
+
+    // Aggression rises per landed hit (accel dial + the read-back).
+    const sa = new Subspace();
+    sa.getScroll("nova", 0, 0);
+    sa.monsters.length = 0;
+    const ua = sa.spawnMonster("nova", 20, 20, "husk");
+    const a0 = monsterAccelFor(ua);
+    sa.strikeMonster(ua, { x: 18, y: 20 });
+    const a1 = monsterAccelFor(ua);
+    sa.strikeMonster(ua, { x: 18, y: 20 });
+    const a2 = monsterAccelFor(ua);
+    check("f96: aggression rises per landed hit — the accel dial and the metric both move",
+      a0 === 0.5 && a1 === 0.625 && a2 === 0.75 && ua.hitsTaken === 2 &&
+      monsterAggression(ua).level === 2 && monsterAggression(ua).accelFactor === 1.5 &&
+      monsterAggression(ua).intervalCut === 2,
+      `a=${a0}/${a1}/${a2} hits=${ua.hitsTaken}`);
+
+    // Cadence dial, pure and through the fight clock; the cap.
+    check("f96: strike cadence shortens per hit taken, floored at 3, capped at AGGRESSION_MAX_HITS",
+      monsterActionInterval("surface", 0) === 5 && monsterActionInterval("surface", 0, 1) === 4 &&
+      monsterActionInterval("surface", 0, 2) === 3 && monsterActionInterval("surface", 0, 99) === 3 &&

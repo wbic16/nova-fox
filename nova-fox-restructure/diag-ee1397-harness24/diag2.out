@@ -1,0 +1,447 @@
+=== touch grep line numbers demo78 ===
+7://   crosses to Ashfall and home -> the hand-over: Joy goes quiet
+148:// 60 s patience crossHomeToNova uses; W is released the moment
+150:async function walkThroughRift(targetRealm) {
+163:async function crossHomeToNova() {
+171:  // strand state (Ashfall, flipped, fox on the vault) — is one
+215:    console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+225:// Touch (2026-11-26 pass): real touch events through the same CDP
+226:// input path. touchEnd releases every point (empty list).
+227:async function touchEv(type, points) {
+230:    touchPoints: points.map(([x, y], i) => ({
+481:  // Ashfall, ahead of its Arrival along the fox's heading — before
+511:  await walkThroughRift("ashfall");
+512:  check("walking through the rift crosses to Ashfall Haven",
+515:  check("crossing applies Ashfall's own palette (feedback #27)",
+519:  // The Swift Charm waits by Ashfall's Arrival.
+521:  check("the Swift Charm is taken up in Ashfall",
+529:  await walkThroughRift("nova");
+728:  await walkThroughRift("ashfall");
+740:  await walkThroughRift("nova");
+760:  // standing bridge door spans Nova Prime → Ashfall Haven in
+789:  await walkThroughRift("ashfall");
+790:  check("crossing through the standing door reaches Ashfall",
+797:  check("the near monster crossed and now lives in Ashfall, Nova-born",
+804:  await walkThroughRift("nova");
+851:  await walkThroughRift("ashfall");
+856:  await walkThroughRift("nova");
+886:  await walkThroughRift("ashfall");
+891:  await walkThroughRift("nova");
+963:  // sfx.unlock() on the note/mouse/touch gesture paths, not by
+1033:  check("strike hint: the guardian's touch raises the encounter",
+1108:  // untouched.
+1232:  check("ladder: a Beat 2 rung is refused through the shop's own path, purse untouched",
+1277:  // ---- 2026-11-26 pass: clean UI, the unwatched tab, touch --------
+1372:  // verb, through real touch events: the stick walks, a drag on
+1375:  // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+1383:  // swallowed by the touch-UI subtrees, and the drawn triangle
+1393:  // walkThroughRift above inherited wherever the strike-hint
+1400:  // as a cascade). Mirror crossHomeToNova's established robust
+1407:  for (let touchAttempt = 1; touchAttempt <= 3; touchAttempt++) {
+1415:    let touchCrossed = false;
+1416:    const touchT0 = Date.now();
+1417:    while (Date.now() - touchT0 < 30000) {
+1419:        touchCrossed = true;
+1423:      if (Date.now() - touchT0 > 4000 && Date.now() - touchT0 < 10000 &&
+1429:    if (touchCrossed) break;
+1430:    console.log(`  .. touch crossing attempt ${touchAttempt} failed; retrying`);
+1432:  check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+1433:    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+1440:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the touch tests");
+1447:  // (its document touchstart handler skips the TOUCH_UI subtrees)
+1453:  // touch identifier wherever they wander.
+1466:  check("touch: a world-owned probe point exists for the drag legs",
+1469:  await touchEv("touchStart", [[canvasC.x, canvasC.y]]);
+1470:  await touchEv("touchEnd", []);
+1471:  check("touch: the first touch raises the touch controls",
+1472:    await evalJs("NOVA_FOX3.touchState().touch") === true &&
+1473:    await evalJs("getComputedStyle(document.getElementById('touchui')).display") === "block");
+1480:    await touchEv("touchStart", [[c.x, c.y]]);
+1482:    await touchEv("touchEnd", []);
+1486:  await touchEv("touchStart", [[stick.x, Math.round(stick.y - stick.r * 0.9)]]);
+1488:  await touchEv("touchEnd", []);
+1489:  check("touch: the stick walks the fox",
+1493:  await touchEv("touchStart", [[wp.x, wp.y]]);
+1494:  await touchEv("touchMove", [[wp.x - 60, wp.y]]);
+1495:  await touchEv("touchMove", [[wp.x - 130, wp.y]]);
+1496:  await touchEv("touchEnd", []);
+1497:  check("touch: a drag on the world turns the fox",
+1501:  // A2-HARNESS (fix batch #4): the touch jump verb is gated on
+1506:  await waitFor("NOVA_FOX3.state.onGround", 10000, "grounded for the touch jump");
+1508:  if (!(await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 5000, "touch jump (first tap)")) &&
+1512:  check("touch: the jump button jumps",
+1513:    await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 20000, "touch jump"));
+1514:  await waitFor("NOVA_FOX3.state.onGround", 8000, "landed after the touch jump");
+1516:  check("touch: the flip button turns down upside down",
+1517:    await waitFor("NOVA_FOX3.state.gravDir === -1", 20000, "touch flip"));
+1518:  check("touch: the fox lands on the new ceiling",
+1519:    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing (touch)"),
+1529:  check("touch: the correction window stands open over the fox's own fresh shift",
+1533:  check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+1534:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+1541:  check("touch: the draw button arms the second instrument",
+1542:    await evalJs("NOVA_FOX3.touchState().mode") === "draw");
+1546:  // touch was panel-owned and the stroke was never recorded.
+1561:  await touchEv("touchStart", [tTriPts[0]]);
+1562:  for (const p of tTriPts.slice(1)) { await touchEv("touchMove", [p]); await sleep(16); }
+1563:  await touchEv("touchEnd", []);
+1564:  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+1566:    await evalJs("NOVA_FOX3.touchState().mode") === null);
+1568:  check("touch: the flute button arms the spectral flute",
+1569:    await evalJs("NOVA_FOX3.touchState().mode") === "flute");
+1572:  await touchEv("touchStart", [[wpFlute.x, wpFlute.y]]);
+1574:    await touchEv("touchMove", [[wpFlute.x, wpFlute.y - i * 26]]);
+1577:  await touchEv("touchEnd", []);
+1578:  check("touch: an upward drag sounds the flute, and spends the arming",
+1580:    await evalJs("NOVA_FOX3.touchState().mode") === null,
+1665:  // A2-HARNESS: the touch section above crossed the fox to Ashfall
+1669:  // bridge tune + walk-through (crossHomeToNova); a fox already
+1671:  await crossHomeToNova();
+1730:  // crosses to Ashfall, and a standable rise crosses with the
+1824:    // the full run that is Ashfall ground, where the same probe
+1829:      await crossHomeToNova();
+1877:    check("console: veer probe crosses to Ashfall Haven (the carve)",
+1878:      /PASS\s+crossed to Ashfall/.test(veerOut),
+1888:    // the fox to Ashfall and leaves it there — teleportTo does
+1890:    // stance while stranded would measure Ashfall ground under
+1891:    // Ashfall's gravity residue with worn HP: the fox goes down
+1898:      await crossHomeToNova();
+1946:    // can leave the fox in Ashfall, and this leg's stance must
+1950:      await crossHomeToNova();
+=== touch section full ===
+START=1432
+     1	    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
+     2	      "NOVA_FOX3.narration.state().currentTime > 2", 10000, "N-03 well in"),
+     3	    JSON.stringify(await evalJs("NOVA_FOX3.narration.state()")));
+     4	  await setHidden(true);
+     5	  await sleep(250);
+     6	  check("hidden tab: the voice holds — the beat is back at the queue's head, whole",
+     7	    await evalJs("NOVA_FOX3.narration.state().held") === true &&
+     8	    await evalJs("NOVA_FOX3.narration.state().speaking") === null &&
+     9	    await evalJs("NOVA_FOX3.narration.state().pending[0]") === n03);
+    10	  check("hidden tab: the engine's clock is suspended — stopped, not muted",
+    11	    await evalJs("NOVA_FOX3.audioState().ctx") === "suspended" &&
+    12	    await evalJs("NOVA_FOX3.audioState().heldSuspend") === true);
+    13	  check("hidden tab: no film element appears and the status board stays in the viewer",
+    14	    await evalJs("document.getElementById('intro-video')") === null &&
+    15	    (await evalJs("document.getElementById('intro-viewer').style.display")) === "block" &&
+    16	    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("Status"));
+    17	  await setHidden(false);
+    18	  check("return: the held beat speaks again, from its start — not mid-line",
+    19	    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
+    20	      "NOVA_FOX3.narration.state().currentTime < 1.5", 8000, "N-03 from its start"));
+    21	  check("return: the engine's clock runs again",
+    22	    await waitFor("NOVA_FOX3.audioState().ctx === 'running'", 5000, "ctx running"));
+    23	  check("return: the status board is still presented — no film resumed in its place",
+    24	    (await evalJs("document.getElementById('intro-video')")) === null &&
+    25	    (await evalJs("document.getElementById('intro-viewer').style.display")) === "block" &&
+    26	    ((await evalJs("document.getElementById('intro-board')?.textContent")) || "").includes("Status"));
+    27	  await evalJs("NOVA_FOX3.closeIntroViewer()");
+    28	  await sleep(200);
+    29	
+    30	  // TOUCH (Will, 2026-11-26): "mobile needs a way to play." Every
+    31	  // verb, through real touch events: the stick walks, a drag on
+    32	  // the world looks, the buttons jump and flip, an armed drag
+    33	  // draws and flutes.
+    34	  // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+    35	  // for today is spent under the once-a-day ruling, and the flip
+    36	  // button needs a realm whose day is fresh. Cross by the bridge
+    37	  // tune first, as a player does.
+    38	  // A2-HARNESS (fix batch #2, A): the board section above opened
+    39	  // the status board (B) and nothing since has closed it — the
+    40	  // board's enlarged panel covers every point worldPoint probes,
+    41	  // so each probe came back panel-owned, the world drags were
+    42	  // swallowed by the touch-UI subtrees, and the drawn triangle
+    43	  // was never recorded (Jenkins #36, investigator cluster A:
+    44	  // with the board closed every probe fraction returns the
+    45	  // canvas). Close it here, at the section head, through the
+    46	  // game's own toggle path — the same btn-board click the form
+    47	  // and roadmap sections use — if it stands open.
+    48	  await evalJs(`(() => { const b = document.getElementById('board');
+    49	    if (b.style.display === 'block') document.getElementById('btn-board').click(); return true; })()`);
+    50	  await sleep(300);
+    51	  // EE 1379 harness fix (diagnosis EE 1376 §6): the bare tune +
+    52	  // walkThroughRift above inherited wherever the strike-hint
+    53	  // sections left the fox — an uncontrolled position/facing whose
+    54	  // geography is monster-position-dependent, and tuning v2
+    55	  // (F-GAME-41..44) rewrote exactly that monster movement, so the
+    56	  // blind 60 s W-hold intermittently never completes (Jenkins
+    57	  // #60-#63: the crossing times out, the fox stays in Nova where
+    58	  // the day's shift is already spent, and the four flip legs fail
+    59	  // as a cascade). Mirror crossHomeToNova's established robust
+    60	  // pattern instead: teleport to the Arrival meadow (8, 8) in
+    61	  // Nova, settle, then play 1-4-9 and walk with the same retry
+    62	  // discipline — up to 3 attempts, per-attempt patience ~30 s,
+    63	  // an attempt aborted early on a dead fox or a folded rift
+    64	  // (!state.rift && !state.transit after ~4 s). Harness only:
+    65	  // no game code, no check name or assertion changes.
+    66	  for (let touchAttempt = 1; touchAttempt <= 3; touchAttempt++) {
+    67	    if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") break;
+    68	    await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // Nova's Arrival meadow
+    69	    await sleep(300);
+    70	    await key("1", "Digit1");
+    71	    await key("4", "Digit4");
+    72	    await key("9", "Digit9");
+    73	    await keyDown("w", "KeyW");
+    74	    let touchCrossed = false;
+    75	    const touchT0 = Date.now();
+    76	    while (Date.now() - touchT0 < 30000) {
+    77	      if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") {
+    78	        touchCrossed = true;
+    79	        break;
+    80	      }
+    81	      if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+    82	      if (Date.now() - touchT0 > 4000 && Date.now() - touchT0 < 10000 &&
+    83	          !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+    84	          !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+    85	      await sleep(250);
+    86	    }
+    87	    await keyUp("w", "KeyW");
+    88	    if (touchCrossed) break;
+    89	    console.log(`  .. touch crossing attempt ${touchAttempt} failed; retrying`);
+    90	  }
+    91	  check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+    92	    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+    93	    await evalJs("NOVA_FOX3.state.realm"));
+    94	  await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+    95	  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold any standing rift
+    96	  await sleep(400);
+    97	  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+    98	  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+    99	  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the touch tests");
+   100	  const canvasC = await evalJs(`(() => {
+   101	    const r = document.querySelector('#stage canvas').getBoundingClientRect();
+   102	    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) };
+   103	  })()`);
+   104	  // World-drag probe points (portal-fix pass, EE 954): a drag
+   105	  // that STARTS on a UI panel is ignored by the game on purpose
+   106	  // (its document touchstart handler skips the TOUCH_UI subtrees)
+   107	  // — and in this small viewport the canvas center sits inside
+   108	  // #bottombar, so the old world-drag legs never reached the
+   109	  // world at all (PORTAL-DIAGNOSIS.md §4). Probe for a point the
+   110	  // canvas itself owns, in its upper reaches, clear of every
+   111	  // panel. Only the start point matters: moves are tracked by
+   112	  // touch identifier wherever they wander.
+   113	  const worldPoint = async (fx, fy) => evalJs(`(() => {
+   114	    const cv = document.querySelector('#stage canvas');
+   115	    const r = cv.getBoundingClientRect();
+   116	    const tries = [[${fx}, ${fy}], [0.5, 0.3], [0.5, 0.2], [0.36, 0.3], [0.64, 0.3], [0.5, 0.42]];
+   117	    for (const [tx, ty] of tries) {
+   118	      const x = Math.round(r.left + r.width * tx);
+   119	      const y = Math.round(r.top + r.height * ty);
+   120	      if (document.elementFromPoint(x, y) === cv) return { x, y };
+   121	    }
+   122	    return null;
+   123	  })()`);
+   124	  const wpFound = await worldPoint(0.5, 0.3);
+   125	  check("touch: a world-owned probe point exists for the drag legs",
+   126	    !!wpFound, `canvas center=${JSON.stringify(canvasC)}`);
+   127	  const wp = wpFound || canvasC;
+   128	  await touchEv("touchStart", [[canvasC.x, canvasC.y]]);
+   129	  await touchEv("touchEnd", []);
+   130	  check("touch: the first touch raises the touch controls",
+   131	    await evalJs("NOVA_FOX3.touchState().touch") === true &&
+   132	    await evalJs("getComputedStyle(document.getElementById('touchui')).display") === "block");
+   133	  const centerOf = async (id) => evalJs(`(() => {
+   134	    const r = document.getElementById('${id}').getBoundingClientRect();
+   135	    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), r: r.width / 2 };
+   136	  })()`);
+   137	  const tap = async (id) => {
+   138	    const c = await centerOf(id);
+   139	    await touchEv("touchStart", [[c.x, c.y]]);
+   140	    await sleep(60);
+   141	    await touchEv("touchEnd", []);
+   142	  };
+   143	  const stick = await centerOf("stick");
+   144	  const movedBefore = await evalJs("NOVA_FOX3.state.movedTotal");
+   145	  await touchEv("touchStart", [[stick.x, Math.round(stick.y - stick.r * 0.9)]]);
+   146	  await sleep(4000);
+   147	  await touchEv("touchEnd", []);
+   148	  check("touch: the stick walks the fox",
+   149	    (await evalJs("NOVA_FOX3.state.movedTotal")) > movedBefore + 0.5,
+   150	    `movedTotal ${movedBefore} -> ${await evalJs("NOVA_FOX3.state.movedTotal")}`);
+   151	  const yawBefore = await evalJs("NOVA_FOX3.state.yaw");
+   152	  await touchEv("touchStart", [[wp.x, wp.y]]);
+   153	  await touchEv("touchMove", [[wp.x - 60, wp.y]]);
+   154	  await touchEv("touchMove", [[wp.x - 130, wp.y]]);
+   155	  await touchEv("touchEnd", []);
+   156	  check("touch: a drag on the world turns the fox",
+   157	    Math.abs((await evalJs("NOVA_FOX3.state.yaw")) - yawBefore) > 0.25,
+   158	    `yaw ${yawBefore} -> ${await evalJs("NOVA_FOX3.state.yaw")}`);
+   159	  const jumpedBefore = await evalJs("NOVA_FOX3.state.jumped");
+   160	  // A2-HARNESS (fix batch #4): the touch jump verb is gated on
+   161	  // state.onGround — a tap landing mid-fall is silently dropped
+   162	  // and the counter can never move. Wait until the fox is
+   163	  // grounded before the tap; if the counter still has not moved
+   164	  // within ~5 s and the fox is grounded, re-tap once.
+   165	  await waitFor("NOVA_FOX3.state.onGround", 10000, "grounded for the touch jump");
+   166	  await tap("t-jump");
+   167	  if (!(await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 5000, "touch jump (first tap)")) &&
+   168	      (await evalJs("NOVA_FOX3.state.onGround"))) {
+   169	    await tap("t-jump");
+   170	  }
+   171	  check("touch: the jump button jumps",
+   172	    await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 20000, "touch jump"));
+   173	  await waitFor("NOVA_FOX3.state.onGround", 8000, "landed after the touch jump");
+   174	  await tap("t-flip");
+   175	  check("touch: the flip button turns down upside down",
+   176	    await waitFor("NOVA_FOX3.state.gravDir === -1", 20000, "touch flip"));
+   177	  check("touch: the fox lands on the new ceiling",
+   178	    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing (touch)"),
+   179	    await evalJs("NOVA_FOX3.state.pos.y"));
+   180	  // F12 re-pin (EE 1339), same ruling as the G legs above: the
+   181	  // second tap lands inside the 120 s correction window (the
+   182	  // ceiling landing above takes seconds), so it CORRECTS the
+   183	  // fox's own shift — down is restored, the correction names
+   184	  // itself, and the day is spent either way: no second shift,
+   185	  // no toggle loop (a third tap would be refused). The window
+   186	  // must still stand open; if it has closed this leg fails
+   187	  // loudly instead of silently re-pinning a refusal.
+   188	  check("touch: the correction window stands open over the fox's own fresh shift",
+   189	    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+   190	    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+   191	  await tap("t-flip");
+   192	  check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+   193	    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+   194	    await evalJs("NOVA_FOX3.gravityState().allowed") === false &&
+   195	    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+   196	    await evalJs("NOVA_FOX3.gravityState().known") >= 2 &&
+   197	    (await evalJs("document.getElementById('comms').textContent")).includes("Correction"),
+   198	    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+   199	  await tap("t-draw");
+   200	  check("touch: the draw button arms the second instrument",
+   201	    await evalJs("NOVA_FOX3.touchState().mode") === "draw");
+   202	  // The drawn triangle is anchored on the probed world point
+   203	  // (its apex): the old fixed vertices sat low in this small
+   204	  // viewport, inside #bottombar's band, so the stroke's first
+   205	  // touch was panel-owned and the stroke was never recorded.
+   206	  const tTriVerts = [
+   207	    [wp.x, wp.y],
+   208	    [wp.x + 130, wp.y + 150],
+   209	    [wp.x - 130, wp.y + 150],
+   210	    [wp.x, wp.y],
+   211	  ];
+   212	  const tTriPts = [];
+   213	  for (let v = 0; v < tTriVerts.length - 1; v++) {
+   214	    const [x0, y0] = tTriVerts[v], [x1, y1] = tTriVerts[v + 1];
+   215	    for (let i = 0; i < 10; i++) {
+   216	      tTriPts.push([Math.round(x0 + (x1 - x0) * (i / 10)), Math.round(y0 + (y1 - y0) * (i / 10))]);
+   217	    }
+   218	  }
+   219	  tTriPts.push(tTriVerts[tTriVerts.length - 1]);
+   220	  await touchEv("touchStart", [tTriPts[0]]);
+   221	  for (const p of tTriPts.slice(1)) { await touchEv("touchMove", [p]); await sleep(16); }
+   222	  await touchEv("touchEnd", []);
+   223	  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+   224	    await evalJs("!!NOVA_FOX3.state.rift") === true &&
+   225	    await evalJs("NOVA_FOX3.touchState().mode") === null);
+   226	  await tap("t-flute");
+   227	  check("touch: the flute button arms the spectral flute",
+   228	    await evalJs("NOVA_FOX3.touchState().mode") === "flute");
+   229	  const notesBefore = await evalJs("NOVA_FOX3.state.notesPlayed");
+   230	  const wpFlute = (await worldPoint(0.5, 0.38)) || wp;
+   231	  await touchEv("touchStart", [[wpFlute.x, wpFlute.y]]);
+   232	  for (let i = 1; i <= 5; i++) {
+   233	    await touchEv("touchMove", [[wpFlute.x, wpFlute.y - i * 26]]);
+   234	    await sleep(50);
+   235	  }
+   236	  await touchEv("touchEnd", []);
+   237	  check("touch: an upward drag sounds the flute, and spends the arming",
+   238	    (await evalJs("NOVA_FOX3.state.notesPlayed")) > notesBefore &&
+   239	    await evalJs("NOVA_FOX3.touchState().mode") === null,
+   240	    `notes ${notesBefore} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+   241	
+   242	  // PLAYER FORMS (demo6): the editor is a surface of the board;
+   243	  // a form is a small phext the fox wears; the chart carries it.
+   244	  // (Its own try, so a failure here still lets the console-error
+   245	  // check below speak.)
+   246	  try {
+   247	  await evalJs(`(() => { const b = document.getElementById('board');
+   248	    if (b.style.display !== 'block') document.getElementById('btn-board').click(); })()`);
+   249	  await sleep(400);
+   250	  check("form: the editor's DOM stands in the board",
+   251	    (await evalJs(`['form-text','form-meter','btn-form-apply','form-pages']` +
+=== Jenkins locate ===
+/var/lib/jenkins
+/home/wbic16/jenkins-cli.jar
+/home/wbic16/jenkins-install.log
+/home/wbic16/jenkins-nova-fox-e2e-config.xml
+/tmp/nf1395-70-console.txt
+305 /tmp/nf1395-70-console.txt
+/var/lib/jenkins/jobs/nova-fox-e2e/builds/70
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+permalinks
+=== #70 on-disk log touch/timeout context ===
+305 /var/lib/jenkins/jobs/nova-fox-e2e/builds/70/log
+8:[8mha:////4Ik6c2BB+XUD72GL1Q+aX1k8kTHDC6sXqEvlDTRAF/mWAAAApR+LCAAAAAAAAP9tjTEOwjAUQ3+KOrAycoh0gwExsUZZOEFIQkgb/d8mKe3EibgadyBQiQlLlmxL1nu+oE4RjhQdby12HpP2vA+jK4lPFLtroIm3dOGaMFGwXNpJkrGnpUrKFhaxClYC1hZ1oOTRZdiIVt1VExS65pxj2Q4CKm8GeAAThZxVzN8yR9jeRpMIf5y/AJj7DGxXvP/86jcChmMxwAAAAA==[0m[Pipeline] timeout
+9:[2026-11-29T00:42:14.985Z] Timeout set to expire in 1 hr 0 min
+42:[2026-11-29T00:50:36.537Z]   ok  the move step shows the scheme's N-03 text (WASD — the harness flipped back) (demo22)
+57:[2026-11-29T00:50:36.537Z]   ok  walking through the rift crosses to Ashfall Haven
+58:[2026-11-29T00:50:36.537Z]   ok  crossing applies Ashfall's own palette (feedback #27)
+59:[2026-11-29T00:50:36.537Z]   ok  the Swift Charm is taken up in Ashfall
+60:[2026-11-29T00:50:36.537Z]   ok  guide advances to the ashfall beat
+74:[2026-11-29T00:50:36.537Z]   ok  G flips the realm's gravity (per-world memory, feedback #25)
+94:[2026-11-29T00:50:36.537Z]   ok  crossing through the standing door reaches Ashfall
+96:[2026-11-29T00:50:36.537Z]   ok  the near monster crossed and now lives in Ashfall, Nova-born
+124:[2026-11-29T00:50:36.538Z]   ok  strike hint: the guardian's touch raises the encounter
+144:[2026-11-29T00:50:36.538Z]   ok  ladder: a Beat 2 rung is refused through the shop's own path, purse untouched
+168:[2026-11-29T00:50:36.538Z]   .. touch crossing attempt 1 failed; retrying
+169:[2026-11-29T00:50:36.538Z]   .. touch crossing attempt 2 failed; retrying
+170:[2026-11-29T00:50:36.538Z]   .. touch crossing attempt 3 failed; retrying
+171:[2026-11-29T00:50:36.538Z]   .. timeout waiting for: touch crossing
+172:[2026-11-29T00:50:36.538Z] FAIL  the touch tests cross to Ashfall (a fresh realm for the flip button) nova
+173:[2026-11-29T00:50:36.538Z]   ok  touch: a world-owned probe point exists for the drag legs
+174:[2026-11-29T00:50:36.538Z]   ok  touch: the first touch raises the touch controls
+175:[2026-11-29T00:50:36.538Z]   ok  touch: the stick walks the fox
+176:[2026-11-29T00:50:36.538Z]   ok  touch: a drag on the world turns the fox
+177:[2026-11-29T00:50:36.538Z]   ok  touch: the jump button jumps
+178:[2026-11-29T00:50:36.538Z]   .. timeout waiting for: touch flip
+179:[2026-11-29T00:50:36.538Z] FAIL  touch: the flip button turns down upside down 
+180:[2026-11-29T00:50:36.538Z]   .. timeout waiting for: ceiling landing (touch)
+181:[2026-11-29T00:50:36.538Z] FAIL  touch: the fox lands on the new ceiling 17.0001
+182:[2026-11-29T00:50:36.538Z] FAIL  touch: the correction window stands open over the fox's own fresh shift {"dir":1,"known":4,"allowed":false,"correction":false}
+183:[2026-11-29T00:50:36.538Z] FAIL  touch: a second flip is refused — the realm's shift is spent for today (demo10) {"dir":1,"known":4,"allowed":false,"correction":false}
+184:[2026-11-29T00:50:36.538Z]   ok  touch: the draw button arms the second instrument
+185:[2026-11-29T00:50:36.538Z]   ok  touch: a drawn triangle opens the bridge rift, and spends the arming
+186:[2026-11-29T00:50:36.538Z]   ok  touch: the flute button arms the spectral flute
+187:[2026-11-29T00:50:36.538Z]   ok  touch: an upward drag sounds the flute, and spends the arming
+221:[2026-11-29T00:50:36.538Z]   ok  console: veer probe crosses to Ashfall Haven (the carve)
+298:[8mha:////4P3uoQJ+Iny7fF4EoNE42GS5Pl4GYYEK0lnfYctmGjCtAAAApB+LCAAAAAAAAP9tjTEOwjAQBDdBFLSUPMIRBaJAVLRWGl5gEmOcWHfBvpBUvIiv8QciIlGx1c4083pjmSKOHJ1qLLWeUuVVF3o3PTVwbK+BB9XwRVVMiYNVpR1Kru1pxpLFYl6WY6GxslQFTp6cYK0b8zBFMOSKs8TJHTRyX9/xRKanspgoXxgjNre+Tky/zt8Axq4T5NudINt/AE/1rIO9AAAA[0m[Pipeline] // timeout
+=== #69 on-disk log touch lines for comparison ===
+8:[8mha:////4Ik6c2BB+XUD72GL1Q+aX1k8kTHDC6sXqEvlDTRAF/mWAAAApR+LCAAAAAAAAP9tjTEOwjAUQ3+KOrAycoh0gwExsUZZOEFIQkgb/d8mKe3EibgadyBQiQlLlmxL1nu+oE4RjhQdby12HpP2vA+jK4lPFLtroIm3dOGaMFGwXNpJkrGnpUrKFhaxClYC1hZ1oOTRZdiIVt1VExS65pxj2Q4CKm8GeAAThZxVzN8yR9jeRpMIf5y/AJj7DGxXvP/86jcChmMxwAAAAA==[0m[Pipeline] timeout
+123:[2026-11-29T00:06:51.360Z]   ok  strike hint: the guardian's touch raises the encounter
+143:[2026-11-29T00:06:51.360Z]   ok  ladder: a Beat 2 rung is refused through the shop's own path, purse untouched
+167:[2026-11-29T00:06:51.360Z]   .. touch crossing attempt 1 failed; retrying
+168:[2026-11-29T00:06:51.360Z]   ok  the touch tests cross to Ashfall (a fresh realm for the flip button)
+169:[2026-11-29T00:06:51.360Z]   ok  touch: a world-owned probe point exists for the drag legs
+170:[2026-11-29T00:06:51.360Z]   ok  touch: the first touch raises the touch controls
+171:[2026-11-29T00:06:51.360Z]   ok  touch: the stick walks the fox
+172:[2026-11-29T00:06:51.360Z]   ok  touch: a drag on the world turns the fox
+173:[2026-11-29T00:06:51.360Z]   ok  touch: the jump button jumps
+174:[2026-11-29T00:06:51.360Z]   ok  touch: the flip button turns down upside down
+175:[2026-11-29T00:06:51.360Z]   ok  touch: the fox lands on the new ceiling
+176:[2026-11-29T00:06:51.360Z]   ok  touch: the correction window stands open over the fox's own fresh shift
+177:[2026-11-29T00:06:51.360Z]   ok  touch: a second flip is refused — the realm's shift is spent for today (demo10)
+178:[2026-11-29T00:06:51.360Z]   ok  touch: the draw button arms the second instrument
+179:[2026-11-29T00:06:51.360Z]   ok  touch: a drawn triangle opens the bridge rift, and spends the arming
+180:[2026-11-29T00:06:51.360Z]   ok  touch: the flute button arms the spectral flute
+181:[2026-11-29T00:06:51.360Z]   ok  touch: an upward drag sounds the flute, and spends the arming
+293:[8mha:////4P3uoQJ+Iny7fF4EoNE42GS5Pl4GYYEK0lnfYctmGjCtAAAApB+LCAAAAAAAAP9tjTEOwjAQBDdBFLSUPMIRBaJAVLRWGl5gEmOcWHfBvpBUvIiv8QciIlGx1c4083pjmSKOHJ1qLLWeUuVVF3o3PTVwbK+BB9XwRVVMiYNVpR1Kru1pxpLFYl6WY6GxslQFTp6cYK0b8zBFMOSKs8TJHTRyX9/xRKanspgoXxgjNre+Tky/zt8Axq4T5NudINt/AE/1rIO9AAAA[0m[Pipeline] // timeout

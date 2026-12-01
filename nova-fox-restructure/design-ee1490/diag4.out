@@ -1,0 +1,216 @@
+counts: test3 classifyStroke=0 cdp=1 game3=4
+test3 NOVA_FOX3.classify uses:
+test3 gesture section names:
+7814:  check("F-GROK-11: sfx.unlock joins the capture-phase gesture that unlocks narration",
+=== cdp 740-800 ===
+740:     await waitFor(
+741:       "NOVA_FOX3.state.gravDir === 1 && NOVA_FOX3.state.pos.y < 26",
+742:       20000, "ground landing"),
+743:     await evalJs("NOVA_FOX3.state.pos.y"));
+744:   check("a read-back turn is announced too — the warp text fires again (demo18)",
+745:     await evalJs("NOVA_FOX3.warpText().shown") === 4);
+746: 
+747:   // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+748:   // real mouse events (pointer-lock-free path).
+749:   await evalJs("if (document.exitPointerLock) document.exitPointerLock()");
+750:   await waitFor("document.pointerLockElement === null", 4000,
+751:     "pointer lock released for the draw");
+752:   // Vertices in draw order, STARTING MID-EDGE (the base's midpoint):
+753:   // a stroke that starts exactly on a vertex can lose that vertex's
+754:   // corner to classifyStroke's closing seam (demo21 round-B, EE 976).
+755:   const triVerts = [[460, 420], [620, 420], [460, 220], [300, 420], [460, 420]];
+756:   const tri = [];
+757:   for (let v = 0; v < triVerts.length - 1; v++) {
+758:     const [x0, y0] = triVerts[v], [x1, y1] = triVerts[v + 1];
+759:     const steps = 14;
+760:     for (let i = 0; i < steps; i++) {
+761:       tri.push([x0 + (x1 - x0) * (i / steps), y0 + (y1 - y0) * (i / steps)]);
+762:     }
+763:   }
+764:   tri.push(triVerts[triVerts.length - 1]);
+765:   await mouse("mousePressed", tri[0][0], tri[0][1], "right", 2);
+766:   for (const [x, y] of tri.slice(1)) {
+767:     await mouse("mouseMoved", x, y, "none", 2);
+768:     await sleep(16);
+769:   }
+770:   await mouse("mouseReleased", tri[tri.length - 1][0], tri[tri.length - 1][1], "right", 0);
+771:   check("a drawn triangle opens the bridge rift (drawn, not keyed)",
+772:     await evalJs("!!NOVA_FOX3.state.rift") === true);
+773:   await walkThroughRift("ashfall");
+774:   check("walking through the drawn rift crosses the realm",
+775:     await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "gesture crossing"),
+776:     await evalJs("NOVA_FOX3.state.realm"));
+777:   check("the gesture is marked used",
+778:     await evalJs("NOVA_FOX3.state.gestureUsed") === true);
+779:   check("guide advances to the quest beat (every verb in hand)",
+780:     await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+781:     await evalJs("NOVA_FOX3.guideCurrent().id"));
+782:   await key("1", "Digit1");
+783:   await key("4", "Digit4");
+784:   await key("9", "Digit9");
+785:   await walkThroughRift("nova");
+786:   check("keys still cross home after the gesture (through the rift)",
+787:     await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+788:     await evalJs("NOVA_FOX3.state.realm"));
+789: 
+790:   // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+791:   // two ends — it stays open while you are in range (no clock),
+792:   // the SAME door takes you back, it folds when you wander
+793:   // beyond its reach, and things of the dark near the ring are
+794:   // carried across with you. (The fox is made invulnerable for
+795:   // this section only: carrying is what is under test here;
+796:   // combat has its own checks below.)
+797:   await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+798:   await key("1", "Digit1");
+799:   await key("4", "Digit4");
+800:   await key("9", "Digit9");
+=== cdp 1430-1460 ===
+1430:   // verb, through real touch events: the stick walks, a drag on
+1431:   // the world looks, the buttons jump and flip, an armed drag
+1432:   // draws and flutes.
+1433:   // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+1434:   // for today is spent under the once-a-day ruling, and the flip
+1435:   // button needs a realm whose day is fresh. Cross by the bridge
+1436:   // tune first, as a player does.
+1437:   // A2-HARNESS (fix batch #2, A): the board section above opened
+1438:   // the status board (B) and nothing since has closed it — the
+1439:   // board's enlarged panel covers every point worldPoint probes,
+1440:   // so each probe came back panel-owned, the world drags were
+1441:   // swallowed by the touch-UI subtrees, and the drawn triangle
+1442:   // was never recorded (Jenkins #36, investigator cluster A:
+1443:   // with the board closed every probe fraction returns the
+1444:   // canvas). Close it here, at the section head, through the
+1445:   // game's own toggle path — the same btn-board click the form
+1446:   // and roadmap sections use — if it stands open.
+1447:   await evalJs(`(() => { const b = document.getElementById('board');
+1448:     if (b.style.display === 'block') document.getElementById('btn-board').click(); return true; })()`);
+1449:   await sleep(300);
+1450:   // EE 1379 harness fix (diagnosis EE 1376 §6): the bare tune +
+1451:   // walkThroughRift above inherited wherever the strike-hint
+1452:   // sections left the fox — an uncontrolled position/facing whose
+1453:   // geography is monster-position-dependent, and tuning v2
+1454:   // (F-GAME-41..44) rewrote exactly that monster movement, so the
+1455:   // blind 60 s W-hold intermittently never completes (Jenkins
+1456:   // #60-#63: the crossing times out, the fox stays in Nova where
+1457:   // the day's shift is already spent, and the four flip legs fail
+1458:   // as a cascade). Mirror crossHomeToNova's established robust
+1459:   // pattern instead: teleport to the Arrival meadow (8, 8) in
+1460:   // Nova, settle, then play 1-4-9 and walk with the same retry
+=== cdp 1620-1680 ===
+1620:   check("touch: the correction window stands open over the fox's own fresh shift",
+1621:     await evalJs("NOVA_FOX3.gravityState().correction") === true,
+1622:     JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+1623:   await tap("t-flip");
+1624:   check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+1625:     await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+1626:     await evalJs("NOVA_FOX3.gravityState().allowed") === false &&
+1627:     await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+1628:     await evalJs("NOVA_FOX3.gravityState().known") >= 2 &&
+1629:     (await evalJs("document.getElementById('comms').textContent")).includes("Correction"),
+1630:     JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+1631:   await tap("t-draw");
+1632:   check("touch: the draw button arms the second instrument",
+1633:     await evalJs("NOVA_FOX3.touchState().mode") === "draw");
+1634:   // The drawn triangle is anchored on the probed world point
+1635:   // (its apex): the old fixed vertices sat low in this small
+1636:   // viewport, inside #bottombar's band, so the stroke's first
+1637:   // touch was panel-owned and the stroke was never recorded.
+1638:   const tTriVerts = [
+1639:     [wp.x, wp.y],
+1640:     [wp.x + 130, wp.y + 150],
+1641:     [wp.x - 130, wp.y + 150],
+1642:     [wp.x, wp.y],
+1643:   ];
+1644:   const tTriPts = [];
+1645:   for (let v = 0; v < tTriVerts.length - 1; v++) {
+1646:     const [x0, y0] = tTriVerts[v], [x1, y1] = tTriVerts[v + 1];
+1647:     for (let i = 0; i < 10; i++) {
+1648:       tTriPts.push([Math.round(x0 + (x1 - x0) * (i / 10)), Math.round(y0 + (y1 - y0) * (i / 10))]);
+1649:     }
+1650:   }
+1651:   tTriPts.push(tTriVerts[tTriVerts.length - 1]);
+1652:   await touchEv("touchStart", [tTriPts[0]]);
+1653:   for (const p of tTriPts.slice(1)) { await touchEv("touchMove", [p]); await sleep(16); }
+1654:   await touchEv("touchEnd", []);
+1655:   check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+1656:     await evalJs("!!NOVA_FOX3.state.rift") === true &&
+1657:     await evalJs("NOVA_FOX3.touchState().mode") === null);
+1658:   await tap("t-flute");
+1659:   check("touch: the flute button arms the spectral flute",
+1660:     await evalJs("NOVA_FOX3.touchState().mode") === "flute");
+1661:   const notesBefore = await evalJs("NOVA_FOX3.state.notesPlayed");
+1662:   const wpFlute = (await worldPoint(0.5, 0.38)) || wp;
+1663:   await touchEv("touchStart", [[wpFlute.x, wpFlute.y]]);
+1664:   for (let i = 1; i <= 5; i++) {
+1665:     await touchEv("touchMove", [[wpFlute.x, wpFlute.y - i * 26]]);
+1666:     await sleep(50);
+1667:   }
+1668:   await touchEv("touchEnd", []);
+1669:   check("touch: an upward drag sounds the flute, and spends the arming",
+1670:     (await evalJs("NOVA_FOX3.state.notesPlayed")) > notesBefore &&
+1671:     await evalJs("NOVA_FOX3.touchState().mode") === null,
+1672:     `notes ${notesBefore} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+1673: 
+1674:   // PLAYER FORMS (demo6): the editor is a surface of the board;
+1675:   // a form is a small phext the fox wears; the chart carries it.
+1676:   // (Its own try, so a failure here still lets the console-error
+1677:   // check below speak.)
+1678:   try {
+1679:   await evalJs(`(() => { const b = document.getElementById('board');
+1680:     if (b.style.display !== 'block') document.getElementById('btn-board').click(); })()`);
+=== build3 fallback if AUDIO_DIR missing: search narration_js assignments ===
+112:narration_js = (
+342:    narration_js,
+397:    lite_module = module.replace(narration_js, lite_js).replace(intro_js, lite_intro)
+418:    lite_parts[lite_parts.index(narration_js)] = lite_js
+195: else:
+196:     print("music: SOURCE SET MISSING at audio/music/ - "
+197:           "MUSIC_MANIFEST bakes null, the realms stay silent")
+198: music_js = "const MUSIC_MANIFEST = " + json.dumps(music_manifest) + ";\n"
+199: 
+200: def strip_full_line_comments(src):
+201:     """Remove lines that are solely a // comment (leading whitespace
+202:     allowed). Every other byte is preserved. The tokenizer tracks
+203:     line/block comments, single/double strings, template literals
+204:     with ${ } nesting, and regex literals, so a // inside any of
+205:     them is never mistaken for a comment line. The program is
+206:     unchanged; only its commentary is left at home — the Lite
+207:     distribution's answer to the 1.9 MB hard cap (EE 1034)."""
+208:     out = []
+209:     i, n = 0, len(src)
+210:     state = "code"   # code | line | block | sq | dq | tpl | regex
+211:     tpl_stack = []   # brace depths of open ${ } interpolations
+212:     regex_class = False
+213:     prev_sig = ""    # last significant code char (regex heuristic)
+214:     line_start = True  # only whitespace since the last newline
+215:     drop_line = False  # the current // comment is a full-line one
+=== EE in build3 ===
+138: # The ship EE: from the stamp token in game3.js, overridable at ship
+139: # time via NF_EE. The same value stamps both artifacts and names the
+140: # Lite asset directory, so a Lite can only ever request its own EE's
+141: # assets — skew is structurally impossible.
+142: _game3 = read("game3.js")
+143: _m = re.search(r"NF_SHIP_EE:(\d+)", _game3)
+144: EE = os.environ.get("NF_EE") or (_m.group(1) if _m else "0")
+145: 
+146: # MW-1 (EE 1323 design section 1.4): the 12 re-tuned realm/state
+147: # loops ship as OGG files under assets/<EE>/music/ with a sha256
+148: # manifest, NOT embedded in the single file (the set would roughly
+149: # double it). The source set lives at the repo root under
+150: # audio/music/ (the narration sets' own neighbourhood). The baked
+=== index sizes / NF ===
+-rw-rw-r-- 1 wbic16 wbic16 6196018 Nov 29 05:25 _built_module3.mjs
+-rw-rw-r-- 1 wbic16 wbic16 6262406 Nov 29 05:25 index.html
+-rw-rw-r-- 1 wbic16 wbic16   10870 Nov 29 05:25 lite.html
+      1 NF_SHIP_EE:1487
+bc62c63f8b46d439ad236004e1afb58e30051faf44dafa50dc5b46baa4eb688b  index.html
+=== git log for audio/media addition ===
+4d6e1ce Nova Fox demo22: narration wiring — Joy's final script in text and voice (EE 980)
+969e9c3 demo73: MW-1 + MW-2 — Music Wiring first stacked producers on demo72 head
+29f0c06 demo53: S-1 Joy narration wiring (verify-or-wire)
+4d6e1ce Nova Fox demo22: narration wiring — Joy's final script in text and voice (EE 980)
+b658c76 demo94: stamp NF_SHIP_EE:1487
+07965ff demo94: remove build/unit logs swept into the build commit (precedent trees carry no logs)
+1593c00 demo94: THE THICKET (monster stream) — build, unit 1683/0
+bbd9f32 demo93: stamp NF_SHIP_EE:1477
+039e1b9 demo93: crossHomeToNova console-close fix (EE 1471) — probe-confirmed by Jenkins #90, unit 1644/0

@@ -1,0 +1,285 @@
+=== DIAG3 LINE CITATIONS demo85 ===
+--- cdp_test3.mjs slope check ---
+2028:    const slopeOut = await conRun("rift-slope");
+2031:      slopeOut.includes("steepest rise"),
+2032:      slopeOut.trim().split("\n").pop());
+2039:    const slopeFeet = slopeOut.match(/ring feetY is ([\d.]+)/);
+2040:    const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2044:      slopeOut.trim().split("\n").pop());
+2045:    check("console: slope probe crosses on a standable rise (the carve)",
+2046:      /PASS\s+crossed/.test(slopeOut),
+2047:      slopeOut.trim().split("\n").pop());
+2049:      !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2050:      !slopeOut.includes("anchored to the ground where the tune was played"),
+2051:      slopeOut.trim().split("\n").pop());
+--- game3.js probe/rift symbols ---
+982:// from that moment. At beginTransit the motif folds and does
+6676:// RANGE — it folds when the fox wanders more than RIFT_RANGE
+6723:const RIFT_RANGE = 30; // blocks: the leash (see the rift header)
+7093:function beginTransit() {
+7284:function riftStep(now, dt) {
+7294:  if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+7321:    beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+11578:const NF_TRIGGER2 = 1.25; // riftStep's crossing test in this build:
+11702:  const trigR = Math.sqrt(NF_TRIGGER2);
+11703:  const deadPct = (1 - NF_TRIGGER2 / (g.disc * g.disc)) * 100;
+11742:function nfWalkProbe(timeoutMs) {
+11782:function nfWalkFailLine(w, disc) {
+11785:  return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.`;
+11809:  const w = await nfWalkProbe(12000);
+11815:  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+11827:  const w = await nfWalkProbe(12000);
+11833:  nfPrint(nfWalkFailLine(w, disc), "fail");
+11848:async function nfLegSlope() {
+11862:  const w = await nfWalkProbe(12000);
+11868:  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+11869:  nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.`, "dim");
+11879:  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+11899:  "rift-slope": { usage: "rift-slope — open uphill on the steepest rise at hand, walk dead-center", probe: true, gated: true, run: () => nfLegSlope() },
+--- game3.js nfWalkProbe..nfLegSlope excerpt ---
+REL      1	function nfCheckGeometry() {
+REL      2	  const g = riftRingGeometry("nova", "ashfall");
+REL      3	  const trigR = Math.sqrt(NF_TRIGGER2);
+REL      4	  const deadPct = (1 - NF_TRIGGER2 / (g.disc * g.disc)) * 100;
+REL      5	  nfPrint(`  ring geometry, nova→ashfall, from riftRingGeometry itself: radius ${g.radius.toFixed(4)} · disc ${g.disc.toFixed(3)} · segments ${g.segments}`);
+REL      6	  nfPrint(`  the crossing test in this build admits radius ${trigR.toFixed(3)} of that ${g.disc.toFixed(3)} disc — the outer ${deadPct.toFixed(1)}% of the visible portal is dead ground.`);
+REL      7	  const ok = Math.abs(g.radius - 1.5571) < 0.001 && g.segments === 36;
+REL      8	  nfPrint(ok
+REL      9	    ? "  PASS  the live function still returns the unit suite's pinned geometry (radius 1.5571 ±0.001, 36 segments)."
+REL     10	    : `  FAIL  geometry drifted from the unit pin (radius 1.5571, 36 segments) — measured radius ${g.radius.toFixed(4)}, segments ${g.segments}.`, ok ? "pass" : "fail");
+REL     11	  return ok ? "pass" : "fail";
+REL     12	}
+REL     13	function nfCheckBridge() {
+REL     14	  const { sx, sy } = playerScroll();
+REL     15	  const t = chordTarget(sub, state.realm, sx, sy, [...BRIDGE_CHORD], state.pocketChord);
+REL     16	  const ok = t.type === "realm" && t.realmId !== state.realm;
+REL     17	  nfPrint(`  the bridge tune (1, 4, 9) from ${state.realm} scroll ${sx},${sy} resolves, by chordTarget itself, to ${t.type}${t.realmId ? " " + t.realmId : ""}.`);
+REL     18	  nfPrint(ok ? "  PASS  it names the other open realm." : "  FAIL  it does not name another realm from here.", ok ? "pass" : "fail");
+REL     19	  return ok ? "pass" : "fail";
+REL     20	}
+REL     21	
+REL     22	// --- traversal probes: the diagnosis, runnable from where you stand ------
+REL     23	// Open the bridge rift by playing its tune through the real
+REL     24	// instrument path (playNote -> playChord -> openRift) — the same
+REL     25	// path a player's fingers take. The pending-note buffer is
+REL     26	// cleared first, and the fact is printed: a half-played tune of
+REL     27	// the player's must not silently join the probe's chord.
+REL     28	function nfOpenBridgeRift() {
+REL     29	  state.notes = [];
+REL     30	  clearTimeout(state.notesTimer);
+REL     31	  for (const n of BRIDGE_CHORD) playNote(n);
+REL     32	  return state.rift || null;
+REL     33	}
+REL     34	// Walk the fox forward — the forward key in the same keys set
+REL     35	// updatePlayer reads, so the real physics, collision and
+REL     36	// riftStep do the walking — until he crosses, the rift folds,
+REL     37	// he falls, or the clock runs out. His distance to the ring's
+REL     38	// center is sampled on the game's own animation frames (plus a
+REL     39	// slow backstop in case frames stall), so the closest approach
+REL     40	// printed is the closest riftStep itself ever saw — the quantity
+REL     41	// that decides crossing — not a timer's guess between frames.
+REL     42	// Resolves with measurements, never a bare verdict.
+REL     43	function nfWalkProbe(timeoutMs) {
+REL     44	  return new Promise((resolve) => {
+REL     45	    const r = state.rift;
+REL     46	    if (!r) return resolve({ error: "no rift standing" });
+REL     47	    const fwdCode = state.scheme === "AWEF" ? "KeyF" : "KeyW"; // the scheme's own forward key — canonical AWEF walks forward on F
+REL     48	    const startRealm = state.realm;
+REL     49	    const crosses0 = state.riftLink ? state.riftLink.crosses : 0;
+REL     50	    const ring = { x: r.x, z: r.z, feetY: r.feetY };
+REL     51	    let minD = Infinity, dyAtMin = null, done = false;
+REL     52	    const t0 = performance.now();
+REL     53	    const finish = (flags) => {
+REL     54	      if (done) return;
+REL     55	      done = true;
+REL     56	      keys.delete(fwdCode);
+REL     57	      resolve({ ...flags, minD, dyAtMin,
+REL     58	        ms: Math.round(performance.now() - t0), realm: state.realm });
+REL     59	    };
+REL     60	    const tick = () => {
+REL     61	      if (done) return;
+REL     62	      if (nfCon.cancel) { finish({ cancelled: true }); return; }
+REL     63	      const dx = state.pos.x - ring.x, dz = state.pos.z - ring.z;
+REL     64	      const d = Math.hypot(dx, dz);
+REL     65	      if (d < minD) { minD = d; dyAtMin = (state.pos.y - 1.01) - ring.feetY; }
+REL     66	      const crossed = state.realm !== startRealm ||
+REL     67	        (state.riftLink && state.riftLink.crosses > crosses0);
+REL     68	      const folded = !state.rift && !crossed;
+REL     69	      if (crossed || folded || state.dead || performance.now() - t0 > timeoutMs) {
+REL     70	        finish({ crossed, folded, dead: !!state.dead });
+REL     71	        return;
+REL     72	      }
+REL     73	      requestAnimationFrame(tick);
+REL     74	    };
+REL     75	    keys.add(fwdCode);
+REL     76	    requestAnimationFrame(tick);
+REL     77	    const backstop = setInterval(() => {
+REL     78	      if (done) { clearInterval(backstop); return; }
+REL     79	      tick();
+REL     80	    }, 100);
+REL     81	  });
+REL     82	}
+REL     83	function nfWalkFailLine(w, disc) {
+REL     84	  if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
+REL     85	  if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.`;
+REL     86	  return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.`;
+REL     87	}
+REL     88	// S-2b (EE 1105): the gate stands at the LEG, not only at the
+REL     89	// command. S-2 gated the rift-straight command in the runner,
+REL     90	// but runall reaches these legs directly and veer/slope
+REL     91	// carried no gate at all — so the check lives here, in the
+REL     92	// legs themselves, on every path that walks the fox through a
+REL     93	// rift: the three rift commands and runall's internal reach
+REL     94	// alike. A refusal prints by name and returns before anything
+REL     95	// moves — no rift opens, no step is taken, the fox stands
+REL     96	// exactly where he stood. The read-only diagnostics never
+REL     97	// call this; they stay open, as S-2 left them.
+REL     98	function nfLegGate(name) {
+REL     99	  if (gameToken()) return true;
+REL    100	  nfPrint(`  REFUSED  ${name} runs only when you are signed in — it walks a rift in a shared world, so it stands behind the same login token that saves to the shared chart. Sign in, then run it again.`, "fail");
+REL    101	  return false;
+REL    102	}
+REL    103	async function nfLegStraight() {
+REL    104	  if (!nfLegGate("rift-straight")) return "notrun";
+REL    105	  nfPrint("rift-straight: the bridge tune, walked dead-center — the control leg, the harness's own pattern.");
+REL    106	  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+REL    107	  const r = nfOpenBridgeRift();
+REL    108	  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+REL    109	  nfPrint(`  ring stands ahead at ${r.x.toFixed(1)}, ${r.z.toFixed(1)} · disc radius ${r.geo.disc.toFixed(3)} · ring feetY ${r.feetY.toFixed(2)}. walking…`);
+REL    110	  const w = await nfWalkProbe(12000);
+REL    111	  if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+REL    112	  if (w.crossed) {
+REL    113	    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)}.`, "pass");
+REL    114	    return "pass";
+REL    115	  }
+REL    116	  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+REL    117	  return "fail";
+REL    118	}
+REL    119	async function nfLegVeer(deg) {
+REL    120	  if (!nfLegGate("rift-veer")) return "notrun";
+REL    121	  nfPrint(`rift-veer: open the bridge rift, turn ${deg}°, walk — the approach a player actually makes.`);
+REL    122	  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+REL    123	  const r = nfOpenBridgeRift();
+REL    124	  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+REL    125	  const disc = r.geo.disc;
+REL    126	  state.yaw += deg * Math.PI / 180;
+REL    127	  nfPrint(`  veered ${deg}° (a ruler-straight line now misses the ring's center by ~${(3.4 * Math.sin(deg * Math.PI / 180)).toFixed(2)} blocks). walking…`);
+REL    128	  const w = await nfWalkProbe(12000);
+REL    129	  if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+REL    130	  if (w.crossed) {
+REL    131	    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)} of a ${disc.toFixed(3)} disc.`, "pass");
+REL    132	    return "pass";
+REL    133	  }
+REL    134	  nfPrint(nfWalkFailLine(w, disc), "fail");
+REL    135	  return "fail";
+REL    136	}
+REL    137	function nfFindSlope() {
+REL    138	  const g0 = heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z));
+REL    139	  let best = { yaw: state.yaw, rise: -Infinity, g0, gR: g0 };
+REL    140	  for (let i = 0; i < 36; i++) {
+REL    141	    const yaw = (i / 36) * Math.PI * 2;
+REL    142	    const rx = state.pos.x - Math.sin(yaw) * 3.4;
+REL    143	    const rz = state.pos.z - Math.cos(yaw) * 3.4;
+REL    144	    const gR = heightAt(state.realm, Math.floor(rx), Math.floor(rz));
+REL    145	    if (gR - g0 > best.rise) best = { yaw, rise: gR - g0, g0, gR };
+REL    146	  }
+REL    147	  return best;
+REL    148	}
+REL    149	async function nfLegSlope() {
+REL    150	  if (!nfLegGate("rift-slope")) return "notrun";
+REL    151	  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+REL    152	  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+REL    153	  const spot = nfFindSlope();
+REL    154	  nfPrint(`  steepest rise from here, measured off heightAt: ${spot.rise.toFixed(2)} blocks across the 3.4-block gap (ground ${spot.g0} → ${spot.gR}).`);
+REL    155	  if (spot.rise < 2.4) {
+REL    156	    nfPrint("  NOT RUN  no direction from here rises the 2.4 blocks the height gate cares about — stand on a hillside and run it again.", "dim");
+REL    157	    return "notrun";
+REL    158	  }
+REL    159	  state.yaw = spot.yaw;
+REL    160	  const r = nfOpenBridgeRift();
+REL    161	  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+--- actual line numbers via sed markers ---
+11849:  if (!nfLegGate("rift-slope")) return "notrun";
+11850:  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+11879:  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+11899:  "rift-slope": { usage: "rift-slope — open uphill on the steepest rise at hand, walk dead-center", probe: true, gated: true, run: () => nfLegSlope() },
+--- world.js deltaRiver / heightAt / carve ---
+748:// (mode + measures) read by heightAt, baseBlockAt and genChunk.
+754:// realm identity, read by heightAt, baseBlockAt and genChunk. The
+833:// Delta Wood's river: the same noise read by heightAt (which carves
+835:export function deltaRiver(realmId, x, z) {
+860:      Math.round(3 * deltaRiver(realmId, x, z));
+885://   heightAt = baseHeightAt + deltaH
+890:// deltaH step <= 1. heightAt stays a pure function of
+900://       stand paths, which read heightAt (the layered value), and
+903://       alone and never consults heightAt at all. So no bore
+931:// The layered surface height: every consumer of heightAt — chunk
+936:export function heightAt(realmId, x, z) {
+951:// The terrain fingerprint (§3.5): heightAt sampled over the fixed
+959:      const h = heightAt(realmId, x, z);
+997:  const h = heightAt(realmId, x, z);
+998:  return Math.abs(heightAt(realmId, x + 1, z) - h) <= 1;
+1006:// \u2264 1, against the layered heightAt) is ranked by the realm-seed
+1029:      const h = heightAt(id, x, z);
+1030:      if (Math.abs(heightAt(id, x + 1, z) - h) > 1) continue;
+1031:      if (Math.abs(heightAt(id, x, z + 1) - h) > 1) continue;
+1040:    picked.push({ realmId: id, bx: c.bx, bz: c.bz, y: heightAt(id, c.bx, c.bz) + 1 });
+1262:      this.setOverride(it.realmId, it.bx, heightAt(it.realmId, it.bx, it.bz) + 1, it.bz, BLOCK.AIR);
+1910:  // realm carrying neither edits nor a record returns heightAt
+1913:    const h = heightAt(realmId, bx, bz);
+2203:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+2969:    const h = heightAt(realmId, x, z);
+3305:      const h = heightAt(realmId, x, z);
+3332:  const hA = heightAt(realmId, a.x, a.z);
+3357:    const h = heightAt(realmId, x, z);
+3362:      const nh = heightAt(realmId, nx, nz);
+3371:    const start = [sx, heightAt(realmId, sx, sz) + 1, sz];
+3410:      const hIn = heightAt(realmId, x, z);
+3411:      const hOut = heightAt(realmId, x + ox, z + oz);
+3425:// generating whole columns pass the column height `h` in — heightAt
+3427:export function baseBlockAt(sub, realmId, x, y, z, h = heightAt(realmId, x, z)) {
+3506:    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+3543:    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+3639:      const h = heightAt(realmId, x, z);
+3691:      const h = heightAt(realmId, x, z);
+3693:      if (Math.abs(heightAt(realmId, x + 1, z) - h) > 1) continue;
+3745:      const h = heightAt(realmId, x, z);
+--- world.js _createScroll realm/delta/undercut ---
+94:  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+141:  const delta = subspaceDelta(idA, idB);
+142:  const distance = Math.hypot(...delta);
+143:  const axes = delta.filter((v) => v !== 0).length;
+146:    delta, distance, axes, radius,
+156:  halycon: { x: 8, z: 8 }, delta: { x: 8, z: 8 }, willow: { x: 8, z: 8 },
+234:  delta: { fogNear: 30, fogFar: 102, hemiI: 0.85, sunI: 1.4 },
+617:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+770:  delta:     { mode: "channel", base: 11, amp: 6,  amp2: 2.5, s1: 18, s2: 5, density: 0.009, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+835:export function deltaRiver(realmId, x, z) {
+836:  if (realmId !== "delta") return 0;
+860:      Math.round(3 * deltaRiver(realmId, x, z));
+884://   deltaH = round(ampDelta * (2*vnoise(coordSeed, x, z, cellDelta) - 1))
+885://   heightAt = baseHeightAt + deltaH
+886:// Subtlety bound, by construction: |deltaH| <= 2 everywhere
+890:// deltaH step <= 1. heightAt stays a pure function of
+892:// Exclusion zones — deltaH = 0 identically where:
+913:function deltaExcluded(realmId, x, z) {
+924:export function deltaH(realmId, x, z) {
+926:  if (amp === 0 || deltaExcluded(realmId, x, z)) return 0;
+937:  return baseHeightAt(realmId, x, z) + deltaH(realmId, x, z);
+1142:    if (!s && create) s = this._createScroll(realmId, sx, sy);
+1146:  _createScroll(realmId, sx, sy) {
+1208:          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+1209:            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+2331:      // beyond the EE 1328 delta, which left the Shadow its own
+2721:  delta: BLOCK.SHALE, halycon: BLOCK.VAULT,
+3114:export function undercutRises(seed, sx, sy) {
+3506:    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+--- riftStep excerpt ---
+6879:// feetY + 1) on both surfaces, so riftStep's dy reads ~0 for a fox
+7284:function riftStep(now, dt) {
+11276:  else if (!state.dead) riftStep(now, dt);
+11578:const NF_TRIGGER2 = 1.25; // riftStep's crossing test in this build:
+11580:                          // If the traversal fix changes riftStep,
+11735:// riftStep do the walking — until he crosses, the rift folds,
+11739:// printed is the closest riftStep itself ever saw — the quantity
+DIAG3_DONE

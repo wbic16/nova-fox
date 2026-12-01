@@ -1,0 +1,421 @@
+=== syncPrince full ===
+// THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa's redesign
+// animation — the head facing the fox at a constant 12 degrees/s
+// at any distance, the ears flicking 0.5 s after their causing
+// sound, the breath visible in cold realms only at 0.8x resting,
+// the shadow 10 degrees off the realm sun, and the single
+// branch-snap, once, panned ~40 degrees off his true position.
+// This sync writes ONLY the head group's local yaw, the ears'
+// local rotation, the breath's visibility/scale and the shadow's
+// yaw — never the mesh's position, so the shipped stance
+// (F-GAME-97) and recoil/flinch offsets (F-GAME-96) stand exactly
+// as shipped for the mesa. His repositioning is world's decision
+// (princeRepositionAllowed), never a mesh movement.
+const princeSnapAt = new Map(); // monster id -> snap time (ms)
+function syncPrince(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.princeHead) return;
+  const p = monsterWorldPos(m);
+  const targetYaw = Math.atan2(state.pos.z - p.z, state.pos.x - p.x);
+  const cur = u.princeHeadYaw === undefined ? targetYaw : u.princeHeadYaw;
+  u.princeHeadYaw = princeHeadYaw(cur, targetYaw, dt); // constant 12 degrees/s at any distance
+  u.princeHead.rotation.y = angleWrap((m.heading || 0) - u.princeHeadYaw);
+  // The shadow wears the offset every frame: its yaw is the realm
+  // sun's azimuth plus the Prince's 10 degrees (world.js helper).
+  if (u.princeShadow) u.princeShadow.rotation.y = -(princeShadowAzimuthDeg(state.realm) - sunDirFor(state.realm).azimuthDeg) * Math.PI / 180;
+  // Sound ledger: any strike/spit sound from this thing is a
+  // causing sound; the ears flick 0.5 s after it, never at it.
+  const snd = m._lastSoundAt || 0;
+  if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); }
+  const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
+  if (u.princeEars) { const f = flick ? 0.55 : 0; u.princeEars.left.rotation.x = f; u.princeEars.right.rotation.x = f; }
+  // Breath: cold realms only, at 0.8x the resting rate.
+  if (u.princeBreath) {
+    const vis = princeBreathVisible(state.realm);
+    u.princeBreath.visible = vis;
+    if (vis) { const bs = princeBreathScale(state.realm, now); u.princeBreath.scale.set(bs, bs, bs); }
+  }
+  // The branch-snap: exactly once per Prince, on first engagement.
+  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+    princeMarkBranchSnapFired(m);
+    princeSnapAt.set(m.id, now);
+    const bearingDeg = Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI;
+    sfx.princeBranchSnap(bearingDeg);
+  }
+}
+
+function syncMonsterMeshes(dt) {
+  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  const seen = new Set();
+  const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
+  const now = performance.now();
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    seen.add(m.id);
+    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+    // Banter glimpse tracking: a dark thing's phase turning visible
+    // is a glimpse; its ending is one too. The wisp stays in the
+    // light and is never a familiar.
+    if (m.kind !== "wisp") {
+      const vis = sub.monsterVisible(m);
+      const was = banterVis.get(m.id) || false;
+      if (vis && !was) {
+        banterVis.set(m.id, true);
+        banterVisSince.set(m.id, performance.now());
+        const p = monsterWorldPos(m);
+        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+        const dist = Math.hypot(dx, dz);
+        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+        const bearing = Math.acos(Math.max(-1, Math.min(1,
+          (dx * fx + dz * fz) / (dist || 1)))) * 180 / Math.PI;
+        let second = false;
+        for (const m2 of sub.monsters) {
+          if (m2 !== m && m2.alive && m2.realmId === state.realm &&
+              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+        }
+        const bNow = performance.now();
+        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+          dist, bearingDeg: bearing, secondVisible: second,
+          afterStillMs: bNow - banterLastMoveAt,
+          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+          turnedRecently: bNow - banterLastTurnAt < 1500,
+          longDarkMs: bNow - banterLastGlimpseAt });
+        banterLastGlimpseAt = bNow;
+        // THE WHISTLER: a glimpse of him comes with the whistle —
+        // once per glimpse-cycle per thing, never a chorus.
+        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+          whistlerWhistleAt.set(m.id, bNow);
+          sfx.whistlerWhistle();
+        }
+        // THE HONEYBEAR: a glimpse of him comes with the hum —
+        // once per glimpse-cycle per thing, never a chorus.
+        if (m.kind === "surface" && bNow - (honeybearHumAt.get(m.id) || -Infinity) > 9000) {
+          honeybearHumAt.set(m.id, bNow);
+          sfx.honeybearHum();
+        }
+      } else if (!vis && was) {
+        banterVis.set(m.id, false);
+        banterFire({ type: "glimpseEnd", monsterId: m.id,
+          durationMs: performance.now() - (banterVisSince.get(m.id) || performance.now()),
+          struck: banterStruck.has(m.id) });
+        banterStruck.delete(m.id);
+      }
+=== audio object around 470,560 ===
+    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+    const phrase = honeybearHumPhrase();
+    for (let i = 0; i < phrase.length; i++) {
+      const hz = honeybearHumNoteHz(i);
+      if (hz === null) continue; // the rest where a note should be
+      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+    }
+  },
+  longearsTick() {
+    // THE LONG-EARS (F-GAME-90 slice 4, EE 1731): nothing at range;
+    // inside 6 cells (the sync gates on longearsTickAudible), a
+    // very quiet ticking — two ticks, never three, at the ears'
+    // lag interval: the tick offsets ARE the two ear lags
+    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+    // Synthesized from this same kit — no asset.
+    if (!this.ctx || this.muted) return;
+    this.stats.longearsTicks = (this.stats.longearsTicks || 0) + 1;
+    const offsets = longearsTickOffsetsMs();
+    for (let i = 0; i < offsets.length; i++) {
+      this.tone(LONGEARS_TICK_HZ, { type: "sine", peak: LONGEARS_TICK_GAIN, decay: 0.07, delay: offsets[i] / 1000 });
+    }
+  },
+  princeBranchSnap(trueBearingDeg) {
+    // THE PRINCE (F-GAME-90 slice 5, EE 1760): a single branch-snap,
+    // once, from the wrong direction — the pan disagrees with his
+    // position by ~40 degrees (princeBranchSnapPanDeg, world.js).
+    // The sync is the once-only gate (princeBranchSnapShouldFire);
+    // this voice sounds the snap at the panned bearing.
+    if (!this.ctx || this.muted) return;
+    this.stats.princeBranchSnaps = (this.stats.princeBranchSnaps || 0) + 1;
+    const panDeg = princeBranchSnapPanDeg(trueBearingDeg || 0);
+    const pan = Math.max(-1, Math.min(1, Math.sin(panDeg * Math.PI / 180)));
+    if (this.ctx.createStereoPanner) {
+      const t = this.ctx.currentTime;
+      const len = Math.max(1, 0.12 * this.ctx.sampleRate);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = PRINCE_BRANCH_SNAP_HZ;
+      const g = this.ctx.createGain(); g.gain.value = PRINCE_BRANCH_SNAP_GAIN;
+      const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; // panned ~40 degrees off his true position
+      src.connect(f); f.connect(g); g.connect(pn); pn.connect(this.master);
+      src.start(t);
+    } else {
+      this.noise({ peak: PRINCE_BRANCH_SNAP_GAIN, decay: 0.08, freq: PRINCE_BRANCH_SNAP_HZ, type: "bandpass" });
+    }
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+    // no voice, and the parenthetical is never fed to any speech.
+    if (!this.ctx || this.muted) return;
+    this.stats.winds++;
+    const t = this.ctx.currentTime;
+    // The gust: brown noise (the ambient wind's integrator) given an
+    // arc, breathing through a band that opens and closes.
+    const dur = 5.5;
+    const len = Math.floor(dur * this.ctx.sampleRate);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      const arc = Math.sin(Math.PI * (i / len));
+      d[i] = last * 3.2 * arc * arc;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = "bandpass"; f.Q.value = 0.8;
+    f.frequency.setValueAtTime(320, t);
+    f.frequency.linearRampToValueAtTime(880, t + dur * 0.45);
+    f.frequency.linearRampToValueAtTime(300, t + dur);
+    const g = this.ctx.createGain();
+    g.gain.value = 0.5;
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t);
+    // The swell: the instrument's root chord blooming — root, third,
+    // fifth, octave, ninth — sines arriving in turn, ringing long,
+    // quiet under the voice.
+=== test prince ear pin ===
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => false, occupied: [] }) === false &&
+    princeRepositionAllowed({ prevDistCells: 3, nextDistCells: 5, fox: { x: 0, y: 0 }, foxHeadingRad: 0, candidate: { x: -3, y: 0 }, passable: () => true, occupied: [{ x: -3, y: 0 }] }) === false);
+  check("prince: branch-snap exactly once and panned ~40 degrees off position",
+    PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG === 40 && princeBranchSnapPanDeg(10) === 50 &&
+    (() => { const mm = {}; const a = princeBranchSnapShouldFire(mm); princeMarkBranchSnapFired(mm); return a === true && princeBranchSnapShouldFire(mm) === false; })() &&
+    gameSrcP.includes("princeBranchSnapShouldFire") && gameSrcP.includes("princeBranchSnapPanDeg"));
+  check("prince: ear flicks 0.5 s after their causing sound",
+    PRINCE_EAR_FLICK_DELAY_MS === 500 && princeEarFlickAt(1000) === 1500 &&
+    princeEarFlickDue(1000, 1499) === false && princeEarFlickDue(1000, 1500) === true && princeEarFlickDue(null, 9999) === false);
+  check("prince: breath cold-realms only at 0.8x resting rate",
+    PRINCE_BREATH_RATE_FACTOR === 0.8 && princeBreathPeriodMs() === PRINCE_RESTING_BREATH_MS / 0.8 &&
+    princeBreathVisible("logos") === false && PRINCE_COLD_REALMS.every((r) => princeBreathVisible(r)) &&
+    princeBreathScale("logos", 1234) === 1 && princeBreathScale(PRINCE_COLD_REALMS[0], princeBreathPeriodMs() / 4) > 1);
+  check("prince: fight tables untouched — kind mesa, hp/stages/actions/base/spit/accel stand",
+    JSON.stringify(FIGHT_STAGE_TICKS.mesa) === JSON.stringify([8, 18]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.mesa) === JSON.stringify(["Sanded", "Stepped", "Tabled"]) &&
+    JSON.stringify(MONSTER_ACTIONS.mesa) === JSON.stringify(["guard", "lunge", "spit"]) &&
+    FIGHT_ACTION_BASE_TICKS.mesa === 6 && MONSTER_ACCEL.mesa === undefined && monsterAccelFor({ kind: "mesa" }) === 1.0);
+  check("prince: mesh source — stag head, individual antlers, doubled speculars, off-sun shadow",
+    gameSrcP.includes("princeAntlerPoints(side)") && gameSrcP.includes("g.userData.princeHead") &&
+    gameSrcP.includes("g.userData.princeAntlers") && gameSrcP.includes("g.userData.princeSpeculars") && gameSrcP.includes("g.userData.princeShadow"));
+  check("prince: sync source — head at 12 deg/s, snap once, ear delay, cold breath",
+    gameSrcP.includes("function syncPrince") && gameSrcP.includes("princeHeadYaw(cur, targetYaw, dt)") &&
+    gameSrcP.includes("princeEarFlickDue") && gameSrcP.includes("princeBreathVisible(state.realm)") &&
+    gameSrcP.includes('if (m.kind === "mesa") syncPrince(m, mesh, now, dt);'));
+  check("prince: earlier redesign measures not reused in the Prince sources",
+    !worldSrcP.slice(worldSrcP.indexOf("THE PRINCE (F-GAME-90 slice 5"), worldSrcP.indexOf("THE PRINCE (F-GAME-90 slice 5") + 9000).match(/split blink|held grin|whistle|limp|never-blink|head scale|stitch|gaze offset|fourth-step|mis-gapped|two-tick/) &&
+    gameSrcP.includes('mesa: { name: "THE PRINCE"'));
+  check("prince: intro card renamed on his own card with the watching teaching",
+    gameSrcP.includes('mesa: { name: "THE PRINCE"') && gameSrcP.includes("they are watching you, which is different, and worse"));
+}
+
+// --- THE MESA (monster stream, EE 1584 design) -----------------------------
+=== grep all assignments to _lastSoundAt (writes) across whole repo at stamp ===
+07369836a7a2ccac2c01de9a1aa102662d1c3018:builds/demo174/_built_module3.mjs:72312:  const snd = m._lastSoundAt || 0;
+07369836a7a2ccac2c01de9a1aa102662d1c3018:builds/demo174/game3.js:6486:  const snd = m._lastSoundAt || 0;
+07369836a7a2ccac2c01de9a1aa102662d1c3018:builds/demo174/index.html:73775:  const snd = m._lastSoundAt || 0;
+=== sound-producing functions in game3.js ===
+205:const sfx = {
+288:  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+327:    this.noise({ peak: 0.10, decay: 0.07, freq: this.stepAlt ? 500 : 380 });
+330:  land() { this.noise({ peak: 0.16, decay: 0.1, freq: 220, type: "lowpass" }); },
+333:    this.noise({ peak: 0.22, decay: 0.18, freq: 300, type: "lowpass" });
+335:  strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+347:      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+351:      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+355:      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+359:      this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+363:      this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+367:      this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+371:      this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+375:      this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+379:      this.noise({ peak: 0.21, decay: 0.2, freq: 860, type: "highpass" });
+383:      this.noise({ peak: 0.22, decay: 0.2, freq: 560, type: "highpass" });
+387:      this.noise({ peak: 0.22, decay: 0.2, freq: 640, type: "highpass" });
+391:      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+393:      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+397:      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+402:      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+408:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "mesa" ? 550 : kind === "moss" ? 440 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+443:    this.noise({ peak: 0.16, decay: 0.12, freq: 300, type: "lowpass", delay });
+452:    this.noise({ peak: 0.2, decay: 0.8, freq: 200, type: "lowpass" });
+459:    this.noise({ peak: 0.07, decay: 1.4, freq: 320, type: "lowpass" });
+517:      this.noise({ peak: PRINCE_BRANCH_SNAP_GAIN, decay: 0.08, freq: PRINCE_BRANCH_SNAP_HZ, type: "bandpass" });
+522:    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+584:    this.noise({ peak: 0.25, decay: 0.2, freq: 240, type: "lowpass" });
+592:    this.noise({ peak: 0.12, decay: 0.7, freq: 1200, type: "highpass" });
+629:    this.noise({ peak: 0.07, decay: 0.5, freq: 2600, type: "highpass", delay: 0.04 });
+652:    this.noise({ peak: 0.34, decay: 0.22, freq: 240, type: "lowpass" });
+653:    this.noise({ peak: 0.16, decay: 0.1, freq: 900 });
+662:    this.noise({ peak: 0.3, decay: 0.28, freq: 220 });
+732:  // sfx.master. Built lazily on the first tick that finds sfx.ctx —
+733:  // music shares sfx's context and its first-gesture unlock path and
+737:    if (!sfx.ctx || !sfx.master) return false;
+738:    const ctx = sfx.ctx;
+742:    this.bus.connect(this.duck); this.duck.connect(sfx.master);
+756:    if (!this.bus || !sfx.ctx) return;
+758:      sfx.ctx.currentTime, 0.03);
+772:    }).then((buf) => sfx.ctx.decodeAudioData(buf)).then((audio) => {
+791:    const ctx = sfx.ctx, t = ctx.currentTime;
+834:    if (!slot || !sfx.ctx) return;
+835:    slot.gain.gain.setTargetAtTime(level, sfx.ctx.currentTime,
+909:    if (started === null || started === undefined || !tempo || !sfx.ctx) return null;
+910:    const now = sfx.ctx.currentTime;
+967:      sfx.ctx ? sfx.ctx.currentTime : 0);
+993:    else if (this.pendingSwap && sfx.ctx &&
+994:        sfx.ctx.currentTime >= this.pendingSwap.executeAt) this._executeSwap();
+1003:        sfx.ctx.currentTime, Math.max(0.01, tc));
+1017:        !this.baseTempoBpm || !sfx.ctx) return null;
+1018:    const now = sfx.ctx.currentTime;
+1070:// 60+pc), triangle voices in the sfx kit's idiom (sfx.env's
+1130:    return sfx.ctx ? sfx.ctx.currentTime : performance.now() / 1000;
+1243:    if (this.gainNode || !sfx.ctx) return;
+1246:    this.gainNode = sfx.ctx.createGain();
+1249:    this.outGainNode = sfx.ctx.createGain();
+1276:    if (!this.gainNode || !sfx.ctx) return;
+1301:    if (!this.active || !sfx.ctx || sfx.muted) return;
+1319:    if (!this.gainNode || !sfx.ctx) return;
+1321:      const osc = sfx.ctx.createOscillator();
+1322:      const g = sfx.ctx.createGain();
+1325:      sfx.env(g, at, [0.16, 0.11, 0.08][v], 1.4);
+1357://     top-level `class Audio` (THREE.Audio). A bare `new Audio(...)`
+1363://     sfx engine survived the same build because it always said
+1534:  play(id) {
+1535:    if (!this.ready(id) || sfx.muted) return false;
+1578:      const pr = a.play();
+1662:    // play() on first use — a stall at the head of every new beat).
+1724:  return narration.play(id);
+1733:  // ArrowUp alone) must leave sfx.ctx running, not silent until a
+1735:  window.addEventListener(ev, () => { narration.unlock(); sfx.unlock(); }, true);
+1750:  if (sfx.ctx && sfx.ctx.state === "running") {
+1751:    sfx.heldSuspend = true;
+1752:    sfx.ctx.suspend();
+1759:  if (sfx.heldSuspend) {
+1760:    sfx.heldSuspend = false;
+1761:    if (sfx.ctx && sfx.ctx.state === "suspended") sfx.ctx.resume();
+1767:      const pr = v.play();
+1855:// also calling narration.play(line.id) — no take is recorded yet,
+1913:    sfx.humTone(humNoteHz(humNoteStep++), { peak: 0.06, decay: Math.max(0.25, sched.noteLengthMs / 1000) });
+1933:  narration.play(line.id); // the audio hook: attaches by ID when a take exists
+2461:  if (sfx.master) sfx.master.gain.value = sfx.muted ? 0 : SETTINGS.master;
+6278:  if (engagedNow && !u.captainNoted) { u.captainNoted = true; sfx.captainHeldNote(); }
+6310:    sfx.captainBreath();
+6334:  if (u.captainStrideSeen !== undefined && stride !== u.captainStrideSeen && captainStrideIsPeg(stride)) sfx.captainPegStrike();
+6456:    sfx.longearsTick();
+6501:    sfx.princeBranchSnap(bearingDeg);
+6546:          sfx.whistlerWhistle();
+6552:          sfx.honeybearHum();
+6644:        const sfx2 = target3.x - state.pos.x, sfz2 = target3.z - state.pos.z;
+6645:        const sfl = Math.hypot(sfx2, sfz2) || 1;
+6646:        mesh.position.x += (sfx2 / sfl) * sfPose.offset;
+7008:      sfx.powerup(); // EE 995 (item 10): a found powerup SOUNDS...
+7010:      sfx.melody([5, 9], { gap: 90 }); // v5: a pickup's two-note lift (#13)
+7184:    sfx.noise({ peak: 0.05, decay: 0.18, freq: 900 });
+7195:    sfx.noise({ peak: 0.04, decay: 0.14, freq: 1400 });
+7276:    if (!wasGround && Math.abs(prevVy) > 9) sfx.land();
+7303:    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); }
+7351:    sfx.chime();
+7353:    sfx.melody(dailyPocket(todayStr()).chord, { gap: 170 });
+7510:    sfx.chime();
+7518:  sfx.hurt();
+7641:      sfx.monsterMorph(ev.kind);
+7645:    if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
+7648:      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+7673:    sfx.slam();
+7765:        else sfx.contactNoise();
+7783:// the existing sfx kit; no new assets.
+7799:  if (on) { sfx.battleIn(); sfx.battleDrone(true); }
+7800:  else { sfx.battleOut(); sfx.battleDrone(false); }
+7926:    sfx.tone(120, { type: "sine", peak: 0.12, decay: 0.3, slide: -40 });
+8089:    sfx.noise({ peak: 0.12, decay: 0.2, freq: 300 });
+8111:  sfx.noise({ peak: 0.08, decay: 0.08, freq: 2000 }); // the swing itself
+8145:      sfx.noise({ peak: 0.16, decay: 0.09, freq: 500 });
+8186:  if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+8189:    sfx.strikeKill();
+8191:    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+8210:    sfx.strikeHit();
+8247:      sfx.noise({ peak: 0.1, decay: 0.08, freq: 700 });
+=== music.js identifiers ===
+// ---------- music core: the realm loops' pure heart (MW-1/MW-2) ----------
+// The wiring design of record is MUSIC-WIRING-DESIGN.md (EE 1323)
+// §1-§3. This module is pure — no DOM, no Audio, no storage, no
+// clock, no network — exactly like feedback.js / shiplog.js, and
+// tests drive it directly. It holds the music core: the bus and
+// duck figures, the crossfades, the state machine's total order
+// (BASE/TRANSIT/FIGHT, priority FIGHT > TRANSIT > BASE), the realm
+// track map, and the bar math. The game glue (game3.js) owns the
+// audio engine — the bus, the duck, the slots, the buffers, the
+// beats — and the musicState() probe surface; it consumes this
+// module exactly as it consumes the other pure modules.
+//
+// Modularization Step 1 (EE 1624): extracted from game3.js, the
+// block between the MUSIC-CORE-BEGIN / MUSIC-CORE-END markers
+// below, byte-for-byte apart from the header above and the
+// `export ` prefixes; the markers ride along as this module's
+// seam of record.
+
+// MUSIC-CORE-BEGIN — pure helpers; test3.mjs extracts this block
+// verbatim and pins the values, so keep it free of DOM/Audio refs.
+export const MUSIC_BUS_GAIN = 0.20;       // §1.1: nominal bus, re sfx.master
+export const MUSIC_DUCK_DB = -9;          // §1.3: narration duck depth
+export const MUSIC_DUCK_ATTACK_S = 0.12;  // §1.3 duck attack
+export const MUSIC_DUCK_RELEASE_S = 0.7;  // §1.3 duck release
+export const MUSIC_XFADE_S = 2.5;         // §1.2 realm crossfade, equal-power
+export const MUSIC_TRANSIT_XFADE_S = 1.2; // §2.5 transit entry/abort crossfade
+export const MUSIC_SUSTAIN_DB = -6;       // §1.4/D-6 sustain level, unloaded realm
+export const MUSIC_TRACK_BY_REALM = {
+  nova: "01-nova-prime.ogg", ashfall: "02-ashfall-haven.ogg",
+  "ni-knight": "03-ni-knight.ogg", logos: "04-logos-prime.ogg",
+  elven: "05-elven-path.ogg", orchid: "06-orchid-flow.ogg",
+  halycon: "07-halycon-vector.ogg", delta: "08-delta-wood.ogg",
+  willow: "09-best-willow.ogg", plain: "10-plain-view.ogg",
+};
+export const MUSIC_FIGHT_FILE = "11-monster-fight.ogg";
+export const MUSIC_TRANSIT_FILE = "12-rift-traversal.ogg";
+export function musicTrackForRealm(realmId) {
+  return Object.prototype.hasOwnProperty.call(MUSIC_TRACK_BY_REALM, realmId)
+    ? MUSIC_TRACK_BY_REALM[realmId] : null; // Trust Fall: no track (D-2)
+}
+export function musicResolveState(fight, transit) {
+  if (fight) return "FIGHT";       // §3 total order: FIGHT > TRANSIT > BASE
+  if (transit) return "TRANSIT";
+  return "BASE";
+}
+export function musicDuckDbFor(narrationActive) {
+  return narrationActive ? MUSIC_DUCK_DB : 0;
+}
+export function musicBusGainFor(settingsMusic) {
+  const m = (typeof settingsMusic === "number" && isFinite(settingsMusic))
+    ? settingsMusic : 1;
+  return MUSIC_BUS_GAIN * m;       // §1.1/D-3: SETTINGS.music rides the bus
+}
+export function musicDbToGain(db) { return Math.pow(10, db / 20); }
+// MW-3 port addition: bar math for music.barGrid() — bars are 4
+// beats at the playing track's tempo (track 11: 2.61 s at 92 BPM).
+export function musicBarPhase(tempoBpm, elapsedS) {
+  const barS = (4 * 60) / tempoBpm;
+  const idx = Math.floor(elapsedS / barS);
+  const phaseS = elapsedS - idx * barS;
+  return { barSeconds: barS, barIndex: idx, phaseS, nextBarInS: barS - phaseS };
+}
+export function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
+// MUSIC-CORE-END
+=== grep _lastSoundAt in any other demo / branch? only stamp counted above ===
+=== other named open engine remainders: grep log tail locally is parent job; hub F-GAME list ===
+9681:      // The Call: the place was dormant until called — its scroll

@@ -1,0 +1,135 @@
+=== nfLegSlope full ===
+line=12337
+async function nfLegSlope() {
+  if (!nfLegGate("rift-slope")) return "notrun";
+  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+  const spot = nfFindSlope();
+  nfPrint(`  steepest rise from here, measured off heightAt: ${spot.rise.toFixed(2)} blocks across the 3.4-block gap (ground ${spot.g0} → ${spot.gR}).`);
+  if (spot.rise < 2.4) {
+    nfPrint("  NOT RUN  no direction from here rises the 2.4 blocks the height gate cares about — stand on a hillside and run it again.", "dim");
+    return "notrun";
+  }
+  state.yaw = spot.yaw;
+  const r = nfOpenBridgeRift();
+  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+  nfPrint(`  ring feetY is ${r.feetY.toFixed(2)} — the ground at the ring itself is ${spot.gR}. walking…`);
+  const w = await nfWalkProbe(12000);
+  if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+  if (w.crossed) {
+    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s up a ${spot.rise.toFixed(2)}-block rise; closest approach ${w.minD.toFixed(3)}, |dy| there ${Math.abs(w.dyAtMin).toFixed(2)}.`, "pass");
+    return "pass";
+  }
+  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+  nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.`, "dim");
+  return "fail";
+}
+async function nfRunAll() {
+  nfPrint("runall: every in-client check, in order. Every number below is measured in this client, just now.");
+  const results = [];
+  nfPrint("geometry:"); results.push(["geometry", nfCheckGeometry()]);
+  nfPrint("bridge:"); results.push(["bridge tune", nfCheckBridge()]);
+  results.push(["rift-straight", await nfLegStraight()]);
+  if (!nfCon.cancel) results.push(["rift-veer", await nfLegVeer(20)]);
+  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+  if (nfCon.cancel) nfPrint("runall: stopped — the legs that did not run are not counted.", "fail");
+  const p = results.filter((r) => r[1] === "pass").length;
+  const f = results.filter((r) => r[1] === "fail").length;
+  const n = results.filter((r) => r[1] === "notrun").length;
+  nfPrint(`runall: ${p} passed, ${f} failed, ${n} not run — ${results.map((r) => `${r[0]}: ${r[1]}`).join(" · ")}`, f ? "fail" : "pass");
+  return f ? "fail" : "pass";
+}
+const NF_COMMANDS = {
+  help: { usage: "help — this list", run: () => { for (const c of Object.values(NF_COMMANDS)) nfPrint(`  ${c.usage}`, "dim"); } },
+  where: { usage: "where — realm, position, scroll, facing", run: () => nfCmdWhere() },
+  gravity: { usage: "gravity — your orientation and the subspace value under you", run: () => nfCmdGravity() },
+  purse: { usage: "purse — flux, credits, tier, lifetime", run: () => nfCmdPurse() },
+  version: { usage: "version — this build's ship EE", run: () => nfCmdVersion() },
+  state: { usage: "state — where + gravity + purse", run: () => { nfCmdWhere(); nfCmdGravity(); nfCmdPurse(); } },
+=== hp<=0 death context 5850-5880 ===
+  state.hp -= amount;
+  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+  state.invulnUntil = now + 1200;
+  sfx.hurt();
+  flashDamage();
+  if (fromPos) {
+    const dx = state.pos.x - fromPos.x, dz = state.pos.z - fromPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    state.vel.x += (dx / len) * 7;
+    state.vel.z += (dz / len) * 7;
+    state.vel.y += 3.5 * state.gravDir;
+  }
+  if (state.hp <= 0) {
+    state.flying = false;
+    state.dead = true;
+    playBeat("BEAT-death");
+    sub.log("return", realmName(state.realm),
+      "carried back to Arrival; everything written stayed written");
+    toast(BEAT_LINES["BEAT-death"], 8000);
+    const deathPlan = identityOnDeath();
+    setTimeout(() => {
+      state.hp = 10;
+      state.dead = false;
+      if (deathPlan.rescue) rescueArrive(deathPlan.deathRealm);
+      else { respawnAtArrival(); identityRespawnReset(); }
+      syncHud();
+    }, 900);
+  } else if (why) {
+    toast(why);
+  }
+  syncHud();
+=== normalized console diff 93 vs 94 (timestamps stripped) ===
+15c15
+< E2E-BEGIN: TREE=builds/demo94 HARNESS=cdp_test3.mjs PORT=9587 BUILD=93
+---
+> E2E-BEGIN: TREE=builds/demo95 HARNESS=cdp_test3.mjs PORT=9588 BUILD=94
+169c169
+<   .. touch crossing attempt 1 exit crossed=true riftArmed=true: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0,"rift":true,"transit":false,"dead":false,"gravDir":1}
+---
+>   .. touch crossing attempt 1 exit crossed=true riftArmed=true: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.08},"yaw":0,"rift":true,"transit":false,"dead":false,"gravDir":1}
+198c198
+<   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":5.3,"y":16,"z":-5.92},"yaw":0.624,"pitch":0,"rift":true,"transit":true,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":6.51,"z":5.74,"feetY":15,"end":"a"}}
+---
+>   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":-96.09,"y":17,"z":-352.32},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+242c242,247
+<   ok  console: slope probe crosses on a standable rise (the carve)
+---
+> FAIL  console: slope probe crosses on a standable rise (the carve) > rift-slope
+> rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.
+>   steepest rise from here, measured off heightAt: 3.00 blocks across the 3.4-block gap (ground 14 → 17).
+>   ring feetY is 17.00 — the ground at the ring itself is 17. walking…
+>   FAIL  the fox went down mid-probe — no crossing measured.
+>   the two gates, measured: distance 0.010 vs trigger 1.118 — met · height |dy| 0.01 vs 2.4 — met.
+305,306c310,311
+< 265 passed, 0 failed
+< E2E-SUMMARY: 265 passed, 0 failed
+---
+> 264 passed, 1 failed
+> E2E-SUMMARY: 264 passed, 1 failed
+316c321,322
+< Finished: SUCCESS
+---
+> ERROR: script returned exit code 1
+> Finished: FAILURE
+=== normalized diff 92 vs 93 ===
+15c15
+< E2E-BEGIN: TREE=builds/demo94 HARNESS=cdp_test3.mjs PORT=9578 BUILD=92
+---
+> E2E-BEGIN: TREE=builds/demo94 HARNESS=cdp_test3.mjs PORT=9587 BUILD=93
+169c169
+<   .. touch crossing attempt 1 exit crossed=true riftArmed=true: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.08},"yaw":0,"rift":true,"transit":false,"dead":false,"gravDir":1}
+---
+>   .. touch crossing attempt 1 exit crossed=true riftArmed=true: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0,"rift":true,"transit":false,"dead":false,"gravDir":1}
+198c198
+<   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":-96.09,"y":17,"z":-352.32},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+---
+>   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":5.3,"y":16,"z":-5.92},"yaw":0.624,"pitch":0,"rift":true,"transit":true,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":6.51,"z":5.74,"feetY":15,"end":"a"}}
+203c203
+<   .. crossHomeToNova attempt 2 exit crossed=true reason=crossed: {"realm":"nova","pos":{"x":8.43,"y":18,"z":8.4},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":14,"scheme":"WASD","ring":{"x":10.49,"z":11.26,"feetY":17,"end":"b"}}
+---
+>   .. crossHomeToNova attempt 2 exit crossed=true reason=crossed: {"realm":"nova","pos":{"x":8.25,"y":19,"z":8.16},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":14,"scheme":"WASD","ring":{"x":10.49,"z":11.26,"feetY":17,"end":"b"}}
+231c231
+<   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":-5.93,"y":16,"z":5.3},"yaw":0.873,"pitch":0,"rift":true,"transit":true,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":16,"scheme":"WASD","ring":{"x":5.9,"z":6.31,"feetY":15,"end":"a"}}
+---
+>   .. crossHomeToNova attempt 1 midpoll: {"realm":"nova","pos":{"x":8.5,"y":18.01,"z":8.5},"yaw":0.873,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":16,"scheme":"WASD","ring":{"x":11.1,"z":10.69,"feetY":17,"end":"b"}}
+=== END ===

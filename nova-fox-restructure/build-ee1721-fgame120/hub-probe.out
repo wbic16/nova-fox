@@ -1,0 +1,81 @@
+== ls-remote ==
+a3457289e092ec2af9f1935e0d7ea0e0c58fe026	refs/heads/exo
+a3457289e092ec2af9f1935e0d7ea0e0c58fe026
+ship-ee1717
+b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38
+== REBASE-NEEDED all clones ==
+-- /home/wbic16/nf-repo
+none
+-- /home/wbic16/nf-ship-ee1717
+none
+-- /home/wbic16/nf-consumer-ee1715
+none
+/home/wbic16/nf-ship-ee1717/copy-tree.sh
+#!/bin/bash
+# copy-tree.sh — copy a Nova Fox demo tree WITHOUT its generated
+# per-epoch snapshot dirs (GATE-RULES rule 6, EE 1631). The new tree's
+# own build regenerates exactly one snapshot dir: its own EE.
+# Usage: copy-tree.sh builds/demo141 builds/demo142
+set -euo pipefail
+src=${1:?usage: copy-tree.sh <src-tree> <dst-tree>}
+dst=${2:?usage: copy-tree.sh <src-tree> <dst-tree>}
+[ -d "$src" ] || { echo "no such tree: $src" >&2; exit 1; }
+[ ! -e "$dst" ] || { echo "destination exists: $dst" >&2; exit 1; }
+left=$(find "$src/assets" -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+' 2>/dev/null | wc -l)
+rsync -a --exclude 'assets/[0-9]*/' "$src/" "$dst/"
+echo "copy-tree: $src -> $dst (left behind $left generated snapshot dirs; new tree size $(du -sh "$dst" | cut -f1))"
+== demo165 free ==
+no demo165
+WT_free
+== demo164 hashes ==
+f5e996e66544cade5fb9b0ccea8f4ce6a7c6aaa76068984f08e10e54e4c78d81  index.html
+d0ea43e76445c79d02fb8f20c9b641fede0d0f68b272090a359973998bbc705b  lite.html
+33b1a221eb30dc204d5faf637acfff112369fd2688f6a777da09d7b13c22e2b4  game3.js
+6449875c37a8cb0dc549e8b8b6e02812fc9880e5dbab983e80479583629f274d  world.js
+5c4010c731c99d2f895aca2b9deb0e414895f5ae2648a08f70c858971d43e39b  test3.mjs
+821e5fba367b539a2a24ece69df2b7ca42651ac8e1510154f78f0451abf1c537  build3.py
+7b488b8a43c006c09f7144e3401f881234f344d1851960bd5e46ea834db4d215  page3.html
+9bb7cd7eb583413efae6992c3fcd8e12e28672dacd44e1adccc0b69efa286034  _built_module3.mjs
+total 16016
+drwxrwxr-x  3 wbic16 wbic16    4096 Nov 30 08:14 .
+drwxrwxr-x 13 wbic16 wbic16    4096 Nov 30 08:14 ..
+drwxrwxr-x  4 wbic16 wbic16    4096 Nov 30 08:14 assets
+-rw-rw-r--  1 wbic16 wbic16   31592 Nov 30 08:14 banter.js
+-rw-rw-r--  1 wbic16 wbic16   28882 Nov 30 08:14 build3.py
+-rw-rw-r--  1 wbic16 wbic16 6539414 Nov 30 08:14 _built_module3.mjs
+-rw-rw-r--  1 wbic16 wbic16    9951 Nov 30 08:14 cdp_scheme_test.mjs
+-rw-rw-r--  1 wbic16 wbic16  150680 Nov 30 08:14 cdp_test3.mjs
+-rw-rw-r--  1 wbic16 wbic16   13072 Nov 30 08:14 collectibles.js
+-rw-rw-r--  1 wbic16 wbic16    3348 Nov 30 08:14 core.rs
+-rw-rw-r--  1 wbic16 wbic16    5918 Nov 30 08:14 diag-charge2.mjs
+-rw-rw-r--  1 wbic16 wbic16    5677 Nov 30 08:14 diag-charge.mjs
+-rw-rw-r--  1 wbic16 wbic16    5328 Nov 30 08:14 diag-dash.mjs
+-rw-rw-r--  1 wbic16 wbic16    5536 Nov 30 08:14 diag-focus.mjs
+-rw-rw-r--  1 wbic16 wbic16    6461 Nov 30 08:14 diag-price.mjs
+-rw-rw-r--  1 wbic16 wbic16   52635 Nov 30 08:14 economy.js
+-rw-rw-r--  1 wbic16 wbic16    1100 Nov 30 08:14 feedback.js
+-rw-rw-r--  1 wbic16 wbic16   41551 Nov 30 08:14 forms.js
+-rw-rw-r--  1 wbic16 wbic16  700441 Nov 30 08:14 game3.js
+-rw-rw-r--  1 wbic16 wbic16   24125 Nov 30 08:14 gdial.js
+-rw-rw-r--  1 wbic16 wbic16    2994 Nov 30 08:14 GDIAL-PRODUCER-REPORT.md
+-rw-rw-r--  1 wbic16 wbic16    9061 Nov 30 08:14 ideas.js
+-rw-rw-r--  1 wbic16 wbic16   20181 Nov 30 08:14 identity.js
+-rw-rw-r--  1 wbic16 wbic16 6618076 Nov 30 08:14 index.html
+-rw-rw-r--  1 wbic16 wbic16   10079 Nov 30 08:14 inv36-probe1.mjs
+-rw-rw-r--  1 wbic16 wbic16   11317 Nov 30 08:14 inv36-probe2.mjs
+-rw-rw-r--  1 wbic16 wbic16    8985 Nov 30 08:14 inv36-probe3.mjs
+-rw-rw-r--  1 wbic16 wbic16    5475 Nov 30 08:14 inv36-probe4.mjs
+-rw-rw-r--  1 wbic16 wbic16   11140 Nov 30 08:14 lite_e2e.mjs
+-rw-rw-r--  1 wbic16 wbic16   10870 Nov 30 08:14 lite.html
+-rw-rw-r--  1 wbic16 wbic16   10012 Nov 30 08:14 loader3.html
+-rw-rw-r--  1 wbic16 wbic16   13142 Nov 30 08:14 menu_e2e.mjs
+-rw-rw-r--  1 wbic16 wbic16   14156 Nov 30 08:14 mp.js
+-rw-rw-r--  1 wbic16 wbic16    3404 Nov 30 08:14 music.js
+-rw-rw-r--  1 wbic16 wbic16    8414 Nov 30 08:14 NARRATION.md
+-rw-rw-r--  1 wbic16 wbic16    2157 Nov 30 08:14 nova_core_b64.js
+-rwxrwxr-x  1 wbic16 wbic16    1496 Nov 30 08:14 nova_core.wasm
+-rw-rw-r--  1 wbic16 wbic16   78682 Nov 30 08:14 page3.html
+-rw-rw-r--  1 wbic16 wbic16   25691 Nov 30 08:14 PLAN.md
+      1 game3.js:NF_SHIP_EE:1717
+      1 index.html:NF_SHIP_EE:1717
+      1 lite.html:NF_SHIP_EE:1717

@@ -1,0 +1,257 @@
+=== CONFLICT INSPECTION EE1618 ===
+##### /tmp/c1618-merged-F93-test3.mjs bytes=781524 #####
+13135:<<<<<<< /tmp/c1618-cur
+13196:=======
+13266:>>>>>>> /tmp/c1618-f93/test3.mjs
+--- first conflict region (start=13135) ---
+    (gameSrc.match(/sandMeltCuesShown\+\+/g) || []).length === 1 &&
+    SAND_MELT_CUE_CAP === 2 &&
+    (gameSrc.match(/function sandMeltCue\(\)/g) || []).length === 1);
+}
+
+
+<<<<<<< /tmp/c1618-cur
+// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+{
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const approx = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  // #1 — sand looks like sand (source inspection, stated as such: the atlas is canvas-drawn at runtime)
+  check("EE1609 pin (source inspection): SANDSTONE wears TILE.SAND on all faces, TILE.SAND is drawn in the atlas builder, and its slot fits the 6x4 atlas",
+    gameSrc.includes("[BLOCK.SANDSTONE]: [TILE.SAND, TILE.SAND, TILE.SAND]") &&
+    gameSrc.includes("SAND: 20") && gameSrc.includes('tile(TILE.SAND, "#e6c87c"') && 20 < 6 * 4);
+  // #2 — warmth reads as heat in every realm: exact values, derived above from the named constants
+  check("EE1609 pin: thermalWarmMultiplier exact values for nova / logos / halycon at warmth 0, 0.5, 1 (heat-blend formula)",
+    approx(thermalWarmMultiplier("nova", 0), [1, 1, 1]) &&
+    approx(thermalWarmMultiplier("nova", 0.5), [1.175, 1.019, 0.8864]) &&
+    approx(thermalWarmMultiplier("nova", 1), [1.35, 1.038, 0.7728]) &&
+    approx(thermalWarmMultiplier("logos", 0.5), [1.175, 1.019, 0.7398117647]) &&
+    approx(thermalWarmMultiplier("logos", 1), [1.35, 1.038, 0.4796235294]) &&
+    approx(thermalWarmMultiplier("halycon", 0.5), [1.007, 1.019, 0.6978117647]) &&
+    approx(thermalWarmMultiplier("halycon", 1), [1.014, 1.038, 0.3956235294]) &&
+    THERMAL_HEAT_TINT.length === 3 && THERMAL_ACCENT_LEAN === 0.85 && THERMAL_LIFT === 0.2);
+  check("EE1609 pin: Nova at warmth 1 is NOT a uniform scalar — a channel pair differs by >= 0.15 (hue shift, not just brightness)",
+    (() => { const m = thermalWarmMultiplier("nova", 1); return Math.max(...m) - Math.min(...m) >= 0.15; })());
+  check("EE1609 pin: the derivation's spirit holds — two realms, two different warm multipliers, both recomputed from the realm coordinate",
+    !approx(thermalWarmMultiplier("nova", 1), thermalWarmMultiplier("logos", 1)) &&
+    !approx(thermalWarmMultiplier("logos", 1), thermalWarmMultiplier("halycon", 1)));
+  // #3 — meltWouldFlow: pure, in applyMelt's own terms
+  const sub = new Subspace();
+  let slope = null;
+  for (let x = -40; x < 60 && !slope; x++) for (let z = -40; z < 60; z++) {
+    if (!isSandBearingAt(sub, "logos", x, z) || meltRefusal(sub, "logos", x, z)) continue;
+    const h = sub.groundHeightAt("logos", x, z);
+    const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => sub.groundHeightAt("logos", x + dx, z + dz));
+##### /tmp/c1618-merged-F94-world.js bytes=280392 #####
+2757:<<<<<<< /tmp/c1618-cur
+2759:=======
+2761:>>>>>>> /tmp/c1618-f94/world.js
+--- first conflict region (start=2757) ---
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+<<<<<<< /tmp/c1618-cur
+      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+=======
+      hp: spawnHp, maxHp: spawnHp, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+>>>>>>> /tmp/c1618-f94/world.js
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+        : kind === "bloom" ? "hunter" // THE BLOOM: always a hunter, never a stalker — it comes straight at the fox, alone in the lush
+        : kind === "reach" ? "stalker" // THE REACH: always a stalker, never a hunter — it runs to cut the fox off, across the flat
+        : kind === "pale" ? "hunter" // THE PALE: always a hunter, never a stalker — it comes straight at the fox across the bare flats, alone in the light
+        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+        : kind === "mesa" ? "hunter" // THE MESA: always a hunter, never a stalker — it comes straight at the fox across the steps, alone on the terraces
+        : kind === "moss" ? "stalker" // THE MOSS: always a stalker, never a hunter — it runs to where the fox is going and posts itself in the moss on his line, in plain texture
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+##### /tmp/c1618-merged-F94-test3.mjs bytes=782396 #####
+13136:<<<<<<< /tmp/c1618-cur
+13197:=======
+13295:>>>>>>> /tmp/c1618-f94/test3.mjs
+--- first conflict region (start=13136) ---
+    (gameSrc.match(/sandMeltCuesShown\+\+/g) || []).length === 1 &&
+    SAND_MELT_CUE_CAP === 2 &&
+    (gameSrc.match(/function sandMeltCue\(\)/g) || []).length === 1);
+}
+
+
+<<<<<<< /tmp/c1618-cur
+// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+{
+  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const approx = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+  // #1 — sand looks like sand (source inspection, stated as such: the atlas is canvas-drawn at runtime)
+  check("EE1609 pin (source inspection): SANDSTONE wears TILE.SAND on all faces, TILE.SAND is drawn in the atlas builder, and its slot fits the 6x4 atlas",
+    gameSrc.includes("[BLOCK.SANDSTONE]: [TILE.SAND, TILE.SAND, TILE.SAND]") &&
+    gameSrc.includes("SAND: 20") && gameSrc.includes('tile(TILE.SAND, "#e6c87c"') && 20 < 6 * 4);
+  // #2 — warmth reads as heat in every realm: exact values, derived above from the named constants
+  check("EE1609 pin: thermalWarmMultiplier exact values for nova / logos / halycon at warmth 0, 0.5, 1 (heat-blend formula)",
+    approx(thermalWarmMultiplier("nova", 0), [1, 1, 1]) &&
+    approx(thermalWarmMultiplier("nova", 0.5), [1.175, 1.019, 0.8864]) &&
+    approx(thermalWarmMultiplier("nova", 1), [1.35, 1.038, 0.7728]) &&
+    approx(thermalWarmMultiplier("logos", 0.5), [1.175, 1.019, 0.7398117647]) &&
+    approx(thermalWarmMultiplier("logos", 1), [1.35, 1.038, 0.4796235294]) &&
+    approx(thermalWarmMultiplier("halycon", 0.5), [1.007, 1.019, 0.6978117647]) &&
+    approx(thermalWarmMultiplier("halycon", 1), [1.014, 1.038, 0.3956235294]) &&
+    THERMAL_HEAT_TINT.length === 3 && THERMAL_ACCENT_LEAN === 0.85 && THERMAL_LIFT === 0.2);
+  check("EE1609 pin: Nova at warmth 1 is NOT a uniform scalar — a channel pair differs by >= 0.15 (hue shift, not just brightness)",
+    (() => { const m = thermalWarmMultiplier("nova", 1); return Math.max(...m) - Math.min(...m) >= 0.15; })());
+  check("EE1609 pin: the derivation's spirit holds — two realms, two different warm multipliers, both recomputed from the realm coordinate",
+    !approx(thermalWarmMultiplier("nova", 1), thermalWarmMultiplier("logos", 1)) &&
+    !approx(thermalWarmMultiplier("logos", 1), thermalWarmMultiplier("halycon", 1)));
+  // #3 — meltWouldFlow: pure, in applyMelt's own terms
+  const sub = new Subspace();
+  let slope = null;
+  for (let x = -40; x < 60 && !slope; x++) for (let z = -40; z < 60; z++) {
+    if (!isSandBearingAt(sub, "logos", x, z) || meltRefusal(sub, "logos", x, z)) continue;
+    const h = sub.groundHeightAt("logos", x, z);
+    const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => sub.groundHeightAt("logos", x + dx, z + dz));
+##### /tmp/c1618-merged-F96-world.js bytes=283353 #####
+2765:<<<<<<< /tmp/c1618-cur
+2767:=======
+2769:>>>>>>> /tmp/c1618-f96/world.js
+--- first conflict region (start=2765) ---
+      // stage they have earned, the action cycle, brace and recoil.
+      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+      // THE FLICKER: its fixed burst/stop beat — clock, current state,
+      // and the burst target captured at the burst's start.
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+<<<<<<< /tmp/c1618-cur
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, strikeFlinchTicks: 0, // F-GAME-95: the strike-applied reaction timer (visual only; see STRIKE_FLINCH_TICKS)
+=======
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, hitsTaken: 0, // F-GAME-96: landed strikes taken in the current fight (the aggression count)
+>>>>>>> /tmp/c1618-f96/world.js
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+##### /tmp/c1618-merged-F96-test3.mjs bytes=791123 #####
+9068:<<<<<<< /tmp/c1618-cur
+9075:=======
+9090:>>>>>>> /tmp/c1618-f96/test3.mjs
+9095:<<<<<<< /tmp/c1618-cur
+9156:=======
+9319:>>>>>>> /tmp/c1618-f96/test3.mjs
+--- first conflict region (start=9068) ---
+    h.guardTicks = 3;
+    const hpBefore = h.hp;
+    check("monster: a braced husk turns the strike — no damage, brace spent, no recoil",
+      s.strikeMonster(h) === false && h.hp === hpBefore && h.guardTicks === 0 && (h.recoilTicks || 0) === 0);
+  }
+
+<<<<<<< /tmp/c1618-cur
+  // F-GAME-95 (EE 1610): the strike-applied animation — a landed strike
+  // makes the MONSTER visibly react; a miss/glance makes nothing react.
+  {
+    check("F-GAME-95: the reaction's constants are named, in the F-GAME-83 style",
+      STRIKE_FLINCH_TICKS === 12 && STRIKE_FLINCH_OFFSET === 0.38 && STRIKE_FLINCH_TILT_RAD === 0.30 && STRIKE_FLINCH_PULSE === 0.16 && STRIKE_FLINCH_BOSS_FACTOR === 0.5,
+      `ticks=${STRIKE_FLINCH_TICKS} off=${STRIKE_FLINCH_OFFSET} tilt=${STRIKE_FLINCH_TILT_RAD} pulse=${STRIKE_FLINCH_PULSE} boss=${STRIKE_FLINCH_BOSS_FACTOR}`);
+=======
+  // F-GAME-96 (EE 1613): strike recoil + per-hit aggression. A landed
+  // strike displaces the body in the physics state (impulse -> the
+  // integrator carries it, terrain-clamped) and escalates the struck
+  // thing's accel + cadence per hit, capped, reset at fight end; the
+  // ceilings and F-GAME-42's disengage stand at every hit count.
+  {
+    check("f96: recoil/aggression constants stand and the ruled ceilings are unchanged",
+      STRIKE_RECOIL_IMPULSE === 2.0 && STRIKE_RECOIL_BOSS_FACTOR === 0.5 &&
+      AGGRESSION_MAX_HITS === 4 && AGGRESSION_ACCEL_PER_HIT === 0.25 &&
+      Math.abs(MONSTER_CEILING_NORMAL - 1.939275) < 1e-9 &&
+      Math.abs(MONSTER_CEILING_HARDCORE - 3.16875) < 1e-9);
+
+    // Landed strike: impulse in the blow's direction, no teleport at
+    // the strike instant, measurable displacement on the next tick.
+>>>>>>> /tmp/c1618-f96/test3.mjs
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const m = s.spawnMonster("nova", 12, 12, "surface");
+<<<<<<< /tmp/c1618-cur
+    check("F-GAME-95: no reaction before any strike (a swing at air changes nothing)",
+      (m.strikeFlinchTicks || 0) === 0 && strikeFlinchPose(m.strikeFlinchTicks, m.kind).active === false);
+    s.strikeMonster(m);
+##### /tmp/c1618-merged-F97-game3.js bytes=653648 #####
+5763:<<<<<<< /tmp/c1618-cur
+5765:=======
+5787:>>>>>>> /tmp/c1618-f97/game3.js
+--- first conflict region (start=5763) ---
+      // stationary, never engages) keep the old face-the-fox yaw.
+      if (m.kind !== "wisp" && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+        mesh.rotation.y = monsterMeshYaw(m.heading);
+      } else {
+        mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+      }
+<<<<<<< /tmp/c1618-cur
+      mesh.rotation.z = sfPose.tilt; // F-GAME-95: the tilt half of the reaction — 0 at rest, so the mesh settles exactly back (sfPose is this frame's strikeFlinchPose)
+=======
+      // F-GAME-97 STANCE: an engaged thing stands to fight — leaned
+      // toward the fox (the mesh's front is +x local, so the lean is
+      // a negative z-tilt of the top toward the front), lowered, and
+      // shifted a step along its heading. Every term comes from the
+      // pure monsterThreatStance read, so a thing that is not in a
+      // fight is posed exactly as shipped. The lean is applied with
+      // -= so a strike flinch's own rotation.z (F-GAME-95, assigned
+      // earlier in this sync) ADDS with it in the merged build; the
+      // crouch multiplies scale.y alongside the recoil squash and
+      // the flinch pulse; the shift adds to the mesh position the
+      // recoil/flinch offsets already wrote. The Whistler's stance
+      // terms are all zero — his stillness is untouched.
+      const stance97 = monsterThreatStance(m);
+      if (stance97.active) {
+        mesh.rotation.z -= stance97.leanRad;
+        mesh.scale.y *= (1 - stance97.crouchFrac);
+        if (stance97.shift > 0 && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+          mesh.position.x += Math.cos(m.heading) * stance97.shift;
+          mesh.position.z += Math.sin(m.heading) * stance97.shift;
+        }
+      }
+>>>>>>> /tmp/c1618-f97/game3.js
+      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt: no charm motion, his stillness is the point (F-GAME-90)
+      // Featured introduction, once per kind (feedback #8).
+      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+        const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
+        if (d < 30) startIntro(m.kind);
+      }
+=== INSPECT DONE ===

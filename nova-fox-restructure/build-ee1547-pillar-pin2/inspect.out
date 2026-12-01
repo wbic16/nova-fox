@@ -1,0 +1,150 @@
+--- boss in world.js ---
+590:  const exposed = !!(m.boss && m.boss.state === "exposed");
+2378:      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+2526:  // the view drains (the boss.slamTick idiom, generalized).
+2616:    if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+2617:    const b = m.boss;
+2625:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2652:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2661:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2715:        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+--- hurtSeq in world/game3 ---
+world.js:2360:      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+world.js:2472:    // here; movement does not — the hunt's discipline is pinned). hurtSeq lets the view sound
+world.js:2475:    m.hurtSeq = (m.hurtSeq || 0) + 1;
+game3.js:6510:  const hurtBefore = m.hurtSeq || 0;
+game3.js:6515:  if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+game3.js:6516:  if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+game3.js:6647:  const hurtBefore = best.hurtSeq || 0;
+game3.js:6650:  if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+game3.js:6651:  if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+game3.js:13035:      recoilTicks: m.recoilTicks || 0, guardTicks: m.guardTicks || 0, hurtSeq: m.hurtSeq || 0 })),
+--- guardian hp field: spawnMonster record ---
+  spawnMonster(realmId, gx, gy, kind) {
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      px: gx, py: gy, vx: 0, vy: 0, // F-GAME-51: continuous position + velocity (cells, cells/tick); gx/gy are the DERIVED cell (Math.round of p), written here at spawn placement and by the integrator's sync only
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+      // A2-MONSTER: the fight clock — ticks in this fight, the morph
+      // stage they have earned, the action cycle, brace and recoil.
+      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+      // THE FLICKER: its fixed burst/stop beat — clock, current state,
+      // and the burst target captured at the burst's start.
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+      // Kindled morph (fight tick 4) and is seen larger before it
+      // dies. The wisp keeps two; it is for learning on.
+      // EE 1037 (item 3): the Shadow takes SIX true strikes now —
+      // but see the gate below: most strikes are not true. The
+      // number is not the difficulty; the shuttered Heart is.
+      // F-GAME-61 (EE 1443): Will's played verdict — "fight was
+      // far too easy" — the cadence alone did not bite, so the
+      // Heart is deepened behind the same gate: hp 30, ten
+      // charged Lance strikes on the exposed Heart, phases
+      // still at the thirds (20/10). The gate still teaches.
+      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+      // EE 1034 (item 3): one surface thing in three is a STALKER —
+      // it runs to cut the fox off; the rest are hunters.
+      role: kind === "surface"
+        ? (kernels.hash(`role|${this._monsterSeq}`) % 3 === 0 ? "stalker" : "hunter")
+        : kind === "husk" ? "hunter" // Item #6: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "flicker" ? "hunter" // THE FLICKER: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+        : kind === "stratum" ? "stalker" // THE STRATUM: always a stalker, never a hunter — it runs to cut the fox off
+        : kind === "thicket" ? "hunter" // THE THICKET: always a hunter, never a stalker — it comes straight at the fox, and its kin come with it
+        : kind === "withe" ? "hunter" // THE WITHE: always a hunter, never a stalker — it comes straight at the fox, alone in the strands
+        : kind === "bloom" ? "hunter" // THE BLOOM: always a hunter, never a stalker — it comes straight at the fox, alone in the lush
+        : kind === "reach" ? "stalker" // THE REACH: always a stalker, never a hunter — it runs to cut the fox off, across the flat
+        : kind === "pale" ? "hunter" // THE PALE: always a hunter, never a stalker — it comes straight at the fox across the bare flats, alone in the light
+        : kind === "pillar" ? "stalker" // THE PILLAR: always a stalker, never a hunter — it runs to where the fox is going and posts itself there, in plain view
+        : kind,
+    };
+    this.monsters.push(m);
+    return m;
+  }
+  // Carrying (Will, 2026-11-24): "monsters start out native to
+  // different regions of subspace, but can be carried across by
+  // the rifts players open." A carried thing thereafter LIVES in
+  // the region it was carried to: its haunt (hx, hy) moves with
+  // it, so the step and despawn logic treats it as a resident of
+  // the new ground — it hunts there, drifts home there, and rests
+  // and fades there like anything that rose there. Nativeness
+  // does not move: nativeRealmId still names where it rose, and
+  // carrying never rewrites it. 'surface' things and cinder husks
+  // (Item #6) are carriable — wisps wait where they were set, and
+  // the guardian keeps its hall.
+  carryMonster(m, toRealmId, gx, gy) {
+    if (!m || !m.alive) return false;
+    if (m.kind === "wisp" || m.kind === "guardian") return false;
+    const nativeId = m.nativeRealmId ?? m.realmId;
+    m.realmId = toRealmId;
+    m.gx = gx;
+    m.gy = gy;
+    m.px = gx; m.py = gy; m.vx = 0; m.vy = 0; // F-GAME-51: a carried thing arrives at rest — its continuous state is re-placed with its cell
+    m.hx = gx;
+    m.hy = gy;
+    m.restTicks = 0;
+--- monsterVisible ---
+2428:  monsterVisible(m) {
+--- state hp/dead in game3/world ---
+game3.js:99:  hp: 20, maxHp: 20,
+game3.js:149:  dead: false,
+game3.js:1774:  bs.muted = !(banterLive && !state.dead && !state.splash);
+game3.js:3458:    t0: performance.now(), dead: false, ring: [] };
+game3.js:5516:  if (def.kind === "muffin") { state.hp = Math.min(state.maxHp, state.hp + (def.heal || MUFFIN_HEAL)); }
+game3.js:5966:  if (now < state.invulnUntil || state.dead) return;
+game3.js:5982:  state.hp -= amount;
+game3.js:5983:  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+game3.js:5994:  if (state.hp <= 0) {
+game3.js:5996:    state.dead = true;
+game3.js:6003:      state.hp = 10;
+game3.js:6004:      state.dead = false;
+game3.js:6068:  if (!g || !g.alive || state.dead) { setGuardianEncounter(false); return; }
+game3.js:6145:    if (inReach && lowEnough && !state.dead) {
+game3.js:6160:  if (state.dead) return;
+game3.js:6168:      const before = state.hp;
+game3.js:6212:      if (state.hp < before) {
+game3.js:6255:  if (!state.dead) {
+game3.js:6328:  if (state.dead || state.transit) return;
+game3.js:6368:  if (state.dead || state.transit) return;
+game3.js:6375:  if (state.dead || state.charging) return;
+game3.js:6413:  if (state.dead || state.transit) return;
+game3.js:6427:  if (state.dead) return;
+game3.js:6614:  if (state.dead) return false;
+game3.js:6698:  if (state.dead) return false;
+game3.js:6846:  if (state.dead) return false;
+game3.js:7582:  if (state.dead) { endTransit(); return; }
+game3.js:8208:  if (state.dead) return;
+game3.js:8995:    const v = state.hp - i * 2;
+game3.js:8999:  $("hpnum").textContent = `HP ${Math.max(0, state.hp)} / ${state.maxHp}`;
+game3.js:9002:  { const lw = lowHpWhite(state.hp, state.maxHp); const el = $("lowhp"); if (el) { el.style.transition = "none"; el.style.opacity = String(lw.opacity); } } // F-GROK-9 (c): transition killed, as flashDamage kills #dmg's — the wash renders at the computed opacity on the hit itself
+game3.js:9129:  return `Status — HP ${Math.max(0, state.hp)} / ${state.maxHp} \u00b7 score ${d.mine.score} pts \u00b7 ` +
+game3.js:10653:  if (state.dead) return;
+game3.js:10654:  const before = state.hp;
+game3.js:10655:  state.hp = Math.min(state.maxHp, state.hp + verdict.heal);
+game3.js:10656:  if (state.hp > before) {
+game3.js:10657:    mp.lastHeal = { from: verdict.name, at: now, amount: state.hp - before };
+game3.js:11356:  if (state.onGround && !state.dead) {
+game3.js:11909:  if (!state.dead && !state.viewportLook) updatePlayer(dt);
+game3.js:11911:  else if (!state.dead) riftStep(now, dt);
+--- encounterState def ---
+game3.js:13216:  encounterState: () => ({
+=== DONE ===

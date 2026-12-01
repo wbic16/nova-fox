@@ -1,0 +1,420 @@
+=== test head/check fn ===
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, ITEM_SPOTS, ARRIVAL,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+  guardianPhase, guardianStrikeDamage,
+  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+  LOW_HP_FRAC, lowHpWhite,
+  TRAIL_FLAVOR, trailWordsFrom, TrailFeed,
+  inTheHall, foxVisionToggle, foxVisionReveals, FAMILIAR_RANGE_CELLS,
+  PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+} from "./world.js";
+import * as WORLD from "./world.js";
+import {
+  ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
+  accrue, dailyPrizeDraw, convertTokens, weekKeyOf,
+  makeGiftKey, isGiftKey, giftKeyHash, giftIssuedLine, giftRedeemedLine,
+  parseEcoLedger, redeemGiftKey, applyGiftRedemption, buyGift,
+  handdownLine, sendHanddown, applyHanddowns,
+  verifyGumroadKey, applyGumroadVerification,
+  purchaseClaimLine, parsePurchaseBoard, purchaseNumberFor,
+  LADDER_RUNGS, LADDER_BEAT, rungById, ownsRung, buyRung, grantRung,
+  GEAR_TIERS, TIER_MARKER_SHAPES, gearTier, tierMarkerSVG, tierMarkersForScope, rungTierMarkers, bandTierMarkers,
+  MATERIAL_DEFS, materialDef, materialCount, addMaterial, heldMaterials, sellMaterial,
+  flightUnlocked,
+  ladderLampBonuses,
+  parseLicenseAnswer, applyLicenseSession, LICENSE_REASONS,
+  SSO_GAME_LOGIN_PATH, GAME_HOME_URL, ssoLoginUrl, LICENSE_SESSION_PATH, licenseSessionUrl, authPromptDecision, shouldShowAuthPrompt, normalizeLoginCode, loginCodeKind,
+} from "./economy.js";
+import {
+  SOLVER_CLASS, SOLVER_RATES, SOLVER_GOVERNOR, solverCompute, solverFoamGrid,
+  solverSeedString, solverUnitId, solverUnitNumber, solverIsCanary,
+  solverSeedUnitFor, solverInputHash, solverClaimHash, solverClaimLine,
+  solverResultLine, solverCreditLine, parseSolverScroll, resolveSolver,
+  solverCreditExists, solverDayKey, solverFirstDay, solverCapTwelfths,
+  solverStanding, solverGrantTwelfths, solverGrantFor, nextSolverUnit,
+  applySolverTwelfths, buildSolverWorkerSource, solverLifeStep,
+} from "./solver.js";
+import {
+  FORM_LIMITS, FORM_EXAMPLES, FORM_EXAMPLE_MIXED,
+  formByteLength, parseForm, formStanding, frameIndexAt, frameNeed,
+  sanitizeSvg, svgNaturalSize, svgContentBounds,
+  newFormState, loadFormState, applyForm, clearForm,
+  formChartLine, formOffLine, parseFormChart,
+  b64encodeUtf8, b64decodeUtf8,
+} from "./forms.js";
+import {
+  RUN_KIND, RUN_SPLITS, RUN_FINISH_BEAT, splitForBeat, deepStoneNear,
+  formatRunTime, newRunRecording, recEvent, verifyRecording,
+  serializeRecording, parseRecording, telemetryMessage,
+} from "./speedrun.js";
+import {
+  BANTER_LINES, BANTER_BY_N, BANTER_TUNABLES,
+  createBanter, banterEvent, banterSnapshot,
+} from "./banter.js";
+import {
+  SCHEME_PREF_KEY, schemeFromPref, schemeFromLegacy, isScheme,
+  otherScheme, prefForScheme, resolveScheme, schemeBeatId,
+} from "./scheme.js";
+import {
+  GRAV_BASE, TERM_BASE, FREQ_RIPPLE, FREE_MAG, FREE_FREQ, WRITE_GAP_MS,
+  SOS_PATTERN, HOME_REALM, HOME_ARRIVAL, MAG_STOPS, FREQ_STOPS, DIAL_REALMS,
+  MORSE, MORSE_ORDER, MORSE_COUNT, MORSE_LS_KEY, DIAL_LS_KEY,
+  encodeMorse, encodeCoord, decodeMorse, isSos, classifyTap, applyTap,
+  interpretLock, clampStop, dialRangeUnlocked, proposeDial, gravityStep,
+  dialLine, parseDialScroll, latestDialByPlayerRealm, writeGapOpen,
+  dailyShiftOpen, shiftGate, newDialInstrument, saveDialInstrument,
+  loadDialInstrument, rememberDial, dialReading, applyDialRecords,
+  PENTA_STEPS, midiToHz, symbolPitch, dialPitch, coordPitch, tapPitch,
+  tonePartials, confirmChord, sosCadence, spectrumColor,
+  LEITNER_INTERVALS_MS, newMorseDeck, reviewCard, dueCard, introduceNext,
+  sosReady, saveMorseDeck, loadMorseDeck, morseChart, joyMorseCue, cardBySymbol,
+} from "./gdial.js";
+import {
+  IDEA_TITLE_MAX, IDEA_BODY_MAX, IDEA_LIMITS,
+  validateIdea, makeIdeaId,
+  serializeIdea, parseIdeaLine, serializeStatus, parseStatusLine,
+  parseIdeas, parseIdeaScroll, roadmapSplit,
+  ROADMAP_UPCOMING_MAX, ROADMAP_SHIPPED_MAX,
+  ideaB64Encode, ideaB64Decode,
+} from "./ideas.js";
+import {
+  COLLECT_REGISTRY_COORD, collectRecordCoord, collectFnv1a64, collectionCoordFor,
+  parseCollectRegistryIndex, parseCollectRecord, collectNameParts,
+  parseCollectionScroll, placementsForRealm, collectCellFor, nearestMeeting, COLLECT_MEET_RANGE,
+  collectBeatText, newCollectState, collectQueuedEntry, collectIsQueued,
+  collectVariantFor, queueCollect, collectRequestBody, applyCollectAnswer,
+  collectBoardLine, collectBookLines,
+} from "./collectibles.js";
+import {
+  XF_COPY_LINE, XF_BEAT_TEXT, XF_BEAT_TEXT_OG,
+  parseXFactorAnswer, newXFactorState, applyXFactorAnswer,
+  xWelcomeCopyLine, xGameSurfaceStrings,
+} from "./xfactor.js";
+import {
+  SHIPLOG_MAX, shipLogRows, shipLogHeadline, shipLogLine,
+} from "./shiplog.js";
+import {
+  WIKI_FEEDBACK_URL, feedbackUrl,
+} from "./feedback.js";
+import {
+  MP_TOGETHER_RADIUS, MP_BONUS_PER_FOX, MP_BONUS_CAP, MP_PULSE_HEAL,
+  MP_PULSE_COOLDOWN_MS, MP_MAX_REMOTES, MP_STATE_MS,
+  mpEncodeHello, mpEncodeState, mpEncodePulse, mpDecode,
+  mpNewRoster, mpRosterApply, mpSampleAt,
+  mpNewHouse, mpHouseApply, mpHouseNote,
+  mpBonusFor, mpTogether, mpBonusLanded, mpPulseReady, mpPulseJudge,
+} from "./mp.js";
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const bytesEqual = (a, b) =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
+function countBlock(data, b) {
+  let n = 0;
+  for (let i = 0; i < data.length; i++) if (data[i] === b) n++;
+  return n;
+}
+
+// --- kernels: WASM vs JS must agree bit for bit ----------------------
+const wasmBytes = readFileSync(new URL("./nova_core.wasm", import.meta.url));
+check("wasm instantiates", await kernels.init(wasmBytes));
+check("kernels report wasm", kernels.usingWasm === true);
+for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+  const enc = new TextEncoder().encode(s);
+  const inp = new Uint8Array(kernels._mem.buffer, kernels._ex.in_ptr(), enc.length);
+  inp.set(enc);
+  check(`hash wasm==js ${JSON.stringify(s.slice(0, 16))}`,
+    (kernels._ex.hash_bytes(enc.length) >>> 0) === hashStringJS(s));
+}
+{
+  const layer = new Uint8Array(LIFE_N * LIFE_N);
+  for (let i = 0; i < layer.length; i++) layer[i] = (i * 7919) % 5 === 0 ? 1 : 0;
+  const inp = new Uint8Array(kernels._mem.buffer, kernels._ex.in_ptr(), layer.length);
+  inp.set(layer);
+  kernels._ex.life_step(LIFE_N, LIFE_N);
+  const wasmLife = new Uint8Array(
+    new Uint8Array(kernels._mem.buffer, kernels._ex.out_ptr(), layer.length));
+  check("life wasm==js", Buffer.from(wasmLife).equals(Buffer.from(lifeStepJS(layer, LIFE_N, LIFE_N))));
+  check("foam wasm==js", kernels.foam(777, 20, 13) === genFoamJS(777, 20, 13));
+}
+
+// --- generation determinism: same subspace state -> same chunk -------
+{
+  const mk = () => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1);
+    s.getScroll("ashfall", 0, 0);
+    return s;
+  };
+  const a = mk(), b = mk();
+  for (const [realm, cx, cz] of [["nova", 0, 0], ["nova", 3, 0], ["nova", 4, 1],
+                                 ["nova", -1, 2], ["ashfall", 0, 0], ["ashfall", 2, -1]]) {
+    check(`genChunk deterministic (${realm} ${cx},${cz})`,
+      bytesEqual(genChunk(a, realm, cx, cz), genChunk(b, realm, cx, cz)));
+  }
+  // And a different realm/state really is a different world.
+  check("nova and ashfall chunks differ",
+    !bytesEqual(genChunk(a, "nova", 0, 0), genChunk(a, "ashfall", 0, 0)));
+}
+
+// --- the dungeon is in the generation --------------------------------
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  const chunk = genChunk(s, "nova", 3, 2); // x 48..63, z 32..47 — hall country
+  const at = (x, y, z) => chunkBlock(chunk, x - 48, y, z - 32);
+  check("deep stone block generated", at(DUNGEON.deepStone.x, DUNGEON.deepStone.y, DUNGEON.deepStone.z) === BLOCK.DEEPSTONE);
+  check("hall floor is brick", at(50, DUNGEON.floorY, 35) === BLOCK.BRICK);
+  check("hall interior is open", at(50, DUNGEON.floorY + 2, 35) === BLOCK.AIR);
+  check("hall wall is brick", baseBlockAt(s, "nova", DUNGEON.x0, DUNGEON.floorY + 2, 35) === BLOCK.BRICK);
+  check("shaft is carved at the mouth level",
+    baseBlockAt(s, "nova", DUNGEON.shaftX + 1, DUNGEON.ceilY + 4, DUNGEON.shaftZ + 1) !== BLOCK.STONE ||
+    baseBlockAt(s, "nova", DUNGEON.shaftX + 1, DUNGEON.ceilY + 4, DUNGEON.shaftZ + 1) === BLOCK.BRICK);
+}
+
+// --- physics: coupled Life == kernel Life when isolated --------------
+{
+  const s = new Subspace();
+  const sc = s.getScroll("nova", 0, 0);
+  const before = new Uint8Array(sc.grid);
+  s.tick(null);
+  check("isolated scroll step == kernel life step",
+    bytesEqual(sc.grid, lifeStepJS(before, LIFE_N, LIFE_N)));
+}
+
+// --- physics: a birth caused by the NEIGHBOR scroll -------------------
+{
+  const mk = (neighborHelps) => {
+    const s = new Subspace();
+    const A = s.getScroll("nova", 0, 0);
+    const B = s.getScroll("nova", 1, 0);
+    A.grid.fill(0); B.grid.fill(0);
+    // Two live cells in A beside the shared border...
+    A.grid[11 * LIFE_N + 31] = 1;
+    A.grid[11 * LIFE_N + 30] = 1;
+    // ...and the third neighbor lives in B, across the border.
+    if (neighborHelps) B.grid[11 * LIFE_N + 0] = 1;
+    s.tick(null);
+    return A.grid[12 * LIFE_N + 31];
+  };
+  check("birth on the edge caused by the neighbor scroll", mk(true) === 1);
+  check("no birth without the neighbor's cell", mk(false) === 0);
+}
+
+// --- generation: neighbor pressure feeds GROWTH, gradually (v3) -------
+{
+  const mk = (neighborAlive) => {
+    const s = new Subspace();
+    const west = s.getScroll("nova", 0, 0);
+    const here = s.getScroll("nova", 1, 0);
+    const far = s.getScroll("nova", 2, 0);
+    here.grid.fill(0); far.grid.fill(0);
+    if (neighborAlive) {
+      // Still-life blocks (2x2, stable forever under Life) packed
+      // along the shared edge: the neighbor's edge line stays half
+      // alive across all 80 ticks, so the pressure persists. (A
+      // full grid dies in one step; a plain line erodes.)
+      west.grid.fill(0);
+      for (let ry = 0; ry < LIFE_N; ry += 4) {
+        for (const cx of [LIFE_N - 2, LIFE_N - 1]) {
+          west.grid[ry * LIFE_N + cx] = 1;
+=== rift pin section ===
+    game.includes('if (!nfCon.cancel) results.push(["rift-veer", await nfLegVeer(20)]);') &&
+    game.includes('if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);'));
+  check("console: every leg reports a cancellation as its own outcome",
+    (game.match(/STOPPED  the walk was cancelled from the console\./g) || []).length === 3);
+  check("console: the stop control shows while a probe runs and hides after",
+    game.includes('$("nfconsole-stop").style.display = "";') &&
+    game.includes('$("nfconsole-stop").style.display = "none";'));
+  // The pads answer a touch directly: the same playNote call the
+  // click makes, wired a second time for touchstart.
+  check("touch: the note pads play through touchstart as well as click",
+    (game.match(/playNote\(Number\(el\.dataset\.note\) \+ 1\)/g) || []).length === 2 &&
+    game.includes('el.addEventListener("touchstart", (e) => {'));
+
+  // Rifts stand on the gravity surface (IP-1): standFeetY /
+  // surfaceStandY decide by the realm's own gravity; both link
+  // landings step out through surfaceStandY; the ring hangs
+  // toward the fox's body on either surface.
+  check("rift: standFeetY names the vault plane for an inverted realm",
+    game.includes("return CEIL_Y - 1;") &&
+    game.includes("? feetY : standFeetY(realmId, x, z),"));
+  // A2-GRAV fixture-fix re-pin (F-GAME-4): the count was 3 when only
+  // the definition and the two rift landings called surfaceStandY;
+  // the fixture fix adds exactly its two new gravity-aware call
+  // sites (respawnAtArrival, teleportTo), so the count is 5 — the
+  // assertion's intent (landings take the vault-aware stand) stands.
+  // EE 1348 re-pin: the collectibles encounter adds exactly one
+  // more gravity-aware call site — the standing figures stand
+  // through surfaceStandY — so the count is 6; the intent stands.
+  check("rift: surfaceStandY lands a step-out on the vault, not the ground",
+    game.includes("return CEIL_Y - 0.01;") &&
+    (game.match(/surfaceStandY\(/g) || []).length === 6);
+  check("rift: the ring's center rides toward the fox's body on either surface",
+    game.includes("const ringY = end.feetY + 1 + 0.65 *"));
+
+  // The Deep Stone's reach is the body's span (IP-2), at the quest
+  // check and the speedrun finish alike.
+  check("quest: reach is judged against the body's span, quest and speedrun alike",
+    (game.match(/state\.gravDir \* PHEIGHT/g) || []).length === 2);
+
+  // Small-screen layout: the media query stands in page and build.
+  check("layout: the small-screen corrections stand in page and build",
+    page.includes("@media (max-width: 680px)") && html.includes("@media (max-width: 680px)") &&
+    page.includes("#nfconsole { left: 6px; right: 6px; width: auto; top: 6px; z-index: 40; }"));
+}
+
+// --- EE 1034: wormhole tunnels — records, resolver, geometry --------------
+{
+  const endA = { realmId: "nova", mx: 20, mz: 8, dx: 1, dz: 0, floorY: 12, gdir: 1 };
+  const endB = { realmId: "ashfall", mx: 30, mz: 40, dx: 0, dz: -1, floorY: 9, gdir: 1 };
+  const t1 = makeTunnel("fox-one", endA, endB, 1000);
+  const parsed = parseTunnelScroll(tunnelLine(t1));
+  check("a craft line parses back to its tunnel",
+    parsed.length === 1 && parsed[0].kind === "tun" &&
+    parsed[0].tunnel.crafter === "fox-one" && parsed[0].tunnel.ends.a.mx === 20 &&
+    parsed[0].tunnel.ends.b.realmId === "ashfall" && parsed[0].ts === 1000);
+  const t2 = makeTunnel("fox-one", { ...endA, mx: 44 }, endB, 2000);
+  const t3 = makeTunnel("fox-two", endA, endB, 1500);
+  const records = [...parseTunnelScroll(tunnelLine(t1)),
+                   ...parseTunnelScroll(tunnelLine(t3)),
+                   ...parseTunnelScroll(tunnelLine(t2))];
+  const standing = resolveTunnels(records);
+  check("craft A->B twice: only the second stands for that crafter",
+    standing.filter((t) => t.crafter === "fox-one").length === 1 &&
+    standing.find((t) => t.crafter === "fox-one").ends.a.mx === 44);
+  check("another crafter's A->B stands alongside",
+    standing.some((t) => t.crafter === "fox-two" && t.ends.a.mx === 20));
+  const retired = resolveTunnels([...records,
+    ...parseTunnelScroll(tunnelRetireLine("fox-one", "nova", "ashfall", 3000))]);
+  check("a retirement record removes only the crafter's own tunnel",
+    retired.filter((t) => t.crafter === "fox-one").length === 0 &&
+    retired.some((t) => t.crafter === "fox-two"));
+  check("a standing tunnel serves a ring planted at its mouth",
+    standing.some((t) => t.crafter === "fox-two" && tunnelServes(t, "nova", "ashfall", 20.5, 8.5)));
+  check("no tunnel serves a ring far from every standing mouth",
+    !standing.some((t) => tunnelServes(t, "nova", "ashfall", 90.5, 90.5)));
+
+  // EE 1119: serving a LINK requires BOTH ends to match. A tunnel
+  // whose only one end matches is not served to the link.
+  const linkA = { realmId: "nova", x: 20.5, z: 8.5 };
+  const linkB = { realmId: "ashfall", x: 30.5, z: 40.5 };
+  check("EE 1119: a tunnel matching BOTH link ends is served to the link",
+    tunnelServesLink(t1, linkA, linkB) === true);
+  check("EE 1119: a tunnel whose only ONE end matches is NOT served to the link",
+    tunnelServes(t1, "nova", "ashfall", 20.5, 8.5) === true &&
+    tunnelServesLink(t1, linkA, { realmId: "ashfall", x: 90.5, z: 90.5 }) === false &&
+    tunnelServesLink(t1, { realmId: "nova", x: 90.5, z: 90.5 }, linkB) === false);
+  // The slope/Arrival coincidence: the slope link's Ashfall end
+  // (8.5, 11.9) sits within two blocks of the Arrival tunnel's
+  // Ashfall mouth (8, 11) (dist^2 0.16), but the Arrival tunnel's
+  // Nova end (8, 5) is far from the slope ring (10.5, 26.1), so
+  // the coincidence must resolve to the slope link's own tunnel
+=== fingerprint grep ===
+10:  kernels, hashStringJS, genFoamJS, lifeStepJS,
+166:  check(`hash wasm==js ${JSON.stringify(s.slice(0, 16))}`,
+167:    (kernels._ex.hash_bytes(enc.length) >>> 0) === hashStringJS(s));
+332:  check("666 routes to the Blade Guide portal, not the pocket hash-hop",
+334:  check("F-GAME-52: 666 names the Blade Guide realm at its home scroll (no hash offset)",
+337:  check("867 routes to the Call portal, not the pocket hash-hop",
+339:  check("F-GAME-52: 867 names the Jenny Codex realm at its home scroll (no hash offset)",
+342:  check("539 routes to the Weave portal, not the pocket hash-hop",
+347:  check("314 routes to the Round Rift portal, not the pocket hash-hop",
+355:  check("168 routes to The Workshop's Arrival, not the pocket hash-hop (F-GAME-47)",
+370:  check("a non-code chord still hash-hops exactly as before",
+1262:  const lh = (seed, x, z) => kernels.hash(`${seed}|${x},${z}`) / 4294967296;
+1336:  check("wg8-fingerprints-differ-across-realms",
+1342:      // the exported fingerprint recomputes from heightAt sampling
+1393:  // The fraction is the tree hash mod 6: over a large column sample
+1394:  // it lands at 1-in-6 (within hash tolerance), is a pure function
+1410:    "hash fraction ~1/6, pure, chunk-stable");
+1647:  // Gift keys: shape, hash commitment, the 100-credit price (P6).
+1653:    check("eco: the key hash is stable and key-shaped input matters",
+1661:      g.ok === true && rich.credits === 150 && g.line === giftIssuedLine(g.hash, "fox-a", 1234));
+1672:    check("eco: an issued gift key redeems", res.ok === true && res.hash === g.hash);
+1676:    const spentLedger = parseEcoLedger([g.line, giftRedeemedLine(g.hash, "fox-recip", 6000)].join("\n"));
+1930:  // over-long tokens (hashes, keys) are clipped for display.
+2606:  check("narration: the fight beats are demo35's re-recorded takes (hash-pinned, S-1)",
+4319:  check("P-5: every height fingerprint is its golden (wg8: ampDelta=0 realms unmoved; ampDelta>0 goldens re-derived from the §3.2 rule)",
+4362:  check("P-5: the eleven realms' fingerprints are pairwise distinct",
+4630:  check("P-6: the work is deterministic — same input, same result hash",
+4683:    solverResultLine("sol1-0", "hash-x", "fox-a", "na", 5000),
+4687:    resolveSolver(twoFox("hash-x")).pairs.length === 1 &&
+4688:    resolveSolver(twoFox("hash-x")).pairs[0].pair.join() === "fox-a,fox-b");
+4690:    resolveSolver(twoFox("hash-y")).pairs.length === 0);
+4696:    solverResultLine("sol1-0", "hash-x", "fox-a", "na", 5000),
+4698:    solverResultLine("sol1-0", "hash-x", "fox-copy", "nc", 7000),
+4708:    solverResultLine("sol1-0", "hash-x", "fox-a", "na", 5000),
+4709:    solverResultLine("sol1-0", "hash-x", "fox-b", "nb", 1100 + SOLVER_CLASS.LEASE_MS + 1),
+4715:  const mintRows = twoFox("hash-x");
+4746:    nextSolverUnit(twoFox("hash-x"), "fox-c", 9000) === 1);
+4749:  const stand = solverStanding(twoFox("hash-x"), "fox-a");
+4753:    solverFirstDay(twoFox("hash-x"), "fox-a") === solverDayKey(1000));
+5142:  check("T-3: the module scrolls reassemble into the Lite module (hash)",
+5732:  // The spawn rule: one in four, hashed on the scroll's own identity.
+5733:  check("husk: the rise hash is deterministic on the scroll's identity",
+5738:  check("husk: the rise hash says so about one time in four",
+5742:  // the hash says so; every other scroll-open monster is a surface thing.
+5748:    check("husk: every scroll-open husk stands where its scroll's hash says so",
+5751:    check("husk: Ashfall scrolls whose hash says no rise surface things, never husks",
+5882:  check("flicker: the rise hash is deterministic on the scroll's identity",
+5887:  check("flicker: the rise hash says so about one time in five",
+5898:    check("flicker: every scroll-open flicker stands where its scroll's hash says so",
+5901:    check("flicker: Nova scrolls whose hash says no rise surface things, never flickers",
+6082:  // The spawn rule: one in four, hashed on the scroll's own identity.
+6083:  check("bracehold: the rise hash is deterministic on the scroll's identity",
+6090:    check(`bracehold: the rise hash says so about one time in four (${seed})`,
+6095:  // realms, and only where the hash says so.
+6101:    check(`bracehold: every scroll-open bracehold in ${realm} stands where its scroll's hash says so`,
+6104:    check(`bracehold: ${realm} scrolls whose hash says no rise surface things, never braceholds`,
+6298:  // The spawn rule: one in four, hashed on the scroll's own identity.
+6299:  check("undercut: the rise hash is deterministic on the scroll's identity",
+6301:    undercutRises("delta-wood", 3, 5) === (kernels.hash("delta-wood|undercut|3,5") % 4 === 0) &&
+6302:    undercutRises("delta-wood", 7, 2) === (kernels.hash("delta-wood|undercut|7,2") % 4 === 0));
+6307:    check("undercut: the rise hash says so about one time in four (delta-wood)",
+6312:  // only where the hash says so.
+6318:    check("undercut: every scroll-open undercut in Delta Wood stands where its scroll's hash says so",
+6321:    check("undercut: Delta Wood scrolls whose hash says no rise surface things, never undercuts",
+7423:  // MW-1 asset manifest: the shipped OGG set, hash-verified in-tree.
+7447:    check("MW-1: track 01 is the re-tuned Nova loop (EE 1322 QC hash)",

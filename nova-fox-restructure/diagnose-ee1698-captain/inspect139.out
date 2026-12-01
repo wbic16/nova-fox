@@ -1,0 +1,126 @@
+--- console around failure ---
+118-[2026-11-30T12:06:59.043Z]   ok  the surface kind was featured before it could hurt (intro)
+119-[2026-11-30T12:06:59.043Z]   ok  the HUD's numeric HP drops with it
+120-[2026-11-30T12:06:59.043Z]   ok  reaching the Deep Stone completes the quest
+121-[2026-11-30T12:06:59.043Z]   ok  the hat is granted (inscribed)
+122-[2026-11-30T12:06:59.043Z]   ok  the quest fanfare is a chip melody (feedback #13)
+123-[2026-11-30T12:06:59.043Z]   ok  guide reaches its closing beat
+124-[2026-11-30T12:06:59.043Z]   ok  strike hint: nothing stands before the guardian is met
+125-[2026-11-30T12:06:59.043Z]   ok  strike hint: the Shadow is there to be met
+126-[2026-11-30T12:06:59.043Z]   ok  strike hint: the guardian's touch raises the encounter
+127-[2026-11-30T12:06:59.043Z]   ok  strike hint: the cap stands and names the assigned binding (WASD: F)
+128-[2026-11-30T12:06:59.043Z]   ok  strike hint: reassigning the scheme re-letters the cap (AWEF: the click)
+129-[2026-11-30T12:06:59.043Z]   ok  strike hint: and back again (WASD: F)
+130-[2026-11-30T12:06:59.043Z]   ok  strike hint: running away ends the encounter, and the cap fades on its own
+131-[2026-11-30T12:06:59.043Z]   ok  strike hint: the Shadow is there to be met again
+132-[2026-11-30T12:06:59.043Z]   ok  strike hint: re-entering the encounter raises the cap again
+133:[2026-11-30T12:06:59.043Z] FAIL  harness error: page exception: SyntaxError: Invalid or unexpected token
+--- last ok lines ---
+[2026-11-30T12:06:59.043Z]   ok  strike hint: reassigning the scheme re-letters the cap (AWEF: the click)
+[2026-11-30T12:06:59.043Z]   ok  strike hint: and back again (WASD: F)
+[2026-11-30T12:06:59.043Z]   ok  strike hint: running away ends the encounter, and the cap fades on its own
+[2026-11-30T12:06:59.043Z]   ok  strike hint: the Shadow is there to be met again
+[2026-11-30T12:06:59.043Z]   ok  strike hint: re-entering the encounter raises the cap again
+--- diag file patched regions ---
+  check("strike hint: running away ends the encounter, and the cap fades on its own",
+    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter fled") &&
+    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+      20000, "cap faded away"));
+  // Meet it again, and this time finish it — through the fox's own
+  // strike, aimed by hand each attempt as the Shadow moves.
+  check("strike hint: the Shadow is there to be met again", await meetShadow() === true);
+
+  // DIAG EE1698: install rAF heartbeat + 250 ms sampler at re-entry meet time.
+  await evalJs(`(() => {
+    window.__rafN = 0;
+    const rafTick = () => { window.__rafN++; requestAnimationFrame(rafTick); };
+    requestAnimationFrame(rafTick);
+    window.__diagSamples = [];
+    window.__diagStop = false;
+    window.__diagT0 = performance.now();
+    const sample = () => {
+      try {
+        const S = window.NOVA_FOX3;
+        const g = S.sub.monsters.find((m) => m.kind === "guardian");
+        const bs = S.bossState();
+        const rec = { t: Math.round(performance.now() - window.__diagT0),
+          raf: window.__rafN, enc: S.encounterState().guardian };
+        if (g) {
+          const wx = (g.px !== undefined ? g.px : g.gx) * 2 + 1.5;
+          const wz = (g.py !== undefined ? g.py : g.gy) * 2 + 1.5;
+          const dx = wx - S.state.pos.x, dz = wz - S.state.pos.z;
+          rec.g = { px: g.px, py: g.py, gx: g.gx, gy: g.gy, alive: g.alive,
+            engaged: !!g.engaged, boss: g.boss ? g.boss.state : null,
+            phase: bs ? bs.phase : null,
+            d2: Math.round((dx * dx + dz * dz) * 1000) / 1000 };
+        }
+        rec.fox = { hp: S.state.hp, dead: S.state.dead, realm: S.state.realm,
+          x: Math.round(S.state.pos.x * 100) / 100,
+          y: Math.round(S.state.pos.y * 100) / 100,
+          z: Math.round(S.state.pos.z * 100) / 100 };
+        window.__diagSamples.push(rec);
+      } catch (e) { window.__diagSamples.push({ err: String(e) }); }
+      if (!window.__diagStop) window.__diagTimer = setTimeout(sample, 250);
+    };
+    sample();
+    return true;
+  })()`);
+
+  check("strike hint: re-entering the encounter raises the cap again",
+    await waitFor("NOVA_FOX3.encounterState().guardian", 30000, "guardian encounter again"));
+
+  // DIAG EE1698: stop the sampler and dump every sample to the console.
+  await evalJs("window.__diagStop = true; true");
+  await sleep(300);
+  const diagDump = await evalJs(`(() => {
+    const sm = window.__diagSamples || [];
+    const lines = sm.map((r) => "DIAG-SAMPLE " + JSON.stringify(r));
+    const d2s = sm.filter((r) => r.g).map((r) => r.g.d2);
+    const encAt = sm.find((r) => r.enc);
+    const bossSeen = [...new Set(sm.filter((r) => r.g).map((r) => String(r.g.boss)))];
+    lines.push("DIAG-SUMMARY samples=" + sm.length +
+      " rafFirst=" + (sm.length ? sm[0].raf : null) +
+      " rafLast=" + (sm.length ? sm[sm.length - 1].raf : null) +
+      " encLatchMs=" + (encAt ? encAt.t : -1) +
+      " d2min=" + (d2s.length ? Math.min(...d2s) : null) +
+      " d2max=" + (d2s.length ? Math.max(...d2s) : null) +
+      " d2last=" + (d2s.length ? d2s[d2s.length - 1] : null) +
+      " bossSeen=" + bossSeen.join(","));
+    return lines.join("\n");
+  })()`);
+  console.log(diagDump);
+
+  let shadowDown = false;
+  let shadowIters = 0;
+  for (let i = 0; i < 90 && !shadowDown; i++) {
+    shadowIters = i + 1;
+    shadowDown = await evalJs(`(() => {
+      const S = NOVA_FOX3;
+      const g = S.sub.monsters.find((m) => m.kind === "guardian");
+      if (!g || !g.alive) return true;
+      const gx = g.gx * 2 + 1.5, gz = g.gy * 2 + 1.5;
+      const dx = S.state.pos.x - gx, dz = S.state.pos.z - gz;
+      const d = Math.hypot(dx, dz) || 1;
+      if (d > 2.6) { // close to striking distance, off its own square
+        S.state.pos.set(gx + (dx / d) * 2.2, 5.01, gz + (dz / d) * 2.2);
+        S.state.vel.set(0, 0, 0);
+      }
+      S.state.yaw = Math.atan2(-(gx - S.state.pos.x), -(gz - S.state.pos.z));
+      S.state.pitch = 0;
+      S.tryStrike();
+      const g2 = S.sub.monsters.find((m) => m.kind === "guardian");
+      return !g2 || !g2.alive;
+    })()`);
+    if (!shadowDown) await sleep(220);
+  }
+  const shadowDiag = await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return { gHp: g ? g.hp : null, gAlive: g ? g.alive : null, bossState: g && g.boss ? g.boss.state : null, hurtSeq: g ? g.hurtSeq : null, foxHp: NOVA_FOX3.state.hp, foxDead: NOVA_FOX3.state.dead }; })()`);
+  check("strike hint: the Shadow falls to the fox's own strike", shadowDown,
+    `gHp=${shadowDiag.gHp} gAlive=${shadowDiag.gAlive} bossState=${shadowDiag.bossState} hurtSeq=${shadowDiag.hurtSeq} foxHp=${shadowDiag.foxHp} foxDead=${shadowDiag.foxDead} iters=${shadowIters}`);
+  check("strike hint: the vanquish ends the encounter, and the cap fades",
+    await waitFor("!NOVA_FOX3.encounterState().guardian", 20000, "encounter won") &&
+    await waitFor("getComputedStyle(document.getElementById('striker')).display === 'none'",
+      20000, "cap faded after the kill"),
+    await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return "gHp=" + (g ? g.hp : null) + " gAlive=" + (g ? g.alive : null) + " bossState=" + (g && g.boss ? g.boss.state : null) + " hurtSeq=" + (g ? g.hurtSeq : null) + " foxHp=" + NOVA_FOX3.state.hp + " foxDead=" + NOVA_FOX3.state.dead + " iters=" + ${shadowIters}; })()`));
+
+  // THE BOARD: your own row, honestly labeled sync state.
+=== INSPECT DONE ===

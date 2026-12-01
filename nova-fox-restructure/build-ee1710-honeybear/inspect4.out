@@ -1,0 +1,260 @@
+=== buildMonsterMesh 5072,5330 ===
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "pillar" ? 0xf0c860 : kind === "mesa" ? 0xd9a441 : kind === "moss" ? 0x7fae5a : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "pillar" ? 1.2 : kind === "mesa" ? 1.4 : kind === "moss" ? 1.25 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    // THE CAPTAIN (F-GAME-90 slice 2, EE 1689): the guardian rebuilt
+    // whole as the 1928 captain of MONSTER-REDESIGN-UNCANNY §3.3 —
+    // bulk, belly, peg leg, captain's posture, filling the Hall door
+    // the way he filled the steamboat's bridge. The shared brick
+    // parts are cleared; this kind is built from its own parts,
+    // below. The kind id stays "guardian" and the shipped fight
+    // stands; this is body, gait, timing and voice only.
+    g.clear();
+    g.scale.setScalar(1.7);
+    const bulk = mat(0x14100c, 0x1a0f04, 0.35); // heavy coat-dark, warm at the seams
+    const bulkSoft = mat(0x241a10, 0x241205, 0.3);
+    const skinC = mat(0x9a7a5c, 0x2a1a0c, 0.3); // bare hands: his own skin, no gloves
+    const wood = mat(0x6a4a26, 0x201204, 0.25); // the peg's wood
+    const iron = mat(0x3a3f46, 0x11141a, 0.5); // the peg's iron shoe
+    // Bulk and belly: a torso that leans its weight forward, a belly
+    // sphere carried low — the captain's posture, kept too long.
+    const torsoC = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.72, 0.92), bulk);
+    torsoC.position.set(0, 1.18, 0);
+    g.add(torsoC);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.46, 14, 12), bulkSoft);
+    belly.scale.set(1.05, 0.92, 1.0);
+    belly.position.set(0.14, 0.86, 0);
+    g.add(belly);
+    const hips = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.78), bulk);
+    hips.position.set(0, 0.62, 0);
+    g.add(hips);
+    // Legs: one whole leg with a boot; one PEG — on the wrong side
+    // from the 1928 frames (the frames carry the peg on the other
+    // side; his is here, at +z). The peg is wood with its grain
+    // showing — three growth rings stood proud along the shaft —
+    // and an iron shoe at its foot.
+    const captainLegs = {};
+    {
+      const wholeG = new THREE.Group();
+      wholeG.position.set(0, 0.62, -0.24);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.44, 8), bulk);
+      shin.position.y = -0.24;
+      wholeG.add(shin);
+      const boot = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), bulkSoft);
+      boot.scale.set(1.5, 0.55, 0.9);
+      boot.position.set(0.09, -0.52, 0);
+      wholeG.add(boot);
+      g.add(wholeG);
+      captainLegs.whole = wholeG;
+      const pegG = new THREE.Group();
+      pegG.position.set(0, 0.62, 0.24); // the peg leg — the wrong side, by design
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.042, 0.46, 8), wood);
+      shaft.position.y = -0.25;
+      pegG.add(shaft);
+      for (let r = 0; r < 3; r++) { // the wood grain: growth rings stood proud
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.056 - r * 0.004, 0.008, 6, 12), bulkSoft);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = -0.12 - r * 0.13;
+        pegG.add(ring);
+      }
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.13), iron); // the iron shoe
+      shoe.position.set(0.04, -0.52, 0);
+      pegG.add(shoe);
+      g.add(pegG);
+      captainLegs.peg = pegG;
+    }
+    // Arms with hands that can fully close: four fingers per hand,
+    // each a group the still phase curls shut on nothing, slowly
+    // (syncCaptain drives them from captainGripClose).
+    const captainArms = [];
+    const captainFingers = [];
+    for (const sd of [-1, 1]) {
+      const armG = new THREE.Group();
+      armG.position.set(0, 1.42, sd * 0.52);
+      armG.rotation.x = sd * 0.62; // hang down and out, heavy
+      const upperA = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.42, 8), bulk);
+      upperA.position.y = -0.21;
+      armG.add(upperA);
+      const foreA = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.36, 8), bulkSoft);
+      foreA.position.y = -0.58;
+      armG.add(foreA);
+      const hand = new THREE.Group();
+      hand.position.y = -0.8;
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), skinC);
+      palm.scale.set(1, 0.8, 1.2);
+      hand.add(palm);
+      for (let f = 0; f < 4; f++) { // the 1928 count: four fingers
+        const finger = new THREE.Group();
+        finger.position.set(0.01, -0.07, -0.066 + f * 0.044);
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.017, 0.11, 6), skinC);
+        seg.position.y = -0.05;
+        finger.add(seg);
+        hand.add(finger);
+        captainFingers.push(finger);
+      }
+      armG.add(hand);
+      g.add(armG);
+      captainArms.push(armG);
+    }
+    // The head: 8% too small for the bulk (captainHeadD), wearing
+    // the captain's cap. Small close-set eyes that track the fox
+    // (syncCaptain's lagged head carries them); he never blinks.
+    const headG = new THREE.Group();
+    headG.position.set(0.1, CAPTAIN_TOTAL_H - captainHeadD() / 2, 0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(captainHeadD() / 2, 16, 12), skinC);
+    headG.add(head);
+    const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.32, 0.12, 12), bulk);
+    capTop.position.y = captainHeadD() * 0.32;
+    headG.add(capTop);
+    const capBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.035, 12), bulkSoft);
+    capBrim.position.set(0.06, captainHeadD() * 0.22, 0);
+    headG.add(capBrim);
+    const captainEyes = {};
+    for (const sd of [-1, 1]) {
+      const eyeG = new THREE.Group();
+      eyeG.position.set(captainHeadD() * 0.44, 0.03, sd * 0.075); // small, close-set
+      const white = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), mat(0xe8e0d0, 0x665544, 0.5));
+      white.scale.set(0.5, 1.1, 0.8);
+      eyeG.add(white);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), mat(0x060606, 0x000000, 0));
+      pupil.position.set(0.016, 0, 0);
+      eyeG.add(pupil);
+      const shine = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })); // NOT via mat(): never faded
+      shine.position.set(0.024, 0.014, 0.006);
+      eyeG.add(shine);
+      headG.add(eyeG);
+      if (sd > 0) captainEyes.left = eyeG; else captainEyes.right = eyeG;
+    }
+    // The mouth: shut at rest; it opens ONLY for the roar
+    // (syncCaptain, from captainMouthOpen). Behind it, teeth —
+    // an upper row, slightly uneven.
+    const mouthG = new THREE.Group();
+    mouthG.position.set(captainHeadD() * 0.46, -0.11, 0);
+    mouthG.rotation.y = Math.PI / 2;
+    const mouthHole = new THREE.Mesh(new THREE.CircleGeometry(0.085, 12), mat(0x050505, 0x000000, 0));
+    mouthHole.scale.set(1, 0.4, 1);
+    mouthG.add(mouthHole);
+    const captainTeeth = [];
+    const toothHeightsC = [0.04, 0.052, 0.036, 0.048, 0.042]; // slightly uneven, on purpose
+    toothHeightsC.forEach((th, i2) => {
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.03, th, 0.014), mat(0xd9d2c2, 0x444038, 0.35));
+      tooth.position.set(-0.055 + i2 * 0.028, -th / 2 + 0.028, 0.004);
+      mouthG.add(tooth);
+      captainTeeth.push(tooth);
+    });
+    headG.add(mouthG);
+    g.add(headG);
+    // Breath fog in the Hall's cold, from the mouth only, never the
+    // nose: a small soft plane at the mouth, driven by syncCaptain
+    // during the still phase. A basic material, NOT via mat() — the
+    // fog is syncCaptain's to fade, not the glimpse fade's.
+    const captainFog = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.18),
+      new THREE.MeshBasicMaterial({ color: 0xcfd8e6, transparent: true, opacity: 0, depthWrite: false }));
+    captainFog.position.set(0.34, -0.11, 0);
+    captainFog.rotation.y = Math.PI / 2;
+    headG.add(captainFog);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    // (Rebuilt here, after the clear, exactly as shipped.)
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+    heart.position.set(0.5, 1.12, 0);
+    heart.rotation.y = Math.PI / 2;
+    g.add(heart);
+    g.userData.heartMesh = heart;
+    g.userData.captainHead = headG;
+    g.userData.captainFace = headG; // the face itself: syncCaptain never re-expresses it (captainFaceFor)
+    g.userData.captainEyes = captainEyes;
+    g.userData.captainMouth = mouthG;
+    g.userData.captainTeeth = captainTeeth;
+    g.userData.captainFingers = captainFingers;
+    g.userData.captainArms = captainArms;
+    g.userData.captainLegs = captainLegs;
+    g.userData.captainPeg = captainLegs.peg;
+    g.userData.captainFog = captainFog;
+  }
+  if (kind === "husk") {
+    // Item #6 (THE CINDER HUSK): a glimmer that burned and did not
+    // go out — near-black body, ember-orange studs, emissive crack
+    // seams, a low steady light, one step larger than a glimmer.
+    g.scale.setScalar(1.3);
+    dark.color.set(0x0b0908); dark.emissive.set(0xff4400); dark.emissiveIntensity = 0.35;
+    studMat.color.set(0x2a1408); studMat.emissive.set(0xff6a00); studMat.emissiveIntensity = 1.1;
+    const seamMat = mat(0x1a0d06, 0xff5500, 1.6);
+    for (const [sy2, sz2, len] of [[0.95, 0.12, 0.7], [0.8, -0.26, 0.45], [1.15, -0.05, 0.3]]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.07), seamMat);
+      seam.position.set(0.54, sy2, sz2);
+      g.add(seam);
+    }
+    const glow = new THREE.PointLight(0xff5a1a, 0.55, 7); // low and steady, never bright
+    glow.position.y = 1.0;
+    g.add(glow);
+  }
+  if (kind === "bracehold") {
+    // THE BRACEHOLD: squat and wide, planted on a flat terrace-step
+    // plinth of its realm's stone; the studs read in a level row
+    // like a terrace edge; low steady eyes. No PointLight of its
+    // own — the husk owns the low light; this thing owns stillness.
+    g.scale.setScalar(1.1);
+    dark.color.set(0x0d0f14); dark.emissive.set(0x2a1e08); dark.emissiveIntensity = 0.3;
+    body.scale.set(1.35, 0.72, 1.15); // squat and wide
+    body.position.y = 0.78;
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.5), legMat);
+    plinth.position.y = 0.11;
+    g.add(plinth);
+    studMat.color.set(0x3a332a); studMat.emissive.set(0x8a6a2a); studMat.emissiveIntensity = 0.5;
+  }
+  if (kind === "flicker") {
+    // THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker rebuilt
+    // whole as the 1928 mouse of MONSTER-REDESIGN-UNCANNY §3.1 —
+    // round ears on a round head (head : total = 1 : 2.2), button

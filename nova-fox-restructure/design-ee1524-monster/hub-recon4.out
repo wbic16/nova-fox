@@ -1,0 +1,380 @@
+===ATMOSPHERE all realms===
+// per-realm constants from the demo71 palette records.
+export const HOME_PALETTE = {
+  fogNear: 34, fogFar: 110, hemiI: 0.95, sunI: 1.6,
+};
+export const REALM_PALETTES = {
+  ashfall: { fogNear: 26, fogFar: 88, hemiI: 0.7, sunI: 1.25 },
+  "ni-knight": { fogNear: 30, fogFar: 100, hemiI: 0.8, sunI: 1.35 },
+  logos: { fogNear: 32, fogFar: 105, hemiI: 0.85, sunI: 1.55 },
+  elven: { fogNear: 30, fogFar: 100, hemiI: 0.8, sunI: 1.3 },
+  orchid: { fogNear: 30, fogFar: 98, hemiI: 0.8, sunI: 1.35 },
+  halycon: { fogNear: 36, fogFar: 120, hemiI: 1.1, sunI: 1.7 },
+  delta: { fogNear: 30, fogFar: 102, hemiI: 0.85, sunI: 1.4 },
+  willow: { fogNear: 30, fogFar: 100, hemiI: 0.85, sunI: 1.45 },
+  plain: { fogNear: 32, fogFar: 108, hemiI: 0.95, sunI: 1.7 },
+  trust: { fogNear: 28, fogFar: 92, hemiI: 0.75, sunI: 1.3 },
+};
+// The coordinate -> color rule (design \§2.1, exact): read
+// c = realmCoord(id) as triplets T1=(c0,c1,c2), T2=(c3,c4,c5),
+// T3=(c6,c7,c8). k(v) = ((v-1) mod 15 + 1) x 17 for v >= 1, k(0) = 0;
+// K(triplet) is the (R,G,B) byte triple of k() over the triplet.
+// accent=K(T1) raw; accent2=K(T2) raw; hemiSky=mix(K(T3),white,0.45);
+// sun=mix(K(T3),white,0.68); fog=dark(K(T1),0.16) (per-channel floor);
+// hemiGround=dark(K(T2),0.14); tint=mix(K(T1),white,0.72); atlas hue =
+// HSL hue of accent in degrees (0 if grey); atlas sat = 1.0 if accent
+// is grey, else clamp(HSL sat of accent, 0.85, 1.10); void stays
+===SURFACE BLOCK map===
+const TUNNEL_BLOCKS = {
+  // A2-CARVE (EE 1245): every realm lines its half of the bore in its
+  // OWN block — one distinct substance per band, all eleven realms —
+  // so the kaleido blend in tunnelBlockAt can actually show the two
+  // realities meeting in the carved walls.
+  nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+  logos: BLOCK.SANDSTONE, willow: BLOCK.MOSS, elven: BLOCK.WOOD,
+  delta: BLOCK.SHALE, halycon: BLOCK.VAULT,
+  "ni-knight": BLOCK.BRICK, orchid: BLOCK.DEEPSTONE, plain: BLOCK.BEDROCK,
+  workshop: BLOCK.CRYSTAL, // EE ~1395: the Workshop lines its bore in crystal — a twelfth distinct lining for a twelfth realm
+  "blade-guide": BLOCK.EMBER, // F-GAME-52: the Blade Guide lines its bore in ember — a thirteenth distinct lining for a thirteenth realm
+  "jenny-codex": BLOCK.REDROCK, // F-GAME-52: the Jenny Codex lines its bore in redrock — a fourteenth distinct lining for a fourteenth realm
+};
+export function tunnelBlockFor(realmId) {
+  return TUNNEL_BLOCKS[realmId] ?? BLOCK.STONE;
+}
+===HALYCON surface dressing===
+    // Ni-Knight is stone-flagged, Logos wears sandstone (gold
+    // mesas), Delta's river bed is sandstone, Elven shade is
+    // moss-dominant. P-5: the caps and thresholds are the realm's
+    // recorded mix (REALM_GEN) — the same values, one record —
+    // and the meadow reads are clustered by the patch field.
+    const seed = realmById(realmId).seed;
+    if (g.mix === "flags") {
+      return (x + z) % 17 === 0 ? BLOCK.BRICK : BLOCK.STONE;
+    }
+    if (g.mix === "sand") return BLOCK.SANDSTONE;
+    if (g.mix === "pale") {
+      // Halycon's pale flats: sandstone dusted with shale where
+      // the patch field rides high. (EE 995 left Halycon's surface
+      // byte-identical to Logos'; P-5 parts the mixes measurably.)
+      return patchField(realmId, x, z) > 0.55
+        ? BLOCK.SHALE : BLOCK.SANDSTONE;
+    }
+    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+    // The worn path (nova): the walk from the arrival pad to the
+    // Hall's shaft, worn into the dress. Surface only.
+    if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+    // The meadow mix, clustered (P-5): the slow patch field
+    // (cell 26) breathes on both thresholds, so moss gathers
+    // into meadows and dry sandstone into flats — no two
+    // stretches alike, and none of it static.
+    const patch = patchField(realmId, x, z) - 0.5;
+    }
+  }
+
+  // Trees (Nova Prime) / dead snags (Ashfall): placed per column from
+  // the seed hash, with a 2-block margin pass so canopies cross chunk
+  // borders seamlessly. v5 (feedback #16): the density breathes with
+  // a slow grove noise — woods gather into groves, clearings open
+  // between them, and a realm stops reading as one even scatter.
+  // EE 995 (item 3): a realm's trees wear its own form — Elven
+  // shade stands dense and tall, willows droop wide, Ni-Knight
+  // raises stone pillars instead of trees, Halycon stands bare.
+  // P-5: the styles are REALM_GEN's density + form, derived here
+  // so the record and the generator can never disagree.
+  const TREE_STYLES = Object.fromEntries(REALMS.map((r) => {
+    const gg = realmGenParams(r.id);
+    return [r.id, { p: gg.density, trunk: gg.trunk, canopy: gg.canopy }];
+  }));
+  const tstyle = TREE_STYLES[realmId] || TREE_STYLES.nova;
+  const treeP = tstyle.p;
+  for (let z = z0 - 2; z < z0 + CHUNK + 2; z++) {
+    for (let x = x0 - 2; x < x0 + CHUNK + 2; x++) {
+===PACK lists _noteSeen / strike share===
+374:// EE 1088 (P-3): monsters, second pass — the pack remembers, and the
+376:export const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+440:export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+507:// and never calls a pack — it is solitary (Item #6) — and no kind
+508:// summons here at all: a struck glimmer's pack already answers
+509:// through the strike share, and a second caller would double it.
+515:  undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+517:  thicket: [6, 16], // THE THICKET: Shaded at 6, Canopied at 16 — between the glimmer's quick kindling and the bracehold's slow deepening; its escalation is the pack in the canopy
+1783:      // its fight clock and the pack's memory, and the branches
+1897:        // the pack's last known place, shared with the pack.
+1898:        if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy); // THE FLICKER shares the pack's memory exactly as a glimmer
+1899:        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+1900:        if (m.kind === "thicket") this._noteSeen(m, pcx, pcy); // THE THICKET shares the pack's memory exactly as a glimmer
+1913:          this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
+2223:  // becomes the pack's last known place: packmates within the
+2224:  // strike-aggro radius (the pack is the group that already answers
+2226:  // pack — not just the one who saw him — searches the same ground.
+2227:  _noteSeen(m, pcx, pcy) {
+2235:      if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+2238:      else if (!o.mode) o.mode = "hunt"; // at rest: it joins the pack's hunt
+2243:  // the pack's memory of the fox clear together — the thing is a
+2292:  // EE 1088 (P-3): the search. The pack has lost the fox; it goes to
+2303:        "the pack has lost the fox — it searches where he was last known");
+2310:        "the search cools — the pack disperses, each to where it rose");
+2336:      // EE 1088 (P-3): the pack's memory — where the fox was last
+2472:        // EE 1034 (item 3): the pack answers a blow. Surface things
+2475:        // solitary — its blow calls no pack (and, its kind not
+2476:        // being "surface", a pack call never reaches it either).
+3272:// ashfall (68,22,64), placed 7, pack +1 of 6, +0 of 7.)
+    m.recoilTicks = RECOIL_TICKS;
+    m.hurtSeq = (m.hurtSeq || 0) + 1;
+    if (m.hp > 0) {
+      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+      // phase pinned, there to be struck at — and hunts the fox
+      // past its haunt until the grudge cools (the monster step
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group. Item #6: the husk is
+        // solitary — its blow calls no pack (and, its kind not
+        // being "surface", a pack call never reaches it either).
+        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+              o.realmId !== m.realmId) continue;
+          const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+          if (pdx * pdx + pdy * pdy > 64) continue;
+          o.aggro = true;
+          o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+        }
+  // a blow together) are told, so when the trail dies the whole
+  // pack — not just the one who saw him — searches the same ground.
+  _noteSeen(m, pcx, pcy) {
+    m.mode = "hunt";
+    m.lastKnown = { x: pcx, y: pcy };
+    m.searchTicks = 0;
+    for (const o of this.monsters) {
+      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+          o.realmId !== m.realmId) continue;
+      const dx = o.gx - m.gx, dy = o.gy - m.gy;
+      if (dx * dx + dy * dy > PACK_SHARE_CELLS * PACK_SHARE_CELLS) continue;
+      o.lastKnown = { x: pcx, y: pcy };
+      if (o.mode === "search") o.searchTicks = SEARCH_TICKS; // fresh trail: full clock
+      else if (!o.mode) o.mode = "hunt"; // at rest: it joins the pack's hunt
+    }
+  }
+
+  // F-GAME-33 (EE 1328): let go. The latch, the fight clock and
+  // the pack's memory of the fox clear together — the thing is a
+  // never-engaged thing again: it drifts home in the hunt's own
+  // else-branch, rests there, and can sink under the reaper's
+  // ordinary unwatched rule. Written in the log, like the engage.
+  _disengage(m) {
+    m.engaged = false;
+    m.beyondTicks = 0;
+    m.reengageTicks = REENGAGE_TICKS; // F-GAME-42: the hysteresis window opens with the break
+    m.fightTicks = 0;
+    m.fightStage = 0;
+    m.nextActionTick = 0;
+    m.actionSeq = 0;
+    m.guardTicks = 0;
+    m.mode = null;
+    m.lastKnown = null;
+    m.searchTicks = 0;
+    this.log("disengage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+      "the fox is gone from its world — the dark thing lets go and turns for home");
+  }
+
+  // F-GAME-43 (EE 1368): the login guard. Armed by the view at
+  // spawn (game3.js, beside the Arrival placement): for up to
+  // LOGIN_GUARD_TICKS the fox's threshold is safe — engagements
+===SNARE skip list===
+1735:      // P-4: the flute snare counts down in ticks, beside the
+1736:      // aggro grudge; `snared` is this tick's truth, read before
+1737:      // the count falls so a fresh snare slows its first tick.
+1738:      const snared = m.kind !== "husk" && (m.snareTicks || 0) > 0; // Item #6: the husk is deaf — a stamped snare field never slows it
+1739:      if (snared) m.snareTicks--;
+1850:            const cyc = flickerCycleTicks(snared);
+1859:              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+1878:        // the step-split accumulators (snare x0.5, husk x0.5,
+1882:        // integer carry. (snaredSteps / huskSteps / braceholdSteps
+1887:        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+1888:        else if (m.kind === "flicker" && flickerTransit) { /* flicker transit pace already set above (the burst pace, or 0 on the stop) — the snare's factor must not re-split it */ }
+1889:        else if (snared) pace = steps * SNARE_FACTOR;
+1907:          const cyc = flickerCycleTicks(snared);
+1911:          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+1913:          this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
+1919:          : m.kind === "bracehold" ? (snared ? speed * SNARE_FACTOR * SNARE_FACTOR : speed * SNARE_FACTOR)
+1920:          : snared ? speed * SNARE_FACTOR : speed;
+1923:          const cyc = flickerCycleTicks(snared);
+1927:          homePace = bursting ? (snared ? speed : speed * 2) : 0;
+2349:      _braceAcc: 0, // THE BRACEHOLD: its own pace ledger — never the husk's, never the snare's
+2548:      // discipline (the hunt's steps, the snare's split, the husk's
+3319:// read-only by construction, the snare is a field on the monster,
+3362:// The flute snare: a thing of the dark that hears the spectral
+3366:// halving is an accumulator carried on the monster: snaredSteps
+3372:export function snareStepSplit(acc, steps) {
+3377:export function snaredSteps(m, steps) {
+3378:  const [whole, acc] = snareStepSplit(m._snareAcc, steps);
+3379:  m._snareAcc = acc;
+3384:// nature, not by status — the snare's step-split discipline above
+3385:// applied through its own accumulator (never the snare's field:
+3389:  const [whole, acc] = snareStepSplit(m._huskAcc, steps);
+3404:// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
+3409:export function flickerCycleTicks(snared) {
+3410:  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+3418:// the snare's is the snare's, and this thing hears the flute, so a
+3419:// snare splits its already-split steps again in the hunt). Over
+3422:  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+===PORTAL_ORDER game3===
+    if (btn) btn.textContent = "log in to save your game";
+  }
+}
+
+// ---------- realms panel -----------------------------------------------------------------
+
+// The ten portals in rainbow order (item 7's bands), home last.
+const PORTAL_ORDER = ["trust", "ashfall", "logos", "willow", "elven", "delta",
+  "halycon", "ni-knight", "orchid", "plain", "nova"];
+function renderRealms() {
+  // EE 995 (item 4): the map of realms is the PORTAL PANEL — one
+  // action (M, or the map button) lists the ten rift portals in
+  // rainbow order with their band chips; choosing a realm brings
+  // its portal up where the fox stands (openRift plants both ends
+  // and raises the ring), ready to step into. Every realm is open.
+===mesh head===
+function buildMonsterMesh(kind) {
+  // Brick-built (feedback #7): the dark things are assembled from
+  // blocks and studs like everything else in the world — plastic,
+  // snapped together, wrong. Materials are transparent so the view
+  // can FADE a thing in and out (feedback #6): nothing pops.
+  const g = new THREE.Group();
+  const mats = [];
+  const mat = (color, emissive, ei) => {
+    const m = new THREE.MeshLambertMaterial({
+      color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+===test reach section tail (pattern for new section)===
+      s.strikeMonster(u2) === true && !u2.alive);
+  }
+  check("reach: fight-clock tables — stages [7,17] Flat/Level/Crossed, actions lunge/spit/guard, base 5",
+    JSON.stringify(FIGHT_STAGE_TICKS.reach) === JSON.stringify([7, 17]) &&
+    JSON.stringify(FIGHT_STAGE_NAMES.reach) === JSON.stringify(["Flat", "Level", "Crossed"]) &&
+    JSON.stringify(MONSTER_ACTIONS.reach) === JSON.stringify(["lunge", "spit", "guard"]) &&
+    FIGHT_ACTION_BASE_TICKS.reach === 5 &&
+    monsterFightStage("reach", 6) === 0 && monsterFightStage("reach", 7) === 1 &&
+    monsterFightStage("reach", 17) === 2 &&
+    monsterActionInterval("reach", 0) === 5 && monsterActionInterval("reach", 2) === 3);
+  check("reach: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut/stratum/thicket/bloom precedent)",
+    MONSTER_ACCEL.reach === undefined && monsterAccelFor({ kind: "reach" }) === 1.0);
+  check("reach: the spit-range ternary IS extended on the withe precedent — range 9 is husk+withe+reach's",
+    worldSrc.includes('const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach") ? 9 : 11;'));
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 10, 10, "reach");
+    const fox = { realmId: "plain", bx: 21, bz: 21 };
+    for (let i = 0; i < 6; i++) s.tick(fox);
+    const evs = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action !== "morph");
+    check("reach: its first fight action is the lunge (lunge leads the cycle)",
+      evs.length >= 1 && evs[0].action === "lunge",
+      `evs=${JSON.stringify(evs.map((e) => e.action))}`);
+    for (let i = 0; i < 11; i++) s.tick(fox);
+    check("reach: it morphs on its fight clock — Crossed at 17 fight ticks",
+      u.fightStage === 2 && u.fightTicks === 17, `stage=${u.fightStage} ticks=${u.fightTicks}`);
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 10, 10, "reach");
+    s.tickCount = 100;
+    u.actionSeq = 1; u.nextActionTick = 100;
+    s._fightTick(u, 19, 10);
+    const evs9 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("reach: its spit reaches at range 9 (the short reach)", evs9.length === 1 && evs9[0].damage === 1,
+      `evs=${JSON.stringify(evs9)}`);
+    u.actionSeq = 1; u.nextActionTick = 100;
+    s._fightTick(u, 20, 10);
+    const evs10 = s.drainFightEvents().filter((e) => e.monsterId === u.id && e.action === "spit");
+    check("reach: its spit does NOT reach at range 10 — the 10-11 band is safe footing", evs10.length === 0,
+      `evs=${JSON.stringify(evs10)}`);
+  }
+  // Solitary: NO pack strike-share and NO pack memory in EITHER direction.
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 12, 12, "reach");
+    const pal = s.spawnMonster("plain", 15, 12, "surface");
+    s.strikeMonster(u);
+    check("reach: striking a reach wakes no pack — it is solitary",
+      u.aggro === true && !pal.aggro && !pal.engaged);
+    const s2 = new Subspace();
+    s2.getScroll("plain", 0, 0);
+    s2.monsters.length = 0;
+    const m2 = s2.spawnMonster("plain", 12, 12, "surface");
+    const u2 = s2.spawnMonster("plain", 15, 12, "reach");
+    s2.strikeMonster(m2);
+    check("reach: a struck glimmer's pack call never reaches a reach",
+      m2.aggro === true && !u2.aggro && !u2.engaged);
+    const s3 = new Subspace();
+    s3.getScroll("plain", 0, 0);
+    s3.monsters.length = 0;
+    const u3 = s3.spawnMonster("plain", 12, 12, "reach");
+    const kin = s3.spawnMonster("plain", 15, 12, "reach");
+    s3.strikeMonster(u3);
+    check("reach: striking one reach wakes no reach kin either",
+      u3.aggro === true && !kin.aggro && !kin.engaged);
+    s2._noteSeen(m2, 12, 12);
+    check("reach: the pack's shared memory is NOT told to a reach",
+      u2.lastKnown === null && u2.mode === null);
+    check("reach: a reach's sighting is never shared to the pack (no _noteSeen call-site names reach)",
+      !worldSrc.includes('m.kind === "reach") this._noteSeen') &&
+      !worldSrc.includes('"reach") this._noteSeen'));
+  }
+  {
+    const s = new Subspace();
+    s.getScroll("plain", 0, 0);
+    s.monsters.length = 0;
+    const u = s.spawnMonster("plain", 12, 12, "reach");
+    u.guardTicks = 3;
+    const hp0 = u.hp;
+    check("reach: a guarded strike glances — no damage, guard spent, no recoil",
+      s.strikeMonster(u) === false && u.hp === hp0 &&
+      u.guardTicks === 0 && (u.recoilTicks || 0) === 0);
+    check("reach: the glance spends the guard — the next strike lands true",
+      s.strikeMonster(u) === false && u.hp === hp0 - 1);

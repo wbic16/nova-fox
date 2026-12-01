@@ -1,0 +1,126 @@
+=== gravityStep anywhere at stamp ===
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/game3.js:7251:    const pull = gravityStep(state.dialMag, state.dialFreq, state.gravDir, performance.now() / 1000);
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/gdial.js:262:export function gravityStep(magIndex, freqIndex, gravDir, tSec) {
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/probe-gdial.mjs:15:  dialRangeUnlocked, proposeDial, gravityStep, shiftGate,
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/probe-gdial.mjs:38:  const pull = gravityStep(FREE_MAG, FREE_FREQ, 1, 12);
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/probe-gdial.mjs:52:  const pull = gravityStep(set.mag, set.freq, 1, 0);
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:124:  interpretLock, clampStop, dialRangeUnlocked, proposeDial, gravityStep,
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5050:  const std = gravityStep(FREE_MAG, FREE_FREQ, 1, 0);
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5055:    gravityStep(2, 0, -1, 1.7).perSec === -GRAV_BASE);
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5057:    gravityStep(0, 0, 1, 0).perSec === GRAV_BASE * 0.25 &&
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5058:    gravityStep(4, 0, 1, 0).perSec === GRAV_BASE * 2 &&
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5059:    gravityStep(4, 0, 1, 0).terminal === TERM_BASE * 2 &&
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5060:    gravityStep(1, 0, 1, 0).terminal === TERM_BASE * 0.5);
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5061:  const hum = gravityStep(2, 2, 1, 0.25); // Pulse is 1 Hz; quarter period is the crest
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5066:    gravityStep(2, 2, 1, 0).ripple === 1);
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/test3.mjs:5519:  // end), gravityStep's Standard pull (23/s^2, terminal 26),
+=== GRAV_BASE ===
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/gdial.js:20:export const GRAV_BASE = 23; // the shipped pull, units/s^2
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/gdial.js:46:// Still is silent — no ripple. The others breathe GRAV_BASE.
+4d88d85d16e22a22ae87b9dd7cbbe72f46ff7f6c:builds/demo176/gdial.js:269:    perSec: GRAV_BASE * mag * ripple * dir,
+===== strikeMonster death 3345-3430 world.js =====
+    if (!m.alive) return false;
+    // A2-MONSTER: a braced thing turns the blow — the guard/brace
+    // action's whole worth. The glance spends the brace, deals
+    // nothing, and does not count as a landed strike (no recoil).
+    // THE BRACEHOLD: its brace turns only a FRONTAL blow (the fox
+    // inside its heading arc, the F-GAME-41 gate read the other
+    // way) — a strike from behind its arc lands true and does not
+    // spend the brace. With no striker cell named, the old rule
+    // stands whole (the blow is read as frontal).
+    if ((m.guardTicks || 0) > 0) {
+      const rearArc = m.kind === "bracehold" && strikerCell &&
+        facingErrorRad(m, strikerCell.x, strikerCell.y) > MONSTER_STRIKE_ARC_RAD + 1e-9;
+      if (!rearArc) {
+        m.guardTicks = 0;
+        this.log("guard", realmById(m.realmId).name,
+          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} braces — the strike glances off`);
+        return false;
+      }
+    }
+    m.hp--;
+    m.hitsTaken = (m.hitsTaken || 0) + 1; // F-GAME-96: a landed strike counts toward this fight's aggression (the glance above returns before this line; a miss never calls strikeMonster)
+    // A2-MONSTER: every landed strike recoils the thing — the view
+    // flinches its mesh on recoilTicks (the countdown lives
+    // here; movement does not — the hunt's discipline is pinned). hurtSeq lets the view sound
+    // the hurt noise exactly when a strike truly landed.
+    m.recoilTicks = RECOIL_TICKS;
+    m.strikeFlinchTicks = STRIKE_FLINCH_TICKS; // F-GAME-95: the reaction starts exactly here — a landed strike only (the glance above returns before this line, a miss never calls strikeMonster)
+    m.hurtSeq = (m.hurtSeq || 0) + 1;
+    if (m.hp > 0) {
+      // F-GAME-96: the recoil — a real impulse in the physics state,
+      // away from the blow. The wisp is exempt: it never engages or
+      // integrates motion (it waits where it was set, for learning
+      // on), so it keeps only its recoilTicks flinch, as shipped.
+      if (m.kind !== "wisp") this._monsterStrikeRecoil(m, strikerCell);
+      // EE 1023 (item 3): a struck thing AGGROES. It engages —
+      // phase pinned, there to be struck at — and hunts the fox
+      // past its haunt until the grudge cools (the monster step
+      // keeps the clock). The training wisp is exempt: it waits
+      // where it was set, for learning on.
+      if (m.kind !== "wisp") {
+        m.aggro = true;
+        m.aggroTicks = AGGRO_TICKS;
+        if (!m.engaged) { m.engaged = true; m.phase = 0; }
+        // EE 1034 (item 3): the pack answers a blow. Surface things
+        // near a struck thing share its grudge — striking one of a
+        // group is striking the group. Item #6: the husk is
+        // solitary — its blow calls no pack (and, its kind not
+        // being "surface", a pack call never reaches it either).
+        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut" || m.kind === "thicket") for (const o of this.monsters) {
+          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut" && o.kind !== "thicket") ||
+              o.realmId !== m.realmId) continue;
+          const pdx = o.gx - m.gx, pdy = o.gy - m.gy;
+          if (pdx * pdx + pdy * pdy > 64) continue;
+          o.aggro = true;
+          o.aggroTicks = Math.max(o.aggroTicks || 0, AGGRO_TICKS);
+          if (!o.engaged) { o.engaged = true; o.phase = 0; }
+        }
+      }
+      this.log("strike", realmById(m.realmId).name,
+        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} is struck and holds (${m.hp} left)`);
+      return false;
+    }
+    m.alive = false;
+    // F-GROK-9 (d): the dead thing's queued fight events die with
+    // it — a status word ("it braces") must never outlive its creature.
+    this.fightEvents = this.fightEvents.filter((ev) => ev.monsterId !== m.id);
+    m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+    const bx = m.gx * 2 + 1, bz = m.gy * 2 + 1;
+    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+    this.setOverride(m.realmId, bx, by, bz, BLOCK.SCAR);
+    this.log("scar", `${realmById(m.realmId).name} ${bx},${bz}`,
+      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+        : "struck out of the world; the place keeps the scar");
+    return true;
+  }
+
+  // A2-MONSTER: one tick of the fight clock for one engaged thing.
+  // Runs after its movement (the stage a tick earns never moves the
+  // thing on that same tick). Fires the next repertoire action when
+  // the schedule comes due; the action's world half happens here
+  // (a brace raises guardTicks), and its view half —
+  // hurt for the fox, sounds, words — is queued as a fight event
+  // the view drains (the boss.slamTick idiom, generalized).
+  _fightTick(m, pcx, pcy) {
+    const rep = MONSTER_ACTIONS[m.kind] || [];
+===== test imports gravityStep line =====
+124:  interpretLock, clampStop, dialRangeUnlocked, proposeDial, gravityStep,
+5050:  const std = gravityStep(FREE_MAG, FREE_FREQ, 1, 0);
+5055:    gravityStep(2, 0, -1, 1.7).perSec === -GRAV_BASE);
+5057:    gravityStep(0, 0, 1, 0).perSec === GRAV_BASE * 0.25 &&
+5058:    gravityStep(4, 0, 1, 0).perSec === GRAV_BASE * 2 &&
+} from "./scheme.js";
+import {
+  GRAV_BASE, TERM_BASE, FREQ_RIPPLE, FREE_MAG, FREE_FREQ, WRITE_GAP_MS,
+  SOS_PATTERN, HOME_REALM, HOME_ARRIVAL, MAG_STOPS, FREQ_STOPS, DIAL_REALMS,
+  MORSE, MORSE_ORDER, MORSE_COUNT, MORSE_LS_KEY, DIAL_LS_KEY,
+  encodeMorse, encodeCoord, decodeMorse, isSos, classifyTap, applyTap,
+  interpretLock, clampStop, dialRangeUnlocked, proposeDial, gravityStep,
+  dialLine, parseDialScroll, latestDialByPlayerRealm, writeGapOpen,
+  dailyShiftOpen, shiftGate, newDialInstrument, saveDialInstrument,
+  loadDialInstrument, rememberDial, dialReading, applyDialRecords,
+  PENTA_STEPS, midiToHz, symbolPitch, dialPitch, coordPitch, tapPitch,
+  tonePartials, confirmChord, sosCadence, spectrumColor,
+  LEITNER_INTERVALS_MS, newMorseDeck, reviewCard, dueCard, introduceNext,

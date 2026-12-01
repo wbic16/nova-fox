@@ -1,0 +1,77 @@
+280:async function waitFor(expr, timeoutMs, label) {
+80:   return new Promise((resolve, reject) => {
+81:     const id = ++msgId;
+82:     // Bounded wait (demo14, BUILD return for Item #1): a CDP
+83:     // response that never arrives must FAIL NAMING the call, not
+84:     // hang the harness into Node's "unsettled top-level await"
+85:     // (exit 13, no pass/fail summary — the EE 955 TEST failure).
+86:     // That abort's root cause: this harness shared debugging
+87:     // port 9335 with sibling trees' harnesses; a sibling's
+88:     // wsUrl() finds the FIRST page on the shared port — another
+89:     // tree's Chrome — and its Page.navigate / shutdown steals or
+90:     // kills this run's page mid-evaluate, so the response never
+91:     // comes and, with no timer and no close handling, nothing
+92:     // ever settled the promise. The port is private now (above);
+93:     // this timeout is the second half of the fix: 30 s is far
+94:     // beyond any single call's honest work here, and it does not
+95:     // swallow failures — the check awaiting the call fails, by
+96:     // name, and the summary still prints.
+97:     const timer = setTimeout(() => {
+98:       pending.delete(id);
+99:       reject(new Error(
+100:         `CDP timeout: no response to ${method} (id ${id}) within 30s`));
+101:     }, 30000);
+102:     pending.set(id, {
+103:       label: method,
+104:       resolve: (v) => { clearTimeout(timer); resolve(v); },
+105:       reject: (e) => { clearTimeout(timer); reject(e); },
+106:     });
+107:     try { ws.send(JSON.stringify({ id, method, params })); }
+108:     catch (e) { clearTimeout(timer); pending.delete(id); reject(e); }
+109:   });
+110: }
+111: async function evalJs(expression) {
+112:   const r = await send("Runtime.evaluate", {
+113:     expression, returnByValue: true, awaitPromise: true,
+114:   });
+115:   if (!r || !r.result) {
+116:     // A CDP error response carries no result; naming it beats the
+117:     // old crash ("Cannot read properties of undefined").
+118:     throw new Error("page evaluate returned no result for: " +
+119:       expression.slice(0, 80));
+120:   }
+--- sleep(900) occurrences ---
+1734:  await sleep(900);
+2175:  await sleep(900);
+--- touch poll idiom 1500-1530 ---
+1500:     if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") break;
+1501:     await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // Nova's Arrival meadow
+1502:     await sleep(300);
+1503:     await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1504:     await touchSnap(`attempt ${touchAttempt} start`);
+1505:     await key("1", "Digit1");
+1506:     await key("4", "Digit4");
+1507:     await key("9", "Digit9");
+1508:     await keyDown("w", "KeyW");
+1509:     let touchCrossed = false;
+1510:     let touchRiftArmed = false;
+1511:     const touchT0 = Date.now();
+1512:     while (Date.now() - touchT0 < 60000) {
+1513:       if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") {
+1514:         touchCrossed = true;
+1515:         break;
+1516:       }
+1517:       if ((await evalJs("!!NOVA_FOX3.state.rift")) ||
+1518:           (await evalJs("!!NOVA_FOX3.state.transit"))) touchRiftArmed = true;
+1519:       if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+1520:       if (!touchRiftArmed &&
+1521:           Date.now() - touchT0 > 4000 && Date.now() - touchT0 < 10000 &&
+1522:           !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+1523:           !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+1524:       await sleep(250);
+1525:     }
+1526:     await keyUp("w", "KeyW");
+1527:     await touchSnap(`attempt ${touchAttempt} exit crossed=${touchCrossed} riftArmed=${touchRiftArmed}`);
+1528:     if (touchCrossed) break;
+1529:     console.log(`  .. touch crossing attempt ${touchAttempt} failed; retrying`);
+1530:   }

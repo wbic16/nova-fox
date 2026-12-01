@@ -1,0 +1,396 @@
+== demo158 in ship worktree ==
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+music.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs
+probe-1088-p3.mjs
+probe-995.mjs
+probe-f1f2.mjs
+probe-features.mjs
+probe-gdial.mjs
+probe-menu.mjs
+probe-mp.mjs
+probe-msg.mjs
+probe-p2.mjs
+probe-p4.mjs
+probe-p5.mjs
+probe-p6.mjs
+probe-s1.mjs
+probe-s2b.mjs
+probe-s2.mjs
+probe-t3.mjs
+probe-touch.mjs
+probe-w2.mjs
+probe-w3.mjs
+probe-w4.mjs
+9868f4c223c55615a8541be4b98ac945ae83b693a97e3761f5612b632194f8a4  /home/wbic16/nf-ship-ee1685/builds/demo158/index.html
+e9f5da4e1d077225e3d0cd0e0a7d032df25416a58e059abdfcbb90bbbdb96a5c  /home/wbic16/nf-ship-ee1685/builds/demo158/game3.js
+802854d0a5ce314e01e1febc09952cdfa4b585b67892e4bcc5505f843c6f95d2  /home/wbic16/nf-ship-ee1685/builds/demo158/world.js
+482cb9afc49487cafea372745e36b836a3ee1eaaa4dc43439382c9168c63f9fb  /home/wbic16/nf-ship-ee1685/builds/demo158/test3.mjs
+821e5fba367b539a2a24ece69df2b7ca42651ac8e1510154f78f0451abf1c537  /home/wbic16/nf-ship-ee1685/builds/demo158/build3.py
+189074d6691ca16b527bd721debe0d903ad13cb5b54cc1a47e131564a3fb011b  /home/wbic16/nf-ship-ee1685/builds/demo158/page3.html
+8c2669db3ede2c000058f05d8c250430e17fa97a200d3707a646544fa3a25dae  /home/wbic16/nf-ship-ee1685/builds/demo158/_built_module3.mjs
+089329192761964842e02180e76e1914f5b7796d20125244f837a6044988a706  /home/wbic16/nf-ship-ee1685/builds/demo158/lite.html
+      1 NF_SHIP_EE:1685
+      1 NF_SHIP_EE:1685
+#!/bin/bash
+# copy-tree.sh — copy a Nova Fox demo tree WITHOUT its generated
+# per-epoch snapshot dirs (GATE-RULES rule 6, EE 1631). The new tree's
+# own build regenerates exactly one snapshot dir: its own EE.
+# Usage: copy-tree.sh builds/demo141 builds/demo142
+set -euo pipefail
+src=${1:?usage: copy-tree.sh <src-tree> <dst-tree>}
+dst=${2:?usage: copy-tree.sh <src-tree> <dst-tree>}
+[ -d "$src" ] || { echo "no such tree: $src" >&2; exit 1; }
+[ ! -e "$dst" ] || { echo "destination exists: $dst" >&2; exit 1; }
+left=$(find "$src/assets" -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+' 2>/dev/null | wc -l)
+rsync -a --exclude 'assets/[0-9]*/' "$src/" "$dst/"
+echo "copy-tree: $src -> $dst (left behind $left generated snapshot dirs; new tree size $(du -sh "$dst" | cut -f1))"
+== whistler constants world.js ==
+637:  // THE WHISTLER: its menace is stillness (F-GAME-90) — the stance is
+4167:// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned
+4176:export const WHISTLER_HEAD_D = 0.704; // head diameter, local units
+4177:export const WHISTLER_TOTAL_H = 1.5488; // = WHISTLER_HEAD_D x 2.2 exactly // total standing height, local units
+4178:export const WHISTLER_HEAD_TO_BODY_RATIO = 2.2; // head : total = 1 : 2.2 (the model's sheet reads ~1:3)
+4179:export const WHISTLER_ARM_BASE = 0.7; // the proportional arm for this body, local units
+4180:export const WHISTLER_ARM_FACTOR = 1.12; // arms +12% long — the hands reach the knees
+4181:export function whistlerArmLength() { return WHISTLER_ARM_BASE * WHISTLER_ARM_FACTOR; }
+4182:export const WHISTLER_TAIL_BASE = 0.951; // the proportional tail for this body, local units
+4183:export const WHISTLER_TAIL_FACTOR = 1.3; // tail +30% long
+4184:export const WHISTLER_TAIL_SEGMENTS = 6; // the tail is its own articulated chain, not a line
+4185:export const WHISTLER_TAIL_LAG_MS = 400; // it moves against his turn — ~0.4 s of lag
+4186:export function whistlerTailLength() { return WHISTLER_TAIL_BASE * WHISTLER_TAIL_FACTOR; }
+4189:export const WHISTLER_BLINK_CYCLE_MS = 3600;
+4190:export const WHISTLER_BLINK_CLOSE_MS = 140;
+4191:export const WHISTLER_BLINK_OFFSET_MS = 220; // inside the designed 180–260 ms band
+4192:export function whistlerBlinkState(tMs, outOfPhase) {
+4194:  const t = ((tMs % WHISTLER_BLINK_CYCLE_MS) + WHISTLER_BLINK_CYCLE_MS) % WHISTLER_BLINK_CYCLE_MS;
+4196:    leftClosed: t < WHISTLER_BLINK_CLOSE_MS,
+4197:    rightClosed: t >= WHISTLER_BLINK_OFFSET_MS && t < WHISTLER_BLINK_OFFSET_MS + WHISTLER_BLINK_CLOSE_MS,
+4201:export const WHISTLER_GRIN_BASE_W = 0.3;
+4202:export const WHISTLER_GRIN_FACTOR = 1.15;
+4203:export const WHISTLER_GRIN_HOLD_MS = 2500;
+4204:export function whistlerGrinWidth() { return WHISTLER_GRIN_BASE_W * WHISTLER_GRIN_FACTOR; }
+4205:export function whistlerGrinActive(engaged, msSinceDisengage) {
+4207:  return msSinceDisengage !== null && msSinceDisengage !== undefined && msSinceDisengage <= WHISTLER_GRIN_HOLD_MS;
+4211:export const WHISTLER_IDLE_STILL_MAX_MS = 4000;
+4214:export const WHISTLER_REENTRY_SLIDE_FRAMES = 1;
+4215:export const WHISTLER_REENTRY_SLIDE_CELLS = 0.3;
+4218:export function whistlerGesturePhase(phase, moving, dtS) {
+== whistler game3 ==
+410:  whistlerWhistle() {
+411:    // THE WHISTLER (F-GAME-90 slice 1, EE 1589): four notes of a
+5130:    // THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker rebuilt
+5146:    const HD = WHISTLER_HEAD_D;
+5149:    const whistlerLegs = [];
+5161:      whistlerLegs.push(legG);
+5177:    // Arms +12% long (whistlerArmLength), bare knuckled hands:
+5180:    const whistlerArms = [];
+5181:    const armLen = whistlerArmLength();
+5217:      whistlerArms.push(armG);
+5221:    headG.position.set(0.06, WHISTLER_TOTAL_H - HD / 2, 0);
+5246:    const whistlerEyes = {};
+5266:      if (s > 0) whistlerEyes.left = eyeG; else whistlerEyes.right = eyeG;
+5268:    // The grin: widened 15% (whistlerGrinWidth), upper teeth only,
+5269:    // slightly uneven. Held past disengage by syncWhistler.
+5273:    const mouth = new THREE.Mesh(new THREE.CircleGeometry(whistlerGrinWidth() / 2, 16), mat(0x050505, 0x000000, 0));
+5276:    const lip = new THREE.Mesh(new THREE.TorusGeometry(whistlerGrinWidth() / 2, 0.013, 6, 20, Math.PI), mat(0xd9d9d9, 0x444444, 0.4));
+5284:      tooth.position.set(-whistlerGrinWidth() * 0.32 + i * whistlerGrinWidth() * 0.16, -th / 2 + 0.012, 0.006);
+5290:    // The tail: its own articulated chain of WHISTLER_TAIL_SEGMENTS
+5291:    // links, +30% long — animated against his turn by syncWhistler.
+5296:    const segLen = whistlerTailLength() / WHISTLER_TAIL_SEGMENTS;
+5297:    for (let i = 0; i < WHISTLER_TAIL_SEGMENTS; i++) {
+5308:    g.userData.whistlerLegs = whistlerLegs;
+5309:    g.userData.whistlerArms = whistlerArms;
+5310:    g.userData.whistlerEyes = whistlerEyes;
+5311:    g.userData.whistlerGrin = grinG;
+5312:    g.userData.whistlerTail = tailSegs;
+5313:    g.userData.whistlerHead = headG;
+5524:  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+5666:// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker's redesign
+5671:const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
+5672:function syncWhistler(m, mesh, now, dt) {
+5674:  if (!u.whistlerTail) return;
+5678:  const moved = u.whistlerLastPos ? Math.hypot(p.x - u.whistlerLastPos.x, p.z - u.whistlerLastPos.z) : 0;
+5679:  u.whistlerLastPos = { x: p.x, z: p.z };
+5680:  u.whistlerGesture = whistlerGesturePhase(u.whistlerGesture || 0, moved > 0.001, dt);
+5681:  const gp = u.whistlerGesture || 0;
+5682:  if (u.whistlerLegs) u.whistlerLegs.forEach((leg, i) => { leg.rotation.z = Math.sin(gp + i * Math.PI) * 0.45; });
+5683:  if (u.whistlerArms) u.whistlerArms.forEach((arm, i) => { arm.rotation.z = Math.sin(gp + i * Math.PI) * 0.22; });
+5685:  // WHISTLER_TAIL_LAG_MS ago, link by link down the chain.
+5686:  u.whistlerHeadingHist = u.whistlerHeadingHist || [];
+5687:  u.whistlerHeadingHist.push({ t: now, h: m.heading || 0 });
+5688:  while (u.whistlerHeadingHist.length > 2 && u.whistlerHeadingHist[1].t <= now - WHISTLER_TAIL_LAG_MS) u.whistlerHeadingHist.shift();
+5689:  const lagYaw = angleWrap((u.whistlerHeadingHist[0].h || 0) - (m.heading || 0));
+5690:  u.whistlerTail.forEach((seg, i) => { seg.rotation.y = lagYaw * (0.55 + i * 0.14) + Math.sin(gp - i * 0.7) * 0.1; });
+5692:  const blink = whistlerBlinkState(now, !sub.monsterVisible(m));
+5693:  if (u.whistlerEyes) {
+5694:    u.whistlerEyes.left.scale.y = blink.leftClosed ? 0.08 : 1;
+5695:    u.whistlerEyes.right.scale.y = blink.rightClosed ? 0.08 : 1;
+5699:  if (u.whistlerWasEngaged && !engagedNow) u.whistlerDisengagedAt = now;
+5700:  u.whistlerWasEngaged = engagedNow;
+5701:  const sinceDis = u.whistlerDisengagedAt === undefined ? null : now - u.whistlerDisengagedAt;
+5702:  if (u.whistlerGrin) u.whistlerGrin.visible = whistlerGrinActive(engagedNow, sinceDis);
+5706:  if (visNow && u.whistlerWasVisible === false) u.whistlerSlide = WHISTLER_REENTRY_SLIDE_FRAMES;
+5707:  u.whistlerWasVisible = visNow;
+5708:  if ((u.whistlerSlide || 0) > 0) {
+5709:    u.whistlerSlide -= 1;
+5711:    mesh.position.x -= Math.cos(h) * WHISTLER_REENTRY_SLIDE_CELLS * 2;
+5712:    mesh.position.z -= Math.sin(h) * WHISTLER_REENTRY_SLIDE_CELLS * 2;
+5713:    if (u.whistlerLegs) { u.whistlerLegs[0].rotation.z = 0.5; u.whistlerLegs[1].rotation.z = -0.5; }
+5754:        // THE WHISTLER: a glimpse of him comes with the whistle —
+5756:        if (m.kind === "flicker" && bNow - (whistlerWhistleAt.get(m.id) || -Infinity) > 9000) {
+5757:          whistlerWhistleAt.set(m.id, bNow);
+5758:          sfx.whistlerWhistle();
+5822:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // THE WHISTLER breathes NEVER — the flicker's scale carries no breath factor (F-GAME-90: idle is absolute stillness) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+5826:      if (m.kind === "flicker") syncWhistler(m, mesh, now, dt); // THE WHISTLER: blink, grin, tail, stillness, slide
+5877:      // recoil/flinch offsets already wrote. The Whistler's stance
+5888:      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt: no charm motion, his stillness is the point (F-GAME-90)
+== whistler test ==
+26:  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+6120:    gameSrc.includes('flicker: { name: "THE WHISTLER"') && // F-GAME-90: the redesign renames him on his own card (re-pinned EE 1589, assertion unchanged in kind)
+6132:// --- THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned --
+6134:  console.log("\n== THE WHISTLER (flicker redesign, F-GAME-90) ==");
+6140:  check("whistler: head-to-body is 1:2.2 (total / head diameter)",
+6141:    Math.abs(WHISTLER_TOTAL_H / WHISTLER_HEAD_D - WHISTLER_HEAD_TO_BODY_RATIO) < 1e-9 &&
+6142:    WHISTLER_HEAD_TO_BODY_RATIO === 2.2, `ratio=${WHISTLER_TOTAL_H / WHISTLER_HEAD_D}`);
+6143:  check("whistler: arms are +12% (whistlerArmLength = base x 1.12)",
+6144:    WHISTLER_ARM_FACTOR === 1.12 && Math.abs(whistlerArmLength() - WHISTLER_ARM_BASE * 1.12) < 1e-12);
+6145:  check("whistler: tail is +30% and an articulated chain of 6 links, lagging ~0.4 s",
+6146:    WHISTLER_TAIL_FACTOR === 1.3 && Math.abs(whistlerTailLength() - WHISTLER_TAIL_BASE * 1.3) < 1e-12 &&
+6147:    WHISTLER_TAIL_SEGMENTS === 6 && WHISTLER_TAIL_LAG_MS === 400);
+6151:  check("whistler: blink offset is inside the designed 180–260 ms band",
+6152:    WHISTLER_BLINK_OFFSET_MS >= 180 && WHISTLER_BLINK_OFFSET_MS <= 260, `offset=${WHISTLER_BLINK_OFFSET_MS}`);
+6156:    for (let t = 0; t < WHISTLER_BLINK_CYCLE_MS; t += 5) {
+6157:      const b = whistlerBlinkState(t, false);
+6163:    check("whistler: the blink is split — left first, right later, never together in a full cycle",
+6167:    for (let t = 0; t < WHISTLER_BLINK_CYCLE_MS; t += 25) {
+6168:      const b = whistlerBlinkState(t, true);
+6171:    check("whistler: out of phase he does not blink at all (eyes open, unblinking)",
+6176:  check("whistler: grin widened 15% and held exactly 2.5 s past disengage",
+6177:    WHISTLER_GRIN_FACTOR === 1.15 && Math.abs(whistlerGrinWidth() - WHISTLER_GRIN_BASE_W * 1.15) < 1e-12 &&
+6178:    WHISTLER_GRIN_HOLD_MS === 2500 &&
+6179:    whistlerGrinActive(true, null) === true &&
+6180:    whistlerGrinActive(false, 2499) === true &&
+6181:    whistlerGrinActive(false, 2500) === true &&
+6182:    whistlerGrinActive(false, 2501) === false &&
+6183:    whistlerGrinActive(false, null) === false);
+6187:  check("whistler: idle stillness cap is 4 s and the shipped stop (3.9 s) fits inside it",
+6188:    WHISTLER_IDLE_STILL_MAX_MS === 4000 && FLICKER_STOP_TICKS * 650 <= WHISTLER_IDLE_STILL_MAX_MS,
+6190:  check("whistler: the gesture clock freezes while still and resumes mid-gesture (never resets)",
+6191:    whistlerGesturePhase(1.3, false, 0.5) === 1.3 &&
+6192:    whistlerGesturePhase(1.3, true, 0.5) === 1.3 + 3.5 &&
+6193:    whistlerGesturePhase(whistlerGesturePhase(2.0, false, 1.0), true, 0.25) === 2.0 + 1.75);
+6194:  check("whistler: re-entry slide is exactly one frame",
+6195:    WHISTLER_REENTRY_SLIDE_FRAMES === 1 && WHISTLER_REENTRY_SLIDE_CELLS > 0);
+6199:  check("whistler: the whistle's first four notes are true to the tune's semitones",
+6201:  check("whistler: the fifth note is a quarter-tone flat (-50 cents) against its true pitch",
+6205:  check("whistler: after the flat note, silence one beat too long (two beats)",
+6207:  check("whistler: whistle volume does NOT fall off with distance",
+6211:  check("whistler: the flicker's phase behaviour and accel entry stand (monsterVisible + MONSTER_ACCEL untouched)",
+6219:    check("whistler: while bursting he glimpses on phase 2 only (shipped phase rule)",
+6222:    check("whistler: at rest he is fully shown, in every phase (shipped phase rule)",
+6227:  check("whistler: the mesh is built whole in the flicker branch (cleared shared parts, monochrome)",
+6228:    fb.includes("g.clear()") && fb.includes("THE WHISTLER") && fb.includes("WHISTLER_HEAD_D"));
+6229:  check("whistler: bare knuckled hands — four fingers, knuckle spheres, no gloves",
+6232:  check("whistler: teeth in the grin — upper row, slightly uneven heights",
+6233:    fb.includes("toothHeights") && fb.includes("[0.055, 0.07, 0.048, 0.066, 0.052]") && fb.includes("whistlerGrinWidth()"));
+6234:  check("whistler: one eye-shine point per eye, built OUTSIDE the fade's mat list (lit while faded)",
+6236:    fb.includes("whistlerEyes.left") && fb.includes("whistlerEyes.right"));
+6237:  check("whistler: the tail is an articulated chain in the mesh (WHISTLER_TAIL_SEGMENTS links)",
+6238:    fb.includes("WHISTLER_TAIL_SEGMENTS") && fb.includes("whistlerTailLength()") && fb.includes("g.userData.whistlerTail"));
+6239:  check("whistler: button shorts (two white buttons) and oversized shoes are in the mesh",
+6241:  check("whistler: syncWhistler wears the design — split blink, tail lag, grin hold, one-frame slide",
+6242:    gameSrc.includes("function syncWhistler(m, mesh, now, dt)") &&
+6243:    gameSrc.includes("whistlerBlinkState(now, !sub.monsterVisible(m))") &&
+6244:    gameSrc.includes("WHISTLER_TAIL_LAG_MS") &&
+6245:    gameSrc.includes("whistlerGrinActive(engagedNow, sinceDis)") &&
+6246:    gameSrc.includes("WHISTLER_REENTRY_SLIDE_FRAMES"));
+6247:  check("whistler: no breath and no charm motion for the flicker (absolute stillness)",
+6250:  check("whistler: the whistle is synthesized in the sfx kit and fired on a glimpse, with a per-thing cooldown",
+6251:    gameSrc.includes("whistlerWhistle()") && gameSrc.includes("whistleNoteHz(i)") &&
+6252:    gameSrc.includes("whistleGainAt(0)") && gameSrc.includes("sfx.whistlerWhistle();") &&
+6253:    gameSrc.includes("whistlerWhistleAt"));
+6254:  check("whistler: his intro card names him THE WHISTLER",
+6255:    gameSrc.includes('flicker: { name: "THE WHISTLER"'));
+13757:    check("f97 stance: the Whistler's stance is active at zero — stillness is its menace, no menace-motion added",
+14253:  store113.setItem("nfhost:variant:1603", JSON.stringify({ "nova-phox-save": "WHISTLER-SAVE" }));
+14256:    store113.getItem("nova-phox-save") === "WHISTLER-SAVE" &&
+14262:  store113.setItem("nova-phox-save", "WHISTLER-PROGRESS");
+14268:    JSON.parse(store113.getItem("nfhost:variant:1603"))["nova-phox-save"] === "WHISTLER-PROGRESS" &&
+== guardian world ==
+450:// guardian the subspace keeps there.
+458:  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+497:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+498:export const GUARDIAN_RUSH_ACCEL = 4.0; // the lunge: full rush pace inside one tick, as a body
+505:// back, not three), halved for the guardian. The impulse writes NO
+509:// _monsterPassable's ground-jump <= 3 and the guardian's Hall
+524:export const STRIKE_RECOIL_BOSS_FACTOR = 0.5; // the guardian recoils at half impulse — rooted, like its flinch (F-GAME-95)
+565:// the guardian rush's desired speed becomes min(4, ceiling);
+585:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+631:export const THREAT_STANCE_BOSS_FACTOR = 0.5; // the guardian is rooted: half stance, like its flinch/recoil factors
+640:  const f = m.kind === "guardian" ? THREAT_STANCE_BOSS_FACTOR : 1;
+664:export function guardianPhase(m) {
+665:  if (!m || m.kind !== "guardian") return 0;
+673:// cracks the shutter for 1; anything else glances — 0. Non-guardian
+701:  bloom: [9, 22], // THE BLOOM: Bloomed at 9, Overblown at 22 — between the bracehold's deepening and the guardian's waking; a lush thing kindles slowly
+707:  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+725:  guardian: ["Keeper", "Woken", "Heart-Bared"],
+743:  guardian: ["shadow-spit", "roar"],
+746:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6, mesa: 6, moss: 6 };
+759:export const STRIKE_FLINCH_BOSS_FACTOR = 0.5; // the guardian (boss) reacts at half magnitude — it is 1.7x scale and rooted; the reaction still reads
+763:  const f = kind === "guardian" ? STRIKE_FLINCH_BOSS_FACTOR : 1;
+816:// PROMINENCE RULE (pinned): the boss (guardian) bar is exactly
+827:  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+837:  const boss = m.kind === "guardian";
+849:export function guardianStrikeDamage(m, opts = {}) {
+851:  if (!m || m.kind !== "guardian") return base;
+2050:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+2051:        "guardian");
+2408:      if ((m.strikeFlinchTicks || 0) > 0) m.strikeFlinchTicks--; // F-GAME-95: the reaction timer counts down for EVERY kind (incl. the wisp and the guardian, which the loop below treats specially) — visual only, no motion reads it
+2428:      if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+2896:    const impulse = STRIKE_RECOIL_IMPULSE * (m.kind === "guardian" ? STRIKE_RECOIL_BOSS_FACTOR : 1);
+2903:    if (m.kind === "guardian") {
+2904:      // The guardian keeps the hall.
+3064:    const spawnHp = kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2; // F-GAME-94: the bar's scale is the spawn count, recorded once
+3105:      boss: null, // EE 1037 (item 3): the Shadow's fight state (guardians only)
+3138:  // the guardian keeps its hall.
+3141:    if (m.kind === "wisp" || m.kind === "guardian") return false;
+3238:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} is struck and holds (${m.hp} left)`);
+3247:    const by = m.kind === "guardian" ? DUNGEON.floorY + 1 : heightAt(m.realmId, bx, bz) + 1;
+3275:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+3291:    // guardian's slam is NOT here and takes no gate: it is an
+3305:      const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach" || m.kind === "mesa") ? 9 : 11; // THE REACH: its spit reaches only nine, like the husk's and the withe's — it must close and cross; the 10-11 band is safe footing against it // THE WITHE: its spit falls short like the husk's — range 9; the 10-11 band is safe footing against it
+3307:        ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+3324:  // The Unexpected Hall's guardian becomes a real fight. In the
+3348:  // Phases derive from hp (guardianPhase): the fight tightens as
+3351:  _guardianTick(m, pcx, pcy) {
+3354:    const phase = guardianPhase(m);
+3370:      m.hitsTaken = 0; // F-GAME-96: the guardian's fight has ended — its escalation resets as _disengage resets the others' (death likewise ends it)
+3429:      // A = GUARDIAN_RUSH_ACCEL — rushDir locked
+3449:        { desired: { x: dvx, y: dvy }, accel: GUARDIAN_RUSH_ACCEL });
+== guardian game3 lines ==
+163:  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
+395:    } else if (kind === "guardian") {
+430:    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+1722:  "BEAT-guardian-contact": "This guardian is confused, Fox. You must strike back. Strike, now!",
+1724:  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+5036:function buildMonsterMesh(kind) {
+5068:    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+5071:  if (kind === "guardian") eyeMat.userData.isEye = true;
+5082:  if (kind === "guardian") {
+5087:    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+5139:    // at each stop (syncMonsterMeshes), dark while it runs:
+5522:  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+5573:  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+5583:function syncGuardianHeart(m, mesh, now) {
+5631:  const y = m.kind === "guardian"
+5717:function syncMonsterMeshes(dt) {
+5770:      mesh = buildMonsterMesh(m.kind);
+5822:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // THE WHISTLER breathes NEVER — the flicker's scale carries no breath factor (F-GAME-90: idle is absolute stillness) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+5856:      if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+6174:  const fight = state.guardianEncounter ? 1 : (battleOn ? 0.6 : 0);
+6614:// red burn (monsterHitAt, in syncMonsterMeshes) is unreadable when
+6754:// latches at the same event that can speak the guardian-contact
+6755:// line (the guardian's touch, in checkMonsterContact below) and
+6772:const GUARDIAN_LEASH = 16; // blocks: past this, you have run away
+6781:function setGuardianEncounter(on) {
+6782:  if (state.guardianEncounter === on) return;
+6783:  state.guardianEncounter = on;
+6786:  clearTimeout(setGuardianEncounter._t);
+6794:    setGuardianEncounter._t = setTimeout(() => {
+6795:      if (!state.guardianEncounter) el.style.display = "none";
+6799:function updateGuardianEncounter() {
+6800:  if (!state.guardianEncounter) return;
+6802:    (m) => m.kind === "guardian" && m.realmId === state.realm);
+6803:  if (!g || !g.alive || state.dead) { setGuardianEncounter(false); return; }
+6806:  if (dx * dx + dz * dz > GUARDIAN_LEASH * GUARDIAN_LEASH) {
+6807:    setGuardianEncounter(false);
+6830:// and the slam's 2.6 (stepGuardianSlam's own gate; the slam does not
+6858:function stepGuardianSlam(now) {
+6860:    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+6906:      // same event that can speak the guardian-contact line below —
+6908:      // lasts (updateGuardianEncounter keeps its end).
+6909:      if (m.kind === "guardian") setGuardianEncounter(true);
+6933:      // (The guardian encounter above has already begun at the
+6938:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+6939:        ? "The guardian reaches you. Strike it back — click, or F."
+6957:        // no toast. The guardian keeps its own spoken line; it is
+6959:        if (m.kind === "guardian") {
+6960:          playBeat("BEAT-guardian-contact");
+6965:          toast(BEAT_LINES["BEAT-guardian-contact"]);
+6969:          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+6981:// thing or the guardian engaged with the fox — aggroed, or
+7015:// rides the same flags (the guardian's fight ticks only while
+7031:      name: m.kind === "guardian" ? "guardian (the Shadow)" : m.kind,
+7077:// per frame from syncMonsterMeshes, which already walks the living.
+7371:    if (m.kind === "guardian" || m.kind === "wisp" || m.kind === "husk") continue; // Item #6: the husk is deaf — the snare cannot touch it
+7392:    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+7393:    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+7394:    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+7407:      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+7445:    const gated = m.kind === "guardian"
+7446:      ? guardianStrikeDamage(m, { damage: dmg, charged: false }) : dmg;
+7507:  // exposure — the gate lives in subspace (guardianStrikeDamage);
+7511:  const baseLanded = best.kind === "guardian"
+7512:    ? guardianStrikeDamage(best, { damage, charged }) : damage + (charged ? 1 : 0);
+7523:  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+7528:    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+7529:    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+7530:    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+7543:      toast(BEAT_LINES[best.kind === "guardian"
+7544:        ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+8008:    const mesh = buildMonsterMesh(m.kind);
+9649:// side (+x) of buildMonsterMesh() -- the design page's named
+9736:  const guardian = !!(opts && (opts.fight === "guardian" || opts.guardianEncounter));
+9737:  const fight = guardian || !!(opts && opts.fight);
+9739:  if (fight) { core = "#f9dd74"; if (guardian) ring = "#2fae94"; }
+9770:  if (who === "guardian") {
+9811:    if (typeof state !== "undefined" && state && state.guardianEncounter) fight = "guardian";
+9934:  // of the guardian's doubled world bar. Same idiom as the fox's
+9937:  // count for the weapon in hand. Stands only while the guardian's
+9938:  // bar stands (monsterHpBar's fight rule), in the guardian's realm.
+9941:      const gd = sub.monsters.find((mm) => mm.alive && mm.kind === "guardian" && mm.realmId === state.realm);
+11763:// lerp discipline syncMonsterMeshes keeps, over the relay's
+12981:  syncMonsterMeshes(dt);
+13033:  stepGuardianSlam(now); // EE 1037 (item 3): the Shadow's fall lands
+13037:  updateGuardianEncounter();
+14116:    const g = sub.monsters.find((m) => m.kind === "guardian");
+14117:    return g ? { alive: g.alive, hp: g.hp, phase: guardianPhase(g),
+14349:    guardian: state.guardianEncounter,

@@ -1,0 +1,53 @@
+=== _playerCell assignments in tuned world.js ===
+1480:      this._playerVel = this._playerCell
+1481:        ? { x: pvx - this._playerCell.x, y: pvy - this._playerCell.y }
+1483:      this._playerCell = { x: pvx, y: pvy };
+1716:      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+2215:        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
+=== _playerCell in tuning diff? ===
+297:+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+466:+        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
+827:+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+985:+        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
+1358:+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+1527:+        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
+1867:+    s._playerCell = { x: 30, y: 19 }; // he was due east last tick: velocity (0, -3)
+2420:+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+2589:+        if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) break; // F-GAME-44: the rush also holds off the fox's own cell
+=== chord window: playNote / chord timing in game3 ===
+6488:function playNote(n) {
+10367:    // sounds through playNote, so a dragged tune travels exactly
+10375:      playNote(band);
+10479:    playChord([...BRIDGE_CHORD]);
+10606:  if (e.code in NUMBER_KEYS) return playNote(NUMBER_KEYS[e.code]);
+10619:  if (li >= 0) return playNote(li + 1);
+10692:    if (held < 200 && dist < 0.5) playNote(2);
+10696:  el.addEventListener("click", () => playNote(Number(el.dataset.note) + 1));
+10706:    playNote(Number(el.dataset.note) + 1);
+10875://     sounds the notes it crosses, through playNote like the
+10992:        playNote(band);
+11526:  const t = chordTarget(sub, state.realm, sx, sy, [...BRIDGE_CHORD], state.pocketChord);
+11535:// instrument path (playNote -> playChord -> openRift) — the same
+11542:  for (const n of BRIDGE_CHORD) playNote(n);
+12128:  playNote, playChord, flipGravityHere, tryStrike, tryChisel, hurtPlayer,
+=== tick rate / physics step in game3 ===
+world.js:323:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+world.js:1028:    this.tickCount = 0;
+world.js:1079:      born: this.tickCount,
+world.js:1258:      if ((this.tickCount + g.id) % 4 !== 0) continue; // slow wander
+world.js:1259:      const dir = kernels.hash(`gummy|${this.tickCount}|${g.id}`) % 4;
+world.js:1328:    this.tickCount++;
+world.js:1626:      if (!this._nextSpawnTick || this._nextSpawnTick < this.tickCount) {
+world.js:1627:        this._nextSpawnTick = this.tickCount + 45 +
+world.js:1628:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+world.js:1630:      if (this.tickCount >= this._nextSpawnTick) {
+world.js:1631:        this._nextSpawnTick = this.tickCount + 45 +
+world.js:1632:          (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+world.js:1645:          const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+world.js:1663:          if (this.tickCount - (m.diedAt ?? this.tickCount) > 90) continue;
+world.js:2039:    m.diedAt = this.tickCount; // the reaper's clock (v5, feedback #1)
+world.js:2067:        gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount });
+world.js:2071:    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage) - 1; // first action lands ON the interval-th fight tick
+world.js:2072:    if (this.tickCount < m.nextActionTick) return;
+world.js:2073:    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage);
+world.js:2079:      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };

@@ -1,0 +1,86 @@
+TOPLEVEL_MD:
+./BUILD-QUEUE.md
+./JOY-BANTER-DRAFT-EMISE.md
+./JOY-BANTER.md
+./MR-ENTRY.md
+./README.md
+MR_ENTRY_PRESENT:
+yes
+8675 MR-ENTRY.md
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.
+AUDIT_PRESENT_NFREPO:
+no
+CONSOLES_TMP:
+-rw-rw-r-- 1 wbic16 wbic16 28929 Nov 29 07:22 /tmp/e2e100-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 28917 Nov 29 08:25 /tmp/e2e102-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27406 Nov 28 23:52 /tmp/e2e1438-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27063 Nov 29 01:20 /tmp/e2e1450-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24413 Nov 28 17:14 /tmp/e2e65-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24487 Nov 28 17:22 /tmp/e2e66-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24449 Nov 28 18:07 /tmp/e2e69-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 21708 Nov 28 19:33 /tmp/e2e72-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24867 Nov 28 19:52 /tmp/e2e73-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24867 Nov 28 20:53 /tmp/e2e75-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27514 Nov 28 21:51 /tmp/e2e77-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27059 Nov 28 22:08 /tmp/e2e78-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 26921 Nov 28 22:27 /tmp/e2e79-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 26921 Nov 29 02:01 /tmp/e2e87-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 26927 Nov 29 03:07 /tmp/e2e89-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29216 Nov 29 04:17 /tmp/e2e92-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29856 Nov 29 05:09 /tmp/e2e94-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29219 Nov 29 05:23 /tmp/e2e95-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 28849 Nov 29 06:11 /tmp/e2e97-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29543 Nov 29 07:02 /tmp/e2e99-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 28917 Nov 29 08:25 /tmp/e2e-build-console.txt
+console102 lines=315 md5=162175293e994b3ea3a44fb31fba2f82
+console102 crossed_false=1
+console102 foxvision=10
+console102 riftslope=0
+[2026-11-29T14:25:24.083Z]   .. crossHomeToNova attempt 1 failed; retrying
+[2026-11-29T14:25:24.083Z] 265 passed, 0 failed
+[2026-11-29T14:25:24.083Z] E2E-SUMMARY: 265 passed, 0 failed
+DEMO97_PRESENT:
+builds/demo97
+DEMO98_PRESENT:
+absent
+DEMO99_PRESENT:
+absent

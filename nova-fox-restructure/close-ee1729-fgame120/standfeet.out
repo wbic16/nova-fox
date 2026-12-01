@@ -1,0 +1,41 @@
+// 2026-11-26 — Will: "the world still needs to still be playable
+// after the inversion"). Normally the ground: its top block is
+// heightAt, feet rest a hair above its face. Inverted, the surface
+// is the vault's underside: feet rest a hair below the CEIL_Y
+// plane. standFeetY keeps riftEnd's convention (feet rest at
+// feetY + 1) on both surfaces, so riftStep's dy reads ~0 for a fox
+// standing on either — before this, a ring always stood on the
+// ground and an inverted fox, ~25 blocks above it on the vault,
+// could never satisfy the crossing gate: portals were dead for
+// the rest of the day in an inverted realm.
+function standFeetY(realmId, x, z) {
+  if (sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0)
+    return CEIL_Y - 1;
+  // F-GAME-120 (EE 1721): the ring stands on the ground AS EDITED
+  // — Subspace.groundHeightAt, the ground the fox physically
+  // stands on (carved / placed / tunnel-stamped columns
+  // included) — not generation's heightAt, so ring Y, riftStep's
+  // dy reference, tunnelEndSpec's floorY and the portal view
+  // anchor (all derived from end.feetY) sit on the real ground
+  // where a ring cell's edited ground differs from generation.
+  return sub.groundHeightAt(realmId, Math.floor(x), Math.floor(z));
+}
+function surfaceStandY(realmId, x, z) {
+  if (sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0)
+    return CEIL_Y - 0.01;
+  return heightAt(realmId, Math.floor(x), Math.floor(z)) + 1.01;
+}
+function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
+  const dirx = -Math.sin(yaw), dirz = -Math.cos(yaw);
+  const off = behind ? -3.4 : 3.4;
+  const x = landX + dirx * off, z = landZ + dirz * off;
+  return {
+    realmId, landX, landZ, x, z,
+    feetY: feetY !== undefined
+      ? feetY : standFeetY(realmId, x, z),
+    faceYaw: Math.atan2(landX - x, landZ - z),
+  };
+}
+// Stand the local end of the standing link in the world: the ring,
+// wearing the far realm's accent, and the live view through it —
+// which looks at the OTHER end's landing ground.

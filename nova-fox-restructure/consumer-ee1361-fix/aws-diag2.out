@@ -1,0 +1,210 @@
+/home/wbic16/.bashrc: line 4: /home/wbic16/.cargo/env: No such file or directory
+=== NGINX SITE FULL ===
+# fox.phext.io — Nova Phox, the game. A single self-contained page
+# (demo3/index.html) served at the root; the world-state backend is
+# phext.tech's /api/v2 (the nova-phox gateway), not this vhost.
+# Installed by ~/fox-phext-launch/install.sh.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name fox.phext.io;
+    server_tokens off;
+    return 301 https://fox.phext.io$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name fox.phext.io;
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/fox.phext.io/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/fox.phext.io/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # ACME renewal: the challenge must stay reachable on the final site.
+    location /.well-known/acme-challenge/ {
+        root /sites/web/fox.phext.io;
+    }
+
+    location / {
+        root /sites/web/fox.phext.io;
+        index index.html;
+        try_files $uri $uri/ =404;
+    }
+}
+=== LAUNCH NGINX DIR ===
+total 8
+-rw-rw-r-- 1 wbic16 wbic16  484 Nov 23 00:27 fox.phext.io.bootstrap
+-rw-rw-r-- 1 wbic16 wbic16 1122 Nov 23 00:27 fox.phext.io.site
+# fox.phext.io — Nova Phox, the game. A single self-contained page
+# (demo3/index.html) served at the root; the world-state backend is
+# phext.tech's /api/v2 (the nova-phox gateway), not this vhost.
+# Installed by ~/fox-phext-launch/install.sh.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name fox.phext.io;
+    server_tokens off;
+    return 301 https://fox.phext.io$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name fox.phext.io;
+    server_tokens off;
+
+    ssl_certificate     /etc/letsencrypt/live/fox.phext.io/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/fox.phext.io/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+
+    # ACME renewal: the challenge must stay reachable on the final site.
+    location /.well-known/acme-challenge/ {
+        root /sites/web/fox.phext.io;
+    }
+
+    location / {
+        root /sites/web/fox.phext.io;
+        index index.html;
+        try_files $uri $uri/ =404;
+    }
+}
+=== WEBROOT TOP ===
+/sites/web/fox.phext.io/assets/:
+total 28
+drwxrwxr-x 7 www-data www-data 4096 Nov 28 19:44 .
+drwxr-xr-x 4 www-data www-data 4096 Nov 28 19:44 ..
+drwxrwxr-x 2 www-data www-data 4096 Nov 27 06:53 1037
+drwxr-xr-x 2 www-data www-data 4096 Nov 28 02:07 1198
+drwxrwxr-x 2 www-data www-data 4096 Nov 28 02:45 1207
+drwxrwxr-x 2 www-data www-data 4096 Nov 28 16:01 1319
+drwxrwxr-x 3 www-data www-data 4096 Nov 28 17:29 1333
+
+/sites/web/fox.phext.io/assets/1037:
+total 3956
+drwxrwxr-x 2 www-data www-data    4096 Nov 27 06:53 .
+drwxrwxr-x 7 www-data www-data    4096 Nov 28 19:44 ..
+-rw-rw-r-- 1 www-data www-data   39102 Nov 27 06:53 banter-01.mp3
+-rw-rw-r-- 1 www-data www-data   48318 Nov 27 06:53 banter-03.mp3
+-rw-rw-r-- 1 www-data www-data   49662 Nov 27 06:53 banter-04.mp3
+-rw-rw-r-- 1 www-data www-data   41406 Nov 27 06:53 banter-07.mp3
+-rw-rw-r-- 1 www-data www-data   28542 Nov 27 06:53 banter-20.mp3
+-rw-rw-r-- 1 www-data www-data   25662 Nov 27 06:53 banter-29.mp3
+-rw-rw-r-- 1 www-data www-data   49278 Nov 27 06:53 banter-36.mp3
+-rw-rw-r-- 1 www-data www-data   46206 Nov 27 06:53 banter-51.mp3
+-rw-rw-r-- 1 www-data www-data   41598 Nov 27 06:53 banter-70.mp3
+-rw-rw-r-- 1 www-data www-data   47166 Nov 27 06:53 banter-81.mp3
+-rw-rw-r-- 1 www-data www-data   58878 Nov 27 06:53 beat-arrival.mp3
+-rw-rw-r-- 1 www-data www-data   79038 Nov 27 06:53 beat-barrow.mp3
+-rw-rw-r-- 1 www-data www-data   37182 Nov 27 06:53 beat-border-up.mp3
+-rw-rw-r-- 1 www-data www-data   66942 Nov 27 06:53 beat-cross-ashfall.mp3
+-rw-rw-r-- 1 www-data www-data   64062 Nov 27 06:53 beat-cross-nova.mp3
+-rw-rw-r-- 1 www-data www-data   59838 Nov 27 06:53 beat-death.mp3
+-rw-rw-r-- 1 www-data www-data   34302 Nov 27 06:53 beat-fall.mp3
+-rw-rw-r-- 1 www-data www-data   28158 Nov 27 06:53 beat-flip-down.mp3
+-rw-rw-r-- 1 www-data www-data   62718 Nov 27 06:53 beat-flip-up.mp3
+-rw-rw-r-- 1 www-data www-data   65406 Nov 27 06:53 beat-guardian-contact.mp3
+-rw-rw-r-- 1 www-data www-data  109182 Nov 27 06:53 beat-guardian-kill.mp3
+-rw-rw-r-- 1 www-data www-data   65982 Nov 27 06:53 beat-pocket.mp3
+-rw-rw-r-- 1 www-data www-data   89982 Nov 27 06:53 beat-quest.mp3
+-rw-rw-r-- 1 www-data www-data   30462 Nov 27 06:53 beat-stay.mp3
+-rw-rw-r-- 1 www-data www-data   34878 Nov 27 06:53 beat-strike-kill.mp3
+-rw-rw-r-- 1 www-data www-data    4706 Nov 27 06:53 manifest.json
+-rw-rw-r-- 1 www-data www-data  118398 Nov 27 06:53 n-01.mp3
+-rw-rw-r-- 1 www-data www-data  125502 Nov 27 06:53 n-02.mp3
+-rw-rw-r-- 1 www-data www-data  215742 Nov 27 06:53 n-03-awef.mp3
+-rw-rw-r-- 1 www-data www-data  138942 Nov 27 06:53 n-03-wasd.mp3
+-rw-rw-r-- 1 www-data www-data   77886 Nov 27 06:53 n-04.mp3
+-rw-rw-r-- 1 www-data www-data  172158 Nov 27 06:53 n-05.mp3
+-rw-rw-r-- 1 www-data www-data  200958 Nov 27 06:53 n-06.mp3
+-rw-rw-r-- 1 www-data www-data  217086 Nov 27 06:53 n-07.mp3
+-rw-rw-r-- 1 www-data www-data  190206 Nov 27 06:53 n-08.mp3
+-rw-rw-r-- 1 www-data www-data  127806 Nov 27 06:53 n-09.mp3
+-rw-rw-r-- 1 www-data www-data   47290 Nov 27 06:53 phext-intro-poster.png
+-rw-rw-r-- 1 www-data www-data 1018136 Nov 27 06:53 phext-intro.mp4
+
+/sites/web/fox.phext.io/assets/1198:
+total 6168
+drwxr-xr-x 2 www-data www-data    4096 Nov 28 02:07 .
+drwxrwxr-x 7 www-data www-data    4096 Nov 28 19:44 ..
+-rw-r--r-- 1 www-data www-data   39102 Nov 28 02:07 banter-01.mp3
+-rw-r--r-- 1 www-data www-data   48318 Nov 28 02:07 banter-03.mp3
+-rw-r--r-- 1 www-data www-data   49662 Nov 28 02:07 banter-04.mp3
+total 5972
+drwxrwxr-x 7 www-data www-data    4096 Nov 28 19:44 assets
+-rw-r--r-- 1 www-data www-data   10870 Nov 28 20:53 index.html
+-rw-r--r-- 1 www-data www-data 6097187 Nov 28 19:44 nova-fox-full.html
+=== WEBROOT FULL EE ===
+      1 NF_SHIP_EE:1333
+<title>Nova Fox (EE1333)</title>
+<title>${t.id}</title>
+4096 2026-11-28 19:44:51.924965306 +0000 /sites/web/fox.phext.io/assets
+10870 2026-11-28 20:53:32.300266998 +0000 /sites/web/fox.phext.io/index.html
+6097187 2026-11-28 19:44:51.897964526 +0000 /sites/web/fox.phext.io/nova-fox-full.html
+4096 2026-11-27 06:53:59.493335684 +0000 /sites/web/fox.phext.io/assets/1037
+4096 2026-11-28 02:07:59.658042891 +0000 /sites/web/fox.phext.io/assets/1198
+4096 2026-11-28 02:45:20.517499514 +0000 /sites/web/fox.phext.io/assets/1207
+4096 2026-11-28 16:01:31.733498339 +0000 /sites/web/fox.phext.io/assets/1319
+4096 2026-11-28 17:29:29.899645360 +0000 /sites/web/fox.phext.io/assets/1333
+=== SLOT TOP ===
+/home/wbic16/fox-phext-launch/site/:
+total 28872
+drwxrwxr-x 12 wbic16 wbic16    4096 Nov 28 20:47 assets
+-rw-rw-r--  1 wbic16 wbic16   10870 Nov 28 20:47 index.html
+-rw-rw-r--  1 wbic16 wbic16 1707768 Nov 28 01:46 index.html.bak-ee1073
+-rw-rw-r--  1 wbic16 wbic16   10069 Nov 28 01:46 index.html.bak-ee1198
+-rw-rw-r--  1 wbic16 wbic16 7098252 Nov 27 02:02 index.html.bak-pre-gtm-EE1002
+-rw-rw-r--  1 wbic16 wbic16 6150874 Nov 28 20:47 nova-fox-full.html
+-rw-rw-r--  1 wbic16 wbic16 7180125 Nov 28 01:46 nova-fox-full.html.bak-ee1073
+-rw-rw-r--  1 wbic16 wbic16 7391749 Nov 28 01:47 nova-fox-full.html.bak-ee1198
+
+/home/wbic16/fox-phext-launch/site/assets/:
+total 652
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 27 06:53 1037
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 27 08:05 1046
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 27 11:26 1073
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 28 01:47 1198
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 28 02:45 1207
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 28 10:31 1273
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 28 14:21 1306
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 28 16:01 1319
+drwxrwxr-x 3 wbic16 wbic16   4096 Nov 28 17:29 1333
+drwxrwxr-x 3 wbic16 wbic16   4096 Nov 28 20:48 1361
+-rw-rw-r-- 1 wbic16 wbic16 622811 Nov 28 20:48 cover.jpg
+=== LIVE OLD ASSET ===
+URL https://fox.phext.io/assets/1333/nova-fox.phext.gz
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:56:28 GMT
+content-type: application/octet-stream
+content-length: 441033
+last-modified: Sat, 28 Nov 2026 17:29:24 GMT
+etag: "6b0b0f74-6bac9"
+strict-transport-security: max-age=31536000
+URL https://fox.phext.io/assets/1333/manifest.json
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:56:28 GMT
+content-type: application/json
+content-length: 13813
+last-modified: Sat, 28 Nov 2026 17:29:26 GMT
+etag: "6b0b0f76-35f5"
+strict-transport-security: max-age=31536000
+=== COVER TRACKED HUB CHECK VIA SLOT BAK ===
+1037
+1046
+1073
+1198
+1207
+1273
+1306
+1319
+cover.jpg
+aws_exit=0

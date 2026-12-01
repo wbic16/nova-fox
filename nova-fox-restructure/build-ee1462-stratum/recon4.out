@@ -1,0 +1,172 @@
+=== _fightTick rest 2500-2600 ===
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
+    const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+      damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+    // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+    // spit, shadow-spit) connects only with the fox inside
+    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+    // strike tick. A monster with no heading yet has never
+    // hunted; it faces its fox by the old rule (error 0). The
+    // guardian's slam is NOT here and takes no gate: it is an
+    // own-cell 3x3 ground AoE applied in the view (game3.js),
+    // avoided by not standing adjacent, not by out-facing it.
+    const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+    if (action === "lunge") {
+      // A strike-range action: it connects within two cells. It does
+      // NOT step the thing in subspace — monster movement has one
+      // discipline (the hunt's steps, the snare's split, the husk's
+      // pace), pinned exactly by the suite, and an action that
+      // smuggled extra steps would break all three. The view
+      // carries the lunge's motion (the mesh darts on the event).
+      if (dist <= 2 && inArc) ev.damage = monsterActionDamage(m, 1); // F-GAME-41: distance AND facing
+      this.fightEvents.push(ev);
+    } else if (action === "spit" || action === "shadow-spit") {
+      const range = m.kind === "guardian" ? 12 : m.kind === "husk" ? 9 : 11;
+      if (dist <= range && inArc) { // F-GAME-41: distance AND facing
+        ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+        this.fightEvents.push(ev);
+      }
+    } else if (action === "guard" || action === "brace") {
+      m.guardTicks = 3; // braced for the next three ticks; one glance spends it
+      this.fightEvents.push(ev);
+    } else if (action === "roar") {
+      this.fightEvents.push(ev); // no damage: the sound of growing bolder
+    }
+  }
+  drainFightEvents() {
+    const evs = this.fightEvents;
+    this.fightEvents = [];
+    return evs;
+  }
+
+  // --- the Shadow (EE 1037, item 3) ------------------------------------------
+  // The Unexpected Hall's guardian becomes a real fight. In the
+  // world's terms: the Shadow bears the Heart at its chest, and the
+  // Heart is its weak point (canon — Joy's barrow line: "Find the
+  // Shadow, strike at the Heart"). Most of the time the Heart is
+  // SHUTTERED — guarded, dim, and strikes glance off it. The fight
+  // is a wheel the fox learns to read:
+  //   guard    — it keeps its post by the stone, asleep to the fox.
+  //   stalk    — woken, it comes at the fox (no intercept —
+  //              F-GAME-41: like the hunters, it aims at the
+  //              fox's current cell through its capped heading)
+  //              until it stands in slam reach.
+  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+  //              still, eyes flaring. The tell is long on purpose:
+  //              the lesson is *move*.
+  //   slam     — one tick: it falls on its own cell and the cells
+  //              beside it. game3 reads slamTick and applies the
+  //              hurt (game3 owns all player hurt); a fox who
+  //              moved a cell, jumped, or dashed is not there.
+  //   exposed  — the slam spends it: 3 ticks (2 in phase 3) with
+  //              the chest-Heart flared full. Strikes land true.
+  //   wind/rush (phase 2+) — after an exposure it lowers, locks its
+  //              line from its (capped) heading at rush start —
+  //              never re-aimed mid-rush — and rushes up to 4 cells
+  //              along it; then it is exposed again, briefly.
+  // Phases derive from hp (guardianPhase): the fight tightens as
+  // the Shadow loses it. If the fox leaves the hall's reach the
+  // wheel sleeps back to guard; the wounds persist.
+  _guardianTick(m, pcx, pcy) {
+    if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    const b = m.boss;
+    const phase = guardianPhase(m);
+    const distC = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+    if (b.state === "guard") {
+      if (distC <= 6) {
+        b.state = "stalk"; b.t = 0;
+        m.engaged = true; m.phase = 0;
+        m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow wakes — the fight for the Heart begins");
+      } else if (m.gx !== m.hx || m.gy !== m.hy) {
+        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+      }
+      return;
+    }
+    if (distC > 8 && b.state === "stalk") {
+      b.state = "guard"; b.t = 0; // the fox is gone from the hall's reach
+      return;
+    }
+    b.t++;
+    if (b.state === "stalk") {
+      // F-GAME-41: NO INTERCEPT in the stalk either (an extension
+      // beyond the EE 1328 delta, which left the Shadow its own
+      // intercept) — it aims at the fox's current cell, through
+      // the same capped heading as the generic hunt.
+      this._turnMonster(m, pcx, pcy);
+      // F-GAME-51: the stalk is ONE integration at stalk pace —
+      // steering aims at the fox's cell itself and the bounded
+      // acceleration (A = 1) does the curving the aim cell used
+      // to fake. Slam reach below reads the derived cell, as
+      // shipped.
+      this._monsterMove(m, pcx, pcy, phase === 3 ? 2 : 1, { hunt: true });
+      const nd = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+      if (nd <= 1) {
+        b.state = "telegraph"; b.t = 0;
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow rears — its slam is coming");
+      }
+    } else if (b.state === "telegraph") {
+      this._monsterSettle(m); // F-GAME-51: held — it plants its feet and its velocity dies inside the tell
+      if (b.t >= (phase === 3 ? 1 : 2)) {
+        b.state = "slam"; b.t = 0;
+        b.slamTick = this.tickCount;
+        b.slamCell = { gx: m.gx, gy: m.gy };
+        this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+          "the Shadow falls — the slam lands");
+      }
+    } else if (b.state === "slam") {
+      this._monsterSettle(m); // F-GAME-51: held
+      b.state = "exposed"; b.t = 0;
+=== spit range ===
+439:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+529:  surface: ["lunge", "spit", "guard"],
+530:  husk: ["spit", "lunge", "brace"],
+531:  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+532:  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+533:  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+534:  guardian: ["shadow-spit", "roar"],
+2505:    // spit, shadow-spit) connects only with the fox inside
+2522:    } else if (action === "spit" || action === "shadow-spit") {
+=== MONSTER_ACCEL ===
+384:// F-GAME-51 (EE 1420): acceleration control — a monster's velocity
+385:// changes only through a bounded acceleration, and its position
+391:export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0 };
+394:export function monsterAccelFor(m) { return MONSTER_ACCEL[m.kind] ?? 1.0; }
+1621:    // Growth: the accelerator, not the switch (feedback #6). Every
+1848:        // and the bounded acceleration does the curving; the
+1985:  // controls acceleration, never velocity or position directly:
+1987:  // acceleration a = D - v is bounded by decomposition against
+2000:    const A = opts.accel !== undefined ? opts.accel : monsterAccelFor(m);
+2599:      // acceleration (A = 1) does the curving the aim cell used
+2666:        { desired: { x: dvx, y: dvy }, accel: GUARDIAN_RUSH_ACCEL });
+3310:// tilts toward the dodge. feintAccel returns the acceleration the
+=== hunt lists kinds ===
+1344:            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+1346:            ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see braceholdRises)
+1733:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") {
+1746:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && !m.engaged && !heldOff && !guardOn &&
+1779:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
+1862:        else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike the husk), so a snare halves its pace again (x0.25 snared)
+1874:        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+1875:      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") && m.lastKnown &&
+1893:          : m.kind === "bracehold" ? (snared ? speed * SNARE_FACTOR * SNARE_FACTOR : speed * SNARE_FACTOR)
+1930:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== player.realmId) continue;
+1961:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") {
+2191:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+2206:      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+2249:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.engaged) this._disengage(m);
+2341:      hp: kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2349:        : kind === "bracehold" ? "hunter" // THE BRACEHOLD: always a hunter, never a stalker — it plants and comes straight at the fox
+2350:        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+2393:    if (m.kind === "bracehold") return m.phase !== 2; // THE BRACEHOLD: a planted thing does not phase-dance either — shown two phases of three, like the husk
+2414:      const rearArc = m.kind === "bracehold" && strikerCell &&
+2419:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} braces — the strike glances off`);
+2445:        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") for (const o of this.monsters) {
+2446:          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+2456:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} is struck and holds (${m.hp} left)`);
+2468:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+2469:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+2493:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);

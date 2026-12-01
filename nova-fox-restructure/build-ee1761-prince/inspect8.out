@@ -1,0 +1,31 @@
+  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + delay;
+    const len = Math.max(1, (decay + 0.05) * this.ctx.sampleRate);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = type; f.frequency.value = freq;
+    const g = this.ctx.createGain();
+    g.gain.value = peak;
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t);
+  },
+  pluck(noteIdx) {
+    // The instrument: a plucked string, bright attack, long ring.
+    const f = 196 * Math.pow(2, NOTE_SCALE[noteIdx] / 12);
+    this.tone(f, { type: "triangle", peak: 0.5, decay: 0.9 });
+    this.tone(f * 2, { type: "sine", peak: 0.18, decay: 0.45 });
+206:  ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
+216:      this.master = this.ctx.createGain();
+217:      this.master.gain.value = SETTINGS.master;
+218:      this.master.connect(this.ctx.destination);
+235:      src.connect(filt).connect(this.windGain).connect(this.master);
+260:    osc.connect(g).connect(this.master);
+301:    src.connect(f).connect(g).connect(this.master);
+322:    osc.connect(filt); osc2.connect(g2).connect(filt); filt.connect(gn).connect(this.master);
+530:    src.connect(f).connect(g).connect(this.master);
+544:      o.connect(og).connect(this.master);

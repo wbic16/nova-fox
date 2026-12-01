@@ -1,0 +1,46 @@
+=== teleportTo definition ===
+12496:  teleportTo(x, z) {
+12497:    // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+=== yaw set sites near crossings in harness ===
+485:    const yaw = NOVA_FOX3.state.yaw;
+548:    NOVA_FOX3.state.yaw = Math.atan2(-dx, -dz);
+582:        NOVA_FOX3.state.yaw = Math.atan2(-dx, -dz);
+803:  await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+832:    NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+840:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+850:  await evalJs("NOVA_FOX3.state.yaw += 0.37"); // ~21 degrees off the ring
+867:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1073:      S.state.yaw = Math.atan2(-(gx - S.state.pos.x), -(gz - S.state.pos.z));
+1439:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1492:  const yawBefore = await evalJs("NOVA_FOX3.state.yaw");
+1498:    Math.abs((await evalJs("NOVA_FOX3.state.yaw")) - yawBefore) > 0.25,
+1499:    `yaw ${yawBefore} -> ${await evalJs("NOVA_FOX3.state.yaw")}`);
+1860:    await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+1929:    await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+=== rift spawn heading comment/code ===
+954://   openRift landing (link established) -> onset ramp begins,
+959://   Retarget (openRift folds the old link first): old motif out
+6542:// rift a few steps ahead of the fox: a ring standing in the world,
+6549:// ONE door with TWO ends — a link. openRift plants both ends at
+6586:// a time (openRift folds any other), so at most one portal view
+6839:function openRift(target) {
+6840:  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+7228:  openRift(target);
+9652:  // its portal up where the fox stands (openRift plants both ends
+10744:  openRift({ type: "realm", realmId: row.dataset.portal });
+10751:  openRift({ type: "realm", realmId: row.dataset.portal });
+11563:// instrument path (playNote -> playChord -> openRift) — the same
+=== game files identical demo77 vs demo78? ===
+7050181e6a3b68c9b221cb68b74df84cc4943053c6666162c33addce80178823  builds/demo77/game3.js
+7050181e6a3b68c9b221cb68b74df84cc4943053c6666162c33addce80178823  builds/demo78/game3.js
+c81cb0f2773f651d752dc7a096ca5e5ae0c745c78661d0768df200bcca6a131e  builds/demo77/world.js
+c81cb0f2773f651d752dc7a096ca5e5ae0c745c78661d0768df200bcca6a131e  builds/demo78/world.js
+4f97e63e39262f6500469f8e55a9ddf66e06ca6688e1a8eaf6ffedb876c315ba  builds/demo77/test3.mjs
+4f97e63e39262f6500469f8e55a9ddf66e06ca6688e1a8eaf6ffedb876c315ba  builds/demo78/test3.mjs
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo77/index.html
+38eebf39618291f09853dd09b8232868293125e567eab525d312224985720b3f  builds/demo78/index.html
+a993a6b992b89e962f0149b1a1a0cb833a8ea091b8080f864346d8e2212011d8  builds/demo77/lite.html
+a993a6b992b89e962f0149b1a1a0cb833a8ea091b8080f864346d8e2212011d8  builds/demo78/lite.html
+1e6fbbdf8a2e64c6f681af368c7dfd6c981a3069f322dd9d5ad4fdf782902e61  builds/demo77/page3.html
+1e6fbbdf8a2e64c6f681af368c7dfd6c981a3069f322dd9d5ad4fdf782902e61  builds/demo78/page3.html
+Files builds/demo77/cdp_test3.mjs and builds/demo78/cdp_test3.mjs differ

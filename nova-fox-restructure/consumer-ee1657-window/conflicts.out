@@ -1,0 +1,461 @@
+===== ATMO_LIGHT-conflict-test3.mjs =====
+14006-  check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+14007-    built98.includes('closest("#authprompt")') && built98.includes("translate(-50%,-50%)"));
+14008-}
+14009-
+14010:<<<<<<< builds/demo154/test3.mjs
+14011-
+14012-// ---------- ExoSand MICRO-OPT + GRAINS (EE 1648): profile-proven wins, behaviour identical ----------
+14013-// Will's directions: "consider micro optimizations for exo sand" and
+14014-// "procedural voxel grains". The profile (EXOSAND-MICRO-OPT.md) is the
+14015-// judge: every win below is pinned for EQUIVALENCE with the shipped
+14016-// behaviour first and for its budget second, so the win cannot
+14017-// silently regress or quietly change the game.
+14018-{
+14019-  const sub = new Subspace();
+14020-  let slope = null;
+14021-  for (let x = -40; x < 60 && !slope; x++) for (let z = -40; z < 60; z++) {
+14022-    if (!isSandBearingAt(sub, "logos", x, z) || meltRefusal(sub, "logos", x, z)) continue;
+14023-    const h = sub.groundHeightAt("logos", x, z);
+14024-    const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => sub.groundHeightAt("logos", x + dx, z + dz));
+14025-    if (Math.min(...ns) <= h - 2) slope = { x, z, h };
+14026-  }
+14027-  check("MICRO pin: the Logos melt slope is found (the profile site)", !!slope);
+14028-
+14029-  // The height cache inside isSandBearingAt is the optimisation's
+14030-  // whole risk, so it is pinned against the direct computation.
+14031-  let agree = true;
+14032-  for (const r of ["nova", "logos", "ashfall"]) {
+14033-    for (let x = -32; x < 48 && agree; x += 3) for (let z = -32; z < 48; z += 3) {
+14034-      const h = heightAt(r, x, z);
+14035-      const direct = baseBlockAt(sub, r, x, h, z, h) === BLOCK.SANDSTONE;
+14036-      if (isSandBearingAt(sub, r, x, z) !== direct) agree = false;
+14037-    }
+14038-  }
+14039-  check("MICRO pin: the cached sand judgement agrees with the direct heightAt+baseBlockAt computation everywhere sampled", agree);
+14040-
+14041-  // Grains: a pure function of the full address, in its named bounds.
+14042-  const gA = WORLD.sandGrainMix("logos", slope.x, slope.h, slope.z);
+14043-  const gB = WORLD.sandGrainMix("logos", slope.x, slope.h, slope.z);
+14044-  check("GRAIN pin: the mix is a pure function of the address (same address, same grains, every call)",
+14045-    JSON.stringify(gA) === JSON.stringify(gB));
+14046-  check("GRAIN pin: the mix rides within its named bounds (jitter, plus the glint lift at most)",
+14047-    gA.every((v) => v >= 1 - WORLD.GRAIN_TINT_JITTER - 1e-12 &&
+14048-      v <= 1 + WORLD.GRAIN_TINT_JITTER + WORLD.GRAIN_GLINT_LIFT + 1e-12));
+14049-  check("GRAIN pin: the hash is the address format — the realm seed (its 9D coordinate's name), the grain tag, the local position",
+14050-    WORLD.sandGrainHash("logos", 3, 4, 5) ===
+===== ATMO_WATER-conflict-world.js =====
+332-export function paletteFor(realmId) {
+333-  return derivedPaletteFor(realmId);
+334-}
+335-
+336:<<<<<<< builds/demo154/world.js
+337-||||||| /tmp/c1657/ATMO_WATER-base-world.js
+338-// ---------- atmosphere: the sun (EE 1649, F-GAME-110) ----------
+339-// The palette already derives each realm's colors from its rift
+340-// coordinate; the sun itself never moved — initThree lit every
+341-// realm from one fixed direction. sunDirFor derives the light's
+342-// direction from the same coordinate: azimuth from the whole
+343-// 9-component mix, elevation in a 26..62 degree day band. Pure,
+344-// pinned per realm; applied by applyRealmPalette (game3.js).
+345-const SUN_AZ_W = [13, 29, 47, 71, 97, 127, 163, 199, 239];
+346-const SUN_EL_W = [7, 11, 17, 23, 31, 41, 53, 67, 83];
+347-export function sunDirFor(realmId) {
+348-  const c = realmCoord(realmId) || realmCoord("nova");
+349-  let azs = 0, els = 0;
+350-  for (let i = 0; i < 9; i++) { azs += c[i] * SUN_AZ_W[i]; els += c[i] * SUN_EL_W[i]; }
+351-  const azimuthDeg = azs % 360;
+352-  const elevationDeg = 26 + (els % 37);
+353-  const azr = azimuthDeg * Math.PI / 180, elr = elevationDeg * Math.PI / 180;
+354-  const R = 95;
+355-  const r2 = (v) => Math.round(v * 100) / 100;
+356-  return { azimuthDeg, elevationDeg,
+357-    position: [r2(R * Math.cos(elr) * Math.cos(azr)),
+358-               r2(R * Math.sin(elr)),
+359-               r2(R * Math.cos(elr) * Math.sin(azr))] };
+360-}
+361-// The day grade: a low sun is longer, slightly dimmer light;
+362-// a high sun is fuller. One multiply at palette-apply time.
+363-export function sunGradeFor(realmId) {
+364-  const el = sunDirFor(realmId).elevationDeg;
+365-  return Math.round((0.88 + 0.24 * ((el - 26) / 36)) * 1000) / 1000;
+366-}
+367-
+368-=======
+369-// ---------- atmosphere: the sun (EE 1649, F-GAME-110) ----------
+370-// The palette already derives each realm's colors from its rift
+371-// coordinate; the sun itself never moved — initThree lit every
+372-// realm from one fixed direction. sunDirFor derives the light's
+373-// direction from the same coordinate: azimuth from the whole
+374-// 9-component mix, elevation in a 26..62 degree day band. Pure,
+375-// pinned per realm; applied by applyRealmPalette (game3.js).
+376-const SUN_AZ_W = [13, 29, 47, 71, 97, 127, 163, 199, 239];
+===== ATMO_WATER-conflict-test3.mjs =====
+10-  kernels, hashStringJS, genFoamJS, lifeStepJS,
+11-  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+12-  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+13-  BRUSHES, brushBlocks,
+14:<<<<<<< builds/demo154/test3.mjs
+15-  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+16-||||||| /tmp/c1657/ATMO_WATER-base-test3.mjs
+17-  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, realmById,
+18-=======
+19-  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, waterSurfaceY, waterCellsForChunk, WATER_MIN_DEPTH, WATER_FOAM_DEPTH, realmById,
+20->>>>>>> /tmp/c1657/ATMO_WATER-other-test3.mjs
+21-  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+22-  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+23-  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+24-  arrivalBeatId, yawFacing, arrivalLineFor,
+25-  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+26-  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+27-  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+28-  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+29-  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+30-  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+31-  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+32-  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+33-  chiselYield,
+34-  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+35-  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+36-  clusterField, realmFingerprint, realmRouteCheck,
+37-  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+38-  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+39-  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+40-  boulderClusterGate, groveCell,
+41-  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+42-  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+43-  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+44-  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+45-  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+46-  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, STRIKE_RECOIL_IMPULSE, STRIKE_RECOIL_BOSS_FACTOR, AGGRESSION_MAX_HITS, AGGRESSION_ACCEL_PER_HIT, aggressionLevel, monsterAggression, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+47-  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+48-  monsterThreatStance, THREAT_LEAN_RAD, THREAT_CROUCH_FRAC, THREAT_LEAN_SHIFT, THREAT_STANCE_BOSS_FACTOR, STALK_PAUSE_TICKS,
+49-  guardianPhase, guardianStrikeDamage,
+50-  monsterHpBar, MONSTER_HP_BAR, monsterMaxHp,
+51-  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+52-  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+53-  STRIKE_FLINCH_TICKS, STRIKE_FLINCH_OFFSET, STRIKE_FLINCH_TILT_RAD, STRIKE_FLINCH_PULSE, STRIKE_FLINCH_BOSS_FACTOR, strikeFlinchPose, // F-GAME-95
+54-  LOW_HP_FRAC, lowHpWhite,
+--
+14012-  check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+14013-    built98.includes('closest("#authprompt")') && built98.includes("translate(-50%,-50%)"));
+14014-}
+14015-
+14016:<<<<<<< builds/demo154/test3.mjs
+14017-
+14018-// ---------- ExoSand MICRO-OPT + GRAINS (EE 1648): profile-proven wins, behaviour identical ----------
+14019-// Will's directions: "consider micro optimizations for exo sand" and
+14020-// "procedural voxel grains". The profile (EXOSAND-MICRO-OPT.md) is the
+14021-// judge: every win below is pinned for EQUIVALENCE with the shipped
+14022-// behaviour first and for its budget second, so the win cannot
+14023-// silently regress or quietly change the game.
+14024-||||||| /tmp/c1657/ATMO_WATER-base-test3.mjs
+14025-// ---------- atmosphere slice 1: lighting (F-GAME-110, EE 1649) ----------
+14026-=======
+14027-// ---------- atmosphere slice 2: water (F-GAME-111, EE 1649) ----------
+14028-{
+14029-  check("atmo-111: no water surface outside delta", REALMS.every((r) => r.id === "delta" || waterSurfaceY(r.id, 8, 8) === null));
+14030-  let cell = null;
+14031-  for (let x = 0; x < 128 && !cell; x++) for (let z = 0; z < 128; z++) {
+14032-    const y = waterSurfaceY("delta", x, z);
+14033-    if (y !== null) { cell = { x, z, y }; break; }
+14034-  }
+14035-  check("atmo-111: the river has a surface in the start regions", !!cell);
+14036-  if (cell) {
+14037-    const bed = heightAt("delta", cell.x, cell.z);
+14038-    check("atmo-111: surface never sinks below the carved bed", cell.y >= bed);
+14039-    let deep = null;
+14040-    for (let x = 0; x < 128 && !deep; x++) for (let z = 0; z < 128; z++) {
+14041-      if (deltaRiver("delta", x, z) >= 0.84) { deep = { x, z, y: waterSurfaceY("delta", x, z), bed: heightAt("delta", x, z) }; break; }
+14042-    }
+14043-    check("atmo-111: mid-stream the surface stands clear of the bed", !!deep && deep.y > deep.bed);
+14044-    check("atmo-111: surface sits below the uncarved bank", cell.y < bed + Math.round(3 * deltaRiver("delta", cell.x, cell.z)));
+14045-    check("atmo-111: waterSurfaceY deterministic", waterSurfaceY("delta", cell.x, cell.z) === cell.y);
+14046-  }
+14047-  const cells = [waterCellsForChunk("delta", 0, 0), waterCellsForChunk("delta", 1, 0),
+14048-    waterCellsForChunk("delta", 0, 1), waterCellsForChunk("delta", 2, 2), waterCellsForChunk("delta", 3, 1)].flat();
+14049-  check("atmo-111: chunk cells agree with the point function", cells.every((c) => waterSurfaceY("delta", c.x, c.z) === c.y && c.depth >= WATER_MIN_DEPTH));
+14050-  check("atmo-111: foam marks exactly the shallows", cells.every((c) => c.foam === (c.depth < WATER_FOAM_DEPTH)));
+14051-  check("atmo-111: a dry realm chunk has no water cells", waterCellsForChunk("nova", 0, 0).length === 0);
+14052-}
+14053-// ---------- atmosphere slice 1: lighting (F-GAME-110, EE 1649) ----------
+14054->>>>>>> /tmp/c1657/ATMO_WATER-other-test3.mjs
+14055-{
+14056-  const sub = new Subspace();
+===== ATMO_WIND-conflict-world.js =====
+332-export function paletteFor(realmId) {
+333-  return derivedPaletteFor(realmId);
+334-}
+335-
+336:<<<<<<< builds/demo154/world.js
+337-||||||| /tmp/c1657/ATMO_WIND-base-world.js
+338-// ---------- atmosphere: the sun (EE 1649, F-GAME-110) ----------
+339-// The palette already derives each realm's colors from its rift
+340-// coordinate; the sun itself never moved — initThree lit every
+341-// realm from one fixed direction. sunDirFor derives the light's
+342-// direction from the same coordinate: azimuth from the whole
+343-// 9-component mix, elevation in a 26..62 degree day band. Pure,
+344-// pinned per realm; applied by applyRealmPalette (game3.js).
+345-const SUN_AZ_W = [13, 29, 47, 71, 97, 127, 163, 199, 239];
+346-const SUN_EL_W = [7, 11, 17, 23, 31, 41, 53, 67, 83];
+347-export function sunDirFor(realmId) {
+348-  const c = realmCoord(realmId) || realmCoord("nova");
+349-  let azs = 0, els = 0;
+350-  for (let i = 0; i < 9; i++) { azs += c[i] * SUN_AZ_W[i]; els += c[i] * SUN_EL_W[i]; }
+351-  const azimuthDeg = azs % 360;
+352-  const elevationDeg = 26 + (els % 37);
+353-  const azr = azimuthDeg * Math.PI / 180, elr = elevationDeg * Math.PI / 180;
+354-  const R = 95;
+355-  const r2 = (v) => Math.round(v * 100) / 100;
+356-  return { azimuthDeg, elevationDeg,
+357-    position: [r2(R * Math.cos(elr) * Math.cos(azr)),
+358-               r2(R * Math.sin(elr)),
+359-               r2(R * Math.cos(elr) * Math.sin(azr))] };
+360-}
+361-// The day grade: a low sun is longer, slightly dimmer light;
+362-// a high sun is fuller. One multiply at palette-apply time.
+363-export function sunGradeFor(realmId) {
+364-  const el = sunDirFor(realmId).elevationDeg;
+365-  return Math.round((0.88 + 0.24 * ((el - 26) / 36)) * 1000) / 1000;
+366-}
+367-
+368-// ---------- atmosphere: water (EE 1649, F-GAME-111) ----------
+369-// Delta Wood's river was a carved dry channel with a sandstone
+370-// bed — no water surface existed anywhere in the game. The
+371-// smallest real water: where the river runs deep enough, a
+372-// surface sits one block below the uncarved bank (the carve is
+373-// round(3*depth)), above the bed. Pure and pinned; game3.js
+374-// meshes it per chunk and animates it at transform level only.
+375-export const WATER_MIN_DEPTH = 0.45;
+376-export const WATER_FOAM_DEPTH = 0.65;
+===== ATMO_WIND-conflict-game3.js =====
+12937-  // silently, the same quiet with which it refused to wake outside.
+12938-  if (state.foxVision && !playerInHall()) state.foxVision = false;
+12939-  banterObserveTick(now);
+12940-  stepThermal(now); // XS-1 (F-GAME-77): the thermal field rides the frame
+12941:<<<<<<< builds/demo154/game3.js
+12942-||||||| /tmp/c1657/ATMO_WIND-base-game3.js
+12943-  stepWater(now); // F-GAME-111: the river surface breathes
+12944-=======
+12945-  stepWater(now); // F-GAME-111: the river surface breathes
+12946-  stepAtmosphere(now); // F-GAME-112: motes ride the wind
+12947->>>>>>> /tmp/c1657/ATMO_WIND-other-game3.js
+12948-  humTick(now);
+12949-  chunkMaintenance();
+12950-  syncMonsterMeshes(dt);
+12951-  syncGummyMeshes(dt); // wg9: gummy bears render from their own roll
+12952-  syncCollectMeshes(); // EE 1348: the cast stands in their realms
+12953-  collectTick(); // EE 1348: approaching a character plays the meeting
+12954-  syncGiverMeshes(); // EE 1576: the quest givers stand in their realms
+12955-  giverTick(); // EE 1576: approaching a quest giver offers / completes
+12956-  mpStep(now, dt); // MP-1: the room, the foxes in it, the pulse
+12957-  syncItemMeshes(now);
+12958-  stepJoy(now, dt); // EE 995 (item 8): Joy keeps her place
+12959-  stepStoneHeart(now); // EE 1037 (item 1): the Heart breathes at the stone
+12960-  stepExoDreams(now, dt); // EE 1037 (items 2+4): hall air, charge, skills
+12961-  stepWaypoint(now); // EE 1023 (item 6): the way to the Hall
+12962-  formStep(dt);
+12963-  // The swing arc (feedback #2): a bright wedge sweeping the view
+12964-  // for a quarter second — the blow is something you SEE.
+12965-  // EE 1023 (item 5): with the Small Sword in hand, the SWORD is
+12966-  // what you see — a held blade that lifts and sweeps on the same
+12967-  // clock; the wedge stands down for it.
+12968-  if (swoosh) {
+12969-    if (state.swingT < 1) {
+12970-      state.swingT = Math.min(1, state.swingT + dt / 0.26);
+12971-      if (state.weapon === "sword" && swordView) {
+12972-        swoosh.visible = false;
+12973-        swordView.visible = true;
+12974-        const t = state.swingT, lift = Math.sin(t * Math.PI);
+12975-        swordView.rotation.z = -0.6 - lift * 1.05;
+12976-        swordView.rotation.x = 0.6 - t * 0.8;
+12977-        swordView.position.y = -0.46 + lift * 0.2;
+12978-      } else {
+12979-        if (swordView) swordView.visible = false;
+12980-        swoosh.visible = true;
+12981-        swoosh.rotation.z = -0.7 + state.swingT * 1.9;
+--
+13070-  if (state.viewportLook && portalView) { renderViewportLook(); return; }
+13071-  renderer.render(scene, camera);
+13072-}
+13073-
+13074:<<<<<<< builds/demo154/game3.js
+13075-||||||| /tmp/c1657/ATMO_WIND-base-game3.js
+13076-// F-GAME-111: water animation is transform-level only — a slow
+13077-// bob priced by chunk phase and a shared opacity breath. The wind
+13078-// (F-GAME-112) adds its push in stepAtmosphere via the same phase.
+13079-function stepWater(now) {
+13080-  if (!waterMeshes.size) return;
+13081-  const t = now / 1000;
+13082-  const op = 0.60 + 0.05 * Math.sin(t * 1.7);
+13083-  for (const wm of waterMeshes) {
+13084-    wm.material.opacity = op;
+13085-    wm.position.y = 0.045 * Math.sin(t * 1.3 + (wm.userData.phase || 0));
+13086-  }
+13087-}
+13088-
+13089-=======
+13090-// F-GAME-111: water animation is transform-level only — a slow
+13091-// bob priced by chunk phase and a shared opacity breath. The wind
+13092-// (F-GAME-112) adds its push in stepAtmosphere via the same phase.
+13093-function stepWater(now) {
+13094-  if (!waterMeshes.size) return;
+13095-  const t = now / 1000;
+13096-  const op = 0.60 + 0.05 * Math.sin(t * 1.7);
+13097-  for (const wm of waterMeshes) {
+13098-    wm.material.opacity = op;
+13099-    wm.position.y = 0.045 * Math.sin(t * 1.3 + (wm.userData.phase || 0));
+13100-  }
+13101-}
+13102-
+13103-// F-GAME-112: the air. 240 motes in a box around the camera,
+13104-// drifting on windFor's vector (gusts double the drift — the
+13105-// flagged derivation in F-GAME-112), positions in one
+13106-// preallocated array, one draw call. The group rides the camera
+13107-// like the sky does.
+13108-const MOTE_COUNT = 240, MOTE_BOX = 14;
+13109-function buildMotes() {
+13110-  motePos = new Float32Array(MOTE_COUNT * 3);
+13111-  moteFactor = new Float32Array(MOTE_COUNT);
+13112-  let seed = 1234567;
+13113-  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+13114-  for (let i = 0; i < MOTE_COUNT; i++) {
+===== ATMO_WIND-conflict-test3.mjs =====
+10-  kernels, hashStringJS, genFoamJS, lifeStepJS,
+11-  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+12-  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+13-  BRUSHES, brushBlocks,
+14:<<<<<<< builds/demo154/test3.mjs
+15-  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+16-||||||| /tmp/c1657/ATMO_WIND-base-test3.mjs
+17-  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, waterSurfaceY, waterCellsForChunk, WATER_MIN_DEPTH, WATER_FOAM_DEPTH, realmById,
+18-=======
+19-  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, waterSurfaceY, waterCellsForChunk, windFor, WIND_GUST_AT, WATER_MIN_DEPTH, WATER_FOAM_DEPTH, realmById,
+20->>>>>>> /tmp/c1657/ATMO_WIND-other-test3.mjs
+21-  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+22-  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+23-  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+24-  arrivalBeatId, yawFacing, arrivalLineFor,
+25-  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+26-  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+27-  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+28-  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+29-  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+30-  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+31-  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+32-  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+33-  chiselYield,
+34-  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+35-  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+36-  clusterField, realmFingerprint, realmRouteCheck,
+37-  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+38-  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+39-  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+40-  boulderClusterGate, groveCell,
+41-  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+42-  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+43-  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,
+44-  REENGAGE_TICKS, REENGAGE_CLOSE_CELLS, LOGIN_GUARD_TICKS,
+45-  MONSTER_TURN_RAD_PER_TICK, MONSTER_STRIKE_ARC_RAD,
+46-  MONSTER_ACCEL, monsterAccelFor, GUARDIAN_RUSH_ACCEL, RECOIL_IMPULSE, STRIKE_RECOIL_IMPULSE, STRIKE_RECOIL_BOSS_FACTOR, AGGRESSION_MAX_HITS, AGGRESSION_ACCEL_PER_HIT, aggressionLevel, monsterAggression, FOX_RUN_SPEED_CELLS, FOX_MAX_SPEED_CELLS, MONSTER_CEILING_NORMAL, MONSTER_CEILING_HARDCORE, MONSTER_SPEED_CEILING, monsterCeilingMode, setMonsterCeilingMode,
+47-  angleWrap, turnHeadingToward, headingAimCell, facingErrorRad, monsterMeshYaw,
+48-  monsterThreatStance, THREAT_LEAN_RAD, THREAT_CROUCH_FRAC, THREAT_LEAN_SHIFT, THREAT_STANCE_BOSS_FACTOR, STALK_PAUSE_TICKS,
+49-  guardianPhase, guardianStrikeDamage,
+50-  monsterHpBar, MONSTER_HP_BAR, monsterMaxHp,
+51-  FIGHT_STAGE_TICKS, FIGHT_STAGE_NAMES, MONSTER_ACTIONS, FIGHT_ACTION_BASE_TICKS,
+52-  RECOIL_TICKS, monsterFightStage, monsterActionDamage, monsterActionInterval,
+53-  STRIKE_FLINCH_TICKS, STRIKE_FLINCH_OFFSET, STRIKE_FLINCH_TILT_RAD, STRIKE_FLINCH_PULSE, STRIKE_FLINCH_BOSS_FACTOR, strikeFlinchPose, // F-GAME-95
+54-  LOW_HP_FRAC, lowHpWhite,
+--
+14012-  check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+14013-    built98.includes('closest("#authprompt")') && built98.includes("translate(-50%,-50%)"));
+14014-}
+14015-
+14016:<<<<<<< builds/demo154/test3.mjs
+14017-
+14018-// ---------- ExoSand MICRO-OPT + GRAINS (EE 1648): profile-proven wins, behaviour identical ----------
+14019-// Will's directions: "consider micro optimizations for exo sand" and
+14020-// "procedural voxel grains". The profile (EXOSAND-MICRO-OPT.md) is the
+14021-// judge: every win below is pinned for EQUIVALENCE with the shipped
+14022-// behaviour first and for its budget second, so the win cannot
+14023-// silently regress or quietly change the game.
+14024-||||||| /tmp/c1657/ATMO_WIND-base-test3.mjs
+14025-// ---------- atmosphere slice 2: water (F-GAME-111, EE 1649) ----------
+14026-=======
+14027-// ---------- atmosphere slice 3: the winds of change (F-GAME-112, EE 1649) ----------
+14028-{
+14029-  check("atmo-112: wind deterministic — same realm, same tick, same wind", JSON.stringify(windFor("delta", 12345)) === JSON.stringify(windFor("delta", 12345)));
+14030-  check("atmo-112: the wind is the realm's own", JSON.stringify(windFor("nova", 100)) !== JSON.stringify(windFor("delta", 100)));
+14031-  let minS = 1, maxS = 0, everStrong = false;
+14032-  for (let t = 0; t <= 65536; t += 256) { const w = windFor("elven", t); minS = Math.min(minS, w.strength); maxS = Math.max(maxS, w.strength); if (w.strength > 0.3) everStrong = true; }
+14033-  check("atmo-112: strength breathes inside [0.05, 1]", minS >= 0.05 && maxS <= 1 && maxS - minS > 0.3);
+14034-  check("atmo-112: never still for a whole turning", everStrong);
+14035-  check("atmo-112: direction turns slowly across the cycle", windFor("elven", 0).azimuthDeg !== windFor("elven", 32768).azimuthDeg);
+14036-  check("atmo-112: gust flag is the threshold, exactly", [0, 1000, 5000, 20000, 40000, 60000].every((t) => windFor("orchid", t).gust === (windFor("orchid", t).strength >= WIND_GUST_AT)));
+14037-  check("atmo-112: direction is a unit vector", [0, 999, 31337].every((t) => { const w = windFor("plain", t); return Math.abs(Math.hypot(w.dirX, w.dirZ) - 1) < 0.01; }));
+14038-}
+14039-// ---------- atmosphere slice 2: water (F-GAME-111, EE 1649) ----------
+14040->>>>>>> /tmp/c1657/ATMO_WIND-other-test3.mjs
+14041-{
+14042-  const sub = new Subspace();
+14043-  let slope = null;
+14044-  for (let x = -40; x < 60 && !slope; x++) for (let z = -40; z < 60; z++) {
+14045-    if (!isSandBearingAt(sub, "logos", x, z) || meltRefusal(sub, "logos", x, z)) continue;
+14046-    const h = sub.groundHeightAt("logos", x, z);
+14047-    const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => sub.groundHeightAt("logos", x + dx, z + dz));
+14048-    if (Math.min(...ns) <= h - 2) slope = { x, z, h };
+14049-  }
+14050-  check("MICRO pin: the Logos melt slope is found (the profile site)", !!slope);
+14051-
+14052-  // The height cache inside isSandBearingAt is the optimisation's
+14053-  // whole risk, so it is pinned against the direct computation.
+14054-  let agree = true;
+14055-  for (const r of ["nova", "logos", "ashfall"]) {
+14056-    for (let x = -32; x < 48 && agree; x += 3) for (let z = -32; z < 48; z += 3) {
+===== HISTORIC-conflict-test3.mjs =====
+14006-  check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+14007-    built98.includes('closest("#authprompt")') && built98.includes("translate(-50%,-50%)"));
+14008-}
+14009-
+14010:<<<<<<< builds/demo154/test3.mjs
+14011-
+14012-// ---------- ExoSand MICRO-OPT + GRAINS (EE 1648): profile-proven wins, behaviour identical ----------
+14013-// Will's directions: "consider micro optimizations for exo sand" and
+14014-// "procedural voxel grains". The profile (EXOSAND-MICRO-OPT.md) is the
+14015-// judge: every win below is pinned for EQUIVALENCE with the shipped
+14016-// behaviour first and for its budget second, so the win cannot
+14017-// silently regress or quietly change the game.
+14018-{
+14019-  const sub = new Subspace();
+14020-  let slope = null;
+14021-  for (let x = -40; x < 60 && !slope; x++) for (let z = -40; z < 60; z++) {
+14022-    if (!isSandBearingAt(sub, "logos", x, z) || meltRefusal(sub, "logos", x, z)) continue;
+14023-    const h = sub.groundHeightAt("logos", x, z);
+14024-    const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => sub.groundHeightAt("logos", x + dx, z + dz));
+14025-    if (Math.min(...ns) <= h - 2) slope = { x, z, h };
+14026-  }
+14027-  check("MICRO pin: the Logos melt slope is found (the profile site)", !!slope);
+14028-
+14029-  // The height cache inside isSandBearingAt is the optimisation's
+14030-  // whole risk, so it is pinned against the direct computation.
+14031-  let agree = true;
+14032-  for (const r of ["nova", "logos", "ashfall"]) {
+14033-    for (let x = -32; x < 48 && agree; x += 3) for (let z = -32; z < 48; z += 3) {
+14034-      const h = heightAt(r, x, z);
+14035-      const direct = baseBlockAt(sub, r, x, h, z, h) === BLOCK.SANDSTONE;
+14036-      if (isSandBearingAt(sub, r, x, z) !== direct) agree = false;
+14037-    }
+14038-  }
+14039-  check("MICRO pin: the cached sand judgement agrees with the direct heightAt+baseBlockAt computation everywhere sampled", agree);
+14040-
+14041-  // Grains: a pure function of the full address, in its named bounds.
+14042-  const gA = WORLD.sandGrainMix("logos", slope.x, slope.h, slope.z);
+14043-  const gB = WORLD.sandGrainMix("logos", slope.x, slope.h, slope.z);
+14044-  check("GRAIN pin: the mix is a pure function of the address (same address, same grains, every call)",
+14045-    JSON.stringify(gA) === JSON.stringify(gB));
+14046-  check("GRAIN pin: the mix rides within its named bounds (jitter, plus the glint lift at most)",
+14047-    gA.every((v) => v >= 1 - WORLD.GRAIN_TINT_JITTER - 1e-12 &&
+14048-      v <= 1 + WORLD.GRAIN_TINT_JITTER + WORLD.GRAIN_GLINT_LIFT + 1e-12));
+14049-  check("GRAIN pin: the hash is the address format — the realm seed (its 9D coordinate's name), the grain tag, the local position",
+14050-    WORLD.sandGrainHash("logos", 3, 4, 5) ===
+=== DONE ===

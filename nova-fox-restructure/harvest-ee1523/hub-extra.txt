@@ -1,0 +1,59 @@
+TOPLEVEL_MD:
+./BUILD-QUEUE.md
+./JOY-BANTER-DRAFT-EMISE.md
+./JOY-BANTER.md
+./MR-ENTRY.md
+./README.md
+MR_ENTRY_PRESENT:
+yes
+8675 MR-ENTRY.md
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.
+AUDIT_PRESENT_NFREPO:
+no
+DEMO97_PRESENT:
+builds/demo97
+DEMO98_PRESENT:
+builds/demo98
+DEMO99_PRESENT:
+absent
+DEMO100_PRESENT:
+absent

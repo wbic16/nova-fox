@@ -1,0 +1,264 @@
+=== game3 openRift 6790-6960 ===
+    disposePortalView();
+    viewOk = false;
+  }
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(geo.disc, geo.segments),
+    viewOk
+      ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+      : new THREE.MeshBasicMaterial({
+          color: RIFT_TINT[other.realmId] ?? 0x0e4d8f,
+          transparent: true, opacity: 0.5, side: THREE.DoubleSide,
+        }));
+  mesh.add(ring);
+  mesh.add(disc);
+  // The ring's center rides 0.65 from the fox's foot plane toward
+  // his body — above it on the ground, below it on the vault
+  // (IP-1): an inverted end's ring hangs under the vault where
+  // the fox walks, not down at the ground he cannot reach.
+  const ringY = end.feetY + 1 + 0.65 *
+    (sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)) < 0 ? -1 : 1);
+  mesh.position.set(end.x, ringY, end.z);
+  mesh.lookAt(end.landX, ringY, end.landZ);
+  scene.add(mesh);
+  state.rift = {
+    target: viewTarget, end: which, x: end.x, z: end.z,
+    feetY: end.feetY, mesh, disc, faceYaw: end.faceYaw, viewOk,
+    armed: false, geo,
+  };
+  if (viewOk) renderPortalView(performance.now(), true);
+}
+function openRift(target) {
+  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+  closeRift();
+  const dest = portalDestInfo(target);
+  // Both ends planted now (Will, 2026-11-24: not a 1-way trip):
+  // the near end at the fox's ground, the far end at the landing
+  // the tune names — a realm's Arrival, or a page's center.
+  // No feetY override (portal fix, EE 954): the near end's ground
+  // is the ring's own ground, computed by riftEnd from the ring's
+  // position — anchoring it to the opener's feet made rings opened
+  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw);
+  const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+    state.yaw, undefined, true);
+  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+  motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+  showRiftEnd("a");
+  sfx.portal();
+  toast(target.type === "realm"
+    ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+    : target.type === "portal"
+      ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
+          call: "A rift opens — and somewhere far away, it rings. Walk through.",
+          weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
+          round: "A rift opens — round, and returning. Walk through." }[target.kind]
+        || "A rift opens — a far-off place in this world. Walk through."
+    : "A rift opens — a far-off place in this world. Walk through.", 6000);
+}
+// Carry one thing of the dark through the standing link: it steps
+// out around the far ring, offset from that ring as it stood to
+// the near one, and never closer than minEmerge — a thing that
+// emerges inside the far ring's own threshold would only blunder
+// straight back.
+function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+  const link = state.riftLink;
+  if (!link) return;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  let ox = offX, oz = offZ;
+  const len = Math.hypot(ox, oz);
+  if (len < minEmerge) {
+    if (len > 0.01) { ox = ox / len * minEmerge; oz = oz / len * minEmerge; }
+    else { ox = minEmerge; oz = 0; }
+  }
+  sub.carryMonster(m, other.realmId,
+    cellOfBlock(Math.floor(other.x + ox)),
+    cellOfBlock(Math.floor(other.z + oz)));
+  monsterRiftCooldown.set(m.id, performance.now() + 4000);
+}
+// Walk through the standing door. The door stays standing: the
+// end you entered becomes the far end, and the end you stepped
+// out of is at your back, ready to take you back.
+// Carried across with the fox: things of the dark near the ring
+// when it is crossed (Will, 2026-11-24 — the rifts players open
+// are the migration vector). Computed at the step-in for a walk
+// through (the company is chosen at the door), or at the crossing
+// itself for an instant one.
+function computeCarried(r) {
+  const carried = [];
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk") || m.realmId !== state.realm) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+      carried.push({ m, mdx, mdz });
+  }
+  return carried;
+}
+function crossThroughRift(carriedPre) {
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  const carried = carriedPre || computeCarried(r);
+  link.crosses++;
+  if (fromEnd === "a") {
+    doCross(link.target, { viaLink: true, land: other });
+  } else if (other.realmId !== state.realm) {
+    doCross({ type: "realm", realmId: other.realmId },
+      { viaLink: true, land: other });
+  } else {
+    // Home again within one realm: step out at the end you opened.
+    flashPortal();
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    state.pos.set(other.landX,
+      surfaceStandY(state.realm, other.landX, other.landZ),
+      other.landZ);
+    state.vel.set(0, 0, 0);
+    ensureNeighborhood(state.realm,
+      scrollOfBlock(other.landX), scrollOfBlock(other.landZ));
+    syncHud();
+    syncReadout();
+  }
+  for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+  showRiftEnd(fromEnd === "a" ? "b" : "a");
+  motif.onArrival(); // MW-3: on arrival the destination's loop is the base — the guest motif does not resume for this link
+}
+
+// ---------- walking through the rift (EE 1034, item 1) ---------------------
+// Will (EE 1034): demo31's in-place warp "feels forced/fake — the
+// tunnel mechanism in a prior build was better, but just lacked
+// integration with the world's geometry"; "the warp tunnel you
+// build is permanent"; "wormholes you craft are shared across all
+// players — but if you form a new wormhole between the same two
+// realms, your old one disappears."
+//
+// So the transit is a TUNNEL again — but no detached pocket page.
+// When a rift opens, a wormhole is crafted (or a standing one
+// found) between its ends and inscribed on the tunnel scroll
+// (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+// discipline). genChunk stamps the bore into the world itself: a
+// real passage of blocks, lined half with the home realm's stone
+// and half with the destination's, standing in the world whether
+// or not anyone is crossing. The fox steps into the ring and
+// WALKS the bore; near its far end the crossing executes through
+// crossThroughRift — the same arrival every crossing has always
+// taken — and he steps out of the far ring with the far bore at
+// his back. Walking back out the way he came unmakes the
+// crossing, and nothing else does: no timer, no grip, no screen
+// warp. The far disc and a drift of motes dress the bore's far
+// end — a view, honestly a view, of where the walk leads.
+// Named limit: the bore is straight and axis-aligned, because a
+// curved passage cannot be honest blocks in this engine.
+
+function beginTransit() {
+  if (state.transit || !state.rift || !state.riftLink) return;
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  const carried = computeCarried(r);
+  const tunnel = link.tunnel || ensureTunnelsForLink(link);
+  state.flying = false; // the tunnel is walked, not flown
+  state.transit = { link, fromEnd, other, carried, tunnel, t0: performance.now(), crossed: false };
+  motif.onTransitBegin(); // MW-3: the shift folds at transit entry — it never rides the traversal track
+  buildTransitMeshes(state.transit);
+  flashPortal();
+  sfx.portal();
+  sub.log("transit", `${realmName(state.realm)} — the walk through begins`,
+    "the tunnel stands in the world; the crossing waits at its far end");
+}
+
+=== beginTransit/walk 7140,7230 ===
+  else r.disc.material.opacity = 0.42 + 0.14 * Math.sin(now / 280);
+  const dx = state.pos.x - r.x, dz = state.pos.z - r.z;
+  const dist2 = dx * dx + dz * dz;
+  // The leash (Will, 2026-11-24): the rift stands while the fox is
+  // within range of the end he is at, and folds when he is not.
+  if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+    closeRift();
+    toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+    banterFire({ type: "riftFold" });
+    return;
+  }
+  // The door is not the fox's alone: a thing of the dark that
+  // blunders into the standing ring crosses by itself.
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk") || m.realmId !== state.realm) continue;
+    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+      carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+  }
+  // A crossing arms only once the fox has stepped clear of the
+  // ring he stepped out of — the same door, never a hair trigger.
+  if (!r.armed) {
+    if (dist2 > 4) r.armed = true;
+    return;
+  }
+  const dy = (state.pos.y - 1.01) - r.feetY;
+  // The trigger is the visible disc itself (portal fix, EE 954):
+  // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+  // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+  if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+    beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+}
+
+function playChord(chord) {
+  const { sx, sy } = playerScroll();
+  // The day's tune (DESIGN.md): today's chord goes to today's page,
+  // whoever plays it, from the home meadow.
+  const daily = dailyPocket(todayStr());
+  let target = chordTarget(sub, state.realm, sx, sy, chord, state.pocketChord);
+  if (state.realm === daily.realmId &&
+      chord.length === daily.chord.length &&
+      chord.every((n, i) => n === daily.chord[i]) &&
+      !(target.type === "realm")) {
+    target = { type: "pocket", realmId: daily.realmId, sx: daily.sx, sy: daily.sy, chord: daily.chord };
+  }
+  banterFire({ type: "chord",
+    seq: banterSeqNotes.length ? [...banterSeqNotes] : [...chord],
+    targetKey: target.type === "realm" ? `realm:${target.realmId}`
+      : target.type === "portal" ? `portal:${target.code}:${target.realmId}:${target.sx},${target.sy}`
+      : target.type === "pocket" ? `pocket:${target.realmId}:${target.sx},${target.sy}`
+      : `stay:${state.realm}:${sx},${sy}`,
+    targetRealm: target.realmId || state.realm,
+    inHall: state.realm === "nova" &&
+      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+    leavesRealm: target.type === "realm" && target.realmId !== state.realm });
+  banterSeqNotes = [];
+  sub.log("tune", `${realmName(state.realm)} ${sx},${sy}`,
+    `notes ${chord.join("+")} — a tune is played, and written`);
+  if (target.type === "stay") {
+    playBeat("BEAT-stay");
+    toast(BEAT_LINES["BEAT-stay"]);
+    return;
+  }
+  // The tune opens a rift; the crossing itself happens when the
+  // fox walks through it (doCross, below) — steering, Will
+  // 2026-11-22: "render ports for the rifts, don't just jump".
+  openRift(target);
+  syncHud();
+  syncReadout();
+}
+
+function doCross(target, opts = {}) {
+  flashPortal();
+  if (target.type === "realm") {
+    const from = state.realm;
+    state.realm = target.realmId;
+    sub.log("cross", realmName(state.realm),
+      `the bridge tune carries you from ${realmName(from)}`);
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    if (opts.viaLink) {
+      // Through a standing door (Will, 2026-11-24): you step out
+      // at the far end's ground, and the door stays standing —
+      // respawnAtArrival would fold it and drop you at Arrival.
+      const land = opts.land;
+      state.pos.set(land.landX,
+        surfaceStandY(state.realm, land.landX, land.landZ),
+        land.landZ);
+      state.vel.set(0, 0, 0);

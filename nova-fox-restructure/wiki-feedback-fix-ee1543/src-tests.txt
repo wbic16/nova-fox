@@ -1,0 +1,289 @@
+== reader_view call sites ==
+2120:fn reader_view(gate: &Gate, headers: &HashMap<String, String>, sent: bool) -> ReaderView {
+2281:    let view = reader_view(gate, headers, query_param(path, "sent").as_deref() == Some("1"));
+2994:                let view = reader_view(gate, &headers, query_param(&path, "sent").as_deref() == Some("1"));
+== append_feedback_note call sites ==
+2151:fn append_feedback_note(path: &std::path::Path, name: &str, note: &str) -> Result<libphext::phext::Coordinate, String> {
+2225:    match append_feedback_note(&target, &name, &note) {
+== ReaderView derive ==
+/// Edit link rides only on an editor's session, the feedback form
+/// carries the session's CSRF token, and `sent` marks the
+/// thank-you landing after a feedback submit.
+#[derive(Default)]
+struct ReaderView {
+    signed_in: bool,
+    can_edit: bool,
+    csrf: String,
+    sent: bool,
+}
+
+/// The wiki's text pages, in address order. A page is a scroll
+/// whose first line is a `#` heading; media scrolls and their
+/// metadata are not pages and never appear.
+########## test at 12960 ##########
+    fn submit_page_is_public_and_submissions_need_sign_in() {
+        let gate = locked_gate();
+        let page = get(&gate, "/submit");
+        assert_eq!(page.status, 200);
+        assert!(page.content_type.contains("text/html"), "{}", page.content_type);
+        assert!(page.body.contains("Upload a phext for review"), "{}", page.body);
+        assert!(page.body.contains("your account becomes an editor"), "{}", page.body);
+
+        let post = http(
+            &gate,
+            "POST /api/submissions HTTP/1.1\r\nHost: edit.phext.io\r\nX-Filename: x.phext\r\nContent-Length: 5\r\n\r\nhello",
+        );
+        assert_eq!(post.status, 401);
+        assert!(post.content_type.contains("application/json"), "{}", post.content_type);
+        assert_eq!(get(&gate, "/api/submissions").status, 401);
+        assert_eq!(get(&gate, "/api/submissions/1-0/download").status, 401);
+    }
+
+    #[test]
+    fn claim_page_and_lookup_are_public_and_the_shell_links_claim() {
+        let gate = locked_gate();
+        let page = get(&gate, "/claim");
+        assert_eq!(page.status, 200);
+        assert!(page.content_type.contains("text/html"), "{}", page.content_type);
+        assert!(page.body.contains("Claim your space"), "{}", page.body);
+        assert!(page.body.contains("Are you in the map?"), "{}", page.body);
+
+        // The lookup answers a signed-out visitor with the snapshot's data.
+        let found = get(&gate, "/api/claim/lookup?handle=%40eigenhector");
+        assert_eq!(found.status, 200, "{}", found.head);
+        assert!(found.body.contains("\"found\":true"), "{}", found.body);
+        assert!(found.body.contains("4.5.5/2.4.5/4.4.4"), "{}", found.body);
+        // Claiming itself is closed on a locked gate (no claim mode, no
+        // session): 403, never a silent success.
+        let post = http(
+            &gate,
+            "POST /api/claim HTTP/1.1\r\nHost: edit.phext.io\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
+        assert_eq!(post.status, 403);
+
+        // Discoverability: the surfaces a signed-in user actually lands on
+        // link /claim — the editor shell (status bar + sign-in screen),
+        // the About page, and the sitemap. Not just the sitemap.
+        assert!(INDEX_HTML.contains("class=\"bar-link\" href=\"/claim\""), "shell status bar link");
+        assert!(INDEX_HTML.contains(">Claim your space</a>"), "shell sign-in screen link");
+        assert!(ABOUT_HTML.contains("href=\"claim\""), "about link");
+        assert!(SITEMAP_XML.contains("https://edit.phext.io/claim</loc>"), "sitemap entry");
+    }
+
+    #[test]
+    fn explore_page_and_its_data_are_public_and_linked() {
+        let gate = locked_gate();
+        let page = get(&gate, "/explore");
+        assert_eq!(page.status, 200);
+        assert!(page.content_type.contains("text/html"), "{}", page.content_type);
+        assert!(page.body.contains("Explore the Wavefront"), "{}", page.body);
+        // The video slot lives on /claim until the YouTube upload replaces it.
+        let claim = get(&gate, "/claim");
+        assert!(claim.body.contains("Watch the front move"), "{}", claim.body);
+        assert!(claim.body.contains("video-slot"), "video placeholder");
+
+        // The explorer's export: every placement, generated from the phext.
+        let data = get(&gate, "/wavefront-explorer.json");
+        assert_eq!(data.status, 200);
+        assert!(data.content_type.contains("application/json"), "{}", data.content_type);
+        let parsed: serde_json::Value = serde_json::from_str(&data.body).expect("explorer export is JSON");
+        assert_eq!(parsed["meta"]["placements"], 522);
+        assert_eq!(parsed["entries"].as_array().map(|a| a.len()), Some(522));
+        assert!(data.body.contains("@eigenhector"), "named entries ride along");
+
+        // Same discoverability surfaces as /claim.
+        assert!(INDEX_HTML.contains("class=\"bar-link\" href=\"/explore\""), "shell status bar link");
+        assert!(INDEX_HTML.contains("Explore the map"), "shell sign-in screen link");
+        assert!(ABOUT_HTML.contains("href=\"explore\""), "about link");
+        assert!(SITEMAP_XML.contains("https://edit.phext.io/explore</loc>"), "sitemap entry");
+    }
+
+    #[test]
+    fn mutable_os_is_not_linked_from_the_shell_yet() {
+        // Will's ruling (2026-11-09): edit.phext.io must not link to
+        // mutable.phext.io yet. The SSO endpoint itself stays — only
+        // the user-facing link is gone — and the sign-in screen still
+        // honours the ?next= the handoff sends signed-out visitors
+        // back with.
+        assert!(
+            !INDEX_HTML.contains("href=\"/api/auth/sso/mutable\""),
+            "no shell link to Mutable"
+        );
+        assert!(!INDEX_HTML.contains(">Mutable OS</a>"), "no Mutable OS link label");
+        assert!(
+            INDEX_HTML.contains("URLSearchParams(location.search).get('next')"),
+            "auth screen reads ?next="
+        );
+    }
+
+    #[test]
+    fn mcp_endpoint_is_highlighted_on_the_homepage() {
+        // The MCP endpoint is the way AI clients connect: it is named,
+        // with its full URL, on the sign-in screen a signed-out
+        // visitor lands on and in the status bar a signed-in editor
+        // always sees — the main surfaces, not a sub-page.
+        assert!(INDEX_HTML.contains("class=\"mcp-callout\""), "sign-in screen MCP callout");
+        assert!(INDEX_HTML.contains("class=\"mcp-endpoint\""), "status bar MCP endpoint");
+        assert!(INDEX_HTML.contains("https://edit.phext.io/mcp"), "endpoint URL shown");
+        assert!(INDEX_HTML.contains("Connect your AI"), "callout heading");
+    }
+
+    #[test]
+    fn product_hunt_badge_slot_renders_the_live_badge() {
+        // The slot sits on the surfaces a launch visitor lands on: the
+        // sign-in screen (under the MCP callout) and the About page.
+########## test at 15407 ##########
+    fn reader_slug_pages_index_search_and_feedback_form() {
+        // google:sub-1 is the editor; the test session (github:100)
+        // is signed in but NOT an editor — the feedback policy's
+        // exact shape.
+        let (port, dir) = serve_reader_fixture("google:sub-1");
+        let feedback_path = dir.path().join("feedback.phext");
+        let cookie = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+
+        // A slug address serves the page.
+        let (status, body) = exchange(port, "GET /wiki/whats-new HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("Fresh words about gravity."), "{body}");
+        // A signed-in non-editor sees no Edit link on it.
+        let request = format!("GET /wiki/whats-new HTTP/1.1\r\nHost: localhost\r\n{cookie}Connection: close\r\n\r\n");
+        let (status, body) = exchange(port, &request);
+        assert_eq!(status, 200, "{body}");
+        assert!(!body.contains("Edit this page"), "{body}");
+
+        // The coordinate address keeps working, dual-served.
+        let (status, body) = exchange(port, "GET /wiki/?c=1.1.1/1.1.2/1.1.1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("Fresh words about gravity."), "{body}");
+
+        // The front page's nav and in-page links speak in slugs,
+        // and the chrome carries All Pages and the search box.
+        let (status, body) = exchange(port, "GET /wiki/ HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("href=\"/wiki/whats-new\""), "{body}");
+        assert!(body.contains("href=\"/wiki/feedback\""), "{body}");
+        assert!(body.contains("href=\"/wiki/all\""), "{body}");
+        assert!(body.contains("action=\"/wiki/search\""), "{body}");
+
+        // All Pages lists every page by title at its slug address.
+        let (status, body) = exchange(port, "GET /wiki/all HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("<h1>All Pages</h1>"), "{body}");
+        assert!(body.contains("href=\"/wiki/whats-new\""), "{body}");
+        assert!(body.contains("What&#39;s New"), "{body}");
+        assert!(body.contains("href=\"/wiki/feedback\""), "{body}");
+
+        // Search finds pages by their text, with a snippet.
+        let (status, body) = exchange(port, "GET /wiki/search?q=gravity HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("href=\"/wiki/whats-new\""), "{body}");
+        assert!(body.contains("Fresh words about gravity."), "{body}");
+        let (status, body) = exchange(port, "GET /wiki/search?q=zzz-no-such-word HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("No page mentions"), "{body}");
+
+        // The Feedback page carries the form, and says plainly that
+        // a signed-out note is not written.
+        let (status, body) = exchange(port, "GET /wiki/feedback HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("class=\"feedback\""), "{body}");
+        assert!(body.contains("name=\"fox_name\""), "{body}");
+        assert!(body.contains("name=\"note\""), "{body}");
+        assert!(body.contains("Send feedback"), "{body}");
+        assert!(body.contains("sign in</a> first"), "{body}");
+        // The form posts to the submit path under the reader's
+        // prefix route — never the exact /wiki/feedback address,
+        // which the public vhost's feedback door redirects for
+        // every method, so a POST there would never arrive.
+        assert!(body.contains("action=\"/wiki/feedback/submit\""), "{body}");
+        assert!(!body.contains("action=\"/wiki/feedback\""), "{body}");
+
+        // A signed-out POST is refused and the book is untouched.
+        let before = std::fs::read(&feedback_path).unwrap();
+        let form = "fox_name=Speedy+Fox&note=Loved+the+gravity+dial";
+        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+        let (status, _) = exchange(port, &request);
+        assert_eq!(status, 401);
+        assert_eq!(std::fs::read(&feedback_path).unwrap(), before);
+
+        // A signed-in POST without the session's CSRF token is
+        // refused too, and the book is still untouched.
+        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\n{cookie}Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+        let (status, _) = exchange(port, &request);
+        assert_eq!(status, 403);
+        assert_eq!(std::fs::read(&feedback_path).unwrap(), before);
+
+        // Signed in with the CSRF token: the note lands in the
+        // feedback book as a new scroll, name first, and the answer
+        // is the thank-you landing.
+        let form = format!("fox_name=Speedy+Fox&note=Loved+the+gravity+dial&phext_csrf={TEST_CSRF}");
+        let request = format!("POST /wiki/feedback/submit HTTP/1.1\r\nHost: localhost\r\n{cookie}Content-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{form}", form.len());
+        let (status, body) = exchange(port, &request);
+        assert_eq!(status, 302, "{body}");
+        assert!(body.contains("/wiki/feedback?sent=1"), "{body}");
+        let book = String::from_utf8_lossy(&std::fs::read(&feedback_path).unwrap()).into_owned();
+        assert!(book.contains("Speedy Fox"), "{book}");
+        assert!(book.contains("Loved the gravity dial"), "{book}");
+        assert!(book.contains("the feedback book"), "the earlier scroll survives: {book}");
+
+        // The thank-you state shows on the landing page.
+        let request = format!("GET /wiki/feedback?sent=1 HTTP/1.1\r\nHost: localhost\r\n{cookie}Connection: close\r\n\r\n");
+        let (status, body) = exchange(port, &request);
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("Thank you!"), "{body}");
+
+        // The thank-you state also shows when the Feedback page is
+        // addressed by coordinate (`?c=` form — the form the public
+        // feedback door's redirect lands on), served signed-out.
+        let (status, body) = exchange(port, "GET /wiki/?c=1.1.1/1.1.3/1.1.1&sent=1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("<h1>Feedback</h1>"), "{body}");
+        assert!(body.contains("Thank you!"), "{body}");
+
+        // Without sent=1 the same coordinate address shows no
+        // thank-you state.
+        let (status, body) = exchange(port, "GET /wiki/?c=1.1.1/1.1.3/1.1.1 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("<h1>Feedback</h1>"), "{body}");
+        assert!(!body.contains("Thank you!"), "{body}");
+    }
+
+    #[test]
+    fn reader_edit_link_only_for_a_signed_in_editor() {
+        // Here the test session (github:100) IS on the editor list.
+        let (port, _dir) = serve_reader_fixture("github:100");
+        let cookie = format!("Cookie: phext_session={}\r\n", Oauth::test_session_cookie());
+        let request = format!("GET /wiki/whats-new HTTP/1.1\r\nHost: localhost\r\n{cookie}Connection: close\r\n\r\n");
+        let (status, body) = exchange(port, &request);
+        assert_eq!(status, 200, "{body}");
+        assert!(body.contains("Edit this page"), "{body}");
+        assert!(body.contains("href=\"/wiki/?edit=1#1.1.1/1.1.2/1.1.1\""), "{body}");
+
+        // Signed out: no Edit link anywhere on the page.
+        let (status, body) = exchange(port, "GET /wiki/whats-new HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+        assert_eq!(status, 200, "{body}");
+        assert!(!body.contains("Edit this page"), "{body}");
+    }
+
+
+    #[test]
+    fn reader_fragment_router_routes_coordinate_fragments_to_slugs() {
+        // The fixture book, built the same way serve_reader_fixture
+        // builds it: front page, What's New, Feedback.
+        let mut fixture = MappedLattice::from_bytes(b"placeholder");
+        let _ = fixture.write_scroll(
+            parse_coordinate("1.1.1/1.1.1/1.1.1").unwrap(),
+            "# Test Wiki\n\nWelcome, traveler.\n\n## Pages in this wiki\n\n- [What's New](#1.1.1/1.1.2/1.1.1)\n- [Feedback](#1.1.1/1.1.3/1.1.1)\n".to_string(),
+        );
+        let _ = fixture.write_scroll(
+            parse_coordinate("1.1.1/1.1.2/1.1.1").unwrap(),
+            "# What's New\n\nFresh words about gravity.\n".to_string(),
+        );
+        let _ = fixture.write_scroll(
+            parse_coordinate("1.1.1/1.1.3/1.1.1").unwrap(),
+            "# Feedback\n\nLeave feedback and playtesting notes here, in your own words.\n".to_string(),
+        );
+        let catalog = DemoCatalog::load_example_wiki(fixture.to_phext_bytes());
+        let pages = reader_pages(&catalog);
+        let front = parse_coordinate("1.1.1/1.1.1/1.1.1").unwrap();
+        let view = ReaderView::default();

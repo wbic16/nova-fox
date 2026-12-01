@@ -1,0 +1,1696 @@
+===== 7204-7330 =====
+function tryShapeStrike() {
+  if (state.dead) return;
+  if (state.flute) { fluteHandsPopup(); return; }
+  const now = performance.now();
+  if (!shapeStrikeAllowed(now, state.shapeLastMs,
+      state.shapeWindowStart, state.shapeWindowCount)) {
+    damagePopup("the shaping strike is still gathering", "#8d99b0");
+    return;
+  }
+  // The press spends the slot, landed or not (the dash's rule):
+  // the gate bounds attempts, so writes are bounded a fortiori.
+  if (now - state.shapeWindowStart >= SHAPE_STRIKE_WINDOW_MS) {
+    state.shapeWindowStart = now; state.shapeWindowCount = 0;
+  }
+  state.shapeLastMs = now; state.shapeWindowCount++;
+  showSwing(); humNoteFoxAction();
+  sfx.noise({ peak: 0.08, decay: 0.08, freq: 2000 }); // the swing itself
+  const dir = new THREE.Vector3(0, 0, -1)
+    .applyEuler(new THREE.Euler(state.pitch, state.yaw, 0, "YXZ"));
+  const eye = eyePos();
+  for (let t = 0.4; t < 5.2; t += 0.1) {
+    const bx = Math.floor(eye.x + dir.x * t);
+    const by = Math.floor(eye.y + dir.y * t);
+    const bz = Math.floor(eye.z + dir.z * t);
+    if (!solidAt(bx, by, bz)) continue;
+    // ONE cell — the brush is the shaping tools' affair; a combat
+    // verb moves one block. P-1's path, in its order: the
+    // playability check (a refusal names itself), the break, the
+    // one record.
+    const gRef = geoEditRefusal(state.realm, bx, by, bz, BLOCK.AIR);
+    if (gRef) {
+      if (gRef === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+      else if (gRef === "hall") damagePopup("the Hall is a built place — it will not shape", "#93a7cc");
+      else if (gRef === "spawn") damagePopup("the arrival ground is protected — it will not shape", "#93a7cc");
+      else if (gRef === "sealed-route") damagePopup("that would seal the way down — it will not shape", "#93a7cc");
+      return;
+    }
+    const struckB = baseBlockAt(sub, state.realm, bx, by, bz);
+    const r = sub.chiselBlock(state.realm, bx, by, bz);
+    if (!r.ok) {
+      if (r.reason === "bedrock") damagePopup("the floor of the world — it will not shape", "#93a7cc");
+      else if (r.reason === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+      else if (r.reason === "gone") damagePopup("already broken through", "#93a7cc");
+      return;
+    }
+    if (struckB === BLOCK.SANDSTONE) sandMeltCue(); // F-GAME-86
+    if (r.broke) {
+      queueEcoLine(BACKEND.geoCoord,
+        geometryLine(state.realm, bx, by, bz, BLOCK.AIR, playerName, Date.now()));
+      reconcileGeometry();
+      sfx.noise({ peak: 0.16, decay: 0.09, freq: 500 });
+      damagePopup("shaping strike — broken through", "#ff9d5c");
+    } else {
+      damagePopup(`shaped · ${r.level} of 3`, "#d8f4ff");
+    }
+    const cx = Math.floor(bx / CHUNK), cz = Math.floor(bz / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    syncReadout();
+    syncHud();
+    return;
+  }
+}
+// The flute, heard: every living thing of the dark in earshot of
+// the fox is snared for SNARE_TICKS from this note; the drag's
+// next note refreshes it. The Shadow keeps its own counsel (its
+// fight is a state machine, not the hunt), and the wisp waits
+// where it was set — neither is snared.
+const SNARE_RADIUS_BLOCKS = 18;
+function fluteSnare() {
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    if (m.kind === "guardian" || m.kind === "wisp" || m.kind === "husk") continue; // Item #6: the husk is deaf — the snare cannot touch it
+    const p = monsterWorldPos(m);
+    const dx = p.x - state.pos.x, dy = p.y - state.pos.y, dz = p.z - state.pos.z;
+    if (dx * dx + dy * dy + dz * dz > SNARE_RADIUS_BLOCKS * SNARE_RADIUS_BLOCKS) continue;
+    m.snareTicks = SNARE_TICKS;
+  }
+}
+// A landed blow's whole consequence — the same flow tryStrike ends
+// in (kill word, beats, banter, the scarred chunk), factored so the
+// dash's ward-strike lands with the same weight as a held strike.
+function applyStrikeHit(m, landed) {
+  let killed = false;
+  const hurtBefore = m.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(m.id, performance.now());
+  // A2-MONSTER: recoil is set in subspace by the landed strike; the
+  // hurt noise sounds only if a strike truly landed (not a glance).
+  if ((m.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(m.kind);
+  if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(m.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(m);
+    const cx = Math.floor(p.x / CHUNK), cz = Math.floor(p.z / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    if (m.kind === "wisp") {
+      state.wispKills++;
+      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+    } else {
+      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+    }
+    guideNotify("strike");
+    onMonsterDefeated(m); // XS-2: THE defeat -> flux seam (economy creditDefeatFlux)
+  } else {
+    sfx.strikeHit();
+    playBeat("BEAT-strike-hold");
+    banterStruck.add(m.id);
+    damagePopup(`-${landed} · it holds`, "#d8f4ff");
+  }
+  syncReadout();
+  syncHud();
+}
+// The dash's ward-strike, stepped per frame while the burst lasts:
+// each thing of the dark is struck at most once per dash, through
+// the same gate the held strike answers to.
+function stepDashCombat() {
+===== 7330-7485 =====
+function stepDashCombat() {
+  if (performance.now() >= state.dashUntil) return;
+  if (!state.charms.ward || state.wardCharge <= 0) return;
+  const weapon = state.weapon === "lance" ? ITEM_DEFS.lance
+    : state.weapon === "sword" ? ITEM_DEFS.sword : null;
+  const dmg = weapon ? weapon.damage : 1;
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm || dashHitDone.has(m.id)) continue;
+    if (!familiarSeen(m)) continue;
+    const p = monsterWorldPos(m);
+    // Distance to the SWEPT segment (dash origin -> here), not
+    // the point: at low frame rates the fox can cross a monster
+    // between two sampled positions, and a point check reads
+    // the crossing as a miss (EE 1037 probe builds 28-34).
+    const ax = state.dashFromX ?? state.pos.x, az = state.dashFromZ ?? state.pos.z;
+    const abx = state.pos.x - ax, abz = state.pos.z - az;
+    const len2 = abx * abx + abz * abz;
+    let t = len2 > 0 ? ((p.x - ax) * abx + (p.z - az) * abz) / len2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const ddx = p.x - (ax + abx * t), ddz = p.z - (az + abz * t);
+    if (ddx * ddx + ddz * ddz > 2.1) continue;
+    dashHitDone.add(m.id);
+    const gated = m.kind === "guardian"
+      ? guardianStrikeDamage(m, { damage: dmg, charged: false }) : dmg;
+    if (gated <= 0) {
+      damagePopup("its heart is shuttered", "#8d99b0");
+      sfx.noise({ peak: 0.1, decay: 0.08, freq: 700 });
+      continue; // a glance does not spend the ward
+    }
+    applyStrikeHit(m, mpLanded(gated)); // MP-1: strength in numbers rides the ward-strike too
+    state.wardCharge = 0;
+    damagePopup("the Ward turns outward", "#aef4ff");
+    sfx.tone(660, { type: "sine", peak: 0.12, decay: 0.22, slide: 220 });
+    syncHud();
+  }
+}
+
+// The one targeting read both the blow and the AWEF key gate use:
+// the nearest seen thing of the dark inside the weapon's reach and
+// the facing cone -- exactly the monster tryStrike would hit, or
+// null. (F-GROK-7: in AWEF, F walks forward, so the keydown gate
+// asks this before spending a press on a strike; a press with a
+// target in reach strikes, a press without one just walks.)
+function strikeTarget() {
+  const weapon = state.weapon === "lance" ? ITEM_DEFS.lance
+    : state.weapon === "sword" ? ITEM_DEFS.sword : null;
+  const range = weapon ? weapon.range : 4.4;
+  const dir = new THREE.Vector3(0, 0, -1)
+    .applyEuler(new THREE.Euler(state.pitch, state.yaw, 0, "YXZ"));
+  const eye = eyePos();
+  let best = null, bestT = range;
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm || !familiarSeen(m)) continue;
+    const p = monsterWorldPos(m);
+    const center = new THREE.Vector3(p.x, p.y + 0.95, p.z);
+    const to = center.clone().sub(eye);
+    const t = to.dot(dir);
+    if (t < 0 || t > bestT) continue;
+    const closest = eye.clone().add(dir.clone().multiplyScalar(t));
+    if (closest.distanceTo(center) < 1.3) { best = m; bestT = t; }
+  }
+  return best;
+}
+
+function tryStrike(opts = {}) {
+  if (state.dead) return false;
+  // P-4: while the spectral flute sounds, the strike window is
+  // the snare's price — the hand that would strike is holding
+  // the tune.
+  if (state.flute) { fluteHandsPopup(); return false; }
+  const charged = !!opts.charged; // EE 1037 (item 4)
+  state.swingCharged = charged;
+  showSwing(); humNoteFoxAction();
+  sfx.noise({ peak: 0.08, decay: 0.08, freq: 2000 }); // the swing itself
+  // The weapon decides the arm (feedback #9): bare strike is close
+  // and single; the Star Lance reaches half again as far and lands
+  // twice the word. Either way the blow is VISIBLE — a swept arc in
+  // the view, a flash and a number where it lands.
+  const weapon = state.weapon === "lance" ? ITEM_DEFS.lance
+    : state.weapon === "sword" ? ITEM_DEFS.sword : null;
+  const damage = weapon ? weapon.damage : 1;
+  const best = strikeTarget();
+  if (!best) return false;
+  // EE 1037 (item 3): the Shadow's Heart is shuttered except in its
+  // exposure — the gate lives in subspace (guardianStrikeDamage);
+  // here it becomes the read: a glance is a grey word and a clang,
+  // never the flash of a landed blow. A charged blow (item 4) adds
+  // its point everywhere else, and cracks the shutter itself.
+  const baseLanded = best.kind === "guardian"
+    ? guardianStrikeDamage(best, { damage, charged }) : damage + (charged ? 1 : 0);
+  const landed = mpLanded(baseLanded); // MP-1: strength in numbers
+  if (landed <= 0) {
+    damagePopup("its heart is shuttered", "#8d99b0");
+    sfx.noise({ peak: 0.14, decay: 0.09, freq: 700 });
+    syncHud();
+    return true; // the strike WAS this click's verb — no chisel follows
+  }
+  let killed = false;
+  const hurtBefore = best.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+  if ((best.hurtSeq || 0) > hurtBefore) sfx.monsterHurt(best.kind); // A2-MONSTER: the hurt noise, on a landed strike only
+  if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(best.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(best);
+    const cx = Math.floor(p.x / CHUNK), cz = Math.floor(p.z / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    if (best.kind === "wisp") {
+      state.wispKills++;
+      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+    } else {
+      toast(BEAT_LINES[best.kind === "guardian"
+        ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+    }
+    guideNotify("strike");
+    onMonsterDefeated(best); // XS-2: THE defeat -> flux seam (economy creditDefeatFlux)
+  } else {
+    sfx.strikeHit();
+    playBeat("BEAT-strike-hold");
+    banterStruck.add(best.id);
+    damagePopup(`-${landed} · it holds`, "#d8f4ff");
+    // BEAT-strike-hold: NO DIALOGUE under the final script — the
+    // sound of the hit does the talking (the popup still lands).
+  }
+  syncReadout();
+  syncHud();
+  return true;
+}
+
+// ---------- the chisel (feedback #10, #4, #11) ------------------------------
+// Granular deformation: aim at a block and shape it down by degrees
+// (C, or a click that isn't a strike — feedback #3). EE 1023 (item
+// 8): Will ruled "single click to carve, not 3x" — one stroke now
+// carves through, and the break is an inscription, as it always was. v5: the chisel works at the brush's size
+// (feedback #4 — , and . change it), a whole volume per stroke,
+// each block judged on its own merits; and a refusal NAMES itself
+// (feedback #11): there is no depth limit and never was — the old
+// "too deep to shape" covered three different refusals (the floor
+// of the world, the Deep Stone, already-broken ground) with one
+// misleading sentence.
+function tryChisel() {
+  if (state.dead) return false;
+  humNoteFoxAction();
+  const dir = new THREE.Vector3(0, 0, -1)
+    .applyEuler(new THREE.Euler(state.pitch, state.yaw, 0, "YXZ"));
+  const eye = eyePos();
+  for (let t = 0.4; t < 5.2; t += 0.1) {
+===== 7479-7720 =====
+function tryChisel() {
+  if (state.dead) return false;
+  humNoteFoxAction();
+  const dir = new THREE.Vector3(0, 0, -1)
+    .applyEuler(new THREE.Euler(state.pitch, state.yaw, 0, "YXZ"));
+  const eye = eyePos();
+  for (let t = 0.4; t < 5.2; t += 0.1) {
+    const px = Math.floor(eye.x + dir.x * t);
+    const py = Math.floor(eye.y + dir.y * t);
+    const pz = Math.floor(eye.z + dir.z * t);
+    if (!solidAt(px, py, pz)) continue;
+    const brush = BRUSHES[state.brush] || BRUSHES[0];
+    const cells = brushBlocks(brush, px, py, pz, dir);
+    let shaped = 0, broke = 0, lastLevel = 0, refusal = null;
+    let shapedSand = false; // F-GAME-86: a sandstone cell shaped/broke
+    let geoRefusal = null; const carved = [];
+    const yielded = {}; // P-2: BLOCK id -> count this stroke freed
+    const dirty = new Set();
+    for (const [bx, by, bz] of cells) {
+      // P-1: the write-time playability check — a protected cell is
+      // not carved and not recorded, and its refusal names itself.
+      const gRef = geoEditRefusal(state.realm, bx, by, bz, BLOCK.AIR);
+      if (gRef) { if (!geoRefusal) geoRefusal = gRef; continue; }
+      // P-2: the stroke's yield is judged by the block that
+      // STANDS at the cell (world.js chiselYield — what you see
+      // break is what you carry). Where the geometry record
+      // speaks with a placed block, that block is what breaks,
+      // whatever the base buried under it: the break goes through
+      // the record path (override cleared, a carve line queued
+      // below with the rest of the stroke) and the placed type is
+      // yielded. This branch once fired only over base air, so a
+      // placed block re-filling a carved ground cell yielded the
+      // buried base type and the placed type vanished (the defect
+      // the P-2 probe named at EE 1101).
+      const judge = chiselYield(sub, state.realm, bx, by, bz);
+      if (judge.placed && solidAt(bx, by, bz)) {
+        if (judge.block === BLOCK.SANDSTONE) shapedSand = true;
+        sub.setOverride(state.realm, bx, by, bz, BLOCK.AIR);
+        broke++; carved.push([bx, by, bz]);
+        if (addMaterial(eco, judge.block, 1)) {
+          yielded[judge.block] = (yielded[judge.block] || 0) + 1;
+        }
+        dirty.add(`${Math.floor(bx / CHUNK)},${Math.floor(bz / CHUNK)}`);
+        continue;
+      }
+      const baseB = baseBlockAt(sub, state.realm, bx, by, bz);
+      const r = sub.chiselBlock(state.realm, bx, by, bz);
+      if (r.ok) {
+        if (baseB === BLOCK.SANDSTONE) shapedSand = true;
+        if (r.broke) {
+          broke++; carved.push([bx, by, bz]);
+          // P-2: the break yields the block it broke, by type.
+          if (addMaterial(eco, baseB, 1)) yielded[baseB] = (yielded[baseB] || 0) + 1;
+        }
+        else { shaped++; lastLevel = r.level; }
+        dirty.add(`${Math.floor(bx / CHUNK)},${Math.floor(bz / CHUNK)}`);
+      } else if (!refusal && r.reason !== "air") {
+        refusal = r.reason; // bedrock / deepstone / gone — named below
+      }
+    }
+    if (!shaped && !broke) {
+      if (refusal === "bedrock") damagePopup("the floor of the world — it will not shape", "#93a7cc");
+      else if (refusal === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+      else if (refusal === "gone") damagePopup("already broken through", "#93a7cc");
+      else if (geoRefusal === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+      else if (geoRefusal === "hall") damagePopup("the Hall is a built place — it will not shape", "#93a7cc");
+      else if (geoRefusal === "spawn") damagePopup("the arrival ground is protected — it will not shape", "#93a7cc");
+      else if (geoRefusal === "sealed-route") damagePopup("that would seal the way down — it will not shape", "#93a7cc");
+      return false;
+    }
+    // P-1: the stroke is a record. Every cell it broke is one
+    // append-only line on the geometry scroll, through the same
+    // outbox discipline as gravity and the tunnels; this fox's own
+    // mirror attunes to it in the same frame (reconcileGeometry).
+    if (carved.length) {
+      const ts = Date.now();
+      for (const [bx, by, bz] of carved) {
+        queueEcoLine(BACKEND.geoCoord,
+          geometryLine(state.realm, bx, by, bz, BLOCK.AIR, playerName, ts));
+      }
+      reconcileGeometry();
+    }
+    // P-2: the yield is seen as it lands (the mint-floater idiom),
+    // and the pack rides with the purse's persistence.
+    const yieldKinds = Object.keys(yielded);
+    if (yieldKinds.length) {
+      persistEco();
+      for (const b of yieldKinds) {
+        const def = MATERIAL_DEFS[b];
+        if (def) coinFloater(`+${yielded[b]} ${def.name} — in your pack`);
+      }
+    }
+    sfx.noise({ peak: 0.16, decay: 0.09, freq: broke ? 500 : 1100 });
+    if (broke) {
+      damagePopup(broke > 1 ? `broken through ×${broke} — for good` : "broken through — for good",
+        "#ff9d5c");
+    } else {
+      damagePopup(cells.length === 1 ? `shaped · ${lastLevel} of 3` : `shaped ×${shaped}`,
+        "#d8f4ff");
+    }
+    for (const k of dirty) {
+      const [cx, cz] = k.split(",").map(Number);
+      dirtyChunks.add(chunkKey(cx, cz));
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+      }
+    }
+    if (shapedSand) sandMeltCue(); // F-GAME-86: sandstone shaped/broke
+    banterFire({ type: "mark", key: `${state.realm}:${px},${py},${pz}`,
+      x: px, y: py, z: pz, realm: state.realm, yaw: state.yaw,
+      broke: broke > 0, level: lastLevel, dist: t,
+      inHall: state.realm === "nova" && inDungeon(px, pz) });
+    syncReadout();
+    syncHud();
+    return true;
+  }
+  return false;
+}
+function cycleBrush(d) {
+  state.brush = (state.brush + d + BRUSHES.length) % BRUSHES.length;
+  saveCtlPrefs();
+  damagePopup(`brush: ${BRUSHES[state.brush].label}`, "#aee6ff");
+}
+
+// ---------- placing: digging's other half (P-2) ------------------------------
+// A carried block goes back into the world through Feature 1's
+// record path — the same geoEditRefusal check, the same outbox,
+// the same geometry scroll, with a non-AIR delta. One mechanism,
+// not two: what the record holds, every fox renders.
+function selectedMaterial() {
+  const held = heldMaterials(eco);
+  if (!held.length) return 0;
+  if (!held.some((m) => m.block === state.matSel)) state.matSel = held[0].block;
+  return state.matSel;
+}
+function cycleMaterial(d) {
+  const held = heldMaterials(eco);
+  if (!held.length) {
+    damagePopup("your pack is empty — carve a block first", "#93a7cc");
+    return;
+  }
+  let i = held.findIndex((m) => m.block === selectedMaterial());
+  i = (i + d + held.length) % held.length;
+  state.matSel = held[i].block;
+  damagePopup(`placing: ${held[i].name} ×${held[i].count} — ${keyName(BIND.place)} sets it in the world`, "#aee6ff");
+  syncHud();
+}
+function geoRefusalPopup(gRef) {
+  if (gRef === "deepstone") damagePopup("the Deep Stone will not shape", "#93a7cc");
+  else if (gRef === "hall") damagePopup("the Hall is a built place — it will not shape", "#93a7cc");
+  else if (gRef === "spawn") damagePopup("the arrival ground is protected — it will not shape", "#93a7cc");
+  else if (gRef === "sealed-route") damagePopup("that would seal the way down — it will not shape", "#93a7cc");
+}
+function tryPlace() {
+  if (state.dead) return false;
+  const block = selectedMaterial();
+  if (!block) {
+    damagePopup("your pack is empty — carve a block first, then place it", "#93a7cc");
+    return false;
+  }
+  const def = MATERIAL_DEFS[block];
+  const dir = new THREE.Vector3(0, 0, -1)
+    .applyEuler(new THREE.Euler(state.pitch, state.yaw, 0, "YXZ"));
+  const eye = eyePos();
+  let prev = null;
+  for (let t = 0.4; t < 5.2; t += 0.1) {
+    const px = Math.floor(eye.x + dir.x * t);
+    const py = Math.floor(eye.y + dir.y * t);
+    const pz = Math.floor(eye.z + dir.z * t);
+    if (!solidAt(px, py, pz)) { prev = [px, py, pz]; continue; }
+    if (!prev) {
+      damagePopup("too close to build — step back a little", "#93a7cc");
+      return false;
+    }
+    const [tx, ty, tz] = prev;
+    if (ty < 0 || ty >= WORLD_H) {
+      damagePopup("there is no world there to hold it", "#93a7cc");
+      return false;
+    }
+    const fx = Math.floor(state.pos.x), fy = Math.floor(state.pos.y),
+      fz = Math.floor(state.pos.z);
+    if (tx === fx && tz === fz && (ty === fy || ty === fy + 1)) {
+      damagePopup("you are standing there — it will not place", "#93a7cc");
+      return false;
+    }
+    const gRef = geoEditRefusal(state.realm, tx, ty, tz, block);
+    if (gRef) { geoRefusalPopup(gRef); return false; }
+    // Spend, set, record — in that order, and the spend only
+    // lands because the record does.
+    eco.materials[block] = materialCount(eco, block) - 1;
+    if (eco.materials[block] <= 0) delete eco.materials[block];
+    persistEco();
+    sub.setOverride(state.realm, tx, ty, tz, block);
+    queueEcoLine(BACKEND.geoCoord,
+      geometryLine(state.realm, tx, ty, tz, block, playerName, Date.now()));
+    reconcileGeometry();
+    const cx = Math.floor(tx / CHUNK), cz = Math.floor(tz / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    sfx.noise({ peak: 0.12, decay: 0.07, freq: 700 });
+    damagePopup(`placed ${def.name} — it stands for everyone`, "#aee6ff");
+    syncReadout();
+    syncHud();
+    return true;
+  }
+  damagePopup("nothing to build against — aim at a block", "#93a7cc");
+  return false;
+}
+// The lamp's numbers, with the ladder's two lamp rungs folded in
+// (economy.js ladderLampBonuses): Small Hours feeds the flame and
+// stretches its throw; the Second Knot widens its cone. The base
+// lamp is untouched for a fox who owns neither — a rung widens a
+// verb the free tier already has; it never gates it.
+function lampIntensity() {
+  if (!state.lamp) return 0;
+  return (state.charms.bright ? 3.4 : 2.4) + ladderLampBonuses(eco).intensity;
+}
+function applyLamp() {
+  if (!lampLight) return;
+  const b = ladderLampBonuses(eco);
+  lampLight.intensity = lampIntensity();
+  lampLight.distance = 46 + b.distance;
+  lampLight.angle = 0.55 + b.angle;
+}
+function toggleLamp() {
+  state.lamp = !state.lamp;
+  applyLamp();
+  toast(state.lamp ? "Lamp on." : "Lamp off.", 2500);
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) --------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace
+// range." The rules live in world.js (inTheHall, foxVisionToggle,
+// foxVisionReveals, FAMILIAR_RANGE_CELLS); the view composes them.
+// No cost, no cooldown: the Hall is the gate. No toast, no beat —
+// the sense waking IS the feedback: the dark gives up its shapes,
+// lit. (Joy's Hall line already promised it: "Your vision
+// alone can fix it.") An N press outside the Hall is a quiet
+// non-response — the toggle rule in world.js simply declines.
+===== 8090-8270 =====
+  state.rift = {
+    target: viewTarget, end: which, x: end.x, z: end.z,
+    feetY: end.feetY, mesh, disc, faceYaw: end.faceYaw, viewOk,
+    armed: false, geo,
+  };
+  if (viewOk) renderPortalView(performance.now(), true);
+}
+function openRift(target, opts = {}) {
+  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+  closeRift();
+  const dest = portalDestInfo(target);
+  // Both ends planted now (Will, 2026-11-24: not a 1-way trip):
+  // the near end at the fox's ground, the far end at the landing
+  // the tune names — a realm's Arrival, or a page's center.
+  // No feetY override (portal fix, EE 954): the near end's ground
+  // is the ring's own ground, computed by riftEnd from the ring's
+  // position — anchoring it to the opener's feet made rings opened
+  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+  // F-GAME-60: underground in the Hall, the near end grounds at
+  // the FOX'S standing level, not the ring column's heightAt —
+  // heightAt over the dungeon is the terrain surface far above
+  // the hall floor, so a tune played in the Hall planted its ring
+  // up at the surface and riftStep's |dy| < 2.4 walk-through
+  // trigger could never fire: the taught port was dead. The
+  // evidence is the world's own: inTheHall says the fox is in
+  // the Hall, and heightAt at his column stands far above his
+  // standing feetY. Above ground (and under inverted gravity,
+  // whose standFeetY convention stands as it was) no override
+  // passes: riftEnd grounds the ring on its own column exactly
+  // as before (the EE 954 slope rule stands untouched).
+  const foxFeetY = Math.floor(state.pos.y - 1.01);
+  const underHall = state.realm === DUNGEON.realm &&
+    sub.gravityOf(state.realm, scrollOfBlock(state.pos.x), scrollOfBlock(state.pos.z)) >= 0 &&
+    inTheHall(state.pos.x, state.pos.y, state.pos.z) &&
+    heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z)) - foxFeetY > 2.4;
+  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw,
+    underHall ? foxFeetY : undefined);
+  const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+    state.yaw, undefined, true);
+  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+  motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+  showRiftEnd("a");
+  sfx.portal();
+  // opts.silent (F-GAME-56): a rescue plants its return rift with
+  // no toast — the place the fox wakes in is never named to him.
+  if (!opts.silent) toast(target.type === "realm"
+    ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+    : target.type === "portal"
+      ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
+          call: "A rift opens — and somewhere far away, it rings. Walk through.",
+          weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
+          round: "A rift opens — round, and returning. Walk through.",
+          workshop: "A rift opens — The Workshop waits beyond it. Walk through." }[target.kind]
+        || "A rift opens — a far-off place in this world. Walk through."
+    : "A rift opens — a far-off place in this world. Walk through.", 6000);
+}
+// Carry one thing of the dark through the standing link: it steps
+// out around the far ring, offset from that ring as it stood to
+// the near one, and never closer than minEmerge — a thing that
+// emerges inside the far ring's own threshold would only blunder
+// straight back.
+function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+  const link = state.riftLink;
+  if (!link) return;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  let ox = offX, oz = offZ;
+  const len = Math.hypot(ox, oz);
+  if (len < minEmerge) {
+    if (len > 0.01) { ox = ox / len * minEmerge; oz = oz / len * minEmerge; }
+    else { ox = minEmerge; oz = 0; }
+  }
+  sub.carryMonster(m, other.realmId,
+    cellOfBlock(Math.floor(other.x + ox)),
+    cellOfBlock(Math.floor(other.z + oz)));
+  monsterRiftCooldown.set(m.id, performance.now() + 4000);
+}
+// Walk through the standing door. The door stays standing: the
+// end you entered becomes the far end, and the end you stepped
+// out of is at your back, ready to take you back.
+// Carried across with the fox: things of the dark near the ring
+// when it is crossed (Will, 2026-11-24 — the rifts players open
+// are the migration vector). Computed at the step-in for a walk
+// through (the company is chosen at the door), or at the crossing
+// itself for an instant one.
+function computeCarried(r) {
+  const carried = [];
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar" && m.kind !== "mesa" && m.kind !== "moss") || m.realmId !== state.realm) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+      carried.push({ m, mdx, mdz });
+  }
+  return carried;
+}
+function crossThroughRift(carriedPre) {
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  const carried = carriedPre || computeCarried(r);
+  link.crosses++;
+  if (fromEnd === "a") {
+    doCross(link.target, { viaLink: true, land: other });
+  } else if (other.realmId !== state.realm) {
+    doCross({ type: "realm", realmId: other.realmId },
+      { viaLink: true, land: other });
+  } else {
+    // Home again within one realm: step out at the end you opened.
+    flashPortal();
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    state.pos.set(other.landX,
+      surfaceStandY(state.realm, other.landX, other.landZ),
+      other.landZ);
+    state.vel.set(0, 0, 0);
+    ensureNeighborhood(state.realm,
+      scrollOfBlock(other.landX), scrollOfBlock(other.landZ));
+    syncHud();
+    syncReadout();
+  }
+  for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
+  showRiftEnd(fromEnd === "a" ? "b" : "a");
+  motif.onArrival(); // MW-3: on arrival the destination's loop is the base — the guest motif does not resume for this link
+}
+
+// ---------- walking through the rift (EE 1034, item 1) ---------------------
+// Will (EE 1034): demo31's in-place warp "feels forced/fake — the
+// tunnel mechanism in a prior build was better, but just lacked
+// integration with the world's geometry"; "the warp tunnel you
+// build is permanent"; "wormholes you craft are shared across all
+// players — but if you form a new wormhole between the same two
+// realms, your old one disappears."
+//
+// So the transit is a TUNNEL again — but no detached pocket page.
+// When a rift opens, a wormhole is crafted (or a standing one
+// found) between its ends and inscribed on the tunnel scroll
+// (1.1.1/1.1.8/1.1.1 — subspace, shared, append-only, gravity's
+// discipline). genChunk stamps the bore into the world itself: a
+// real passage of blocks, lined half with the home realm's stone
+// and half with the destination's, standing in the world whether
+// or not anyone is crossing. The fox steps into the ring and
+// WALKS the bore; near its far end the crossing executes through
+// crossThroughRift — the same arrival every crossing has always
+// taken — and he steps out of the far ring with the far bore at
+// his back. Walking back out the way he came unmakes the
+// crossing, and nothing else does: no timer, no grip, no screen
+// warp. The far disc and a drift of motes dress the bore's far
+// end — a view, honestly a view, of where the walk leads.
+// Named limit: the bore is straight and axis-aligned, because a
+// curved passage cannot be honest blocks in this engine.
+
+function beginTransit() {
+  if (state.transit || !state.rift || !state.riftLink) return;
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  const carried = computeCarried(r);
+  const tunnel = link.tunnel || ensureTunnelsForLink(link);
+  state.flying = false; // the tunnel is walked, not flown
+  state.transit = { link, fromEnd, other, carried, tunnel, t0: performance.now(), crossed: false };
+  motif.onTransitBegin(); // MW-3: the shift folds at transit entry — it never rides the traversal track
+  buildTransitMeshes(state.transit);
+  flashPortal();
+  sfx.portal();
+  sub.log("transit", `${realmName(state.realm)} — the walk through begins`,
+    "the tunnel stands in the world; the crossing waits at its far end");
+}
+
+// The bore's dressing: the far disc — the ring's own live view,
+// standing at the passage's end, visible the whole walk — and a
+// slow drift of motes, the tunnel's weather. Dressing only: the
+// passage itself is blocks.
+function buildTransitMeshes(T) {
+  disposeTransitMeshes();
+  const tun = T.tunnel;
+  if (!tun) return;
+  const end = tunnelEndAt(tun, state.realm);
+  if (!end) return;
+  const group = new THREE.Group();
+===== 8468-8530 =====
+  // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+  // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+  if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+    beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+}
+
+function playChord(chord) {
+  const { sx, sy } = playerScroll();
+  // The day's tune (DESIGN.md): today's chord goes to today's page,
+  // whoever plays it, from the home meadow.
+  const daily = dailyPocket(todayStr());
+  let target = chordTarget(sub, state.realm, sx, sy, chord, state.pocketChord);
+  if (state.realm === daily.realmId &&
+      chord.length === daily.chord.length &&
+      chord.every((n, i) => n === daily.chord[i]) &&
+      !(target.type === "realm")) {
+    target = { type: "pocket", realmId: daily.realmId, sx: daily.sx, sy: daily.sy, chord: daily.chord };
+  }
+  banterFire({ type: "chord",
+    seq: banterSeqNotes.length ? [...banterSeqNotes] : [...chord],
+    targetKey: target.type === "realm" ? `realm:${target.realmId}`
+      : target.type === "portal" ? `portal:${target.code}:${target.realmId}:${target.sx},${target.sy}`
+      : target.type === "pocket" ? `pocket:${target.realmId}:${target.sx},${target.sy}`
+      : `stay:${state.realm}:${sx},${sy}`,
+    targetRealm: target.realmId || state.realm,
+    inHall: state.realm === "nova" &&
+      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),
+    leavesRealm: target.type === "realm" && target.realmId !== state.realm });
+  banterSeqNotes = [];
+  sub.log("tune", `${realmName(state.realm)} ${sx},${sy}`,
+    `notes ${chord.join("+")} — a tune is played, and written`);
+  if (target.type === "stay") {
+    playBeat("BEAT-stay");
+    toast(BEAT_LINES["BEAT-stay"]);
+    return;
+  }
+  // F-GAME-56: a player who keys the 168 tune untaught knows it
+  // from the keying — the dial never gated the tune.
+  if (target.type === "portal" && target.code === 168 && !identity.knows168) {
+    noteTuneKeyed(identity, 168);
+    persistIdentity();
+  }
+  // The tune opens a rift; the crossing itself happens when the
+  // fox walks through it (doCross, below) — steering, Will
+  // 2026-11-22: "render ports for the rifts, don't just jump".
+  openRift(target);
+  syncHud();
+  syncReadout();
+}
+
+// ---------- viewports in the Workshop (F-GAME-57/58) ---------------------------
+// Windows hung in the Workshop's Arrival scroll: one per realm
+// visited in the relevant life (identity.js viewportList — the
+// ended life in the broken rescue visit, the current life in a
+// normal presence), in an arc around the waking point, frames in
+// the Workshop's register (a shadow-line in the light register, a
+// faint light-line in the dark; the golden viewport's frame is
+// Joy's flare gold), the place within in its own derived colors,
+// no labels. Looking is the fixture interaction (approach, click /
+// F while facing): a live window onto the place as it stands now,
+// from that realm's Arrival — the portal view's own far-scene
+// machinery (buildPortalView), drawn full-view while the look
+// stands; the golden viewport's look is its held death moment,
+===== 8645-8785 =====
+      openRift({ type: "realm", realmId: use.realmId });
+      crossThroughRift();
+      return;
+    }
+  }
+}
+
+function doCross(target, opts = {}) {
+  flashPortal();
+  // Portal codes (the EE ~1395 Workshop seam, generalized
+  // F-GAME-52): ANY portal target crosses as a REALM crossing to
+  // the destination realm its target names — the least-special
+  // seam: the realm branch below lands a viaLink crossing at the
+  // far end's ground (the destination's Arrival, planted by
+  // openRift), applies the destination's sky, and leaves the
+  // standing rift behind the fox for the way back. For round the
+  // named realm IS the origin realm — the full realm-entry
+  // ceremony still runs (Arrival landing, sky, gravity, log).
+  // The code/kind ride along so the crossing is recorded as the
+  // portal code's, and the kind's arrival effect fires in the
+  // realm branch (below). After this conversion no portal target
+  // ever reaches the pocket branch.
+  if (target.type === "portal") {
+    target = { type: "realm", realmId: target.realmId,
+      code: target.code, kind: target.kind };
+  }
+  if (target.type === "realm") {
+    const from = state.realm;
+    state.realm = target.realmId;
+    if (from === "workshop" && target.realmId !== "workshop") identityLeaveWorkshop(target.realmId);
+    else identityEnterRealm(target.realmId);
+    sub.log("cross", realmName(state.realm),
+      `the bridge tune carries you from ${realmName(from)}`);
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    if (target.code) {
+      state.lastPortal = { code: target.code, kind: target.kind };
+      sub.log("portal", realmName(state.realm),
+        `portal code ${target.code} (${target.kind}) crossed`);
+    }
+    if (target.realmId === "workshop") {
+      // EE ~1396: at each entry the Workshop's lights initialize
+      // from the OS preference, before applyRealmSky (below)
+      // applies the register; the toggle owns it until the fox
+      // leaves.
+      state.workshopLights = workshopLightsInitial(osPrefersLight());
+    }
+    if (opts.viaLink) {
+      // Through a standing door (Will, 2026-11-24): you step out
+      // at the far end's ground, and the door stays standing —
+      // respawnAtArrival would fold it and drop you at Arrival.
+      const land = opts.land;
+      state.pos.set(land.landX,
+        surfaceStandY(state.realm, land.landX, land.landZ),
+        land.landZ);
+      state.vel.set(0, 0, 0);
+      ensureNeighborhood(state.realm,
+        scrollOfBlock(land.landX), scrollOfBlock(land.landZ));
+    } else {
+      respawnAtArrival();
+    }
+    enterRealmGravity(state.realm);
+    applyRealmSky();
+    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+    monsterMeshes.clear();
+    playBeat(state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
+    toast(BEAT_LINES[state.realm === "ashfall"
+      ? "BEAT-cross-ashfall" : "BEAT-cross-nova"], 8000);
+    // Portal-kind arrival effects (EE 1339, PORTAL-CODES-DESIGN.md;
+    // relocated F-GAME-52): the four kinds' effects rode the pocket
+    // branch when portal targets were pocket hops; now that every
+    // portal target crosses here as a realm crossing, the effects
+    // fire on arrival in this branch when the crossing carries the
+    // kind — texts and mechanics unchanged. (The pocket state is
+    // already clear in this branch, so the severance's else-arm
+    // lands exactly as written.)
+    if (target.kind === "blade-guide") {
+      // The minimal faithful translation (the note flags it as
+      // translation, not quotation): a steward encounter, not a
+      // place. Aetheris meets the fox on the far side, and the
+      // blade severs one carried thing whose work is done — a
+      // spent Ward Charm if he carries one; otherwise the hold
+      // of the pocket's own tune, cut so no pocket holds him.
+      showPowerup("AETHERIS — THE BLADE GUIDE");
+      if (state.charms.ward && state.wardCharge <= 0) {
+        state.charms.ward = false;
+        toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
+      } else {
+        state.pocketChord = null;
+        state.pocketScroll = null;
+        toast("Aetheris, the Blade Guide, meets you. The blade falls once — the tune that held this place is cut. No pocket holds you here.", 8000);
+      }
+    } else if (target.kind === "call") {
+      // The Call: the place was dormant until called — its scroll
+      // is generated and its neighborhood raised by the arrival
+      // itself (the realm entry, above); the wake is announced as
+      // the passage names it.
+      showPowerup("HELLO, WORLD");
+      toast("The Call is answered — Hello, World. What slept in this place wakes: the lights come up, and the place begins.", 8000);
+    } else if (target.kind === "weave") {
+      toast("You cross by the Weave — a spiral of interlocked, glowing anchors, laid out like a tapestry — and arrive where the threads meet.", 8000);
+    } else if (target.kind === "round") {
+      toast("The Round Rift brings you around full circle — back at your own threshold, one turn older. The loop has teeth: it does not let go unchanged.", 8000);
+    }
+    banterVis.clear(); // the old realm's glimpses end at the seam
+    banterAirStart = 0; // a crossing is not a fall
+    banterFire({ type: "cross", from, to: state.realm,
+      viaLink: !!opts.viaLink, inverted: state.gravDir < 0,
+      ambience: banterAmbience(state.realm), fromAmbience: banterAmbience(from) });
+    guideNotify("realm");
+    applyDialReading();
+    joyMorseOnExplore("enter");
+  } else {
+    sub.getScroll(state.realm, target.sx, target.sy, true);
+    state.pocketChord = target.chord;
+    state.pocketScroll = { sx: target.sx, sy: target.sy };
+    const cx = target.sx * SCROLL + SCROLL / 2, cz = target.sy * SCROLL + SCROLL / 2;
+    state.pos.set(cx + 0.5, heightAt(state.realm, cx, cz) + 1.01, cz + 0.5);
+    state.vel.set(0, 0, 0);
+    ensureNeighborhood(state.realm, target.sx, target.sy);
+    // Generic pockets only (F-GAME-52): portal targets convert to
+    // realm crossings above and never reach this branch — a pocket
+    // hop is a page of the realm the fox is already in, and its
+    // beat says exactly that.
+    playBeat("BEAT-pocket");
+    toast(BEAT_LINES["BEAT-pocket"], 6000);
+    banterAirStart = 0; // a crossing is not a fall
+    banterFire({ type: "pocket" });
+    guideNotify("pocket");
+  }
+  syncHud();
+  syncReadout();
+}
+
+function flashPortal() {
+  const el = $("flash");
+  el.style.transition = "none";
+  el.style.opacity = "0.85";
+  requestAnimationFrame(() => {
+    el.style.transition = "opacity 0.9s";
+    el.style.opacity = "0";
+===== 10290-10590 =====
+      const locked = r.beat > LADDER_BEAT;
+      const status = owned
+        ? (eco.ladder[r.id].via === "granted" ? "granted — yours" : "yours")
+        : r.granted
+          ? "granted by the Deep Stone quest — not sold"
+          : locked
+            ? `${r.price} credits · not yet on the shelf`
+            : r.requires && !ownsRung(eco, r.requires)
+              ? `${r.price} credits · after ${rungById(r.requires).name}`
+              : `${r.price} credits`;
+      html +=
+        `<div class="realmrow ${owned ? "here" : ""}"><span class="realmname2">${rungTierMarkers(r)}${r.name}</span>` +
+        `<span class="realmstatus">${r.effect}</span>` +
+        `<span class="realmstatus">${status}</span>` +
+        (!owned && !r.granted && !locked
+          ? `<button class="ghost" data-rung="${r.id}">buy — ${r.price}</button>` : "") +
+        `</div>`;
+    }
+  }
+  const spent = eco.lifetime.ladderSpent;
+  html += `<div class="sub" style="margin-top:8px">the ladder so far: ${Object.keys(eco.ladder).length} of ${LADDER_RUNGS.length} rungs yours` +
+    (spent ? ` · ${spent} credits laid on it` : "") + `</div>`;
+  el.innerHTML = html;
+}
+function buyRungFromPanel(id) {
+  const res = buyRung(eco, id, Date.now());
+  if (!res.ok) {
+    const r = res.rung;
+    ecoNote(
+      res.reason === "funds" ? `${r.name} costs ${r.price} credits — your purse holds ${eco.credits}. Your credits are untouched.`
+      : res.reason === "owned" ? `${r.name} is already yours — a rung is bought once, ever.`
+      : res.reason === "requires" ? `${r.name} comes after ${res.missing.name} on the ladder — that rung first.`
+      : res.reason === "beat" ? `${r.name} is not on this season's shelf — it comes at Christmas, with the dragon.`
+      : res.reason === "granted" ? "the Deep Stone Hat is granted by the quest, not sold."
+      : "that rung isn't on the ladder.");
+    return;
+  }
+  persistEco();
+  applyLamp();
+  ecoNote(`${res.rung.name} is yours — ${res.rung.price} credits laid on the ladder. It stays in your save and its copies.`);
+  syncHud();
+  renderBoard();
+}
+function toggleBoard(force) {
+  const el = $("board");
+  const show = force !== undefined ? force : el.style.display !== "block";
+  el.style.display = show ? "block" : "none";
+  if (show) renderBoard();
+}
+
+// ---------- the telling door's panel (demo8) ------------------------------------
+// The logic lives in ideas.js (pure, unit-tested); this glue owns
+// the panel, the outbox, and the chart. Player text is rendered
+// ONLY as text nodes — a telling is data, never markup, so no
+// player's words can become a script surface. Copy stays under
+// the veil: the world, the shared map, told / taken up / in the
+// world — no machinery words in the fiction.
+const IDEA_STATE_LABELS = {
+  submitted: "told",
+  picked: "taken up",
+  shipped: "in the world",
+};
+function ideaStateText(idea) {
+  const label = IDEA_STATE_LABELS[idea.status] || "told";
+  return idea.status === "shipped" && idea.shipEE
+    ? `${label} · EE ${idea.shipEE}` : label;
+}
+function ideaNote(msg) {
+  const el = document.getElementById("idea-note");
+  if (el) el.textContent = msg;
+}
+function ideaRowEl(nameText, titleText, stateText, here) {
+  const row = document.createElement("div");
+  row.className = "realmrow" + (here ? " here" : "");
+  const nm = document.createElement("span");
+  nm.className = "realmname2";
+  nm.textContent = nameText;
+  const tt = document.createElement("span");
+  tt.className = "realmname2";
+  tt.textContent = titleText;
+  const st = document.createElement("span");
+  st.className = "realmstatus";
+  st.textContent = stateText;
+  row.append(nm, tt, st);
+  return row;
+}
+function ideaEmptyEl(text) {
+  const row = document.createElement("div");
+  row.className = "realmrow";
+  const st = document.createElement("span");
+  st.className = "realmstatus";
+  st.textContent = text;
+  row.append(st);
+  return row;
+}
+// ---------- the ship log (W-5): recent builds, on the start panel ------
+// SHIP_LOG is baked by build3.py from SHIPLOG.md — the log players
+// see is the log that shipped them. Filled once at boot, while the
+// splash is up; starting steps the panel aside with the splash.
+// Text nodes only: a build's line is data, never markup.
+function renderShipLog() {
+  const el = document.getElementById("shiplog-rows");
+  if (!el) return;
+  el.replaceChildren();
+  for (const row of shipLogHeadline(SHIP_LOG)) {
+    const div = document.createElement("div");
+    div.className = "shiplog-row";
+    div.textContent = shipLogLine(row, SHIP_EE);
+    el.append(div);
+  }
+}
+// ---------- the road ahead (Item #3, EE 1068 design) ---------------------------
+// A read-only section inside the board, under Place of the day:
+// the whole road from the one ideas chart — who told what, what
+// is on the way, and what already landed with its EE on it.
+// Data is BACKEND.ideaRows only (already read back by the
+// flush); this renderer adds no writes and no chart traffic.
+// Player text rides text nodes only, via ideaRowEl — a telling
+// is data, never markup.
+function renderRoadmap() {
+  const board = document.getElementById("board");
+  if (!board || board.style.display === "none") return;
+  const el = document.getElementById("board-roadmap");
+  if (!el) return;
+  el.replaceChildren();
+  const rows = Array.isArray(BACKEND.ideaRows) ? BACKEND.ideaRows : [];
+  if (!rows.length) {
+    el.append(ideaEmptyEl("No ideas told yet — the telling door by Arrival is listening."));
+    return;
+  }
+  const { upcoming, shipped } = roadmapSplit(rows);
+  const group = (label) => {
+    const row = document.createElement("div");
+    row.className = "realmrow";
+    const st = document.createElement("span");
+    st.className = "realmstatus";
+    st.textContent = label;
+    row.append(st);
+    el.append(row);
+  };
+  group("On the way");
+  for (const idea of upcoming) {
+    el.append(ideaRowEl(idea.name, idea.title,
+      IDEA_STATE_LABELS[idea.status] || "told",
+      idea.name === playerName));
+  }
+  group("In the world");
+  if (!shipped.length) {
+    el.append(ideaEmptyEl("Nothing has landed yet — the road is still being told."));
+  }
+  for (const idea of shipped) {
+    el.append(ideaRowEl(idea.name, idea.title, ideaStateText(idea),
+      idea.name === playerName));
+  }
+}
+function renderIdeas() {
+  const el = document.getElementById("ideas");
+  if (!el || el.style.display === "none") return;
+  // The character count, honest about the caps.
+  const title = $("idea-title").value || "";
+  const body = $("idea-body").value || "";
+  const count = $("idea-count");
+  const over = [...title].length > IDEA_TITLE_MAX || [...body].length > IDEA_BODY_MAX;
+  count.textContent =
+    `a title of at most ${IDEA_TITLE_MAX} letters (yours: ${[...title].length}) · ` +
+    `a telling of at most ${IDEA_BODY_MAX} (yours: ${[...body].length})`;
+  count.className = over ? "over" : "";
+  // Sign-in: only the write needs it — the same door the board uses.
+  const signin = $("idea-signin");
+  if (gameToken()) {
+    signin.style.display = "none";
+  } else {
+    signin.style.display = "block";
+    $("idea-signin-text").textContent = ideaOutbox.length
+      ? "Your telling is waiting on this machine. Sign in, and it travels to the shared map — until then it is kept here, not lost."
+      : "Tellings travel on the shared map, and writing there asks you to sign in — the same sign-in the board uses. An idea told while signed out waits on this machine and travels when you sign in.";
+  }
+  // Your ideas: the ones still waiting on this machine first
+  // (labelled plainly as waiting here), then yours as read back.
+  const yours = $("idea-yours");
+  yours.replaceChildren();
+  const readBackIds = new Set(BACKEND.ideaRows.map((r) => r.id));
+  let shown = 0;
+  for (const seg of ideaOutbox) {
+    const idea = parseIdeaLine(seg.line);
+    if (!idea || readBackIds.has(idea.id)) continue;
+    yours.append(ideaRowEl(idea.name, idea.title, "waiting on this machine", true));
+    shown++;
+  }
+  for (const idea of BACKEND.ideaRows) {
+    if (idea.name !== playerName) continue;
+    yours.append(ideaRowEl(idea.name, idea.title, ideaStateText(idea), true));
+    shown++;
+  }
+  if (!shown) {
+    yours.append(ideaEmptyEl(BACKEND.online
+      ? "you haven't told the world anything yet"
+      : "the shared map hasn't answered yet — your tellings wait with you"));
+  }
+  // Lately told: the latest 20 ideas the chart actually read back.
+  const lately = $("idea-lately");
+  lately.replaceChildren();
+  const recent = BACKEND.ideaRows.slice(-20).reverse();
+  if (!recent.length) {
+    lately.append(ideaEmptyEl(BACKEND.online
+      ? "no fox has told the world anything yet — yours could be the first"
+      : "the shared map hasn't answered yet this session"));
+  }
+  for (const idea of recent) {
+    lately.append(ideaRowEl(idea.name, idea.title, ideaStateText(idea),
+      idea.name === playerName));
+  }
+}
+function toggleIdeas(force) {
+  const el = $("ideas");
+  if (!el) return;
+  const show = force !== undefined ? force : el.style.display !== "block";
+  el.style.display = show ? "block" : "none";
+  if (show) {
+    renderIdeas();
+    if (document.exitPointerLock) document.exitPointerLock();
+  }
+}
+// One submit = one queued line = one insert when it flushes. A
+// short cooldown keeps a double-tap from spending two.
+let lastIdeaSubmitAt = 0;
+function submitIdea(titleRaw, bodyRaw) {
+  const title = String(titleRaw ?? "").trim();
+  const body = String(bodyRaw ?? "").trim();
+  const v = validateIdea(title, body);
+  if (!v.ok) {
+    ideaNote(
+      v.reason === "title-cap" ? `a title can be at most ${IDEA_TITLE_MAX} letters — yours is ${v.count}. Shorten it; nothing was told.`
+      : v.reason === "body-cap" ? `a telling can be at most ${IDEA_BODY_MAX} letters — yours is ${v.count}. Shorten it; nothing was told.`
+      : v.reason === "title-empty" ? "give your idea a short name first — that's how the world will know it."
+      : "say what you wish the world had, in the telling — an empty telling tells nothing.");
+    return { ok: false, reason: v.reason };
+  }
+  const now = Date.now();
+  if (now - lastIdeaSubmitAt < 3000) {
+    ideaNote("one telling at a time — that one is already on its way.");
+    return { ok: false, reason: "cooldown" };
+  }
+  // The id is checked against everything the chart has read back
+  // and everything still queued here; a collision rolls again.
+  const taken = new Set([
+    ...BACKEND.ideaRows.map((r) => r.id),
+    ...ideaOutbox.map((s) => { const p = parseIdeaLine(s.line); return p ? p.id : null; }),
+  ]);
+  let id = makeIdeaId(now, Math.random);
+  for (let tries = 0; tries < 8 && taken.has(id); tries++) id = makeIdeaId(now, Math.random);
+  if (taken.has(id)) {
+    ideaNote("the door stumbled over its own names just now — try the telling again.");
+    return { ok: false, reason: "id-collision" };
+  }
+  const line = serializeIdea({ id, name: playerName, ts: now, title, body });
+  if (!line) {
+    ideaNote("that telling couldn't be written down — nothing was told.");
+    return { ok: false, reason: "serialize" };
+  }
+  queueIdeaLine(line);
+  lastIdeaSubmitAt = now;
+  ideaNote(gameToken()
+    ? "your telling is on its way — it will stand as told once the shared map reads it back."
+    : "your telling is kept on this machine. Sign in, and it travels to the shared map.");
+  renderIdeas();
+  backendProbe().then(() => backendFlush());
+  return { ok: true, id };
+}
+function submitIdeaFromPanel() {
+  const res = submitIdea($("idea-title").value, $("idea-body").value);
+  if (res.ok) {
+    $("idea-title").value = "";
+    $("idea-body").value = "";
+    renderIdeas();
+  }
+}
+$("btn-idea-tell").addEventListener("click", () => submitIdeaFromPanel());
+$("btn-idea-close").addEventListener("click", () => toggleIdeas(false));
+$("btn-idea-login").addEventListener("click", () => {
+  if (gameToken()) { ideaNote("you're signed in — your tellings travel as you make them."); return; }
+  ideaNote("taking you to sign in — your telling stays on this machine and travels when you get back.");
+  location.href = loginUrl();
+});
+$("btn-board-idea").addEventListener("click", () => toggleIdeas(true));
+$("idea-title").addEventListener("input", () => renderIdeas());
+$("idea-body").addEventListener("input", () => renderIdeas());
+
+// ---------- player forms: the phext a fox wears (demo6) -------------------------
+// The logic lives in forms.js (pure, unit-tested); this glue owns
+// the state, the editor panel, the canvases, the in-world sprite,
+// and the chart. The editor is a surface of this board — a player
+// opens it, edits, previews, and wears the form without ever
+// leaving the game.
+const formState = loadFormState(LS.get("nova-phox-form", null));
+function persistForm() { LS.set("nova-phox-form", formState); }
+
+// The stage a form stands on: the ruled box (120 x 360 form
+// units) centered in the leeway stage (box x ceiling scale).
+const FORM_STAGE = {
+  w: FORM_LIMITS.boxW * FORM_LIMITS.boxScaleCeiling,
+===== 12925-13005 =====
+  // which loaded chunks' inputs drifted and re-derives only those.
+  syncReadout();
+}, 650);
+
+// ---------- the load-time sign-in prompt (A2-SKYSSO) ----------
+// Shown on load when no session stands (authPromptDecision in
+// economy.js): no game token from the SSO handoff and no license
+// key already held. Dismissible, never a gate: the game proceeds
+// as a full free session either way (the W-3 contract).
+let authPromptDismissed = false;
+let authPromptShown = false;
+function maybeShowAuthPrompt() {
+  const d = authPromptDecision({
+    hasToken: !!gameToken(),
+    hasKey: !!((eco.entitlement && eco.entitlement.key) || eco.pendingGiftKey),
+    dismissed: authPromptDismissed,
+    online: BACKEND.online,
+  });
+  const el = $("authprompt");
+  if (!el) return d;
+  // F-GROK-8: presentation is splash-state only. The probe that
+  // leads here resolves asynchronously; if the player has already
+  // stepped past the splash, the card does not pop up over the
+  // world after the fact -- it was a load-time prompt, and the
+  // moment for it has passed with the splash.
+  if (d.show && state.splash) {
+    authPromptShown = true;
+    el.style.display = "block";
+    const note = $("auth-note");
+    if (note && d.reason === "no-session-offline") {
+      note.textContent = "the gateway hasn't answered — you can still play free, and a code you enter will be presented when it does.";
+    }
+  }
+  return d;
+}
+function dismissAuthPrompt() {
+  authPromptDismissed = true;
+  const el = $("authprompt");
+  if (el) el.style.display = "none";
+}
+async function submitAuthCode() {
+  const field = $("auth-code");
+  const note = $("auth-note");
+  const code = normalizeLoginCode(field ? field.value : "");
+  if (!code) { if (note) note.textContent = "enter a login code first — a Gumroad license key, or a gift key (NFG-…)."; return; }
+  if (note) note.textContent = "presenting your code to the gateway…";
+  if (!BACKEND.online) await backendProbe();
+  const ans = await presentLicenseKey(code);
+  if (ans && ans.paid) {
+    if (note) note.textContent = "the gateway confirms your code — this session is paid. Welcome back.";
+    setTimeout(dismissAuthPrompt, 1200);
+  } else if (ans) {
+    if (note) note.textContent = "the gateway did not confirm that code (" + (ans.reason || "rejected") + "). You can play free, or check the code and try again.";
+  } else {
+    if (note) note.textContent = "the gateway didn't answer — the code is kept where the gift door keeps it, and the game is whole meanwhile. You can play free.";
+  }
+  syncHud();
+}
+
+// ---------- go ---------------------------------------------------------------------------------------
+
+bootProgress.show(0.5, "the renderer is waking\u2026");
+initThree();
+bootProgress.show(0.62, "the first light is struck\u2026");
+// Pre-generate the arrival neighborhood so the first frames are whole.
+{
+  const pcx = Math.floor(state.pos.x / CHUNK), pcz = Math.floor(state.pos.z / CHUNK);
+  const totalChunks = (2 * RENDER_R + 1) * (2 * RENDER_R + 1);
+  let madeChunks = 0;
+  for (let dx = -RENDER_R; dx <= RENDER_R; dx++)
+    for (let dz = -RENDER_R; dz <= RENDER_R; dz++) {
+      ensureChunk(pcx + dx, pcz + dz);
+      madeChunks++;
+      bootProgress.show(0.62 + 0.28 * (madeChunks / totalChunks), "the arrival meadow is growing\u2026");
+    }
+}
+restoreGuide(); // EE 995 (item 1): resume the lesson where this game left it
+renderGuide();
+buildJoy(); // EE 995 (item 8): Joy takes her place at the fox's shoulder
+// Player identity (EE 1372; F-GAME-54): a saved Hardcore toggle
+// re-points the monster ceiling at load, before the first frame.
+===== 13880-14340 =====
+    if (kind === "ward") { state.charms.ward = true; state.wardCharge = 1; }
+    else if (kind === "swift") state.charms.swift = true;
+    else if (kind === "bright") state.charms.bright = true;
+    syncHud();
+    return { ...state.charms, wardCharge: state.wardCharge };
+  },
+  viewState: () => ({ fog: scene && scene.fog ? scene.fog.color.getHex() : null,
+    hemi: hemi ? hemi.color.getHex() : null,
+    inHall: state.realm === "nova" && inDungeon(state.pos.x, state.pos.z) }),
+  natureState: () => ({ // wg9 (F-GAME-9): the three nature forms, read back live
+    gummies: sub.gummies.filter((g) => g.alive && g.realmId === state.realm)
+      .map((g) => ({ id: g.id, kind: g.kind, gx: g.gx, gy: g.gy, hasHp: "hp" in g, hasFight: "fightTicks" in g })),
+    muffins: sub.items.filter((it) => it.kind === "muffin")
+      .map((it) => ({ id: it.id, realmId: it.realmId, bx: it.bx, bz: it.bz, taken: it.taken,
+        accent2: paletteFor(it.realmId).accent2 })),
+    fightEvents: sub.fightEvents.length,
+    statusLine: statusBoardText() }),
+  monstersNear: () => sub.monsters
+    .filter((m) => m.alive && m.realmId === state.realm)
+    .map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, gx: m.gx, gy: m.gy,
+      fightTicks: m.fightTicks || 0, fightStage: m.fightStage || 0,
+      recoilTicks: m.recoilTicks || 0, guardTicks: m.guardTicks || 0, hurtSeq: m.hurtSeq || 0 })),
+  musicState: () => musicState(),
+  musicBar: () => music.barGrid(),
+  aggroDiag: () => ({ on: aggroDiagOn, rows: aggroDiagRows(), text: aggroDiagText(aggroDiagRows()) }), // F-GAME-93
+  toggleAggroDiag: (force) => toggleAggroDiag(force), // F-GAME-93
+  battleState: () => ({ on: battleOn, ins: sfx.stats.battleIns, outs: sfx.stats.battleOuts, winds: sfx.stats.winds, ctx: !!sfx.ctx, cstate: sfx.ctx ? sfx.ctx.state : "none" }),
+  tunnelsState: () => ({ standing: sub.tunnels.size, known: tunnelKnownRecords().length,
+    link: state.riftLink ? (state.riftLink.tunnel ? state.riftLink.tunnel.key : null) : null }),
+  geoState: () => ({ online: BACKEND.online, rows: BACKEND.geoRows.length,
+    known: geoKnownRecords().length,
+    applied: [...sub.geo.entries()].map(([r, m]) => [r, m.size]) }),
+  geoBlockAt: (realm, x, y, z) => {
+    const cx = Math.floor(x / CHUNK), cz = Math.floor(z / CHUNK);
+    return chunkBlock(genChunk(sub, realm, cx, cz), x - cx * CHUNK, y, z - cz * CHUNK);
+  },
+  geoRefusal: (realm, x, y, z, block) => geoEditRefusal(realm, x, y, z, block),
+  sandSkill: () => ({ name: SAND_SKILL_NAME, held: xsSandSkill.held, taught: xsSandSkill.taught, flux: eco.tokens }),
+  sandMelt: () => { trySandMelt(); return { held: xsSandSkill.held, flux: eco.tokens, events: xsMeltLayer.events }; },
+  meltState: () => ({ cells: [...xsMeltLayer.cells.entries()], events: xsMeltLayer.events,
+    foxInMelt: foxInMelt(xsMeltLayer, xsThermalField, Math.floor(state.pos.x), Math.floor(state.pos.z)) }),
+  monsterDefeated: () => onMonsterDefeated({ kind: "surface" }),
+  realmGenState: () => ({ online: BACKEND.online, rows: BACKEND.genRows.length,
+    known: genKnownRecords().length,
+    agrees: realmGenAgrees(genKnownRecords()) }),
+  genFingerprint: (realm) => realmFingerprint(realm),
+  realmRouteState: () => Object.fromEntries(
+    REALMS.map((r) => [r.id, realmRouteCheck(r.id)])),
+  solverState: () => ({ rows: BACKEND.solverRows ? BACKEND.solverRows.length : null,
+    running: solverSession.running, unit: solverSession.unit,
+    loadAvg: solverSession.loadAvg, completed: solverSession.completed,
+    verified: solverSession.verified, earnedTwelfths: solverSession.earnedTwelfths,
+    fracTwelfths: eco.solver.fracTwelfths, credited: eco.solver.creditedUnits.length }),
+  solverTestDuty: (d) => {
+    solverDutyOverride = (typeof d === "number" && d > 0 && d <= 1) ? d : null;
+    return solverDutyOverride;
+  },
+  solverStartNow: () => solverStart(),
+  solverStopNow: () => solverStop(),
+  ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+  ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
+  waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
+    hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
+  isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+  narration: {
+    ready: (id) => narration.ready(id),
+    play: (id) => narration.play(id),
+    manifest: () => (typeof NARRATION_MANIFEST !== "undefined" ? NARRATION_MANIFEST : {}),
+    state: () => narration.debugState(),
+  },
+  // demo17 handles: Joy's banter — what she has said, and a way to
+  // offer her a moment headlessly.
+  banter: {
+    state: () => ({
+      live: banterLive, plays: bs.plays, lastPlayedAt: bs.lastPlayedAt,
+      quietUntil: bs.quietUntil,
+      lines: [...bs.linePlay.entries()].map(([n, r]) => ({ n, count: r.count })),
+      visitedRealms: [...bs.visitedRealms],
+      marks: bs.marksMade,
+    }),
+    fire: (ev) => banterEvent(bs, ev, performance.now()),
+    say: (line) => banterSay(line),
+  },
+  backendFlush: () => backendFlush(),
+  licenseSession: () => ({ paid: BACKEND.sessionPaid, source: BACKEND.sessionSource, answer: BACKEND.licenseAnswer }),
+  xFactor: () => ({ status: xfState.status, og: xfState.og, halo: xfState.halo, creditMultiplier: xfState.creditMultiplier, copyLine: xCopyLineNow(), surface: xSurfaceStringsNow() }),
+  xFactorLogin: () => xFactorLogin(),
+  presentLicenseKey: () => presentLicenseKey(),
+  // demo10 handles: gravity in subspace — read what this fox knows
+  // of the gravity scroll, and feed a read-back line through the
+  // same reconcile path the flush uses (a playtest stands in for
+  // the chart answering: another fox's shift, read back, attunes
+  // this view — the ruling's other half).
+  gravityState: () => ({
+    dir: sub.gravityOf(state.realm, 0, 0),
+    known: gravityKnownRecords().length,
+    allowed: gravityShiftAllowed(gravityKnownRecords(), state.realm, playerName, todayStr()),
+    correction: !!gravityCorrection(gravityKnownRecords(), state.realm, playerName, todayStr(), Date.now()),
+  }),
+  gravityReadback: (line) => {
+    BACKEND.gravityRows.push(...parseGravityScroll(line));
+    BACKEND.dialRows.push(...parseDialScroll(line));
+    reconcileGravity();
+    reconcileDial();
+  },
+  dialState: () => ({
+    mag: state.dialMag, freq: state.dialFreq, open: state.dialOpen,
+    pattern: state.dialPattern,
+    unlocked: dialRangeUnlocked(isGenerator(eco) || BACKEND.sessionPaid, !!sub.dragonKilled),
+    prompt: joyMorsePrompt,
+    introduced: morseDeck.introduced,
+  }),
+  invertFx: () => ({
+    active: invertFxActive(performance.now()),
+    slow: INVERT_SLOW, ms: INVERT_FX_MS,
+  }),
+  // demo18 handle: the warp announcement — how often it has fired,
+  // whether it is on screen right now, and the words it throws.
+  warpText: () => ({
+    shown: warpShown,
+    active: state.warpT0 > 0 && performance.now() - state.warpT0 < WARP_MS,
+    text: WARP_TEXT, ms: WARP_MS,
+  }),
+  loginUrl: () => loginUrl(),
+  hasToken: () => !!gameToken(),
+  skyInfo: () => ({ stars: starField(state.realm).length, galaxies: SKY_GALAXIES.length,
+    galaxyPoints: allGalaxyPoints(140, state.realm).length, dome: !!skyDome,
+    galaxyGlows: skyGalaxyGlows ? skyGalaxyGlows.children.length : 0,
+    realm: state.realm, viewpoint: subspaceViewpoint(state.realm),
+    galaxyViews: skyGalaxiesForRealm(state.realm),
+    galaxyGlowSizes: SKY_GALAXIES.map((g) => 2 * SKY_DOME_RADIUS * Math.tan(galaxyView(g, state.realm).angularRadiusRad)),
+    stops: skyStopsFor(paletteFor(state.realm)).map((s) => s.color) }),
+  authPrompt: () => ({ shown: authPromptShown, dismissed: authPromptDismissed,
+    decision: authPromptDecision({ hasToken: !!gameToken(),
+      hasKey: !!((eco.entitlement && eco.entitlement.key) || eco.pendingGiftKey),
+      dismissed: authPromptDismissed, online: BACKEND.online }) }),
+  showAuthPrompt: () => maybeShowAuthPrompt(),
+  dismissAuthPrompt: () => dismissAuthPrompt(),
+  saveJson: () => saveFileContents(),
+  // demo6 handles: player forms — standing, apply, the world.
+  formStanding: (text) => {
+    const s = formStanding(text);
+    return { bytes: s.bytes, cap: s.cap, refused: s.refused, leeway: s.leeway,
+      errors: s.parsed.errors,
+      frames: s.parsed.frames.map((f) => ({ type: f.type, coord: f.coord,
+        w: f.bounds ? f.bounds.w : null, h: f.bounds ? f.bounds.h : null,
+        need: f.bounds ? frameNeed(f) : null })) };
+  },
+  formApply: (text) => {
+    const r = applyForm(formState, text, Date.now());
+    if (r.ok) {
+      persistForm();
+      formPublish(text, formState.appliedAt);
+      formAnimT = 0; formFrameIdx = 0;
+      refreshFormSurfaces();
+    }
+    return { ok: r.ok, reason: r.reason || null };
+  },
+  formClear: () => {
+    clearForm(formState);
+    persistForm();
+    if (formSprite) formSprite.visible = false;
+    drawPortrait();
+    return true;
+  },
+  formState: () => JSON.parse(JSON.stringify(formState)),
+  formExamples: () => FORM_EXAMPLES,
+  formWorld: () => ({ worn: !!formState.text, frame: formFrameIdx,
+    spriteInScene: !!formSprite, spriteVisible: formSprite ? formSprite.visible : false }),
+  formBench: async (text) => {
+    const t0 = performance.now();
+    const s = formStanding(text);
+    const t1 = performance.now();
+    const fc = formCanvases(text);
+    if (fc) await whenFormReady(fc);
+    const t2 = performance.now();
+    return { bytes: s.bytes, refused: s.refused, frames: fc ? fc.frames.length : 0,
+      parseMs: +(t1 - t0).toFixed(2), rasterMs: fc ? +(t2 - t1).toFixed(2) : null };
+  },
+  // demo4 handles: the economy — ledgers, entitlement, the record.
+  ecoState: () => JSON.parse(JSON.stringify(eco)),
+  ecoAccrue: (seconds) => {
+    accrue(eco, seconds, xCreditMultiplier());
+    persistEco();
+    syncHud();
+    return JSON.parse(JSON.stringify(eco));
+  },
+  // demo5 handles: the ladder shop — buy a rung, read the ladder.
+  ecoBuyRung: (id) => {
+    const r = buyRung(eco, id, Date.now());
+    if (r.ok) { persistEco(); applyLamp(); syncHud(); renderBoard(); }
+    return r.ok ? { ok: true } : { ok: false, reason: r.reason };
+  },
+  ladderState: () => JSON.parse(JSON.stringify(eco.ladder)),
+  // v5 handles (playtest + Will's poking)
+  sfxStats: () => ({ ...sfx.stats }),
+  // 2026-11-26 handles: the unwatched-tab hold, the touch layer,
+  // the optional UI components.
+  audioState: () => ({
+    ctx: sfx.ctx ? sfx.ctx.state : null,
+    heldSuspend: sfx.heldSuspend,
+    narrationHeld: narration.held,
+  }),
+  touchState: () => ({
+    touch: document.body.classList.contains("touch"),
+    mode: touch.mode,
+  }),
+  extrasState: () => state.extras,
+  // 2026-11-26 handle: the Shadow encounter and its strike hint.
+  encounterState: () => ({
+    guardian: state.guardianEncounter,
+    label: strikeBindingLabel(
+      state.scheme, document.body.classList.contains("touch")),
+  }),
+  outboxState: () => ({
+    queued: outbox.length, folded: outboxFolded.length, dropped: outboxDropped,
+  }),
+  dismissSplash,
+  trailState: () => ({ live: trail.live, fed: trail.fed, dropped: trail.dropped }),
+  cycleBrush,
+  setBrush: (i) => { state.brush = i; },
+  toggleLamp,
+  // Fox Vision handles (demo11): the sense's state, and per-thing
+  // readings a test can take without trusting pixels.
+  toggleFoxVision,
+  foxVisionState: () => ({
+    on: state.foxVision, inHall: playerInHall(), active: foxVisionActive(),
+  }),
+  familiarSeen: (id) => {
+    const m = sub.monsters.find((mm) => mm.id === id);
+    return m ? familiarSeen(m) : false;
+  },
+  monsterLit: (id) => {
+    const mesh = monsterMeshes.get(id);
+    return mesh ? mesh.userData.visionLit === true : false;
+  },
+  monsterOpacity: (id) => {
+    const mesh = monsterMeshes.get(id);
+    return mesh ? (mesh.userData.opacity || 0) : 0;
+  },
+  openIntroViewer, closeIntroViewer,
+  introVideoReady: () => !!window.__INTRO_VIDEO,
+  // feedback #27 handles: portal views + realm palettes
+  portalState: () => state.rift ? {
+    open: true, view: !!portalView, viewOk: state.rift.viewOk,
+    renders: portalView ? portalView.renders : 0,
+    destRealm: portalView ? portalView.dest.realmId : null,
+    targetType: state.rift.target.type,
+    // the link (Will, 2026-11-24): one door, two ends — a test
+    // can tell the same door crossed twice from two doors.
+    linkId: state.riftLink ? state.riftLink.id : null,
+    crosses: state.riftLink ? state.riftLink.crosses : 0,
+    end: state.rift.end,
+    // the link's subspace span (Leg A): the coordinate difference
+    // the standing door crosses, and the ring geometry it bought.
+    delta: state.rift.geo ? state.rift.geo.delta : null,
+    distance: state.rift.geo ? state.rift.geo.distance : null,
+    ringRadius: state.rift.geo ? state.rift.geo.radius : null,
+    ringSegments: state.rift.geo ? state.rift.geo.segments : null,
+  } : { open: false },
+  portalPixels: () => {
+    if (!portalRT || !portalView) return null;
+    renderPortalView(performance.now(), true);
+    const w = portalRT.width, h = portalRT.height;
+    const buf = new Uint8Array(w * h * 4);
+    renderer.readRenderTargetPixels(portalRT, 0, 0, w, h, buf);
+    const fog = paletteFor(portalView.dest.realmId).fog;
+    const fr = (fog >> 16) & 255, fg = (fog >> 8) & 255, fb = fog & 255;
+    let paleCool = 0, nonFog = 0;
+    for (let i = 0; i < buf.length; i += 4) {
+      const r = buf[i], g = buf[i + 1], b = buf[i + 2];
+      if (b > r + 25 && b > 120) paleCool++;
+      if (Math.abs(r - fr) + Math.abs(g - fg) + Math.abs(b - fb) > 24) nonFog++;
+    }
+    return { paleCool, nonFog, total: w * h };
+  },
+  palettes: () => Object.fromEntries(Object.keys(REALM_PALETTES).map((k) => [k, paletteFor(k)])), // wg7: derived palettes, not the non-color constants table
+  // Leg A handles: the realms' subspace coordinates and the ring
+  // geometry any pair's difference implies (no rift need stand).
+  realmCoord: (id) => realmCoord(id),
+  riftGeometry: (a, b) => riftRingGeometry(a, b),
+  homePalette: () => paletteFor("nova"), // wg7: HOME_PALETTE now holds only non-color constants; the home palette is the derived one
+  paletteNow: () => ({
+    realm: state.realm, applied: appliedPaletteRealm,
+    fog: scene.fog ? scene.fog.color.getHex() : null,
+    tableFog: viewPalette(state.realm).fog,
+  }),
+  // EE ~1395-1397 handles: The Workshop — lights state, the pure
+  // initial-lights seam driven by a stated preference, the toggle,
+  // and the crafting tables (spots, aimed, panel).
+  workshopState: () => ({
+    realm: state.realm, lights: state.workshopLights,
+    palette: viewPalette("workshop"),
+    derived: paletteFor("workshop"),
+    tables: craftingTableSpotsFor(state.realm),
+    tableAimed: craftingTableAimed(),
+    panelOpen: $("crafting").style.display === "block",
+  }),
+  workshopInitial: (prefersLight) => workshopLightsInitial(prefersLight),
+  workshopToggle: () => toggleWorkshopLights(),
+  // EE 1372 handles (F-GAME-45..58): the identity record as the
+  // save holds it, and the Workshop's viewport state.
+  identityState: () => JSON.parse(JSON.stringify(identity)),
+  viewportState: () => ({
+    broken: !!identity.rescue,
+    list: viewportList(identity, !!identity.rescue),
+    aimed: viewportAimed() ? viewportAimed().vp : null,
+    looking: state.viewportLook ? state.viewportLook.view : null,
+  }),
+  craftingToggle: (force) => toggleCrafting(force),
+  applyPalette: (id) => applyRealmPalette(id),
+  screenPos: () => (introScreen ? introScreen.position : null),
+  // demo8 handles: the telling door — queue, read-back, the door.
+  ideaState: () => ({
+    coord: BACKEND.ideaCoord,
+    queued: ideaOutbox.length,
+    rows: JSON.parse(JSON.stringify(BACKEND.ideaRows)),
+    panelOpen: $("ideas").style.display === "block",
+  }),
+  ideaSubmit: (title, body) => submitIdea(title, body),
+  ideaToggle: (force) => toggleIdeas(force),
+  doorPos: () => (tellingDoor ? tellingDoor.position : null),
+  doorAimed: () => tellingDoorAimed(),
+  teleportTo(x, z) {
+    // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+    // of the normal-gravity placement — it now takes the same
+    // gravity-aware stand (surfaceStandY) and the same gravDir
+    // sync as respawnAtArrival, so a debug teleport inside an
+    // inverted realm lands on the vault, not through the floor.
+    state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+    state.vel.set(0, 0, 0);
+    state.gravDir = sub.gravityOf(state.realm, scrollOfBlock(x), scrollOfBlock(z));
+    const { sx, sy } = playerScroll();
+    ensureNeighborhood(state.realm, sx, sy);
+  },
+  surfaceY(x, z) { return heightAt(state.realm, x, z) + 1; },
+  // The Esc menu (2026-11-26): state + the same doors the menu's
+  // own rows take, so tests exercise the real behavior.
+  menuState() {
+    return {
+      open: menuIsOpen(),
+      panel: MENU_PANELS.find((p) => $(p).style.display === "block") || null,
+      newGameArmed,
+    };
+  },
+  toggleMenu: (f) => toggleMenu(f),
+  newGameKeys: () => [...NEW_GAME_KEYS],
+  questGiverState: () => JSON.parse(JSON.stringify(qgState)),
+  bindings: () => ({ ...BIND }),
+  bindingFor: (action) => BIND[action],
+  setBinding: (action, code) => { setBinding(action, code); return { ...BIND }; },
+  settings: () => ({ ...SETTINGS }),
+  masterGain: () => (sfx.master ? sfx.master.gain.value : null),
+  renderScaleNow: () => (renderer ? renderer.getPixelRatio() : null),
+  renderRadius: () => RENDER_R,
+  lanState: () => LAN.state(),
+  // MP-1 handle: the room as this client judges it — probes assert
+  // from the client's own state, never the server's log.
+  mpState: () => ({
+    pref: mp.pref, connected: mp.connected, id: mp.selfId, realm: mp.realm,
+    self: { p: [state.pos.x, state.pos.y, state.pos.z], realm: state.realm },
+    remotes: [...mp.roster.values()].map((e) => {
+      const s = mpSampleAt(e, performance.now());
+      return { id: e.id, name: e.name, p: s ? s.p : null, h: s ? s.h : null };
+    }),
+    together: { ...mp.together }, hp: state.hp, dead: state.dead,
+    house: [...mp.house.values()].map((e) => ({ id: e.id, name: e.name, realm: e.realm })),
+    lastHeal: mp.lastHeal, pulsesSent: mp.pulsesSent,
+  }),
+  mpPulse: () => mpPulse(),
+  mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+  openToLan: () => LAN.openToLan(),
+  mergeState: () => ({
+    online: BACKEND.online, hasToken: !!gameToken(),
+    waiting: marksWaiting(), ecoWaiting: ecoOutbox.length,
+  }),
+  mergeToHosted: () => mergeToHosted(),
+  worldPhext: () => downloadWorldPhext(),
+  // W-2: the feedback door — the URL this build would open, and
+  // the door itself, so probes exercise the real path.
+  feedbackUrl: () => feedbackUrl(SHIP_EE),
+  openFeedbackDoor: () => openFeedbackDoor(),
+
+};
+// The test console's handle (2026-11-26): the same surface the
+// person at the keyboard gets — open it, run a line, read the pane.
+window.NOVA_FOX3.nfConsole = {
+  open: () => nfConsoleToggle(true),
+  close: () => nfConsoleToggle(false),
+  toggle: () => nfConsoleToggle(),
+  isOpen: () => nfCon.open,
+  busy: () => nfCon.busy,
+  run: (line) => nfConsoleRun(line),
+  text: () => nfCon.out.innerText,
+};

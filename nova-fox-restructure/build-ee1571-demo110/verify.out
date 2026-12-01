@@ -1,0 +1,67 @@
+=== VERIFY EE1571 demo110 START ===
+now=2026-11-29T15:14:45-06:00 EE_NOW=1571
+node_check_exit=0
+--- diff -rq demo109 vs demo110 ---
+Files builds/demo109/cdp_test3.mjs and builds/demo110/cdp_test3.mjs differ
+diffrq_exit=1
+diff_lines=15
+--- builds/demo109/cdp_test3.mjs	2026-11-29 14:51:22.810045232 -0600
++++ builds/demo110/cdp_test3.mjs	2026-11-29 15:14:38.145982724 -0600
+@@ -2112,6 +2112,12 @@
+       if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+     }
+     await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
++    // EE1571 (EE1570 diagnosis S6): pin the slope leg's ENTRY hp to full
++    // immediately after the teleport and before the foxSnapBefore capture,
++    // so the traversal probe measures the carve, not suite-order hp
++    // attrition (fox entered at hp 4/20 in Jenkins #116 and took a
++    // positioned hit mid-probe). Precondition pin only; assertion unchanged.
++    await evalJs("NOVA_FOX3.state.hp = NOVA_FOX3.state.maxHp; NOVA_FOX3.state.dead = false;");
+     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+     // EE1567 (EE1566 diagnosis S6 item 2): assertion unchanged; capture a
+     // PRE-PROBE fox snapshot (same fields as slopeSnap below) immediately
+--- game byte hashes demo109 vs demo110 ---
+game3.js IDENTICAL bcdcbc0f6c373dc563e321b5f267b13f25c9aa5ba66d3df85df805919f2ae233
+world.js IDENTICAL c18b59ff31877f797e6dfab0961879a6826823b69e9cf1f2e6c1d17a44265146
+test3.mjs IDENTICAL 61fd3e4f66d6cbff1e346aafeea19817bf41301bbe1d4a72dccaabceb8536fb3
+build3.py IDENTICAL 9e8757976c29bde3bcc39b481ae8de3c64b52dfeab006d99d1e248c08bd7d2dc
+index.html IDENTICAL 4bcd3c323545c9654a18f13a04a636f125dfb0100f00e4c34e249e97bceb4213
+page3.html IDENTICAL 0a540f97cfd6a6a440e82501782abbfbfdd0e35e2dd30789b2849ec69c06cf1b
+--- NF_SHIP_EE demo110 ---
+      1 NF_SHIP_EE:1562
+--- pin present + context ---
+2120:    await evalJs("NOVA_FOX3.state.hp = NOVA_FOX3.state.maxHp; NOVA_FOX3.state.dead = false;");
+2110:     return { flat, steep };
+2111:   })()`);
+2112:       if (slopeTerrain && slopeTerrain.steep) terrain.steep = slopeTerrain.steep;
+2113:     }
+2114:     await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
+2115:     // EE1571 (EE1570 diagnosis S6): pin the slope leg's ENTRY hp to full
+2116:     // immediately after the teleport and before the foxSnapBefore capture,
+2117:     // so the traversal probe measures the carve, not suite-order hp
+2118:     // attrition (fox entered at hp 4/20 in Jenkins #116 and took a
+2119:     // positioned hit mid-probe). Precondition pin only; assertion unchanged.
+2120:     await evalJs("NOVA_FOX3.state.hp = NOVA_FOX3.state.maxHp; NOVA_FOX3.state.dead = false;");
+2121:     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2122:     // EE1567 (EE1566 diagnosis S6 item 2): assertion unchanged; capture a
+2123:     // PRE-PROBE fox snapshot (same fields as slopeSnap below) immediately
+2124:     // before the probe runs, so a recurrence records the fox's ENTRY hp
+2125:     // -- the one datum the post-probe foxSnap exposed as missing.
+2126:     // Detail-only; no assertion weakened.
+2127:     const foxSnapBefore = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2128:     const slopeOut = await conRun("rift-slope");
+2129:     await evalJs("localStorage.removeItem('nova-phox-token')");
+2130:     check("console: slope probe runs on a real rise",
+2131:       slopeOut.includes("steepest rise"),
+2132:       slopeOut.trim().split("\n").pop());
+--- assertion line ---
+2012:      /PASS\s+crossed to Ashfall/.test(veerOut),
+2074:      straightOut.includes("PASS") && straightOut.includes("crossed"),
+2155:      /PASS\s+crossed/.test(slopeOut),
+?? builds/demo110/
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+=== VERIFY DONE ===

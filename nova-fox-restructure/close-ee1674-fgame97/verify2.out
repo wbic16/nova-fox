@@ -1,0 +1,547 @@
+=== demo141 test3 F97 header region 13615-13950 ===
+  check("F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty",
+    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&
+    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));
+}
+
+// --- F-GAME-97: threat presentation — facing, stance, approach ----------------
+// Will's F-GAME-53 verification verdict (EE 1616): "Enemies often face
+// away and don't present a threatening stance - they are too cute /
+// soft / weak. The movement dynamics earlier were just straight up
+// annoying, not menacing." Pins for the three legs. The facing bound
+// stated by the design: for an engaged/aggro monster, facing error to
+// a stationary fox — or to a fox whose bearing changes at or under
+// the F-GAME-41 turn cap — is <= 15 deg after a settle window of
+// ceil(initialError / 25 deg) ticks, and the heading never turns more
+// than the cap in any tick (single-turn discipline).
+{
+  console.log("\n== F-GAME-97: threat presentation (facing / stance / approach) ==");
+  const DEG97 = 180 / Math.PI;
+  const gameSrc97 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const mkSub = () => { const s = new Subspace(); s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1); s.getScroll("nova", 1, 1); s.monsters.length = 0; return s; };
+
+  // FACING — chase settle + single-turn discipline.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    const fox = { realmId: "nova", bx: 41, bz: 61 }; // cell (20, 30), due west
+    m.engaged = true;
+    m.heading = Math.atan2(0, -1) + 80 / DEG97; // 80 deg off the fox's bearing
+    let maxDelta = 0, prev = m.heading, err = 999;
+    for (let k = 1; k <= 4; k++) {
+      s.tick(fox);
+      maxDelta = Math.max(maxDelta, Math.abs(angleWrap(m.heading - prev))); prev = m.heading;
+      err = facingErrorRad(m, 20, 30) * DEG97;
+    }
+    check("f97 facing: a chasing monster's facing error settles to <=15 deg within the stated window (80 deg off, 4 ticks at the 25 deg cap)",
+      err <= 15, `err=${err.toFixed(1)}`);
+    check("f97 facing: single-turn discipline — the heading never turns faster than the F-GAME-41 cap in any tick",
+      maxDelta <= MONSTER_TURN_RAD_PER_TICK + 1e-9, `maxDelta=${(maxDelta * DEG97).toFixed(2)}`);
+  }
+
+  // FACING — strafe: the fox's bearing changes under the cap; the
+  // error stays within the bound after settle, sustained.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.engaged = true; m.heading = Math.PI; // facing west
+    let settled = true, worst = 0;
+    for (let k = 1; k <= 14; k++) {
+      const th = Math.PI + (-80 + k * 10) / DEG97; // bearing sweeps 10 deg/tick
+      const fx = 30 + Math.round(6 * Math.cos(th)), fy = 30 + Math.round(6 * Math.sin(th));
+      m.gx = 30; m.gy = 30; m.px = 30; m.py = 30; m.vx = 0; m.vy = 0; // re-centred, as the F-GAME-41 circle pin stages it
+      s.tick({ realmId: "nova", bx: fx * 2 + 1, bz: fy * 2 + 1 });
+      const e = facingErrorRad(m, fx, fy) * DEG97;
+      if (k >= 5) { worst = Math.max(worst, e); if (e > 15) settled = false; }
+    }
+    check("f97 facing: against a strafing fox (bearing rate 10 deg/tick, under the cap) the error stays <=15 deg after settle",
+      settled, `worst=${worst.toFixed(1)}`);
+  }
+
+  // FACING — hold at range: engaged beyond the engage radius, inside
+  // the disengage window — the hunt never runs, yet the facing pass
+  // turns the monster to the fox, and facing alone never pursues.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.engaged = true; m.hx = 30; m.hy = 30;
+    m.heading = 100 / DEG97; // fox is due east (heading 0): 100 deg off
+    const fox = { realmId: "nova", bx: 121, bz: 61 }; // cell (60, 30): 30 cells east, inside the hard-disengage 36
+    for (let k = 1; k <= 5; k++) s.tick(fox);
+    const err = facingErrorRad(m, 60, 30) * DEG97;
+    check("f97 facing: a monster holding at range still turns to face the fox (facing pass, no hunt) — error <=15 deg in 5 ticks",
+      err <= 15 && m.engaged === true, `err=${err.toFixed(1)} engaged=${m.engaged}`);
+    check("f97 facing: facing is presentation, not pursuit — the holding monster did not move",
+      m.gx === 30 && m.gy === 30, `at=${m.gx},${m.gy}`);
+  }
+
+  // FACING — the flicker in transit faces the FOX, while its burst
+  // movement still runs at the captured target (movement unchanged).
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "flicker");
+    m.engaged = true;
+    m._flickerTarget = { x: 38, y: 30 }; // captured east
+    m._flickerClock = 1; m._flickerBursting = true; // mid-burst: pos 1 of FLICKER_BURST_TICKS 3, so no fresh capture fires
+    m.heading = 0; // facing the captured target (east); the fox is west — 180 deg of error
+    const fox = { realmId: "nova", bx: 41, bz: 61 }; // cell (20, 30)
+    const px0 = m.px;
+    for (let k = 1; k <= 3; k++) s.tick(fox);
+    const err = facingErrorRad(m, 20, 30) * DEG97;
+    check("f97 facing: a bursting flicker's facing turns toward the fox, not its captured target (error falls at the cap)",
+      err <= 180 - 70, `err=${err.toFixed(1)}`);
+    check("f97 facing: the flicker's burst movement is unchanged — it still travels toward the captured target",
+      m._flickerTarget.x === 38 && m._flickerTarget.y === 30 && m.px > px0, `px=${m.px} target=${JSON.stringify(m._flickerTarget)}`);
+  }
+
+  // FACING — the guardian's held states do NOT turn (F-GAME-76 guard:
+  // the heading feeds the rush line and the spit arc, so a held-state
+  // turn is a rush change, not presentation — measured EE 1617: it
+  // moved the F-GAME-61 proxy ttk 65 -> 59). Its facing lives in the
+  // stalk and the wind, as shipped; its stance (below) is its F97 leg.
+  {
+    const s = mkSub();
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.boss = { state: "telegraph", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    g.engaged = true; g.heading = 0; // facing east; the fox stands due north
+    s.tick({ realmId: "nova", bx: 55, bz: 21 });
+    s.tick({ realmId: "nova", bx: 55, bz: 21 });
+    check("f97 facing: the guardian's held telegraph does not turn its heading (rush/spit inputs are shipped behaviour)",
+      g.heading === 0 && g.boss.state === "slam", `heading=${g.heading} state=${g.boss.state}`);
+  }
+
+  // FACING — view seam: cuteMotion never overrides an engaged thing.
+  check("f97 facing (source): cuteMotion stands down for engaged as well as aggroed monsters",
+    gameSrc97.includes("if (m.aggro || m.engaged || state.transit || now < state.introUntil) return;"));
+
+  // STANCE — the pure predicate.
+  {
+    const s = mkSub();
+    const rest = s.spawnMonster("nova", 30, 30, "surface");
+    const p0 = monsterThreatStance(rest);
+    check("f97 stance: a never-engaged monster's stance is the shipped rest pose (inactive, every term zero)",
+      p0.active === false && p0.leanRad === 0 && p0.crouchFrac === 0 && p0.shift === 0, JSON.stringify(p0));
+    rest.engaged = true;
+    const p1 = monsterThreatStance(rest);
+    check("f97 stance: on engage the stance takes the named terms (lean 0.18, crouch 0.12, shift 0.14)",
+      p1.active === true && p1.leanRad === THREAT_LEAN_RAD && p1.crouchFrac === THREAT_CROUCH_FRAC && p1.shift === THREAT_LEAN_SHIFT, JSON.stringify(p1));
+    rest.aggro = true;
+    s._disengage(rest);
+    const p2 = monsterThreatStance(rest);
+    check("f97 stance: the stance exits on disengage — inactive inside the hysteresis window even while the aggro flag still burns",
+      p2.active === false && p2.leanRad === 0 && p2.crouchFrac === 0 && p2.shift === 0, JSON.stringify(p2));
+    const fl = s.spawnMonster("nova", 34, 30, "flicker"); fl.engaged = true;
+    const pf = monsterThreatStance(fl);
+    check("f97 stance: the Whistler's stance is active at zero — stillness is its menace, no menace-motion added",
+      pf.active === true && pf.leanRad === 0 && pf.crouchFrac === 0 && pf.shift === 0, JSON.stringify(pf));
+    const gu = s.spawnMonster("nova", 27, 19, "guardian"); gu.engaged = true;
+    const pg = monsterThreatStance(gu);
+    check("f97 stance: the guardian stands at half terms (the rooted factor)",
+      pg.active === true && Math.abs(pg.leanRad - THREAT_LEAN_RAD * THREAT_STANCE_BOSS_FACTOR) < 1e-12 && Math.abs(pg.crouchFrac - THREAT_CROUCH_FRAC * THREAT_STANCE_BOSS_FACTOR) < 1e-12, JSON.stringify(pg));
+    const wi = s.spawnMonster("nova", 20, 20, "wisp"); wi.engaged = true; wi.aggro = true;
+    check("f97 stance: the wisp never takes the stance",
+      monsterThreatStance(wi).active === false);
+    check("f97 stance (source): syncMonsterMeshes poses the mesh from the predicate — lean adds, crouch multiplies, shift along the heading",
+      gameSrc97.includes("const stance97 = monsterThreatStance(m);") &&
+      gameSrc97.includes("mesh.rotation.z -= stance97.leanRad;") &&
+      gameSrc97.includes("mesh.scale.y *= (1 - stance97.crouchFrac);") &&
+      gameSrc97.includes("Math.cos(m.heading) * stance97.shift"));
+  }
+
+  // APPROACH — the stalker's pause: in the band, three planted
+  // ticks, once per engagement, then the close resumes.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "stratum"); // stalker, 7 cells west-to-east of the fox
+    const fox = { realmId: "nova", bx: 21, bz: 21 }; // cell (10, 10)
+    s.tick(fox);
+    const pausedAtOnce = m.stalkPaused === true && (m.stalkPauseTicks || 0) === STALK_PAUSE_TICKS - 1;
+    s.tick(fox); s.tick(fox);
+    const planted = Math.abs(m.px - 17) < 0.05 && (m.stalkPauseTicks || 0) === 0;
+    let secondPause = false;
+    for (let k = 1; k <= 10; k++) { s.tick(fox); if ((m.stalkPauseTicks || 0) > 0) secondPause = true; }
+    check("f97 approach: a stalker entering the [5,8] band takes its pause (flag set, 3 ticks counted from the entry tick)",
+      pausedAtOnce, `stalkPaused=${m.stalkPaused} ticks=${m.stalkPauseTicks}`);
+    check("f97 approach: the pause plants the body — no closing displacement across the pause, and the count is spent",
+      planted, `px=${m.px}`);
+    check("f97 approach: the pause is once per engagement and the close resumes after it (the monster presses in)",
+      secondPause === false && m.gx < 14, `gx=${m.gx} secondPause=${secondPause}`);
+  }
+
+  // APPROACH — a hunter never pauses: the unbroken committed line.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "husk"); // always a hunter
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    let paused = false;
+    for (let k = 1; k <= 3; k++) { s.tick(fox); if ((m.stalkPauseTicks || 0) > 0 || m.stalkPaused) paused = true; }
+    check("f97 approach: a hunter in the same band never pauses — it keeps closing",
+      paused === false && m.px < 16.7, `px=${m.px}`);
+  }
+
+  // APPROACH — the committed line: the aim holds while the fox
+  // strafes +-1 cell, and re-captures at the stated thresholds.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 26, 10, "stratum");
+    s.tick({ realmId: "nova", bx: 21, bz: 21 }); // fox at (10, 10): commit captured
+    const cap = { x: m.commitTx, y: m.commitTy };
+    s.tick({ realmId: "nova", bx: 21, bz: 23 }); // fox strafes to (10, 11)
+    s.tick({ realmId: "nova", bx: 21, bz: 21 }); // and back to (10, 10)
+    const held = m.commitTx === cap.x && m.commitTy === cap.y && cap.x === 10 && cap.y === 10;
+    s.tick({ realmId: "nova", bx: 25, bz: 21 }); // fox at (12, 10): 2 cells from the capture
+    check("f97 approach: the committed line holds its aim cell while the fox strafes +-1 cell (no jitter-chasing)",
+      held, `cap=${JSON.stringify(cap)} now=${m.commitTx},${m.commitTy}`);
+    check("f97 approach: the line re-captures when the fox has moved >= COMMIT_RECAPTURE_CELLS from the captured cell",
+      m.commitTx === 12 && m.commitTy === 10, `commit=${m.commitTx},${m.commitTy}`);
+  }
+
+  // APPROACH — the closing line's velocity stays on the line, and
+  // the ceilings hold across pause/commit/chase in both modes.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 26, 10, "stratum");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox); s.tick(fox);
+    const vang = Math.abs(angleWrap(Math.atan2(m.vy, m.vx) - Math.atan2(10 - m.py, 10 - m.px)));
+    check("f97 approach: on the committed closing line the velocity's direction is within 10 deg of the line to the fox",
+      vang <= 10 / DEG97, `dev=${(vang * DEG97).toFixed(1)} v=${m.vx.toFixed(2)},${m.vy.toFixed(2)}`);
+    let maxN = 0, maxH = 0;
+    const s2 = mkSub();
+    const a = s2.spawnMonster("nova", 26, 10, "stratum"); a.aggro = true;
+    for (let k = 1; k <= 24; k++) { s2.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxN = Math.max(maxN, Math.hypot(a.vx, a.vy)); }
+    setMonsterCeilingMode("hardcore");
+    const s3 = mkSub();
+    const b = s3.spawnMonster("nova", 26, 10, "stratum"); b.aggro = true;
+    for (let k = 1; k <= 24; k++) { s3.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxH = Math.max(maxH, Math.hypot(b.vx, b.vy)); }
+    setMonsterCeilingMode("normal");
+    check("f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875",
+      maxN <= MONSTER_CEILING_NORMAL + 1e-9 && maxH <= MONSTER_CEILING_HARDCORE + 1e-9, `maxN=${maxN.toFixed(3)} maxH=${maxH.toFixed(3)}`);
+  }
+
+  // APPROACH/FACING — disengagement returns presentation to shipped.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "stratum");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox);
+    s._disengage(m);
+    check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+      m.engaged === false && m.commitTx === null && m.commitTicks === 0 &&
+      m.stalkPaused === false && (m.stalkPauseTicks || 0) === 0 && monsterThreatStance(m).active === false,
+      `commit=${m.commitTx} stalkPaused=${m.stalkPaused}`);
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);
+  }
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== python F97 block analysis ===
+demo141 header starts 1-based: [13620]
+demo141 block window: 13620 to 13853 width 234
+demo141 RAWCHECK count in block: 26
+RAWCHECK 13649: check("f97 facing: a chasing monster's facing error settles to <=15 deg within the stated window (80 deg off, 4 ticks at the 25 deg cap)",
+RAWCHECK 13651: check("f97 facing: single-turn discipline — the heading never turns faster than the F-GAME-41 cap in any tick",
+RAWCHECK 13670: check("f97 facing: against a strafing fox (bearing rate 10 deg/tick, under the cap) the error stays <=15 deg after settle",
+RAWCHECK 13685: check("f97 facing: a monster holding at range still turns to face the fox (facing pass, no hunt) — error <=15 deg in 5 ticks",
+RAWCHECK 13687: check("f97 facing: facing is presentation, not pursuit — the holding monster did not move",
+RAWCHECK 13704: check("f97 facing: a bursting flicker's facing turns toward the fox, not its captured target (error falls at the cap)",
+RAWCHECK 13706: check("f97 facing: the flicker's burst movement is unchanged — it still travels toward the captured target",
+RAWCHECK 13722: check("f97 facing: the guardian's held telegraph does not turn its heading (rush/spit inputs are shipped behaviour)",
+RAWCHECK 13727: check("f97 facing (source): cuteMotion stands down for engaged as well as aggroed monsters",
+RAWCHECK 13735: check("f97 stance: a never-engaged monster's stance is the shipped rest pose (inactive, every term zero)",
+RAWCHECK 13739: check("f97 stance: on engage the stance takes the named terms (lean 0.18, crouch 0.12, shift 0.14)",
+RAWCHECK 13744: check("f97 stance: the stance exits on disengage — inactive inside the hysteresis window even while the aggro flag still burns",
+RAWCHECK 13748: check("f97 stance: the Whistler's stance is active at zero — stillness is its menace, no menace-motion added",
+RAWCHECK 13752: check("f97 stance: the guardian stands at half terms (the rooted factor)",
+RAWCHECK 13755: check("f97 stance: the wisp never takes the stance",
+RAWCHECK 13757: check("f97 stance (source): syncMonsterMeshes poses the mesh from the predicate — lean adds, crouch multiplies, shift along the heading",
+RAWCHECK 13776: check("f97 approach: a stalker entering the [5,8] band takes its pause (flag set, 3 ticks counted from the entry tick)",
+RAWCHECK 13778: check("f97 approach: the pause plants the body — no closing displacement across the pause, and the count is spent",
+RAWCHECK 13780: check("f97 approach: the pause is once per engagement and the close resumes after it (the monster presses in)",
+RAWCHECK 13791: check("f97 approach: a hunter in the same band never pauses — it keeps closing",
+RAWCHECK 13806: check("f97 approach: the committed line holds its aim cell while the fox strafes +-1 cell (no jitter-chasing)",
+RAWCHECK 13808: check("f97 approach: the line re-captures when the fox has moved >= COMMIT_RECAPTURE_CELLS from the captured cell",
+RAWCHECK 13820: check("f97 approach: on the committed closing line the velocity's direction is within 10 deg of the line to the fox",
+RAWCHECK 13831: check("f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875",
+RAWCHECK 13842: check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+RAWCHECK 13847: check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+demo141 parsed double-quoted check names in block: 26
+BLOCKCHECK: f97 facing: a chasing monster's facing error settles to <=15 deg within the stated window (80 deg off, 4 ticks at the 25 deg cap)
+BLOCKCHECK: f97 facing: single-turn discipline — the heading never turns faster than the F-GAME-41 cap in any tick
+BLOCKCHECK: f97 facing: against a strafing fox (bearing rate 10 deg/tick, under the cap) the error stays <=15 deg after settle
+BLOCKCHECK: f97 facing: a monster holding at range still turns to face the fox (facing pass, no hunt) — error <=15 deg in 5 ticks
+BLOCKCHECK: f97 facing: facing is presentation, not pursuit — the holding monster did not move
+BLOCKCHECK: f97 facing: a bursting flicker's facing turns toward the fox, not its captured target (error falls at the cap)
+BLOCKCHECK: f97 facing: the flicker's burst movement is unchanged — it still travels toward the captured target
+BLOCKCHECK: f97 facing: the guardian's held telegraph does not turn its heading (rush/spit inputs are shipped behaviour)
+BLOCKCHECK: f97 facing (source): cuteMotion stands down for engaged as well as aggroed monsters
+BLOCKCHECK: f97 stance: a never-engaged monster's stance is the shipped rest pose (inactive, every term zero)
+BLOCKCHECK: f97 stance: on engage the stance takes the named terms (lean 0.18, crouch 0.12, shift 0.14)
+BLOCKCHECK: f97 stance: the stance exits on disengage — inactive inside the hysteresis window even while the aggro flag still burns
+BLOCKCHECK: f97 stance: the Whistler's stance is active at zero — stillness is its menace, no menace-motion added
+BLOCKCHECK: f97 stance: the guardian stands at half terms (the rooted factor)
+BLOCKCHECK: f97 stance: the wisp never takes the stance
+BLOCKCHECK: f97 stance (source): syncMonsterMeshes poses the mesh from the predicate — lean adds, crouch multiplies, shift along the heading
+BLOCKCHECK: f97 approach: a stalker entering the [5,8] band takes its pause (flag set, 3 ticks counted from the entry tick)
+BLOCKCHECK: f97 approach: the pause plants the body — no closing displacement across the pause, and the count is spent
+BLOCKCHECK: f97 approach: the pause is once per engagement and the close resumes after it (the monster presses in)
+BLOCKCHECK: f97 approach: a hunter in the same band never pauses — it keeps closing
+BLOCKCHECK: f97 approach: the committed line holds its aim cell while the fox strafes +-1 cell (no jitter-chasing)
+BLOCKCHECK: f97 approach: the line re-captures when the fox has moved >= COMMIT_RECAPTURE_CELLS from the captured cell
+BLOCKCHECK: f97 approach: on the committed closing line the velocity's direction is within 10 deg of the line to the fox
+BLOCKCHECK: f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875
+BLOCKCHECK: f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared
+BLOCKCHECK: f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)
+demo141 tilt_lines: [5775] lean_lines: [5790] tilt_before_lean: True
+demo156 header starts 1-based: [13629]
+demo156 block window: 13629 to 14328 width 700
+demo156 RAWCHECK count in block: 123
+RAWCHECK 13658: check("f97 facing: a chasing monster's facing error settles to <=15 deg within the stated window (80 deg off, 4 ticks at the 25 deg cap)",
+RAWCHECK 13660: check("f97 facing: single-turn discipline — the heading never turns faster than the F-GAME-41 cap in any tick",
+RAWCHECK 13679: check("f97 facing: against a strafing fox (bearing rate 10 deg/tick, under the cap) the error stays <=15 deg after settle",
+RAWCHECK 13694: check("f97 facing: a monster holding at range still turns to face the fox (facing pass, no hunt) — error <=15 deg in 5 ticks",
+RAWCHECK 13696: check("f97 facing: facing is presentation, not pursuit — the holding monster did not move",
+RAWCHECK 13713: check("f97 facing: a bursting flicker's facing turns toward the fox, not its captured target (error falls at the cap)",
+RAWCHECK 13715: check("f97 facing: the flicker's burst movement is unchanged — it still travels toward the captured target",
+RAWCHECK 13731: check("f97 facing: the guardian's held telegraph does not turn its heading (rush/spit inputs are shipped behaviour)",
+RAWCHECK 13736: check("f97 facing (source): cuteMotion stands down for engaged as well as aggroed monsters",
+RAWCHECK 13744: check("f97 stance: a never-engaged monster's stance is the shipped rest pose (inactive, every term zero)",
+RAWCHECK 13748: check("f97 stance: on engage the stance takes the named terms (lean 0.18, crouch 0.12, shift 0.14)",
+RAWCHECK 13753: check("f97 stance: the stance exits on disengage — inactive inside the hysteresis window even while the aggro flag still burns",
+RAWCHECK 13757: check("f97 stance: the Whistler's stance is active at zero — stillness is its menace, no menace-motion added",
+RAWCHECK 13761: check("f97 stance: the guardian stands at half terms (the rooted factor)",
+RAWCHECK 13764: check("f97 stance: the wisp never takes the stance",
+RAWCHECK 13766: check("f97 stance (source): syncMonsterMeshes poses the mesh from the predicate — lean adds, crouch multiplies, shift along the heading",
+RAWCHECK 13785: check("f97 approach: a stalker entering the [5,8] band takes its pause (flag set, 3 ticks counted from the entry tick)",
+RAWCHECK 13787: check("f97 approach: the pause plants the body — no closing displacement across the pause, and the count is spent",
+RAWCHECK 13789: check("f97 approach: the pause is once per engagement and the close resumes after it (the monster presses in)",
+RAWCHECK 13800: check("f97 approach: a hunter in the same band never pauses — it keeps closing",
+RAWCHECK 13815: check("f97 approach: the committed line holds its aim cell while the fox strafes +-1 cell (no jitter-chasing)",
+RAWCHECK 13817: check("f97 approach: the line re-captures when the fox has moved >= COMMIT_RECAPTURE_CELLS from the captured cell",
+RAWCHECK 13829: check("f97 approach: on the committed closing line the velocity's direction is within 10 deg of the line to the fox",
+RAWCHECK 13840: check("f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875",
+RAWCHECK 13851: check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+RAWCHECK 13856: check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+RAWCHECK 13866: check("f105: BINDING_ACTIONS carries the dance verb, default Numpad0",
+RAWCHECK 13868: check("f105: the numpad zero key appears exactly once in the client (the binding)",
+RAWCHECK 13870: check("f105: the keydown dispatch routes BIND.dance to the verb",
+RAWCHECK 13872: check("f105: the verb runs DANCE_MS and fires Joy's BEAT-dance cue once at the start",
+RAWCHECK 13876: check("f105: while dancing, the state frame's tag reads dance — ahead of strike",
+RAWCHECK 13878: check("f105: a remote fox rendered with the dance tag hops and sways",
+RAWCHECK 13882: check("f105: walking off cancels the dance",
+RAWCHECK 13884: check("f105: the probe handle rides beside mpPulse",
+RAWCHECK 13897: check("portal-arrival: REALMS carries 14 realms", realmIds.length === 14);
+RAWCHECK 13898: check("portal-arrival: arrival beat selected per destination realm (nova keeps BEAT-cross-nova, ashfall keeps BEAT-cross-ashfall)",
+RAWCHECK 13900: check("portal-arrival: every realm's arrival beat is its own (14 distinct beats)",
+RAWCHECK 13907: check("portal-arrival: BEAT_LINES carries an arrival line for all 14 realms",
+RAWCHECK 13909: check("portal-arrival: every arrival line names its realm first",
+RAWCHECK 13911: check("portal-arrival: a panel realm speaks its own line (logos)",
+RAWCHECK 13913: check("portal-arrival: the Workshop line carries no safety promise",
+RAWCHECK 13915: check("portal-arrival: BEAT-cross-nova's safety promise is spoken for NO non-Nova arrival (only Nova's line carries it)",
+RAWCHECK 13920: check("portal-arrival (source): doCross selects the arrival beat per destination realm and the binary nova-for-everything branch is gone",
+RAWCHECK 13923: check("portal-arrival (source): the arrival announcement is in EVENT_KEEP for every realm (durable, never stale)",
+RAWCHECK 13926: check("portal-arrival (source): #comms at the arrival instant is the arrival announcement — doCross fires no Morse explore lesson (no joyMorseOnExplore call in doCross at all)",
+RAWCHECK 13928: check("portal-arrival (source): the Morse lesson keeps its other triggers (the explore call and dialArrive's enter call stand)",
+RAWCHECK 13931: check("portal-arrival: the via-link announcement names the ring home; a non-link arrival is the realm's line alone",
+RAWCHECK 13934: check("portal-arrival: yawFacing faces the return ring within a small tolerance, for departure headings all around the compass",
+RAWCHECK 13945: check("portal-arrival (source): the via-link landing position is byte-identical to the shipped landing (pos.set on land.landX/landZ stands verbatim) and the turn writes yaw only, from the ring's own position",
+RAWCHECK 13948: check("portal-arrival (source): the rescue's silence is threaded at the seam — openRift stores silent on the link, crossThroughRift passes it to doCross, and the arrival beat/toast and the yaw turn are both guarded by it",
+RAWCHECK 13955: check("portal-arrival (source): the rescue arrival itself (rescueArrive, F-GAME-56) fires no arrival beat, writes no toast, and does not turn the fox",
+RAWCHECK 13966: check("F-GAME-98: the main keydown handler consults isTypingTarget before the board binding can route",
+RAWCHECK 13969: check("F-GAME-98: the typing guard precedes the Space/arrow preventDefault, so a field keeps its own keys",
+RAWCHECK 13971: check("F-GAME-98: inside a field, Escape blurs (the telling door's rule, generalized)",
+RAWCHECK 13973: check("F-GAME-98: the old two-field special case is gone — one general guard covers every field",
+RAWCHECK 13975: check("F-GAME-98: isTypingTarget covers text-like inputs, textareas, selects, content-editable",
+RAWCHECK 13982: check("F-GAME-98: showing the board hands the pointer back and opens at the top",
+RAWCHECK 13986: check("F-GAME-98: the unlock-to-menu rule stands down while the board is open (the board's own unlock is not an Esc)",
+RAWCHECK 13990: check("F-GAME-98: the purse click opens the board on the key field — scrolled into view and focused",
+RAWCHECK 13994: check("F-GAME-98: the built page carries the guard (index.html is the shipped artifact)",
+RAWCHECK 13998: check("F-GAME-98 (addendum): a press inside the sign-in card is the card's — the mousedown splash branch steps aside for it, before any dismissal",
+RAWCHECK 14001: check("F-GAME-98 (addendum): a key aimed at the sign-in card does not dismiss the splash out from under it",
+RAWCHECK 14003: check("F-GAME-98 (addendum): the touch path spares the card too (TOUCH_UI names #authprompt; F-GAME-113 re-pin: #variants stands beside it in the same string)",
+RAWCHECK 14007: check("F-GAME-98 (addendum): the sign-in card renders viewport-centered (left:50%, top:50%, translate(-50%,-50%))",
+RAWCHECK 14009: check("F-GAME-98 (addendum): the card is a real surface while up (container pointer-events auto)",
+RAWCHECK 14011: check("F-GAME-98 (addendum): the built page carries the card guard and the centered card",
+RAWCHECK 14031: check("MICRO pin: the Logos melt slope is found (the profile site)", !!slope);
+RAWCHECK 14043: check("MICRO pin: the cached sand judgement agrees with the direct heightAt+baseBlockAt computation everywhere sampled", agree);
+RAWCHECK 14048: check("GRAIN pin: the mix is a pure function of the address (same address, same grains, every call)",
+RAWCHECK 14050: check("GRAIN pin: the mix rides within its named bounds (jitter, plus the glint lift at most)",
+RAWCHECK 14053: check("GRAIN pin: the hash is the address format — the realm seed (its 9D coordinate's name), the grain tag, the local position",
+RAWCHECK 14063: check("GRAIN pin: two realms give two different grain fields (the address carries the realm)", realmDiffers);
+RAWCHECK 14064: check("GRAIN pin: packing is a class in 0..3", packOk);
+RAWCHECK 14089: check("MICRO pin: the hoisted exclusion set answers identically to the per-cell scan (record entries and the slope's own carve footprint)", exclAgree);
+RAWCHECK 14100: check("MICRO pin: a threaded melt is the same melt (wouldFlow, the changed set in order, the layer state)",
+RAWCHECK 14115: check(`PERF pin: thermal tick budget — under 3 ms per 1k active-cell ticks (measured ${per1k.toFixed(2)})`,
+RAWCHECK 14129: check(`PERF pin: a melt press against a 1,500-entry record costs under 12 ms end to end (measured ${meltMedian.toFixed(2)})`,
+RAWCHECK 14135: check("atmo-112: wind deterministic — same realm, same tick, same wind", JSON.stringify(windFor("delta", 12345)) === JSON.stringify(windFor("delta", 12345)));
+RAWCHECK 14136: check("atmo-112: the wind is the realm's own", JSON.stringify(windFor("nova", 100)) !== JSON.stringify(windFor("delta", 100)));
+RAWCHECK 14139: check("atmo-112: strength breathes inside [0.05, 1]", minS >= 0.05 && maxS <= 1 && maxS - minS > 0.3);
+RAWCHECK 14140: check("atmo-112: never still for a whole turning", everStrong);
+RAWCHECK 14141: check("atmo-112: direction turns slowly across the cycle", windFor("elven", 0).azimuthDeg !== windFor("elven", 32768).azimuthDeg);
+RAWCHECK 14142: check("atmo-112: gust flag is the threshold, exactly", [0, 1000, 5000, 20000, 40000, 60000].every((t) => windFor("orchid", t).gust === (windFor("orchid", t).strength >= WIND_GUST_AT)));
+RAWCHECK 14143: check("atmo-112: direction is a unit vector", [0, 999, 31337].every((t) => { const w = windFor("plain", t); return Math.abs(Math.hypot(w.dirX, w.dirZ) - 1) < 0.01; }));
+RAWCHECK 14147: check("atmo-111: no water surface outside delta", REALMS.every((r) => r.id === "delta" || waterSurfaceY(r.id, 8, 8) === null));
+RAWCHECK 14153: check("atmo-111: the river has a surface in the start regions", !!cell);
+RAWCHECK 14156: check("atmo-111: surface never sinks below the carved bed", cell.y >= bed);
+RAWCHECK 14161: check("atmo-111: mid-stream the surface stands clear of the bed", !!deep && deep.y > deep.bed);
+RAWCHECK 14162: check("atmo-111: surface sits below the uncarved bank", cell.y < bed + Math.round(3 * deltaRiver("delta", cell.x, cell.z)));
+RAWCHECK 14163: check("atmo-111: waterSurfaceY deterministic", waterSurfaceY("delta", cell.x, cell.z) === cell.y);
+RAWCHECK 14167: check("atmo-111: chunk cells agree with the point function", cells.every((c) => waterSurfaceY("delta", c.x, c.z) === c.y && c.depth >= WATER_MIN_DEPTH));
+RAWCHECK 14168: check("atmo-111: foam marks exactly the shallows", cells.every((c) => c.foam === (c.depth < WATER_FOAM_DEPTH)));
+RAWCHECK 14169: check("atmo-111: a dry realm chunk has no water cells", waterCellsForChunk("nova", 0, 0).length === 0);
+RAWCHECK 14175: check("atmo-110: sun direction is the realm's own (distinct vectors)", vecs.size >= ids.length - 2);
+RAWCHECK 14176: check("atmo-110: sun elevation stays in the day band 26..62", ids.every((id) => { const e = sunDirFor(id).elevationDeg; return e >= 26 && e <= 62; }));
+RAWCHECK 14177: check("atmo-110: sunDirFor deterministic", JSON.stringify(sunDirFor("delta")) === JSON.stringify(sunDirFor("delta")));
+RAWCHECK 14178: check("atmo-110: unknown realm falls back to Nova's sun", JSON.stringify(sunDirFor("nope")) === JSON.stringify(sunDirFor("nova")));
+RAWCHECK 14179: check("atmo-110: day grade in bounds 0.85..1.15", ids.every((id) => { const g = sunGradeFor(id); return g >= 0.85 && g <= 1.15; }));
+RAWCHECK 14180: check("atmo-110: grade rises with elevation", ids.every((id) => Math.abs(sunGradeFor(id) - (0.88 + 0.24 * ((sunDirFor(id).elevationDeg - 26) / 36))) < 0.002));
+RAWCHECK 14199: check("F-GAME-113: the registry pins the key-delta ships — ten, EE 1405..1630, newest first",
+RAWCHECK 14202: check("F-GAME-113: every pin carries its staged bytes' hashes (slot index, full, phext) and its stage route",
+RAWCHECK 14207: check("F-GAME-113: no pin is the current build itself — the drop-down lists earlier foxes only",
+RAWCHECK 14209: check("F-GAME-113: the menu carries the drop-down — select, delta line, play button, in player words",
+RAWCHECK 14215: check("F-GAME-113: the page's embedded pins are the registry's pins, field for field",
+RAWCHECK 14223: check("F-GAME-113: the host touches only the game's own keys and its nfhost: namespace — never a blanket clear",
+RAWCHECK 14227: check("F-GAME-113: reconciliation stands in <head> — ahead of the splash markup and of the game bundle in the built page",
+RAWCHECK 14232: check("F-GAME-113: the splash steps aside for the drop-down as it does for the sign-in card (mouse, keys, touch)",
+RAWCHECK 14254: check("F-GAME-113: entering a variant hands it its own store and sets the current store aside whole",
+RAWCHECK 14263: check("F-GAME-113: coming home restores the current store whole and keeps the variant's progress in its own namespace",
+RAWCHECK 14272: check("F-GAME-113: an unpinned EE cannot be entered, and a second entry while away is refused",
+RAWCHECK 14282: check("F-GAME-115: telemetry budgets are the design's (600 events/session, 25 or 15 s batches)",
+RAWCHECK 14284: check("F-GAME-115: the schema carries every designed event kind",
+RAWCHECK 14287: check("F-GAME-115: an event line formats in schema order with rounded cells",
+RAWCHECK 14290: check("F-GAME-115: an off-schema kind formats to null, never to a line",
+RAWCHECK 14292: check("F-GAME-118: the sanitizer strips free text down to the line alphabet and caps it",
+RAWCHECK 14295: check("F-GAME-115: percentiles read a window honestly",
+RAWCHECK 14297: check("F-GAME-116: the entity-solid verdict needs BOTH body cells solid",
+RAWCHECK 14303: check("F-GAME-115: the sink enforces the session cap and counts the drops",
+RAWCHECK 14306: check("F-GAME-115: a flushed batch is counted once, whole",
+RAWCHECK 14312: check("F-GAME-117: a sick gateway drops the batch whole — no partial, no retry storm",
+RAWCHECK 14315: check("F-GAME-115: telemetry assembles AFTER the game in build3.py (flat scope, game first)",
+RAWCHECK 14318: check("F-GAME-115: the built page carries the emitter and its gateway lane",
+RAWCHECK 14328: check("F-GAME-119 (leg 2): the desktop key wall is gated off on coarse pointers, whatever the extras toggle says (page + built page)",
+demo156 parsed double-quoted check names in block: 121
+BLOCKCHECK: f97 facing: a chasing monster's facing error settles to <=15 deg within the stated window (80 deg off, 4 ticks at the 25 deg cap)
+BLOCKCHECK: f97 facing: single-turn discipline — the heading never turns faster than the F-GAME-41 cap in any tick
+BLOCKCHECK: f97 facing: against a strafing fox (bearing rate 10 deg/tick, under the cap) the error stays <=15 deg after settle
+BLOCKCHECK: f97 facing: a monster holding at range still turns to face the fox (facing pass, no hunt) — error <=15 deg in 5 ticks
+BLOCKCHECK: f97 facing: facing is presentation, not pursuit — the holding monster did not move
+BLOCKCHECK: f97 facing: a bursting flicker's facing turns toward the fox, not its captured target (error falls at the cap)
+BLOCKCHECK: f97 facing: the flicker's burst movement is unchanged — it still travels toward the captured target
+BLOCKCHECK: f97 facing: the guardian's held telegraph does not turn its heading (rush/spit inputs are shipped behaviour)
+BLOCKCHECK: f97 facing (source): cuteMotion stands down for engaged as well as aggroed monsters
+BLOCKCHECK: f97 stance: a never-engaged monster's stance is the shipped rest pose (inactive, every term zero)
+BLOCKCHECK: f97 stance: on engage the stance takes the named terms (lean 0.18, crouch 0.12, shift 0.14)
+BLOCKCHECK: f97 stance: the stance exits on disengage — inactive inside the hysteresis window even while the aggro flag still burns
+BLOCKCHECK: f97 stance: the Whistler's stance is active at zero — stillness is its menace, no menace-motion added
+BLOCKCHECK: f97 stance: the guardian stands at half terms (the rooted factor)
+BLOCKCHECK: f97 stance: the wisp never takes the stance
+BLOCKCHECK: f97 stance (source): syncMonsterMeshes poses the mesh from the predicate — lean adds, crouch multiplies, shift along the heading
+BLOCKCHECK: f97 approach: a stalker entering the [5,8] band takes its pause (flag set, 3 ticks counted from the entry tick)
+BLOCKCHECK: f97 approach: the pause plants the body — no closing displacement across the pause, and the count is spent
+BLOCKCHECK: f97 approach: the pause is once per engagement and the close resumes after it (the monster presses in)
+BLOCKCHECK: f97 approach: a hunter in the same band never pauses — it keeps closing
+BLOCKCHECK: f97 approach: the committed line holds its aim cell while the fox strafes +-1 cell (no jitter-chasing)
+BLOCKCHECK: f97 approach: the line re-captures when the fox has moved >= COMMIT_RECAPTURE_CELLS from the captured cell
+BLOCKCHECK: f97 approach: on the committed closing line the velocity's direction is within 10 deg of the line to the fox
+BLOCKCHECK: f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875
+BLOCKCHECK: f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared
+BLOCKCHECK: f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)
+BLOCKCHECK: f105: BINDING_ACTIONS carries the dance verb, default Numpad0
+BLOCKCHECK: f105: the numpad zero key appears exactly once in the client (the binding)
+BLOCKCHECK: f105: the keydown dispatch routes BIND.dance to the verb
+BLOCKCHECK: f105: the verb runs DANCE_MS and fires Joy's BEAT-dance cue once at the start
+BLOCKCHECK: f105: while dancing, the state frame's tag reads dance — ahead of strike
+BLOCKCHECK: f105: a remote fox rendered with the dance tag hops and sways
+BLOCKCHECK: f105: walking off cancels the dance
+BLOCKCHECK: f105: the probe handle rides beside mpPulse
+BLOCKCHECK: portal-arrival: REALMS carries 14 realms
+BLOCKCHECK: portal-arrival: arrival beat selected per destination realm (nova keeps BEAT-cross-nova, ashfall keeps BEAT-cross-ashfall)
+BLOCKCHECK: portal-arrival: every realm's arrival beat is its own (14 distinct beats)
+BLOCKCHECK: portal-arrival: BEAT_LINES carries an arrival line for all 14 realms
+BLOCKCHECK: portal-arrival: every arrival line names its realm first
+BLOCKCHECK: portal-arrival: a panel realm speaks its own line (logos)
+BLOCKCHECK: portal-arrival: the Workshop line carries no safety promise
+BLOCKCHECK: portal-arrival: BEAT-cross-nova's safety promise is spoken for NO non-Nova arrival (only Nova's line carries it)
+BLOCKCHECK: portal-arrival (source): doCross selects the arrival beat per destination realm and the binary nova-for-everything branch is gone
+BLOCKCHECK: portal-arrival (source): the arrival announcement is in EVENT_KEEP for every realm (durable, never stale)
+BLOCKCHECK: portal-arrival (source): #comms at the arrival instant is the arrival announcement — doCross fires no Morse explore lesson (no joyMorseOnExplore call in doCross at all)
+BLOCKCHECK: portal-arrival (source): the Morse lesson keeps its other triggers (the explore call and dialArrive's enter call stand)
+BLOCKCHECK: portal-arrival: the via-link announcement names the ring home; a non-link arrival is the realm's line alone
+BLOCKCHECK: portal-arrival: yawFacing faces the return ring within a small tolerance, for departure headings all around the compass
+BLOCKCHECK: portal-arrival (source): the via-link landing position is byte-identical to the shipped landing (pos.set on land.landX/landZ stands verbatim) and the turn writes yaw only, from the ring's own position
+BLOCKCHECK: portal-arrival (source): the rescue's silence is threaded at the seam — openRift stores silent on the link, crossThroughRift passes it to doCross, and the arrival beat/toast and the yaw turn are both guarded by it
+BLOCKCHECK: portal-arrival (source): the rescue arrival itself (rescueArrive, F-GAME-56) fires no arrival beat, writes no toast, and does not turn the fox
+BLOCKCHECK: F-GAME-98: the main keydown handler consults isTypingTarget before the board binding can route
+BLOCKCHECK: F-GAME-98: the typing guard precedes the Space/arrow preventDefault, so a field keeps its own keys
+BLOCKCHECK: F-GAME-98: inside a field, Escape blurs (the telling door's rule, generalized)
+BLOCKCHECK: F-GAME-98: the old two-field special case is gone — one general guard covers every field
+BLOCKCHECK: F-GAME-98: isTypingTarget covers text-like inputs, textareas, selects, content-editable
+BLOCKCHECK: F-GAME-98: showing the board hands the pointer back and opens at the top
+BLOCKCHECK: F-GAME-98: the unlock-to-menu rule stands down while the board is open (the board's own unlock is not an Esc)
+BLOCKCHECK: F-GAME-98: the purse click opens the board on the key field — scrolled into view and focused
+BLOCKCHECK: F-GAME-98: the built page carries the guard (index.html is the shipped artifact)
+BLOCKCHECK: F-GAME-98 (addendum): a press inside the sign-in card is the card's — the mousedown splash branch steps aside for it, before any dismissal
+BLOCKCHECK: F-GAME-98 (addendum): a key aimed at the sign-in card does not dismiss the splash out from under it
+BLOCKCHECK: F-GAME-98 (addendum): the touch path spares the card too (TOUCH_UI names #authprompt; F-GAME-113 re-pin: #variants stands beside it in the same string)
+BLOCKCHECK: F-GAME-98 (addendum): the sign-in card renders viewport-centered (left:50%, top:50%, translate(-50%,-50%))
+BLOCKCHECK: F-GAME-98 (addendum): the card is a real surface while up (container pointer-events auto)
+BLOCKCHECK: F-GAME-98 (addendum): the built page carries the card guard and the centered card
+BLOCKCHECK: MICRO pin: the Logos melt slope is found (the profile site)
+BLOCKCHECK: MICRO pin: the cached sand judgement agrees with the direct heightAt+baseBlockAt computation everywhere sampled
+BLOCKCHECK: GRAIN pin: the mix is a pure function of the address (same address, same grains, every call)
+BLOCKCHECK: GRAIN pin: the mix rides within its named bounds (jitter, plus the glint lift at most)
+BLOCKCHECK: GRAIN pin: the hash is the address format — the realm seed (its 9D coordinate's name), the grain tag, the local position
+BLOCKCHECK: GRAIN pin: two realms give two different grain fields (the address carries the realm)
+BLOCKCHECK: GRAIN pin: packing is a class in 0..3
+BLOCKCHECK: MICRO pin: the hoisted exclusion set answers identically to the per-cell scan (record entries and the slope's own carve footprint)
+BLOCKCHECK: MICRO pin: a threaded melt is the same melt (wouldFlow, the changed set in order, the layer state)
+BLOCKCHECK: atmo-112: wind deterministic — same realm, same tick, same wind
+BLOCKCHECK: atmo-112: the wind is the realm's own
+BLOCKCHECK: atmo-112: strength breathes inside [0.05, 1]
+BLOCKCHECK: atmo-112: never still for a whole turning
+BLOCKCHECK: atmo-112: direction turns slowly across the cycle
+BLOCKCHECK: atmo-112: gust flag is the threshold, exactly
+BLOCKCHECK: atmo-112: direction is a unit vector
+BLOCKCHECK: atmo-111: no water surface outside delta
+BLOCKCHECK: atmo-111: the river has a surface in the start regions
+BLOCKCHECK: atmo-111: surface never sinks below the carved bed
+BLOCKCHECK: atmo-111: mid-stream the surface stands clear of the bed
+BLOCKCHECK: atmo-111: surface sits below the uncarved bank
+BLOCKCHECK: atmo-111: waterSurfaceY deterministic
+BLOCKCHECK: atmo-111: chunk cells agree with the point function
+BLOCKCHECK: atmo-111: foam marks exactly the shallows
+BLOCKCHECK: atmo-111: a dry realm chunk has no water cells
+BLOCKCHECK: atmo-110: sun direction is the realm's own (distinct vectors)
+BLOCKCHECK: atmo-110: sun elevation stays in the day band 26..62
+BLOCKCHECK: atmo-110: sunDirFor deterministic
+BLOCKCHECK: atmo-110: unknown realm falls back to Nova's sun
+BLOCKCHECK: atmo-110: day grade in bounds 0.85..1.15
+BLOCKCHECK: atmo-110: grade rises with elevation
+BLOCKCHECK: F-GAME-113: the registry pins the key-delta ships — ten, EE 1405..1630, newest first
+BLOCKCHECK: F-GAME-113: every pin carries its staged bytes' hashes (slot index, full, phext) and its stage route
+BLOCKCHECK: F-GAME-113: no pin is the current build itself — the drop-down lists earlier foxes only
+BLOCKCHECK: F-GAME-113: the menu carries the drop-down — select, delta line, play button, in player words
+BLOCKCHECK: F-GAME-113: the page's embedded pins are the registry's pins, field for field
+BLOCKCHECK: F-GAME-113: the host touches only the game's own keys and its nfhost: namespace — never a blanket clear
+BLOCKCHECK: F-GAME-113: reconciliation stands in <head> — ahead of the splash markup and of the game bundle in the built page
+BLOCKCHECK: F-GAME-113: the splash steps aside for the drop-down as it does for the sign-in card (mouse, keys, touch)
+BLOCKCHECK: F-GAME-113: entering a variant hands it its own store and sets the current store aside whole
+BLOCKCHECK: F-GAME-113: coming home restores the current store whole and keeps the variant's progress in its own namespace
+BLOCKCHECK: F-GAME-113: an unpinned EE cannot be entered, and a second entry while away is refused
+BLOCKCHECK: F-GAME-115: telemetry budgets are the design's (600 events/session, 25 or 15 s batches)
+BLOCKCHECK: F-GAME-115: the schema carries every designed event kind
+BLOCKCHECK: F-GAME-115: an event line formats in schema order with rounded cells
+BLOCKCHECK: F-GAME-115: an off-schema kind formats to null, never to a line
+BLOCKCHECK: F-GAME-118: the sanitizer strips free text down to the line alphabet and caps it
+BLOCKCHECK: F-GAME-115: percentiles read a window honestly
+BLOCKCHECK: F-GAME-116: the entity-solid verdict needs BOTH body cells solid
+BLOCKCHECK: F-GAME-115: the sink enforces the session cap and counts the drops
+BLOCKCHECK: F-GAME-115: a flushed batch is counted once, whole
+BLOCKCHECK: F-GAME-117: a sick gateway drops the batch whole — no partial, no retry storm
+BLOCKCHECK: F-GAME-115: telemetry assembles AFTER the game in build3.py (flat scope, game first)
+BLOCKCHECK: F-GAME-115: the built page carries the emitter and its gateway lane
+BLOCKCHECK: F-GAME-119 (leg 2): the desktop key wall is gated off on coarse pointers, whatever the extras toggle says (page + built page)
+demo156 tilt_lines: [5866] lean_lines: [5881] tilt_before_lean: True

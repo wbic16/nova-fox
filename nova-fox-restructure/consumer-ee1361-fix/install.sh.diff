@@ -1,0 +1,65 @@
+--- install.sh.orig	2026-11-28 20:58:50.665756760 +0000
++++ install.sh.new	2026-11-28 20:59:02.701757272 +0000
+@@ -5,7 +5,10 @@
+ # password is asked once or twice). Follows the docs.phext.io
+ # launch pattern (~/docs-phext-launch/deploy.sh):
+ #
+-#   1. webroot /sites/web/fox.phext.io + the game (demo3/index.html)
++#   1. webroot /sites/web/fox.phext.io + the complete staged build
++#      ($LAUNCH/site/: index.html, nova-fox-full.html, assets/ tree —
++#      EE 1363 fix: the Lite loader fetches assets/<EE>/ and
++#      assets/cover.jpg, so installing index.html alone 404s them)
+ #   2. HTTP bootstrap vhost -> certbot webroot -> HTTPS site vhost
+ #   3. phext.tech vhost patch: /api/v2/ and /api/game-login proxy
+ #      to the nova-phox gateway (127.0.0.1:18942, a user service
+@@ -34,14 +37,26 @@
+   exit 3
+ fi
+ 
+-# --- 1. Webroot + game.
++# --- 1. Webroot + game (complete staged build: loader, full version,
++#         and the whole assets/ tree the loader fetches at startup).
+ sudo mkdir -p "$WEBROOT/.well-known/acme-challenge"
+ [ -f "$LAUNCH/site/index.html" ] || die "missing $LAUNCH/site/index.html"
++[ -f "$LAUNCH/site/nova-fox-full.html" ] || die "missing $LAUNCH/site/nova-fox-full.html"
++[ -d "$LAUNCH/site/assets" ] || die "missing $LAUNCH/site/assets/"
+ sudo cp "$LAUNCH/site/index.html" "$WEBROOT/index.html"
++sudo cp "$LAUNCH/site/nova-fox-full.html" "$WEBROOT/nova-fox-full.html"
++sudo mkdir -p "$WEBROOT/assets"
++sudo cp -a "$LAUNCH/site/assets/." "$WEBROOT/assets/"
+ sudo chown -R www-data:www-data "$WEBROOT"
+ sudo chmod 755 "$WEBROOT" "$WEBROOT/.well-known" "$WEBROOT/.well-known/acme-challenge"
+-sudo chmod 644 "$WEBROOT/index.html"
++sudo chmod 644 "$WEBROOT/index.html" "$WEBROOT/nova-fox-full.html"
++# Mirror the established webroot assets discipline (www-data, dirs
++# 775, files 664 — as the manually installed assets/1333/ tree sits).
++sudo find "$WEBROOT/assets" -type d -exec chmod 775 {} +
++sudo find "$WEBROOT/assets" -type f -exec chmod 664 {} +
+ say "game installed at $WEBROOT/index.html ($(stat -c%s "$WEBROOT/index.html") bytes)"
++say "full version installed at $WEBROOT/nova-fox-full.html ($(stat -c%s "$WEBROOT/nova-fox-full.html") bytes)"
++say "assets installed under $WEBROOT/assets/ ($(sudo find "$WEBROOT/assets" -type f | wc -l) files)"
+ 
+ # --- 2. Bootstrap vhost, then the certificate, then the real site.
+ sudo cp "$LAUNCH/nginx/fox.phext.io.bootstrap" /etc/nginx/sites-available/fox.phext.io
+@@ -85,6 +100,20 @@
+ echo "  insert without a token   -> $ins (want 401)"
+ login=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/game-login?back=https://fox.phext.io/")
+ echo "  game-login (signed out)  -> $login (want 302 to phext.tech sign-in)"
+-[ "$code" = 200 ] && [ "$ver" = "0.6.0" ] && [ "$board" = 200 ] && [ "$ins" = 401 ] && [ "$login" = 302 ] \
++# EE 1363 fix: the loader's startup fetches must also be live. Derive
++# the package and cover paths from the installed index.html (its
++# packageUrl value and cover img src) so these checks track future
++# builds instead of hardcoding an EE.
++PKG=$(sed -n 's/.*"packageUrl": "\([^"]*\)".*/\1/p' "$WEBROOT/index.html" | head -1)
++COVER=$(sed -n 's/.*<img id="nf-cover-poster" src="\([^"]*\)".*/\1/p' "$WEBROOT/index.html" | head -1)
++[ -n "$PKG" ] || die "smoke: could not parse packageUrl from $WEBROOT/index.html"
++[ -n "$COVER" ] || die "smoke: could not parse cover img src from $WEBROOT/index.html"
++pkgcode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://$SITE/$PKG")
++echo "  https://$SITE/$PKG -> $pkgcode (want 200)"
++[ "$pkgcode" = 200 ] || die "smoke: package fetch failed — https://$SITE/$PKG returned HTTP $pkgcode (the Lite loader cannot load without it)"
++covercode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$SITE/$COVER")
++echo "  https://$SITE/$COVER -> $covercode (want 200)"
++[ "$covercode" = 200 ] || die "smoke: cover fetch failed — https://$SITE/$COVER returned HTTP $covercode"
++[ "$code" = 200 ] && [ "$ver" = "0.6.0" ] && [ "$board" = 200 ] && [ "$ins" = 401 ] && [ "$login" = 302 ] && [ "$pkgcode" = 200 ] && [ "$covercode" = 200 ] \
+   && say "SMOKE PASS — Nova Phox is live at https://$SITE/" \
+   || say "SMOKE: something above is off — read the lines before believing this"

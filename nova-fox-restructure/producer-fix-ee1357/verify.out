@@ -1,0 +1,202 @@
+=== PRODUCER FIX EE1357 VERIFY START ===
+now=2026-11-28T14:19:24-06:00 unix=1795897164 EE_NOW=1358
+--- emit tail lines 520-560 ---
+    assert _stamp_count == 1, f"package carries NF_SHIP_EE x{_stamp_count}, expected exactly 1"
+    phext_bytes = phext_implode(scrolls).encode("utf-8")
+    assert phext_explode(phext_bytes) == scrolls, "phext round-trip mismatch"
+    gz_bytes = _gzip.compress(phext_bytes, compresslevel=9, mtime=0)
+    (adir / "nova-fox.phext").write_bytes(phext_bytes)
+    (adir / "nova-fox.phext.gz").write_bytes(gz_bytes)
+    phext_sha = hashlib.sha256(phext_bytes).hexdigest()
+    man_files["nova-fox.phext"] = {"bytes": len(phext_bytes), "sha256": phext_sha}
+    man_files["nova-fox.phext.gz"] = {"bytes": len(gz_bytes),
+                                      "sha256": hashlib.sha256(gz_bytes).hexdigest()}
+    print(f"package: phext {len(phext_bytes)} B -> gz {len(gz_bytes)} B "
+          f"({len(gz_bytes) / len(phext_bytes):.3f}), {len(scrolls)} scrolls")
+
+    loader_cfg = {"ee": EE, "packageUrl": f"assets/{EE}/nova-fox.phext.gz",
+                  "packageBytes": len(gz_bytes), "phextBytes": len(phext_bytes),
+                  "phextSha256": phext_sha, "scrollCount": len(scrolls),
+                  "fullUrl": "index.html"}
+    _flavor_m = re.search(r"TRAIL_FLAVOR = \[(.*?)\]", world, re.S)
+    flavor = re.findall(r'"([^"]+)"', _flavor_m.group(1)) if _flavor_m else []
+    loader = read("loader3.html")
+    loader = loader.replace("/*__LOADER_CONFIG__*/", json.dumps(loader_cfg))
+    loader = loader.replace("/*__TRAIL_FLAVOR__*/", json.dumps(flavor))
+    loader = stamp(loader)
+    assert loader.count("NF_SHIP_EE:") == 1, "loader must carry the ship stamp exactly once"
+    assert len(loader) < 100_000, f"loader page too big: {len(loader)}"
+    (HERE / "lite.html").write_text(loader, encoding="utf-8")
+    print(f"lite.html (Lite loader): {len(loader)} bytes")
+
+    man_doc = {"ee": EE, "files": man_files,
+               "package": {"phextBytes": len(phext_bytes), "phextSha256": phext_sha,
+                           "gzBytes": len(gz_bytes),
+                           "ratio": round(len(gz_bytes) / len(phext_bytes), 4),
+                           "moduleSha256": hashlib.sha256(lite_module.encode("utf-8")).hexdigest(),
+                           "shell": SHELL_COORD, "modules": module_coords,
+                           "moduleNames": module_names,
+                           "scrolls": {c: {"bytes": len(t.encode("utf-8")),
+                                           "sha256": hashlib.sha256(t.encode("utf-8")).hexdigest()}
+                                       for c, t in sorted(scrolls.items())}}}
+    (adir / "manifest.json").write_text(json.dumps(man_doc, indent=1) + "\n", encoding="utf-8")
+    print(f"assets/{EE}/: {len(man_files)} files + manifest.json")
+--- create throwaway verify worktree from producer commit ---
+Preparing worktree (detached HEAD b2e8cff)
+Updating files:  11% (1022/8991)Updating files:  12% (1079/8991)Updating files:  13% (1169/8991)Updating files:  14% (1259/8991)Updating files:  15% (1349/8991)Updating files:  16% (1439/8991)Updating files:  17% (1529/8991)Updating files:  18% (1619/8991)Updating files:  19% (1709/8991)Updating files:  20% (1799/8991)Updating files:  21% (1889/8991)Updating files:  22% (1979/8991)Updating files:  23% (2068/8991)Updating files:  24% (2158/8991)Updating files:  24% (2191/8991)Updating files:  25% (2248/8991)Updating files:  26% (2338/8991)Updating files:  27% (2428/8991)Updating files:  28% (2518/8991)Updating files:  29% (2608/8991)Updating files:  30% (2698/8991)Updating files:  31% (2788/8991)Updating files:  32% (2878/8991)Updating files:  33% (2968/8991)Updating files:  34% (3057/8991)Updating files:  35% (3147/8991)Updating files:  36% (3237/8991)Updating files:  37% (3327/8991)Updating files:  38% (3417/8991)Updating files:  39% (3507/8991)Updating files:  40% (3597/8991)Updating files:  41% (3687/8991)Updating files:  42% (3777/8991)Updating files:  42% (3804/8991)Updating files:  43% (3867/8991)Updating files:  44% (3957/8991)Updating files:  45% (4046/8991)Updating files:  46% (4136/8991)Updating files:  47% (4226/8991)Updating files:  48% (4316/8991)Updating files:  49% (4406/8991)Updating files:  50% (4496/8991)Updating files:  51% (4586/8991)Updating files:  52% (4676/8991)Updating files:  53% (4766/8991)Updating files:  54% (4856/8991)Updating files:  55% (4946/8991)Updating files:  56% (5035/8991)Updating files:  57% (5125/8991)Updating files:  58% (5215/8991)Updating files:  59% (5305/8991)Updating files:  59% (5364/8991)Updating files:  60% (5395/8991)Updating files:  61% (5485/8991)Updating files:  62% (5575/8991)Updating files:  63% (5665/8991)Updating files:  64% (5755/8991)Updating files:  65% (5845/8991)Updating files:  66% (5935/8991)Updating files:  67% (6024/8991)Updating files:  68% (6114/8991)Updating files:  69% (6204/8991)Updating files:  70% (6294/8991)Updating files:  71% (6384/8991)Updating files:  72% (6474/8991)Updating files:  73% (6564/8991)Updating files:  74% (6654/8991)Updating files:  75% (6744/8991)Updating files:  76% (6834/8991)Updating files:  77% (6924/8991)Updating files:  78% (7013/8991)Updating files:  79% (7103/8991)Updating files:  79% (7149/8991)Updating files:  80% (7193/8991)Updating files:  81% (7283/8991)Updating files:  82% (7373/8991)Updating files:  83% (7463/8991)Updating files:  84% (7553/8991)Updating files:  85% (7643/8991)Updating files:  86% (7733/8991)Updating files:  87% (7823/8991)Updating files:  88% (7913/8991)Updating files:  89% (8002/8991)Updating files:  90% (8092/8991)Updating files:  91% (8182/8991)Updating files:  92% (8272/8991)Updating files:  93% (8362/8991)Updating files:  94% (8452/8991)Updating files:  95% (8542/8991)Updating files:  96% (8632/8991)Updating files:  97% (8722/8991)Updating files:  98% (8812/8991)Updating files:  99% (8902/8991)Updating files:  99% (8946/8991)Updating files: 100% (8991/8991)Updating files: 100% (8991/8991), done.
+HEAD is now at b2e8cff fix(demo73): extend Lite PART_NAMES with collectibles+xfactor (EE1356 defect)
+wt_exit=0
+verify_head=b2e8cffea2326c287881227b7f26a25d255c922c
+VERIFY_SHIP_EE_TEMP=1358
+before:
+game3.js:23:const NF_SHIP_EE = "NF_SHIP_EE:1333";
+game3.js:24:const SHIP_EE = NF_SHIP_EE.split(":")[1];
+game3.js:11477:  nfPrint(`Nova Fox — EE ${SHIP_EE}: the epoch this build shipped within (stamp token ${NF_SHIP_EE}, standing in #ee-line).`);
+after:
+game3.js:23:const NF_SHIP_EE = "NF_SHIP_EE:1358";
+game3.js:24:const SHIP_EE = NF_SHIP_EE.split(":")[1];
+game3.js:11477:  nfPrint(`Nova Fox — EE ${SHIP_EE}: the epoch this build shipped within (stamp token ${NF_SHIP_EE}, standing in #ee-line).`);
+=== BUILD --lite (stamped verify copy) ===
+build_exit=0
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1358/music/ (7807978 bytes, sha256 manifest)
+lite: 35 voice files as raw assets under assets/1358/
+narration: 35 beats embedded, 25 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6147612 bytes (module 6081816 bytes)
+lite: comment strip freed 361066 bytes
+package: phext 1979547 B -> gz 450074 B (0.227), 41 scrolls
+lite.html (Lite loader): 10856 bytes
+assets/1358/: 51 files + manifest.json
+--- emitted artifacts ---
+-rw-rw-r-- 1 wbic16 wbic16 6150874 Nov 28 14:19 index.html
+-rw-rw-r-- 1 wbic16 wbic16   10870 Nov 28 14:19 lite.html
+assets/1358/banter-70.mp3
+assets/1358/beat-pocket.mp3
+assets/1358/n-01.mp3
+assets/1358/nova-fox.phext
+assets/1358/beat-flip-up.mp3
+assets/1358/phext-intro.mp4
+assets/1358/beat-border-up.mp3
+assets/1358/beat-guardian-contact.mp3
+assets/1358/music/12-rift-traversal.ogg
+assets/1358/music/09-best-willow.ogg
+assets/1358/music/03-ni-knight.ogg
+assets/1358/music/05-elven-path.ogg
+assets/1358/music/06-orchid-flow.ogg
+assets/1358/music/10-plain-view.ogg
+assets/1358/music/02-ashfall-haven.ogg
+assets/1358/music/08-delta-wood.ogg
+assets/1358/music/01-nova-prime.ogg
+assets/1358/music/11-monster-fight.ogg
+assets/1358/music/manifest.json
+assets/1358/music/04-logos-prime.ogg
+assets/1358/music/07-halycon-vector.ogg
+assets/1358/beat-strike-kill.mp3
+assets/1358/beat-barrow.mp3
+assets/1358/beat-guardian-kill.mp3
+assets/1358/n-07.mp3
+assets/1358/n-05.mp3
+assets/1358/n-03-wasd.mp3
+assets/1358/beat-flip-down.mp3
+assets/1358/banter-04.mp3
+assets/1358/n-08.mp3
+assets/1358/banter-03.mp3
+assets/1358/beat-stay.mp3
+assets/1358/beat-fall.mp3
+assets/1358/beat-cross-ashfall.mp3
+assets/1358/banter-01.mp3
+assets/1358/beat-cross-nova.mp3
+assets/1358/n-09.mp3
+assets/1358/n-03-awef.mp3
+assets/1358/n-02.mp3
+assets/1358/beat-death.mp3
+assets_count=53
+-rw-rw-r-- 1 wbic16 wbic16 440K Nov 28 14:19 assets/1358/nova-fox.phext.gz
+./assets/1358/nova-fox.phext.gz
+-rw-rw-r-- 1 wbic16 wbic16 41598 Nov 28 14:19 assets/1358/banter-70.mp3
+-rw-rw-r-- 1 wbic16 wbic16 65982 Nov 28 14:19 assets/1358/beat-pocket.mp3
+-rw-rw-r-- 1 wbic16 wbic16 118398 Nov 28 14:19 assets/1358/n-01.mp3
+-rw-rw-r-- 1 wbic16 wbic16 1979547 Nov 28 14:19 assets/1358/nova-fox.phext
+-rw-rw-r-- 1 wbic16 wbic16 62718 Nov 28 14:19 assets/1358/beat-flip-up.mp3
+-rw-rw-r-- 1 wbic16 wbic16 1018136 Nov 28 14:19 assets/1358/phext-intro.mp4
+-rw-rw-r-- 1 wbic16 wbic16 37182 Nov 28 14:19 assets/1358/beat-border-up.mp3
+-rw-rw-r-- 1 wbic16 wbic16 62334 Nov 28 14:19 assets/1358/beat-guardian-contact.mp3
+-rw-rw-r-- 1 wbic16 wbic16 455854 Nov 28 14:19 assets/1358/music/12-rift-traversal.ogg
+-rw-rw-r-- 1 wbic16 wbic16 741222 Nov 28 14:19 assets/1358/music/09-best-willow.ogg
+-rw-rw-r-- 1 wbic16 wbic16 619936 Nov 28 14:19 assets/1358/music/03-ni-knight.ogg
+-rw-rw-r-- 1 wbic16 wbic16 604813 Nov 28 14:19 assets/1358/music/05-elven-path.ogg
+-rw-rw-r-- 1 wbic16 wbic16 536099 Nov 28 14:19 assets/1358/music/06-orchid-flow.ogg
+-rw-rw-r-- 1 wbic16 wbic16 631805 Nov 28 14:19 assets/1358/music/10-plain-view.ogg
+-rw-rw-r-- 1 wbic16 wbic16 568862 Nov 28 14:19 assets/1358/music/02-ashfall-haven.ogg
+-rw-rw-r-- 1 wbic16 wbic16 835651 Nov 28 14:19 assets/1358/music/08-delta-wood.ogg
+-rw-rw-r-- 1 wbic16 wbic16 612219 Nov 28 14:19 assets/1358/music/01-nova-prime.ogg
+-rw-rw-r-- 1 wbic16 wbic16 715393 Nov 28 14:19 assets/1358/music/11-monster-fight.ogg
+-rw-rw-r-- 1 wbic16 wbic16 2976 Nov 28 14:19 assets/1358/music/manifest.json
+-rw-rw-r-- 1 wbic16 wbic16 657896 Nov 28 14:19 assets/1358/music/04-logos-prime.ogg
+-rw-rw-r-- 1 wbic16 wbic16 828228 Nov 28 14:19 assets/1358/music/07-halycon-vector.ogg
+-rw-rw-r-- 1 wbic16 wbic16 28542 Nov 28 14:19 assets/1358/beat-strike-kill.mp3
+-rw-rw-r-- 1 wbic16 wbic16 79038 Nov 28 14:19 assets/1358/beat-barrow.mp3
+-rw-rw-r-- 1 wbic16 wbic16 90942 Nov 28 14:19 assets/1358/beat-guardian-kill.mp3
+-rw-rw-r-- 1 wbic16 wbic16 217086 Nov 28 14:19 assets/1358/n-07.mp3
+-rw-rw-r-- 1 wbic16 wbic16 172158 Nov 28 14:19 assets/1358/n-05.mp3
+-rw-rw-r-- 1 wbic16 wbic16 138942 Nov 28 14:19 assets/1358/n-03-wasd.mp3
+-rw-rw-r-- 1 wbic16 wbic16 28158 Nov 28 14:19 assets/1358/beat-flip-down.mp3
+-rw-rw-r-- 1 wbic16 wbic16 49662 Nov 28 14:19 assets/1358/banter-04.mp3
+-rw-rw-r-- 1 wbic16 wbic16 190206 Nov 28 14:19 assets/1358/n-08.mp3
+-rw-rw-r-- 1 wbic16 wbic16 48318 Nov 28 14:19 assets/1358/banter-03.mp3
+-rw-rw-r-- 1 wbic16 wbic16 30462 Nov 28 14:19 assets/1358/beat-stay.mp3
+-rw-rw-r-- 1 wbic16 wbic16 34302 Nov 28 14:19 assets/1358/beat-fall.mp3
+-rw-rw-r-- 1 wbic16 wbic16 66942 Nov 28 14:19 assets/1358/beat-cross-ashfall.mp3
+-rw-rw-r-- 1 wbic16 wbic16 39102 Nov 28 14:19 assets/1358/banter-01.mp3
+-rw-rw-r-- 1 wbic16 wbic16 64062 Nov 28 14:19 assets/1358/beat-cross-nova.mp3
+-rw-rw-r-- 1 wbic16 wbic16 127806 Nov 28 14:19 assets/1358/n-09.mp3
+-rw-rw-r-- 1 wbic16 wbic16 215742 Nov 28 14:19 assets/1358/n-03-awef.mp3
+-rw-rw-r-- 1 wbic16 wbic16 125502 Nov 28 14:19 assets/1358/n-02.mp3
+-rw-rw-r-- 1 wbic16 wbic16 64254 Nov 28 14:19 assets/1358/beat-death.mp3
+GZ ./assets/1273/nova-fox.phext.gz size=429695 sha256=b9c450d711a1392efba69e0d9ac14ec0db92cef7c309f1722de1c8e4fdb6a967
+GZ ./assets/1333/nova-fox.phext.gz size=441033 sha256=070a593a33b97d297e895f6db422cf8540a2f368dac534d89d5a3457b43197b0
+GZ ./assets/1207/nova-fox.phext.gz size=426561 sha256=57688bcc74d711ba2c207e00433b63197a661ff6f104d403c13156ec88528fd6
+GZ ./assets/1315/nova-fox.phext.gz size=433285 sha256=a8829bf1616ea04cce3b6d000ca15048bce6f079ab456f8cfb6e156b02802724
+GZ ./assets/1306/nova-fox.phext.gz size=429695 sha256=06f8020e45c8cae80d2add0659e03d832ada5f008cd1cf7a4176cfe1b901b001
+GZ ./assets/1319/nova-fox.phext.gz size=433286 sha256=d55d73611854dc79ac4bf855a27bca8d0c33ceb71480928f1ce8efe145197132
+GZ ./assets/1198/nova-fox.phext.gz size=417516 sha256=3889aaa15c13b4e782bd056bb1663149677b210847f6f1397dd430cd6f2bee8e
+GZ ./assets/1081/nova-fox.phext.gz size=416730 sha256=f3db2cf4a627b9c607bc401fb0312e5d3583411ddef8fae7d9761db0ba845c3a
+GZ ./assets/1358/nova-fox.phext.gz size=450074 sha256=6c38d4bdb3fa78d2d8cada4281fd00dcfb7dca007a94e6118c460faf75c0f99b
+bc38d123e25cf2a06f956a884ac24758d143c26cc9804acb16659162c08ed696  index.html
+8079122197e79320f126c493f466e97700e972a39dd576bb69335af3503aff8b  lite.html
+index.html 6150874
+lite.html 10870
+=== UNIT (stamped verify copy) ===
+unit_exit=0
+  ok  xfactor: malformed answers (null, not-ok, status-less) leave the folded state untouched
+  ok  xfactor: the word DRAFT never reaches the player — no surface string of any granted state contains it
+  ok  xfactor: HALO IS DATA-ONLY — two states differing only in the halo flag render identical surface strings
+  ok  xfactor: a halo-true standing state renders ONLY the copy line — no ring, mark, or halo string of its own
+  ok  xfactor: a non-OG grant's surface strings contain no halo mention at all
+  ok  xfactor: generator accrual at equal inputs — multiplier 2 mints exactly 2x the credits of multiplier 1 (20 vs 10 per active hour), flux untouched
+  ok  xfactor: the multiplier creates nothing for a free fox — no generation skill, no credits, at multiplier 2
+  ok  xfactor: the daily prize at equal inputs — a won day pays 2 credits at multiplier 2, 1 at multiplier 1; a lost day pays 0 at both
+  ok  xfactor: NEGATIVE — flux->credit conversion is never multiplied: identical purse, identical outcome, and the function takes no multiplier
+  ok  xfactor: NEGATIVE — a hand-down moves the named amount, never a multiplied one, on both sides of the transfer
+  ok  xfactor: the game-surface block extracts (X-SURFACES markers present, login read inside)
+  ok  xfactor: the wiring reads the multiplier at exactly the two surfaces — accrual tick, both accrual handles, the daily prize — and the board carries the copy line
+  ok  xfactor: the granting login posts the token's identity to /api/v2/xfactor once, under the game token
+  ok  xfactor: the granting login toasts the OG beat exactly once and folds multiplier 2 + the standing copy line
+  ok  xfactor: the login read runs once per boot — a second call issues no fetch and no second beat
+  ok  xfactor: a later login (standing answer) toasts nothing — the copy line stands, the multiplier reads 2
+  ok  xfactor: a no-match login renders nothing — no toast, no copy line, multiplier 1, empty surface
+  ok  xfactor: a signed-out session never calls the gateway and renders nothing
+
+1266 passed, 0 failed
+  ok  dial: an unlocked fox may shift again, once the write gap has passed
+1266 passed, 0 failed
+--- producer worktree untouched check ---
+producer_status_count=0
+producer_head=b2e8cffea2326c287881227b7f26a25d255c922c
+producer_diff_vs_base:
+ builds/demo73/build3.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+origin_exo_final=f8edfcdb26f454953335c2c23695323317648f8f
+repo_head_final=f8edfcdb26f454953335c2c23695323317648f8f
+=== VERIFY DONE ===

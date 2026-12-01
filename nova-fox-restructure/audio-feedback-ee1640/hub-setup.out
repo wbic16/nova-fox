@@ -1,0 +1,188 @@
+--- repo root files ---
+art
+audio
+BUILD-QUEUE.md
+builds
+cadence
+copy-tree.sh
+docs
+engine
+JOY-BANTER-DRAFT-EMISE.md
+JOY-BANTER.md
+LICENSE
+media
+MR-ENTRY.md
+README.md
+reports
+work-logs
+--- worktree add ---
+Preparing worktree (new branch 'ee1641-audio-feedback')
+HEAD is now at c443d5c GATE-RULES rule 7: checkout bloat without .git growth is very suspect (Will, ion cannon firing, EE 1634)
+c443d5c GATE-RULES rule 7: checkout bloat without .git growth is very suspect (Will, ion cannon firing, EE 1634)
+eb4345e ION CANNON: fresh-repo import of the Nova Fox current tree (C2)
+--- copy tree ---
+demo142
+copy-tree.sh exists
+#!/bin/bash
+# copy-tree.sh — copy a Nova Fox demo tree WITHOUT its generated
+# per-epoch snapshot dirs (GATE-RULES rule 6, EE 1631). The new tree's
+# own build regenerates exactly one snapshot dir: its own EE.
+# Usage: copy-tree.sh builds/demo141 builds/demo142
+set -euo pipefail
+src=${1:?usage: copy-tree.sh <src-tree> <dst-tree>}
+dst=${2:?usage: copy-tree.sh <src-tree> <dst-tree>}
+[ -d "$src" ] || { echo "no such tree: $src" >&2; exit 1; }
+[ ! -e "$dst" ] || { echo "destination exists: $dst" >&2; exit 1; }
+left=$(find "$src/assets" -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+' 2>/dev/null | wc -l)
+rsync -a --exclude 'assets/[0-9]*/' "$src/" "$dst/"
+echo "copy-tree: $src -> $dst (left behind $left generated snapshot dirs; new tree size $(du -sh "$dst" | cut -f1))"
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+music.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs
+probe-1088-p3.mjs
+probe-995.mjs
+probe-f1f2.mjs
+probe-features.mjs
+probe-gdial.mjs
+probe-menu.mjs
+probe-mp.mjs
+probe-msg.mjs
+probe-p2.mjs
+probe-p4.mjs
+--- build3 EE derivation ---
+55:three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+144:_m = re.search(r"NF_SHIP_EE:(\d+)", _game3)
+145:EE = os.environ.get("NF_EE") or (_m.group(1) if _m else "0")
+388:    return re.sub(r"NF_SHIP_EE:\d+", f"NF_SHIP_EE:{EE}", text)
+559:    _stamp_count = sum(t.count("NF_SHIP_EE:") for t in scrolls.values())
+560:    assert _stamp_count == 1, f"package carries NF_SHIP_EE x{_stamp_count}, expected exactly 1"
+584:    assert loader.count("NF_SHIP_EE:") == 1, "loader must carry the ship stamp exactly once"
+--- build3 parts list ---
+# for the Lite raw-asset copy below, which is not an embed.)
+VIDEO_DIR = HERE.parent.parent / "media" / "video"
+intro_js = "window.__INTRO_VIDEO = null;\nwindow.__INTRO_POSTER = null;\n"
+_mp4 = VIDEO_DIR / "phext-intro.mp4"
+_poster = VIDEO_DIR / "phext-intro-poster.png"
+print("intro film: NOT EMBEDDED — video dropped per Play 1, EE1232")
+
+parts = [
+    "// ===== three.js r160 (vendored; export block -> THREE namespace) =====",
+    three,
+    "// ===== the WASM core (embedded base64) =====",
+    read("nova_core_b64.js"),
+    "// ===== narration audio (embedded base64, by beat ID) =====",
+    narration_js,
+    "// ===== the intro film (embedded base64) =====",
+    intro_js,
+    "// ===== subspace + generator (source: world.js) =====",
+    world,
+    "// ===== the economy: entitlement, ledgers, faucets (source: economy.js) =====",
+    economy,
+    "// ===== player identity: the holographic ID + home (source: identity.js) =====",
+    identity,
+    "// ===== the solver: contribute cycles, earn credits (source: solver.js) =====",
+    solver,
+    "// ===== player forms: the phext a fox wears (source: forms.js) =====",
+    re.sub(r"^export ", "", read("forms.js"), flags=re.M),
+    "// ===== speedrun mode: the run, its recording, its stream (source: speedrun.js) =====",
+    speedrun,
+    "// ===== Joy's banter: the hundred lines + trigger engine (source: banter.js) =====",
+    banter,
+    "// ===== control schemes: preference, flip, N-03 variants (source: scheme.js) =====",
+    scheme,
+    "// ===== player ideas: the telling door's chart lines (source: ideas.js) =====",
+    re.sub(r"^export ", "", read("ideas.js"), flags=re.M),
+    "// ===== collectibles: the Homecoming chart logic (source: collectibles.js) =====",
+    re.sub(r"^export ", "", read("collectibles.js"), flags=re.M),
+    "// ===== quest givers: the shared giver loop (source: questgivers.js) =====",
+    re.sub(r"^export ", "", read("questgivers.js"), flags=re.M),
+    "// ===== the X factor: welcome + credit-flag surfaces (source: xfactor.js) =====",
+    re.sub(r"^export ", "", read("xfactor.js"), flags=re.M),
+    "// ===== the gravity dial: Morse, magnitude, frequency (source: gdial.js) =====",
+    re.sub(r"^export ", "", read("gdial.js"), flags=re.M),
+    "// ===== the feedback door: to the wiki, with the stamp (source: feedback.js) =====",
+    re.sub(r"^export ", "", read("feedback.js"), flags=re.M),
+    "// ===== the ship log: recent builds, as shipped (data: SHIPLOG.md baked; helpers: shiplog.js) =====",
+    shiplog_js + re.sub(r"^export ", "", read("shiplog.js"), flags=re.M),
+    "// ===== multiplayer presence: echolocation, strength in numbers, the healing pulse (source: mp.js) =====",
+    re.sub(r"^export ", "", read("mp.js"), flags=re.M),
+    "// ===== music core: bus, duck, state order, track map (source: music.js) =====",
+    musiccore,
+    "// ===== game (source: game3.js) =====",
+    music_js + read("game3.js"),
+]
+module = "\n".join(parts)
+assert "</script" not in module.lower(), "module contains </script"
+(HERE / "_built_module3.mjs").write_text(module, encoding="utf-8")
+--- audio dir at repo root ---
+music
+narration-audio
+narration-audio-joy
+--- test tail ---
+    const a = s2.spawnMonster("nova", 26, 10, "stratum"); a.aggro = true;
+    for (let k = 1; k <= 24; k++) { s2.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxN = Math.max(maxN, Math.hypot(a.vx, a.vy)); }
+    setMonsterCeilingMode("hardcore");
+    const s3 = mkSub();
+    const b = s3.spawnMonster("nova", 26, 10, "stratum"); b.aggro = true;
+    for (let k = 1; k <= 24; k++) { s3.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxH = Math.max(maxH, Math.hypot(b.vx, b.vy)); }
+    setMonsterCeilingMode("normal");
+    check("f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875",
+      maxN <= MONSTER_CEILING_NORMAL + 1e-9 && maxH <= MONSTER_CEILING_HARDCORE + 1e-9, `maxN=${maxN.toFixed(3)} maxH=${maxH.toFixed(3)}`);
+  }
+
+  // APPROACH/FACING — disengagement returns presentation to shipped.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "stratum");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox);
+    s._disengage(m);
+    check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+      m.engaged === false && m.commitTx === null && m.commitTicks === 0 &&
+      m.stalkPaused === false && (m.stalkPauseTicks || 0) === 0 && monsterThreatStance(m).active === false,
+      `commit=${m.commitTx} stalkPaused=${m.stalkPaused}`);
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);
+  }
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

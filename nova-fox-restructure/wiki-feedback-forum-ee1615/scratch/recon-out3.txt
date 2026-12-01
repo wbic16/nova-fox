@@ -1,0 +1,281 @@
+===== oauth.rs 780,850 =====
+        }
+        let (session, _csrf) =
+            self.issue_session(&identity.who, &identity.handle, &identity.name, &identity.email)?;
+        Ok((identity, session, format!("{}{}", self.base, pending.next)))
+    }
+
+    /// Seal a fresh session for an identity that has already been
+    /// established — by the provider exchange in `finish`, or by a
+    /// verified desktop SSO assertion at the exchange endpoint. This
+    /// is the one place session values are made: a fresh CSRF token
+    /// and a `SESSION_TTL` seal under the session secret. Returns the
+    /// sealed cookie value and the CSRF token inside it (the desktop
+    /// exchange hands both to the app; the browser flow learns the
+    /// CSRF from `/api/session` instead).
+    pub fn issue_session(
+        &self,
+        who: &str,
+        handle: &str,
+        name: &str,
+        email: &str,
+    ) -> Result<(String, String), String> {
+        let csrf = random_token(16)?;
+        let session = self.seal(&SessionBody {
+            who: who.to_string(),
+            handle: handle.to_string(),
+            name: display_name(name, handle),
+            email: clean_email(email),
+            csrf: csrf.clone(),
+            exp: now() + SESSION_TTL,
+        })?;
+        Ok((session, csrf))
+    }
+
+    pub fn read_session(&self, cookie_header: &str) -> Option<Session> {
+        if !real_session_secret(&self.session_secret) {
+            return None;
+        }
+        let raw = cookie_value(cookie_header, SESSION_COOKIE)?;
+        let body = self.open::<SessionBody>(&raw).ok()?;
+        if body.exp < now() || body.csrf.is_empty() || !valid_who(&body.who) {
+            return None;
+        }
+        // X handles keep their underscores (see clean_twitter_handle);
+        // every other provider goes through the generic cleaner.
+        let handle = if body.who.starts_with("x:") {
+            let kept = clean_twitter_handle(&body.handle);
+            if kept.is_empty() { clean_handle(&body.handle) } else { kept }
+        } else {
+            clean_handle(&body.handle)
+        };
+        Some(Session {
+            who: body.who,
+            handle: handle.clone(),
+            name: display_name(&body.name, &handle),
+            email: clean_email(&body.email),
+            csrf: body.csrf,
+        })
+    }
+
+    pub fn csrf_matches(&self, session: &Session, header: &str) -> bool {
+        !session.csrf.is_empty() && token_eq(&session.csrf, header.trim())
+    }
+
+    /// A domain-separated, keyed digest for the MCP OAuth 2.1 store.
+    ///
+    /// Authorization codes, access tokens, refresh tokens, and client
+    /// secrets are never stored in the clear. Each value is represented by
+    /// HMAC-SHA256 under the existing session secret, with the caller's
+    /// domain label mixed in before the value, so a digest minted for one
+    /// kind of credential cannot be replayed as another. No separate OAuth
+    /// secret is required: rotating the session secret intentionally
+===== oauth.rs 1330,1380 =====
+impl Reply {
+    pub fn json(status: u16, value: serde_json::Value) -> Self {
+        Self {
+            status,
+            content_type: "application/json",
+            headers: Vec::new(),
+            body: value.to_string().into_bytes(),
+            secure_transport: false,
+        }
+    }
+
+    fn error(status: u16, message: &str) -> Self {
+        let mut reply = Self::json(status, json!({ "ok": false, "error": message }));
+        if status == 429 {
+            reply.headers.push(("Retry-After", "600".into()));
+        }
+        reply
+    }
+
+    fn redirect(location: String) -> Self {
+        Self {
+            status: 302,
+            content_type: "text/plain",
+            headers: vec![("Location", location)],
+            body: Vec::new(),
+            secure_transport: false,
+        }
+    }
+
+    fn cookie(mut self, value: String) -> Self {
+        self.headers.push(("Set-Cookie", value));
+        self
+    }
+
+    /// Remember whether the browser reached us over HTTPS (via nginx).
+    fn for_transport(mut self, headers: &HashMap<String, String>) -> Self {
+        self.secure_transport = forwarded_https(headers);
+        self
+    }
+
+    /// Serialize as an HTTP/1.1 response with `Connection: close`.
+    ///
+    /// Auth and session bodies stay `Cache-Control: no-store`. There is no
+    /// `Access-Control-Allow-Origin`: the editor is same-origin only.
+    pub fn write_to(&self, out: &mut impl std::io::Write) {
+        let mut head = format!(
+            "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n{}",
+            self.status,
+            status_text(self.status),
+            self.content_type,
+            self.body.len(),
+===== oauth.rs 1600,1640 =====
+        &self.oauth
+    }
+
+    pub fn editors(&self) -> &Editors {
+        &self.editors
+    }
+
+    /// The signed-in session for a request, if any. In `--local` mode this
+    /// is the synthetic local developer (never for a forwarded request),
+    /// mirroring `session_view`; otherwise it is the cookie session.
+    pub fn session(&self, headers: &HashMap<String, String>) -> Option<Session> {
+        if self.is_local() {
+            if request_forwarded(headers) {
+                return None;
+            }
+            return Some(Session {
+                who: "local:developer".into(),
+                handle: "local".into(),
+                name: "Local developer".into(),
+                email: String::new(),
+                csrf: "local-dev".into(),
+            });
+        }
+        self.oauth.read_session(&cookies(headers))
+    }
+
+    /// Whether a session belongs to an approved editor.
+    pub fn is_editor(&self, session: &Session) -> bool {
+        self.editors.allows(&session.who, &session.email)
+    }
+
+    /// Admit an account as an editor, effective immediately and persisted
+    /// to the editors file when one is configured. Used when an editor
+    /// accepts a submission: the originator joins the editors.
+    pub fn admit_account(&self, who: &str, email: &str) -> bool {
+        self.editors.admit(who, email)
+    }
+
+    /// Load additional editor entries from a file (one per line) and make
+    /// it the backing file for future admissions. The phext-edit server
+    /// calls this with its default admitted-editors file when
+===== oauth.rs 2195,2220 =====
+    }
+    .cookie(cookie_header(PENDING_COOKIE, "", 0, secure))
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────
+
+fn now() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+fn cookies(headers: &HashMap<String, String>) -> String {
+    headers.get("cookie").cloned().unwrap_or_default()
+}
+
+fn client_key(headers: &HashMap<String, String>) -> String {
+    if let Some(ip) = headers.get("x-real-ip").and_then(|value| clean_ip(value)) {
+        return ip;
+    }
+    if let Some(value) = headers.get("x-forwarded-for") {
+        if let Some(ip) = value.split(',').rev().find_map(clean_ip) {
+            return ip;
+        }
+    }
+=== private env in service? grep PHEXT_PRIVATE in wikibox + launch ===
+=== phext_edit handle_request reader dual serve 3090,3175 ===
+    }
+    // `/<name>/` is the same editor shell as `/`, aimed at `<name>.phext`.
+    // The shell HTML has no scroll text. Bytes still go through `/api/*`,
+    // which `admit` gates the same way as every other file. Signed-out
+    // visitors therefore get the sign-in shell, not the phext — except
+    // the example wiki, whose shell reads its bytes from the public
+    // `/api/wiki` catalog answered below.
+    // The reader's friendly addresses (`/wiki/<slug>`, `/wiki/all`,
+    // `/wiki/search`, POST `/wiki/feedback/submit`) answer here, before the
+    // phext-link route can claim the book's name: they are two
+    // segments deep (three for the feedback submit), which
+    // `phext_link` never matches, and the 404
+    // guard below would otherwise take them.
+    if handle_reader_routes(stream, &mut reader, &method, &path, &headers, state, gate) {
+        return;
+    }
+    if let Some(link) = phext_link(&path) {
+        let (hosted, private) = {
+            let st = state.lock().unwrap();
+            (st.hosted_phext(&link.name).is_some(), st.is_private_name(&link.name))
+        };
+        if !hosted {
+            send_not_found(stream, &method, &headers);
+            return;
+        }
+        // A private book's shell routes a signed-out visitor to
+        // sign-in: the SSO handoff starts at the consumer endpoint
+        // and returns them to the book. (In provider mode there is
+        // no single handoff to aim at; the shell below is the
+        // sign-in surface, and the API refuses the book's bytes
+        // until a session exists.)
+        if private && gate.session(&headers).is_none() {
+            if let Some(endpoint) = gate.oauth().sso_consumer_endpoint() {
+                let target = format!("{endpoint}?return=/{}/", link.name);
+                send_redirect(stream, &target, &headers);
+                return;
+            }
+        }
+        if !link.slash {
+            send_redirect(stream, &link.location(), &headers);
+            return;
+        }
+        // The example wiki's reader view: a signed-out visitor who
+        // has not asked for the editor meets the book as a plain
+        // rendered wiki — its pages by title, its own menu for
+        // navigation, a sign-in link — never the editor shell. Any
+        // session keeps the shell below exactly as before, and
+        // `?edit` is the reader's own door to that shell (and the
+        // sign-in surface it carries).
+        if gate.session(&headers).is_none() && query_param(&path, "edit").is_none() {
+            let catalog = {
+                let st = state.lock().unwrap();
+                if link.name == EXAMPLE_WIKI_NAME {
+                    st.example_wiki.clone()
+                } else {
+                    None
+                }
+            };
+            if let Some(catalog) = catalog {
+                let coord = query_param(&path, "c")
+                    .and_then(|c| parse_coordinate(c.trim()))
+                    .unwrap_or_else(libphext::phext::default_coordinate);
+                // `sent=1` is honoured on this coordinate address
+                // too, not only on the slug route: a
+                // `?c=<feedback coord>&sent=1` address names the
+                // Feedback page directly (that is the form the
+                // public feedback door's redirect lands on), and it
+                // must show the thank-you state when served.
+                let view = reader_view(gate, &headers, query_param(&path, "sent").as_deref() == Some("1"), feedback_notice(&path));
+                let page = reader_page(&catalog, &link.name, coord, &view);
+                match method.as_str() {
+                    "GET" => send_response(stream, 200, HTML, page.as_bytes(), CacheClass::Shell, &headers, false),
+                    "HEAD" => send_response(stream, 200, HTML, page.as_bytes(), CacheClass::Shell, &headers, true),
+                    _ => send_response(stream, 405, "text/plain; charset=utf-8", b"method not allowed", CacheClass::NoStore, &headers, false),
+                }
+                return;
+            }
+        }
+        // The same rendering as `/`: the serve-time slots (build stamp,
+        // sponsor) are filled here too, so this shell is not the one
+        // surface that hides which build is running.
+        let page = render_page(INDEX_HTML);
+        match method.as_str() {
+            "GET" => send_response(stream, 200, HTML, page.as_bytes(), CacheClass::Shell, &headers, false),
+            "HEAD" => send_response(stream, 200, HTML, page.as_bytes(), CacheClass::Shell, &headers, true),
+            _ => send_response(stream, 405, "text/plain; charset=utf-8", b"method not allowed", CacheClass::NoStore, &headers, false),

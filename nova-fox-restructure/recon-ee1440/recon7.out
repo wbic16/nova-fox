@@ -1,0 +1,75 @@
+=== A. riftEnd body ===
+function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
+  const dirx = -Math.sin(yaw), dirz = -Math.cos(yaw);
+  const off = behind ? -3.4 : 3.4;
+  const x = landX + dirx * off, z = landZ + dirz * off;
+  return {
+    realmId, landX, landZ, x, z,
+    feetY: feetY !== undefined
+      ? feetY : standFeetY(realmId, x, z),
+    faceYaw: Math.atan2(landX - x, landZ - z),
+  };
+}
+=== B. gravity accel in physics ===
+5429:    state.vel.y += (target - state.vel.y) * Math.min(1, dt * 8);
+5443:    state.vel.y += fa.ay * dt;
+5454:    state.vel.y -= pull.perSec * dt;
+5466:  // A2-GRAV (F-2, the fall itself): if the fall found no surface in
+5570:  // A2-GRAV fixture fix (F-GAME-4): placement is gravity-aware. The
+5666:    state.vel.y += 3.5 * state.gravDir;
+6041://   the GRAVITY FEINT — a dodge on borrowed gravity: queued here,
+7513:// Will (2026-11-26): "GRAVITY INVERSION!!" — warp text on the
+7531:const WARP_TEXT = "GRAVITY INVERSION!!";
+12650:    // A2-GRAV fixture fix (F-GAME-4): teleportTo had its own copy
+=== C. world.js imports ===
+// Nova Fox demo2 — the world module: subspace physics + generation.
+//
+// Two halves, one rule (Will's clarification, REVIEW-1 #4):
+//
+//   * PHYSICS lives entirely in subspace. Per-scroll Life grids step
+//     here; monsters step here; gravity is a per-scroll fact stored
+//     here; nearby scrolls act on yours non-locally — the Life step
+//     reads across scroll borders, and monsters cross them.
+//   * The 3D world is GENERATED from that state: genChunk() is a pure
+//     function of (realm seed, the scroll states it touches, chunk
+//     coordinates). Same state in -> same blocks out. The view layer
+//     (game2.js) holds no world truth of its own; it meshes what this
+=== PROBE ===
+== heightAt over shaft + rim (x 42..48, z 28..34) ==
+42,28:22  43,28:22  44,28:22  45,28:22  46,28:21  47,28:21  48,28:21
+42,29:23  43,29:22  44,29:22  45,29:21  46,29:21  47,29:21  48,29:21
+42,30:23  43,30:22  44,30:22  45,30:21  46,30:21  47,30:21  48,30:21
+42,31:23  43,31:22  44,31:22  45,31:22  46,31:22  47,31:21  48,31:21
+42,32:23  43,32:23  44,32:22  45,32:22  46,32:22  47,32:22  48,32:22
+42,33:23  43,33:23  44,33:23  45,33:23  46,33:22  47,33:22  48,33:22
+42,34:23  43,34:23  44,34:23  45,34:23  46,34:23  47,34:23  48,34:22
+
+== shaft columns: solid blocks y=4..h+3 (B=BRICK via dungeon, .=air, #=other solid) ==
+(44,30) h=22 y4..25: #.........#...........
+(45,30) h=21 y4..24: #........#...........
+(46,30) h=21 y4..24: #.......#.......#....
+(44,31) h=22 y4..25: #######....#..........
+(45,31) h=22 y4..25: #.....................
+(46,31) h=22 y4..25: #......#.......#......
+(44,32) h=22 y4..25: #...........#.........
+(45,32) h=22 y4..25: #............#........
+(46,32) h=22 y4..25: #.............#.......
+
+== spiral bricks per level (shaft columns, y=ceilY+1..maxH) ==
+y=11: (46,31)
+y=12: (46,30)
+y=13: (45,30)
+y=14: (44,30)
+y=15: (44,31)
+y=16: (44,32)
+y=17: (45,32)
+y=18: (46,32)
+y=19: (46,31)
+y=20: (46,30)
+y=21: (none)
+y=22: (none)
+y=23: (none)
+
+climb (max rise 1): highest standable feetY reached = 5 (hall floor feetY=5, ceiling brick layer y=11), surface exit reached: false, standable cells visited: 389
+
+climb (max rise 2): highest standable feetY reached = 7 (hall floor feetY=5, ceiling brick layer y=11), surface exit reached: false, standable cells visited: 390

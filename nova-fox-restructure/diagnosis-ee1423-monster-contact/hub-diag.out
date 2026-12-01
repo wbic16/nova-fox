@@ -1,0 +1,84 @@
+=== HEAD ===
+2089be0 cadence: EE 1420 daily pass (2026-11-28) — 46 items, median i2b 8 EE, median i2deploy-ready 23 EE; Play 1 batch + 7 more ships landed (EE 1273-1414); F-1/F-2 false-ready closed at true deploy-ready EE 1361; GATE-RULES.md gate defaults enacted (flake rule, persisted fixture verdicts, gate-tree HEAD check)
+c8e7068 demo82: crossHomeToNova per-attempt logging instrumentation (engine stream, EE 1418)
+500eb1d demo81: stamp NF_SHIP_EE:1414
+=== console files present ===
+ls: cannot access '/tmp/e2e76-console.txt': No such file or directory
+-rw-rw-r-- 1 wbic16 wbic16 24867 Nov 28 20:53 /tmp/e2e75-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27514 Nov 28 21:51 /tmp/e2e77-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 26921 Nov 28 21:35 /tmp/nf1419-console.txt
+=== #77 monster context (grep -n, with line numbers) ===
+96:[2026-11-29T03:51:17.077Z]   ok  the near monster crossed and now lives in Ashfall, Nova-born
+97:[2026-11-29T03:51:17.077Z]   ok  the far monster stayed home
+112:[2026-11-29T03:51:17.077Z]   .. timeout waiting for: monster contact
+113:[2026-11-29T03:51:17.077Z] FAIL  monster contact drops HP (outside the ward) hp=18
+=== #77 full console lines around FAIL (context via grep -B5 -A5) ===
+104-[2026-11-29T03:51:17.077Z]   ok  portal regression: the slope leg's ground really rises 3 to the ring
+105-[2026-11-29T03:51:17.077Z]   ok  portal regression: the slope rift opens on the ring's own ground
+106-[2026-11-29T03:51:17.077Z]   ok  portal regression: an uphill walk-through crosses (defect 2)
+107-[2026-11-29T03:51:17.077Z]   ok  portal regression: the slope door takes the fox home again
+108-[2026-11-29T03:51:17.077Z]   ok  the tune 2-2-2 opens its rift (repeats are valid)
+109-[2026-11-29T03:51:17.077Z]   ok  a pocket rift also carries a live view of its far page (feedback #27)
+110-[2026-11-29T03:51:17.077Z]   ok  a pocket door spans no subspace distance — the smallest ring stands
+111-[2026-11-29T03:51:17.077Z]   ok  a shift-drag plays the flute (notes sound)
+112:[2026-11-29T03:51:17.077Z]   .. timeout waiting for: monster contact
+113:[2026-11-29T03:51:17.077Z] FAIL  monster contact drops HP (outside the ward) hp=18
+114-[2026-11-29T03:51:17.077Z]   .. fight #24: audio ctx at the hit: running
+115-[2026-11-29T03:51:17.077Z]   .. fight #24: damage source: dwell contact with surface #1 at (-9, -24) ctx: running
+116-[2026-11-29T03:51:17.077Z]   ok  the landed hit sounds the contact noise, not a voice (feedback #24)
+=== #77 ok/FAIL sequence near monster section: all lines containing ward ===
+24:[2026-11-29T03:51:17.077Z]   ok  the ward holds at spawn (feedback #4)
+48:[2026-11-29T03:51:17.077Z]   ok  space jumps, and the first jump lands under the ward
+113:[2026-11-29T03:51:17.077Z] FAIL  monster contact drops HP (outside the ward) hp=18
+184:[2026-11-29T03:51:17.077Z]   ok  touch: an upward drag sounds the flute, and spends the arming
+=== #77 summary + duration ===
+[2026-11-29T03:51:17.077Z] E2E-SUMMARY: 264 passed, 1 failed
+=== #76 console monster lines (if present) ===
+--- /tmp/nf1419-console.txt
+112:[2026-11-29T03:35:32.030Z]   ok  monster contact drops HP (outside the ward)
+301:[2026-11-29T03:35:32.030Z] E2E-SUMMARY: 265 passed, 0 failed
+=== #75 console monster lines (if present) ===
+112:[2026-11-29T02:53:01.888Z]   ok  monster contact drops HP (outside the ward)
+291:[2026-11-29T02:53:01.889Z] E2E-SUMMARY: 265 passed, 0 failed
+=== Jenkins #75/#76/#77 api summaries via REST ===
+TOKEN_LEN:34
+build 75 result SUCCESS duration_ms 381703
+build 76 result SUCCESS duration_ms 366717
+build 77 result FAILURE duration_ms 381733
+=== check implementation: grep monster contact in demo82 cdp_test3.mjs ===
+958:  // A monster's contact costs HP — outside the ward, after the first
+985:  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+986:  check("monster contact drops HP (outside the ward)", dropped,
+=== code identity: sha256 demo81 vs demo82 game files ===
+IDENTICAL world.js 66e95f0d1dccac7128965e98beb5effb1abed6e22a8403b649bda082406c2f0a
+IDENTICAL game3.js 42401e28b3df8084826bd6103b4e3e0784053ba693a6d22db9b44c7be3783d24
+IDENTICAL economy.js 80975a9135148e6bbfd72b9fcdc231e1903be7e45dffa3b67026a8f8b8e19ced
+IDENTICAL forms.js 24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70
+IDENTICAL ideas.js 0269fc0516d53a4fe1ee9acafbd7b64820f6a69483958f180ed647a8b42cc172
+IDENTICAL page3.html 111533ad41ac9af0fa9ef4525c1662641dc96237985a525c48f6a004022f3211
+IDENTICAL test3.mjs 5d69eac0528000c713d8f5852a42ce37a93600b26f99dffb546770298e93e449
+IDENTICAL index.html 6987b08b5def6b653918c2003f98df9229d49994edf5ee8b0d70a3f98e414990
+=== diff -rq demo81 demo82 ===
+Files builds/demo81/cdp_test3.mjs and builds/demo82/cdp_test3.mjs differ
+=== feature commit c8e7068 stat ===
+c8e7068 demo82: crossHomeToNova per-attempt logging instrumentation (engine stream, EE 1418)
+ builds/demo82/GDIAL-PRODUCER-REPORT.md             |    47 +
+ builds/demo82/NARRATION.md                         |   167 +
+ builds/demo82/PLAN.md                              |   466 +
+ builds/demo82/SHIPLOG.md                           |    25 +
+ builds/demo82/_built_module3.mjs                   | 75872 ++++++++++++++++++
+ builds/demo82/assets/1073/banter-01.mp3            |   Bin 0 -> 39102 bytes
+ builds/demo82/assets/1073/banter-03.mp3            |   Bin 0 -> 48318 bytes
+ builds/demo82/assets/1073/banter-04.mp3            |   Bin 0 -> 49662 bytes
+ builds/demo82/assets/1073/banter-07.mp3            |   Bin 0 -> 41406 bytes
+ builds/demo82/assets/1073/banter-20.mp3            |   Bin 0 -> 28542 bytes
+ builds/demo82/assets/1073/banter-29.mp3            |   Bin 0 -> 25662 bytes
+ builds/demo82/assets/1073/banter-36.mp3            |   Bin 0 -> 49278 bytes
+ builds/demo82/assets/1073/banter-51.mp3            |   Bin 0 -> 46206 bytes
+ builds/demo82/assets/1073/banter-70.mp3            |   Bin 0 -> 41598 bytes
+ builds/demo82/assets/1073/banter-81.mp3            |   Bin 0 -> 47166 bytes
+ builds/demo82/assets/1073/beat-arrival.mp3         |   Bin 0 -> 58878 bytes
+ builds/demo82/assets/1073/beat-barrow.mp3          |   Bin 0 -> 79038 bytes
+ builds/demo82/assets/1073/beat-border-up.mp3       |   Bin 0 -> 37182 bytes
+ builds/demo82/assets/1073/beat-cross-ashfall.mp3   |   Bin 0 -> 66942 bytes
+DIAG_DONE

@@ -1,0 +1,61 @@
+// Nova Fox demo3 — view + input + game loop.
+//
+// Three.js renders a first-person voxel world GENERATED from subspace
+// state (world.js). This file holds no world truth: terrain, features,
+// gravity, monsters, and the quest all live in the Subspace; the view
+// meshes what genChunk() derives, reports events back for inscription,
+// and obeys the gravity the current scroll declares.
+//
+// The veil binds everything in-fiction: chart, rift, tune, page, the
+// dark. The readout panel is demo instrumentation for Will, labelled
+// as such — it may name machinery the fiction never mentions.
+
+// ---------- the ship stamp: the version is an epoch ---------------------
+// Nova Fox versions derive from the Exocortical Epoch they ship
+// within (Will, 2026-11-26). The epoch: EE 1 opened at unix
+// 1795327200 (2026-11-22 00:00 CST), each epoch runs 420 seconds,
+// EE = floor((now − 1795327200) / 420) + 1. The token below is the
+// ONE place the version lives in the source: at staging time its
+// digits are rewritten to the then-current epoch, and the staged
+// file is hashed after stamping. The stamp stands nowhere on
+// screen — hovering the standing realm title speaks it, as hover
+// text; on touch, a tap on the title toggles it.
+const NF_SHIP_EE = "NF_SHIP_EE:1717";
+const SHIP_EE = NF_SHIP_EE.split(":")[1];
+document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
+
+// ---------- the Full boot progress (F-GAME-5) ---------------------------
+// The Full build's own loading bar: #nf-progress is driven HERE, from
+// the boot's real milestones — the module waking, the wasm core's
+// init, the subspace's construction, the renderer's creation, the
+// arrival neighborhood's chunk generation, and the first painted
+// frame — never from the Lite narration prefetch (that driver needs
+// NF_LITE, which this build does not define, so it never runs here
+// and the bar once stayed hidden for the whole load). The fill is
+// the boot's own state; BOOT_MIN_VISIBLE_MS is only a minimum-
+// visibility hold on top of it — the Lite loader's
+// LOADER_MIN_VISIBLE_MS discipline: a fast boot must not flash the
+// bar past unnoticed. The element stands at z-index 60, above the
+// opening menu (#splash, z-index 40), never hidden behind it.
+const BOOT_MIN_VISIBLE_MS = 5000;
+=== build3 head ===
+17:import base64
+18:import hashlib
+19:import json
+20:import os
+21:import re
+22:import shutil
+23:import subprocess
+24:import sys
+25:from pathlib import Path
+57:world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+140:# The ship EE: from the stamp token in game3.js, overridable at ship
+144:_game3 = read("game3.js")
+145:_m = re.search(r"NF_SHIP_EE:(\d+)", _game3)
+347:    "// ===== subspace + generator (source: world.js) =====",
+348:    world,
+381:    "// ===== game (source: game3.js) =====",
+382:    music_js + read("game3.js"),
+431:    PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",
+500:    import gzip as _gzip
+581:    _flavor_m = re.search(r"TRAIL_FLAVOR = \[(.*?)\]", world, re.S)

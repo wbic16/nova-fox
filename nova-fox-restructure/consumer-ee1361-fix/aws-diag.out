@@ -1,0 +1,1036 @@
+/home/wbic16/.bashrc: line 4: /home/wbic16/.cargo/env: No such file or directory
+=== AWSBOX HOST ===
+ip-172-30-1-197
+wbic16
+/home/wbic16
+2026-11-28T20:55:58+00:00
+=== LAUNCH DIR ===
+total 56
+drwxrwxr-x  8 wbic16 wbic16  4096 Nov 28 17:28 .
+drwxrwxr-x 87 wbic16 wbic16 12288 Nov 28 20:31 ..
+-rw-rw-r--  1 wbic16 wbic16  2517 Nov 23 00:28 RUNBOOK.md
+-rwxrwxr-x  1 wbic16 wbic16  4454 Nov 23 00:28 install.sh
+drwxrwxr-x  2 wbic16 wbic16  4096 Nov 23 00:27 nginx
+-rw-rw-r--  1 wbic16 wbic16  3054 Nov 23 00:28 patch-phext-tech.py
+drwxrwxr-x  3 wbic16 wbic16  4096 Nov 28 02:44 site
+drwxrwxr-x  3 wbic16 wbic16  4096 Nov 28 02:44 site.bak-ee1207
+drwxrwxr-x  3 wbic16 wbic16  4096 Nov 28 02:44 site.bak-ee1273-20261128142040
+drwxrwxr-x  3 wbic16 wbic16  4096 Nov 28 02:44 site.bak-ee1319-20261128161917
+drwxrwxr-x  3 wbic16 wbic16  4096 Nov 28 02:44 site.bak-ee1319-20261128172801
+=== INSTALL.SH FULL ===
+#!/bin/bash
+# Nova Phox launch for fox.phext.io + the phext.tech API locations.
+#
+# Run on awsbox as wbic16; the script sudo's the root steps (Will's
+# password is asked once or twice). Follows the docs.phext.io
+# launch pattern (~/docs-phext-launch/deploy.sh):
+#
+#   1. webroot /sites/web/fox.phext.io + the game (demo3/index.html)
+#   2. HTTP bootstrap vhost -> certbot webroot -> HTTPS site vhost
+#   3. phext.tech vhost patch: /api/v2/ and /api/game-login proxy
+#      to the nova-phox gateway (127.0.0.1:18942, a user service
+#      that is already running — see ~/nova-phox/)
+#   4. nginx -t gates every reload; the patch rolls back on failure
+#   5. smoke checks at the end
+#
+# Exit: 0 ok · 3 fox.phext.io DNS does not resolve to this box ·
+#       1 other failure
+set -u
+
+SITE=fox.phext.io
+WEBROOT=/sites/web/fox.phext.io
+PUBIP=44.248.235.76
+LAUNCH="$HOME/fox-phext-launch"
+PHEXT_VHOST=/etc/nginx/sites-available/phext.tech
+
+say() { echo "[fox] $*"; }
+die() { echo "[fox] FATAL: $*" >&2; exit 1; }
+
+# --- 0. DNS sanity: never ask certbot for a name that isn't us.
+RESOLVED=$(getent hosts "$SITE" | awk '{print $1}' | head -1)
+say "DNS: $SITE -> ${RESOLVED:-<none>} (this box: $PUBIP)"
+if [ "$RESOLVED" != "$PUBIP" ]; then
+  echo "[fox] FATAL: $SITE does not resolve to this box yet." >&2
+  exit 3
+fi
+
+# --- 1. Webroot + game.
+sudo mkdir -p "$WEBROOT/.well-known/acme-challenge"
+[ -f "$LAUNCH/site/index.html" ] || die "missing $LAUNCH/site/index.html"
+sudo cp "$LAUNCH/site/index.html" "$WEBROOT/index.html"
+sudo chown -R www-data:www-data "$WEBROOT"
+sudo chmod 755 "$WEBROOT" "$WEBROOT/.well-known" "$WEBROOT/.well-known/acme-challenge"
+sudo chmod 644 "$WEBROOT/index.html"
+say "game installed at $WEBROOT/index.html ($(stat -c%s "$WEBROOT/index.html") bytes)"
+
+# --- 2. Bootstrap vhost, then the certificate, then the real site.
+sudo cp "$LAUNCH/nginx/fox.phext.io.bootstrap" /etc/nginx/sites-available/fox.phext.io
+sudo ln -sf /etc/nginx/sites-available/fox.phext.io /etc/nginx/sites-enabled/fox.phext.io
+sudo nginx -t || die "nginx -t failed on the bootstrap vhost"
+sudo systemctl reload nginx
+say "bootstrap vhost live; requesting certificate"
+sudo certbot certonly --webroot -w "$WEBROOT" -d "$SITE" \
+  --non-interactive --agree-tos --register-unsafely-without-email \
+  || die "certbot failed for $SITE"
+sudo cp "$LAUNCH/nginx/fox.phext.io.site" /etc/nginx/sites-available/fox.phext.io
+sudo nginx -t || die "nginx -t failed on the HTTPS vhost"
+sudo systemctl reload nginx
+say "HTTPS vhost live for $SITE"
+
+# --- 3. phext.tech: the Nova Phox API locations.
+BACKUPS=$(ls "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | wc -l)
+sudo python3 "$LAUNCH/patch-phext-tech.py" || die "phext.tech patch failed"
+if ! sudo nginx -t; then
+  NEWEST=$(ls -t "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | head -1)
+  COUNT=$(ls "$PHEXT_VHOST".bak-nova-phox-* 2>/dev/null | wc -l)
+  if [ -n "$NEWEST" ] && [ "$COUNT" -gt "$BACKUPS" ]; then
+    sudo cp "$NEWEST" "$PHEXT_VHOST"
+    sudo nginx -t && say "phext.tech rolled back to $NEWEST"
+  fi
+  die "nginx -t failed after the phext.tech patch — rolled back"
+fi
+sudo systemctl reload nginx
+say "phext.tech now proxies /api/v2/ and /api/game-login to the nova-phox gateway"
+
+# --- 4. Smoke checks.
+say "smoke checks:"
+code=$(curl -s -o /tmp/fox-smoke.html -w '%{http_code}' --max-time 10 "https://$SITE/")
+grep -qi "Nova" /tmp/fox-smoke.html && TITLE=ok || TITLE=MISSING
+echo "  https://$SITE/            -> $code (title: $TITLE)"
+ver=$(curl -s --max-time 10 https://phext.tech/api/v2/version)
+echo "  https://phext.tech/api/v2/version -> $ver"
+board=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/v2/select?p=nova-phox-world&c=1.1.1/1.1.2/1.1.1")
+echo "  board select             -> $board (want 200)"
+ins=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -X POST --data-binary 'smoke' "https://phext.tech/api/v2/insert?p=nova-phox-world&c=1.1.1/1.1.1/1.1.1")
+echo "  insert without a token   -> $ins (want 401)"
+login=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://phext.tech/api/game-login?back=https://fox.phext.io/")
+echo "  game-login (signed out)  -> $login (want 302 to phext.tech sign-in)"
+[ "$code" = 200 ] && [ "$ver" = "0.6.0" ] && [ "$board" = 200 ] && [ "$ins" = 401 ] && [ "$login" = 302 ] \
+  && say "SMOKE PASS — Nova Phox is live at https://$SITE/" \
+  || say "SMOKE: something above is off — read the lines before believing this"
+=== SLOT RECURSIVE ===
+39102 /home/wbic16/fox-phext-launch/site/assets/1037/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1037/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1037/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1037/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1037/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1037/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1037/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1037/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1037/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1037/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1037/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1037/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1037/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1037/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1037/beat-cross-nova.mp3
+59838 /home/wbic16/fox-phext-launch/site/assets/1037/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1037/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1037/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1037/beat-flip-up.mp3
+65406 /home/wbic16/fox-phext-launch/site/assets/1037/beat-guardian-contact.mp3
+109182 /home/wbic16/fox-phext-launch/site/assets/1037/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1037/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1037/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1037/beat-stay.mp3
+34878 /home/wbic16/fox-phext-launch/site/assets/1037/beat-strike-kill.mp3
+4706 /home/wbic16/fox-phext-launch/site/assets/1037/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1037/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1037/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1037/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1037/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1037/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1037/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1037/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1037/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1037/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1037/n-09.mp3
+47290 /home/wbic16/fox-phext-launch/site/assets/1037/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1037/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1046/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1046/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1046/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1046/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1046/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1046/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1046/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1046/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1046/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1046/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1046/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1046/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1046/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1046/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1046/beat-cross-nova.mp3
+59838 /home/wbic16/fox-phext-launch/site/assets/1046/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1046/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1046/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1046/beat-flip-up.mp3
+65406 /home/wbic16/fox-phext-launch/site/assets/1046/beat-guardian-contact.mp3
+109182 /home/wbic16/fox-phext-launch/site/assets/1046/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1046/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1046/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1046/beat-stay.mp3
+34878 /home/wbic16/fox-phext-launch/site/assets/1046/beat-strike-kill.mp3
+4706 /home/wbic16/fox-phext-launch/site/assets/1046/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1046/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1046/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1046/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1046/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1046/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1046/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1046/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1046/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1046/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1046/n-09.mp3
+47290 /home/wbic16/fox-phext-launch/site/assets/1046/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1046/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1073/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1073/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1073/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1073/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1073/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1073/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1073/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1073/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1073/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1073/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1073/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1073/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1073/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1073/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1073/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1073/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1073/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1073/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1073/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1073/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1073/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1073/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1073/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1073/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1073/beat-strike-kill.mp3
+4705 /home/wbic16/fox-phext-launch/site/assets/1073/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1073/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1073/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1073/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1073/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1073/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1073/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1073/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1073/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1073/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1073/n-09.mp3
+47290 /home/wbic16/fox-phext-launch/site/assets/1073/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1073/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1198/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1198/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1198/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1198/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1198/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1198/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1198/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1198/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1198/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1198/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1198/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1198/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1198/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1198/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1198/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1198/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1198/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1198/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1198/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1198/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1198/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1198/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1198/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1198/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1198/beat-strike-kill.mp3
+12165 /home/wbic16/fox-phext-launch/site/assets/1198/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1198/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1198/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1198/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1198/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1198/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1198/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1198/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1198/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1198/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1198/n-09.mp3
+1863449 /home/wbic16/fox-phext-launch/site/assets/1198/nova-fox.phext
+416732 /home/wbic16/fox-phext-launch/site/assets/1198/nova-fox.phext.gz
+47290 /home/wbic16/fox-phext-launch/site/assets/1198/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1198/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1207/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1207/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1207/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1207/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1207/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1207/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1207/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1207/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1207/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1207/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1207/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1207/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1207/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1207/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1207/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1207/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1207/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1207/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1207/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1207/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1207/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1207/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1207/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1207/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1207/beat-strike-kill.mp3
+12165 /home/wbic16/fox-phext-launch/site/assets/1207/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1207/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1207/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1207/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1207/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1207/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1207/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1207/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1207/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1207/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1207/n-09.mp3
+1865948 /home/wbic16/fox-phext-launch/site/assets/1207/nova-fox.phext
+417517 /home/wbic16/fox-phext-launch/site/assets/1207/nova-fox.phext.gz
+47290 /home/wbic16/fox-phext-launch/site/assets/1207/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1207/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1273/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1273/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1273/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1273/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1273/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1273/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1273/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1273/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1273/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1273/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1273/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1273/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1273/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1273/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1273/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1273/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1273/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1273/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1273/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1273/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1273/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1273/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1273/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1273/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1273/beat-strike-kill.mp3
+12164 /home/wbic16/fox-phext-launch/site/assets/1273/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1273/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1273/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1273/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1273/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1273/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1273/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1273/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1273/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1273/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1273/n-09.mp3
+1896365 /home/wbic16/fox-phext-launch/site/assets/1273/nova-fox.phext
+426559 /home/wbic16/fox-phext-launch/site/assets/1273/nova-fox.phext.gz
+47290 /home/wbic16/fox-phext-launch/site/assets/1273/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1273/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1306/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1306/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1306/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1306/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1306/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1306/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1306/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1306/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1306/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1306/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1306/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1306/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1306/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1306/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1306/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1306/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1306/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1306/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1306/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1306/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1306/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1306/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1306/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1306/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1306/beat-strike-kill.mp3
+12165 /home/wbic16/fox-phext-launch/site/assets/1306/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1306/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1306/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1306/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1306/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1306/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1306/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1306/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1306/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1306/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1306/n-09.mp3
+1906471 /home/wbic16/fox-phext-launch/site/assets/1306/nova-fox.phext
+429695 /home/wbic16/fox-phext-launch/site/assets/1306/nova-fox.phext.gz
+47290 /home/wbic16/fox-phext-launch/site/assets/1306/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1306/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1319/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1319/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1319/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1319/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1319/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1319/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1319/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1319/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1319/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1319/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1319/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1319/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1319/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1319/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1319/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1319/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1319/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1319/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1319/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1319/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1319/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1319/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1319/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1319/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1319/beat-strike-kill.mp3
+12165 /home/wbic16/fox-phext-launch/site/assets/1319/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1319/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1319/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1319/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1319/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1319/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1319/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1319/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1319/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1319/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1319/n-09.mp3
+1920648 /home/wbic16/fox-phext-launch/site/assets/1319/nova-fox.phext
+433286 /home/wbic16/fox-phext-launch/site/assets/1319/nova-fox.phext.gz
+47290 /home/wbic16/fox-phext-launch/site/assets/1319/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1319/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1333/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1333/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1333/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1333/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1333/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1333/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1333/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1333/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1333/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1333/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1333/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1333/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1333/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1333/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1333/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1333/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1333/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1333/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1333/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1333/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1333/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1333/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1333/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1333/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1333/beat-strike-kill.mp3
+13813 /home/wbic16/fox-phext-launch/site/assets/1333/manifest.json
+612219 /home/wbic16/fox-phext-launch/site/assets/1333/music/01-nova-prime.ogg
+568862 /home/wbic16/fox-phext-launch/site/assets/1333/music/02-ashfall-haven.ogg
+619936 /home/wbic16/fox-phext-launch/site/assets/1333/music/03-ni-knight.ogg
+657896 /home/wbic16/fox-phext-launch/site/assets/1333/music/04-logos-prime.ogg
+604813 /home/wbic16/fox-phext-launch/site/assets/1333/music/05-elven-path.ogg
+536099 /home/wbic16/fox-phext-launch/site/assets/1333/music/06-orchid-flow.ogg
+828228 /home/wbic16/fox-phext-launch/site/assets/1333/music/07-halycon-vector.ogg
+835651 /home/wbic16/fox-phext-launch/site/assets/1333/music/08-delta-wood.ogg
+741222 /home/wbic16/fox-phext-launch/site/assets/1333/music/09-best-willow.ogg
+631805 /home/wbic16/fox-phext-launch/site/assets/1333/music/10-plain-view.ogg
+715393 /home/wbic16/fox-phext-launch/site/assets/1333/music/11-monster-fight.ogg
+455854 /home/wbic16/fox-phext-launch/site/assets/1333/music/12-rift-traversal.ogg
+2976 /home/wbic16/fox-phext-launch/site/assets/1333/music/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1333/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1333/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1333/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1333/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1333/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1333/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1333/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1333/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1333/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1333/n-09.mp3
+1946654 /home/wbic16/fox-phext-launch/site/assets/1333/nova-fox.phext
+441033 /home/wbic16/fox-phext-launch/site/assets/1333/nova-fox.phext.gz
+47290 /home/wbic16/fox-phext-launch/site/assets/1333/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1333/phext-intro.mp4
+39102 /home/wbic16/fox-phext-launch/site/assets/1361/banter-01.mp3
+48318 /home/wbic16/fox-phext-launch/site/assets/1361/banter-03.mp3
+49662 /home/wbic16/fox-phext-launch/site/assets/1361/banter-04.mp3
+41406 /home/wbic16/fox-phext-launch/site/assets/1361/banter-07.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1361/banter-20.mp3
+25662 /home/wbic16/fox-phext-launch/site/assets/1361/banter-29.mp3
+49278 /home/wbic16/fox-phext-launch/site/assets/1361/banter-36.mp3
+46206 /home/wbic16/fox-phext-launch/site/assets/1361/banter-51.mp3
+41598 /home/wbic16/fox-phext-launch/site/assets/1361/banter-70.mp3
+47166 /home/wbic16/fox-phext-launch/site/assets/1361/banter-81.mp3
+58878 /home/wbic16/fox-phext-launch/site/assets/1361/beat-arrival.mp3
+79038 /home/wbic16/fox-phext-launch/site/assets/1361/beat-barrow.mp3
+37182 /home/wbic16/fox-phext-launch/site/assets/1361/beat-border-up.mp3
+66942 /home/wbic16/fox-phext-launch/site/assets/1361/beat-cross-ashfall.mp3
+64062 /home/wbic16/fox-phext-launch/site/assets/1361/beat-cross-nova.mp3
+64254 /home/wbic16/fox-phext-launch/site/assets/1361/beat-death.mp3
+34302 /home/wbic16/fox-phext-launch/site/assets/1361/beat-fall.mp3
+28158 /home/wbic16/fox-phext-launch/site/assets/1361/beat-flip-down.mp3
+62718 /home/wbic16/fox-phext-launch/site/assets/1361/beat-flip-up.mp3
+62334 /home/wbic16/fox-phext-launch/site/assets/1361/beat-guardian-contact.mp3
+90942 /home/wbic16/fox-phext-launch/site/assets/1361/beat-guardian-kill.mp3
+65982 /home/wbic16/fox-phext-launch/site/assets/1361/beat-pocket.mp3
+89982 /home/wbic16/fox-phext-launch/site/assets/1361/beat-quest.mp3
+30462 /home/wbic16/fox-phext-launch/site/assets/1361/beat-stay.mp3
+28542 /home/wbic16/fox-phext-launch/site/assets/1361/beat-strike-kill.mp3
+14582 /home/wbic16/fox-phext-launch/site/assets/1361/manifest.json
+612219 /home/wbic16/fox-phext-launch/site/assets/1361/music/01-nova-prime.ogg
+568862 /home/wbic16/fox-phext-launch/site/assets/1361/music/02-ashfall-haven.ogg
+619936 /home/wbic16/fox-phext-launch/site/assets/1361/music/03-ni-knight.ogg
+657896 /home/wbic16/fox-phext-launch/site/assets/1361/music/04-logos-prime.ogg
+604813 /home/wbic16/fox-phext-launch/site/assets/1361/music/05-elven-path.ogg
+536099 /home/wbic16/fox-phext-launch/site/assets/1361/music/06-orchid-flow.ogg
+828228 /home/wbic16/fox-phext-launch/site/assets/1361/music/07-halycon-vector.ogg
+835651 /home/wbic16/fox-phext-launch/site/assets/1361/music/08-delta-wood.ogg
+741222 /home/wbic16/fox-phext-launch/site/assets/1361/music/09-best-willow.ogg
+631805 /home/wbic16/fox-phext-launch/site/assets/1361/music/10-plain-view.ogg
+715393 /home/wbic16/fox-phext-launch/site/assets/1361/music/11-monster-fight.ogg
+455854 /home/wbic16/fox-phext-launch/site/assets/1361/music/12-rift-traversal.ogg
+2976 /home/wbic16/fox-phext-launch/site/assets/1361/music/manifest.json
+118398 /home/wbic16/fox-phext-launch/site/assets/1361/n-01.mp3
+125502 /home/wbic16/fox-phext-launch/site/assets/1361/n-02.mp3
+215742 /home/wbic16/fox-phext-launch/site/assets/1361/n-03-awef.mp3
+138942 /home/wbic16/fox-phext-launch/site/assets/1361/n-03-wasd.mp3
+77886 /home/wbic16/fox-phext-launch/site/assets/1361/n-04.mp3
+172158 /home/wbic16/fox-phext-launch/site/assets/1361/n-05.mp3
+200958 /home/wbic16/fox-phext-launch/site/assets/1361/n-06.mp3
+217086 /home/wbic16/fox-phext-launch/site/assets/1361/n-07.mp3
+190206 /home/wbic16/fox-phext-launch/site/assets/1361/n-08.mp3
+127806 /home/wbic16/fox-phext-launch/site/assets/1361/n-09.mp3
+1979547 /home/wbic16/fox-phext-launch/site/assets/1361/nova-fox.phext
+450072 /home/wbic16/fox-phext-launch/site/assets/1361/nova-fox.phext.gz
+47290 /home/wbic16/fox-phext-launch/site/assets/1361/phext-intro-poster.png
+1018136 /home/wbic16/fox-phext-launch/site/assets/1361/phext-intro.mp4
+622811 /home/wbic16/fox-phext-launch/site/assets/cover.jpg
+10870 /home/wbic16/fox-phext-launch/site/index.html
+1707768 /home/wbic16/fox-phext-launch/site/index.html.bak-ee1073
+10069 /home/wbic16/fox-phext-launch/site/index.html.bak-ee1198
+7098252 /home/wbic16/fox-phext-launch/site/index.html.bak-pre-gtm-EE1002
+6150874 /home/wbic16/fox-phext-launch/site/nova-fox-full.html
+7180125 /home/wbic16/fox-phext-launch/site/nova-fox-full.html.bak-ee1073
+7391749 /home/wbic16/fox-phext-launch/site/nova-fox-full.html.bak-ee1198
+=== SLOT COUNT ===
+428
+=== SLOT HASHES KEY ===
+25f67c11701ea9d4a96aceaea64d16b1ccf03ef7169fd14be58d10257a3b5c76  /home/wbic16/fox-phext-launch/site/index.html
+1bafbd8b2fba09dfbd88d196980bfb33426e571895e94702384eea92d56b276a  /home/wbic16/fox-phext-launch/site/nova-fox-full.html
+4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb  /home/wbic16/fox-phext-launch/site/assets/cover.jpg
+b983fa44c2514b27640f5e499587ab33e38a97344f3f7fb355d297855a351686  /home/wbic16/fox-phext-launch/site/assets/1361/nova-fox.phext.gz
+ec9363bc298d1ecfa9b8f3159710974754dbdc23e554054af017893790031c7b  /home/wbic16/fox-phext-launch/site/assets/1361/nova-fox.phext
+a559263c3db2778060c9a7a189e91b3f55cfd0ce79a53ff865916fc68674f12a  /home/wbic16/fox-phext-launch/site/assets/1361/manifest.json
+=== SLOT LITE GREP ===
+packageUrl": "assets/1361/nova-fox.phext.gz"
+packageUrl);
+57:    <img id="nf-cover-poster" src="assets/cover.jpg" alt="Nova Fox cover art">
+=== WEBROOT RECURSIVE ===
+drwxr-xr-x 4 www-data www-data 4096 Nov 28 19:44 /sites/web/fox.phext.io/
+39102 /sites/web/fox.phext.io/assets/1037/banter-01.mp3
+48318 /sites/web/fox.phext.io/assets/1037/banter-03.mp3
+49662 /sites/web/fox.phext.io/assets/1037/banter-04.mp3
+41406 /sites/web/fox.phext.io/assets/1037/banter-07.mp3
+28542 /sites/web/fox.phext.io/assets/1037/banter-20.mp3
+25662 /sites/web/fox.phext.io/assets/1037/banter-29.mp3
+49278 /sites/web/fox.phext.io/assets/1037/banter-36.mp3
+46206 /sites/web/fox.phext.io/assets/1037/banter-51.mp3
+41598 /sites/web/fox.phext.io/assets/1037/banter-70.mp3
+47166 /sites/web/fox.phext.io/assets/1037/banter-81.mp3
+58878 /sites/web/fox.phext.io/assets/1037/beat-arrival.mp3
+79038 /sites/web/fox.phext.io/assets/1037/beat-barrow.mp3
+37182 /sites/web/fox.phext.io/assets/1037/beat-border-up.mp3
+66942 /sites/web/fox.phext.io/assets/1037/beat-cross-ashfall.mp3
+64062 /sites/web/fox.phext.io/assets/1037/beat-cross-nova.mp3
+59838 /sites/web/fox.phext.io/assets/1037/beat-death.mp3
+34302 /sites/web/fox.phext.io/assets/1037/beat-fall.mp3
+28158 /sites/web/fox.phext.io/assets/1037/beat-flip-down.mp3
+62718 /sites/web/fox.phext.io/assets/1037/beat-flip-up.mp3
+65406 /sites/web/fox.phext.io/assets/1037/beat-guardian-contact.mp3
+109182 /sites/web/fox.phext.io/assets/1037/beat-guardian-kill.mp3
+65982 /sites/web/fox.phext.io/assets/1037/beat-pocket.mp3
+89982 /sites/web/fox.phext.io/assets/1037/beat-quest.mp3
+30462 /sites/web/fox.phext.io/assets/1037/beat-stay.mp3
+34878 /sites/web/fox.phext.io/assets/1037/beat-strike-kill.mp3
+4706 /sites/web/fox.phext.io/assets/1037/manifest.json
+118398 /sites/web/fox.phext.io/assets/1037/n-01.mp3
+125502 /sites/web/fox.phext.io/assets/1037/n-02.mp3
+215742 /sites/web/fox.phext.io/assets/1037/n-03-awef.mp3
+138942 /sites/web/fox.phext.io/assets/1037/n-03-wasd.mp3
+77886 /sites/web/fox.phext.io/assets/1037/n-04.mp3
+172158 /sites/web/fox.phext.io/assets/1037/n-05.mp3
+200958 /sites/web/fox.phext.io/assets/1037/n-06.mp3
+217086 /sites/web/fox.phext.io/assets/1037/n-07.mp3
+190206 /sites/web/fox.phext.io/assets/1037/n-08.mp3
+127806 /sites/web/fox.phext.io/assets/1037/n-09.mp3
+47290 /sites/web/fox.phext.io/assets/1037/phext-intro-poster.png
+1018136 /sites/web/fox.phext.io/assets/1037/phext-intro.mp4
+39102 /sites/web/fox.phext.io/assets/1198/banter-01.mp3
+48318 /sites/web/fox.phext.io/assets/1198/banter-03.mp3
+49662 /sites/web/fox.phext.io/assets/1198/banter-04.mp3
+41406 /sites/web/fox.phext.io/assets/1198/banter-07.mp3
+28542 /sites/web/fox.phext.io/assets/1198/banter-20.mp3
+25662 /sites/web/fox.phext.io/assets/1198/banter-29.mp3
+49278 /sites/web/fox.phext.io/assets/1198/banter-36.mp3
+46206 /sites/web/fox.phext.io/assets/1198/banter-51.mp3
+41598 /sites/web/fox.phext.io/assets/1198/banter-70.mp3
+47166 /sites/web/fox.phext.io/assets/1198/banter-81.mp3
+58878 /sites/web/fox.phext.io/assets/1198/beat-arrival.mp3
+79038 /sites/web/fox.phext.io/assets/1198/beat-barrow.mp3
+37182 /sites/web/fox.phext.io/assets/1198/beat-border-up.mp3
+66942 /sites/web/fox.phext.io/assets/1198/beat-cross-ashfall.mp3
+64062 /sites/web/fox.phext.io/assets/1198/beat-cross-nova.mp3
+64254 /sites/web/fox.phext.io/assets/1198/beat-death.mp3
+34302 /sites/web/fox.phext.io/assets/1198/beat-fall.mp3
+28158 /sites/web/fox.phext.io/assets/1198/beat-flip-down.mp3
+62718 /sites/web/fox.phext.io/assets/1198/beat-flip-up.mp3
+62334 /sites/web/fox.phext.io/assets/1198/beat-guardian-contact.mp3
+90942 /sites/web/fox.phext.io/assets/1198/beat-guardian-kill.mp3
+65982 /sites/web/fox.phext.io/assets/1198/beat-pocket.mp3
+89982 /sites/web/fox.phext.io/assets/1198/beat-quest.mp3
+30462 /sites/web/fox.phext.io/assets/1198/beat-stay.mp3
+28542 /sites/web/fox.phext.io/assets/1198/beat-strike-kill.mp3
+12165 /sites/web/fox.phext.io/assets/1198/manifest.json
+118398 /sites/web/fox.phext.io/assets/1198/n-01.mp3
+125502 /sites/web/fox.phext.io/assets/1198/n-02.mp3
+215742 /sites/web/fox.phext.io/assets/1198/n-03-awef.mp3
+138942 /sites/web/fox.phext.io/assets/1198/n-03-wasd.mp3
+77886 /sites/web/fox.phext.io/assets/1198/n-04.mp3
+172158 /sites/web/fox.phext.io/assets/1198/n-05.mp3
+200958 /sites/web/fox.phext.io/assets/1198/n-06.mp3
+217086 /sites/web/fox.phext.io/assets/1198/n-07.mp3
+190206 /sites/web/fox.phext.io/assets/1198/n-08.mp3
+127806 /sites/web/fox.phext.io/assets/1198/n-09.mp3
+1863449 /sites/web/fox.phext.io/assets/1198/nova-fox.phext
+416732 /sites/web/fox.phext.io/assets/1198/nova-fox.phext.gz
+47290 /sites/web/fox.phext.io/assets/1198/phext-intro-poster.png
+1018136 /sites/web/fox.phext.io/assets/1198/phext-intro.mp4
+39102 /sites/web/fox.phext.io/assets/1207/banter-01.mp3
+48318 /sites/web/fox.phext.io/assets/1207/banter-03.mp3
+49662 /sites/web/fox.phext.io/assets/1207/banter-04.mp3
+41406 /sites/web/fox.phext.io/assets/1207/banter-07.mp3
+28542 /sites/web/fox.phext.io/assets/1207/banter-20.mp3
+25662 /sites/web/fox.phext.io/assets/1207/banter-29.mp3
+49278 /sites/web/fox.phext.io/assets/1207/banter-36.mp3
+46206 /sites/web/fox.phext.io/assets/1207/banter-51.mp3
+41598 /sites/web/fox.phext.io/assets/1207/banter-70.mp3
+47166 /sites/web/fox.phext.io/assets/1207/banter-81.mp3
+58878 /sites/web/fox.phext.io/assets/1207/beat-arrival.mp3
+79038 /sites/web/fox.phext.io/assets/1207/beat-barrow.mp3
+37182 /sites/web/fox.phext.io/assets/1207/beat-border-up.mp3
+66942 /sites/web/fox.phext.io/assets/1207/beat-cross-ashfall.mp3
+64062 /sites/web/fox.phext.io/assets/1207/beat-cross-nova.mp3
+64254 /sites/web/fox.phext.io/assets/1207/beat-death.mp3
+34302 /sites/web/fox.phext.io/assets/1207/beat-fall.mp3
+28158 /sites/web/fox.phext.io/assets/1207/beat-flip-down.mp3
+62718 /sites/web/fox.phext.io/assets/1207/beat-flip-up.mp3
+62334 /sites/web/fox.phext.io/assets/1207/beat-guardian-contact.mp3
+90942 /sites/web/fox.phext.io/assets/1207/beat-guardian-kill.mp3
+65982 /sites/web/fox.phext.io/assets/1207/beat-pocket.mp3
+89982 /sites/web/fox.phext.io/assets/1207/beat-quest.mp3
+30462 /sites/web/fox.phext.io/assets/1207/beat-stay.mp3
+28542 /sites/web/fox.phext.io/assets/1207/beat-strike-kill.mp3
+12165 /sites/web/fox.phext.io/assets/1207/manifest.json
+118398 /sites/web/fox.phext.io/assets/1207/n-01.mp3
+125502 /sites/web/fox.phext.io/assets/1207/n-02.mp3
+215742 /sites/web/fox.phext.io/assets/1207/n-03-awef.mp3
+138942 /sites/web/fox.phext.io/assets/1207/n-03-wasd.mp3
+77886 /sites/web/fox.phext.io/assets/1207/n-04.mp3
+172158 /sites/web/fox.phext.io/assets/1207/n-05.mp3
+200958 /sites/web/fox.phext.io/assets/1207/n-06.mp3
+217086 /sites/web/fox.phext.io/assets/1207/n-07.mp3
+190206 /sites/web/fox.phext.io/assets/1207/n-08.mp3
+127806 /sites/web/fox.phext.io/assets/1207/n-09.mp3
+1865948 /sites/web/fox.phext.io/assets/1207/nova-fox.phext
+417517 /sites/web/fox.phext.io/assets/1207/nova-fox.phext.gz
+47290 /sites/web/fox.phext.io/assets/1207/phext-intro-poster.png
+1018136 /sites/web/fox.phext.io/assets/1207/phext-intro.mp4
+39102 /sites/web/fox.phext.io/assets/1319/banter-01.mp3
+48318 /sites/web/fox.phext.io/assets/1319/banter-03.mp3
+49662 /sites/web/fox.phext.io/assets/1319/banter-04.mp3
+41406 /sites/web/fox.phext.io/assets/1319/banter-07.mp3
+28542 /sites/web/fox.phext.io/assets/1319/banter-20.mp3
+25662 /sites/web/fox.phext.io/assets/1319/banter-29.mp3
+49278 /sites/web/fox.phext.io/assets/1319/banter-36.mp3
+46206 /sites/web/fox.phext.io/assets/1319/banter-51.mp3
+41598 /sites/web/fox.phext.io/assets/1319/banter-70.mp3
+47166 /sites/web/fox.phext.io/assets/1319/banter-81.mp3
+58878 /sites/web/fox.phext.io/assets/1319/beat-arrival.mp3
+79038 /sites/web/fox.phext.io/assets/1319/beat-barrow.mp3
+37182 /sites/web/fox.phext.io/assets/1319/beat-border-up.mp3
+66942 /sites/web/fox.phext.io/assets/1319/beat-cross-ashfall.mp3
+64062 /sites/web/fox.phext.io/assets/1319/beat-cross-nova.mp3
+64254 /sites/web/fox.phext.io/assets/1319/beat-death.mp3
+34302 /sites/web/fox.phext.io/assets/1319/beat-fall.mp3
+28158 /sites/web/fox.phext.io/assets/1319/beat-flip-down.mp3
+62718 /sites/web/fox.phext.io/assets/1319/beat-flip-up.mp3
+62334 /sites/web/fox.phext.io/assets/1319/beat-guardian-contact.mp3
+90942 /sites/web/fox.phext.io/assets/1319/beat-guardian-kill.mp3
+65982 /sites/web/fox.phext.io/assets/1319/beat-pocket.mp3
+89982 /sites/web/fox.phext.io/assets/1319/beat-quest.mp3
+30462 /sites/web/fox.phext.io/assets/1319/beat-stay.mp3
+28542 /sites/web/fox.phext.io/assets/1319/beat-strike-kill.mp3
+12165 /sites/web/fox.phext.io/assets/1319/manifest.json
+118398 /sites/web/fox.phext.io/assets/1319/n-01.mp3
+125502 /sites/web/fox.phext.io/assets/1319/n-02.mp3
+215742 /sites/web/fox.phext.io/assets/1319/n-03-awef.mp3
+138942 /sites/web/fox.phext.io/assets/1319/n-03-wasd.mp3
+77886 /sites/web/fox.phext.io/assets/1319/n-04.mp3
+172158 /sites/web/fox.phext.io/assets/1319/n-05.mp3
+200958 /sites/web/fox.phext.io/assets/1319/n-06.mp3
+217086 /sites/web/fox.phext.io/assets/1319/n-07.mp3
+190206 /sites/web/fox.phext.io/assets/1319/n-08.mp3
+127806 /sites/web/fox.phext.io/assets/1319/n-09.mp3
+1920648 /sites/web/fox.phext.io/assets/1319/nova-fox.phext
+433286 /sites/web/fox.phext.io/assets/1319/nova-fox.phext.gz
+47290 /sites/web/fox.phext.io/assets/1319/phext-intro-poster.png
+1018136 /sites/web/fox.phext.io/assets/1319/phext-intro.mp4
+39102 /sites/web/fox.phext.io/assets/1333/banter-01.mp3
+48318 /sites/web/fox.phext.io/assets/1333/banter-03.mp3
+49662 /sites/web/fox.phext.io/assets/1333/banter-04.mp3
+41406 /sites/web/fox.phext.io/assets/1333/banter-07.mp3
+28542 /sites/web/fox.phext.io/assets/1333/banter-20.mp3
+25662 /sites/web/fox.phext.io/assets/1333/banter-29.mp3
+49278 /sites/web/fox.phext.io/assets/1333/banter-36.mp3
+46206 /sites/web/fox.phext.io/assets/1333/banter-51.mp3
+41598 /sites/web/fox.phext.io/assets/1333/banter-70.mp3
+47166 /sites/web/fox.phext.io/assets/1333/banter-81.mp3
+58878 /sites/web/fox.phext.io/assets/1333/beat-arrival.mp3
+79038 /sites/web/fox.phext.io/assets/1333/beat-barrow.mp3
+37182 /sites/web/fox.phext.io/assets/1333/beat-border-up.mp3
+66942 /sites/web/fox.phext.io/assets/1333/beat-cross-ashfall.mp3
+64062 /sites/web/fox.phext.io/assets/1333/beat-cross-nova.mp3
+64254 /sites/web/fox.phext.io/assets/1333/beat-death.mp3
+34302 /sites/web/fox.phext.io/assets/1333/beat-fall.mp3
+28158 /sites/web/fox.phext.io/assets/1333/beat-flip-down.mp3
+62718 /sites/web/fox.phext.io/assets/1333/beat-flip-up.mp3
+62334 /sites/web/fox.phext.io/assets/1333/beat-guardian-contact.mp3
+90942 /sites/web/fox.phext.io/assets/1333/beat-guardian-kill.mp3
+65982 /sites/web/fox.phext.io/assets/1333/beat-pocket.mp3
+89982 /sites/web/fox.phext.io/assets/1333/beat-quest.mp3
+30462 /sites/web/fox.phext.io/assets/1333/beat-stay.mp3
+28542 /sites/web/fox.phext.io/assets/1333/beat-strike-kill.mp3
+13813 /sites/web/fox.phext.io/assets/1333/manifest.json
+612219 /sites/web/fox.phext.io/assets/1333/music/01-nova-prime.ogg
+568862 /sites/web/fox.phext.io/assets/1333/music/02-ashfall-haven.ogg
+619936 /sites/web/fox.phext.io/assets/1333/music/03-ni-knight.ogg
+657896 /sites/web/fox.phext.io/assets/1333/music/04-logos-prime.ogg
+604813 /sites/web/fox.phext.io/assets/1333/music/05-elven-path.ogg
+536099 /sites/web/fox.phext.io/assets/1333/music/06-orchid-flow.ogg
+828228 /sites/web/fox.phext.io/assets/1333/music/07-halycon-vector.ogg
+835651 /sites/web/fox.phext.io/assets/1333/music/08-delta-wood.ogg
+741222 /sites/web/fox.phext.io/assets/1333/music/09-best-willow.ogg
+631805 /sites/web/fox.phext.io/assets/1333/music/10-plain-view.ogg
+715393 /sites/web/fox.phext.io/assets/1333/music/11-monster-fight.ogg
+455854 /sites/web/fox.phext.io/assets/1333/music/12-rift-traversal.ogg
+2976 /sites/web/fox.phext.io/assets/1333/music/manifest.json
+118398 /sites/web/fox.phext.io/assets/1333/n-01.mp3
+125502 /sites/web/fox.phext.io/assets/1333/n-02.mp3
+215742 /sites/web/fox.phext.io/assets/1333/n-03-awef.mp3
+=== WEBROOT COUNT ===
+213
+/sites/web/fox.phext.io/
+/sites/web/fox.phext.io/assets
+/sites/web/fox.phext.io/assets/1198
+/sites/web/fox.phext.io/assets/1207
+/sites/web/fox.phext.io/assets/1037
+/sites/web/fox.phext.io/assets/1319
+/sites/web/fox.phext.io/assets/1333
+/sites/web/fox.phext.io/assets/1333/music
+/sites/web/fox.phext.io/.well-known
+/sites/web/fox.phext.io/.well-known/acme-challenge
+=== WEBROOT HASHES KEY ===
+25f67c11701ea9d4a96aceaea64d16b1ccf03ef7169fd14be58d10257a3b5c76  /sites/web/fox.phext.io/index.html
+19a7593991412cb56ddfade68b5b976d0617b16bcaf1afa744c8876761aa2631  /sites/web/fox.phext.io/nova-fox-full.html
+sha256sum: /sites/web/fox.phext.io/assets/cover.jpg: No such file or directory
+sha256sum: /sites/web/fox.phext.io/assets/1361/nova-fox.phext.gz: No such file or directory
+=== WEBROOT INDEX GREP ===
+      1 NF_SHIP_EE:1361
+packageUrl": "assets/1361/nova-fox.phext.gz"
+packageUrl);
+18:  #nf-cover-poster {
+20:    aspect-ratio: 16 / 9; object-fit: cover;
+57:    <img id="nf-cover-poster" src="assets/cover.jpg" alt="Nova Fox cover art">
+=== NGINX CONF SEARCH ===
+/etc/nginx/conf.d/:
+moreright-ratelimit.conf
+
+/etc/nginx/sites-enabled/:
+00-default-404
+admin.bickfordllamaranch.com
+apertureshift.com
+askthewill.com
+athenaeum.ai
+cw.wishnode.net
+docs.phext.io
+edit.phext.io
+enki.phext.io
+fox.phext.io
+hb-aeromotive.com
+history.phext.io
+lattice.ai
+mc.phext.io
+md.phext.io
+mirrorborn.us
+mootable.phext.io
+moreright.phext.io
+mutable.phext.io
+open-docs.phext.io
+phext.io
+phext.tech
+phextura.com
+principia.ai
+quickfork.net
+ravel.phext.io
+register.phext.io
+singularitywatch.org
+sotafomo.com
+sq.mirrorborn.us
+staging.apertureshift.com
+staging.bickfordllamaranch.com
+staging.mirrorborn.us
+staging.quickfork.net
+staging.singularitywatch.org
+staging.sotafomo.com
+staging.visionquest.me
+staging.wishnode.net
+tluf.org
+visionquest.me
+wishnode.net
+grep: /etc/nginx/sites-available/00-default-404: Permission denied
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:1:# fox.phext.io — Nova Phox, the game. A single self-contained page
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:4:# Installed by ~/fox-phext-launch/install.sh.
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:8:    server_name fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:10:    return 301 https://fox.phext.io$request_uri;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:16:    server_name fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:19:    ssl_certificate     /etc/letsencrypt/live/fox.phext.io/fullchain.pem;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:20:    ssl_certificate_key /etc/letsencrypt/live/fox.phext.io/privkey.pem;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:28:        root /sites/web/fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261127202542:32:        root /sites/web/fox.phext.io;
+grep: /etc/nginx/sites-available/phext.io.bak-20261120-110040: Permission denied
+grep: /etc/nginx/sites-available/enki.phext.io.bak-2026-11-28: Permission denied
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:1:# fox.phext.io — Nova Phox, the game. A single self-contained page
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:4:# Installed by ~/fox-phext-launch/install.sh.
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:8:    server_name fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:10:    return 301 https://fox.phext.io$request_uri;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:16:    server_name fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:19:    ssl_certificate     /etc/letsencrypt/live/fox.phext.io/fullchain.pem;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:20:    ssl_certificate_key /etc/letsencrypt/live/fox.phext.io/privkey.pem;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:28:        root /sites/web/fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io.bak-nova-fox-wiki-20261128005910:84:        root /sites/web/fox.phext.io;
+grep: /etc/nginx/sites-available/moreright.phext.io: Permission denied
+grep: /etc/nginx/sites-available/open-docs.phext.io: Permission denied
+/etc/nginx/sites-available/fox.phext.io:1:# fox.phext.io — Nova Phox, the game. A single self-contained page
+/etc/nginx/sites-available/fox.phext.io:4:# Installed by ~/fox-phext-launch/install.sh.
+/etc/nginx/sites-available/fox.phext.io:8:    server_name fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io:10:    return 301 https://fox.phext.io$request_uri;
+/etc/nginx/sites-available/fox.phext.io:16:    server_name fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io:19:    ssl_certificate     /etc/letsencrypt/live/fox.phext.io/fullchain.pem;
+/etc/nginx/sites-available/fox.phext.io:20:    ssl_certificate_key /etc/letsencrypt/live/fox.phext.io/privkey.pem;
+/etc/nginx/sites-available/fox.phext.io:28:        root /sites/web/fox.phext.io;
+/etc/nginx/sites-available/fox.phext.io:32:        root /sites/web/fox.phext.io;
+grep: /etc/nginx/sites-available/mc.phext.io.bak-20261023132844: Permission denied
+grep: /etc/nginx/sites-available/mc.phext.io.bak-20261023023416: Permission denied
+grep: /etc/nginx/sites-available/tluf.org: Permission denied
+/etc/nginx/sites-available/phext.tech:72:    # nova-phox-api (installed by fox-phext-launch/install.sh) —
+grep: /etc/nginx/sites-available/register.phext.io: Permission denied
+grep: /etc/nginx/sites-available/tluf.org.bak-20261122-180824: Permission denied
+grep: /etc/nginx/sites-available/tluf.org.bak-20261123-044437: Permission denied
+grep: /etc/nginx/sites-available/tluf.org.bak-20261122-182344: Permission denied
+grep: /etc/nginx/sites-available/phext.io: Permission denied
+grep: /etc/nginx/sites-available/mc.phext.io: Permission denied
+grep: /etc/nginx/sites-enabled/phextura.com: Permission denied
+=== CURL LIVE FROM AWSBOX ===
+URL https://fox.phext.io/
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:58 GMT
+content-type: text/html
+content-length: 10870
+last-modified: Sat, 28 Nov 2026 20:53:32 GMT
+etag: "6b0b3f4c-2a76"
+strict-transport-security: max-age=31536000
+accept-ranges: bytes
+
+---
+URL https://fox.phext.io/index.html
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:58 GMT
+content-type: text/html
+content-length: 10870
+last-modified: Sat, 28 Nov 2026 20:53:32 GMT
+etag: "6b0b3f4c-2a76"
+strict-transport-security: max-age=31536000
+accept-ranges: bytes
+
+---
+URL https://fox.phext.io/assets/cover.jpg
+HTTP/2 404 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:58 GMT
+content-type: text/html
+content-length: 146
+strict-transport-security: max-age=31536000
+
+---
+URL https://fox.phext.io/assets/1361/nova-fox.phext.gz
+HTTP/2 404 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:59 GMT
+content-type: text/html
+content-length: 146
+strict-transport-security: max-age=31536000
+
+---
+URL https://fox.phext.io/assets/1361/nova-fox.phext
+HTTP/2 404 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:59 GMT
+content-type: text/html
+content-length: 146
+strict-transport-security: max-age=31536000
+
+---
+URL https://fox.phext.io/assets/1361/manifest.json
+HTTP/2 404 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:59 GMT
+content-type: text/html
+content-length: 146
+strict-transport-security: max-age=31536000
+
+---
+URL https://fox.phext.io/nova-fox-full.html
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:59 GMT
+content-type: text/html
+content-length: 6097187
+last-modified: Sat, 28 Nov 2026 19:44:51 GMT
+etag: "6b0b2f33-5d0923"
+strict-transport-security: max-age=31536000
+accept-ranges: bytes
+
+---
+=== CURL LOCALHOST HOST HEADER ===
+PATH /
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Sat, 28 Nov 2026 20:55:59 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://fox.phext.io/
+
+---
+PATH /assets/cover.jpg
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Sat, 28 Nov 2026 20:55:59 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://fox.phext.io/assets/cover.jpg
+
+---
+PATH /assets/1361/nova-fox.phext.gz
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Sat, 28 Nov 2026 20:55:59 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://fox.phext.io/assets/1361/nova-fox.phext.gz
+
+---
+aws_exit=0
+=== CURL LIVE FROM HUB ===
+URL https://fox.phext.io/
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:55:59 GMT
+content-type: text/html
+content-length: 10870
+last-modified: Sat, 28 Nov 2026 20:53:32 GMT
+etag: "6b0b3f4c-2a76"
+strict-transport-security: max-age=31536000
+accept-ranges: bytes
+
+---
+URL https://fox.phext.io/index.html
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:56:00 GMT
+content-type: text/html
+content-length: 10870
+last-modified: Sat, 28 Nov 2026 20:53:32 GMT
+etag: "6b0b3f4c-2a76"
+strict-transport-security: max-age=31536000
+accept-ranges: bytes
+
+---
+URL https://fox.phext.io/assets/cover.jpg
+HTTP/2 404 
+server: nginx
+date: Sat, 28 Nov 2026 20:56:00 GMT
+content-type: text/html
+content-length: 146
+strict-transport-security: max-age=31536000
+
+---
+URL https://fox.phext.io/assets/1361/nova-fox.phext.gz
+HTTP/2 404 
+server: nginx
+date: Sat, 28 Nov 2026 20:56:00 GMT
+content-type: text/html
+content-length: 146
+strict-transport-security: max-age=31536000
+
+---
+URL https://fox.phext.io/assets/1361/manifest.json
+HTTP/2 404 
+server: nginx
+date: Sat, 28 Nov 2026 20:56:01 GMT
+content-type: text/html
+content-length: 146
+strict-transport-security: max-age=31536000
+
+---
+URL https://fox.phext.io/nova-fox-full.html
+HTTP/2 200 
+server: nginx
+date: Sat, 28 Nov 2026 20:56:01 GMT
+content-type: text/html
+content-length: 6097187
+last-modified: Sat, 28 Nov 2026 19:44:51 GMT
+etag: "6b0b2f33-5d0923"
+strict-transport-security: max-age=31536000
+accept-ranges: bytes
+
+---

@@ -1,0 +1,20 @@
+Engine-candidate verdicts — EE 1534 harvest (triggers as specified in task; evidence jenkins-final.txt #107/#106, hub-extra.txt)
+
+A. fox-vision premise pin (EE 1502) — trigger = a re-gate failing on the fox-vision name again; check #107.
+   NOT MET: #107 SUCCESS, E2E-SUMMARY 265 passed / 0 failed, FAIL line count 0, foxvision_count=10 (test-name mentions), foxvision_fail_count=0, no fox-vision FAIL line. #106 also foxvision_fail=0.
+
+B. menu-gate instrumentation BUILD (EE 1530 residue) — trigger = a re-gate failing on either menu name again; check #107.
+   NOT MET: #107 SUCCESS 265/0, both menu names present as ok lines (count 1 each): "menu: a new game asks first — nothing is wiped yet" ok, "menu: keeping playing disarms the gate, record intact" ok; menu_fail_lines=none.
+   Context: #106 DID fail on both names (FAIL lines for both, E2E 263/2, result FAILURE) — that was the pre-re-gate build; the re-gate is #107, which passes both, so the trigger (re-gate failing again) is not met.
+
+C. slopeOut instrumentation (EE 1486) — trigger = rift-slope name recurring in latest consoles.
+   NOT MET: rift-slope count 0 in both #107 and #106. Generic "slope" count 7 in each, all ok lines (portal slope leg / console slope probe), slope FAIL lines none in either build.
+
+D. classifyStroke stride-alignment residual (EE 1490/1491) — any new trigger commissioned?
+   NO — as recorded in task: accepted out-of-scope, no trigger. Nothing in #107/#106 consoles or hub state commissions a new trigger. State: NOT MET / not commissioned, unchanged.
+
+E. AUDIT.md §4 leads — is AUDIT.md present in ~/nf-repo? Any re-grounding in demo99?
+   AUDIT_PRESENT_NFREPO=no (hub-extra: AUDIT.md absent, AUDIT* top-level none). Demo99 re-grounding: none found — hub-extra grep for AUDIT in demo99 top *.html/*.js/*.md returned "no AUDIT mention in demo99 top files". Leads remain un-re-grounded.
+
+F. crossHomeToNova follow-ups in latest consoles.
+   No failure follow-up: #107 crossed=false count 1 (attempt 1 exit crossed=false reason=timeout, retrying; attempt 2 exit crossed=true), crossHome_count=18 lines total, overall SUCCESS 265/0. #106 crossed=false count 1 (attempt 1 exit crossed=false reason=dead, retrying; attempt 2 crossed=true), also 18 crossHome lines, but #106 overall FAILURE was due to the 2 menu FAILs, not crossHome. The single crossed=false per build is the normal attempt-1 background/retry pattern, no cascade.

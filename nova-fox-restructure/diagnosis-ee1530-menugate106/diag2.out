@@ -1,0 +1,145 @@
+=== NORMALIZED CONSOLE DIFF 105 vs 106 ===
+15c15
+< E2E-BEGIN: TREE=builds/demoXX HARNESS=cdp_test3.mjs PORT=PORT BUILD=105
+---
+> E2E-BEGIN: TREE=builds/demoXX HARNESS=cdp_test3.mjs PORT=PORT BUILD=106
+198,199c198,199
+<   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":-95.5,"y":16.01,"z":-351.5},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+<   .. crossHomeToNova attempt 1 exit crossed=false reason=timeout: {"realm":"ashfall","pos":{"x":-97.7,"y":20,"z":-354.7},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+---
+>   .. crossHomeToNova attempt 1 midpoll: {"realm":"ashfall","pos":{"x":-95.75,"y":17,"z":-351.84},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+>   .. crossHomeToNova attempt 1 exit crossed=false reason=dead: {"realm":"ashfall","pos":{"x":-97.7,"y":20,"z":-354.7},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":true,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+201c201
+<   .. crossHomeToNova attempt 2 start: {"realm":"ashfall","pos":{"x":8.5,"y":16,"z":8.5},"yaw":0.624,"pitch":0,"rift":false,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":null,"scheme":"WASD","ring":null}
+---
+>   .. crossHomeToNova attempt 2 start: {"realm":"ashfall","pos":{"x":8.5,"y":16.01,"z":8.5},"yaw":0.624,"pitch":0,"rift":true,"transit":false,"dead":true,"gravDir":1,"consoleOpen":false,"linkId":13,"scheme":"WASD","ring":{"x":-93.51,"z":-348.74,"feetY":12,"end":"b"}}
+237d236
+<   .. crossHomeToNova attempt 1 midpoll: {"realm":"nova","pos":{"x":8.5,"y":18.01,"z":8.5},"yaw":0.524,"pitch":0,"rift":true,"transit":false,"dead":false,"gravDir":1,"consoleOpen":false,"linkId":18,"scheme":"WASD","ring":{"x":10.2,"z":11.44,"feetY":17,"end":"b"}}
+273,274c272,273
+<   ok  menu: a new game asks first — nothing is wiped yet
+<   ok  menu: keeping playing disarms the gate, record intact
+---
+> FAIL  menu: a new game asks first — nothing is wiped yet 
+> FAIL  menu: keeping playing disarms the gate, record intact 
+305,306c304,305
+< 265 passed, 0 failed
+< E2E-SUMMARY: 265 passed, 0 failed
+---
+> 263 passed, 2 failed
+> E2E-SUMMARY: 263 passed, 2 failed
+316c315,316
+< Finished: SUCCESS
+---
+> ERROR: script returned exit code 1
+> Finished: FAILURE
+diff_lines=33
+--- check-name sets ---
+119c119
+< menu: a new game asks first — nothing is wiped yet
+---
+> menu: a new game asks first — nothing is wiped yet 
+128c128
+< menu: keeping playing disarms the gate, record intact
+---
+> menu: keeping playing disarms the gate, record intact 
+names_diff_exit=1
+counts: 105 ok=265 fail105:
+106 FAIL lines:
+272:[2026-11-29T16:20:29.383Z] FAIL  menu: a new game asks first — nothing is wiped yet 
+273:[2026-11-29T16:20:29.383Z] FAIL  menu: keeping playing disarms the gate, record intact 
+316:Finished: FAILURE
+summaries:
+/tmp/diag1530-105.txt:[2026-11-29T16:00:23.073Z] E2E-BEGIN: TREE=builds/demo99 HARNESS=cdp_test3.mjs PORT=9595 BUILD=105
+/tmp/diag1530-105.txt:[2026-11-29T16:05:44.322Z] E2E-SUMMARY: 265 passed, 0 failed
+/tmp/diag1530-106.txt:[2026-11-29T16:15:23.126Z] E2E-BEGIN: TREE=builds/demo100 HARNESS=cdp_test3.mjs PORT=9595 BUILD=106
+/tmp/diag1530-106.txt:[2026-11-29T16:20:29.383Z] E2E-SUMMARY: 263 passed, 2 failed
+anomaly counts 105/106:
+timeout 105=3 106=2
+crossed=false 105=1 106=1
+folded 105=1 106=1
+ERROR 105=0 106=1
+Exception 105=0 106=0
+--- menu section context in 106 (lines around menu checks) ---
+246:[2026-11-29T16:20:29.383Z]   ok  menu: Esc opens the menu
+247:[2026-11-29T16:20:29.383Z]   ok  menu: Esc closes it again
+248:[2026-11-29T16:20:29.383Z]   ok  menu: the arrow keys move the selection
+249:[2026-11-29T16:20:29.383Z]   ok  menu: Enter works the selected row (the .phext save speaks its count)
+250:[2026-11-29T16:20:29.383Z]   ok  menu: Open to LAN never claims a session that does not exist
+251:[2026-11-29T16:20:29.383Z]   ok  menu: the LAN state line says closed
+252:[2026-11-29T16:20:29.383Z]   ok  menu: the key bindings panel opens
+253:[2026-11-29T16:20:29.383Z]   ok  menu: the strike binding starts at the default
+254:[2026-11-29T16:20:29.383Z]   ok  menu: capturing a key remaps the action and persists it
+255:[2026-11-29T16:20:29.383Z]   ok  menu: taking another action's key swaps the two bindings
+256:[2026-11-29T16:20:29.383Z]   ok  menu: a note-row key is refused as a binding, with its reason
+257:[2026-11-29T16:20:29.383Z]   ok  menu: reset restores the default bindings
+258:[2026-11-29T16:20:29.383Z]   ok  menu: Esc from a sub-panel returns to the menu
+259:[2026-11-29T16:20:29.383Z]   ok  menu: the video panel opens
+260:[2026-11-29T16:20:29.383Z]   ok  menu: render scale really reaches the renderer
+261:[2026-11-29T16:20:29.383Z]   ok  menu: view distance really moves the chunk radius
+262:[2026-11-29T16:20:29.383Z]   ok  menu: and both cycle home to the shipped settings
+263:[2026-11-29T16:20:29.383Z]   ok  menu: the audio panel opens
+264:[2026-11-29T16:20:29.383Z]   ok  menu: the master volume really reaches the master gain
+265:[2026-11-29T16:20:29.383Z]   ok  menu: the audio panel's mute is the game's one mute
+266:[2026-11-29T16:20:29.383Z]   ok  menu: and unmuting restores the set level
+267:[2026-11-29T16:20:29.383Z]   ok  menu: merging never navigates away uninvited
+268:[2026-11-29T16:20:29.383Z]   ok  menu: with no sign-in, the merge claims nothing it did not do
+269:[2026-11-29T16:20:29.383Z]   ok  menu: saving the world says what it wrote
+270:[2026-11-29T16:20:29.383Z]   ok  menu: the export is this session's world, inscription log included
+271:[2026-11-29T16:20:29.383Z]   ok  menu: quit closes the menu and lands on the title
+272:[2026-11-29T16:20:29.383Z] FAIL  menu: a new game asks first — nothing is wiped yet 
+273:[2026-11-29T16:20:29.383Z] FAIL  menu: keeping playing disarms the gate, record intact 
+274:[2026-11-29T16:20:29.383Z]   ok  menu: confirming starts over — the old record and name are gone
+275:[2026-11-29T16:20:29.383Z]   ok  menu: a new game keeps the machine's keepings (bindings, settings, controls)
+--- menu section context in 105 ---
+247:[2026-11-29T16:05:44.322Z]   ok  menu: Esc opens the menu
+248:[2026-11-29T16:05:44.322Z]   ok  menu: Esc closes it again
+249:[2026-11-29T16:05:44.322Z]   ok  menu: the arrow keys move the selection
+250:[2026-11-29T16:05:44.322Z]   ok  menu: Enter works the selected row (the .phext save speaks its count)
+251:[2026-11-29T16:05:44.322Z]   ok  menu: Open to LAN never claims a session that does not exist
+252:[2026-11-29T16:05:44.322Z]   ok  menu: the LAN state line says closed
+253:[2026-11-29T16:05:44.322Z]   ok  menu: the key bindings panel opens
+254:[2026-11-29T16:05:44.322Z]   ok  menu: the strike binding starts at the default
+255:[2026-11-29T16:05:44.322Z]   ok  menu: capturing a key remaps the action and persists it
+256:[2026-11-29T16:05:44.322Z]   ok  menu: taking another action's key swaps the two bindings
+257:[2026-11-29T16:05:44.322Z]   ok  menu: a note-row key is refused as a binding, with its reason
+258:[2026-11-29T16:05:44.322Z]   ok  menu: reset restores the default bindings
+259:[2026-11-29T16:05:44.322Z]   ok  menu: Esc from a sub-panel returns to the menu
+260:[2026-11-29T16:05:44.322Z]   ok  menu: the video panel opens
+261:[2026-11-29T16:05:44.322Z]   ok  menu: render scale really reaches the renderer
+262:[2026-11-29T16:05:44.322Z]   ok  menu: view distance really moves the chunk radius
+263:[2026-11-29T16:05:44.322Z]   ok  menu: and both cycle home to the shipped settings
+264:[2026-11-29T16:05:44.322Z]   ok  menu: the audio panel opens
+265:[2026-11-29T16:05:44.322Z]   ok  menu: the master volume really reaches the master gain
+266:[2026-11-29T16:05:44.322Z]   ok  menu: the audio panel's mute is the game's one mute
+267:[2026-11-29T16:05:44.322Z]   ok  menu: and unmuting restores the set level
+268:[2026-11-29T16:05:44.322Z]   ok  menu: merging never navigates away uninvited
+269:[2026-11-29T16:05:44.322Z]   ok  menu: with no sign-in, the merge claims nothing it did not do
+270:[2026-11-29T16:05:44.322Z]   ok  menu: saving the world says what it wrote
+271:[2026-11-29T16:05:44.322Z]   ok  menu: the export is this session's world, inscription log included
+272:[2026-11-29T16:05:44.322Z]   ok  menu: quit closes the menu and lands on the title
+273:[2026-11-29T16:05:44.322Z]   ok  menu: a new game asks first — nothing is wiped yet
+274:[2026-11-29T16:05:44.322Z]   ok  menu: keeping playing disarms the gate, record intact
+275:[2026-11-29T16:05:44.322Z]   ok  menu: confirming starts over — the old record and name are gone
+276:[2026-11-29T16:05:44.322Z]   ok  menu: a new game keeps the machine's keepings (bindings, settings, controls)
+=== MENU CHECK CODE in builds/demo99/cdp_test3.mjs ===
+2127:  check("menu: Esc opens the menu",
+2131:  check("menu: Esc closes it again",
+2136:  check("menu: the arrow keys move the selection",
+2154:  check("menu: Enter works the selected row (the .phext save speaks its count)",
+2158:  check("menu: Open to LAN never claims a session that does not exist",
+2162:  check("menu: the LAN state line says closed",
+2166:  check("menu: the key bindings panel opens",
+2168:  check("menu: the strike binding starts at the default",
+2172:  check("menu: capturing a key remaps the action and persists it",
+2177:  check("menu: taking another action's key swaps the two bindings",
+2182:  check("menu: a note-row key is refused as a binding, with its reason",
+2186:  check("menu: reset restores the default bindings",
+2190:  check("menu: Esc from a sub-panel returns to the menu",
+2194:  check("menu: the video panel opens",
+2198:  check("menu: render scale really reaches the renderer",
+2203:  check("menu: view distance really moves the chunk radius",
+2209:  check("menu: and both cycle home to the shipped settings",
+2215:  check("menu: the audio panel opens",
+2218:  check("menu: the master volume really reaches the master gain",
+2223:  check("menu: the audio panel's mute is the game's one mute",
+=== DONE ===

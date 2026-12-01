@@ -1,0 +1,213 @@
+--- merged file lines 12395-12536 (end of cur side, other side tail, after-marker) ---
+     1	  // Wiring: syncHud \u2014 the scoreline's own updater, on the
+     2	  // inscription path (totalScore reads the WAL) \u2014 is where the
+     3	  // floater spawns, through the existing coinFloater machinery.
+     4	  const hudAt = d1Game.indexOf("function syncHud()");
+     5	  const hud = hudAt >= 0 ? d1Game.slice(hudAt, hudAt + 6000) : "";
+     6	  check("D1 pin: syncHud spawns the score floater through the existing coinFloater idiom at the scoreline",
+     7	    hud.includes("scoreFloaterText(scoreFloaterPrev, scoreNowD1)") &&
+     8	    hud.includes("if (scoreFloatD1) coinFloater(scoreFloatD1);") &&
+     9	    hud.includes("scoreFloaterPrev = scoreNowD1;") &&
+    10	    hud.indexOf("coinFloater(scoreFloatD1)") < hud.indexOf('("scoreline")'));
+    11	  check("D1 pin: the material-yield floater idiom the pattern follows is untouched",
+    12	    d1Game.includes("coinFloater(`+${yielded[b]} ${def.name} \u2014 in your pack`)"));
+    13	=======
+    14	
+    15	// ---------- ExoSand XS-1 (F-GAME-77, EE 1588): warm sand ----------
+    16	{
+    17	  const sub = new Subspace();
+    18	  const surfBlock = (realm, x, z) => {
+    19	    const h = heightAt(realm, x, z);
+    20	    return baseBlockAt(sub, realm, x, h, z, h);
+    21	  };
+    22	  // A sand-bearing cell (Logos wears sandstone whole) and an isolated
+    23	  // grass cell in Nova (no sandstone within 5 cells, so a tick there
+    24	  // can warm nothing).
+    25	  let sandCell = null;
+    26	  for (let x = -30; x < 50 && !sandCell; x++) for (let z = -30; z < 50; z++) {
+    27	    if (isSandBearingAt(sub, "logos", x, z)) { sandCell = { x, z }; break; }
+    28	  }
+    29	  check("XS-1 pin: a sand-bearing cell exists in Logos (mix sand -> SANDSTONE surface)",
+    30	    !!sandCell && surfBlock("logos", sandCell.x, sandCell.z) === BLOCK.SANDSTONE);
+    31	  let grassCell = null;
+    32	  for (let x = -40; x < 60 && !grassCell; x++) for (let z = -40; z < 60; z++) {
+    33	    if (surfBlock("nova", x, z) !== BLOCK.GRASS) continue;
+    34	    let iso = true;
+    35	    for (let dx = -5; dx <= 5 && iso; dx++) for (let dz = -5; dz <= 5; dz++) {
+    36	      if (surfBlock("nova", x + dx, z + dz) === BLOCK.SANDSTONE) { iso = false; break; }
+    37	    }
+    38	    if (iso) grassCell = { x, z };
+    39	  }
+    40	  check("XS-1 pin: an isolated non-sand (grass) cell exists in Nova for the negative pins",
+    41	    !!grassCell && !isSandBearingAt(sub, "nova", grassCell.x, grassCell.z));
+    42	
+    43	  // Locality + warming + the teaching edge.
+    44	  const f1 = newThermalField();
+    45	  const gEv = thermalTick(f1, sub, "nova", grassCell.x + 0.5, grassCell.z + 0.5);
+    46	  check("XS-1 pin: no warm sand on non-sand ground \u2014 field stays empty, no teaching beat",
+    47	    f1.cells.size === 0 && gEv.firstWarm === false);
+    48	  const sEv = thermalTick(f1, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+    49	  check("XS-1 pin: standing in sand-bearing ground warms the fox's own cell",
+    50	    thermalWarmthAt(f1, sandCell.x, sandCell.z) === THERMAL_WARM_PER_TICK);
+    51	  check("XS-1 pin: the teaching edge fires at the FIRST warm sand",
+    52	    sEv.firstWarm === true && f1.sawWarm === true);
+    53	  const sEv2 = thermalTick(f1, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+    54	  check("XS-1 pin: the teaching edge fires exactly once (second warm tick does not refire)",
+    55	    sEv2.firstWarm === false);
+    56	  check("XS-1 pin: warmth only within THERMAL_RADIUS of the fox, none at distance",
+    57	    [...f1.cells.keys()].every((k) => {
+    58	      const [x, z] = k.split(",").map(Number);
+    59	      return Math.hypot(x + 0.5 - (sandCell.x + 0.5), z + 0.5 - (sandCell.z + 0.5)) <= THERMAL_RADIUS + 1e-9;
+    60	    }) && thermalWarmthAt(f1, sandCell.x + 12, sandCell.z + 12) === 0);
+    61	  check("XS-1 pin: every warmed cell is sand-bearing (non-sand surfaces do not warm)",
+    62	    [...f1.cells.keys()].every((k) => {
+    63	      const [x, z] = k.split(",").map(Number);
+    64	      return isSandBearingAt(sub, "logos", x, z);
+    65	    }));
+    66	
+    67	  // Cooling: warm to the ambient cap, step 5 cells away (outside the
+    68	  // radius, inside the forget radius) and read the field's own fade.
+    69	  const f2 = newThermalField();
+    70	  for (let i = 0; i < 4; i++) thermalTick(f2, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+    71	  check("XS-1 pin: presence warms to the ambient cap and no further (no melt in XS-1)",
+    72	    thermalWarmthAt(f2, sandCell.x, sandCell.z) === THERMAL_AMBIENT_CAP &&
+    73	    THERMAL_AMBIENT_CAP < THERMAL_MELT_AT);
+    74	  thermalTick(f2, sub, "logos", sandCell.x + 5.5, sandCell.z + 0.5);
+    75	  check("XS-1 pin: a warmed cell cools by THERMAL_COOL_PER_TICK once the fox leaves",
+    76	    Math.abs(thermalWarmthAt(f2, sandCell.x, sandCell.z) - (1 - THERMAL_COOL_PER_TICK)) < 1e-9);
+    77	  for (let i = 0; i < 9; i++) thermalTick(f2, sub, "logos", sandCell.x + 5.5, sandCell.z + 0.5);
+    78	  check("XS-1 pin: the fade continues by the tick math (10 cool ticks -> 0.5)",
+    79	    Math.abs(thermalWarmthAt(f2, sandCell.x, sandCell.z) - 0.5) < 1e-9);
+    80	  thermalTick(f2, sub, "logos", sandCell.x + 30.5, sandCell.z + 0.5);
+    81	  check("XS-1 pin: beyond THERMAL_FORGET_RADIUS the field forgets the cell at once",
+    82	    thermalWarmthAt(f2, sandCell.x, sandCell.z) === 0 && !f2.cells.has(sandCell.x + "," + sandCell.z));
+    83	
+    84	  // The three states, carried whole; XS-1 reaches only cold/warm.
+    85	  check("XS-1 pin: thermal states are cold / warm / melt by the field's thresholds",
+    86	    thermalStateOf(0) === "cold" && thermalStateOf(0.5) === "warm" &&
+    87	    thermalStateOf(THERMAL_MELT_AT) === "melt" &&
+    88	    thermalStateOf(THERMAL_AMBIENT_CAP) === "warm");
+    89	
+    90	  // Tint derivation: recomputed from the realm coordinate by the wg7
+    91	  // rule in this pin \u2014 not read from any table in the source.
+    92	  const kv = (v) => (v >= 1 ? (((v - 1) % 15) + 1) * 17 : 0);
+    93	  const expectTint = (realm) => {
+    94	    const c = realmCoord(realm);
+    95	    const acc = [kv(c[0]), kv(c[1]), kv(c[2])];
+    96	    const mx = Math.max(...acc);
+    97	    const s = 255 / mx;
+    98	    return ((Math.round(acc[0] * s) << 16) | (Math.round(acc[1] * s) << 8)
+    99	      | Math.round(acc[2] * s)) >>> 0;
+   100	  };
+   101	  check("XS-1 pin: warm tint recomputes from the realm coordinate (wg7 accent, hue-normalised)",
+   102	    warmTintFor("ashfall") === expectTint("ashfall") && warmTintFor("elven") === expectTint("elven"));
+   103	  check("XS-1 pin: two realms give two different warm tints",
+   104	    warmTintFor("ashfall") !== warmTintFor("elven"));
+   105	  check("XS-1 pin: the warm multiplier is identity at ambient and leans toward the accent hue when warm",
+   106	    thermalWarmMultiplier("ashfall", 0).every((v) => v === 1) &&
+   107	    (() => { const m = thermalWarmMultiplier("ashfall", 1); return m[0] > 1 && m[1] > 1 && m[2] < m[0]; })());
+   108	
+   109	  // Generation purity with the field live.
+   110	  const gridBefore = [];
+   111	  for (let x = 0; x < 24; x++) for (let z = 0; z < 24; z++) gridBefore.push(heightAt("logos", x, z));
+   112	  const f3 = newThermalField();
+   113	  for (let i = 0; i < 6; i++) thermalTick(f3, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+   114	  const gridAfter = [];
+   115	  for (let x = 0; x < 24; x++) for (let z = 0; z < 24; z++) gridAfter.push(heightAt("logos", x, z));
+   116	  check("XS-1 pin: generation purity \u2014 heightAt output is unchanged with the field live",
+   117	    JSON.stringify(gridBefore) === JSON.stringify(gridAfter) && f3.cells.size > 0);
+   118	
+   119	  // The shared record: the field writes NOTHING to it (inspection of
+   120	  // the write path \u2014 no behavioural surface exists for an absence).
+   121	  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+   122	  const thermSrc = worldSrc.slice(worldSrc.indexOf("ExoSand XS-1"), worldSrc.indexOf("export function heightAt"));
+   123	  check("XS-1 pin (write-path inspection): the world.js thermal section names no record/outbox/storage write",
+   124	    thermSrc.length > 500 && !thermSrc.includes("geometryLine") && !thermSrc.includes("outbox") &&
+   125	    !thermSrc.includes("localStorage") && !thermSrc.includes("parseGeometry"));
+   126	  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+   127	  const glueSrc = gameSrc.slice(gameSrc.indexOf("let xsThermalField"), gameSrc.indexOf("let banterIdlePeak"));
+   128	  check("XS-1 pin (write-path inspection): the game3 thermal glue writes nothing to the shared record",
+   129	    glueSrc.length > 500 && !glueSrc.includes("outbox") && !glueSrc.includes("geometryLine") &&
+   130	    !glueSrc.includes("LS.set") && !glueSrc.includes("sub.log"));
+   131	  check("XS-1 pin: warmth rides vertex colours in place (no remesh seam in the glue)",
+   132	    glueSrc.includes('getAttribute("color")') && glueSrc.includes("needsUpdate") &&
+   133	    !glueSrc.includes("buildChunkMesh") && !glueSrc.includes("ensureChunk"));
+   134	  check("XS-1 pin: the teaching beat is wired in the guide chain's idiom, exactly at firstWarm",
+   135	    gameSrc.includes('playBeat("BEAT-warmsand")') &&
+   136	    gameSrc.includes('toast(BEAT_LINES["BEAT-warmsand"]') &&
+   137	    gameSrc.includes('"BEAT-warmsand": "The sand is warming under your paws'));  
+   138	>>>>>>> /tmp/c1591-xs1prod/test3.mjs
+   139	}
+   140	
+   141	console.log(`\n${pass} passed, ${fail} failed`);
+   142	process.exit(fail ? 1 : 0);
+--- union file lines 12480-12533 (tail region) ---
+     1	    thermalStateOf(THERMAL_AMBIENT_CAP) === "warm");
+     2	
+     3	  // Tint derivation: recomputed from the realm coordinate by the wg7
+     4	  // rule in this pin \u2014 not read from any table in the source.
+     5	  const kv = (v) => (v >= 1 ? (((v - 1) % 15) + 1) * 17 : 0);
+     6	  const expectTint = (realm) => {
+     7	    const c = realmCoord(realm);
+     8	    const acc = [kv(c[0]), kv(c[1]), kv(c[2])];
+     9	    const mx = Math.max(...acc);
+    10	    const s = 255 / mx;
+    11	    return ((Math.round(acc[0] * s) << 16) | (Math.round(acc[1] * s) << 8)
+    12	      | Math.round(acc[2] * s)) >>> 0;
+    13	  };
+    14	  check("XS-1 pin: warm tint recomputes from the realm coordinate (wg7 accent, hue-normalised)",
+    15	    warmTintFor("ashfall") === expectTint("ashfall") && warmTintFor("elven") === expectTint("elven"));
+    16	  check("XS-1 pin: two realms give two different warm tints",
+    17	    warmTintFor("ashfall") !== warmTintFor("elven"));
+    18	  check("XS-1 pin: the warm multiplier is identity at ambient and leans toward the accent hue when warm",
+    19	    thermalWarmMultiplier("ashfall", 0).every((v) => v === 1) &&
+    20	    (() => { const m = thermalWarmMultiplier("ashfall", 1); return m[0] > 1 && m[1] > 1 && m[2] < m[0]; })());
+    21	
+    22	  // Generation purity with the field live.
+    23	  const gridBefore = [];
+    24	  for (let x = 0; x < 24; x++) for (let z = 0; z < 24; z++) gridBefore.push(heightAt("logos", x, z));
+    25	  const f3 = newThermalField();
+    26	  for (let i = 0; i < 6; i++) thermalTick(f3, sub, "logos", sandCell.x + 0.5, sandCell.z + 0.5);
+    27	  const gridAfter = [];
+    28	  for (let x = 0; x < 24; x++) for (let z = 0; z < 24; z++) gridAfter.push(heightAt("logos", x, z));
+    29	  check("XS-1 pin: generation purity \u2014 heightAt output is unchanged with the field live",
+    30	    JSON.stringify(gridBefore) === JSON.stringify(gridAfter) && f3.cells.size > 0);
+    31	
+    32	  // The shared record: the field writes NOTHING to it (inspection of
+    33	  // the write path \u2014 no behavioural surface exists for an absence).
+    34	  const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+    35	  const thermSrc = worldSrc.slice(worldSrc.indexOf("ExoSand XS-1"), worldSrc.indexOf("export function heightAt"));
+    36	  check("XS-1 pin (write-path inspection): the world.js thermal section names no record/outbox/storage write",
+    37	    thermSrc.length > 500 && !thermSrc.includes("geometryLine") && !thermSrc.includes("outbox") &&
+    38	    !thermSrc.includes("localStorage") && !thermSrc.includes("parseGeometry"));
+    39	  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    40	  const glueSrc = gameSrc.slice(gameSrc.indexOf("let xsThermalField"), gameSrc.indexOf("let banterIdlePeak"));
+    41	  check("XS-1 pin (write-path inspection): the game3 thermal glue writes nothing to the shared record",
+    42	    glueSrc.length > 500 && !glueSrc.includes("outbox") && !glueSrc.includes("geometryLine") &&
+    43	    !glueSrc.includes("LS.set") && !glueSrc.includes("sub.log"));
+    44	  check("XS-1 pin: warmth rides vertex colours in place (no remesh seam in the glue)",
+    45	    glueSrc.includes('getAttribute("color")') && glueSrc.includes("needsUpdate") &&
+    46	    !glueSrc.includes("buildChunkMesh") && !glueSrc.includes("ensureChunk"));
+    47	  check("XS-1 pin: the teaching beat is wired in the guide chain's idiom, exactly at firstWarm",
+    48	    gameSrc.includes('playBeat("BEAT-warmsand")') &&
+    49	    gameSrc.includes('toast(BEAT_LINES["BEAT-warmsand"]') &&
+    50	    gameSrc.includes('"BEAT-warmsand": "The sand is warming under your paws'));  
+    51	}
+    52	
+    53	console.log(`\n${pass} passed, ${fail} failed`);
+    54	process.exit(fail ? 1 : 0);
+--- brace balance ---
+/tmp/c1591-xs1base-test3.mjs open 2195 close 2165 diff 30
+/tmp/c1591-xs1prod/test3.mjs open 2208 close 2178 diff 30
+/tmp/c1591-union open 2214 close 2184 diff 30
+/tmp/c1591-merged open 2214 close 2184 diff 30
+--- D1 prod (demo115) test3 tail structure: last 60 lines ---
+    hud.includes("scoreFloaterPrev = scoreNowD1;") &&
+    hud.indexOf("coinFloater(scoreFloatD1)") < hud.indexOf('("scoreline")'));
+  check("D1 pin: the material-yield floater idiom the pattern follows is untouched",
+    d1Game.includes("coinFloater(`+${yielded[b]} ${def.name} \u2014 in your pack`)"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== DIAG2 DONE ===

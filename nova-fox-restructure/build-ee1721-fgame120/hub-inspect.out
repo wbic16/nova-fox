@@ -1,0 +1,544 @@
+=== game3 standFeetY/surfaceStandY/riftEnd ===
+3018:// surfaceStandY's (the realm's generated ground, gravity-aware),
+3226:      // On the ground: surfaceStandY is the game's own stand
+3228:      mesh.position.set(p.bx + 0.5, surfaceStandY(state.realm, p.bx, p.bz) - 0.01, p.bz + 0.5);
+3268:// surfaceStandY), approach offers the quest (playBeat + the
+3305:    mesh.position.set(giver.bx + 0.5, surfaceStandY(state.realm, giver.bx, giver.bz) - 0.01, giver.bz + 0.5);
+3854:function tunnelEndSpec(end) {
+3872:function ensureTunnelsForLink(link) {
+7099:  // stand height is surfaceStandY's — the same gravity-aware helper
+7103:  // ceiling; under normal gravity surfaceStandY is exactly the old
+7112:  state.pos.set(a.x + 0.5, surfaceStandY(state.realm, a.x, a.z), a.z + 0.5);
+8614:// plane. standFeetY keeps riftEnd's convention (feet rest at
+8620:function standFeetY(realmId, x, z) {
+8625:function surfaceStandY(realmId, x, z) {
+8630:function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
+8637:      ? feetY : standFeetY(realmId, x, z),
+8703:function openRift(target, opts = {}) {
+8723:  // whose standFeetY convention stands as it was) no override
+8737:  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+8810:      surfaceStandY(state.realm, other.landX, other.landZ),
+8849:function beginTransit() {
+8855:  const tunnel = link.tunnel || ensureTunnelsForLink(link);
+8972:function transitStep(now, dt) {
+9040:function riftStep(now, dt) {
+9169:  const cy = surfaceStandY("workshop", 8, 8) + 1.55;
+9214:        surfaceStandY(view.realmId, a.x, a.z) + 1.62, a.z + 0.5);
+9304:        surfaceStandY(state.realm, land.landX, land.landZ),
+14978:    // gravity-aware stand (surfaceStandY) and the same gravDir
+14981:    state.pos.set(x + 0.5, surfaceStandY(state.realm, x, z), z + 0.5);
+=== world groundHeightAt/tunnelProgress/tunnelBlockAt/TUNNEL ===
+1586:  const h = sub.groundHeightAt(realmId, x, z);
+1611:// (groundHeightAt — which already reads this layer's slump through
+1615:  return sub.groundHeightAt(realmId, x, z);
+1636:    if (!snap.has(k)) snap.set(k, sub.groundHeightAt(realmId, x, z));
+1753:export function heightAt(realmId, x, z) {
+2951:    const cur = this.groundHeightAt(m.realmId, m.gx * 2 + 1, m.gy * 2 + 1);
+2952:    const nxt = this.groundHeightAt(m.realmId, bx, bz);
+2963:  groundHeightAt(realmId, bx, bz) {
+3825:export const TUNNEL_LEN = 15; // blocks of bore from the mouth plane
+3846:export function makeTunnel(crafter, endA, endB, ts) {
+3881:export function tunnelProgress(end, x, z) {
+3889:export function tunnelBlockAt(tunnel, realmId, x, y, z) {
+3894:  if (along < 0 || along > TUNNEL_LEN) return null;
+3903:    along === TUNNEL_LEN;
+3916:  const mirrorAlong = Math.min(along, TUNNEL_LEN - along);
+3918:  const homeward = along * 2 < TUNNEL_LEN;
+3957:      out.push({ kind: "tun", ts, tunnel: makeTunnel(crafter, a, b, ts) });
+5323:      const bx1 = end.mx + end.dx * TUNNEL_LEN, bz1 = end.mz + end.dz * TUNNEL_LEN;
+--- standFeetY context ---
+  motif.onLinkCleared(); // MW-3: the shift folds with the link, any cause
+}
+// One end of a rift link: the ground you land on (landX/landZ,
+// world coords) and its ring, facing back at the landing ground.
+// The near end's ring stands a few steps AHEAD of the opener,
+// where he can walk into it; the far end's ring stands a few
+// steps BEHIND the landing (behind = true) — the door a fox
+// steps out of is at his back, not in his path.
+// The surface a realm's gravity presses a fox to at this column,
+// and the two y-values the rift machinery needs from it (IP-1,
+// 2026-11-26 — Will: "the world still needs to still be playable
+// after the inversion"). Normally the ground: its top block is
+// heightAt, feet rest a hair above its face. Inverted, the surface
+// is the vault's underside: feet rest a hair below the CEIL_Y
+// plane. standFeetY keeps riftEnd's convention (feet rest at
+// feetY + 1) on both surfaces, so riftStep's dy reads ~0 for a fox
+// standing on either — before this, a ring always stood on the
+// ground and an inverted fox, ~25 blocks above it on the vault,
+// could never satisfy the crossing gate: portals were dead for
+// the rest of the day in an inverted realm.
+function standFeetY(realmId, x, z) {
+  if (sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0)
+    return CEIL_Y - 1;
+  return heightAt(realmId, Math.floor(x), Math.floor(z));
+}
+function surfaceStandY(realmId, x, z) {
+  if (sub.gravityOf(realmId, scrollOfBlock(x), scrollOfBlock(z)) < 0)
+    return CEIL_Y - 0.01;
+  return heightAt(realmId, Math.floor(x), Math.floor(z)) + 1.01;
+}
+function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
+  const dirx = -Math.sin(yaw), dirz = -Math.cos(yaw);
+  const off = behind ? -3.4 : 3.4;
+  const x = landX + dirx * off, z = landZ + dirz * off;
+  return {
+    realmId, landX, landZ, x, z,
+    feetY: feetY !== undefined
+      ? feetY : standFeetY(realmId, x, z),
+    faceYaw: Math.atan2(landX - x, landZ - z),
+  };
+}
+// Stand the local end of the standing link in the world: the ring,
+// wearing the far realm's accent, and the live view through it —
+// which looks at the OTHER end's landing ground.
+function showRiftEnd(which) {
+  const link = state.riftLink;
+  if (!link) return;
+  if (state.rift) {
+    scene.remove(state.rift.mesh);
+    state.rift = null;
+    disposePortalView();
+  }
+  const end = link[which], other = link[which === "a" ? "b" : "a"];
+  const viewTarget = which === "a" ? link.target : {
+    type: "point", realmId: other.realmId,
+    bx: Math.floor(other.landX), bz: Math.floor(other.landZ),
+  };
+  const mesh = new THREE.Group();
+  // The ring's form is the jump it spans (Will, 2026-11-24 —
+  // Leg A): its size and facets are computed from the coordinate
+  // difference between the two ends' realms in subspace
+  // (riftRingGeometry, world.js) — a near door stands small and
+  // coarse, a far one large and smooth. No table: the geometry
+  // is the difference, read off the realms' CYOA-derived coords.
+  const geo = riftRingGeometry(end.realmId, other.realmId);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(geo.radius, geo.tube, 10, geo.segments),
+    new THREE.MeshBasicMaterial({ color: paletteFor(other.realmId).accent }));
+  let viewOk = false;
+  try {
+    if (!portalRT) portalRT = new THREE.WebGLRenderTarget(320, 320);
+    buildPortalView(viewTarget);
+    viewOk = true;
+  } catch (err) {
+    disposePortalView();
+    viewOk = false;
+  }
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(geo.disc, geo.segments),
+    viewOk
+      ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+      : new THREE.MeshBasicMaterial({
+          color: RIFT_TINT[other.realmId] ?? 0x0e4d8f,
+          transparent: true, opacity: 0.5, side: THREE.DoubleSide,
+        }));
+  mesh.add(ring);
+  mesh.add(disc);
+  // The ring's center rides 0.65 from the fox's foot plane toward
+  // his body — above it on the ground, below it on the vault
+  // (IP-1): an inverted end's ring hangs under the vault where
+  // the fox walks, not down at the ground he cannot reach.
+  const ringY = end.feetY + 1 + 0.65 *
+    (sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)) < 0 ? -1 : 1);
+  mesh.position.set(end.x, ringY, end.z);
+  mesh.lookAt(end.landX, ringY, end.landZ);
+  scene.add(mesh);
+  state.rift = {
+    target: viewTarget, end: which, x: end.x, z: end.z,
+    feetY: end.feetY, mesh, disc, faceYaw: end.faceYaw, viewOk,
+    armed: false, geo,
+  };
+  if (viewOk) renderPortalView(performance.now(), true);
+}
+function openRift(target, opts = {}) {
+  motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+  closeRift();
+  const dest = portalDestInfo(target);
+  // Both ends planted now (Will, 2026-11-24: not a 1-way trip):
+  // the near end at the fox's ground, the far end at the landing
+  // the tune names — a realm's Arrival, or a page's center.
+  // No feetY override (portal fix, EE 954): the near end's ground
+  // is the ring's own ground, computed by riftEnd from the ring's
+  // position — anchoring it to the opener's feet made rings opened
+  // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+  // F-GAME-60: underground in the Hall, the near end grounds at
+  // the FOX'S standing level, not the ring column's heightAt —
+  // heightAt over the dungeon is the terrain surface far above
+  // the hall floor, so a tune played in the Hall planted its ring
+  // up at the surface and riftStep's |dy| < 2.4 walk-through
+  // trigger could never fire: the taught port was dead. The
+  // evidence is the world's own: inTheHall says the fox is in
+  // the Hall, and heightAt at his column stands far above his
+  // standing feetY. Above ground (and under inverted gravity,
+  // whose standFeetY convention stands as it was) no override
+  // passes: riftEnd grounds the ring on its own column exactly
+  // as before (the EE 954 slope rule stands untouched).
+  const foxFeetY = Math.floor(state.pos.y - 1.01);
+  const underHall = state.realm === DUNGEON.realm &&
+    sub.gravityOf(state.realm, scrollOfBlock(state.pos.x), scrollOfBlock(state.pos.z)) >= 0 &&
+    inTheHall(state.pos.x, state.pos.y, state.pos.z) &&
+    heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z)) - foxFeetY > 2.4;
+  const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw,
+    underHall ? foxFeetY : undefined);
+  const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+    state.yaw, undefined, true);
+  state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0, silent: !!opts.silent };
+  sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+  ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+  motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+  showRiftEnd("a");
+  sfx.portal();
+  // opts.silent (F-GAME-56): a rescue plants its return rift with
+  // no toast — the place the fox wakes in is never named to him.
+  if (!opts.silent) toast(target.type === "realm"
+    ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+    : target.type === "portal"
+      ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
+          call: "A rift opens — and somewhere far away, it rings. Walk through.",
+          weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
+          round: "A rift opens — round, and returning. Walk through.",
+          workshop: "A rift opens — The Workshop waits beyond it. Walk through." }[target.kind]
+        || "A rift opens — a far-off place in this world. Walk through."
+    : "A rift opens — a far-off place in this world. Walk through.", 6000);
+}
+// Carry one thing of the dark through the standing link: it steps
+// out around the far ring, offset from that ring as it stood to
+// the near one, and never closer than minEmerge — a thing that
+// emerges inside the far ring's own threshold would only blunder
+// straight back.
+function carryMonsterThrough(m, fromEnd, offX, offZ, minEmerge) {
+  const link = state.riftLink;
+--- tunnelEndSpec ---
+  };
+  step();
+}
+
+function solverSubmitResult(outputHash) {
+  if (!solverSession.running || solverSession.unit === null) return;
+  const unitId = solverUnitId(solverSession.unit);
+  queueEcoLine(BACKEND.solverCoord,
+    solverResultLine(unitId, outputHash, playerName, solverSession.nonce, Date.now()));
+  solverSession.completed += 1;
+  solverSession.unit = null;
+  // One flush, in solverClaimNext, drains the result and then the
+  // next claim in order (two flushes in flight at once can post an
+  // outbox segment twice — the scroll forgives it, but once is
+  // cleaner). The read-back runs reconcileSolver — the mint lands
+  // there, and on the 20 s cadence flush besides.
+  solverClaimNext();
+}
+
+// One end of a rift link, as a tunnel end spec: the ring's own
+// cell, the walk direction snapped to its axis (the direction
+// from the landing toward the ring — the way the fox walks in),
+// the ring's ground (riftEnd's feetY: feet rest at feetY + 1 on
+// either surface), and the realm's down at the mouth.
+function tunnelEndSpec(end) {
+  const rawX = end.x - end.landX, rawZ = end.z - end.landZ;
+  const dx = Math.abs(rawX) >= Math.abs(rawZ) ? (Math.sign(rawX) || 1) : 0;
+  const dz = dx === 0 ? (Math.sign(rawZ) || 1) : 0;
+  return {
+    realmId: end.realmId, mx: Math.floor(end.x), mz: Math.floor(end.z),
+    dx, dz, floorY: end.feetY,
+    gdir: sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)),
+  };
+}
+
+// Serve-or-craft for a freshly opened link: a standing wormhole
+// (any fox's) whose mouths stand at BOTH of this link's ends
+// serves it (EE 1119: both ends, never either end alone).
+// Otherwise this fox crafts one — retiring his own
+// older wormhole between the same pair first (its record is
+// queued BEFORE the new craft, one tick older, so the resolver
+// reads the replacement in order).
+function ensureTunnelsForLink(link) {
+  const a = tunnelEndSpec(link.a), b = tunnelEndSpec(link.b);
+  const standing = resolveTunnels(tunnelKnownRecords());
+  const served = standing.find((t) => tunnelServesLink(t, link.a, link.b)) || null;
+  if (served) { link.tunnel = served; return served; }
+  const ts = Date.now();
+  const old = standing.find((t) => t.crafter === playerName &&
+    ((t.ends.a.realmId === a.realmId && t.ends.b.realmId === b.realmId) ||
+     (t.ends.a.realmId === b.realmId && t.ends.b.realmId === a.realmId)));
+  if (old) queueEcoLine(BACKEND.tunnelCoord, tunnelRetireLine(playerName, a.realmId, b.realmId, ts));
+  const tun = makeTunnel(playerName, a, b, ts + (old ? 1 : 0));
+  queueEcoLine(BACKEND.tunnelCoord, tunnelLine(tun));
+  persistEcoOutbox();
+  link.tunnel = tun;
+  reconcileTunnels(); // the bore is stamped at once; the chart catches up
+  return tun;
+}
+
+function updateSyncLabel() {
+  const el = document.getElementById("syncline");
+  if (!el) return;
+  const waiting = marksWaiting();
+  const queued = `${waiting} mark${waiting === 1 ? "" : "s"} waiting`;
+  if (!BACKEND.online) {
+    el.textContent = `can't reach the shared map — you're playing on your own · ${queued} on this machine`;
+  } else if (gameToken()) {
+    el.textContent = waiting
+      ? `signed in — your marks are saving to the shared map · ${queued}`
+      : "signed in — your marks save to the shared map as you make them";
+--- transitStep ---
+// crossThroughRift — the same arrival every crossing has always
+// taken — and he steps out of the far ring with the far bore at
+// his back. Walking back out the way he came unmakes the
+// crossing, and nothing else does: no timer, no grip, no screen
+// warp. The far disc and a drift of motes dress the bore's far
+// end — a view, honestly a view, of where the walk leads.
+// Named limit: the bore is straight and axis-aligned, because a
+// curved passage cannot be honest blocks in this engine.
+
+function beginTransit() {
+  if (state.transit || !state.rift || !state.riftLink) return;
+  const link = state.riftLink, r = state.rift;
+  const fromEnd = r.end;
+  const other = link[fromEnd === "a" ? "b" : "a"];
+  const carried = computeCarried(r);
+  const tunnel = link.tunnel || ensureTunnelsForLink(link);
+  state.flying = false; // the tunnel is walked, not flown
+  state.transit = { link, fromEnd, other, carried, tunnel, t0: performance.now(), crossed: false };
+  motif.onTransitBegin(); // MW-3: the shift folds at transit entry — it never rides the traversal track
+  buildTransitMeshes(state.transit);
+  flashPortal();
+  sfx.portal();
+  sub.log("transit", `${realmName(state.realm)} — the walk through begins`,
+    "the tunnel stands in the world; the crossing waits at its far end");
+}
+
+// The bore's dressing: the far disc — the ring's own live view,
+// standing at the passage's end, visible the whole walk — and a
+// slow drift of motes, the tunnel's weather. Dressing only: the
+// passage itself is blocks.
+function buildTransitMeshes(T) {
+  disposeTransitMeshes();
+  const tun = T.tunnel;
+  if (!tun) return;
+  const end = tunnelEndAt(tun, state.realm);
+  if (!end) return;
+  const group = new THREE.Group();
+  const fx = end.mx + end.dx * (TUNNEL_LEN - 1) + 0.5;
+  const fz = end.mz + end.dz * (TUNNEL_LEN - 1) + 0.5;
+  const fy = end.floorY + 1 + 1.65 * end.gdir;
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(1.7, 24),
+    state.rift && state.rift.viewOk && portalRT
+      ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+      : new THREE.MeshBasicMaterial({
+          color: RIFT_TINT[T.other.realmId] ?? 0x0e4d8f,
+          transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  disc.position.set(fx, fy, fz);
+  disc.lookAt(end.mx + 0.5, fy, end.mz + 0.5);
+  group.add(disc);
+  const N = 90;
+  const pos = new Float32Array(N * 3);
+  const seeds = [];
+  for (let i = 0; i < N; i++) {
+    seeds.push({
+      a: (kernels.hash(`tunmote|${i}|a`) % 1000) / 1000,
+      b: (kernels.hash(`tunmote|${i}|b`) % 1000) / 1000,
+      c: (kernels.hash(`tunmote|${i}|c`) % 1000) / 1000,
+      sp: 0.5 + (kernels.hash(`tunmote|${i}|d`) % 60) / 100,
+    });
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  // EE 1037 (item 2): the tunnel's weather takes the braid — the
+  // two strands of the corpus's emblem language, burnt orange and
+  // steel blue, alternating mote by mote down the bore, breathing
+  // on the slow shimmer in stepTransitMotes.
+  const cols = new Float32Array(N * 3);
+  const braidA = new THREE.Color(0xe28816), braidB = new THREE.Color(0x1f598e);
+  for (let i = 0; i < N; i++) {
+    const c = i % 2 ? braidA : braidB;
+    cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  const motes = new THREE.Points(geo, new THREE.PointsMaterial({
+    vertexColors: true, size: 0.14, transparent: true, opacity: 0.75, depthWrite: false,
+  }));
+  motes.frustumCulled = false;
+  group.add(motes);
+  // F-GROK-14: the bore's own light. The lining is real geometry,
+  // but nothing lights it in there: the world's hemisphere and sun
+  // reach a carved tube only at a graze, the fox's lamp is his own
+  // to switch (and off by default), and half the kaleido checker —
+  // the whole far half's majority — is the far realm's dark stone.
+  // Shaded so, mid-bore the walls sat within a few counts of the
+  // fog colour and the passage read as empty dark with a cyan rim
+  // (the far disc). So a point light rides with the fox for the
+  // walk, stepped in stepTransitLight — dressing like the disc and
+  // the motes: present for the crossing, gone with it. It lights
+  // the carved blocks themselves; the tunnel stays geometry, only
+  // now it can be seen the whole way through.
+  const boreLamp = new THREE.PointLight(0xd6e6ff, 6, 18, 1.2);
+  group.add(boreLamp);
+  scene.add(group);
+  T.meshes = group;
+  T.motes = motes;
+  T.moteSeeds = seeds;
+  T.moteEnd = end;
+  T.lamp = boreLamp;
+  stepTransitMotes(T, performance.now());
+  stepTransitLight(T);
+}
+
+function stepTransitMotes(T, now) {
+  if (!T.motes || !T.moteEnd) return;
+  // The current within the stillness: the drift breathes, slowly.
+  T.motes.material.opacity = 0.58 + 0.22 * (0.5 + 0.5 * Math.sin(now / 900));
+  const end = T.moteEnd;
+  const pos = T.motes.geometry.attributes.position;
+  for (let i = 0; i < T.moteSeeds.length; i++) {
+    const sd = T.moteSeeds[i];
+    const along = ((sd.a + now * 0.000012 * sd.sp) % 1) * (TUNNEL_LEN - 2) + 0.5;
+    const wob = now * 0.0004 * sd.sp + sd.b * 6.283;
+    const lat = Math.sin(wob) * 1.1;
+    const up = 0.6 + sd.c * 2.2 + Math.cos(wob * 0.7) * 0.3;
+    pos.setXYZ(i,
+      end.mx + 0.5 + end.dx * along + (end.dz !== 0 ? lat : 0),
+      end.floorY + 1 + up * end.gdir,
+      end.mz + 0.5 + end.dz * along + (end.dx !== 0 ? lat : 0));
+  }
+  pos.needsUpdate = true;
+}
+
+// F-GROK-14: the bore light rides at the fox's eye, so the lining
+// is lit around him wherever he stands in the passage — the near
+// rings by its full throw, the far mouth by its tail.
+function stepTransitLight(T) {
+  if (!T.lamp) return;
+  const eye = eyePos();
+  T.lamp.position.set(eye.x, eye.y, eye.z);
+}
+
+function transitStep(now, dt) {
+  const T = state.transit;
+  if (!T) return;
+  if (state.dead) { endTransit(); return; }
+  const r = state.rift;
+  if (!r || !state.riftLink) { endTransit(); return; }
+  sfx.whirr(true); // A2-CARVE: the bore whirrs all through the walk
+  if (r.viewOk) renderPortalView(now);
+  stepTransitMotes(T, now);
+  stepTransitLight(T); // F-GROK-14: the lining stays lit the whole walk
+  if (T.crossed) return;
+  const tun = T.tunnel;
+  if (!tun) {
+    // No tunnel could be crafted or found (its record could not
+    // be composed): the ring alone remains, and crossing at its
+    // disc is the honest remainder — never a faked passage.
+    T.crossed = true;
+    crossThroughRift(T.carried);
+    endTransit();
+    return;
+  }
+  const end = tunnelEndAt(tun, state.realm);
+  if (!end) { endTransit(); return; }
+  const p = tunnelProgress(end, state.pos.x, state.pos.z);
+  if (p.along >= TUNNEL_LEN - 3) {
+    T.crossed = true;
+    crossThroughRift(T.carried); // the arrival is the crossing's own
+    endTransit();
+    return;
+  }
+  if (p.along < -2 || Math.abs(p.lat) > 3) {
+    // Walked back out, or strayed out of the bore's line: the
+    // crossing is unmade by the fox's own feet. The ring disarms,
+    // so stepping back in is a fresh decision, not a hair trigger.
+    endTransit();
+    if (state.rift) state.rift.armed = false;
+    toast("You step back out of the tunnel — the crossing unmade.", 2200);
+  }
+}
+
+function disposeTransitMeshes() {
+  const T = state.transit;
+  if (T && T.meshes) {
+    scene.remove(T.meshes);
+    T.meshes = null;
+    T.motes = null;
+    T.lamp = null;
+  }
+}
+
+function endTransit() {
+  motif.onTransitEnd(!!(state.transit && state.transit.crossed)); // MW-3: arrival holds the fold; an abort lets the standing link's motif return fresh
+  disposeTransitMeshes();
+  sfx.whirr(false);
+  state.transit = null;
+}
+
+// Play 1 (A2-CARVE, ported from A2-PORTAL): a standing portal
+// pulsates and whirrs — it never spins. The ring breathes (scale,
+// all axes together); the whirr sounds while the fox is within
+// earshot of the carved mouth.
+function pulseRift(now, dist) {
+  const r = state.rift;
+  if (!r) return;
+  r.mesh.scale.setScalar(1 + 0.045 * Math.sin(now / 240));
+  sfx.whirr(dist < 12);
+}
+
+function riftStep(now, dt) {
+  const r = state.rift, link = state.riftLink;
+  if (!r || !link) return;
+  pulseRift(now, Math.hypot(state.pos.x - r.x, state.pos.z - r.z));
+  if (r.viewOk) renderPortalView(now);
+  else r.disc.material.opacity = 0.42 + 0.14 * Math.sin(now / 280);
+  const dx = state.pos.x - r.x, dz = state.pos.z - r.z;
+  const dist2 = dx * dx + dz * dz;
+  // The leash (Will, 2026-11-24): the rift stands while the fox is
+  // within range of the end he is at, and folds when he is not.
+  if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+    closeRift();
+    toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+    banterFire({ type: "riftFold" });
+    return;
+  }
+  // The door is not the fox's alone: a thing of the dark that
+  // blunders into the standing ring crosses by itself.
+  for (const m of sub.monsters) {
+    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar" && m.kind !== "mesa" && m.kind !== "moss") || m.realmId !== state.realm) continue;
+    if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+    const p = monsterWorldPos(m);
+    const mdx = p.x - r.x, mdz = p.z - r.z;
+    if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+      carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+  }
+  // A crossing arms only once the fox has stepped clear of the
+  // ring he stepped out of — the same door, never a hair trigger.
+  if (!r.armed) {
+    if (dist2 > 4) r.armed = true;
+    return;
+  }
+  const dy = (state.pos.y - 1.01) - r.feetY;
+  // The trigger is the visible disc itself (portal fix, EE 954):
+  // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+  // the disc dead (PORTAL-DIAGNOSIS.md, defect 1).
+  if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)
+    beginTransit(); // EE 995 (items 5+6): the rift is walked through now
+}
+
+function playChord(chord) {
+  const { sx, sy } = playerScroll();
+  // The day's tune (DESIGN.md): today's chord goes to today's page,
+  // whoever plays it, from the home meadow.
+  const daily = dailyPocket(todayStr());
+  let target = chordTarget(sub, state.realm, sx, sy, chord, state.pocketChord);
+  if (state.realm === daily.realmId &&
+      chord.length === daily.chord.length &&
+      chord.every((n, i) => n === daily.chord[i]) &&
+      !(target.type === "realm")) {
+    target = { type: "pocket", realmId: daily.realmId, sx: daily.sx, sy: daily.sy, chord: daily.chord };
+  }
+  banterFire({ type: "chord",
+    seq: banterSeqNotes.length ? [...banterSeqNotes] : [...chord],
+    targetKey: target.type === "realm" ? `realm:${target.realmId}`
+      : target.type === "portal" ? `portal:${target.code}:${target.realmId}:${target.sx},${target.sy}`
+      : target.type === "pocket" ? `pocket:${target.realmId}:${target.sx},${target.sy}`
+      : `stay:${state.realm}:${sx},${sy}`,
+    targetRealm: target.realmId || state.realm,
+    inHall: state.realm === "nova" &&
+      inDungeon(Math.floor(state.pos.x), Math.floor(state.pos.z)),

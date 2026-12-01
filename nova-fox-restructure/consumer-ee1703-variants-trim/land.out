@@ -1,0 +1,93 @@
+=== CONSUMER EE1703 LAND variants-trim -> demo162 ===
+now=2026-11-30T06:39:19-06:00 EE_NOW=1703
+origin_exo=db9dbb07873d583ca00f0e2902de683d29b43ae6
+--- trim tree diff demo160 vs demo161 (excluding assets snapshots) ---
+Only in /home/wbic16/nf-trim-ee1697/builds/demo161/assets: 1685
+Files /home/wbic16/nf-trim-ee1697/builds/demo160/index.html and /home/wbic16/nf-trim-ee1697/builds/demo161/index.html differ
+Files /home/wbic16/nf-trim-ee1697/builds/demo160/lite.html and /home/wbic16/nf-trim-ee1697/builds/demo161/lite.html differ
+Files /home/wbic16/nf-trim-ee1697/builds/demo160/page3.html and /home/wbic16/nf-trim-ee1697/builds/demo161/page3.html differ
+Files /home/wbic16/nf-trim-ee1697/builds/demo160/regen-variants.py and /home/wbic16/nf-trim-ee1697/builds/demo161/regen-variants.py differ
+Files /home/wbic16/nf-trim-ee1697/builds/demo160/test3.mjs and /home/wbic16/nf-trim-ee1697/builds/demo161/test3.mjs differ
+Files /home/wbic16/nf-trim-ee1697/builds/demo160/variants-registry.json and /home/wbic16/nf-trim-ee1697/builds/demo161/variants-registry.json differ
+Preparing worktree (new branch 'ee1703-consumer')
+Updating files:  97% (1630/1674)Updating files:  98% (1641/1674)Updating files:  99% (1658/1674)Updating files: 100% (1674/1674)Updating files: 100% (1674/1674), done.
+HEAD is now at db9dbb0 demo160: stamp NF_SHIP_EE:1702
+wt_exit=0
+head=db9dbb07873d583ca00f0e2902de683d29b43ae6 status=0
+#!/bin/bash
+# copy-tree.sh — copy a Nova Fox demo tree WITHOUT its generated
+# per-epoch snapshot dirs (GATE-RULES rule 6, EE 1631). The new tree's
+# own build regenerates exactly one snapshot dir: its own EE.
+# Usage: copy-tree.sh builds/demo141 builds/demo142
+set -euo pipefail
+src=${1:?usage: copy-tree.sh <src-tree> <dst-tree>}
+dst=${2:?usage: copy-tree.sh <src-tree> <dst-tree>}
+[ -d "$src" ] || { echo "no such tree: $src" >&2; exit 1; }
+[ ! -e "$dst" ] || { echo "destination exists: $dst" >&2; exit 1; }
+left=$(find "$src/assets" -maxdepth 1 -type d -regextype posix-extended -regex '.*/[0-9]+' 2>/dev/null | wc -l)
+rsync -a --exclude 'assets/[0-9]*/' "$src/" "$dst/"
+echo "copy-tree: $src -> $dst (left behind $left generated snapshot dirs; new tree size $(du -sh "$dst" | cut -f1))"
+copy_exit=0
+copy-tree: builds/demo160 -> builds/demo162 (left behind 0 generated snapshot dirs; new tree size 18M)
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+demo162_NF:
+      1 NF_SHIP_EE:1702
+copied regen-variants.py f9b3eccd5145bebe3a6881c55d72416a0925d75f9c4ea41814a62f7213b3bb8d  builds/demo162/regen-variants.py
+copied variants-registry.json 0eb21a3c030a5622b77109299a659a263ee63c231c713953fd3defd9d4182368  builds/demo162/variants-registry.json
+copied test3.mjs d1804bb4cf99093689c307c2cf206a218a996afb0746287bf39942aaa8b66032  builds/demo162/test3.mjs
+merge_file_exit=0
+page3_merged_sha=2240d53c5fac0f3715afdc78a5c71047b005460f69119d87cd8990d2d3684d8d  builds/demo162/page3.html
+page3_NF_in_source:
+Nova Fox (EE1702)
+game3_vs_demo160:
+IDENTICAL
+built_module_vs_demo160:
+IDENTICAL
+27:# demo30: --lite emits, in the same run, the Full artifact (index.html,
+30:LITE = "--lite" in sys.argv
+build_exit=0
+music: 12 loops -> assets/1702/music/ (7807978 bytes, sha256 manifest)
+narration: 38 beats embedded, 28 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6592517 bytes (module 6514096 bytes)
+build_lite_exit=0
+git-guard: builds/demo162/assets/1702 ignored + untracked (rule 6 holds)
+package: phext 2175730 B -> gz 504652 B (0.232), 49 scrolls
+lite.html (Lite loader): 10856 bytes
+assets/1702/: 54 files + manifest.json
+07ae5f396df9ba663b2138e0b2e130b4c01b2f85e3801c805d9f1da83a5b5f44  index.html
+75815e91b18d39e344cdf8a9c672c223233d67d63d0ba50aa0da160ec4623eef  lite.html
+index_NF:
+      1 NF_SHIP_EE:1702
+title:
+<title>Nova Fox (EE1702)</title>
+--- demo162 vs demo160 diff (whole tree, excl assets snapshots) ---
+Only in builds/demo162/assets: 1702
+Files builds/demo160/index.html and builds/demo162/index.html differ
+Files builds/demo160/lite.html and builds/demo162/lite.html differ
+Files builds/demo160/page3.html and builds/demo162/page3.html differ
+Files builds/demo160/regen-variants.py and builds/demo162/regen-variants.py differ
+Files builds/demo160/test3.mjs and builds/demo162/test3.mjs differ
+Files builds/demo160/variants-registry.json and builds/demo162/variants-registry.json differ
+--- archive integrity after regen/build ---
+751918157675731b5c2654d5f4ea340b784f3fe263829f6733f7219058fc9648  /home/wbic16/nf-variants/manifest.json
+d725407a73ef6d20fc39191629c3b7f8586bd17c127fff5831200afa06b01660  /home/wbic16/nf-variants/fragments.json
+11
+regen-variants: verify OK — 2 listed pins on the registry and page surfaces, 11 pins on the archive surfaces, stamp NF_SHIP_EE:1702 is not a pin
+--- unit ---
+unit_exit=0
+  ok  dial: an unlocked fox may shift again, once the write gap has passed
+2413 passed, 0 failed
+status:
+?? builds/demo162/
+status_count_all=1
+=== LAND DONE (no commit yet) ===

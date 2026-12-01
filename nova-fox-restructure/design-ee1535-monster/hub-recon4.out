@@ -1,0 +1,603 @@
+===game3 PORTAL_ORDER===
+10330:const PORTAL_ORDER = ["trust", "ashfall", "logos", "willow", "elven", "delta",
+10338:  $("realms-list").innerHTML = PORTAL_ORDER.map((id) => realmById(id)).filter(Boolean).map((r) => {
+      location.reload();
+    } catch (e) {
+      saveNote("that file is not a Nova Phox save copy — nothing was loaded.");
+    }
+  };
+  reader.readAsText(file);
+}
+function saveNote(msg) {
+  const el = document.getElementById("save-note");
+  if (el) el.textContent = msg;
+}
+function renderSaveState() {
+  const el = document.getElementById("save-state");
+  if (!el) return;
+  const btn = document.getElementById("btn-login-save");
+  if (!BACKEND.online) {
+    el.textContent = "No connection right now: your record and your waiting marks live on this machine. Saving a copy locally keeps them safe.";
+    if (btn) btn.textContent = "log in to save your game (needs a connection)";
+  } else if (gameToken()) {
+    el.textContent = "You're signed in: your marks save to the shared map as you make them.";
+    if (btn) btn.textContent = "signed in — saving is on";
+===buildMonsterMesh===
+4640:function buildMonsterMesh(kind) {
+4882:const MONSTER_INTROS = {
+4903:  const intro = MONSTER_INTROS[introKindKey(kind)];
+4908:  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+4920:function introKindKey(kind) {
+5067:      mesh = buildMonsterMesh(m.kind);
+5148:      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+7095:    const mesh = buildMonsterMesh(m.kind);
+8705:// side (+x) of buildMonsterMesh() -- the design page's named
+    });
+    m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+    mats.push(m);
+    return m;
+  };
+  const dark = mat(0x0a1230, 0x0033aa, 0.9);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+  body.position.y = 0.95;
+  g.add(body);
+  const studMat = mat(0x101c44, 0x0044cc, 0.7);
+  for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+    const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+    stud.position.set(dx, 1.52, dz);
+    g.add(stud);
+  }
+  const legMat = mat(0x05080f, 0x000000, 0);
+  for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+    leg.position.set(dx, 0.22, dz);
+    g.add(leg);
+  }
+  const eyeMat = mat(0x140a00,
+    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+  if (kind === "guardian") eyeMat.userData.isEye = true;
+  for (const dz of [0.2, -0.2]) {
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+    eye.position.set(0.54, 1.05, dz);
+    g.add(eye);
+  }
+  if (kind === "wisp") {
+    // Pale plastic, gentle — clearly not of the dark.
+    dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+    studMat.color.set(0xf2faff);
+  }
+  if (kind === "guardian") {
+    g.scale.setScalar(1.7);
+    // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+    // the same shared canvas as the Deep Stone's emblem, worn where
+    // the devotari figures carry their light. Its brightness is the
+    // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+    // full in the exposure. Canon: the Heart is its weak point.
+    const heart = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.66, 0.66),
+      new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+        opacity: 0.16, depthWrite: false }));
+    heart.position.set(0.56, 1.12, 0);
+    heart.rotation.y = Math.PI / 2;
+    g.add(heart);
+    g.userData.heartMesh = heart;
+---mesh branches---
+210:      if (this.ctx.state === "suspended") this.ctx.resume();
+278:    this.partial(hz, { peak: el === "-" ? 0.09 : 0.07, decay: el === "-" ? 0.32 : 0.12 });
+329:    if (kind === "flicker") {
+333:    } else if (kind === "bracehold") {
+337:    } else if (kind === "stratum") {
+341:    } else if (kind === "thicket") {
+345:    } else if (kind === "withe") {
+349:    } else if (kind === "bloom") {
+353:    } else if (kind === "reach") {
+357:    } else if (kind === "pale") {
+361:    } else if (kind === "undercut") {
+365:    } else if (kind === "husk") {
+368:    } else if (kind === "guardian") {
+371:    } else if (kind === "wisp") {
+380:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+381:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+608:  const m = (typeof settingsMusic === "number" && isFinite(settingsMusic))
+847:    if (want === "BASE") this.playBase(state.realm, fade);
+848:    else if (want === "TRANSIT") {
+851:    } else if (want === "FIGHT") {
+865:    if (prev === "TRANSIT" && want === "BASE" &&
+896:      if (this.curState === "BASE" && !this.pendingSwap) this.playBase(state.realm);
+1376:    const variant = (typeof state !== "undefined" && state.scheme === "AWEF")
+1425:        if (st && st.status === "ready") src = st.url;
+1482:      if (pr && typeof pr.catch === "function") {
+1488:          if (err && err.name === "NotAllowedError") {
+1653:  if (sfx.ctx && sfx.ctx.state === "running") {
+1664:    if (sfx.ctx && sfx.ctx.state === "suspended") sfx.ctx.resume();
+1669:    if (v && $("intro-viewer").style.display === "block") {
+1671:      if (pr && typeof pr.catch === "function") pr.catch(() => {});
+1786:  if (realmId === "ashfall") tags.push("cinders", "wet");
+1836:  if (state.realm === "nova") {
+1877:    startVisible: state.realm === "nova" && startDist <= 100 &&
+1880:    lookTowardStart: state.realm === "nova" && startDist > 10 && startDist <= 150 &&
+1883:    inHall: state.realm === "nova" && inDungeon(bx, bz),
+1885:    ambienceCinders: state.realm === "ashfall" });
+1935:  if (realmId === "workshop") syncViewports();
+2036:    if (typeof ctl.extras === "boolean") state.extras = ctl.extras;
+2065:  if (step && step.id === "move" && !state.guideDone) renderGuide();
+2109:    b[a.id] = typeof stored[a.id] === "string" ? stored[a.id] : a.def;
+2507:            ? { name, score: +sc, date, daily: daily === "1", ts: +ts }
+2660:        } else if (res.reason === "spent" || res.reason === "unknown" || res.reason === "format") {
+2776:  .filter((q) => q && typeof q.character === "string");
+2885:      if (st === "already-home") {
+3047:  const sub = typeof p.sub === "string" ? p.sub : "";
+3048:  const name = typeof p.name === "string" ? p.name : "";
+3438:  if (m.type === "progress") {
+3442:  } else if (m.type === "result") {
+3936:  return realmId === "workshop"
+4276:  tellingDoor.visible = state.realm === "nova";
+4478:    const mat = kind === "glow"
+4672:    kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+4673:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4674:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4675:  if (kind === "guardian") eyeMat.userData.isEye = true;
+4681:  if (kind === "wisp") {
+4686:  if (kind === "guardian") {
+4702:  if (kind === "husk") {
+4719:  if (kind === "bracehold") {
+4733:  if (kind === "flicker") {
+4744:  if (kind === "undercut") {
+4759:  if (kind === "stratum") {
+4776:  if (kind === "thicket") {
+4793:  if (kind === "withe") {
+4811:  if (kind === "bloom") {
+4831:  if (kind === "reach") {
+4849:  if (kind === "pale") {
+4921:  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+4922:  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+4923:  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+4924:  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+4925:  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+4926:  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+4927:  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+4928:  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+4929:  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+4930:  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+4945:  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+4946:  else if (st === "telegraph") target = 0.9;
+4947:  else if (st === "rush") target = 0.85;
+4948:  else if (st === "wind") target = 0.7;
+4953:  if (st === "telegraph") {
+4988:  const y = m.kind === "guardian"
+5006:      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+5081:    if (m.kind === "wisp") target = 1;
+5116:      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+5119:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+5122:      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+5136:      if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
+5261:  if (it.kind === "lance") {
+5276:  } else if (it.kind === "sword") {
+5278:  } else if (it.kind === "muffin") {
+5370:  const show = state.realm === "nova" && !sub.questDone && !playerInHall();
+5483:  if (def.kind === "muffin") { state.hp = Math.min(state.maxHp, state.hp + (def.heal || MUFFIN_HEAL)); }
+5484:  if (def.kind === "lance") { state.ownsLance = true; state.weapon = "lance"; }
+5489:  if (def.kind === "sword") {
+5493:  if (def.kind === "swift") state.charms.swift = true;
+5494:  if (def.kind === "bright") state.charms.bright = true;
+5495:  if (def.kind === "ward") { state.charms.ward = true; state.wardCharge = 1; }
+5523:  if (axis === "y" && Math.abs(delta) > 0.4) {
+5535:  if (axis === "x") {
+5539:  } else if (axis === "z") {
+5608:  const mv = state.scheme === "AWEF"
+6002:  return scheme === "AWEF" ? "CLICK" : "F";
+6011:  $("striker-word").style.display = label === "STRIKE" ? "none" : "block";
+6034:    (m) => m.kind === "guardian" && m.realmId === state.realm);
+6074:    if (ev.action === "morph") {
+6079:    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+6080:    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+6082:      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+6083:      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+6084:    } else if (ev.action === "lunge") {
+6092:    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+6136:      if (m.kind === "wisp") return; // the training thing cannot hurt you
+6141:      if (m.kind === "guardian") setGuardianEncounter(true);
+6170:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+6191:        if (m.kind === "guardian") {
+6201:          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+6224:      if (!m.alive || m.realmId !== state.realm || m.kind === "wisp") continue;
+6275:    toast(next === "sword" ? "The Small Sword is already in hand."
+===hurt/morph===
+      // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+      this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+      this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+    } else if (kind === "bracehold") {
+      // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+      this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+    } else if (kind === "stratum") {
+      // THE STRATUM: a dry layered crack — band splitting from band.
+      this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+      this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+    } else if (kind === "thicket") {
+      // THE THICKET: a dry rustle and snap — stems parting, a stem breaking.
+      this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+      this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+    } else if (kind === "withe") {
+      // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+      this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+      this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+    } else if (kind === "bloom") {
+      // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+      this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+      this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+    } else if (kind === "reach") {
+      // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+      this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+      this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+    } else if (kind === "pale") {
+      // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+      this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+      this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+    } else if (kind === "undercut") {
+      // THE UNDERCUT: a low wet scrape — the cut answering back.
+      this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+      this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+    } else if (kind === "husk") {
+      this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+      this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+    } else if (kind === "guardian") {
+      this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+      this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+    } else if (kind === "wisp") {
+      this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+    } else {
+      this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+      this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+    }
+  },
+  monsterMorph(kind) {
+    // The morph sounds: a rising strain, kind-low for the husk.
+    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+    // spoken text. When the Shadow falls, the moment itself carries
+    // it: a gust through the hall and a divine swell under Joy's
+    // line. Sound design, synthesized from this same kit — no asset,
+    // no voice, and the parenthetical is never fed to any speech.
+    if (!this.ctx || this.muted) return;
+    this.stats.winds++;
+    const t = this.ctx.currentTime;
+    // The gust: brown noise (the ambient wind's integrator) given an
+    // arc, breathing through a band that opens and closes.
+    const dur = 5.5;
+    const len = Math.floor(dur * this.ctx.sampleRate);
+===INTROS===
+    const dustShades = [0x2a2418, 0x33291a, 0x23231f, 0x3a2f1e];
+    dustShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), slabMat);
+      slab.position.set(-0.5 + i * 0.33, 0.72, (i % 2 === 0 ? 0.18 : -0.18));
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+// fix it." In the telegraph it gathers (0.9, and the body rears —
+// a lift and a swell the fox can read across the hall); in the
+// exposure it flares full and breathes. The eyes flare with the
+// telegraph: the tell is the whole body, not a UI marker.
+function syncGuardianHeart(m, mesh, now) {
+  const heart = mesh.userData.heartMesh;
+  if (!heart) return;
+  const st = m.boss ? m.boss.state : "guard";
+  let target = 0.16, hs = 1;
+  if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
+  else if (st === "telegraph") target = 0.9;
+  else if (st === "rush") target = 0.85;
+  else if (st === "wind") target = 0.7;
+  else if (visionReveals(m)) target = 0.55;
+  const mt = heart.material;
+===rift carry===
+163:  guardianEncounter: false, // the Shadow has reached you; the strike hint stands (2026-11-26)
+173:// The training wisp (feedback #2): a pale, harmless thing set in the
+325:  // the Keeper groans deep, the wisp chirps pale. No assets.
+353:    } else if (kind === "reach") {
+357:    } else if (kind === "pale") {
+380:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+381:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+511:  // Not a voice, not a word: just the sound of being reached.
+965://   rootPc  — paletteFor(destRealm).accent hue by the music
+984:// it has no loop, but paletteFor(trust) still derives, and the
+1058:    return this.rootPcFromAccent(paletteFor(realmId).accent);
+1270://     `new window.Audio(...)`, which the shadow cannot reach. (The
+1294://     stale when reached and is let go — except the durable place
+1781:// the realm's palette: cinder-fall in Ashfall, the hard bright of
+1785:  const pal = paletteFor(realmId);
+2764:// palette (paletteFor — the F-GAME-7 rule), in the gummy bears'
+2936:// coordinate palette (accent lerped toward accent2 by the
+2941:  const pal = paletteFor(realmId);
+3351:      (stats && stats.twelfths >= cap ? " — today's cap reached; you're contributing as a gift now" : "") +
+3548:    el.textContent = `can't reach the shared map — you're playing on your own · ${queued} on this machine`;
+3591:// the blue register; each realm's palette re-skins it with a canvas
+3861:const chunkMats = new Set(); // live main-scene chunk materials (palette swaps)
+3927:// The Workshop's palette seam (EE ~1395-1397): the view's palette
+3928:// application resolves a realm through viewPalette, never paletteFor
+3929:// directly — for the Workshop the applied palette is
+3931:// coordinate rule (world.js); every other realm's is paletteFor's
+3937:    ? workshopPalette(state.workshopLights) : paletteFor(realmId);
+3951:// flips the view state and re-applies the palette at once through
+3960:// Realm palettes (feedback #27): ONE data-driven path — the
+3961:// palette table in world.js (REALM_PALETTES + HOME_PALETTE for
+3983:// gradient dome (the realm palette's atmosphere), a starfield, and
+4305:// stands within reach in the fox's facing cone. Using one opens
+4480:          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+4484:          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+4673:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4674:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4735:    // body stretched long, pale silver-white studs, flare eyes above.
+4746:    // the body stretched long and sunk low, a pale scored line along
+4831:  if (kind === "reach") {
+4849:  if (kind === "pale") {
+4851:    // a dusting that never settled — low, wide, pale-rimmed; flat
+4853:    // substances (sandstone pale, shale grey) so at rest it reads
+4883:  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+4894:  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+4895:  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+4928:  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+4929:  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+5165:// tints the candy, via wg7's paletteFor \u2014 never a chosen table),
+5174:    .lerp(new THREE.Color(paletteFor(g.realmId).accent2), 0.35);
+5281:    // accent2 (wg7's derivedPaletteFor via paletteFor \u2014 starstuff
+5283:    const accent2 = paletteFor(it.realmId).accent2;
+5995:// forward and strikes only when a target is already in reach
+6048:// for a fox standing in the fall's reach with his feet near the
+6164:      // grazed, not hit; a fox who stands in it is reached.
+6171:        ? "The guardian reaches you. Strike it back — click, or F."
+6201:          `the ${m.kind === "guardian" ? "guardian" : "dark thing"} reached you`);
+6554:// the nearest seen thing of the dark inside the weapon's reach and
+6558:// target in reach strikes, a press without one just walks.)
+6591:  // and single; the Star Lance reaches half again as far and lands
+6914:// strike and the reach both read this one word — what the Vision
+7003:// realm's palette; its monsters; its standing things; its marks,
+7010:// destination palette's accent. Only one rift LINK can stand at
+7018:  // band accents (world.js REALM_PALETTES / paletteFor) — the
+7024:  // tint === paletteFor(id).accent for all eleven realms.
+7241:    new THREE.MeshBasicMaterial({ color: paletteFor(other.realmId).accent }));
+7264:  // the fox walks, not down at the ground he cannot reach.
+7359:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale") || m.realmId !== state.realm) continue;
+7495:  // reach a carved tube only at a graze, the fox's lamp is his own
+7626:    toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+7633:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale") || m.realmId !== state.realm) continue;
+7846:  // ever reaches the pocket branch.
+7946:    // realm crossings above and never reach this branch — a pocket
+8494:      "Before the dark tests you, let's practice. A pale wisp is waiting in the meadow, east of where you woke. It can't hurt you — and you're still safe here.",
+8496:      "Then pick up the Star Lance gleaming nearby. It reaches farther and hits harder — you'll want it for the real dark.",
+8499:    hint: "Find the pale wisp. Face it. Click or F, twice.",
+8684:    step.id === "fight" ? "strike the pale wisp — click or F" :
+8700:// shapes use character-fixed colors (never paletteFor); the only
+8702:// plate (paletteFor(currentRealm).fog) and the 2px frame (.accent).
+8713:    const pal = paletteFor(realm);
+8918:    const pal = paletteFor(state.realm);
+===test3 per-kind===
+14:  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, realmById,
+24:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+549:    workshopPalette(true).fogNear === HOME_PALETTE.fogNear &&
+550:    workshopPalette(true).fogFar === HOME_PALETTE.fogFar &&
+551:    workshopPalette(true).hemiI === HOME_PALETTE.hemiI &&
+552:    workshopPalette(true).sunI === HOME_PALETTE.sunI);
+556:    workshopPalette(false).fogNear === HOME_PALETTE.fogNear &&
+557:    workshopPalette(false).sunI === HOME_PALETTE.sunI);
+563:  // for the Workshop and paletteFor for every other realm.
+566:  const viewPal = new Function("state", "workshopPalette", "paletteFor",
+568:  check("F-GAME-47: the view's palette seam applies workshopPalette(lights) for the Workshop only",
+569:    JSON.stringify(viewPal({ workshopLights: true }, workshopPalette, paletteFor)("workshop")) ===
+571:    JSON.stringify(viewPal({ workshopLights: false }, workshopPalette, paletteFor)("workshop")) ===
+573:    JSON.stringify(viewPal({ workshopLights: true }, workshopPalette, paletteFor)("nova")) ===
+574:      JSON.stringify(paletteFor("nova")) &&
+1158:// --- feedback #27: ten realm palettes, data-driven -------------------------
+1160:// the CHOSEN palette table (feedback #27 / EE 995). wg7 deletes the
+1163:// the tables carry only non-color constants, paletteFor returns the
+1166:  const keys = Object.keys(REALM_PALETTES);
+1167:  check("the palette table has exactly 10 entries", keys.length === 10,
+1170:  // REALM_PALETTES entry (its magnitudes are HOME_PALETTE's, by the
+1173:  const ranchIds = REALMS.filter((r) => r.id !== "nova" && r.id !== "workshop" && r.id !== "blade-guide" && r.id !== "jenny-codex").map((r) => r.id); // F-GAME-52: the Blade Guide and the Jenny Codex are tune-named realms, not ranch-named — no REALM_PALETTES entry, like the Workshop
+1178:    [...keys.map((k) => REALM_PALETTES[k]), HOME_PALETTE]
+1183:  check("every derived palette carries every field",
+1184:    REALMS.every((r) => FIELDS.every((f) => typeof paletteFor(r.id)[f] === "number")));
+1185:  const all = REALMS.map((r) => paletteFor(r.id));
+1192:    paletteFor("nova").fog === 0x020202 && paletteFor("nova").accent === 0x111111 &&
+1193:    paletteFor("nova").accent2 === 0x111111 && paletteFor("nova").hemiSky === 0x7c7c7c &&
+1194:    paletteFor("nova").sun === 0xb3b3b3 && paletteFor("nova").tint === 0xbcbcbc &&
+1195:    paletteFor("nova").hue === 0 && paletteFor("nova").sat === 1);
+1196:  check("paletteFor resolves home and every ranch realm to its derived scheme",
+1197:    paletteFor("nova").accent === 0x111111 &&
+1198:    keys.every((k) => paletteFor(k).accent === derivedPaletteFor(k).accent
+1199:      && paletteFor(k).fog === derivedPaletteFor(k).fog));
+1200:  check("paletteFor falls back to Nova's coordinate for an unknown realm",
+1201:    JSON.stringify(paletteFor("no-such-realm")) === JSON.stringify(paletteFor("nova")));
+1207:    REALMS.every((r) => { const p = paletteFor(r.id);
+1213:// --- wg7 (F-GAME-7): coordinate-derived palettes ---------------------------
+1240:  check("wg7-derived-palette-recomputes-from-coordinate",
+1241:    REALMS.every((r) => schemeEq(paletteFor(r.id), expected(r.id)))
+1242:      && schemeEq(paletteFor("no-such-realm"), expected("nova")),
+1243:    "paletteFor must equal the \§2.1 rule recomputed from realmCoord for all 11 realms + fallback");
+1246:        ["fog","hemiSky","accent","accent2","tint"].map((f) => paletteFor(r.id)[f]).join(","));
+1248:        .map((f) => paletteFor(r.id)[f]).join(","))).size === REALMS.length; })());
+1250:    REALMS.every((r) => JSON.stringify(paletteFor(r.id)) === JSON.stringify(paletteFor(r.id))
+1251:      && JSON.stringify(derivedPaletteFor(r.id)) === JSON.stringify(paletteFor(r.id))));
+1253:    paletteFor("nova").fogNear === 34 && paletteFor("nova").fogFar === 110
+1254:      && paletteFor("nova").hemiI === 0.95 && paletteFor("nova").sunI === 1.6
+1255:      && paletteFor("ashfall").fogNear === 26 && paletteFor("ashfall").fogFar === 88
+1256:      && paletteFor("ashfall").hemiI === 0.7 && paletteFor("ashfall").sunI === 1.25
+1257:      && paletteFor("halycon").fogNear === 36 && paletteFor("halycon").fogFar === 120
+1258:      && paletteFor("halycon").hemiI === 1.1 && paletteFor("halycon").sunI === 1.7
+1259:      && paletteFor("trust").fogNear === 28 && paletteFor("trust").fogFar === 92
+1260:      && paletteFor("trust").hemiI === 0.75 && paletteFor("trust").sunI === 1.3
+1261:      && paletteFor("no-such-realm").fogNear === 34 && paletteFor("no-such-realm").sunI === 1.6);
+1270:    paletteFor("ni-knight").accent === 0xaaaa22 && paletteFor("logos").accent === 0xaaaa33
+1271:      && paletteFor("ni-knight").fog === 0x1b1b05 && paletteFor("logos").fog === 0x1b1b08
+1272:      && !schemeEq(paletteFor("ni-knight"), paletteFor("logos")));
+2326:  check("form/bitmap: a row with a mark outside the palette is a named failure",
+2339:  check("form: a head palette override recolors the palette the bitmap draws with",
+2341:        "palette: 6=#123456", "", "1.1.1/1.1.1/1.1.2", "type: bitmap", "6"].join("\n"));
+2342:      return p.ok && p.palette[6] === "#123456"; })());
+3191:  // values) read through paletteFor, and the derived atlas hues.
+3193:    paletteFor("trust").accent === 0x771111 && paletteFor("logos").accent === 0xaaaa33 &&
+3194:    paletteFor("elven").accent === 0xaa1111 && paletteFor("halycon").accent === 0x22aa11 &&
+3195:    paletteFor("ni-knight").accent === 0xaaaa22 && paletteFor("orchid").accent === 0x11aa11 &&
+3196:    paletteFor("plain").accent === 0x331111);
+3198:    paletteFor("trust").hue === 0 && paletteFor("elven").hue === 0 &&
+3199:    paletteFor("ashfall").hue === 60 && paletteFor("logos").hue === 60 &&
+3200:    paletteFor("orchid").hue === 120);  // Item 4's ground: the portals must go somewhere.
+3379:  check("portal colors follow the realm bands: every RIFT_TINT equals its palette accent",
+3382:        const hex = "0x" + paletteFor(id).accent.toString(16).padStart(6, "0");
+3385:  check("portal colors reach the materials: the ring is built from the palette accent and the bore lining from the two realms' blocks",
+3386:    g.includes("color: paletteFor(other.realmId).accent") &&
+4322:    REALM_GEN.halycon.mix === "pale" && REALM_GEN.nova.density === 0.011 &&
+7346:  check("bloom: the spit-range ternary names bloom nowhere — range 9 was husk+withe's at EE 1507 and THE REACH joined it at EE 1516 by design; the bloom's spit stays the standard 11",
+7486:// --- THE REACH (monster stream, EE 1516 design) -----------------------------
+7488:  console.log("\n== THE REACH ==");
+7493:    reachRises("plain-view", 3, 5) === reachRises("plain-view", 3, 5) &&
+7494:    reachRises("plain-view", 3, 5) === (kernels.hash("plain-view|reach|3,5") % 4 === 0) &&
+7495:    reachRises("plain-view", 7, 2) === (kernels.hash("plain-view|reach|7,2") % 4 === 0));
+7499:      if (reachRises("plain-view", sx, sy)) rises++;
+7514:        reachRises("plain-view", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7517:        !reachRises("plain-view", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7707:    gameSrc.includes('reach: { name: "THE REACH"') &&
+7716:// --- THE PALE (monster stream, EE 1524 design) -----------------------------
+7718:  console.log("\n== THE PALE ==");
+7722:  check("pale: the rise hash is deterministic on the scroll's identity",
+7723:    paleRises("halycon-vector", 3, 5) === paleRises("halycon-vector", 3, 5) &&
+7724:    paleRises("halycon-vector", 3, 5) === (kernels.hash("halycon-vector|pale|3,5") % 4 === 0) &&
+7725:    paleRises("halycon-vector", 7, 2) === (kernels.hash("halycon-vector|pale|7,2") % 4 === 0));
+7729:      if (paleRises("halycon-vector", sx, sy)) rises++;
+7730:    check("pale: the rise hash says so about one time in four (halycon-vector)",
+7736:    const us = s.monsters.filter((m) => m.kind === "pale");
+7737:    check("pale: pales rise in Halycon Vector scrolls", us.length > 0, `pales=${us.length}`);
+7738:    check("pale: every scroll-open pale in Halycon Vector stands where its scroll's hash says so",
+7740:        paleRises("halycon-vector", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7741:    check("pale: Halycon Vector scrolls whose hash says no rise surface things, never pales",
+7743:        !paleRises("halycon-vector", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7748:    check("pale: no pale rises in Nova Prime or Best Willow",
+24:  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+5756:    huskRises("ashfall-haven", 3, 5) === huskRises("ashfall-haven", 3, 5));
+5759:    if (huskRises("ashfall-haven", sx, sy)) rises++;
+5772:        huskRises("ashfall-haven", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5775:        !huskRises("ashfall-haven", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5905:    flickerRises("nova-prime", 3, 5) === flickerRises("nova-prime", 3, 5));
+5908:    if (flickerRises("nova-prime", sx, sy)) rises++;
+5922:        flickerRises("nova-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+5925:        !flickerRises("nova-prime", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6106:    braceholdRises("ni-knight", 3, 5) === braceholdRises("ni-knight", 3, 5) &&
+6107:    braceholdRises("logos-prime", 3, 5) === braceholdRises("logos-prime", 3, 5));
+6111:      if (braceholdRises(seed, sx, sy)) rises++;
+6125:        braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6128:        !braceholdRises(seed, Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6322:    undercutRises("delta-wood", 3, 5) === undercutRises("delta-wood", 3, 5) &&
+6323:    undercutRises("delta-wood", 3, 5) === (kernels.hash("delta-wood|undercut|3,5") % 4 === 0) &&
+6324:    undercutRises("delta-wood", 7, 2) === (kernels.hash("delta-wood|undercut|7,2") % 4 === 0));
+6328:      if (undercutRises("delta-wood", sx, sy)) rises++;
+6342:        undercutRises("delta-wood", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6345:        !undercutRises("delta-wood", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6569:    stratumRises("trust-fall", 3, 5) === stratumRises("trust-fall", 3, 5) &&
+6570:    stratumRises("trust-fall", 3, 5) === (kernels.hash("trust-fall|stratum|3,5") % 4 === 0) &&
+6571:    stratumRises("trust-fall", 7, 2) === (kernels.hash("trust-fall|stratum|7,2") % 4 === 0));
+6575:      if (stratumRises("trust-fall", sx, sy)) rises++;
+6589:        stratumRises("trust-fall", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6592:        !stratumRises("trust-fall", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6816:    thicketRises("elven-path", 3, 5) === thicketRises("elven-path", 3, 5) &&
+6817:    thicketRises("elven-path", 3, 5) === (kernels.hash("elven-path|thicket|3,5") % 4 === 0) &&
+6818:    thicketRises("elven-path", 7, 2) === (kernels.hash("elven-path|thicket|7,2") % 4 === 0));
+6822:      if (thicketRises("elven-path", sx, sy)) rises++;
+6833:        thicketRises("elven-path", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+6836:        !thicketRises("elven-path", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7048:    witheRises("best-willow", 3, 5) === witheRises("best-willow", 3, 5) &&
+7049:    witheRises("best-willow", 3, 5) === (kernels.hash("best-willow|withe|3,5") % 4 === 0) &&
+7050:    witheRises("best-willow", 7, 2) === (kernels.hash("best-willow|withe|7,2") % 4 === 0));
+7054:      if (witheRises("best-willow", sx, sy)) rises++;
+7065:        witheRises("best-willow", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7068:        !witheRises("best-willow", Math.floor(m.gx / LIFE_N), Math.floor(m.gy / LIFE_N))));
+7271:    bloomRises("orchid-flow", 3, 5) === bloomRises("orchid-flow", 3, 5) &&
+7272:    bloomRises("orchid-flow", 3, 5) === (kernels.hash("orchid-flow|bloom|3,5") % 4 === 0) &&
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,

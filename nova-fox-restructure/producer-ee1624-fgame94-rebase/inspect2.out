@@ -1,0 +1,395 @@
+=== TEST3 CONFLICT RAW ===
+     1	    xs2Glue.includes("seenChunks") && xs2Glue.includes("dirtyChunks.add(k)"));
+     2	  check("XS-2 pin (F-GAME-86 cue): the melt fires the shipped cue through the SAME counter — one increment site, cap unchanged",
+     3	    meltVerbSrc.includes("sandMeltCue();") &&
+     4	    (gameSrc.match(/sandMeltCuesShown\+\+/g) || []).length === 1 &&
+     5	    SAND_MELT_CUE_CAP === 2 &&
+     6	    (gameSrc.match(/function sandMeltCue\(\)/g) || []).length === 1);
+     7	}
+     8	
+     9	
+    10	<<<<<<< /tmp/ee1624/merged-test3.mjs
+    11	// ---------- ExoSand PRESENCE FIX (EE 1609, F-GAME-77/78): sand looks like sand, warmth reads as heat, no spend without flow, the teaching names the key ----------
+    12	{
+    13	  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    14	  const approx = (a, b) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
+    15	  // #1 — sand looks like sand (source inspection, stated as such: the atlas is canvas-drawn at runtime)
+    16	  check("EE1609 pin (source inspection): SANDSTONE wears TILE.SAND on all faces, TILE.SAND is drawn in the atlas builder, and its slot fits the 6x4 atlas",
+    17	    gameSrc.includes("[BLOCK.SANDSTONE]: [TILE.SAND, TILE.SAND, TILE.SAND]") &&
+    18	    gameSrc.includes("SAND: 20") && gameSrc.includes('tile(TILE.SAND, "#e6c87c"') && 20 < 6 * 4);
+    19	  // #2 — warmth reads as heat in every realm: exact values, derived above from the named constants
+    20	  check("EE1609 pin: thermalWarmMultiplier exact values for nova / logos / halycon at warmth 0, 0.5, 1 (heat-blend formula)",
+    21	    approx(thermalWarmMultiplier("nova", 0), [1, 1, 1]) &&
+    22	    approx(thermalWarmMultiplier("nova", 0.5), [1.175, 1.019, 0.8864]) &&
+    23	    approx(thermalWarmMultiplier("nova", 1), [1.35, 1.038, 0.7728]) &&
+    24	    approx(thermalWarmMultiplier("logos", 0.5), [1.175, 1.019, 0.7398117647]) &&
+    25	    approx(thermalWarmMultiplier("logos", 1), [1.35, 1.038, 0.4796235294]) &&
+    26	    approx(thermalWarmMultiplier("halycon", 0.5), [1.007, 1.019, 0.6978117647]) &&
+    27	    approx(thermalWarmMultiplier("halycon", 1), [1.014, 1.038, 0.3956235294]) &&
+    28	    THERMAL_HEAT_TINT.length === 3 && THERMAL_ACCENT_LEAN === 0.85 && THERMAL_LIFT === 0.2);
+    29	  check("EE1609 pin: Nova at warmth 1 is NOT a uniform scalar — a channel pair differs by >= 0.15 (hue shift, not just brightness)",
+    30	    (() => { const m = thermalWarmMultiplier("nova", 1); return Math.max(...m) - Math.min(...m) >= 0.15; })());
+    31	  check("EE1609 pin: the derivation's spirit holds — two realms, two different warm multipliers, both recomputed from the realm coordinate",
+    32	    !approx(thermalWarmMultiplier("nova", 1), thermalWarmMultiplier("logos", 1)) &&
+    33	    !approx(thermalWarmMultiplier("logos", 1), thermalWarmMultiplier("halycon", 1)));
+    34	  // #3 — meltWouldFlow: pure, in applyMelt's own terms
+    35	  const sub = new Subspace();
+    36	  let slope = null;
+    37	  for (let x = -40; x < 60 && !slope; x++) for (let z = -40; z < 60; z++) {
+    38	    if (!isSandBearingAt(sub, "logos", x, z) || meltRefusal(sub, "logos", x, z)) continue;
+    39	    const h = sub.groundHeightAt("logos", x, z);
+    40	    const ns = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => sub.groundHeightAt("logos", x + dx, z + dz));
+    41	    if (Math.min(...ns) <= h - 2) slope = { x, z };
+    42	  }
+    43	  let grassCell = null;
+    44	  const surfB = (realm, x, z) => { const h = heightAt(realm, x, z); return baseBlockAt(sub, realm, x, h, z, h); };
+    45	  for (let x = -40; x < 60 && !grassCell; x++) for (let z = -40; z < 60; z++) {
+    46	    if (surfB("nova", x, z) !== BLOCK.GRASS) continue;
+    47	    let iso = true;
+    48	    for (let dx = -5; dx <= 5 && iso; dx++) for (let dz = -5; dz <= 5; dz++) {
+    49	      if (surfB("nova", x + dx, z + dz) === BLOCK.SANDSTONE) { iso = false; break; }
+    50	    }
+    51	    if (iso) grassCell = { x, z };
+    52	  }
+    53	  const fP = newThermalField(); const lP = newMeltLayer();
+    54	  const gridBefore = [];
+    55	  for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) gridBefore.push(sub.groundHeightAt("logos", slope.x + x, slope.z + z));
+    56	  check("EE1609 pin: meltWouldFlow answers true on a meltable sand slope and false on non-sand ground",
+    57	    meltWouldFlow(lP, fP, sub, "logos", slope.x + 0.5, slope.z + 0.5) === true &&
+    58	    !!grassCell && meltWouldFlow(lP, fP, sub, "nova", grassCell.x + 0.5, grassCell.z + 0.5) === false);
+    59	  check("EE1609 pin: meltWouldFlow is pure — ground, layer, and field are unchanged by asking",
+    60	    JSON.stringify(gridBefore) === JSON.stringify((() => { const g = []; for (let x = -8; x < 8; x++) for (let z = -8; z < 8; z++) g.push(sub.groundHeightAt("logos", slope.x + x, slope.z + z)); return g; })()) &&
+    61	    lP.cells.size === 0 && lP.events === 0 && fP.cells.size === 0);
+    62	  const meltVerbSrc2 = gameSrc.slice(gameSrc.indexOf("function trySandMelt"), gameSrc.indexOf("function tryShapeStrike"));
+    63	  check("EE1609 pin (source): the no-flow press is free and says why — meltability precedes spend in trySandMelt and the popup names sand as the requirement",
+    64	    meltVerbSrc2.indexOf("meltWouldFlow") < meltVerbSrc2.indexOf("trySpendFlux") &&
+    65	    meltVerbSrc2.includes("it takes sand under your paws to melt"));
+    66	  // #4 — the teaching names the key (source inspection, stated as such: the toast is a view surface)
+    67	  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+    68	    gameSrc.includes("function sandSkillToastText()") &&
+    69	    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&
+    70	    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+    71	}
+    72	
+    73	// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+    74	// Will: "Include a diagnostic I can access by pressing F1 to display
+    75	// distance to active agro monsters." Behavioural pins run the game's
+    76	// own aggroDiagRowsFor / aggroDiagText, extracted from game3.js, on a
+    77	// staged monster set; the wiring pins are source checks, stated as such.
+    78	{
+    79	  console.log("\n== F-GAME-93: F1 aggro diagnostic ==");
+    80	  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+    81	  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+    82	  const rowsSrc = game.slice(game.indexOf("function aggroDiagRowsFor"),
+    83	    game.indexOf("function aggroDiagRows()"));
+    84	  const textSrc = game.slice(game.indexOf("function aggroDiagText"),
+    85	    game.indexOf("function renderAggroDiag"));
+    86	  const rowsFor = new Function(rowsSrc + "; return aggroDiagRowsFor;")();
+    87	  const textFor = new Function(textSrc + "; return aggroDiagText;")();
+    88	  // Staged world: fox at (10, 20) in "nova". Positions ride the same
+    89	  // monsterWorldPos formula the game uses (cell gx,gy -> blocks
+    90	  // gx*2+1.5, gy*2+1.5); the stub reproduces that formula exactly.
+    91	  const posOf = (m) => ({ x: m.gx * 2 + 1.5, y: 1, z: m.gy * 2 + 1.5 });
+    92	  const fox = { x: 10, y: 1, z: 20 };
+    93	  const monsters = [
+    94	    { id: 1, kind: "surface", realmId: "nova", gx: 7, gy: 9, alive: true, engaged: true, aggro: false, boss: null },
+    95	    { id: 2, kind: "flicker", realmId: "nova", gx: 4, gy: 12, alive: true, engaged: false, aggro: true, boss: null },
+    96	    { id: 3, kind: "surface", realmId: "nova", gx: 5, gy: 10, alive: true, engaged: false, aggro: false, boss: null },
+    97	    { id: 4, kind: "guardian", realmId: "nova", gx: 6, gy: 8, alive: true, engaged: true, aggro: false, boss: { state: "guard" } },
+    98	    { id: 5, kind: "surface", realmId: "ashfall", gx: 5, gy: 10, alive: true, engaged: true, aggro: true, boss: null },
+    99	    { id: 6, kind: "surface", realmId: "nova", gx: 5, gy: 10, alive: false, engaged: true, aggro: true, boss: null },
+   100	  ];
+   101	  const rows = rowsFor(monsters, "nova", fox, posOf);
+   102	  check("F-GAME-93: the listed set equals the aggro set (alive, this realm, engaged||aggro -- the idle, the other-realm and the dead are absent)",
+   103	    JSON.stringify(rows.map((r) => r.id)) === JSON.stringify([4, 1, 2]),
+   104	    JSON.stringify(rows.map((r) => r.id)));
+   105	  check("F-GAME-93: displayed distances match computed positions (horizontal blocks, monsterWorldPos formula)",
+   106	    rows.every((r) => {
+   107	      const m = monsters.find((mm) => mm.id === r.id); const p = posOf(m);
+   108	      return Math.abs(r.distance - Math.hypot(p.x - fox.x, p.z - fox.z)) < 1e-9;
+   109	    }) && Math.abs(rows.find((r) => r.id === 1).distance - Math.hypot(5.5, 0.5)) < 1e-9);
+   110	  check("F-GAME-93: rows are sorted nearest-first and the boss row names its boss state",
+   111	    rows[0].id === 4 && rows[0].boss === "guard" && rows[0].name.includes("Shadow") &&
+   112	    rows.every((r, i) => i === 0 || rows[i - 1].distance <= r.distance));
+   113	  check("F-GAME-93: moving the fox changes the displayed distances (live, not a snapshot)",
+   114	    (() => { const moved = rowsFor(monsters, "nova", { x: 13.5, y: 1, z: 17.5 }, posOf);
+   115	      return moved.find((r) => r.id === 4).distance === 0; })());
+   116	  check("F-GAME-93: empty when nothing is aggro, and the empty text reads plainly",
+   117	    rowsFor(monsters.map((m) => ({ ...m, engaged: false, aggro: false })), "nova", fox, posOf).length === 0 &&
+   118	    textFor([]) === "no monsters aggro");
+   119	  check("F-GAME-93: the readout text names each monster, its id and its distance in blocks",
+   120	    textFor(rows).includes("guardian (the Shadow) #4") && textFor(rows).includes("blocks") &&
+   121	    textFor(rows).includes(rows[1].distance.toFixed(1)));
+   122	  // Wiring (source checks, stated as such).
+   123	  check("F-GAME-93 (source): F1 toggles in the game keydown with the browser default preventDefaulted, before binding capture",
+   124	    game.includes('if (e.code === "F1") { e.preventDefault(); toggleAggroDiag(); return; }') &&
+   125	    game.indexOf('e.code === "F1"') < game.indexOf("if (bindingCapture)"));
+   126	  check("F-GAME-93 (source): F1 is reserved against remapping a verb onto it",
+   127	    game.includes('r.F1 = "is the aggro diagnostic key"')); // bound-to-nothing-else is the occurrence-count pin below
+   128	  check("F-GAME-93 (source): F1 occurs only at its diagnostic sites (quoted: toggle + console pass-through; the reserve site is the r.F1 property form pinned above)",
+   129	    (game.match(/"F1"/g) || []).length === 2, String((game.match(/"F1"/g) || []).length));
+   130	  check("F-GAME-93 (source): the readout refreshes on the frame beside battleStep and renders nothing while off",
+   131	    game.includes("renderAggroDiag(); // F-GAME-93") &&
+   132	    game.includes('el.style.display = aggroDiagOn ? "block" : "none"'));
+   133	  check("F-GAME-93 (source): the console capture handler never swallows F1",
+   134	    game.includes('if (e.code === "F1") return; // F-GAME-93'));
+   135	  check("F-GAME-93 (source): the overlay stands in page3.html hidden, in the hudpanel idiom, and the help line names F1",
+   136	    page.includes('id="aggrodiag" style="display:none"') && page.includes('id="aggrodiag-body"') &&
+   137	    page.includes("<b>F1</b> the aggro diagnostic"));
+   138	  check("F-GAME-93 (source): NOVA_FOX3 exposes the diagnostic rows and toggle for probes",
+   139	    game.includes("aggroDiag: () => ({ on: aggroDiagOn, rows: aggroDiagRows()") &&
+   140	    game.includes("toggleAggroDiag: (force) => toggleAggroDiag(force)"));
+   141	=======
+   142	
+   143	// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+   144	// Will (EE 1610): "include hp bars on monster and boss fights, so
+   145	// the user knows how many hits remain." Pins for the pure rule in
+   146	// world.js (monsterHpBar) plus source pins for its rendering.
+   147	{
+   148	  const s = new Subspace();
+   149	  s.getScroll("nova", 0, 0);
+   150	  s.monsters.length = 0;
+   151	  const m = s.spawnMonster("nova", 12, 12, "surface");
+   152	  check("F-GAME-94 pin: spawn records maxHp beside hp (surface 3, the bar's scale)",
+   153	    m.hp === 3 && m.maxHp === 3 && monsterMaxHp("surface") === 3 &&
+   154	    monsterMaxHp("guardian") === 30 && monsterMaxHp("husk") === 4 && monsterMaxHp("flicker") === 2);
+   155	  check("F-GAME-94 pin (show rule): no bar before a fight — not engaged, not aggroed, undamaged",
+   156	    monsterHpBar(m) === null);
+   157	  m.engaged = true; // proximity engagement, the fight state the view reads
+   158	  const full = monsterHpBar(m);
+   159	  check("F-GAME-94 pin (show rule): the bar stands once engaged, full at spawn hp",
+   160	    !!full && full.frac === 1 && full.hp === 3 && full.maxHp === 3 &&
+   161	    full.segments.join(",") === "true,true,true" && full.hitsRemaining === 3 && full.boss === false);
+   162	  // Real strike path, bare paw (damage 1: one strikeMonster per hit).
+   163	  s.strikeMonster(m);
+   164	  const after1 = monsterHpBar(m);
+   165	  check("F-GAME-94 pin: one paw strike — fill 2/3, two filled segments, 2 hits left",
+   166	    m.hp === 2 && !!after1 && after1.frac === 2 / 3 &&
+   167	    after1.segments.join(",") === "true,true,false" && after1.hitsRemaining === 2);
+   168	  s.strikeMonster(m);
+   169	  const after2 = monsterHpBar(m);
+   170	  check("F-GAME-94 pin: two paw strikes — 1 filled segment vs 2 before (2-vs-1 hits is unmistakable)",
+   171	    m.hp === 1 && !!after2 && after2.frac === 1 / 3 &&
+   172	    after2.segments.join(",") === "true,false,false" && after2.hitsRemaining === 1);
+   173	  check("F-GAME-94 pin: the bar's hits-remaining reads the weapon in hand (Small Sword damage at this head)",
+   174	    monsterHpBar(m, ITEM_DEFS.sword.damage).hitsRemaining === Math.ceil(m.hp / ITEM_DEFS.sword.damage));
+   175	  // Damage-2 path: the view lands a damage-2 blow as two
+   176	  // strikeMonster calls (the standing lance idiom, pinned at the
+   177	  // husk above) — the bar must fall by two segments in one blow.
+   178	  const h = s.spawnMonster("nova", 14, 14, "husk");
+   179	  h.engaged = true;
+   180	  check("F-GAME-94 pin: a damage-2 weapon reads 2 hits left on a full husk (hp 4)",
+   181	    monsterHpBar(h, 2).hitsRemaining === 2 && monsterHpBar(h, 2).frac === 1);
+   182	  s.strikeMonster(h); s.strikeMonster(h);
+   183	  const hAfter = monsterHpBar(h, 2);
+   184	  check("F-GAME-94 pin: one damage-2 blow — husk fill halves, 1 hit left",
+   185	    h.hp === 2 && !!hAfter && hAfter.frac === 0.5 && hAfter.hitsRemaining === 1 &&
+   186	    hAfter.segments.join(",") === "true,true,false,false");
+   187	  // Death clears.
+   188	  s.strikeMonster(m);
+   189	  check("F-GAME-94 pin (clear rule): the bar is gone the strike the monster dies",
+   190	    !m.alive && monsterHpBar(m) === null);
+   191	  // Disengage clears: a full-hp thing engaged by proximity lets go.
+   192	  const d = s.spawnMonster("nova", 16, 16, "surface");
+   193	  d.engaged = true;
+   194	  const before = monsterHpBar(d);
+   195	  s._disengage(d);
+   196	  check("F-GAME-94 pin (clear rule): disengage clears the bar (engaged latch released)",
+   197	    !!before && d.engaged === false && monsterHpBar(d) === null);
+   198	  // And a wounded thing whose grudge has cooled stands barless at
+   199	  // rest until it fights again.
+   200	  const w2 = s.spawnMonster("nova", 18, 18, "surface");
+   201	  s.strikeMonster(w2); // aggro + engaged, hp 2
+   202	  const w2fight = monsterHpBar(w2);
+   203	  w2.engaged = false; w2.aggro = false;
+   204	  check("F-GAME-94 pin (clear rule): fight over (disengaged, grudge cooled) — no bar, even wounded",
+   205	    !!w2fight && monsterHpBar(w2) === null);
+   206	  // The wisp never engages: its bar stands once it has taken damage.
+   207	  const wisp = s.spawnMonster("nova", 20, 20, "wisp");
+   208	  const wispBefore = monsterHpBar(wisp);
+   209	  s.strikeMonster(wisp);
+   210	  const wispAfter = monsterHpBar(wisp);
+   211	  check("F-GAME-94 pin: the training wisp shows its bar after the first landed strike",
+   212	    wispBefore === null && !!wispAfter && wispAfter.frac === 0.5 && wispAfter.hitsRemaining === 1);
+   213	  // The boss: present, and the prominence rule holds.
+   214	  const g = s.spawnMonster("nova", 22, 22, "guardian");
+   215	  g.engaged = true;
+   216	  const gb = monsterHpBar(g);
+   217	  const nb = monsterHpBar(h, 2);
+   218	  check("F-GAME-94 pin: the guardian spawns at hp 30 / maxHp 30 and its bar stands in the fight",
+   219	    g.hp === 30 && g.maxHp === 30 && !!gb && gb.boss === true && gb.frac === 1 && gb.segments.length === 30);
+   220	  check("F-GAME-94 pin (prominence rule): the boss bar is twice a normal bar in both dimensions and rides higher",
+   221	    gb.width === 2 * nb.width && gb.height === 2 * nb.height && gb.yOffset > nb.yOffset &&
+   222	    MONSTER_HP_BAR.bossWidth === 2 * MONSTER_HP_BAR.width && MONSTER_HP_BAR.bossHeight === 2 * MONSTER_HP_BAR.height);
+   223	  for (let i = 0; i < 10; i++) s.strikeMonster(g);
+   224	  const gMid = monsterHpBar(g);
+   225	  check("F-GAME-94 pin: ten paw strikes on the guardian — fill 20/30, phase 2 at the exact third, 20 hits left",
+   226	    g.hp === 20 && !!gMid && gMid.frac === 20 / 30 && gMid.hitsRemaining === 20 && guardianPhase(g) === 2);
+   227	  // Rendering (source pins, stated as such).
+   228	  const game94 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+   229	  const page94 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+   230	  check("F-GAME-94 pin (source): the view renders one world-anchored bar sprite per fighting monster from the pure rule",
+   231	    game94.includes("function syncHpBarSprite(m)") && game94.includes("monsterHpBar(m, foxWeaponDamage())") &&
+   232	    game94.includes("hpBarSprites") && game94.includes("barSeen"));
+   233	  check("F-GAME-94 pin (source): the boss bar is HUD-anchored in the page and mirrored from the same rule in syncHud",
+   234	    page94.includes('id="bossbar"') && page94.includes('id="boss-fill"') && page94.includes('id="boss-hpnum"') &&
+   235	    game94.includes('$("boss-fill")') && game94.includes('$("boss-hpnum")'));
+   236	  check("F-GAME-94 pin (source): the bar wears the fox HP idiom — hearts cyan filled, deep blue empty",
+   237	    MONSTER_HP_BAR.fillColor === "#00d9ff" && MONSTER_HP_BAR.emptyColor === "#14406e" &&
+   238	    page94.includes("#boss-fill { height: 100%; background: #00d9ff;"));
+   239	>>>>>>> /tmp/ee1624/other-test3.mjs
+   240	}
+   241	
+   242	console.log(`\n${pass} passed, ${fail} failed`);
+   243	process.exit(fail ? 1 : 0);
+=== OTHER FILE around 12820-12840 and its XS-2 end ===
+12661:// ---------- ExoSand XS-2 (F-GAME-78 + F-GAME-89, EE 1590): the melt + the Sand Power ----------
+12670:  check("XS-2 pin: the sand skill's name is the record's own words, in the Fox Vision pattern",
+12673:  check("XS-2 pin: before the first defeat the skill is not held (no melt verb — warmth only)",
+12676:  check("XS-2 pin: the first flux charge grants the skill and fires the teaching",
+12679:  check("XS-2 pin: the teaching fires exactly once — a second charge gains and teaches nothing",
+12681:  check("XS-2 pin (source): the melt verb refuses by name before the skill is held",
+12684:  check("XS-2 pin (source): the skill is presented in the existing seams — skills line, field guide, binding store",
+12690:  check("XS-2 pin: build numbers are named constants (charge per defeat, melt price)",
+12694:  check("XS-2 pin: a defeat credits FLUX_PER_DEFEAT through the seam, purse and lifetime alike",
+12698:  check("XS-2 pin: a second defeat credits the same amount again",
+12700:  check("XS-2 pin (grep): creditDefeatFlux(eco) is called exactly once in the view — inside onMonsterDefeated",
+12703:  check("XS-2 pin (grep): both kill flows (held strike + the factored strike hit) ride the one seam",
+12705:  check("XS-2 pin (grep): FLUX_PER_DEFEAT is spent nowhere in economy.js outside the seam",
+12710:  check("XS-2 pin: insufficient flux refuses whole — no partial spend",
+12714:  check("XS-2 pin: sufficient flux spends exactly the melt price, once",
+12716:  check("XS-2 pin (source): the verb's order is gate -> spend -> melt (a refusal melts zero cells)",
+12731:  check("XS-2 pin: a meltable sand slope exists in Logos (drop >= 2 to a neighbour)", !!slope);
+12732:  check("XS-2 pin: a sand hollow exists in Logos (lowest of its neighbours)", !!hollow);
+12737:  check("XS-2 pin: ambient warmth caps below melt and slumps nothing",
+12751:  check("XS-2 pin: activation drives the field past the melt threshold at the fox's cell",
+  sub5.setOverride("logos", slope.x, sub5.groundHeightAt("logos", slope.x, slope.z) + 1, slope.z, BLOCK.BEDROCK);
+  check("XS-2 pin: BEDROCK refuses the melt by name, as it refuses the carve",
+    meltRefusal(sub5, "logos", slope.x, slope.z) === "bedrock");
+  const sub6 = new Subspace();
+  sub6.setOverride("logos", slope.x, sub6.groundHeightAt("logos", slope.x, slope.z) + 1, slope.z, BLOCK.DEEPSTONE);
+  check("XS-2 pin: DEEPSTONE refuses the melt by name, as it refuses the carve",
+    meltRefusal(sub6, "logos", slope.x, slope.z) === "deepstone");
+
+  // --- write-path + remesh + cue discipline (inspection, stated as such) ---
+  const xs2World = worldSrc.slice(worldSrc.indexOf("ExoSand XS-2"), worldSrc.indexOf("export function heightAt"));
+  check("XS-2 pin (write-path inspection): the world.js melt section names no record/outbox/storage write",
+    xs2World.length > 500 && !xs2World.includes("geometryLine") && !xs2World.includes("outbox") &&
+    !xs2World.includes("localStorage"));
+  const xs2Glue = gameSrc.slice(gameSrc.indexOf("ExoSand XS-2 (F-GAME-78"), gameSrc.indexOf("function tryShapeStrike"));
+  check("XS-2 pin (write-path inspection): the game3 melt glue writes nothing to the shared record",
+    xs2Glue.length > 500 && !xs2Glue.includes("geometryLine") && !xs2Glue.includes("queueEcoLine") &&
+    !xs2Glue.includes("outbox"));
+  check("XS-2 pin (source): a melt remeshes each changed chunk ONCE through the standing dirty-chunk path",
+    xs2Glue.includes("seenChunks") && xs2Glue.includes("dirtyChunks.add(k)"));
+  check("XS-2 pin (F-GAME-86 cue): the melt fires the shipped cue through the SAME counter — one increment site, cap unchanged",
+    meltVerbSrc.includes("sandMeltCue();") &&
+    (gameSrc.match(/sandMeltCuesShown\+\+/g) || []).length === 1 &&
+    SAND_MELT_CUE_CAP === 2 &&
+    (gameSrc.match(/function sandMeltCue\(\)/g) || []).length === 1);
+}
+
+
+
+// ---------- F-GAME-94: HP bars on monsters and the boss ----------
+// Will (EE 1610): "include hp bars on monster and boss fights, so
+// the user knows how many hits remain." Pins for the pure rule in
+// world.js (monsterHpBar) plus source pins for its rendering.
+{
+  const s = new Subspace();
+  s.getScroll("nova", 0, 0);
+  s.monsters.length = 0;
+  const m = s.spawnMonster("nova", 12, 12, "surface");
+  check("F-GAME-94 pin: spawn records maxHp beside hp (surface 3, the bar's scale)",
+    m.hp === 3 && m.maxHp === 3 && monsterMaxHp("surface") === 3 &&
+    monsterMaxHp("guardian") === 30 && monsterMaxHp("husk") === 4 && monsterMaxHp("flicker") === 2);
+  check("F-GAME-94 pin (show rule): no bar before a fight — not engaged, not aggroed, undamaged",
+    monsterHpBar(m) === null);
+  m.engaged = true; // proximity engagement, the fight state the view reads
+  const full = monsterHpBar(m);
+  check("F-GAME-94 pin (show rule): the bar stands once engaged, full at spawn hp",
+    !!full && full.frac === 1 && full.hp === 3 && full.maxHp === 3 &&
+=== CURRENT FILE PRESENCE/F93 boundary ===
+  check("EE1609 pin (source): the no-flow press is free and says why — meltability precedes spend in trySandMelt and the popup names sand as the requirement",
+    meltVerbSrc2.indexOf("meltWouldFlow") < meltVerbSrc2.indexOf("trySpendFlux") &&
+    meltVerbSrc2.includes("it takes sand under your paws to melt"));
+  // #4 — the teaching names the key (source inspection, stated as such: the toast is a view surface)
+  check("EE1609 pin (source inspection): the sandskill teaching toast is composed at fire time from the live BIND store (shipped line + binding label)",
+    gameSrc.includes("function sandSkillToastText()") &&
+    gameSrc.includes('BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]"') &&
+    gameSrc.includes("toast(sandSkillToastText(), 8000)"));
+}
+
+// === F-GAME-93 (EE 1610): the F1 aggro diagnostic =====================
+// Will: "Include a diagnostic I can access by pressing F1 to display
+// distance to active agro monsters." Behavioural pins run the game's
+// own aggroDiagRowsFor / aggroDiagText, extracted from game3.js, on a
+// staged monster set; the wiring pins are source checks, stated as such.
+{
+  console.log("\n== F-GAME-93: F1 aggro diagnostic ==");
+  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const rowsSrc = game.slice(game.indexOf("function aggroDiagRowsFor"),
+    game.indexOf("function aggroDiagRows()"));
+  const textSrc = game.slice(game.indexOf("function aggroDiagText"),
+    game.indexOf("function renderAggroDiag"));
+  const rowsFor = new Function(rowsSrc + "; return aggroDiagRowsFor;")();
+  const textFor = new Function(textSrc + "; return aggroDiagText;")();
+  // Staged world: fox at (10, 20) in "nova". Positions ride the same
+  // monsterWorldPos formula the game uses (cell gx,gy -> blocks
+  // gx*2+1.5, gy*2+1.5); the stub reproduces that formula exactly.
+  const posOf = (m) => ({ x: m.gx * 2 + 1.5, y: 1, z: m.gy * 2 + 1.5 });
+  const fox = { x: 10, y: 1, z: 20 };
+  const monsters = [
+    { id: 1, kind: "surface", realmId: "nova", gx: 7, gy: 9, alive: true, engaged: true, aggro: false, boss: null },
+    { id: 2, kind: "flicker", realmId: "nova", gx: 4, gy: 12, alive: true, engaged: false, aggro: true, boss: null },
+    { id: 3, kind: "surface", realmId: "nova", gx: 5, gy: 10, alive: true, engaged: false, aggro: false, boss: null },
+    { id: 4, kind: "guardian", realmId: "nova", gx: 6, gy: 8, alive: true, engaged: true, aggro: false, boss: { state: "guard" } },
+    { id: 5, kind: "surface", realmId: "ashfall", gx: 5, gy: 10, alive: true, engaged: true, aggro: true, boss: null },
+    { id: 6, kind: "surface", realmId: "nova", gx: 5, gy: 10, alive: false, engaged: true, aggro: true, boss: null },
+  ];
+  const rows = rowsFor(monsters, "nova", fox, posOf);
+  check("F-GAME-93: the listed set equals the aggro set (alive, this realm, engaged||aggro -- the idle, the other-realm and the dead are absent)",
+    JSON.stringify(rows.map((r) => r.id)) === JSON.stringify([4, 1, 2]),
+    JSON.stringify(rows.map((r) => r.id)));
+  check("F-GAME-93: displayed distances match computed positions (horizontal blocks, monsterWorldPos formula)",
+    rows.every((r) => {
+      const m = monsters.find((mm) => mm.id === r.id); const p = posOf(m);
+      return Math.abs(r.distance - Math.hypot(p.x - fox.x, p.z - fox.z)) < 1e-9;
+    }) && Math.abs(rows.find((r) => r.id === 1).distance - Math.hypot(5.5, 0.5)) < 1e-9);
+  check("F-GAME-93: rows are sorted nearest-first and the boss row names its boss state",
+    rows[0].id === 4 && rows[0].boss === "guard" && rows[0].name.includes("Shadow") &&
+    rows.every((r, i) => i === 0 || rows[i - 1].distance <= r.distance));
+  check("F-GAME-93: moving the fox changes the displayed distances (live, not a snapshot)",
+    (() => { const moved = rowsFor(monsters, "nova", { x: 13.5, y: 1, z: 17.5 }, posOf);
+      return moved.find((r) => r.id === 4).distance === 0; })());
+  check("F-GAME-93: empty when nothing is aggro, and the empty text reads plainly",
+    rowsFor(monsters.map((m) => ({ ...m, engaged: false, aggro: false })), "nova", fox, posOf).length === 0 &&
+    textFor([]) === "no monsters aggro");
+  check("F-GAME-93: the readout text names each monster, its id and its distance in blocks",
+    textFor(rows).includes("guardian (the Shadow) #4") && textFor(rows).includes("blocks") &&
+    textFor(rows).includes(rows[1].distance.toFixed(1)));
+  // Wiring (source checks, stated as such).
+  check("F-GAME-93 (source): F1 toggles in the game keydown with the browser default preventDefaulted, before binding capture",
+    game.includes('if (e.code === "F1") { e.preventDefault(); toggleAggroDiag(); return; }') &&
+    game.indexOf('e.code === "F1"') < game.indexOf("if (bindingCapture)"));
+  check("F-GAME-93 (source): F1 is reserved against remapping a verb onto it",
+    game.includes('r.F1 = "is the aggro diagnostic key"')); // bound-to-nothing-else is the occurrence-count pin below
+  check("F-GAME-93 (source): F1 occurs only at its diagnostic sites (quoted: toggle + console pass-through; the reserve site is the r.F1 property form pinned above)",
+    (game.match(/"F1"/g) || []).length === 2, String((game.match(/"F1"/g) || []).length));
+  check("F-GAME-93 (source): the readout refreshes on the frame beside battleStep and renders nothing while off",
+    game.includes("renderAggroDiag(); // F-GAME-93") &&
+    game.includes('el.style.display = aggroDiagOn ? "block" : "none"'));
+  check("F-GAME-93 (source): the console capture handler never swallows F1",
+    game.includes('if (e.code === "F1") return; // F-GAME-93'));
+  check("F-GAME-93 (source): the overlay stands in page3.html hidden, in the hudpanel idiom, and the help line names F1",
+    page.includes('id="aggrodiag" style="display:none"') && page.includes('id="aggrodiag-body"') &&
+    page.includes("<b>F1</b> the aggro diagnostic"));
+  check("F-GAME-93 (source): NOVA_FOX3 exposes the diagnostic rows and toggle for probes",
+    game.includes("aggroDiag: () => ({ on: aggroDiagOn, rows: aggroDiagRows()") &&
+    game.includes("toggleAggroDiag: (force) => toggleAggroDiag(force)"));
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== INSPECT2 DONE ===

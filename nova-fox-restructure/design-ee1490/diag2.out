@@ -1,0 +1,748 @@
+=== classifyStroke game3.js 11080-11280 with numbers ===
+REL      1	  if (e.button === 0) state.flute = null;
+REL      2	  if (e.button === 0) stopMouseHold(); // A2-MOVE item 4: release ends the repeated clicks
+REL      3	  if (e.button === 0) chargeEnd(); // EE 1037 (item 4)
+REL      4	});
+REL      5	document.addEventListener("contextmenu", (e) => {
+REL      6	  if (e.target === renderer.domElement) e.preventDefault();
+REL      7	});
+REL      8	
+REL      9	// ---------- mouse gestures: the second instrument (feedback #5) ---------------
+REL     10	// Hold the right mouse button and draw. Three shapes, taught by the
+REL     11	// guide, deliberately coarse so a shaky hand still lands them:
+REL     12	//   triangle -> the bridge tune (cross, or cross home)
+REL     13	//   circle   -> home to Arrival, from anywhere on the page
+REL     14	//   diamond  -> a far page (a chord drawn from the stroke itself)
+REL     15	// Classification is by closedness + corner count on the normalized
+REL     16	// path — a $1-style recognizer reduced to what these three need.
+REL     17	const gesture = { active: false, pts: [], acc: { x: 0, y: 0 } };
+REL     18	function gestureBegin(e) {
+REL     19	  gesture.active = true;
+REL     20	  gesture.pts = [pointerLocked ? { x: 0, y: 0 } : { x: e.clientX, y: e.clientY }];
+REL     21	  gesture.acc = { x: 0, y: 0 };
+REL     22	}
+REL     23	document.addEventListener("mousemove", (e) => {
+REL     24	  if (!gesture.active) return;
+REL     25	  let x, y;
+REL     26	  if (pointerLocked) {
+REL     27	    gesture.acc.x += e.movementX || 0;
+REL     28	    gesture.acc.y += e.movementY || 0;
+REL     29	    x = gesture.acc.x; y = gesture.acc.y;
+REL     30	  } else {
+REL     31	    x = e.clientX; y = e.clientY;
+REL     32	  }
+REL     33	  const last = gesture.pts[gesture.pts.length - 1];
+REL     34	  if (!last || Math.hypot(x - last.x, y - last.y) > 5) gesture.pts.push({ x, y });
+REL     35	});
+REL     36	document.addEventListener("mouseup", (e) => {
+REL     37	  if (e.button !== 2 || !gesture.active) return;
+REL     38	  gesture.active = false;
+REL     39	  const shape = classifyStroke(gesture.pts);
+REL     40	  gesture.pts = [];
+REL     41	  if (!shape) return;
+REL     42	  resolveGestureShape(shape);
+REL     43	});
+REL     44	// What a drawn shape DOES — one path for the right mouse and for
+REL     45	// the touch draw (2026-11-26), so a shape means the same thing
+REL     46	// however it was drawn.
+REL     47	function resolveGestureShape(shape) {
+REL     48	  state.gestureUsed = true;
+REL     49	  if (shape === "triangle") {
+REL     50	    toast("You drew the bridge tune: 1, 4, 9.", 4000);
+REL     51	    playChord([...BRIDGE_CHORD]);
+REL     52	  } else if (shape === "circle") {
+REL     53	    sfx.portal();
+REL     54	    flashPortal();
+REL     55	    sub.log("gesture", realmName(state.realm), "a circle drawn — home to Arrival");
+REL     56	    respawnAtArrival();
+REL     57	    toast("The circle carries you home to Arrival.", 4000);
+REL     58	  } else if (shape === "diamond") {
+REL     59	    // A chord drawn from the stroke: its own length seeds the tune,
+REL     60	    // so the same drawing tends to find the same page.
+REL     61	    let h = 0;
+REL     62	    for (const pt of gesture._raw || []) h = (h * 31 + ((pt.x | 0) * 7 + (pt.y | 0))) >>> 0;
+REL     63	    const notes = new Set();
+REL     64	    let k = h || 12345;
+REL     65	    while (notes.size < 3) { notes.add(((k >>> 0) % 11) + 1); k = (k >>> 3) + 7; }
+REL     66	    toast("You drew a diamond — a far-off place answers.", 4000);
+REL     67	    playChord([...notes].sort((a, b) => a - b));
+REL     68	  }
+REL     69	  guideNotify("gesture");
+REL     70	  syncHud();
+REL     71	}
+REL     72	function classifyStroke(pts) {
+REL     73	  if (!pts || pts.length < 6) return null;
+REL     74	  gesture._raw = pts;
+REL     75	  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, len = 0;
+REL     76	  for (let i = 0; i < pts.length; i++) {
+REL     77	    const p = pts[i];
+REL     78	    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+REL     79	    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+REL     80	    if (i) len += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+REL     81	  }
+REL     82	  const w = maxX - minX, h = maxY - minY;
+REL     83	  if (Math.max(w, h) < 40 || len < 120) return null; // too small to mean it
+REL     84	  const gap = Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y);
+REL     85	  const closed = gap < 0.3 * Math.max(w, h) + 18;
+REL     86	  if (!closed) return null;
+REL     87	  // Corners: walk the path in strides — INCLUDING the closing
+REL     88	  // segment back to the start, since a closed shape's first vertex
+REL     89	  // is a corner too — and count sharp direction changes, with a
+REL     90	  // one-step refractory so a shaky vertex counts once. A circle's
+REL     91	  // turning is spread thin (no single stride turns sharply); a
+REL     92	  // triangle turns hard exactly 3 times; a diamond, 4.
+REL     93	  const path = [...pts, pts[0]];
+REL     94	  let corners = 0;
+REL     95	  const stride = Math.max(1, Math.floor(path.length / 28));
+REL     96	  let prevDir = null, refractory = 0;
+REL     97	  for (let i = stride; i < path.length; i += stride) {
+REL     98	    const a = path[i - stride], b = path[i];
+REL     99	    const dir = Math.atan2(b.y - a.y, b.x - a.x);
+REL    100	    if (prevDir !== null) {
+REL    101	      let d = Math.abs(dir - prevDir);
+REL    102	      if (d > Math.PI) d = 2 * Math.PI - d;
+REL    103	      if (d > 0.8 && refractory === 0) { corners++; refractory = 1; }
+REL    104	      else if (refractory > 0) refractory--;
+REL    105	    }
+REL    106	    prevDir = dir;
+REL    107	  }
+REL    108	  if (corners <= 2) return "circle";
+REL    109	  if (corners === 3) return "triangle";
+REL    110	  return "diamond";
+REL    111	}
+REL    112	// The jump, one verb for every input path (Space, the touch
+REL    113	// button) — the guide's until() hears it the same way either way.
+REL    114	function doJump() {
+REL    115	  if (state.onGround && !state.dead) {
+REL    116	    state.vel.y = 8.8 * state.gravDir;
+REL    117	    state.onGround = false;
+REL    118	    state.jumped++;
+REL    119	    sfx.jump();
+REL    120	    banterAirStart = performance.now();
+REL    121	    banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+REL    122	    banterAirFired = false;
+REL    123	    banterFire({ type: "jump",
+REL    124	      pauseBeforeMs: banterLastPauseMs,
+REL    125	      sincePauseEndMs: banterPauseEndAt > 0 ? performance.now() - banterPauseEndAt : Infinity });
+REL    126	    guideNotify("jump");
+REL    127	  }
+REL    128	}
+REL    129	document.addEventListener("keydown", (e) => {
+REL    130	  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
+REL    131	    e.preventDefault();
+REL    132	  }
+REL    133	  // Typing in the telling door's fields is typing: no game verb
+REL    134	  // fires from inside them (a title with an "i" in it must not
+REL    135	  // shut the door it is being written at).
+REL    136	  if (e.target && (e.target.id === "idea-title" || e.target.id === "idea-body")) {
+REL    137	    if (e.code === "Escape") e.target.blur();
+REL    138	    return;
+REL    139	  }
+REL    140	  // F-GAME-57/58: while looking through a viewport, any key puts the look down.
+REL    141	  if (state.viewportLook) { endViewportLook(); return; }
+REL    142	  sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
+REL    143	  if (state.splash) dismissSplash(); // any key steps the panel aside (#15) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
+REL    144	  // The Esc menu's key capture (2026-11-26): while a binding waits
+REL    145	  // for its key, the next keydown IS the answer — Escape cancels,
+REL    146	  // a reserved key is refused with its reason, anything else is
+REL    147	  // assigned (swapping with whatever held it).
+REL    148	  if (bindingCapture) {
+REL    149	    e.preventDefault();
+REL    150	    if (e.code !== "Escape") {
+REL    151	      const why = RESERVED_BIND_CODES[e.code];
+REL    152	      if (why) {
+REL    153	        $("bindings-note").textContent = `${keyName(e.code)} ${why}.`;
+REL    154	      } else {
+REL    155	        setBinding(bindingCapture, e.code);
+REL    156	        $("bindings-note").textContent = "";
+REL    157	      }
+REL    158	    }
+REL    159	    bindingCapture = null;
+REL    160	    renderBindings();
+REL    161	    markSelection();
+REL    162	    return;
+REL    163	  }
+REL    164	  // While a menu panel is up, the keyboard works the menu.
+REL    165	  if (menuIsOpen()) { handleMenuKey(e); return; }
+REL    166	  keys.add(e.code); // A2-MOVE (Play 1, item 1): registered BEFORE the repeat guard, so a held key whose first press was spent dismissing the splash still walks
+REL    167	  if (e.repeat) return;
+REL    168	  if (state.dialOpen && (e.code === "Slash" || e.code === "Escape" || e.code === "Enter"
+REL    169	      || e.code === "BracketRight" || e.code === "Backslash")) {
+REL    170	    e.preventDefault();
+REL    171	    if (e.code === "Escape") { toggleDial(false); return; }
+REL    172	    if (e.code === "Enter") { dialLock(); return; }
+REL    173	    if (e.code === "BracketRight") { dialLetterGap(); return; }
+REL    174	    if (e.code === "Backslash") { dialWordGap(); return; }
+REL    175	    if (e.code === "Slash") { state.dialDownAt = performance.now(); return; }
+REL    176	  }
+REL    177	  // A2-MOVE (Play 1, item 1): ArrowLeft/Right no longer snap the yaw
+REL    178	  // (0.32 rad per press, fighting the mouse-look) -- they strafe in
+REL    179	  // updatePlayer, exactly like the scheme's own left/right keys.
+REL    180	  if (e.code in NUMBER_KEYS) return playNote(NUMBER_KEYS[e.code]);
+REL    181	  if (e.code === "KeyW") {
+REL    182	    // W walks. It is also note 2 on the letter row — a quick TAP
+REL    183	    // (not a stride) sounds it; see the keyup handler.
+REL    184	    wTap = { t: performance.now(), x: state.pos.x, z: state.pos.z };
+REL    185	    return;
+REL    186	  }
+REL    187	  // In the AWEF scheme, E is a walking key, not a note (feedback #5).
+REL    188	  if (state.scheme === "AWEF" && e.code === "KeyE") return;
+REL    189	  // The telling door (demo8): I opens it from anywhere. (The
+REL    190	  // letter row's note 8 keeps its number-row key, Digit8.)
+REL    191	  if (e.code === "KeyI") { toggleIdeas(); return; }
+REL    192	  const li = LETTER_KEYS.indexOf(e.code);
+REL    193	  if (li >= 0) return playNote(li + 1);
+REL    194	  // The remappable verbs consult the binding store (Esc menu, 2026-11-26).
+REL    195	  if (e.code === BIND.jump) { doJump(); return; }
+REL    196	  if (e.code === BIND.flip) { flipGravityHere(); return; }
+REL    197	  if (e.code === BIND.pulse) { mpPulse(); return; }
+REL    198	  if (e.code === BIND.strike) {
+REL    199	    // Crafting tables (EE ~1395): F while facing a table uses the
+REL    200	    // table — the fixture interaction, in the telling door's idiom.
+REL    201	    if (craftingTableAimed()) { toggleCrafting(true); return; }
+--- absolute via awk ---
+11100:   gesture.acc = { x: 0, y: 0 };
+11101: }
+11102: document.addEventListener("mousemove", (e) => {
+11103:   if (!gesture.active) return;
+11104:   let x, y;
+11105:   if (pointerLocked) {
+11106:     gesture.acc.x += e.movementX || 0;
+11107:     gesture.acc.y += e.movementY || 0;
+11108:     x = gesture.acc.x; y = gesture.acc.y;
+11109:   } else {
+11110:     x = e.clientX; y = e.clientY;
+11111:   }
+11112:   const last = gesture.pts[gesture.pts.length - 1];
+11113:   if (!last || Math.hypot(x - last.x, y - last.y) > 5) gesture.pts.push({ x, y });
+11114: });
+11115: document.addEventListener("mouseup", (e) => {
+11116:   if (e.button !== 2 || !gesture.active) return;
+11117:   gesture.active = false;
+11118:   const shape = classifyStroke(gesture.pts);
+11119:   gesture.pts = [];
+11120:   if (!shape) return;
+11121:   resolveGestureShape(shape);
+11122: });
+11123: // What a drawn shape DOES — one path for the right mouse and for
+11124: // the touch draw (2026-11-26), so a shape means the same thing
+11125: // however it was drawn.
+11126: function resolveGestureShape(shape) {
+11127:   state.gestureUsed = true;
+11128:   if (shape === "triangle") {
+11129:     toast("You drew the bridge tune: 1, 4, 9.", 4000);
+11130:     playChord([...BRIDGE_CHORD]);
+11131:   } else if (shape === "circle") {
+11132:     sfx.portal();
+11133:     flashPortal();
+11134:     sub.log("gesture", realmName(state.realm), "a circle drawn — home to Arrival");
+11135:     respawnAtArrival();
+11136:     toast("The circle carries you home to Arrival.", 4000);
+11137:   } else if (shape === "diamond") {
+11138:     // A chord drawn from the stroke: its own length seeds the tune,
+11139:     // so the same drawing tends to find the same page.
+11140:     let h = 0;
+11141:     for (const pt of gesture._raw || []) h = (h * 31 + ((pt.x | 0) * 7 + (pt.y | 0))) >>> 0;
+11142:     const notes = new Set();
+11143:     let k = h || 12345;
+11144:     while (notes.size < 3) { notes.add(((k >>> 0) % 11) + 1); k = (k >>> 3) + 7; }
+11145:     toast("You drew a diamond — a far-off place answers.", 4000);
+11146:     playChord([...notes].sort((a, b) => a - b));
+11147:   }
+11148:   guideNotify("gesture");
+11149:   syncHud();
+11150: }
+11151: function classifyStroke(pts) {
+11152:   if (!pts || pts.length < 6) return null;
+11153:   gesture._raw = pts;
+11154:   let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, len = 0;
+11155:   for (let i = 0; i < pts.length; i++) {
+11156:     const p = pts[i];
+11157:     minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+11158:     minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+11159:     if (i) len += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+11160:   }
+11161:   const w = maxX - minX, h = maxY - minY;
+11162:   if (Math.max(w, h) < 40 || len < 120) return null; // too small to mean it
+11163:   const gap = Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y);
+11164:   const closed = gap < 0.3 * Math.max(w, h) + 18;
+11165:   if (!closed) return null;
+11166:   // Corners: walk the path in strides — INCLUDING the closing
+11167:   // segment back to the start, since a closed shape's first vertex
+11168:   // is a corner too — and count sharp direction changes, with a
+11169:   // one-step refractory so a shaky vertex counts once. A circle's
+11170:   // turning is spread thin (no single stride turns sharply); a
+11171:   // triangle turns hard exactly 3 times; a diamond, 4.
+11172:   const path = [...pts, pts[0]];
+11173:   let corners = 0;
+11174:   const stride = Math.max(1, Math.floor(path.length / 28));
+11175:   let prevDir = null, refractory = 0;
+11176:   for (let i = stride; i < path.length; i += stride) {
+11177:     const a = path[i - stride], b = path[i];
+11178:     const dir = Math.atan2(b.y - a.y, b.x - a.x);
+11179:     if (prevDir !== null) {
+11180:       let d = Math.abs(dir - prevDir);
+11181:       if (d > Math.PI) d = 2 * Math.PI - d;
+11182:       if (d > 0.8 && refractory === 0) { corners++; refractory = 1; }
+11183:       else if (refractory > 0) refractory--;
+11184:     }
+11185:     prevDir = dir;
+11186:   }
+11187:   if (corners <= 2) return "circle";
+11188:   if (corners === 3) return "triangle";
+11189:   return "diamond";
+11190: }
+11191: // The jump, one verb for every input path (Space, the touch
+11192: // button) — the guide's until() hears it the same way either way.
+11193: function doJump() {
+11194:   if (state.onGround && !state.dead) {
+11195:     state.vel.y = 8.8 * state.gravDir;
+11196:     state.onGround = false;
+11197:     state.jumped++;
+11198:     sfx.jump();
+11199:     banterAirStart = performance.now();
+11200:     banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
+11201:     banterAirFired = false;
+11202:     banterFire({ type: "jump",
+11203:       pauseBeforeMs: banterLastPauseMs,
+11204:       sincePauseEndMs: banterPauseEndAt > 0 ? performance.now() - banterPauseEndAt : Infinity });
+11205:     guideNotify("jump");
+11206:   }
+11207: }
+11208: document.addEventListener("keydown", (e) => {
+11209:   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab"].includes(e.code)) {
+11210:     e.preventDefault();
+11211:   }
+11212:   // Typing in the telling door's fields is typing: no game verb
+11213:   // fires from inside them (a title with an "i" in it must not
+11214:   // shut the door it is being written at).
+11215:   if (e.target && (e.target.id === "idea-title" || e.target.id === "idea-body")) {
+11216:     if (e.code === "Escape") e.target.blur();
+11217:     return;
+11218:   }
+11219:   // F-GAME-57/58: while looking through a viewport, any key puts the look down.
+11220:   if (state.viewportLook) { endViewportLook(); return; }
+11221:   sfx.unlock(); // F-GROK-11: the same press that steps the splash aside and unlocks the narration also unlocks the synthesized audio
+11222:   if (state.splash) dismissSplash(); // any key steps the panel aside (#15) -- A2-MOVE (Play 1, item 1): and the SAME press still counts below, so a movement key held from spawn actually moves the fox
+11223:   // The Esc menu's key capture (2026-11-26): while a binding waits
+11224:   // for its key, the next keydown IS the answer — Escape cancels,
+11225:   // a reserved key is refused with its reason, anything else is
+11226:   // assigned (swapping with whatever held it).
+11227:   if (bindingCapture) {
+11228:     e.preventDefault();
+11229:     if (e.code !== "Escape") {
+11230:       const why = RESERVED_BIND_CODES[e.code];
+11231:       if (why) {
+11232:         $("bindings-note").textContent = `${keyName(e.code)} ${why}.`;
+11233:       } else {
+11234:         setBinding(bindingCapture, e.code);
+11235:         $("bindings-note").textContent = "";
+11236:       }
+11237:     }
+11238:     bindingCapture = null;
+11239:     renderBindings();
+11240:     markSelection();
+11241:     return;
+11242:   }
+11243:   // While a menu panel is up, the keyboard works the menu.
+11244:   if (menuIsOpen()) { handleMenuKey(e); return; }
+11245:   keys.add(e.code); // A2-MOVE (Play 1, item 1): registered BEFORE the repeat guard, so a held key whose first press was spent dismissing the splash still walks
+11246:   if (e.repeat) return;
+11247:   if (state.dialOpen && (e.code === "Slash" || e.code === "Escape" || e.code === "Enter"
+11248:       || e.code === "BracketRight" || e.code === "Backslash")) {
+11249:     e.preventDefault();
+11250:     if (e.code === "Escape") { toggleDial(false); return; }
+11251:     if (e.code === "Enter") { dialLock(); return; }
+11252:     if (e.code === "BracketRight") { dialLetterGap(); return; }
+11253:     if (e.code === "Backslash") { dialWordGap(); return; }
+11254:     if (e.code === "Slash") { state.dialDownAt = performance.now(); return; }
+11255:   }
+11256:   // A2-MOVE (Play 1, item 1): ArrowLeft/Right no longer snap the yaw
+11257:   // (0.32 rad per press, fighting the mouse-look) -- they strafe in
+11258:   // updatePlayer, exactly like the scheme's own left/right keys.
+11259:   if (e.code in NUMBER_KEYS) return playNote(NUMBER_KEYS[e.code]);
+11260:   if (e.code === "KeyW") {
+=== caller1 context 11090-11160 ===
+11090: // guide, deliberately coarse so a shaky hand still lands them:
+11091: //   triangle -> the bridge tune (cross, or cross home)
+11092: //   circle   -> home to Arrival, from anywhere on the page
+11093: //   diamond  -> a far page (a chord drawn from the stroke itself)
+11094: // Classification is by closedness + corner count on the normalized
+11095: // path — a $1-style recognizer reduced to what these three need.
+11096: const gesture = { active: false, pts: [], acc: { x: 0, y: 0 } };
+11097: function gestureBegin(e) {
+11098:   gesture.active = true;
+11099:   gesture.pts = [pointerLocked ? { x: 0, y: 0 } : { x: e.clientX, y: e.clientY }];
+11100:   gesture.acc = { x: 0, y: 0 };
+11101: }
+11102: document.addEventListener("mousemove", (e) => {
+11103:   if (!gesture.active) return;
+11104:   let x, y;
+11105:   if (pointerLocked) {
+11106:     gesture.acc.x += e.movementX || 0;
+11107:     gesture.acc.y += e.movementY || 0;
+11108:     x = gesture.acc.x; y = gesture.acc.y;
+11109:   } else {
+11110:     x = e.clientX; y = e.clientY;
+11111:   }
+11112:   const last = gesture.pts[gesture.pts.length - 1];
+11113:   if (!last || Math.hypot(x - last.x, y - last.y) > 5) gesture.pts.push({ x, y });
+11114: });
+11115: document.addEventListener("mouseup", (e) => {
+11116:   if (e.button !== 2 || !gesture.active) return;
+11117:   gesture.active = false;
+11118:   const shape = classifyStroke(gesture.pts);
+11119:   gesture.pts = [];
+11120:   if (!shape) return;
+11121:   resolveGestureShape(shape);
+11122: });
+11123: // What a drawn shape DOES — one path for the right mouse and for
+11124: // the touch draw (2026-11-26), so a shape means the same thing
+11125: // however it was drawn.
+11126: function resolveGestureShape(shape) {
+11127:   state.gestureUsed = true;
+11128:   if (shape === "triangle") {
+11129:     toast("You drew the bridge tune: 1, 4, 9.", 4000);
+11130:     playChord([...BRIDGE_CHORD]);
+11131:   } else if (shape === "circle") {
+11132:     sfx.portal();
+11133:     flashPortal();
+11134:     sub.log("gesture", realmName(state.realm), "a circle drawn — home to Arrival");
+11135:     respawnAtArrival();
+11136:     toast("The circle carries you home to Arrival.", 4000);
+11137:   } else if (shape === "diamond") {
+11138:     // A chord drawn from the stroke: its own length seeds the tune,
+11139:     // so the same drawing tends to find the same page.
+11140:     let h = 0;
+11141:     for (const pt of gesture._raw || []) h = (h * 31 + ((pt.x | 0) * 7 + (pt.y | 0))) >>> 0;
+11142:     const notes = new Set();
+11143:     let k = h || 12345;
+11144:     while (notes.size < 3) { notes.add(((k >>> 0) % 11) + 1); k = (k >>> 3) + 7; }
+11145:     toast("You drew a diamond — a far-off place answers.", 4000);
+11146:     playChord([...notes].sort((a, b) => a - b));
+11147:   }
+11148:   guideNotify("gesture");
+11149:   syncHud();
+11150: }
+11151: function classifyStroke(pts) {
+11152:   if (!pts || pts.length < 6) return null;
+11153:   gesture._raw = pts;
+11154:   let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, len = 0;
+11155:   for (let i = 0; i < pts.length; i++) {
+11156:     const p = pts[i];
+11157:     minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+11158:     minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+11159:     if (i) len += Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y);
+11160:   }
+=== caller2 context 11630-11720 ===
+11630:   }
+11631: }, { passive: false });
+11632: document.addEventListener("touchmove", (e) => {
+11633:   if (touch.lookId === null) return;
+11634:   for (const t of e.changedTouches) {
+11635:     if (t.identifier !== touch.lookId) continue;
+11636:     e.preventDefault();
+11637:     const dx = t.clientX - touch.lookX, dy = t.clientY - touch.lookY;
+11638:     touch.lookX = t.clientX; touch.lookY = t.clientY;
+11639:     touch.lookMoved += Math.abs(dx) + Math.abs(dy);
+11640:     if (touch.mode === "draw" && gesture.active) {
+11641:       const last = gesture.pts[gesture.pts.length - 1];
+11642:       if (!last || Math.hypot(t.clientX - last.x, t.clientY - last.y) > 5) {
+11643:         gesture.pts.push({ x: t.clientX, y: t.clientY });
+11644:       }
+11645:     } else if (touch.mode === "flute" && state.flute) {
+11646:       // The mouse flute's own arithmetic, fed by the finger.
+11647:       state.flute.travel += dy;
+11648:       const band = Math.max(1, Math.min(11, 1 + Math.round(-state.flute.travel / 26)));
+11649:       if (band !== state.flute.band) {
+11650:         state.flute.band = band;
+11651:         playNote(band);
+11652:         fluteSnare(); // P-4: the flute, heard — things of the dark in earshot slow
+11653:       }
+11654:     } else if (touch.mode === null) {
+11655:       state.yaw -= dx * 0.0048 * state.gravDir;
+11656:       state.pitch -= dy * 0.0048 * state.gravDir;
+11657:       state.pitch = Math.max(-1.5, Math.min(1.5, state.pitch));
+11658:     }
+11659:   }
+11660: }, { passive: false });
+11661: document.addEventListener("touchend", (e) => {
+11662:   if (touch.lookId === null) return;
+11663:   for (const t of e.changedTouches) {
+11664:     if (t.identifier !== touch.lookId) continue;
+11665:     touch.lookId = null;
+11666:     if (touch.mode === "draw" && gesture.active) {
+11667:       gesture.active = false;
+11668:       const shape = classifyStroke(gesture.pts);
+11669:       gesture.pts = [];
+11670:       setTouchMode(null);
+11671:       if (shape) resolveGestureShape(shape);
+11672:     } else if (touch.mode === "flute") {
+11673:       state.flute = null;
+11674:       setTouchMode(null);
+11675:     } else if (touch.mode === null &&
+11676:                performance.now() - touch.lookT < 300 && touch.lookMoved < 10) {
+11677:       // A tap is the click (see the header): screen, strike, chisel.
+11678:       if (introScreenAimed()) { openIntroViewer(); return; }
+11679:       if (tellingDoorAimed()) { toggleIdeas(true); return; }
+11680:       if (craftingTableAimed()) { toggleCrafting(true); return; }
+11681:       if (viewportAimed()) { useViewport(viewportAimed()); return; }
+11682:       if (!tryStrike()) tryChisel();
+11683:     }
+11684:   }
+11685: });
+11686: document.addEventListener("touchcancel", () => {
+11687:   touch.lookId = null;
+11688:   if (gesture.active) { gesture.active = false; gesture.pts = []; }
+11689:   if (state.flute && touch.mode === "flute") state.flute = null;
+11690:   if (touch.mode) setTouchMode(null);
+11691:   stickEnd();
+11692: });
+11693: 
+11694: function setTouchMode(mode) {
+11695:   touch.mode = mode;
+11696:   $("t-draw").classList.toggle("on", mode === "draw");
+11697:   $("t-flute").classList.toggle("on", mode === "flute");
+11698: }
+11699: function tBtn(id, fn) {
+11700:   $(id).addEventListener("touchstart", (e) => {
+11701:     e.preventDefault();
+11702:     sfx.unlock();
+11703:     if (state.splash) { dismissSplash(); return; }
+11704:     fn();
+11705:   }, { passive: false });
+11706: }
+11707: tBtn("t-jump", () => doJump());
+11708: tBtn("t-strike", () => { tryStrike(); });
+11709: tBtn("t-chisel", () => { tryChisel(); });
+11710: tBtn("t-place", () => { tryPlace(); });
+11711: tBtn("t-flip", () => flipGravityHere());
+11712: tBtn("t-dial", () => toggleDial());
+11713: tBtn("t-lamp", () => toggleLamp());
+11714: tBtn("t-vision", () => toggleFoxVision());
+11715: tBtn("t-brushdn", () => cycleBrush(-1));
+11716: tBtn("t-brushup", () => cycleBrush(1));
+11717: tBtn("t-draw", () => setTouchMode(touch.mode === "draw" ? null : "draw"));
+11718: tBtn("t-flute", () => setTouchMode(touch.mode === "flute" ? null : "flute"));
+11719: $("t-run").addEventListener("touchstart", (e) => {
+11720:   e.preventDefault();
+=== export line 12900-12915 ===
+12900:     return solverDutyOverride;
+12901:   },
+12902:   solverStartNow: () => solverStart(),
+12903:   solverStopNow: () => solverStop(),
+12904:   ecoState: () => ({ tokens: eco.tokens, credits: eco.credits, frac: { ...eco.frac }, generator: isGenerator(eco) }),
+12905:   ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
+12906:   waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
+12907:     hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
+12908:   isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+12909:   narration: {
+12910:     ready: (id) => narration.ready(id),
+12911:     play: (id) => narration.play(id),
+12912:     manifest: () => (typeof NARRATION_MANIFEST !== "undefined" ? NARRATION_MANIFEST : {}),
+12913:     state: () => narration.debugState(),
+12914:   },
+12915:   // demo17 handles: Joy's banter — what she has said, and a way to
+=== build3.py 1-120 ===
+1: #!/usr/bin/env python3
+2: """Assemble demo22/index.html — the self-contained playable build.
+3: 
+4: Narration (demo22): the build carries JOY's recorded voice — the
+5: final script (NARRATION.md, Will's review 2026-11-26) read by
+6: Voice 1 — embedded base64 as NARRATION_AUDIO (beat ID -> data URI)
+7: with NARRATION_MANIFEST parsed from the set's MANIFEST.md, so the
+8: single file still opens from file:// with no network. The Joy set
+9: lives in the repo at audio/narration-audio-joy/; its files are
+10: named in lowercase (n-01.mp3, beat-arrival.mp3) and N-03 exists in
+11: both control-scheme variants (n-03-wasd.mp3 / n-03-awef.mp3), so
+12: filenames are mapped to beat IDs below. The ten banter takes ride
+13: in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+14: not in this lineage, so they are not embedded. (~2.5 MB of MP3 ->
+15: ~3.3 MB embedded.)
+16: """
+17: import base64
+18: import hashlib
+19: import json
+20: import os
+21: import re
+22: import shutil
+23: import subprocess
+24: import sys
+25: from pathlib import Path
+26: 
+27: # demo30: --lite emits, in the same run, the Full artifact (index.html,
+28: # exactly the construction below) AND lite.html + assets/<EE>/ — the
+29: # nimble core with media as raw files (see ASSET-LOADING-EVALUATION.md).
+30: LITE = "--lite" in sys.argv
+31: 
+32: HERE = Path(__file__).resolve().parent
+33: # Repo layout: this tree is builds/demo22, the audio sets live at
+34: # the repo root under audio/, the film under media/.
+35: AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+36: 
+37: 
+38: def read(p):
+39:     return (HERE / p).read_text(encoding="utf-8")
+40: 
+41: 
+42: three = read("assets/three.module.js")
+43: m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
+44: assert m, "three export block not found"
+45: entries = []
+46: for item in m.group(1).split(","):
+47:     item = item.strip()
+48:     if not item:
+49:         continue
+50:     if " as " in item:
+51:         local, alias = [s.strip() for s in item.split(" as ")]
+52:         entries.append(f"{alias}: {local}")
+53:     else:
+54:         entries.append(item)
+55: three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+56: 
+57: world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+58: economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+59: identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
+60: solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
+61: speedrun = re.sub(r"^export ", "", read("speedrun.js"), flags=re.M)
+62: banter = re.sub(r"^export ", "", read("banter.js"), flags=re.M)
+63: scheme = re.sub(r"^export ", "", read("scheme.js"), flags=re.M)
+64: 
+65: # Narration audio: embed every script beat, keyed by beat ID.
+66: # Joy filenames -> beat IDs: n-01.mp3 -> N-01, n-03-wasd.mp3 ->
+67: # N-03-WASD, beat-arrival.mp3 -> BEAT-arrival. Anything else in the
+68: # set (the banter takes) is carried in the repo set but NOT hooked
+69: # into this build — demo17's audio hook is not in this lineage.
+70: def beat_id_for(stem):
+71:     if stem.startswith("n-"):
+72:         return "N-" + stem[2:].upper()
+73:     if stem.startswith("beat-"):
+74:         return "BEAT-" + stem[5:]
+75:     if stem.startswith("banter-"):
+76:         # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+77:         # the audio hook merged in the everything ship (EE 985+).
+78:         return "JOY-" + stem[7:].zfill(3)
+79:     return None
+80: 
+81: 
+82: EXPECTED_BEATS = [
+83:     "N-01", "N-02", "N-03-WASD", "N-03-AWEF", "N-04", "N-05", "N-06",
+84:     "N-07", "N-08", "N-09",
+85:     "BEAT-arrival", "BEAT-cross-ashfall", "BEAT-cross-nova",
+86:     "BEAT-pocket", "BEAT-stay", "BEAT-flip-up", "BEAT-flip-down",
+87:     "BEAT-border-up", "BEAT-barrow", "BEAT-quest",
+88:     "BEAT-guardian-contact", "BEAT-strike-kill", "BEAT-guardian-kill",
+89:     "BEAT-death", "BEAT-fall",
+90: ]
+91: audio = {}
+92: raw = {}
+93: manifest = {}
+94: carried = []
+95: if AUDIO_DIR.is_dir():
+96:     man = (AUDIO_DIR / "MANIFEST.md").read_text(encoding="utf-8")
+97:     for row in re.finditer(r"\| (BEAT-[\w-]+|N-\d+(?:-WASD|-AWEF)?) \| ([\w.-]+\.mp3) \| ([\d.]+) s \|", man):
+98:         manifest[row.group(1)] = {"file": row.group(2), "seconds": float(row.group(3))}
+99:     for mp3 in sorted(AUDIO_DIR.glob("*.mp3")):
+100:         beat = beat_id_for(mp3.stem)
+101:         if beat is None:
+102:             carried.append(mp3.name)  # unrecognized stem: carried, unhooked
+103:             continue
+104:         data = mp3.read_bytes()
+105:         audio[beat] = "data:audio/mpeg;base64," + base64.b64encode(data).decode()
+106:         raw[beat] = {"file": mp3.name, "bytes": len(data),
+107:                      "sha256": hashlib.sha256(data).hexdigest()}
+108:     missing = [b for b in manifest if b not in audio]
+109:     assert not missing, f"manifest beats without audio files: {missing}"
+110:     assert sorted(k for k in audio if not k.startswith("JOY-")) == sorted(EXPECTED_BEATS), \
+111:         f"embedded beats differ from the script's 25: {sorted(audio)}"
+112: narration_js = (
+113:     "const NARRATION_AUDIO = " + json.dumps(audio) + ";\n"
+114:     "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+115: )
+116: 
+117: # The ship log (W-5): SHIPLOG.md is the source of record for the
+118: # start screen's "Recent builds" panel — parsed fail-closed like
+119: # the narration manifest above, and baked in as the SHIP_LOG block,
+120: # so the log players see is the log that shipped them. The top row
+=== build3.py 290-340 ===
+290:         if state == "regex":
+291:             if c == "\n":  # a regex cannot span lines: we misread a division
+292:                 state = "code"; line_start = True; out.append(c); i += 1; continue
+293:             out.append(c)
+294:             if c == "\\" and i + 1 < n:
+295:                 out.append(src[i + 1]); i += 2; continue
+296:             if c == "[":
+297:                 regex_class = True
+298:             elif c == "]":
+299:                 regex_class = False
+300:             elif c == "/" and not regex_class:
+301:                 state = "code"; prev_sig = "/"
+302:             i += 1
+303:             continue
+304:     return "".join(out)
+305: 
+306: lite_js = None
+307: if LITE:
+308:     lite_files = dict(raw)
+309:     lite_js = (
+310:         "const NARRATION_AUDIO = {};\n"
+311:         "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+312:         "const NF_LITE = " + json.dumps(
+313:             {"ee": EE, "base": f"assets/{EE}/", "files": lite_files}) + ";\n"
+314:     )
+315:     print(f"lite: {len(lite_files)} voice files as raw assets under assets/{EE}/")
+316: 
+317: print(f"narration: {len(audio)} beats embedded, {len(manifest)} in manifest, "
+318:       f"{sum(1 for k in audio if k.startswith('JOY-'))} banter takes hooked as JOY-###, "
+319:       f"{len(carried)} unrecognized carried unhooked: {carried}")
+320: 
+321: # The intro film (feedback #14) is DROPPED: video dropped per
+322: # Play 1, EE1232 — Will dropped the video hyperlink and the movie
+323: # screen is the status board, so no surface in the build can play
+324: # this film. The embed is gated off cleanly here: intro_js stays
+325: # at its null assignment, so NOVA_FOX3.introVideoReady() (which
+326: # reads !!window.__INTRO_VIDEO) is false in the built game. The
+327: # media file media/video/phext-intro.mp4 STAYS in the repo tree
+328: # untouched; only the embed stops. (_mp4/_poster are still named
+329: # for the Lite raw-asset copy below, which is not an embed.)
+330: VIDEO_DIR = HERE.parent.parent / "media" / "video"
+331: intro_js = "window.__INTRO_VIDEO = null;\nwindow.__INTRO_POSTER = null;\n"
+332: _mp4 = VIDEO_DIR / "phext-intro.mp4"
+333: _poster = VIDEO_DIR / "phext-intro-poster.png"
+334: print("intro film: NOT EMBEDDED — video dropped per Play 1, EE1232")
+335: 
+336: parts = [
+337:     "// ===== three.js r160 (vendored; export block -> THREE namespace) =====",
+338:     three,
+339:     "// ===== the WASM core (embedded base64) =====",
+340:     read("nova_core_b64.js"),
+=== build3.py lite flag handling ===
+27:# demo30: --lite emits, in the same run, the Full artifact (index.html,
+28:# exactly the construction below) AND lite.html + assets/<EE>/ — the
+30:LITE = "--lite" in sys.argv
+203:    line/block comments, single/double strings, template literals
+204:    with ${ } nesting, and regex literals, so a // inside any of
+306:lite_js = None
+308:    lite_files = dict(raw)
+309:    lite_js = (
+313:            {"ee": EE, "base": f"assets/{EE}/", "files": lite_files}) + ";\n"
+315:    print(f"lite: {len(lite_files)} voice files as raw assets under assets/{EE}/")
+396:    lite_intro = intro_js
+397:    lite_module = module.replace(narration_js, lite_js).replace(intro_js, lite_intro)
+398:    assert lite_module != module and "NF_LITE" in lite_module
+402:    _pre_strip = len(lite_module)
+403:    lite_module = strip_full_line_comments(lite_module)
+404:    _tmp = HERE / ".lite-module-check.mjs"
+405:    _tmp.write_text(lite_module, encoding="utf-8")
+409:    assert _chk.returncode == 0, f"lite module fails node --check after comment strip:\n{_chk.stderr[:800]}"
+410:    print(f"lite: comment strip freed {_pre_strip - len(lite_module)} bytes")
+412:    # The monolithic lite.html is retired. The Lite module survives
+416:    # any drift: per-part strips must reassemble into lite_module.
+417:    lite_parts = list(parts)
+418:    lite_parts[lite_parts.index(narration_js)] = lite_js
+419:    lite_parts[lite_parts.index(intro_js)] = lite_intro
+420:    stripped_parts = [strip_full_line_comments(t) for t in lite_parts]
+421:    assert "\n".join(stripped_parts) == lite_module, \
+548:    (HERE / "lite.html").write_text(loader, encoding="utf-8")
+549:    print(f"lite.html (Lite loader): {len(loader)} bytes")
+555:                           "moduleSha256": hashlib.sha256(lite_module.encode("utf-8")).hexdigest(),

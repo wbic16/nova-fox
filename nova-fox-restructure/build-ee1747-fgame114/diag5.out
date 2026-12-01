@@ -1,0 +1,178 @@
+            i += 1
+            continue
+        if state == "regex":
+            if c == "\n":  # a regex cannot span lines: we misread a division
+                state = "code"; line_start = True; out.append(c); i += 1; continue
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(src[i + 1]); i += 2; continue
+            if c == "[":
+                regex_class = True
+            elif c == "]":
+                regex_class = False
+            elif c == "/" and not regex_class:
+                state = "code"; prev_sig = "/"
+            i += 1
+            continue
+    return "".join(out)
+
+lite_js = None
+if LITE:
+    lite_files = dict(raw)
+    lite_js = (
+        "const NARRATION_AUDIO = {};\n"
+        "const NARRATION_MANIFEST = " + json.dumps(manifest) + ";\n"
+        "const NF_LITE = " + json.dumps(
+            {"ee": EE, "base": f"assets/{EE}/", "files": lite_files}) + ";\n"
+    )
+    print(f"lite: {len(lite_files)} voice files as raw assets under assets/{EE}/")
+
+print(f"narration: {len(audio)} beats embedded, {len(manifest)} in manifest, "
+      f"{sum(1 for k in audio if k.startswith('JOY-'))} banter takes hooked as JOY-###, "
+      f"{len(carried)} unrecognized carried unhooked: {carried}")
+
+# The intro film (feedback #14) is DROPPED: video dropped per
+# Play 1, EE1232 — Will dropped the video hyperlink and the movie
+# screen is the status board, so no surface in the build can play
+# this film. The embed is gated off cleanly here: intro_js stays
+# at its null assignment, so NOVA_FOX3.introVideoReady() (which
+# reads !!window.__INTRO_VIDEO) is false in the built game. The
+# media file media/video/phext-intro.mp4 STAYS in the repo tree
+# untouched; only the embed stops. (_mp4/_poster are still named
+....
+        module_coords.append(_c)
+        if _t:
+            module_names[_c] = PART_NAMES[_ci]
+            _ci += 1
+        else:
+            module_names[_c] = "join"
+    assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
+    shell_text = stamp(read("page3.html"))
+    assert "/*__BUILT_MODULE__*/" in shell_text
+
+    # The asset directory: the same raw files Full embeds, plus the
+    # film and poster, with a sha256 manifest (name -> bytes/sha256).
+    def _snapshot_git_guard(path):
+        # GATE-RULES rule 6 (EE 1631): per-epoch snapshot output under
+        # assets/<EE>/ is build output. It must be git-ignored and
+        # untracked; if either fails, the duplicate-checkin pattern is
+        # back - fail the build loudly rather than feed it.
+        top = None
+        try:
+            _r = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                                capture_output=True, text=True, cwd=HERE)
+            if _r.returncode == 0:
+                top = _r.stdout.strip()
+        except Exception:
+            top = None
+        if not top:
+            print("git-guard: not a git work tree; discipline check skipped")
+            return
+        rel = os.path.relpath(str(path), top)
+        _ign = subprocess.run(["git", "check-ignore", "-q", rel + "/"],
+                              cwd=top).returncode == 0
+        _trk = subprocess.run(["git", "ls-files", "--", rel],
+                              capture_output=True, text=True,
+                              cwd=top).stdout.strip()
+        if not _ign or _trk:
+            _why = "tracked in git" if _trk else "not covered by .gitignore"
+            raise SystemExit(
+                "SNAPSHOT DISCIPLINE VIOLATION (GATE-RULES rule 6): "
+                + rel + " is " + _why + ". Per-epoch assets are build "
+                "output - generated here, staged from disk, never "
+                "committed. Restore the repo-root .gitignore rule "
+                "builds/*/assets/[0-9]*/ and untrack any snapshot files.")
+        print("git-guard: " + rel + " ignored + untracked (rule 6 holds)")
+
+    adir = HERE / "assets" / EE
+    adir.mkdir(parents=True, exist_ok=True)
+    man_files = {}
+    for beat, info in sorted(raw.items()):
+        src = AUDIO_DIR / info["file"]
+        shutil.copyfile(src, adir / info["file"])
+        man_files[info["file"]] = {"bytes": info["bytes"], "sha256": info["sha256"]}
+    for _mf, _mi in sorted(music_files.items()):
+        man_files[f"music/{_mf}"] = _mi
+    for extra in (_mp4, _poster):
+        if extra.exists():
+            data = extra.read_bytes()
+            shutil.copyfile(extra, adir / extra.name)
+            man_files[extra.name] = {"bytes": len(data),
+                                     "sha256": hashlib.sha256(data).hexdigest()}
+    # ---- T-3: assemble the phext, gzip it, emit the loader ----
+    import gzip as _gzip
+    PHEXT_LEVEL_BYTES = [0x01, 0x1F, 0x1E, 0x1D, 0x1C, 0x1A, 0x19, 0x18, 0x17]
+
+    def _coord_key(c):
+        return tuple(int(x) for x in c.replace("/", ".").split("."))
+
+    def phext_implode(scrolls):
+        state = [1] * 9
+        out = []
+        for coord in sorted(scrolls, key=_coord_key):
+            target = _coord_key(coord)
+            for lvl in range(9):
+                while state[lvl] < target[lvl]:
+                    out.append(chr(PHEXT_LEVEL_BYTES[lvl]))
+                    state[lvl] += 1
+                    for j in range(lvl + 1, 9):
+                        state[j] = 1
+            out.append(scrolls[coord])
+        return "".join(out)
+
+    def phext_explode(data):
+        levels = {b: i for i, b in enumerate(PHEXT_LEVEL_BYTES)}
+        coord = [1] * 9
+        scrolls = {}
+        start = 0
+
+        def key():
+            return (f"{coord[0]}.{coord[1]}.{coord[2]}/{coord[3]}.{coord[4]}.{coord[5]}"
+                    f"/{coord[6]}.{coord[7]}.{coord[8]}")
+        for i, b in enumerate(data):
+            if b in levels:
+                scrolls[key()] = data[start:i].decode("utf-8")
+                lvl = levels[b]
+                coord[lvl] += 1
+                for j in range(lvl + 1, 9):
+                    coord[j] = 1
+                start = i + 1
+        scrolls[key()] = data[start:].decode("utf-8")
+        return scrolls
+
+    SHELL_COORD = "1.1.1/1.1.2/1.1.1"
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+/home/wbic16/nf-build-ee1747/builds/demo171/build3.py:567:    (adir / "nova-fox.phext").write_bytes(phext_bytes)
+/home/wbic16/nf-build-ee1747/builds/demo171/build3.py:568:    (adir / "nova-fox.phext.gz").write_bytes(gz_bytes)
+/home/wbic16/nf-build-ee1747/builds/demo171/build3.py:571:    man_files["nova-fox.phext"] = {"bytes": len(phext_bytes), "sha256": phext_sha}
+/home/wbic16/nf-build-ee1747/builds/demo171/build3.py:572:    man_files["nova-fox.phext.gz"] = {"bytes": len(gz_bytes),
+/home/wbic16/nf-build-ee1747/builds/demo171/build3.py:577:    loader_cfg = {"ee": EE, "packageUrl": f"assets/{EE}/nova-fox.phext.gz",

@@ -1,0 +1,377 @@
+=== DIAG3 DAMAGE / HUM / MONSTERS ===
+--- hurtPlayer definition ---
+6052:function hurtPlayer(amount, fromPos, why) {
+hurt_line=6052
+function hurtPlayer(amount, fromPos, why) {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.dead) return;
+  if (isWarded()) {
+    if (!hurtPlayer._wardToast || now - hurtPlayer._wardToast > 6000) {
+      hurtPlayer._wardToast = now;
+      toast("You're safe here — nothing can hurt you at Arrival.", 3500);
+    }
+    return;
+  }
+  if (state.wardCharge > 0) {
+    state.wardCharge--;
+    state.invulnUntil = now + 1200;
+    sfx.chime();
+    toast("The Ward Charm turns the blow aside.", 4000);
+    syncHud();
+    return;
+  }
+  state.hp -= amount;
+  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+  state.invulnUntil = now + 1200;
+  sfx.hurt();
+  flashDamage();
+  if (fromPos) {
+    const dx = state.pos.x - fromPos.x, dz = state.pos.z - fromPos.z;
+    const len = Math.hypot(dx, dz) || 1;
+    state.vel.x += (dx / len) * 7;
+    state.vel.z += (dz / len) * 7;
+    state.vel.y += 3.5 * state.gravDir;
+  }
+  if (state.hp <= 0) {
+    state.flying = false;
+    state.dead = true;
+    playBeat("BEAT-death");
+    sub.log("return", realmName(state.realm),
+      "carried back to Arrival; everything written stayed written");
+    toast(BEAT_LINES["BEAT-death"], 8000);
+    const deathPlan = identityOnDeath();
+    setTimeout(() => {
+      state.hp = 10;
+      state.dead = false;
+      if (deathPlan.rescue) rescueArrive(deathPlan.deathRealm);
+      else { respawnAtArrival(); identityRespawnReset(); }
+      syncHud();
+    }, 900);
+  } else if (why) {
+--- all hurtPlayer callers ---
+5886:    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+6052:function hurtPlayer(amount, fromPos, why) {
+6204:      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+6234:      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+6291:      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+13472:  mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+--- fall call context ---
+1731:  "BEAT-fall": "Fall home, fox.",
+5885:    playBeat("BEAT-fall");
+5886:    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+--- monster damage amounts context (callers) ---
+== caller line 5886 ==
+  state._lean = THREE.MathUtils.lerp(state._lean || 0, -strafe * 0.02, 1 - Math.pow(0.001, dt));
+  // The first jump, landed: the ward's second half lifts (feedback #4).
+  if (state.jumped >= 1 && state.onGround) state.firstJumpDone = true;
+  // Fell out of the world entirely (should not happen; bedrock/vault).
+  if (state.pos.y < -12 || state.pos.y > WORLD_H + 14) {
+    playBeat("BEAT-fall");
+    hurtPlayer(2, null, BEAT_LINES["BEAT-fall"]);
+    respawnAtArrival();
+  }
+== caller line 6052 ==
+  openRift({ type: "realm", realmId: deathRealm }, { silent: true });
+  syncViewports();
+  syncHud();
+  syncReadout();
+}
+
+function hurtPlayer(amount, fromPos, why) {
+  const now = performance.now();
+  if (now < state.invulnUntil || state.dead) return;
+== caller line 6204 ==
+      continue;
+    }
+    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.damage > 0 && Math.abs(state.pos.y - p.y) <= FIGHT_HEIGHT_TOLERANCE) {
+      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+    } else if (ev.action === "lunge") {
+      damagePopup("it lunges — wide", "#d8f4ff", ev.monsterId);
+== caller line 6234 ==
+    sfx.slam();
+    const sc = g.boss.slamCell;
+    const fc = { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) };
+    const inReach = sc && Math.abs(fc.x - sc.gx) <= 1 && Math.abs(fc.y - sc.gy) <= 1;
+    const lowEnough = state.pos.y < DUNGEON.floorY + 2.6;
+    if (inReach && lowEnough && !state.dead) {
+      hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.");
+    }
+  }
+== caller line 6291 ==
+      // grazed, not hit; a fox who stands in it is reached.
+      // (The guardian encounter above has already begun at the
+      // touch itself — the hint stands while the blow gathers.)
+      const dwellSince = contactDwell.get(m.id);
+      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); continue; }
+      if (performance.now() - dwellSince < 350) continue;
+      hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
+        ? "The guardian reaches you. Strike it back — click, or F."
+        : null);
+== caller line 13472 ==
+    }),
+    together: { ...mp.together }, hp: state.hp, dead: state.dead,
+    house: [...mp.house.values()].map((e) => ({ id: e.id, name: e.name, realm: e.realm })),
+    lastHeal: mp.lastHeal, pulsesSent: mp.pulsesSent,
+  }),
+  mpPulse: () => mpPulse(),
+  mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+  openToLan: () => LAN.openToLan(),
+  mergeState: () => ({
+--- nfWalkProbe / nfLegSlope / nfWalkFailLine ---
+12489:function nfWalkProbe(timeoutMs) {
+12529:function nfWalkFailLine(w, disc) {
+12556:  const w = await nfWalkProbe(12000);
+12562:  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+12574:  const w = await nfWalkProbe(12000);
+12580:  nfPrint(nfWalkFailLine(w, disc), "fail");
+12595:async function nfLegSlope() {
+12596:  if (!nfLegGate("rift-slope")) return "notrun";
+12597:  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+12609:  const w = await nfWalkProbe(12000);
+12615:  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+12626:  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+12646:  "rift-slope": { usage: "rift-slope — open uphill on the steepest rise at hand, walk dead-center", probe: true, gated: true, run: () => nfLegSlope() },
+== nfWalkProbe at 12489 ==
+function nfWalkProbe(timeoutMs) {
+  return new Promise((resolve) => {
+    const r = state.rift;
+    if (!r) return resolve({ error: "no rift standing" });
+    const fwdCode = state.scheme === "AWEF" ? "KeyF" : "KeyW"; // the scheme's own forward key — canonical AWEF walks forward on F
+    const startRealm = state.realm;
+    const crosses0 = state.riftLink ? state.riftLink.crosses : 0;
+    const ring = { x: r.x, z: r.z, feetY: r.feetY };
+    let minD = Infinity, dyAtMin = null, done = false;
+    const t0 = performance.now();
+    const finish = (flags) => {
+      if (done) return;
+      done = true;
+      keys.delete(fwdCode);
+      resolve({ ...flags, minD, dyAtMin,
+        ms: Math.round(performance.now() - t0), realm: state.realm });
+    };
+    const tick = () => {
+      if (done) return;
+      if (nfCon.cancel) { finish({ cancelled: true }); return; }
+      const dx = state.pos.x - ring.x, dz = state.pos.z - ring.z;
+      const d = Math.hypot(dx, dz);
+      if (d < minD) { minD = d; dyAtMin = (state.pos.y - 1.01) - ring.feetY; }
+      const crossed = state.realm !== startRealm ||
+        (state.riftLink && state.riftLink.crosses > crosses0);
+      const folded = !state.rift && !crossed;
+      if (crossed || folded || state.dead || performance.now() - t0 > timeoutMs) {
+        finish({ crossed, folded, dead: !!state.dead });
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    keys.add(fwdCode);
+    requestAnimationFrame(tick);
+    const backstop = setInterval(() => {
+      if (done) { clearInterval(backstop); return; }
+      tick();
+    }, 100);
+  });
+}
+function nfWalkFailLine(w, disc) {
+  if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
+  if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.`;
+  return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.`;
+}
+// S-2b (EE 1105): the gate stands at the LEG, not only at the
+// command. S-2 gated the rift-straight command in the runner,
+// but runall reaches these legs directly and veer/slope
+// carried no gate at all — so the check lives here, in the
+// legs themselves, on every path that walks the fox through a
+// rift: the three rift commands and runall's internal reach
+// alike. A refusal prints by name and returns before anything
+// moves — no rift opens, no step is taken, the fox stands
+// exactly where he stood. The read-only diagnostics never
+// call this; they stay open, as S-2 left them.
+function nfLegGate(name) {
+  if (gameToken()) return true;
+  nfPrint(`  REFUSED  ${name} runs only when you are signed in — it walks a rift in a shared world, so it stands behind the same login token that saves to the shared chart. Sign in, then run it again.`, "fail");
+  return false;
+}
+async function nfLegStraight() {
+== nfLegSlope at 12595 ==
+async function nfLegSlope() {
+  if (!nfLegGate("rift-slope")) return "notrun";
+  nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+  if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+  const spot = nfFindSlope();
+  nfPrint(`  steepest rise from here, measured off heightAt: ${spot.rise.toFixed(2)} blocks across the 3.4-block gap (ground ${spot.g0} → ${spot.gR}).`);
+  if (spot.rise < 2.4) {
+    nfPrint("  NOT RUN  no direction from here rises the 2.4 blocks the height gate cares about — stand on a hillside and run it again.", "dim");
+    return "notrun";
+  }
+  state.yaw = spot.yaw;
+  const r = nfOpenBridgeRift();
+  if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+  nfPrint(`  ring feetY is ${r.feetY.toFixed(2)} — the ground at the ring itself is ${spot.gR}. walking…`);
+  const w = await nfWalkProbe(12000);
+  if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+  if (w.crossed) {
+    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s up a ${spot.rise.toFixed(2)}-block rise; closest approach ${w.minD.toFixed(3)}, |dy| there ${Math.abs(w.dyAtMin).toFixed(2)}.`, "pass");
+    return "pass";
+  }
+  nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+  nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.`, "dim");
+  return "fail";
+}
+async function nfRunAll() {
+  nfPrint("runall: every in-client check, in order. Every number below is measured in this client, just now.");
+  const results = [];
+  nfPrint("geometry:"); results.push(["geometry", nfCheckGeometry()]);
+  nfPrint("bridge:"); results.push(["bridge tune", nfCheckBridge()]);
+  results.push(["rift-straight", await nfLegStraight()]);
+  if (!nfCon.cancel) results.push(["rift-veer", await nfLegVeer(20)]);
+  if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+  if (nfCon.cancel) nfPrint("runall: stopped — the legs that did not run are not counted.", "fail");
+  const p = results.filter((r) => r[1] === "pass").length;
+  const f = results.filter((r) => r[1] === "fail").length;
+  const n = results.filter((r) => r[1] === "notrun").length;
+  nfPrint(`runall: ${p} passed, ${f} failed, ${n} not run — ${results.map((r) => `${r[0]}: ${r[1]}`).join(" · ")}`, f ? "fail" : "pass");
+  return f ? "fail" : "pass";
+}
+const NF_COMMANDS = {
+  help: { usage: "help — this list", run: () => { for (const c of Object.values(NF_COMMANDS)) nfPrint(`  ${c.usage}`, "dim"); } },
+  where: { usage: "where — realm, position, scroll, facing", run: () => nfCmdWhere() },
+  gravity: { usage: "gravity — your orientation and the subspace value under you", run: () => nfCmdGravity() },
+  purse: { usage: "purse — flux, credits, tier, lifetime", run: () => nfCmdPurse() },
+  version: { usage: "version — this build's ship EE", run: () => nfCmdVersion() },
+  state: { usage: "state — where + gravity + purse", run: () => { nfCmdWhere(); nfCmdGravity(); nfCmdPurse(); } },
+  portal: { usage: "portal — the standing rift: link, geometry, view pixels", run: () => nfCmdPortal() },
+  geometry: { usage: "geometry — ring geometry vs the unit pin; the dead band, measured", run: () => nfCheckGeometry() },
+  bridge: { usage: "bridge — the bridge tune's target, resolved live", run: () => nfCheckBridge() },
+  "rift-straight": { usage: "rift-straight — open the bridge rift, walk dead-center (control)", probe: true, gated: true, run: () => nfLegStraight() },
+  "rift-veer": { usage: "rift-veer [deg] — open, veer (default 20°), walk", probe: true, gated: true, run: (args) => nfLegVeer(Math.min(45, Math.max(1, Number(args[0]) || 20))) },
+  "rift-slope": { usage: "rift-slope — open uphill on the steepest rise at hand, walk dead-center", probe: true, gated: true, run: () => nfLegSlope() },
+  runall: { usage: "runall — geometry, bridge, and all three traversal legs", probe: true, run: () => nfRunAll() },
+  clear: { usage: "clear — empty the pane", run: () => { nfCon.out.innerHTML = ""; } },
+};
+async function nfConsoleRun(line) {
+  const trimmed = (line || "").trim();
+  if (!trimmed) return;
+  nfCon.history.push(trimmed);
+  nfCon.hIdx = nfCon.history.length;
+  nfPrint(`> ${trimmed}`, "cmd");
+--- hum delta demo107->demo108 game3/world diff grep damage/hp/vel/terrain/monster ---
+72 /tmp/d107-108-game3.diff
+NO MATCHES in game3 hum diff
+40 /tmp/d107-108-world.diff
+NO MATCHES in world hum diff
+--- hum hunks summary (diff headers only) ---
+--- hum functions in demo109 game3 ---
+1781:function humNoteFoxAction(now = performance.now()) {
+1787:function humTick(now) {
+5858:    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); }
+6529:  showSwing(); humNoteFoxAction();
+6711:  showSwing(); humNoteFoxAction();
+6789:  humNoteFoxAction();
+7063:  sfx.pluck(n - 1); humNoteFoxAction();
+11455:    sfx.jump(); humNoteFoxAction();
+12013:  humTick(now);
+humTick_line=1787
+function humTick(now) {
+  const sched = humPhraseStep(humActionTimes, now);
+  if (!sched.active) { humEpisodeActive = false; return; }
+  const gate = humGateAllowed({ live: banterLive, started: !state.splash, dead: state.dead, speaking: !!(typeof narration !== "undefined" && narration && narration.speakingId), lastActionAtMs: humActionTimes.length ? humActionTimes[humActionTimes.length - 1] : 0, nowMs: now, settleMs: sched.settleMs });
+  if (!gate) return;
+  if (danceCueAllowed({ episodeActions: humEpisodeActions, firedThisEpisode: humDanceFiredEpisode, sessionShown: danceCuesShown })) {
+    humDanceFiredEpisode = true; danceCuesShown++;
+    playBeat("BEAT-dance");
+    toast(BEAT_LINES["BEAT-dance"], 4000);
+  }
+  if (now >= humNextNoteAt) {
+    sfx.humTone(humNoteHz(humNoteStep++), { peak: 0.06, decay: Math.max(0.25, sched.noteLengthMs / 1000) });
+    humNextNoteAt = now + sched.spacingMs;
+  }
+}
+let banterLineTimer = 0;
+function banterPersist() { LS.set("nova-phox-banter", banterSnapshot(bs, Date.now())); }
+function banterSay(line) {
+  if (!line) return;
+  const el = $("banter-line");
+  if (el) {
+    const txt = $("banter-text");
+    if (txt) txt.textContent = line.text; else el.textContent = line.text;
+    const bp = $("banter-portrait");
+    if (bp) { bp.style.display = "inline-block"; drawPortraitFor("joy", bp, joyPortraitOpts()); }
+    el.style.opacity = "1";
+    clearTimeout(banterLineTimer);
+    banterLineTimer = setTimeout(() => { el.style.opacity = "0"; if (bp) bp.style.display = "none"; },
+      Math.max(4200, line.text.length * 95));
+  }
+  narration.play(line.id); // the audio hook: attaches by ID when a take exists
+  banterPersist();
+}
+function banterFire(ev) {
+  bs.muted = !(banterLive && !state.dead && !state.splash);
+  banterSay(banterEvent(bs, ev, performance.now()));
+}
+function banterGoLive() {
+  if (banterLive) return;
+  banterLive = true;
+  const seen = banterSaved && banterSaved.lastSeenAt ? banterSaved.lastSeenAt : 0;
+--- monsters near probe path: spawns in nova around x -40..-20 z -20..-10 ---
+175:state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+338:  // this is its voice, from the same synthesized kit, per kind: a
+5156:        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+6611:    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+6746:    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+7977:      code: target.code, kind: target.kind };
+7989:      state.lastPortal = { code: target.code, kind: target.kind };
+10380:    kind: "nova-phox-save", version: 3, exportedAt: new Date().toISOString(),
+13108:    .map((m) => ({ id: m.id, kind: m.kind, snareTicks: m.snareTicks })),
+13121:      .map((g) => ({ id: g.id, kind: g.kind, gx: g.gx, gy: g.gy, hasHp: "hp" in g, hasFight: "fightTicks" in g })),
+13129:    .map((m) => ({ id: m.id, kind: m.kind, hp: m.hp, gx: m.gx, gy: m.gy,
+2083:// preference heals itself instead of crashing the boot.
+2171:  { id: "pulse", label: "Echolocation pulse", def: "Equal" }, // MP-1: "=" — nothing dispatched it; the ping that finds your friends, and heals them
+2249:// /api/v2/version, /health, select and token-gated insert all answer
+3273:// record converges and then stands. A tampered line is healed the
+5589:  if (def.kind === "muffin") { state.hp = Math.min(state.maxHp, state.hp + (def.heal || MUFFIN_HEAL)); }
+6070:  state.hp -= amount;
+6071:  banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
+6082:  if (state.hp <= 0) {
+6091:      state.hp = 10;
+6256:      const before = state.hp;
+6300:      if (state.hp < before) {
+9090:    const v = state.hp - i * 2;
+9094:  $("hpnum").textContent = `HP ${Math.max(0, state.hp)} / ${state.maxHp}`;
+9097:  { const lw = lowHpWhite(state.hp, state.maxHp); const el = $("lowhp"); if (el) { el.style.transition = "none"; el.style.opacity = String(lw.opacity); } } // F-GROK-9 (c): transition killed, as flashDamage kills #dmg's — the wash renders at the computed opacity on the hit itself
+9224:  return `Status — HP ${Math.max(0, state.hp)} / ${state.maxHp} \u00b7 score ${d.mine.score} pts \u00b7 ` +
+10664:// heals the friends it finds; it never heals you).
+10670:// its own bonus, its own healing. No fox-body renderer existed to
+10739:// names the healer, in the damage floater's own idiom.
+10749:  const before = state.hp;
+10750:  state.hp = Math.min(state.maxHp, state.hp + verdict.heal);
+10751:  if (state.hp > before) {
+10752:    mp.lastHeal = { from: verdict.name, at: now, amount: state.hp - before };
+10763:// sounds; there is simply nobody in it to heal.
+11170:    ? "multiplayer on — your fox announces itself to its realm's room and hears who answers. Your pulse (the echolocation key) heals the friends it finds, and theirs heals you."
+12768:  state.hp = state.maxHp;
+12861:        hp: state.hp, grav: state.gravDir,
+12886:        hp: state.hp,
+13099:    hp: state.hp, dead: state.dead,
+13467:    together: { ...mp.together }, hp: state.hp, dead: state.dead,
+13472:  mpHurt: (n) => { hurtPlayer(Number(n) || 0, null, null); return state.hp; },
+--- harness: any hp reset/heal before slope leg? search cdp for hp/heal/setState near legs ---
+605:  check("first strike lands and the wisp holds (hp 2 -> 1)",
+606:    await evalJs("NOVA_FOX3.sub.monsters.find(m => m.kind === 'wisp').hp") === 1);
+610:  // absorb a strike (in #38 the wisp's hp froze at 2 across 6
+1032:  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+1033:  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+1035:    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+1056:    hp: NOVA_FOX3.state.hp,
+1060:    hpPair.text === `HP ${hpPair.hp} / 20`, JSON.stringify(hpPair));
+1144:  const shadowDiag = await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return { gHp: g ? g.hp : null, gAlive: g ? g.alive : null, bossState: g && g.boss ? g.boss.state : null, hurtSeq: g ? g.hurtSeq : null, foxHp: NOVA_FOX3.state.hp, foxDead: NOVA_FOX3.state.dead }; })()`);
+1151:    await evalJs(`(() => { const g = NOVA_FOX3.sub.monsters.find((m) => m.kind === "guardian"); return "gHp=" + (g ? g.hp : null) + " gAlive=" + (g ? g.alive : null) + " bossState=" + (g && g.boss ? g.boss.state : null) + " hurtSeq=" + (g ? g.hurtSeq : null) + " foxHp=" + NOVA_FOX3.state.hp + " foxDead=" + NOVA_FOX3.state.dead + " iters=" + ${shadowIters}; })()`));
+2118:    // before the probe runs, so a recurrence records the fox's ENTRY hp
+2121:    const foxSnapBefore = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2141:    // failure time (pos / health / dead, plus velY/onGround as the
+2147:    const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2150:      slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")} | foxSnapBefore pos=${foxSnapBefore.x},${foxSnapBefore.y},${foxSnapBefore.z} hp=${foxSnapBefore.hp}/${foxSnapBefore.maxHp} dead=${foxSnapBefore.dead} velY=${foxSnapBefore.velY} onGround=${foxSnapBefore.onGround} realm=${foxSnapBefore.realm}`);
+=== DIAG3 DONE ===

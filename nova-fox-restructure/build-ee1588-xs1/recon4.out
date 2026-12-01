@@ -1,0 +1,510 @@
+=== REALMS coords ===
+// ---------- realms ------------------------------------------------------
+// Nova Prime is home. The other ten take the names of the first ten
+// ranch nodes (wiring.phext record order) — REVIEW-1 #12. Only the
+// first two are open in this demo slice; the rest are named and shut.
+//
+// Each realm also carries a subspace coordinate — WHERE it sits in
+// the 9-component phext space (Will, 2026-11-24: "everything in
+// this world is derived from subspace, not simply 'inspired' by
+// it"). No written source places the realms, so the positions are
+// derived from the SHAPE of CYOA (choose-your-own-adventure.phext,
+// 829 content scrolls) itself, by one mechanical rule: the realms,
+// in the order above, take the landmarks of CYOA's skeleton in
+// corridor/reading order — the entry scroll (1.1.1/1.1.1/1.1.1),
+// the Mytheon Arena corridor (Welcome, Basic Orientation, Choose
+// Your First Scroll), the four exits the corridor names — and then,
+// for the remaining realms, the anchors (lowest coordinate) of
+// CYOA's largest remaining library clusters (library 90, 175
+// scrolls; library 3, 97; library 7, 78 — library 1's anchor is the
+// entry itself, already taken). One honesty flag: the corridor's
+// four exit coordinates are written in the corridor scroll but no
+// scroll was ever written AT them — the shape names those doors
+// without filling them. Every other landmark is an occupied scroll.
+// Distances are the lattice's own: the Euclidean length of the
+// coordinate difference. The portal ring's geometry is a function
+// of that difference (riftRingGeometry, below; game3.js renders it).
+
+export const REALMS = [
+  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
+  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+  { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+  // The Workshop (EE ~1395): a realm of its own, named only by the
+  // 168 portal tune — it stands in REALMS so every enumeration that
+  // iterates the realms (route checks, the realmgen record) meets a
+  // defined realm, but it is NOT one of the eleven the realm map
+  // offers (game3's PORTAL_ORDER never names it) and it carries
+  // open: true like every realm here (the map's list, not this
+  // flag, is the map's mechanism). Its coordinate repeats its code
+  // (the Blade Guide precedent: a code's destination coordinate
+  // repeats the code); its colors do NOT derive from it — see
+  // workshopPalette, the ruled exception below.
+  { id: "workshop", name: "The Workshop", seed: "the-workshop", open: true, coord: [168, 168, 168, 168, 168, 168, 168, 168, 168] },
+  // The Blade Guide (F-GAME-52): a realm of its own, named only by
+  // its tune (666) — it stands in REALMS so every enumeration that
+  // iterates the realms meets a defined realm, but it is NOT one of
+  // the eleven the realm map offers (game3's PORTAL_ORDER never
+  // names it). Its coordinate repeats its code (the Workshop's own
+  // precedent, above).
+  { id: "blade-guide", name: "The Blade Guide", seed: "blade-guide", open: true, coord: [666, 666, 666, 666, 666, 666, 666, 666, 666] },
+  // The Jenny Codex (F-GAME-52): a realm of its own, named only by
+  // its tunes — the Call (867) and the Weave (539), the two tunes to
+  // the same ground. NOT one of the eleven the realm map offers
+  // (PORTAL_ORDER never names it). Its coordinate is the Codex
+  // scroll's own, 8.6.7/5.3.9/7.3.6, read as the realm's
+  // 9-component coordinate.
+  { id: "jenny-codex", name: "The Jenny Codex", seed: "jenny-codex", open: true, coord: [8, 6, 7, 5, 3, 9, 7, 3, 6] },
+];
+export function realmById(id) {
+  return REALMS.find((r) => r.id === id);
+}
+// A realm's subspace coordinate (a copy — callers may not rewrite
+// the map), or null for an unknown id.
+export function realmCoord(id) {
+  const r = realmById(id);
+  return r ? [...r.coord] : null;
+}
+// The coordinate difference B − A in the 9-component space: the
+// jump a rift between the two realms actually spans.
+export function subspaceDelta(idA, idB) {
+  const a = realmCoord(idA), b = realmCoord(idB);
+  return b.map((v, i) => v - a[i]);
+}
+// The subspace distance between two realms: the Euclidean length
+// of their coordinate difference — the straight line through the
+// lattice, the metric the space itself carries.
+export function subspaceDistance(idA, idB) {
+  return Math.hypot(...subspaceDelta(idA, idB));
+}
+// The geometry of a rift ring between two realms, as a pure
+// function of their coordinate difference — no table: any pair's
+// ring is computed from the pair's own coordinates. The ring's
+// SIZE carries the distance (radius grows with the jump and
+// saturates, so the farthest doors stay walkable: 1.00 for a
+// within-realm hop, ~1.56 for Nova→Ashfall, ~2.03 for the widest
+// jump the shape affords); its FACETS carry the difference's
+// support (one step of smoothness per axis the jump crosses);
+// tube and disc keep the proportions of the ring as built.
+export function riftRingGeometry(idA, idB) {
+  const delta = subspaceDelta(idA, idB);
+  const distance = Math.hypot(...delta);
+  const axes = delta.filter((v) => v !== 0).length;
+  const radius = 1 + 1.3 * (distance / (distance + 24));
+  return {
+    delta, distance, axes, radius,
+    tube: radius * (0.07 / 1.55),
+    disc: radius * (1.46 / 1.55),
+    segments: 24 + 3 * axes,
+  };
+}
+// Where a crossing lands you in each open realm (block x, z).
+export const ARRIVAL = {
+  nova: { x: 8, z: 8 }, ashfall: { x: 8, z: 8 }, "ni-knight": { x: 8, z: 8 },
+  logos: { x: 8, z: 8 }, elven: { x: 8, z: 8 }, orchid: { x: 8, z: 8 },
+  halycon: { x: 8, z: 8 }, delta: { x: 8, z: 8 }, willow: { x: 8, z: 8 },
+  plain: { x: 8, z: 8 }, trust: { x: 8, z: 8 }, workshop: { x: 8, z: 8 },
+  "blade-guide": { x: 8, z: 8 }, "jenny-codex": { x: 8, z: 8 },
+};
+
+// The bridge tune: the one chord the guide teaches. In Nova Prime it
+// crosses to Ashfall Haven; in Ashfall Haven it crosses home.
+export const BRIDGE_CHORD = [1, 4, 9];
+
+// Portal codes (EE 1338 — Will, verbatim: "portal codes infer from
+// CYOA"; design note PORTAL-CODES-DESIGN.md, EE 1339). Keyed on the
+// SORTED note set, the instrument's own grammar (chordTarget sorts,
+// and playNote counts repeats — 6, 6, 6 registers like any tune):
+//   666 {6,6,6} the Blade Guide — CYOA choose-your-own-adventure.phext
+//       @ 666.666.666/666.666.666/666.666.666, "Aetheris: Blade Guide".
+//   867 {6,7,8} the Call — the Jenny Codex @ 8.6.7/5.3.9/7.3.6: a
+//       ritual call to awaken dormant systems; "Hello, World".
+//   539 {3,5,9} the Weave — the same Jenny Codex scroll, its second
+//       triplet: the spiral tapestry the call reveals (WEAK as a
+//       distinct effect — a reading of the passage's second half).
+//   314 {1,3,4} the Round Rift — @ 3.1.4/7.10.100/8.8.1 ("314: a
+//       number with infinite echo trapped in finite digits. A sacred
+//       loop with teeth"): a loop crossing, full circle.
+// 168 {1,6,8} The Workshop — the two rulings of record: ABSENT per
+// EE 1339 (UNGROUNDED: no CYOA passage grounds it, so it kept the
+// ordinary hash pocket-hop); a DESTINATION per EE ~1395 — the tune
+// teleports to The Workshop, a realm of its own (REALMS, above).
+// Its routing differs from the pocket kinds below: chordTarget
+// names the Workshop realm's Arrival, and the crossing runs
+// through the rift machinery as a realm crossing.
+export const PORTAL_CODES = [
+  { code: 666, chord: [6, 6, 6], kind: "blade-guide" },
+  { code: 867, chord: [6, 7, 8], kind: "call" },
+  { code: 539, chord: [3, 5, 9], kind: "weave" },
+  { code: 314, chord: [1, 3, 4], kind: "round" },
+  { code: 168, chord: [1, 6, 8], kind: "workshop" },
+];
+export function portalCodeFor(chord) {
+  const sorted = [...chord].sort((a, b) => a - b);
+  return PORTAL_CODES.find((p) =>
+    p.chord.length === sorted.length &&
+    p.chord.every((n, i) => n === sorted[i])) || null;
+}
+
+// ---------- realm palettes (feedback #27) --------------------------------
+// Will, 2026-11-22 23:09: "each level the user jumps to needs to
+=== mixHex ===
+4687:export function mixHex(a, b, t) {
+4688-  const x = Math.max(0, Math.min(1, t));
+4689-  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+4690-  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+4691-  return ((Math.round(ar + (br - ar) * x) << 16)
+4692-    | (Math.round(ag + (bg - ag) * x) << 8)
+4693-    | Math.round(ab + (bb - ab) * x)) >>> 0;
+4694-}
+4695-export function hexRgb(hex) {
+=== FACE_SHADE / FACES ===
+4560:const FACES = [
+4568:const FACE_SHADE = [0.82, 0.82, 1.0, 0.62, 0.7, 0.7];
+4628:          const shade = FACE_SHADE[f];
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// block -> [top, side, bottom] tiles
+const BLOCK_TILES = {
+  [BLOCK.GRASS]: [TILE.GRASS_TOP, TILE.GRASS_SIDE, TILE.DIRT],
+  [BLOCK.DIRT]: [TILE.DIRT, TILE.DIRT, TILE.DIRT],
+  [BLOCK.STONE]: [TILE.STONE, TILE.STONE, TILE.STONE],
+  [BLOCK.WOOD]: [TILE.WOOD_TOP, TILE.WOOD_SIDE, TILE.WOOD_TOP],
+  [BLOCK.LEAF]: [TILE.LEAF, TILE.LEAF, TILE.LEAF],
+  [BLOCK.ASH]: [TILE.ASH_TOP, TILE.ASH_SIDE, TILE.REDROCK],
+  [BLOCK.REDROCK]: [TILE.REDROCK, TILE.REDROCK, TILE.REDROCK],
+  [BLOCK.BASALT]: [TILE.BASALT, TILE.BASALT, TILE.BASALT],
+  [BLOCK.EMBER]: [TILE.EMBER, TILE.EMBER, TILE.EMBER],
+  [BLOCK.BRICK]: [TILE.BRICK, TILE.BRICK, TILE.BRICK],
+  [BLOCK.DEEPSTONE]: [TILE.DEEPSTONE, TILE.DEEPSTONE, TILE.DEEPSTONE],
+  [BLOCK.SCAR]: [TILE.SCAR, TILE.SCAR, TILE.SCAR],
+  [BLOCK.CRYSTAL]: [TILE.CRYSTAL, TILE.CRYSTAL, TILE.CRYSTAL],
+  [BLOCK.VAULT]: [TILE.VAULT, TILE.VAULT, TILE.VAULT],
+  [BLOCK.BEDROCK]: [TILE.BEDROCK, TILE.BEDROCK, TILE.BEDROCK],
+  [BLOCK.SANDSTONE]: [TILE.ASH_SIDE, TILE.ASH_SIDE, TILE.ASH_SIDE],
+  [BLOCK.MOSS]: [TILE.MOSS, TILE.GRASS_SIDE, TILE.DIRT],
+  [BLOCK.SHALE]: [TILE.SHALE, TILE.SHALE, TILE.SHALE],
+};
+const GLOW_BLOCKS = new Set([BLOCK.EMBER, BLOCK.DEEPSTONE, BLOCK.CRYSTAL]);
+
+// ---------- three.js scene -------------------------------------------------
+
+let scene, camera, renderer, hemi, sun, swoosh = null;
+let skyGroup = null, skyDome = null, skyStars = null, skyGalaxies = null, skyGalaxyGlows = null; // A2-SKYSSO sky
+let swordView = null; // EE 1023 (item 5): the held sword, when the hand holds it
+// F-GAME-83 (Will, EE 1551): "attack animation too large - shrink it
+// 50%". Every swing visual renders at ATTACK_ANIM_SCALE x its EE 1532
+// size, at BOTH sizing sites: the held sword's construction scale
+// (0.55 x ATTACK_ANIM_SCALE = 0.275) and the swoosh arc's per-frame
+// scale. The factor multiplies the standing expressions only - the
+// Lance's 1.5x, the charged strike's 1.35x, and the arc's in-swing
+// growth (0.8 -> 1.3) keep their relative sizes; damage, range, hit
+// detection, and the 0.26 s sweep clock never read the visual scale.
+const ATTACK_ANIM_SCALE = 0.5;
+let lampLight = null; // the fox's lamp (v5, feedback #12)
+let introScreen = null, introScreenMesh = null; // the Arrival memory screen (v5, feedback #14)
+const chunkStore = new Map(); // "realm|cx,cz" -> {data, group, meshKey}
+const chunkMats = new Set(); // live main-scene chunk materials (palette swaps)
+const dirtyChunks = new Set();
+let RENDER_R = SETTINGS.viewDistance; // the video panel can move it ( Esc menu, 2026-11-26)
+
+function initThree() {
+  const holder = $("stage");
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(74, 1, 0.1, 400);
+  renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2) * SETTINGS.renderScale);
+  holder.appendChild(renderer.domElement);
+  hemi = new THREE.HemisphereLight(0x8fd0ff, 0x0a1a33, 0.95);
+  scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xbfe3ff, 1.6);
+  sun.position.set(40, 80, 25);
+  scene.add(sun);
+  atlasTexture = makeAtlas();
+  // The swing arc lives on the camera (feedback #2).
+  scene.add(camera);
+  swoosh = new THREE.Mesh(
+    new THREE.RingGeometry(0.32, 0.62, 20, 1, 0, Math.PI * 0.95),
+    new THREE.MeshBasicMaterial({
+      color: 0x9fe8ff, transparent: true, opacity: 0,
+      side: THREE.DoubleSide, depthTest: false,
+    }));
+  swoosh.position.set(0.18, -0.12, -0.7);
+  swoosh.visible = false;
+  camera.add(swoosh);
+  // EE 1023 (item 5): the held Small Sword — the world item's own
+  // construction, carried by the camera; it shows only mid-swing.
+  swordView = new THREE.Group();
+  {
+    const inner = new THREE.Group();
+    buildSwordInto(inner, (color) => new THREE.MeshLambertMaterial({
+      color, emissive: color, emissiveIntensity: 0.85, transparent: true, opacity: 0.95,
+=== animate loop 12123,12260 ===
+function animate() {
+  const now = performance.now();
+  const dt = Math.min(0.1, (now - lastT) / 1000);
+  lastT = now;
+  if (!state.dead && !state.viewportLook) updatePlayer(dt);
+  if (state.transit) transitStep(now, dt); // EE 995: walking the passage
+  else if (!state.dead) riftStep(now, dt);
+  if (!state.dead) viewportStep(now);
+  updateInvertFx(now);
+  // Fox Vision is a Hall sense: leaving the Hall puts it down,
+  // silently, the same quiet with which it refused to wake outside.
+  if (state.foxVision && !playerInHall()) state.foxVision = false;
+  banterObserveTick(now);
+  humTick(now);
+  chunkMaintenance();
+  syncMonsterMeshes(dt);
+  syncGummyMeshes(dt); // wg9: gummy bears render from their own roll
+  syncCollectMeshes(); // EE 1348: the cast stands in their realms
+  collectTick(); // EE 1348: approaching a character plays the meeting
+  syncGiverMeshes(); // EE 1576: the quest givers stand in their realms
+  giverTick(); // EE 1576: approaching a quest giver offers / completes
+  mpStep(now, dt); // MP-1: the room, the foxes in it, the pulse
+  syncItemMeshes(now);
+  stepJoy(now, dt); // EE 995 (item 8): Joy keeps her place
+  stepStoneHeart(now); // EE 1037 (item 1): the Heart breathes at the stone
+  stepExoDreams(now, dt); // EE 1037 (items 2+4): hall air, charge, skills
+  stepWaypoint(now); // EE 1023 (item 6): the way to the Hall
+  formStep(dt);
+  // The swing arc (feedback #2): a bright wedge sweeping the view
+  // for a quarter second — the blow is something you SEE.
+  // EE 1023 (item 5): with the Small Sword in hand, the SWORD is
+  // what you see — a held blade that lifts and sweeps on the same
+  // clock; the wedge stands down for it.
+  if (swoosh) {
+    if (state.swingT < 1) {
+      state.swingT = Math.min(1, state.swingT + dt / 0.26);
+      if (state.weapon === "sword" && swordView) {
+        swoosh.visible = false;
+        swordView.visible = true;
+        const t = state.swingT, lift = Math.sin(t * Math.PI);
+        swordView.rotation.z = -0.6 - lift * 1.05;
+        swordView.rotation.x = 0.6 - t * 0.8;
+        swordView.position.y = -0.46 + lift * 0.2;
+      } else {
+        if (swordView) swordView.visible = false;
+        swoosh.visible = true;
+        swoosh.rotation.z = -0.7 + state.swingT * 1.9;
+        swoosh.material.opacity = 0.75 * (1 - state.swingT);
+        const sc = (state.weapon === "lance" ? 1.5 : 1) * (state.swingCharged ? 1.35 : 1);
+        swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size
+      }
+    } else {
+      swoosh.visible = false;
+      if (swordView) swordView.visible = false;
+    }
+  }
+  // The ward, stated while it holds (feedback #4).
+  const wardEl = $("wardline");
+  if (wardEl) {
+    const w = isWarded() && !state.dead;
+    wardEl.style.display = w ? "block" : "none";
+    if (w) wardEl.textContent = !state.firstJumpDone
+      ? "🛡 safe — nothing can hurt you until your first jump lands"
+      : "🛡 safe here — nothing can hurt you at Arrival";
+  }
+  checkMonsterContact();
+  stepDashCombat(); // EE 1037 (item 4): the ward, turned outward
+  stepGuardianSlam(now); // EE 1037 (item 3): the Shadow's fall lands
+  battleStep(now); // EE 1034 (item 3): the battle cues ride the frame
+  music.tick(); // MW-2: the music state machine rides the same frame
+  updateGuardianEncounter();
+  // The quest: reaching the stone is checked against the subspace.
+  if (!sub.questDone) {
+    const bx = Math.floor(state.pos.x), bz = Math.floor(state.pos.z);
+    if (inDungeon(bx, bz) && !inDungeonBefore) {
+      playBeat("BEAT-barrow");
+      toast(BEAT_LINES["BEAT-barrow"], 7000);
+      banterHallEnterAt = performance.now();
+      banterFire({ type: "hallEnter", first: !banterHallVisited, walkedAboveBefore: banterWasAbove });
+      banterHallVisited = true;
+    }
+    inDungeonBefore = inDungeon(bx, bz);
+    // Reach is judged against the body's span (IP-2, 2026-11-26):
+    // pos.y is the feet row, but inverted the feet are the body's
+    // top — a fox on the hall ceiling over the stone sampled a row
+    // the stone's tolerance could never see. Either end of the
+    // body within reach is a reaching.
+    if (sub.checkQuest(bx, Math.floor(state.pos.y), bz) ||
+        sub.checkQuest(bx, Math.floor(state.pos.y + state.gravDir * PHEIGHT), bz)) {
+      playBeat("BEAT-quest");
+      banterFire({ type: "quest",
+        hallTimeMs: banterHallEnterAt ? performance.now() - banterHallEnterAt : 0 });
+      sfx.chime();
+      sfx.melody([1, 4, 9, 11, 9], { gap: 130 }); // v5: the quest fanfare (#13)
+      flashPortal();
+      toast(BEAT_LINES["BEAT-quest"], 9000);
+      guideNotify("quest");
+      syncHud();
+      syncReadout();
+    }
+  }
+  questWasDone = sub.questDone;
+  speedrunTick(now);
+  // Camera: eye + stride bob + strafe weave + the gravity roll.
+  const eye = eyePos();
+  const bobY = state.onGround ? Math.abs(Math.sin(state.bobPhase)) * 0.055 : 0;
+  eye.y += bobY * state.gravDir;
+  camera.position.copy(eye);
+  if (skyGroup) skyGroup.position.copy(camera.position);
+  const roll = (state._lean || 0) + Math.sin(state.bobPhase) * 0.004 +
+    (state.gravDir < 0 ? Math.PI : 0);
+  camera.quaternion.setFromEuler(new THREE.Euler(
+    state.pitch, state.yaw, roll, "YXZ"));
+  // Guide steps that poll (movement, jump) advance here.
+  const step = guideCurrent();
+  if (step && step.until && step.until()) guideAdvance();
+  // A just-in-time step surfaces the moment its occasion arrives.
+  const jitStep = guideCurrent();
+  if (jitStep && jitStep.jit && jitStep.when() && !state.jitShown.has(jitStep.id)) {
+    state.jitShown.add(jitStep.id);
+    renderGuide();
+  }
+  if (introScreen) introScreen.visible = state.realm === "nova";
+  doorStep();
+  renderFrame(now, dt);
+}
+
+// ---------- the frame (EE 1034, item 1) ------------------------------
+// The EE 1023 warp pass is GONE (Will: it felt forced/fake).
+// The scene renders straight to the canvas; the tunnel the fox
+// walks is geometry in the world and needs no screen effect.
+let warpLevelNow = 0; // the warp's old strength handle: honestly zero now
+
+function renderFrame(now, dt) {
+  if (state.viewportLook && portalView) { renderViewportLook(); return; }
+  renderer.render(scene, camera);
+}
+
+// ---------- subspace physics tick -------------------------------------------------------------
+
+let lastTickPos = null;
+setInterval(() => {
+  // During a featured introduction the things hold their places —
+  // presented, not hunting (feedback #8). Life and growth go on.
+  const presented = performance.now() < state.introUntil;
+  // EE 1023 (item 7): how far the fox has travelled since the last
+  // tick — the traversal the growth lend in subspace reads.
+  const pace = lastTickPos
+    ? Math.hypot(state.pos.x - lastTickPos.x, state.pos.z - lastTickPos.z) : 0;
+  lastTickPos = { x: state.pos.x, z: state.pos.z };
+  sub.tick(presented ? null : {
+    realmId: state.realm,
+    bx: Math.floor(state.pos.x),
+    bz: Math.floor(state.pos.z),
+    pace,
+  });
+  if (!presented) stepFightEvents(); // A2-MONSTER: land the fight clock's actions
+  // Life moved: the chunk signature sweep in the frame loop notices
+=== sandMeltCueAllowed world 1090,1110 ===
+// decides with. The water cue's entry-edge latch: armed while the
+// fox is outside Delta Wood's river channel, fires on entry, re-arms
+// on exit (the banterApproachArmed idiom, as a pure step).
+export function riverEntryStep(armed, inRiver) {
+  return { fire: !!(armed && inRiver), armed: !inRiver };
+}
+// The sand cue's per-session cap (Will: "at most once or twice per
+// session"; the value 2 follows the BREAKTHROUGH_POPUP_CAP precedent,
+// F-GAME-71). The counter itself lives module-level in the view and
+// is never persisted — module load is the session.
+export const SAND_MELT_CUE_CAP = 2;
+export function sandMeltCueAllowed(shownCount) {
+  return shownCount < SAND_MELT_CUE_CAP;
+}
+export function heightAt(realmId, x, z) {
+  return baseHeightAt(realmId, x, z) + deltaH(realmId, x, z);
+}
+// Feature-parameter derivations (genChunk dressing only, §3.2):
+// the boulder cluster gate and the grove noise cell, keyed to the
+// coordinate. Density, trunk, canopy, mode, step and strataPeriod
+// stay REALM_GEN's — the named differences stay named.
+export function boulderClusterGate(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  return 0.42 + 0.02 * ((c[5] % 5) - 2);
+}
+export function groveCell(realmId) {
+=== outbox/geometry writes in game3 ===
+2032:// discipline as the marks outbox: written locally the moment they
+2035:const ecoOutbox = LS.get("nova-phox-eco-outbox", []);
+2036:function persistEcoOutbox() { LS.set("nova-phox-eco-outbox", ecoOutbox); }
+2046:// outbox with the eco outbox's exact discipline (EE 953 design):
+2051:const ideaOutbox = LS.get("nova-phox-idea-outbox", []);
+2052:function persistIdeaOutbox() { LS.set("nova-phox-idea-outbox", ideaOutbox); }
+2259:// its local chart, queues every inscription in the outbox, labels
+2323:const outbox = LS.get("nova-phox-outbox", []);
+2324:// Every inscription the world makes joins the outbox the moment it
+2337:let outboxFolded = LS.get("nova-phox-outbox-folded", []);
+2338:let outboxDropped = LS.get("nova-phox-outbox-dropped", 0);
+2340:  LS.set("nova-phox-outbox", outbox);
+2341:  LS.set("nova-phox-outbox-folded", outboxFolded);
+2342:  LS.set("nova-phox-outbox-dropped", outboxDropped);
+2345:  if (outbox.length > OUTBOX_KEEP) {
+2346:    outboxFolded.push(...outbox.splice(0, outbox.length - OUTBOX_KEEP));
+2348:  if (outboxFolded.length > FOLD_KEEP) {
+2349:    outboxDropped += outboxFolded.length - FOLD_KEEP;
+2350:    outboxFolded.splice(0, outboxFolded.length - FOLD_KEEP);
+2353:function marksWaiting() { return outbox.length + outboxFolded.length; }
+2357:  if (outboxDropped > 0) {
+2358:    s += `; ${outboxDropped} oldest mark${outboxDropped === 1 ? " was" : "s were"} let go when even the copy overflowed`;
+2368:    outbox.push({ ...seg, by: playerName, ts: Date.now() });
+2527:    if (!outbox.length && outboxFolded.length) {
+2528:      outbox.push(...outboxFolded.splice(0, 1000));
+2535:    while (outbox.length) {
+2537:      const seg = outbox[0];
+2549:      outbox.shift();
+2775:// outbox like every other inscription and counts as spent from the
+3396:// the outbox BEFORE work begins, compute in a worker under the
+3577:  // the outbox now, not on the next flush cycle.
+3661:  // outbox segment twice — the scroll forgives it, but once is
+6662:    const gRef = geoEditRefusal(state.realm, bx, by, bz, BLOCK.AIR);
+6681:        geometryLine(state.realm, bx, by, bz, BLOCK.AIR, playerName, Date.now()));
+6927:      const gRef = geoEditRefusal(state.realm, bx, by, bz, BLOCK.AIR);
+6978:    // outbox discipline as gravity and the tunnels; this fox's own
+6984:          geometryLine(state.realm, bx, by, bz, BLOCK.AIR, playerName, ts));
+7032:// record path — the same geoEditRefusal check, the same outbox,
+7091:    const gRef = geoEditRefusal(state.realm, tx, ty, tz, block);
+7100:      geometryLine(state.realm, tx, ty, tz, block, playerName, Date.now()));
+=== state pos ===
+169:state.pos.set(ARRIVAL.nova.x + 0.5, heightAt("nova", ARRIVAL.nova.x, ARRIVAL.nova.z) + 1.01, ARRIVAL.nova.z + 0.5);
+170:sub.armLoginGuard(cellOfBlock(Math.floor(state.pos.x)), cellOfBlock(Math.floor(state.pos.z))); // F-GAME-43: Arrival is a safe threshold at login — the guard holds the spawn's radius while the fox finds his feet
+179:    sx: scrollOfBlock(Math.floor(state.pos.x)),
+180:    sy: scrollOfBlock(Math.floor(state.pos.z)),
+1909:  const bx = Math.floor(state.pos.x), bz = Math.floor(state.pos.z);
+1911:    if (inDungeon(bx, bz) && state.pos.y > DUNGEON.ceilY + 3) banterWasAbove = true;
+1912:    const ddx = Math.max(DUNGEON.x0 - state.pos.x, 0, state.pos.x - (DUNGEON.x1 + 1));
+1913:    const ddz = Math.max(DUNGEON.z0 - state.pos.z, 0, state.pos.z - (DUNGEON.z1 + 1));
+1938:    Math.floor(state.pos.x + fx * 8), Math.floor(state.pos.z + fz * 8));
+1939:  const sdx = (ARRIVAL.nova.x + 0.5) - state.pos.x;
+1940:  const sdz = (ARRIVAL.nova.z + 0.5) - state.pos.z;
+1948:    x: state.pos.x, y: state.pos.y, z: state.pos.z, realm: state.realm,
+1952:      state.pos.y >= startGroundY - 2,
+1953:    atView: (state.pos.y - 1.01 - minAround) >= 5 || (groundAhead - groundHere) <= -6,
+2797:  const pcx = Math.floor(state.pos.x / CHUNK), pcz = Math.floor(state.pos.z / CHUNK);
+2990:  const near = nearestMeeting(collectPlacements(state.realm), state.pos.x, state.pos.z);
+3047:      mesh.rotation.y = Math.atan2(state.pos.x - (p.bx + 0.5), state.pos.z - (p.bz + 0.5)) - Math.PI / 2;
+3124:    mesh.rotation.y = Math.atan2(state.pos.x - (giver.bx + 0.5), state.pos.z - (giver.bz + 0.5)) - Math.PI / 2;
+3143:  const near = qgNearestGiver(QUEST_GIVERS, state.realm, state.pos.x, state.pos.z, COLLECT_MEET_RANGE);
+4493:    const dx = (t.bx + 0.5) - state.pos.x, dz = (t.bz + 0.5) - state.pos.z;
+4754:  const pcx = Math.floor(state.pos.x / CHUNK), pcz = Math.floor(state.pos.z / CHUNK);
+5243:  const dFox = Math.hypot(m.gx * 2 + 1 - state.pos.x, m.gy * 2 + 1 - state.pos.z);
+5264:        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+5352:        const rx = target3.x - state.pos.x, rz = target3.z - state.pos.z;
+5369:        mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+5374:        const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
+5451:    mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
+5561:  g.position.copy(state.pos);
+5607:  const dist = Math.hypot(state.pos.x - tx, state.pos.z - tz);
+5609:  _wpV.set(tx, state.pos.y + 6, tz).project(camera);

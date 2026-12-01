@@ -1,0 +1,164 @@
+    let inHall = true;
+    for (let i = 0; i < 6; i++) {
+      s9._monsterMove(g, 40, 19, 2); // driven east at the wall, as a stalk toward a fox beyond it would drive it
+      const bx = g.gx * 2 + 1, bz = g.gy * 2 + 1;
+      if (!(bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 && bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1)) inHall = false;
+    }
+    check("f96: guardian recoil clamps at the Hall wall — the body stays inside the Hall interior",
+      inHall && g.gx <= 30, `gx=${g.gx} gy=${g.gy}`);
+
+    // The wisp exemption: no impulse, no fight to escalate.
+    const sx = new Subspace();
+    sx.getScroll("nova", 0, 0);
+    sx.monsters.length = 0;
+    const wx = sx.spawnMonster("nova", 15, 15, "wisp");
+    sx.strikeMonster(wx, { x: 13, y: 15 });
+    check("f96: the training wisp takes no recoil impulse (it waits where it was set)",
+      (wx.vx || 0) === 0 && (wx.vy || 0) === 0 && wx.alive && wx.px === 15,
+      `vx=${wx.vx} px=${wx.px}`);
+  }
+
+  // F-GAME-114 (EE 1747): the guardian never enters the wall. At every
+  // phase (hp 30/20/10), under every movement source (stalk pursuit,
+  // F-GAME-96 recoil, rush, settle-carried velocity), the guardian's
+  // BODY BOX — centre at the cell's representative block point
+  // (px*2+1, py*2+1, _monsterPassable's own convention),
+  // half-extent GUARDIAN_BODY_HALF_BLOCKS — never overlaps
+  // a solid block of the Hall (perimeter, the six pillar columns, the
+  // Deep Stone pedestal), read through the same baseBlockAt/isSolid
+  // oracle the fox collides against. Heart gating is out of scope.
+  {
+    const HALF114 = WORLD.GUARDIAN_BODY_HALF_BLOCKS ?? 0.8;
+    check("fgame114: the guardian body half-extent constant stands at 0.8 blocks (mesh scale 1.7, torso ~1.33x1.56)",
+      WORLD.GUARDIAN_BODY_HALF_BLOCKS === 0.8, `half=${WORLD.GUARDIAN_BODY_HALF_BLOCKS}`);
+    const bodyClear114 = (s, m) => {
+      const cx = m.px * 2 + 1, cz = m.py * 2 + 1;
+      if (cx - HALF114 < DUNGEON.x0 + 1 || cx + HALF114 > DUNGEON.x1 ||
+          cz - HALF114 < DUNGEON.z0 + 1 || cz + HALF114 > DUNGEON.z1) return { clear: false, at: "perimeter-span" };
+      const bx0 = Math.floor(cx - HALF114), bx1 = Math.floor(cx + HALF114 - 1e-9);
+      const bz0 = Math.floor(cz - HALF114), bz1 = Math.floor(cz + HALF114 - 1e-9);
+      for (let bx = bx0; bx <= bx1; bx++) for (let bz = bz0; bz <= bz1; bz++)
+        for (let y = DUNGEON.floorY + 1; y <= DUNGEON.floorY + 2; y++)
+          if (WORLD.isSolid(baseBlockAt(s, m.realmId, bx, y, bz))) return { clear: false, at: `${bx},${y},${bz}` };
+      return { clear: true, at: "" };
+    };
+    const stage114 = (hp, gx, gy) => {
+      const s = new Subspace(); s.getScroll("nova", 0, 0); s.monsters.length = 0;
+      const g = s.spawnMonster("nova", gx, gy, "guardian"); g.hp = hp; return { s, g };
+    };
+    // Drive a move source; return the first body-overlap detail or "".
+    const drive114 = (fn, s, g, ticks) => {
+      let worst = "";
+      for (let i = 0; i < ticks; i++) { fn(i); const c = bodyClear114(s, g); if (!c.clear && !worst) worst = `tick${i} solid@${c.at} pos=${g.px.toFixed(2)},${g.py.toFixed(2)}`; }
+      return worst;
+    };
+    for (const hp of [30, 20, 10]) {
+      const ph = guardianPhase({ kind: "guardian", hp });
+      // Direct passability: pillar cell, pedestal cell and the
+      // wall-adjacent cell refuse the body; open floor admits it.
+      {
+        const { g } = stage114(hp, 27, 19);
+        check(`fgame114: phase ${ph} (hp ${hp}) — _monsterPassable refuses pillar/pedestal/wall-adjacent cells, admits open floor`,
+          g && stage114(hp, 27, 19).s._monsterPassable(g, 26, 15) === false &&
+          stage114(hp, 27, 19).s._monsterPassable(g, 30, 17) === false &&
+          stage114(hp, 27, 19).s._monsterPassable(g, 20, 17) === false &&
+          stage114(hp, 27, 19).s._monsterPassable(g, 27, 19) === true &&
+          stage114(hp, 27, 19).s._monsterPassable(g, 27, 17) === true);
+      }
+      // Stalk pursuit at every pillar, the pedestal, and all four walls.
+      {
+        const runs = [
+          [21, 17, 24, 14], [24, 15, 28, 15], [28, 15, 33, 15],
+          [21, 18, 24, 21], [24, 20, 28, 20], [28, 20, 33, 20],
+          [28, 17, 33, 17], [30, 18, 30, 14],
+          [23, 17, 18, 17], [28, 18, 33, 18], [27, 16, 27, 11], [27, 21, 27, 24],
+        ];
+        let worst = "";
+        for (const [sx, sy, tx, ty] of runs) {
+          const { s, g } = stage114(hp, sx, sy);
+          const w = drive114(() => s._monsterMove(g, tx, ty, ph === 3 ? 2 : 1, { hunt: true }), s, g, 10);
+          if (w && !worst) worst = `stage ${sx},${sy} -> ${tx},${ty}: ${w}`;
+        }
+        check(`fgame114: phase ${ph} (hp ${hp}) — stalk pursuit never puts the body in a pillar, the pedestal, or a wall`, !worst, worst);
+      }
+      // Recoil from a landed strike (F-GAME-96 path), carried by settle.
+      {
+        let worst = "";
+        for (const [sx, sy, fx, tx] of [[24, 15, 23, 28], [23, 17, 24, 18]]) {
+          const { s, g } = stage114(hp, sx, sy);
+          s.strikeMonster(g, { x: fx, y: sy }); g.hp = hp; // the phase stands as staged; the kick is the F-GAME-96 impulse
+          // The kick writes velocity only; the fight's next stalk
+          // integrations carry it (a settle alone brakes a 1.0 kick
+          // inside the tick, F-GAME-51 — the displacement the fox
+          // sees is kick + stalk, which is what this pin drives).
+          const w = drive114(() => s._monsterMove(g, tx, sy, ph === 3 ? 2 : 1, { hunt: true }), s, g, 8);
+          if (w && !worst) worst = `stage ${sx},${sy} struck from ${fx},${sy}: ${w}`;
+        }
+        check(`fgame114: phase ${ph} (hp ${hp}) — strike recoil, carried by the fight's next integrations, never puts the body in geometry`, !worst, worst);
+      }
+      // Rush (the wheel unlocks it at phase >= 2; the integrator path
+      // is phase-independent and is pinned at every phase).
+      {
+        let worst = "";
+        for (const [sx, sy, dx, dy] of [[24, 15, 1, 0], [28, 17, 1, 0]]) {
+          const { s, g } = stage114(hp, sx, sy);
+          let travelled = 0;
+          const w = drive114(() => {
+            const remain = 4 - travelled;
+            const dv = Math.min(4, MONSTER_SPEED_CEILING, remain);
+            const res = s._monsterMove(g, g.px + dx * dv * 4, g.py + dy * dv * 4, 0,
+              { desired: { x: dx * dv, y: dy * dv }, accel: GUARDIAN_RUSH_ACCEL });
+            travelled += res.moved;
+          }, s, g, 6);
+          if (w && !worst) worst = `stage ${sx},${sy} rush east: ${w}`;
+        }
+        check(`fgame114: phase ${ph} (hp ${hp}) — the rush never tunnels or enters a pillar / the pedestal`, !worst, worst);
+      }
+      // Settle with a carried velocity beside geometry.
+      {
+        let worst = "";
+        for (const [sx, sy] of [[25, 15], [29, 17]]) {
+          const { s, g } = stage114(hp, sx, sy);
+          g.vx = MONSTER_SPEED_CEILING; g.vy = 0; // a carried ceiling-speed velocity (rush-spool / recoil carry), east toward the obstacle
+          const w = drive114(() => s._monsterSettle(g), s, g, 8);
+          if (w && !worst) worst = `stage ${sx},${sy} vx=ceiling: ${w}`;
+        }
+        check(`fgame114: phase ${ph} (hp ${hp}) — settle-carried velocity never puts the body in geometry`, !worst, worst);
+      }
+      // Regression: on open floor the guardian still reaches slam
+      // reach of the fox in every phase (the fix must not strand him).
+      {
+        const { s, g } = stage114(hp, 27, 19);
+        const w = drive114(() => s._monsterMove(g, 27, 16, ph === 3 ? 2 : 1, { hunt: true }), s, g, 14);
+        const reach = Math.max(Math.abs(27 - g.gx), Math.abs(16 - g.gy));
+        check(`fgame114: phase ${ph} (hp ${hp}) — regression: the guardian still reaches slam reach on open floor, body clear throughout`,
+          !w && reach <= 1, `worst=${w} reach=${reach} pos=${g.px.toFixed(2)},${g.py.toFixed(2)}`);
+      }
+    }
+  }
+
+  // Low-HP white-out: the pure curve.
+  check("lowhp: no white at full or half health",
+    lowHpWhite(20, 20).opacity === 0 && lowHpWhite(10, 20).on === false);
+  check("lowhp: the white starts below a quarter and deepens as HP falls",
+    lowHpWhite(5, 20).on === false && lowHpWhite(4, 20).opacity > 0 &&
+    lowHpWhite(2, 20).opacity > lowHpWhite(4, 20).opacity &&
+    lowHpWhite(0, 20).opacity >= 0.85, JSON.stringify([lowHpWhite(4, 20), lowHpWhite(0, 20)]));
+  check("lowhp: the threshold is a quarter of full health", LOW_HP_FRAC === 0.25);
+
+  // View-side pins: hurt noise, recoil flinch, morph scale, red flash,
+  // white-out wiring, fight-event drain, scaled contact/slam damage.
+  check("view: a landed strike sounds the monster's hurt noise (hurtSeq-gated, per kind)",
+    game.includes("monsterHurt(kind)") && game.includes("sfx.monsterHurt(m.kind)") &&
+    game.includes("sfx.monsterHurt(best.kind)") && game.includes("(m.hurtSeq || 0) > hurtBefore"));
+  check("view: the mesh flinches on recoilTicks and grows with the morph stage",
+    game.includes("m.recoilTicks / RECOIL_TICKS") && game.includes("(m.fightStage || 0) * 0.26"));
+  check("view: fight events drain in the physics tick and land as hurt",
+    game.includes("stepFightEvents()") && game.includes("sub.drainFightEvents()") &&
+    game.includes("if (!presented) stepFightEvents();"));
+  check("view: contact and slam damage scale with the morph stage",
+    game.includes("hurtPlayer(monsterActionDamage(m, 2)") && game.includes("hurtPlayer(monsterActionDamage(g, 4)"));
+  check("view: the hit flash is a full-screen red wash, struck at 0.9",
+--- counts ---
+7
+7

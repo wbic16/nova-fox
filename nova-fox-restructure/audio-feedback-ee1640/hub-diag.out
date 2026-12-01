@@ -1,0 +1,59 @@
+--- demo142 assets ---
+cover.jpg
+textures
+three.module.js
+--- demo146 assets ---
+1630
+cover.jpg
+textures
+three.module.js
+character
+music
+--- who writes manifest.json ---
+192:    (_mdir / "manifest.json").write_text(
+639:    (adir / "manifest.json").write_text(json.dumps(man_doc, indent=1) + "\n", encoding="utf-8")
+640:    print(f"assets/{EE}/: {len(man_files)} files + manifest.json")
+5159:  const man = JSON.parse(readFileSync(new URL(`./assets/${ee}/manifest.json`, import.meta.url), "utf8"));
+9990:  const manUrl = eeM ? new URL(`./assets/${eeM[1]}/music/manifest.json`, import.meta.url) : null;
+10306:    man = JSON.parse(readFileSync(new URL(`./assets/${eeM[1]}/music/manifest.json`, import.meta.url), "utf8"));
+--- test3 around 5159 ---
+      return seg.includes("gravityShiftAllowed") &&
+        seg.indexOf("gravityShiftAllowed") < seg.indexOf("return;") &&
+        seg.indexOf("return;") < seg.indexOf("startInvertFx()") &&
+        seg.includes("writeGapOpen");
+    })());
+}
+
+
+// ---------- T-3: Lite is a loader + a .phext.gz package ----------
+{
+  const lite = readFileSync(new URL("./lite.html", import.meta.url), "utf8");
+  check("T-3: lite.html is the loader, not the monolith",
+    lite.length < 100_000 && lite.includes('id="nf-load-fill"') &&
+    lite.includes("nova-fox.phext.gz") && lite.includes('DecompressionStream("gzip")'));
+  check("T-3: the loader fetches nothing from a CDN or any external origin",
+    !/https?:\/\//.test(lite));
+  const eeM = lite.match(/"ee":\s*"?(\d+)"?/);
+  const ee = eeM && eeM[1];
+  check("T-3: the loader names its ship EE", !!ee);
+  const man = JSON.parse(readFileSync(new URL(`./assets/${ee}/manifest.json`, import.meta.url), "utf8"));
+  const gzBytes = readFileSync(new URL(`./assets/${ee}/nova-fox.phext.gz`, import.meta.url));
+  const phextBytes = readFileSync(new URL(`./assets/${ee}/nova-fox.phext`, import.meta.url));
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  check("T-3: the package is gzip (magic bytes) and matches the manifest",
+    gzBytes[0] === 0x1f && gzBytes[1] === 0x8b &&
+    man.files["nova-fox.phext.gz"].sha256 === sha(gzBytes) &&
+    man.files["nova-fox.phext.gz"].bytes === gzBytes.length);
+  check("T-3: gunzip(package) is the phext, byte for byte",
+    gunzipSync(gzBytes).equals(phextBytes) &&
+    man.files["nova-fox.phext"].sha256 === sha(phextBytes));
+  const levels = new Map(PHEXT_LEVEL_BYTES.map((b, i) => [b, i]));
+  const coord = [1, 1, 1, 1, 1, 1, 1, 1, 1];
+  const scrolls = new Map();
+  let start = 0;
+  const keyOf = () => `${coord[0]}.${coord[1]}.${coord[2]}/${coord[3]}.${coord[4]}.${coord[5]}/${coord[6]}.${coord[7]}.${coord[8]}`;
+  for (let i = 0; i < phextBytes.length; i++) {
+--- baseline: does demo142 unit pass here? ---
+}
+
+Node.js v24.22.1

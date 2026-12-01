@@ -1,0 +1,73 @@
+##### sync scale computation
+1171:    const s = this.densityScale(density);
+2593:  let s = "marks past the first 4,000 waiting fold into your local copy — kept, not lost";
+3737:  const s = solverSession;
+6636:      const vis = sub.monsterVisible(m);
+6734:      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // THE WHISTLER breathes NEVER — the flicker's scale carries no breath factor (F-GAME-90: idle is absolute stillness) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+12714:    const s = mpSampleAt(e, now);
+15227:    const s = formStanding(text);
+15257:    const s = formStanding(text);
+15448:      const s = mpSampleAt(e, performance.now());
+    // phase-1 thing shows as a faint shape (0.22) instead of nothing.
+    // Fox Vision (Will, 2026-11-26): inside the Hall, a revealed
+    // familiar stands at full presence in EVERY phase — the fox
+    // sees it, lit, instead of catching its glimpses.
+    const revealed = visionReveals(m);
+    let target = 0;
+    if (m.kind === "wisp") target = 1;
+    else if (sub.monsterVisible(m) || revealed) target = 1;
+    else if (state.charms.bright && m.phase === 1) target = 0.22;
+    const cur = mesh.userData.opacity || 0;
+    const next = cur + (target - cur) * Math.min(1, dt * 5);
+    mesh.userData.opacity = next;
+    mesh.userData.visionLit = revealed;
+    for (const mt of mesh.userData.mats) {
+      mt.opacity = next;
+      // Lit: a revealed familiar burns brighter in every material,
+      // so it reads through the Hall's dark instead of merely
+      // fading in. The boost scales the material's own emissive —
+      // nothing new is painted on the thing.
+      mt.emissiveIntensity = (mt.userData.baseEI ?? 1) * (revealed ? 2.4 : 1);
+    }
+    // EE 1023 (item 3): red when attacked — a struck thing burns
+    // hot for a breath; an aggroed one keeps an ember until its
+    // grudge cools in subspace.
+    const hitAge = now - (monsterHitAt.get(m.id) ?? -Infinity);
+    const heat = Math.max(hitAge < 700 ? 1 - hitAge / 700 : 0, m.aggro ? 0.38 : 0);
+    for (const mt of mesh.userData.mats) {
+      if (!mt.userData.baseColor) continue;
+      if (heat > 0) {
+        mt.color.copy(mt.userData.baseColor).lerp(RED_HOT, heat * 0.55);
+        mt.emissive.copy(mt.userData.baseEmissive).lerp(RED_HOT, heat * 0.85);
+      } else {
+        mt.color.copy(mt.userData.baseColor);
+        mt.emissive.copy(mt.userData.baseEmissive);
+      }
+    }
+    mesh.visible = next > 0.03;
+    if (mesh.visible) {
+      const p = monsterWorldPos(m);
+      const target3 = new THREE.Vector3(p.x, p.y, p.z);
+      mesh.position.lerp(target3, 1 - Math.pow(0.001, dt));
+      const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
+      mesh.position.y += bob;
+      // A2-MONSTER: the morph shows — each stage stands larger.
+      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : 1) * (m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // THE WHISTLER breathes NEVER — the flicker's scale carries no breath factor (F-GAME-90: idle is absolute stillness) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+      // THE FLICKER strobe: a brief flare at each stop, dark while it
+      // runs — a state flag the mesh reads, never a steady light.
+      if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
+      if (m.kind === "flicker") syncWhistler(m, mesh, now, dt); // THE WHISTLER: blink, grin, tail, stillness, slide
+      // A2-MONSTER: the recoil shows — a struck thing flinches back
+      // from the fox and squashes while subspace's recoilTicks last.
+      if ((m.recoilTicks || 0) > 0) {
+        const k = (m.recoilTicks / RECOIL_TICKS) * 0.55;
+        const rx = target3.x - state.pos.x, rz = target3.z - state.pos.z;
+        const rl = Math.hypot(rx, rz) || 1;
+        // Set from the target, never accumulated: the flinch is an
+        // offset from where the thing stands, not a walk.
+        mesh.position.x = target3.x + (rx / rl) * k;
+        mesh.position.z = target3.z + (rz / rl) * k;
+      }
+      mesh.scale.setScalar(s);
+      if ((m.recoilTicks || 0) > 0) mesh.scale.y *= 0.9; // A2-MONSTER: the flinch squash
+      // F-GAME-95: the strike-applied reaction — the struck thing itself

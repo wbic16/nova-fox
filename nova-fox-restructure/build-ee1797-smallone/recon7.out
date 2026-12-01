@@ -1,0 +1,222 @@
+##### GAME: applyStrikeHit 8290,8330
+    const dx = p.x - state.pos.x, dy = p.y - state.pos.y, dz = p.z - state.pos.z;
+    if (dx * dx + dy * dy + dz * dz > SNARE_RADIUS_BLOCKS * SNARE_RADIUS_BLOCKS) continue;
+    m.snareTicks = SNARE_TICKS;
+  }
+}
+// A landed blow's whole consequence — the same flow tryStrike ends
+// in (kill word, beats, banter, the scarred chunk), factored so the
+// dash's ward-strike lands with the same weight as a held strike.
+function applyStrikeHit(m, landed) {
+  let killed = false;
+  const hurtBefore = m.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(m.id, performance.now());
+  // A2-MONSTER: recoil is set in subspace by the landed strike; the
+  // hurt noise sounds only if a strike truly landed (not a glance).
+  if ((m.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(m.kind); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+  if ((m.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (m.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: m.kind, guardian: m.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(m.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(m);
+    const cx = Math.floor(p.x / CHUNK), cz = Math.floor(p.z / CHUNK);
+    dirtyChunks.add(chunkKey(cx, cz));
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      dirtyChunks.add(chunkKey(cx + dx, cz + dz));
+    }
+    if (m.kind === "wisp") {
+      state.wispKills++;
+      toast("That's fighting, start to finish: get close, face it, strike when it shows itself.", 7000);
+    } else {
+      toast(BEAT_LINES[m.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill"]);
+    }
+    guideNotify("strike");
+    onMonsterDefeated(m); // XS-2: THE defeat -> flux seam (economy creditDefeatFlux)
+  } else {
+    sfx.strikeHit();
+    playBeat("BEAT-strike-hold");
+##### GAME: tryStrike 8400,8450
+  }
+  return best;
+}
+
+function tryStrike(opts = {}) {
+  if (state.dead) return false;
+  // P-4: while the spectral flute sounds, the strike window is
+  // the snare's price — the hand that would strike is holding
+  // the tune.
+  if (state.flute) { fluteHandsPopup(); return false; }
+  const charged = !!opts.charged; // EE 1037 (item 4)
+  state.swingCharged = charged;
+  showSwing(); humNoteFoxAction();
+  sfx.noise({ peak: 0.08, decay: 0.08, freq: 2000 }); // the swing itself
+  // The weapon decides the arm (feedback #9): bare strike is close
+  // and single; the Star Lance reaches half again as far and lands
+  // twice the word. Either way the blow is VISIBLE — a swept arc in
+  // the view, a flash and a number where it lands.
+  const weapon = state.weapon === "lance" ? ITEM_DEFS.lance
+    : state.weapon === "sword" ? ITEM_DEFS.sword : null;
+  const damage = weapon ? weapon.damage : 1;
+  const best = strikeTarget();
+  if (!best) return false;
+  // EE 1037 (item 3): the Shadow's Heart is shuttered except in its
+  // exposure — the gate lives in subspace (guardianStrikeDamage);
+  // here it becomes the read: a glance is a grey word and a clang,
+  // never the flash of a landed blow. A charged blow (item 4) adds
+  // its point everywhere else, and cracks the shutter itself.
+  const baseLanded = best.kind === "guardian"
+    ? guardianStrikeDamage(best, { damage, charged }) : damage + (charged ? 1 : 0);
+  const landed = mpLanded(baseLanded); // MP-1: strength in numbers
+  if (landed <= 0) {
+    damagePopup("its heart is shuttered", "#8d99b0");
+    sfx.noise({ peak: 0.14, decay: 0.09, freq: 700 });
+    syncHud();
+    return true; // the strike WAS this click's verb — no chisel follows
+  }
+  let killed = false;
+  const hurtBefore = best.hurtSeq || 0;
+  for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its brace turns only a frontal blow
+  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+  if ((best.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(best.kind); if (best.kind === "mesa") best._lastSoundAt = performance.now(); } // A2-MONSTER: the hurt noise, on a landed strike only
+  if ((best.hurtSeq || 0) > hurtBefore) flashStrikeTell(); // F-GROK-9 (b): the contact-range tell, on a landed strike only
+  if (killed) {
+    sfx.strikeKill();
+    playBeat(best.kind === "guardian" ? "BEAT-guardian-kill" : "BEAT-strike-kill");
+    if (best.kind === "guardian") sfx.windsOfChange(); // EE 1100: the atmosphere cue, in the bed
+    banterFire({ type: "kill", kind: best.kind, guardian: best.kind === "guardian",
+      sinceGlimpseMs: performance.now() - (banterVisSince.get(best.id) || performance.now()) });
+    damagePopup("struck out", "#ff9d5c");
+    const p = monsterWorldPos(best);
+##### GAME: syncBouncer full + dispatch
+// it belongs to, exactly once per bounce (the timestamp-Map gate,
+// the longears idiom). This sync writes ONLY mesh.position.y (an
+// offset added to the position the shared sync just set), the
+// stripe meshes' local x, and the tail segments' local rotation —
+// no movement, velocity, accel, position or fight code reads the
+// arc, ever.
+const bouncerSpringAt = new Map(); // monster id -> last bounce cycle whose spring sounded
+function syncBouncer(m, mesh, now, dt) {
+  const u = mesh.userData;
+  const arc = bouncerArcAt(now);
+  mesh.position.y += bouncerMeshYOffsetAt(now); // the arc: rise, hang, fall — view only
+  if (u.bouncerStripes) {
+    for (let i = 0; i < u.bouncerStripes.length; i++) {
+      u.bouncerStripes[i].position.x = bouncerStripeOffsetAt(i, arc.cycle); // the count stands; the spacing drifts
+    }
+  }
+  if (u.bouncerTail) {
+    for (let i = 0; i < u.bouncerTail.length; i++) {
+      u.bouncerTail[i].rotation.z = Math.sin(now / 300 - i * 0.8) * 0.18 * (arc.hanging ? 0.4 : 1); // the articulated tail lags the bounce, and stills on the hang
+    }
+  }
+  const due = bouncerSpringDue(now, bouncerSpringAt.get(m.id));
+  if (due >= 0) {
+    bouncerSpringAt.set(m.id, due);
+    sfx.bouncerSpring(); // 180 ms before the landing this bounce ends in
+  }
+}
+
+function syncMonsterMeshes(dt) {
+  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  const seen = new Set();
+  const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
+  const now = performance.now();
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    seen.add(m.id);
+    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+    // Banter glimpse tracking: a dark thing's phase turning visible
+    // is a glimpse; its ending is one too. The wisp stays in the
+    // light and is never a familiar.
+    if (m.kind !== "wisp") {
+      const vis = sub.monsterVisible(m);
+      const was = banterVis.get(m.id) || false;
+      if (vis && !was) {
+        banterVis.set(m.id, true);
+        banterVisSince.set(m.id, performance.now());
+        if (stance97.shift > 0 && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+          mesh.position.x += Math.cos(m.heading) * stance97.shift;
+          mesh.position.z += Math.sin(m.heading) * stance97.shift;
+        }
+      }
+      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+      if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
+      if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
+      if (m.kind === "bouncer") syncBouncer(m, mesh, now, dt); // THE BOUNCER: 47-frame bounce, 350 ms apex hang, drifting stripes, spring 180 ms early
+      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt: no charm motion, his stillness is the point (F-GAME-90)
+      // Featured introduction, once per kind (feedback #8).
+      if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+        const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
+        if (d < 30) startIntro(m.kind);
+      }
+    }
+  }
+##### GAME: cuteMotion head
+// EE 1023 (item 3): the cute interactions. When nothing is wrong —
+// no grudge, no featured introduction, no crossing — neighbours
+// sometimes turn to each other and hop in turns, and a thing near
+// the fox sometimes twirls, pleased with itself. Deterministic
+// windows off the tick hash, so every client sees the same charm.
+function cuteMotion(m, mesh, now, dt) {
+  if (m.kind === "pillar") return; // THE LONG-EARS (F-GAME-90 slice 4): no charm motion — his body is pillar-still; only the ears and the eyes move
+  if (m.kind === "bouncer") return; // THE BOUNCER (F-GAME-90 §4 item 4): no charm motion — his motion is the bounce itself (syncBouncer), and a charm hop or twirl would double it
+  if (m.aggro || m.engaged || state.transit || now < state.introUntil) return; // F-GAME-97: an ENGAGED thing never charms either — the neighbour-turn and the twirl below override the mesh yaw the heading just set, which is the face-away defect in the view
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+    for (const o of sub.monsters) {
+      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+      const d = Math.hypot(o.gx - m.gx, o.gy - m.gy);
+      if (d > 0 && d <= 2.6) { near = o; break; }
+    }
+    if (near && h < 30) {
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+##### GAME: intros + introKindKey
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE HONEYBEAR", epithet: "the glimmer, kept too long in the dark — not everything slow is safe, and not everything familiar is itself; strike when it shows itself" }, // THE HONEYBEAR (F-GAME-90 slice 3): the redesign renames him on his own card
+  guardian: { name: "THE CAPTAIN", epithet: "the guardian of the Unexpected Hall — authority kept too long in the dark; strike at the Heart when it bares" }, // THE CAPTAIN (F-GAME-90 slice 2): the redesign renames him on his own card
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE LONG-EARS", epithet: "the pillar of ni-knight, kept too long in the dark — stillness is a posture, not an absence; it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" }, // THE LONG-EARS (F-GAME-90 slice 4): the redesign renames him on his own card
+  mesa: { name: "THE PRINCE", epithet: "the mesa, kept too long in the dark — some things are not hunting you; they are watching you, which is different, and worse; hold the ten-pace band where its spit cannot reach, and finish it in two strikes on its lunge" }, // THE PRINCE (F-GAME-90 slice 5): the redesign renames him on his own card
+  moss: { name: "THE MOSS", epithet: "a glimmer that learned the elven shade — it does not chase you, it creeps to the moss on the way you are going and lies there; break your line so its post is worthless, and strike on the spit beat, never on its opening guard" },
+  bouncer: { name: "THE BOUNCER", epithet: "a glimmer that learned to bounce in Nova Prime — he hangs at the top of the bounce too long, lands without bending, and his spring sounds before he lands; strike on the hang, never on the rise" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+  if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+  if (kind === "moss") return "moss"; // THE MOSS: its intro card fires under its own name
+  if (kind === "bouncer") return "bouncer"; // THE BOUNCER: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can

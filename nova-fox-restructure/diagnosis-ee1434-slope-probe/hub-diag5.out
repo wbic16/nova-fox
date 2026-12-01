@@ -1,0 +1,112 @@
+=== DIAG5 ===
+--- harness realm guards before legs (1865,1885 / 1935,1955 / 1988,2002) ---
+  if (terrain.flat) {
+    // A2-HARNESS: the veer leg is measured from a
+    // matched-terrain Nova stance (the investigator's method:
+    // verbatim terrain search + token + rift-veer). The terrain
+    // above was searched wherever the sequence left the fox — in
+    // the full run that is Ashfall ground, where the same probe
+    // crosses and the leg inverts. Normalize first: cross home by
+    // the bridge tune if the fox is not in Nova, then re-run the
+    // verbatim terrain search here and stand on ITS flat stance.
+    if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+      await crossHomeToNova();
+      const veerTerrain = await evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+    const g = (x, z) => S.surfaceY(x, z) - 1;
+    const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+    let flat = null, steep = null;
+    for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+      for (let z = cz - 48; z <= cz + 48 && !(flat && steep); z++) {
+        const g0 = g(x, z);
+        let maxRise = -Infinity;
+        for (let i = 0; i < 36; i++) {
+    // not change realm, so standing this leg on the Nova flat
+    // stance while stranded would measure Ashfall ground under
+    // Ashfall's gravity residue with worn HP: the fox goes down
+    // and the slope legs below never run (Jenkins #36,
+    // investigator cluster D). Apply the veer leg's own pattern:
+    // if the fox is not in Nova, cross home by the bridge tune
+    // and re-run the terrain search verbatim in Nova, adopting
+    // its flat stance, before the teleport.
+    if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+      await crossHomeToNova();
+      const straightTerrain = await evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+    const g = (x, z) => S.surfaceY(x, z) - 1;
+    const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+    let flat = null, steep = null;
+    for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+      for (let z = cz - 48; z <= cz + 48 && !(flat && steep); z++) {
+        const g0 = g(x, z);
+        let maxRise = -Infinity;
+        for (let i = 0; i < 36; i++) {
+          const yaw = i / 36 * Math.PI * 2;
+  }
+  if (terrain.steep) {
+    // A2-HARNESS (fix batch #2, D): the same realm normalization
+    // as the straight leg above — the straight probe's crossing
+    // can leave the fox in Ashfall, and this leg's stance must
+    // be Nova's own steep ground, measured in Nova, before the
+    // teleport (teleportTo does not change realm).
+    if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+      await crossHomeToNova();
+      const slopeTerrain = await evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+    const g = (x, z) => S.surfaceY(x, z) - 1;
+    const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+    let flat = null, steep = null;
+    for (let x = cx - 48; x <= cx + 48 && !(flat && steep); x++) {
+--- spawnMonster call sites world.js ---
+1212:      if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1215:      this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1790:          this.spawnMonster(player.realmId, gx, gy, "surface");
+2048:  spawnMonster(realmId, gx, gy, kind) {
+--- all undercut string sites world.js ---
+444:  undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+453:  undercut: ["Scored", "Carved", "Hollowed"],
+462:  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+466:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5 };
+1208:          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+1209:            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+1598:      if (m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") {
+1611:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && !m.engaged && !heldOff && !guardOn &&
+1636:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") && (m.engaged || m.aggro)) {
+1723:        if (m.kind === "undercut") this._noteSeen(m, pcx, pcy); // THE UNDERCUT shares the pack's memory exactly as a glimmer
+1724:      } else if ((m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") && m.lastKnown &&
+1777:          if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== player.realmId) continue;
+1808:        if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") {
+1937:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+1952:      if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+1994:      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold" || m.kind === "undercut") && m.engaged) this._disengage(m);
+2080:      hp: kind === "guardian" ? 6 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2, // THE BRACEHOLD: hp 4, the husk's count — the Star Lance fells it in two true strikes // Item #6: the husk is hard — four true strikes (the Lance's damage 2 fells it in two); F-GROK-9: the glimmer's 3 is above; THE FLICKER is hp 2 — the lightest fighting thing in the cast (sword/paw x2, Star Lance dmg x1)
+2089:        : kind === "undercut" ? "hunter" // THE UNDERCUT: always a hunter, never a stalker — it comes straight at the fox
+2157:          `the ${m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} braces — the strike glances off`);
+2183:        if (m.kind === "surface" || m.kind === "flicker" || m.kind === "undercut") for (const o of this.monsters) {
+2184:          if (o === m || !o.alive || (o.kind !== "surface" && o.kind !== "flicker" && o.kind !== "undercut") ||
+2194:        `the ${m.kind === "guardian" ? "guardian" : m.kind === "husk" ? "cinder husk" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} is struck and holds (${m.hp} left)`);
+2206:      (m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut") && m.nativeRealmId && m.nativeRealmId !== m.realmId
+2207:        ? `struck out of the world; the place keeps the scar — the ${m.kind === "husk" ? "cinder husk" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "flicker"} rose in ${realmById(m.nativeRealmId).name}`
+2231:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+3111:// THE UNDERCUT: whether a Delta Wood scroll rises an undercut
+3114:export function undercutRises(seed, sx, sy) {
+3115:  return kernels.hash(`${seed}|undercut|${sx},${sy}`) % 4 === 0;
+--- all undercut sites game3.js ---
+335:    } else if (kind === "undercut") {
+354:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+355:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+4570:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4571:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4641:  if (kind === "undercut") {
+4677:  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+4705:  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+7029:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+7303:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut") || m.realmId !== state.realm) continue;
+--- #79 summary + slope ---
+237:[2026-11-29T04:27:42.235Z]   ok  console: slope probe crosses on a standable rise (the carve)
+301:[2026-11-29T04:27:42.235Z] E2E-SUMMARY: 265 passed, 0 failed
+--- #80 monster lines ---
+96:[2026-11-29T05:11:47.328Z]   ok  the near monster crossed and now lives in Ashfall, Nova-born
+97:[2026-11-29T05:11:47.328Z]   ok  the far monster stayed home
+112:[2026-11-29T05:11:47.328Z]   ok  monster contact drops HP (outside the ward)
+DIAG5_DONE

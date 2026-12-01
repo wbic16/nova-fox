@@ -1,0 +1,374 @@
+===== world.js lines 440-620 =====
+// lights are ON iff the OS reports a light preference. Pure in the
+// preference, so the suite can drive both registers; game3.js reads
+// matchMedia("(prefers-color-scheme: light)").matches into it.
+export function workshopLightsInitial(prefersLight) {
+  return !!prefersLight;
+}
+
+// ---------- the quest (Nova Prime): the Deep Stone ----------------------
+// A generated dungeon pocket inside scroll (0,0) of Nova Prime:
+// a hall under the hill, a glowing deep stone at its far end, and a
+// guardian the subspace keeps there.
+
+export const DUNGEON = {
+  realm: "nova",
+  x0: 40, x1: 63, z0: 26, z1: 45, // footprint (blocks, inclusive)
+  floorY: 4, ceilY: 10, // hall interior: floor top at floorY+1
+  shaftX: 44, shaftZ: 30, // entrance shaft (3x3), from the surface down
+  deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
+  guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
+};
+export function inDungeon(x, z) {
+  return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
+}
+
+// ---------- Fox Vision (Will, 2026-11-26) -------------------------------
+// "Introduce Fox Vision, usable when inside The Unexpected Hall —
+// it provides night vision of all familiars within subspace range."
+// Joy's barrow line sets it up: "Find the Shadow, strike at the
+// Heart. Your vision alone can fix it." Fox Vision is that vision.
+// Inside the Hall the fox's sight agrees with every familiar's
+// slice at once, out to the range at which subspace itself keeps
+// a familiar engaged with the fox — its haunt radius. (The words
+// "subspace range" live in these comments and the view's only;
+// nothing player-facing names the mechanism.)
+
+// The familiar's subspace range, in Life cells: the haunt radius
+// the physics tick hunts within (see tick()). One constant, two
+// readers — the hunt and the Vision can never drift apart.
+export const FAMILIAR_RANGE_CELLS = 24; // F-GAME-33 (EE 1328): 48 -> 24 — a thing engages when it is a presence in the fox's vicinity (0.75 scroll), not an unseen claim 1.5 scrolls out
+export const AGGRO_TICKS = 300; // EE 1023: a struck familiar's grudge, in physics ticks (~3 min)
+// EE 1088 (P-3): monsters, second pass — the pack remembers, and the
+// ground it hunts over is the ground as edited.
+export const SEARCH_TICKS = 120; // the pack's brief search at the last known place
+export const DISENGAGE_TICKS = 10; // F-GAME-42 (EE 1368, strengthening EE 1328's 120): engagement clears after this many consecutive in-realm ticks beyond the engage radius — Will's law: running away should allow the player to be safe, and 120 ticks (~78 s) at pursuit cap vs run speed was safety in name only
+export const REENGAGE_TICKS = 30; // F-GAME-42 (EE 1368): after a range disengage, the thing may not re-engage for this many ticks unless the fox closes inside REENGAGE_CLOSE_CELLS — a hysteresis, so the radius edge cannot flicker the latch
+export const REENGAGE_CLOSE_CELLS = 18; // F-GAME-42: 0.75x the engage radius — closing inside this during the hysteresis window re-engages at once
+export const LOGIN_GUARD_TICKS = 60; // F-GAME-43 (EE 1368): the login guard's life in ticks (~39 s), ended early the first tick the fox leaves its radius
+export const DISENGAGE_HARD_MULT = 1.5; // F-GAME-33: beyond this multiple of the engage radius, engaged clears at once
+export const PURSUIT_CAP_CELLS = 2; // F-GAME-33: total pursuit steps per tick — world speed, aggro, stage and stalker bonuses all compose UNDER this cap, so a running fox (6.8 blocks/s) always outruns a chase (6.15 blocks/s)
+export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+// F-GAME-51 (EE 1420): acceleration control — a monster's velocity
+// changes only through a bounded acceleration, and its position
+// only through its velocity. A_kind (cells/tick^2) is the spool a
+// fox can see. Desired-speed ceilings (the monsterSpeed
+// composition, PURSUIT_CAP_CELLS) survive as limits on the
+// DESIRED velocity, which v' = v + a can never overshoot — a
+// true |v| invariant, not a clamp applied to v.
+export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+export const GUARDIAN_RUSH_ACCEL = 4.0; // the lunge: full rush pace inside one tick, as a body
+// F-GAME-114 (EE 1747): the guardian's BODY half-extent, in blocks.
+// Pinned from the shipped mesh: game3.js builds the guardian at
+// scale 1.7 with a torso BoxGeometry of 0.78 x 0.72 x 0.92 local
+// units — about 1.33 x 1.56 blocks worn — so the deep axis's half
+// is 0.78 blocks; the body box tested in subspace is the square of
+// half-extent 0.8 blocks about the cell's representative block
+// point (px*2+1, py*2+1 — see _guardianBodyClearAt for the centre
+// convention). Before this constant the guardian was a point: its
+// passability knew only the Hall's bounding box, and a centre-legal
+// position already rendered the body inside pillars and walls.
+export const GUARDIAN_BODY_HALF_BLOCKS = 0.8;
+export const RECOIL_IMPULSE = 2.0; // _monsterStepBack's kick, in cells/tick of velocity
+// F-GAME-96 (EE 1613, Will: "include monster recoil when struck - they
+// also get more aggressive per hit"): a LANDED strike (strikeMonster,
+// past the brace/glance return) does two things to the struck thing.
+// (a) RECOIL: an impulse in velocity away from the striker —
+// STRIKE_RECOIL_IMPULSE, the contact recoil's magnitude (one step
+// back, not three), halved for the guardian. The impulse writes NO
+// position; displacement happens only as the ordinary integrations
+// carry the velocity, so every recoil step passes _monsterMove's
+// constraint pass (_monsterEnterable: the F-GAME-44 bubble plus
+// _monsterPassable's ground-jump <= 3 and the guardian's Hall
+// bounds) — no through walls, no off ledges, no softlocks, by
+// construction. This is physics state, distinct from and composing
+// with F-GAME-95's mesh-only strikeFlinchTicks and the older
+// recoilTicks mesh flinch; neither of those is touched.
+// (b) AGGRESSION: m.hitsTaken counts landed strikes taken in the
+// current fight; the escalation level is capped at
+// AGGRESSION_MAX_HITS. Two dials move, both INSIDE the fight:
+// the accel rate (monsterAccelFor, below) and the strike cadence
+// (monsterActionInterval). Engage range is deliberately NOT a dial
+// (extending FAMILIAR_RANGE_CELLS would extend pursuit against
+// F-GAME-42) and grudge length is NOT extended (a landed strike
+// already refreshes the full AGGRO_TICKS). No dial raises a desired
+// velocity, so the EE 1427/1429 ceilings stand at every hit count.
+export const STRIKE_RECOIL_IMPULSE = 2.0; // a landed strike's kick, in cells/tick of velocity
+export const STRIKE_RECOIL_BOSS_FACTOR = 0.5; // the guardian recoils at half impulse — rooted, like its flinch (F-GAME-95)
+export const AGGRESSION_MAX_HITS = 4; // the named escalation cap: hits past the fourth add nothing
+export const AGGRESSION_ACCEL_PER_HIT = 0.25; // accel-rate gain per hit taken, up to the cap (x2.0 at the cap)
+export function aggressionLevel(m) {
+  return Math.max(0, Math.min(AGGRESSION_MAX_HITS, (m && m.hitsTaken) || 0));
+}
+export function monsterAggression(m) {
+  const level = aggressionLevel(m);
+  return { hits: (m && m.hitsTaken) || 0, level,
+           accelFactor: 1 + AGGRESSION_ACCEL_PER_HIT * level,
+           intervalCut: level };
+}
+export function monsterAccelFor(m) {
+  // F-GAME-96: the spool rises per hit taken in this fight (a fresh
+  // thing, hitsTaken 0, reads exactly the shipped MONSTER_ACCEL).
+  // THE CAPTAIN (F-GAME-90 slice 2): the guardian's rate also carries
+  // the limp — captainAccelFactor (defined with the Captain measures
+  // below; function declarations hoist, its constants are read at
+  // call time) scales the rate per stride: 100% on the whole-leg
+  // stride, 62% on the peg stride. It only ever LOWERS the rate, so
+  // the aggression factor and the EE 1427/1429 ceilings stand.
+  return (MONSTER_ACCEL[m.kind] ?? 1.0) * (1 + AGGRESSION_ACCEL_PER_HIT * aggressionLevel(m))
+    * (m && m.kind === "guardian" ? captainAccelFactor(m._captainStride || 0) : 1);
+}
+// EE 1427 (Will, verbatim): "make sure monsters max velocity is
+// 65% of the player's" — a HARD INVARIANT over every movement
+// path. EE 1429 (Will, verbatim): "yes, 65% of normal run
+// speed...keep the current rate for hardcore mode lol" — the
+// ceiling's basis is the fox's NORMAL RUN speed; the EE 1427
+// dash-based rate is preserved as the HARDCORE ceiling. The
+// two bases, from game3.js:
+//   normal run: the movement step clamps horizontal speed to
+//     (run ? 6.8 : 4.4) x (swift charm ? 1.35 : 1) blocks/s;
+//     best sustained run+swift = 9.18 blocks/s = 9.18 x 0.65
+//     s-per-tick / 2 blocks-per-cell = 2.9835 cells/tick.
+//   the dash: the dash OVERRIDES velocity outright —
+//     state.vel = dashDir x DASH_SPEED with DASH_SPEED = 15
+//     blocks/s = 4.875 cells/tick.
+// Enforcement point: the DESIRED velocity is clamped to the
+// ACTIVE ceiling inside _monsterMove — the one point every
+// movement path passes through — and the recoil impulse is
+// clamped after its kick. Since v' = v + a never overshoots
+// D, |v| <= ceiling then holds as a true invariant of the
+// motion, not a clamp applied to v. Consequences at the
+// normal ceiling (1.939275): the pursuit cap's effective
+// value is min(PURSUIT_CAP_CELLS, ceiling) = the ceiling —
+// EE 1429 shaves F-GAME-33's cap of 2 slightly (in hardcore
+// it is min(2, 3.16875) = 2, the EE 1427 value exactly);
+// the guardian rush's desired speed becomes min(4, ceiling);
+// a flicker's search/home burst (speed x 2 = 4 at world
+// speed 2) is likewise bounded by the ceiling.
+// EE 1429: NO player-facing hardcore switch exists yet —
+// the ceiling mode is a named parameter (default "normal"),
+// selected only through setMonsterCeilingMode; no game code
+// calls it today. A mode UI is not this item's to invent.
+export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+let _monsterCeilingMode = "normal";
+export function monsterCeilingMode() { return _monsterCeilingMode; }
+export function setMonsterCeilingMode(mode) {
+  if (mode !== "normal" && mode !== "hardcore") throw new Error(`unknown monster ceiling mode: ${mode}`);
+  _monsterCeilingMode = mode;
+  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+  return MONSTER_SPEED_CEILING;
+}
+export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+export const RISE_MIN_CELLS = 56; // F-GAME-33: a rise lands 56-66 cells out (this + hash % 11) — beyond even the old 48-cell engage radius, so a rise is an encounter the fox walks toward, never one already hunting him (was 34: inside the old radius)
+export const REALM_SURFACE_CAP = 32; // a realm's standing surface population bound
+export const TRAVERSAL_GROWTH_FLOOR = 0.34; // EE 1023: growth lent to cells around a moving fox
+export const TRAVERSAL_CELLS = 10; // EE 1023: the traversal lend's reach, in Life cells
+
+// F-GAME-41 (EE 1364): monster heading — a state every hunting
+// monster carries, in subspace cell space (radians, atan2(dy, dx)
+// over cells). Pursuit turns it toward the fox at a capped rate
+// and steps along it, so a monster's path curves and can never
+// jink or reverse inside a tick; its strikes and its rendered
+// facing both read the same heading.
+export function angleWrap(a) {
+  while (a > Math.PI) a -= 2 * Math.PI;
+  while (a <= -Math.PI) a += 2 * Math.PI;
+  return a;
+}
+===== world.js lines 690-880 =====
+// for a charged blow (item 4). Shuttered Heart: a charged blow
+// cracks the shutter for 1; anything else glances — 0. Non-guardian
+// things are not gated: the weapon's damage stands.
+
+// ---------- Attempt 2 (A2-MONSTER): the fight clock ---------------------
+// Will (Play 1): "monster fights are no fun — write RPG-style actions
+// for the enemies that apply on timer ticks, have them morph and grow
+// more dangerous." The fight clock lives here, in subspace, beside
+// the hunt: while a thing is ENGAGED (or aggroed) with the fox in its
+// realm, its fight ticks accrue; on its action interval it performs
+// the next action in its kind's repertoire (a deterministic cycle —
+// every client reads the same fight); at its kind's thresholds it
+// MORPHS — a visible stage change the view renders larger and hotter
+// — and grows more dangerous: action damage rises with the stage,
+// the action interval shortens, and at the final stage its pursuit
+// gains a step. The wisp is exempt from all of it: it cannot hurt
+// you, learns no actions, and never morphs. The husk never summons
+// and never calls a pack — it is solitary (Item #6) — and no kind
+// summons here at all: a struck glimmer's pack already answers
+// through the strike share, and a second caller would double it.
+export const FIGHT_STAGE_TICKS = {
+  surface: [4, 14], // F-GROK-9: Glimmer: Kindled at 4, Unbound at 14 (was 10/24 — a fought glimmer died at about tick 7, before Kindled could ever show)
+  husk: [12, 28],    // Cinder Husk: Cracked at 12, Molten at 28 — slower, like its pace
+  flicker: [5, 15],  // THE FLICKER: Stirred at 5, Alight at 15 — it kindles fast; it is all tempo
+  bracehold: [8, 20], // THE BRACEHOLD: Rooted at 8, Entrenched at 20 — slower to kindle than a flicker, faster than a husk
+  undercut: [4, 14],   // THE UNDERCUT: Carved at 4, Hollowed at 14 — the surface baseline; its escalation is the shared pack clock, not a slower private kindling
+  stratum: [8, 20], // THE STRATUM: Layered at 8, Faulted at 20 — the bracehold's slower kindling; a strata thing deepens slowly
+  thicket: [6, 16], // THE THICKET: Shaded at 6, Canopied at 16 — between the glimmer's quick kindling and the bracehold's slow deepening; its escalation is the pack in the canopy
+  withe: [7, 18], // THE WITHE: Loosed at 7, Fallen at 18 — between the thicket's kindling and the bracehold's slow deepening; its escalation is tempo, not bulk
+  bloom: [9, 22], // THE BLOOM: Bloomed at 9, Overblown at 22 — between the bracehold's deepening and the guardian's waking; a lush thing kindles slowly
+  reach: [7, 17], // THE REACH: Level at 7, Crossed at 17 — between the thicket's kindling and the withe's falling; a level thing kindles at a measured pace
+  pale: [6, 18], // THE PALE: Shaled at 6, Bared at 18 — the thicket's first tick at a slower second deepening; a dusting kindles as the light works on it
+  pillar: [10, 20], // THE PILLAR: Posted at 10, Pillared at 20 — the last unused pair in the grain; a posted thing kindles slowly, like a guard waking in stages
+  mesa: [8, 18], // THE MESA: Stepped at 8, Tabled at 18 — no new tick value: the terrace first tick of bracehold/stratum at the withe/pale second deepening; a stepped thing kindles like the terrace it is
+  moss: [9, 20], // THE MOSS: Spreading at 9, Smothering at 20 — no new tick value: the bloom's lush-slow first tick at the planted second deepening; a moss thing kindles slowly under the shade
+  guardian: [10, 24], // Keeper: Woken at 10, Heart-Bared at 24
+  wisp: [],
+};
+export const FIGHT_STAGE_NAMES = {
+  surface: ["Glimpse-true", "Kindled", "Unbound"],
+  husk: ["Banked", "Cracked", "Molten"],
+  flicker: ["Still", "Stirred", "Alight"],
+  bracehold: ["Settled", "Rooted", "Entrenched"],
+  undercut: ["Scored", "Carved", "Hollowed"],
+  stratum: ["Layered", "Faulted", "Sheer"],
+  thicket: ["Shaded", "Canopied", "Crowned"],
+  withe: ["Hung", "Loosed", "Fallen"],
+  bloom: ["Budded", "Bloomed", "Overblown"],
+  reach: ["Flat", "Level", "Crossed"],
+  pale: ["Dusted", "Shaled", "Bared"],
+  pillar: ["Flagged", "Posted", "Pillared"],
+  mesa: ["Sanded", "Stepped", "Tabled"],
+  moss: ["Creeping", "Spreading", "Smothering"],
+  guardian: ["Keeper", "Woken", "Heart-Bared"],
+  wisp: ["Pale"],
+};
+export const MONSTER_ACTIONS = {
+  surface: ["lunge", "spit", "guard"],
+  husk: ["spit", "lunge", "brace"],
+  flicker: ["lunge", "spit", "guard"], // THE FLICKER: the surface set — no new verbs
+  bracehold: ["brace", "spit", "lunge"], // THE BRACEHOLD: brace first — its identity verb leads the cycle; all three verbs already exist
+  undercut: ["spit", "guard", "lunge"], // THE UNDERCUT: spit first — its identity verb leads the cycle; all three verbs already exist
+  stratum: ["guard", "lunge", "spit"], // THE STRATUM: guard first — its identity verb leads the cycle; all three verbs already exist
+  thicket: ["guard", "spit", "lunge"], // THE THICKET: guard first, spit second — the last unused generic sequence; all three verbs already exist
+  withe: ["lunge", "guard", "spit"], // THE WITHE: lunge first, guard second — the only unused lunge-led generic sequence; all three verbs already exist
+  bloom: ["spit", "lunge", "guard"], // THE BLOOM: spit first, guard last — the last unused brace-free generic sequence; it opens at range and closes covered; all three verbs already exist
+  reach: ["lunge", "spit", "guard"], // THE REACH: lunge first, spit second — the surface/flicker cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its role and its range, not its cycle; all three verbs already exist
+  pale: ["spit", "lunge", "guard"], // THE PALE: spit first, guard last — the bloom's cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its light and its thinness, not its cycle; all three verbs already exist
+  pillar: ["guard", "lunge", "spit"], // THE PILLAR: guard first, spit last — the stratum's cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its post and its visibility, not its cycle; all three verbs already exist
+  mesa: ["guard", "lunge", "spit"], // THE MESA: guard first, spit last — the stratum/pillar cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its thinness, its range and its glimpses, not its cycle; all three verbs already exist
+  moss: ["lunge", "guard", "spit"], // THE MOSS: lunge first, guard second, spit last — the withe's cycle reused (the brace-free space is exhausted; reuse is the cast's own precedent); its identity is its posting and its texture, not its cycle; all three verbs already exist
+  guardian: ["shadow-spit", "roar"],
+  wisp: [],
+};
+export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6, mesa: 6, moss: 6 };
+export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+// F-GAME-95 (EE 1610): the strike-APPLIED animation — a landed strike's
+// visible reaction on the monster itself, distinct from the fox's swing
+// (F-GAME-83) and from the 2-tick physics-adjacent recoil above. It is
+// VISUAL ONLY: strikeFlinchTicks is a timer the view reads to pose the
+// mesh (offset away from the fox, a tilt, a scale pulse); no movement,
+// velocity, accel, or position code reads it, ever. Timed in ticks,
+// decaying linearly back to rest as the timer counts down.
+export const STRIKE_FLINCH_TICKS = 12; // the reaction lasts twelve ticks
+export const STRIKE_FLINCH_OFFSET = 0.38; // mesh offset at full flinch (world units, away from the fox)
+export const STRIKE_FLINCH_TILT_RAD = 0.30; // mesh tilt at full flinch (radians)
+export const STRIKE_FLINCH_PULSE = 0.16; // mesh scale pulse at full flinch (fraction over rest scale)
+export const STRIKE_FLINCH_BOSS_FACTOR = 0.5; // the guardian (boss) reacts at half magnitude — it is 1.7x scale and rooted; the reaction still reads
+export function strikeFlinchPose(flinchTicks, kind) {
+  const t = Math.max(0, Math.min(STRIKE_FLINCH_TICKS, flinchTicks || 0));
+  const frac = t / STRIKE_FLINCH_TICKS;
+  const f = kind === "guardian" ? STRIKE_FLINCH_BOSS_FACTOR : 1;
+  return { active: t > 0, frac, offset: STRIKE_FLINCH_OFFSET * frac * f, tilt: STRIKE_FLINCH_TILT_RAD * frac * f, scalePulse: 1 + STRIKE_FLINCH_PULSE * frac * f };
+}
+export function monsterFightStage(kind, fightTicks) {
+  const th = FIGHT_STAGE_TICKS[kind] || [];
+  let s = 0;
+  for (const t of th) if ((fightTicks || 0) >= t) s++;
+  return s;
+}
+export function monsterActionDamage(m, base) {
+  const stage = typeof m === "object" && m ? (m.fightStage || 0) : 0;
+  return base + stage; // the morph is the menace: every stage lands harder
+}
+export function monsterActionInterval(kind, stage, hitsTaken = 0) {
+  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+  if (!b) return 0;
+  // F-GAME-96: each landed hit taken shortens the wait by a tick,
+  // capped at AGGRESSION_MAX_HITS and floored at the shipped 3.
+  return Math.max(3, b - (stage || 0) - Math.min(AGGRESSION_MAX_HITS, Math.max(0, hitsTaken || 0)));
+}
+// Low-HP white-out (Play 1): below a quarter of full health the
+// screen starts to go white, deepening as the fox fades. Pure, so
+// the suite pins the curve the view (syncHud) renders verbatim.
+export const LOW_HP_FRAC = 0.25;
+export function lowHpWhite(hp, maxHp) {
+  if (!maxHp || maxHp <= 0) return { on: false, opacity: 0 };
+  const frac = Math.max(0, hp) / maxHp;
+  if (frac >= LOW_HP_FRAC) return { on: false, opacity: 0 };
+  const k = (LOW_HP_FRAC - frac) / LOW_HP_FRAC; // 0 at the threshold, 1 at empty
+  return { on: true, opacity: Math.min(0.88, k * 0.88) };
+}
+
+
+// ---------- F-GAME-94: monster HP bars ---------------------------------
+// Will (EE 1610): "include hp bars on monster and boss fights, so
+// the user knows how many hits remain." The fox's own HP idiom is
+// hearts in #00d9ff (full) over #14406e (empty) plus a numeric
+// "HP X / Y" (page3.html #hearts/#hpnum, game3.js syncHud) — the
+// monster bar follows it exactly: one segment per hit point, a
+// filled segment in the hearts' cyan, an empty segment in the
+// hearts' deep blue, so the segment count IS the hits-remaining
+// count for a damage-1 blow (the bare paw, the Small Sword at this
+// head) and a damage-2 blow (the Star Lance) visibly removes two
+// segments at once. monsterHpBar also reports hitsRemaining for a
+// named weapon damage: ceil(hp / damage).
+// SHOW RULE (pinned): a bar exists only while its monster is in a
+// fight — alive AND (engaged OR aggroed). A landed strike sets both
+// (strikeMonster), so first damage always raises the bar; the
+// training wisp never engages, so its bar instead stands once it
+// has taken damage (hp < maxHp) — it is the learning target. The
+// bar CLEARS on death (alive false) and on disengage: _disengage
+// clears engaged, and once the aggro grudge also cools the fight
+// state is gone and the helper returns null again.
+// PROMINENCE RULE (pinned): the boss (guardian) bar is exactly
+// twice the normal bar's width and height in world units, rides
+// higher over the larger mesh, AND is mirrored by a HUD-anchored
+// boss bar in the view (#bossbar) — a normal monster gets neither
+// the size nor the HUD mirror.
+export const MONSTER_HP_BAR = {
+  width: 1.7, height: 0.24, yOffset: 2.2,
+  bossWidth: 3.4, bossHeight: 0.48, bossYOffset: 3.8,
+  fillColor: "#00d9ff", emptyColor: "#14406e",
+};
+export function monsterMaxHp(kind) {
+  return kind === "guardian" ? 30 : kind === "husk" ? 4 : kind === "bracehold" ? 4 : kind === "undercut" ? 3 : kind === "stratum" ? 3 : kind === "thicket" ? 3 : kind === "moss" ? 3 : kind === "withe" ? 3 : kind === "bloom" ? 3 : kind === "reach" ? 3 : kind === "pillar" ? 3 : kind === "mesa" ? 2 : kind === "pale" ? 2 : kind === "surface" ? 3 : kind === "flicker" ? 2 : 2;
+}
+export function monsterHpBar(m, damage = 1) {
+  if (!m || !m.alive) return null;
+  const maxHp = m.maxHp ?? monsterMaxHp(m.kind);
+  if (!maxHp || maxHp <= 0) return null;
+  const hp = Math.max(0, Math.min(maxHp, m.hp ?? maxHp));
+  const fighting = !!(m.engaged || m.aggro || (m.kind === "wisp" && hp < maxHp));
+  if (!fighting) return null;
+  const dmg = Math.max(1, damage || 1);
+  const boss = m.kind === "guardian";
+  const B = MONSTER_HP_BAR;
+  return {
+    kind: m.kind, boss, hp, maxHp, frac: hp / maxHp,
+    segments: Array.from({ length: maxHp }, (_, i) => i < hp),
+    hitsRemaining: Math.ceil(hp / dmg), damage: dmg,
+    width: boss ? B.bossWidth : B.width,
+    height: boss ? B.bossHeight : B.height,
+    yOffset: boss ? B.bossYOffset : B.yOffset,
+  };
+}
+
+export function guardianStrikeDamage(m, opts = {}) {
+  const base = opts.damage ?? 1;
+  if (!m || m.kind !== "guardian") return base;
+  const exposed = !!(m.boss && m.boss.state === "exposed");
+  if (exposed) return base + (opts.charged ? 1 : 0);
+  return opts.charged ? 1 : 0;
+}
+
+// Inside The Unexpected Hall: within the footprint AND down in
+// the hall's own air. The hill above the hall shares the
+// footprint (its surface stands at 20-24, far above the ceiling
+// line) — standing on the hill is not inside; standing on the
+// hall floor is, and so is standing flipped against the ceiling's
+// underside, still below ceilY. The lower bound keeps the void

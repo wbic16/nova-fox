@@ -1,0 +1,233 @@
+=== page hud ===
+  #nfconsole-out .dim { color: #7e93bd; }
+  #nfconsole-out .cmd { color: #ffd97a; }
+  #nfconsole-row { display: flex; gap: 6px; margin-top: 8px; }
+  #nfconsole-input {
+    flex: 1; background: #0d1526; border: 1px solid #2b3d5f; color: #dce8ff;
+    border-radius: 6px; padding: 7px 9px; font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  /* Optional components (2026-11-26): the default view keeps only
+     what play requires. Everything secondary — the key wall, the
+     standing realm title, the quest/score/sync
+     lines — is an optional component: tucked away until the
+     extras toggle (bottom right) asks for it. Nothing is deleted;
+     it all lives behind the one toggle. */
+  body:not(.extras) .opt { display: none !important; }
+  /* Touch controls (2026-11-26): a way to play without keys. The
+     layer exists only for touch — a coarse pointer, or once a
+     real touch has been felt (body.touch) — and never shows on a
+     desktop. The stick walks, the drag on the world looks, the
+     round buttons carry the verbs. */
+  #touchui { display: none; position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+  @media (pointer: coarse) { #touchui { display: block; } }
+  body.touch #touchui { display: block; }
+  #stage { touch-action: none; }
+  #stage canvas { touch-action: none; display: block; }
+  #stick {
+    position: absolute; left: 16px; top: 52%; transform: translateY(-50%);
+    width: 118px; height: 118px; border-radius: 50%;
+    border: 1px solid rgba(0, 140, 255, 0.55); background: rgba(0, 8, 20, 0.45);
+    pointer-events: auto; touch-action: none;
+  }
+  <div>
+    <div id="hearts"></div>
+    <div id="hpnum">HP 20 / 20</div>
+    <div id="realmname">Nova Prime</div>
+  </div>
+</div>
+
+<div class="overlay" id="topcenter">
+  <div id="titlerow"><div id="realm-big" class="opt">Nova Prime</div><div id="ee-line"></div></div>
+  <div id="objective">Objective: listen to Joy</div>
+  <div id="runtimer"></div>
+  <div id="vertip"><div id="ver-line1"></div><div class="ver-line2">version = the epoch this build shipped within</div></div>
+</div>
+
+<div class="overlay hudpanel" id="topright">
+  <div id="chord"></div>
+  <div id="questline" class="opt">The Deep Stone waits in the Unexpected Hall, east of Arrival.</div>
+  <div id="scoreline" class="opt">score 0</div>
+  <div id="invline"></div>
+  <div id="purse" title="your purse — click for the board and the ladder shop"></div>
+  <div id="together" title="strength in numbers — the foxes near you lift your strike"></div>
+  <div id="pulsecd" title="your echolocation pulse — it finds your friends, and heals them"><span id="pulsefill"></span></div>
+  <div id="skills"></div>
+  <div id="coinfloat"></div>
+  <div id="syncline" class="opt"></div>
+</div>
+
+<div class="overlay hudpanel" id="readout" style="display:none">
+  <h2>Demo readout — for Will <span class="warn">(not in-fiction)</span></h2>
+  <div>kernel: <span id="ro-kernel">…</span></div>
+  <div>where: <span id="ro-where">…</span></div>
+    #bottombar { bottom: 128px; }
+    #help { max-width: calc(100vw - 28px); }
+  }
+  #help b { color: #c8d6f2; }
+  #scoreline { font-size: 13px; color: #7fd8ff; margin-top: 4px; }
+  #invline { font-size: 12px; color: #5fe8d8; margin-top: 2px; max-width: 260px; }
+  /* EE 1034 (item 4): the purse — coins on their own line, always visible. */
+  #purse { margin-top: 6px; max-width: 260px; cursor: pointer; font-size: 13px; color: #ffd97a; }
+  #purse .pursechip { display: block; font-size: 11px; color: #9fe8ff; margin-top: 1px; }
+  #purse .pursetrack { display: block; height: 3px; background: rgba(255,217,122,.18); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  #purse .pursefill { display: block; height: 100%; background: #ffd97a; border-radius: 2px; transition: width .6s ease; }
+  #together { display: none; margin-top: 4px; font-size: 12.5px; color: #ffc2d1; }
+  #pulsecd { display: none; margin-top: 4px; max-width: 120px; height: 3px; background: rgba(255,194,209,.18); border-radius: 2px; overflow: hidden; }
+  #pulsefill { display: block; height: 100%; width: 100%; background: #ffc2d1; border-radius: 2px; }
+  #purse .pursehnt { display: block; font-size: 10px; color: #5f7194; margin-top: 2px; }
+  #purse.pulse { animation: pursepulse .7s ease; }
+  /* EE 1037 (item 4): the fight skills' line, under the purse —
+     parchment gold on the dark, the plaques' register. */
+  #skills { margin-top: 3px; max-width: 320px; font-size: 12px; color: #cbb27f; }
+  @keyframes pursepulse { 0% { transform: scale(1); } 30% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  #coinfloat { position: relative; max-width: 260px; }
+  .coinfloat { position: absolute; right: 0; top: 0; font-size: 13px; color: #ffd97a; pointer-events: none; animation: coinrise 2s ease-out forwards; }
+  @keyframes coinrise { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+  #syncline { font-size: 11.5px; color: #7e93bd; margin-top: 6px; max-width: 260px; }
+  #wardline {
+    left: 50%; top: 74px; transform: translateX(-50%); display: none;
+=== test 2020-2050 ===
+// file, where the staging step rewrites its digits; the hover
+// binding that speaks it rides along in the same file.
+{
+  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  const stamps = html.match(/NF_SHIP_EE:\d+/g) || [];
+  check("versioning: the ship-stamp token stands exactly once in the built file",
+    stamps.length === 1, `found ${stamps.length}`);
+  check("versioning: the stamp names a positive epoch",
+    stamps.length === 1 && Number(stamps[0].split(":")[1]) > 0);
+  check("versioning: the hover tip and its binding ride in the built file",
+    html.includes('id="vertip"') && html.includes('$("ver-line1")') &&
+    html.includes("ver-on"));
+  // The number standing (Will, 2026-11-26 14:56 CST): always show
+  // the EE number — it helps with play testing. #ee-line is in the
+  // title cluster, populated from the same stamp, and carries no
+  // .opt class, so the extras toggle can never tuck it away.
+  check("versioning: the standing EE line rides in the built file",
+    html.includes('<div id="ee-line"></div>') && html.includes("#ee-line {") &&
+    html.includes('id="titlerow"'));
+  check("versioning: the standing EE line is populated from the stamp",
+    html.includes('$("ee-line")') && html.includes("`EE ${SHIP_EE}`"));
+  check("versioning: the standing EE line is not gated by the extras toggle",
+    !/<div id="ee-line"[^>]*class="[^"]*\bopt\b/.test(html) &&
+    !html.includes('id="ee-line" class'));
+}
+
+// --- gravity in subspace (demo10): the scroll is the realm's down ---------
+// Will's ruling (2026-11-26): gravity is stored in subspace per
+// realm — a real change — and one shift per player per realm per
+// day. The mocked gateway below is a string with the gateway's two
+// verbs (insert appends a line; select returns the scroll); the
+// client flow under test is the game's own: judge the shift against
+// the known records, append the record, read back, attune.
+{
+  const DAY = "2026-11-26", NEXT = "2026-11-27";
+  // The record line round-trips through the parser untouched.
+=== test 8990-9020 ===
+  const g8Page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const dsAt = g8Game.indexOf("function dismissSplash()");
+  const dsBlock = dsAt >= 0 ? g8Game.slice(dsAt, g8Game.indexOf("window.__splashDismiss", dsAt)) : "";
+  check("F-GROK-8: dismissing the splash dismisses the sign-in card with it",
+    dsBlock.includes("dismissAuthPrompt()"));
+  const msAt = g8Game.indexOf("function maybeShowAuthPrompt()");
+  const msBlock = msAt >= 0 ? g8Game.slice(msAt, g8Game.indexOf("function dismissAuthPrompt()", msAt)) : "";
+  check("F-GROK-8: the card is presented only while the splash is up (a late probe never pops it over the world)",
+    msBlock.includes("d.show && state.splash") && msBlock.includes('el.style.display = "block"'));
+  check("F-GROK-8: the load-time card and its controls are still in the page (sign-in stays reachable on load)",
+    g8Page.includes('id="authprompt"') && g8Page.includes('id="btn-auth-sso"')
+    && g8Page.includes('id="auth-code"') && g8Page.includes('id="btn-auth-dismiss"'));
+  const portraitTag = (g8Page.match(/<canvas id="portrait"[^>]*>/) || [""])[0];
+  check("F-GROK-12: the HUD portrait is not gated by the extras toggle (no .opt class), so a default boot shows it",
+    portraitTag !== "" && !portraitTag.includes("opt") && portraitTag.includes('width="72"'));
+  check("F-GROK-12: drawPortrait still draws the fox face and still runs on HUD sync (art and wiring untouched)",
+    g8Game.includes("function drawPortrait()") && g8Game.includes('g.fillStyle = "#2f7fe0"')
+    && g8Game.includes("drawPortrait();"));
+}
+
+
+// === MW-1/MW-2 (Music Wiring, EE 1323 design §1-§3) ===
+{
+  const mwGame = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const mwPage = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+  const mwBuild = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
+  const coreAt = mwGame.indexOf("// MUSIC-CORE-BEGIN");
+  const coreEnd = mwGame.indexOf("// MUSIC-CORE-END");
+  const coreSrc = (coreAt >= 0 && coreEnd > coreAt)
+    ? mwGame.slice(coreAt, coreEnd) : "";
+  const core = coreSrc ? new Function(coreSrc + `
+=== test 12030,12110 ===
+    qgAccept(st, "seren", qgGrantsCount(grants));
+    check("F-GAME-84 S1 pin: meetings before quest start don't count",
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 0);
+    grants.c = 102; // a NEW first meeting during the quest
+    check("F-GAME-84 S1 pin: a new first meeting during the quest counts",
+      qgSyncProgress(st, qgGrantsCount(grants)) === true && st.progress === 1);
+    check("F-GAME-84 S1 pin: an already-met friend doesn't recount (grants set unchanged, no move)",
+      qgSyncProgress(st, qgGrantsCount(grants)) === false && st.progress === 1);
+    grants.d = 103; grants.e = 104;
+    qgSyncProgress(st, qgGrantsCount(grants));
+    check("F-GAME-84 S1 pin: progress reaches the target at 3 new meetings", st.progress === 3);
+    check("F-GAME-84 S1 pin: at target, returning to the giver completes (approach decision)",
+      qgApproach(st, "seren").action === "complete");
+    // Completion: inscription + score read-back, HUD clears, completed persists.
+    const res = qgComplete(st, "seren");
+    check("F-GAME-84 S1 pin: completion fires once, firstTime", res.done === true && res.firstTime === true);
+    check("F-GAME-84 S1 pin: completion clears the active quest (HUD free state)",
+      st.active === null && giverObjectiveText(st) === null);
+    check("F-GAME-84 S1 pin: completion inscribes at the giver weight via totalScore",
+      totalScore({ wal: [{ seq: 1, op: QG_OP, where: "Nova Prime — Seren", detail: "x" }] }) === SCORE_WEIGHTS.giver);
+    check("F-GAME-84 S1 pin: the giver can offer again after completion",
+      qgApproach(st, "seren").action === "offer");
+    check("F-GAME-84 S1 pin: the completed set persists across a re-accept",
+      qgAccept(st, "seren", qgGrantsCount(grants)) === true && st.completed.includes("seren"));
+    const res2 = (() => { st.progress = 3; return qgComplete(st, "seren"); })();
+    check("F-GAME-84 S1 pin: a repeat completion is not a first completion (no re-inscription)",
+      res2.done === true && res2.firstTime === false);
+    check("F-GAME-84 S1 pin: glue inscribes only on firstTime",
+      game.includes("if (res.firstTime) sub.log(QG_OP,"));
+    check("F-GAME-84 S1 pin: completion below target is refused",
+      (() => { const s2 = newQuestGiverState(); qgAccept(s2, "seren", 0); s2.progress = 2; return qgComplete(s2, "seren").done === false && s2.active === "seren"; })());
+  }
+  // HUD priority: questDone > giver quest > guide.
+  check("F-GAME-84 S1 pin: HUD priority — Heart free state beats a giver quest",
+    qgObjectiveChoice(true, true) === "free");
+  check("F-GAME-84 S1 pin: HUD priority — a giver quest beats the guide chain",
+    qgObjectiveChoice(false, true) === "giver");
+  check("F-GAME-84 S1 pin: HUD priority — the guide chain stands when no giver quest is active",
+    qgObjectiveChoice(false, false) === "guide");
+  {
+    const obj = game.slice(game.indexOf("function updateObjective()"), game.indexOf("function updateObjective()") + 700);
+    check("F-GAME-84 S1 pin: updateObjective orders questDone, then giver, then guideCurrent",
+      obj.indexOf("sub.questDone") > -1 &&
+      obj.indexOf("sub.questDone") < obj.indexOf("giverObjectiveText") &&
+      obj.indexOf("giverObjectiveText") < obj.indexOf("guideCurrent()"));
+    check("F-GAME-84 S1 pin: the active giver HUD line names progress toward the target",
+      (() => { const s3 = newQuestGiverState(); qgAccept(s3, "seren", 0); s3.progress = 1; const t = giverObjectiveText(s3); return t.includes("Seren") && t.includes("1 of 3"); })());
+    const ql = game.slice(game.indexOf('("questline")'), game.indexOf('("questline")') + 220);
+    check("F-GAME-84 S1 pin: #questline is NOT touched by the giver system (Heart line only)",
+      ql.includes("The Deep Stone") && !/giver|qgState/i.test(ql));
+  }
+  // Persistence round-trip + NEW_GAME_KEYS.
+  {
+    const st = newQuestGiverState();
+    qgAccept(st, "seren", 5); st.progress = 2; st.completed = [];
+    const rt = loadQuestGiverState(JSON.parse(JSON.stringify(st)));
+    check("F-GAME-84 S1 pin: quest record survives a save/load round-trip",
+      JSON.stringify(rt) === JSON.stringify(st));
+    const bad = loadQuestGiverState({ active: "nobody", progress: -3, baseline: 1.9, completed: ["seren", "ghost"], offered: "x" });
+    check("F-GAME-84 S1 pin: a corrupt record sanitises (unknown giver drops, counts clamp)",
+      bad.active === null && bad.progress === 0 && JSON.stringify(bad.completed) === '["seren"]');
+    check("F-GAME-84 S1 pin: NEW_GAME_KEYS includes the quest-giver key deliberately",
+      game.slice(game.indexOf("const NEW_GAME_KEYS"), game.indexOf("];", game.indexOf("const NEW_GAME_KEYS"))).includes('"nova-phox-quest-givers"'));
+    check("F-GAME-84 S1 pin: glue persists via the shipped LS idiom under QG_LS_KEY",
+      game.includes('LS.get(QG_LS_KEY, null)') && game.includes("LS.set(QG_LS_KEY, qgState)"));
+    check("F-GAME-84 S1 pin: build3 inlines questgivers.js as a module part",
+      build.includes('read("questgivers.js")') && build.includes('"questgivers"'));
+  }
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
+=== test mint floater search ===
+1616:      m.tokensMinted === 20 && m.creditsMinted === 0 && e.tokens === 20 && e.credits === 0);

@@ -1,0 +1,26 @@
+    s.strikeMonster(b);
+    check("bracehold: striking a bracehold does not wake the pack",
+      b.aggro === true && !pal.aggro && !pal.engaged);
+    const s2 = new Subspace();
+    s2.getScroll("ni-knight", 0, 0);
+    s2.monsters.length = 0;
+    const m2 = s2.spawnMonster("ni-knight", 12, 12, "surface");
+    const b2 = s2.spawnMonster("ni-knight", 15, 12, "bracehold");
+    s2.strikeMonster(m2);
+    check("bracehold: a struck glimmer's pack call does not wake the bracehold",
+      m2.aggro === true && !b2.aggro && !b2.engaged);
+    s2._noteSeen(m2, 12, 12);
+    check("bracehold: the pack's shared memory is never told to a bracehold",
+      b2.lastKnown === null && b2.mode === null);
+    const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+    check("bracehold: a bracehold's sighting is never shared to the pack (the hunt's _noteSeen call names surface/flicker only)",
+      worldSrc.includes('if (m.kind === "surface" || m.kind === "flicker") this._noteSeen(m, pcx, pcy);'));
+  }
+
+  // Carriable, nativeness kept; shown longer; the scar, and only
+  // the scar — a carried bracehold's scar names its native realm.
+  {
+    const s = new Subspace();
+    s.getScroll("ni-knight", 0, 0); s.getScroll("nova", 0, 0);
+    s.monsters.length = 0;
+    const b = s.spawnMonster("ni-knight", 12, 12, "bracehold");

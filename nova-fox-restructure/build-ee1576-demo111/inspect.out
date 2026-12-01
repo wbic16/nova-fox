@@ -1,0 +1,209 @@
+=== INSPECT EE1576 demo110 console-close resume leg START ===
+now=2026-11-29T15:42:55-06:00 EE_NOW=1575
+--- resume leg lines 2140-2210 ---
+2140:     const slopeRingGround = slopeOut.match(/ground at the ring itself is ([\d.]+)/);
+2141:     check("console: slope probe's ring stands on the ring's own ground (anchoring regression)",
+2142:       !!slopeFeet && !!slopeRingGround &&
+2143:       Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+2144:       slopeOut.trim().split("\n").pop());
+2145:     // EE1559 (EE1558 diagnosis S4): assertion unchanged; the
+2146:     // failure detail now also carries a fox snapshot taken at
+2147:     // failure time (pos / health / dead, plus velY/onGround as the
+2148:     // fall window) so a mid-probe death is self-diagnosing instead
+2149:     // of an un-instrumented transcript. No dead-cause field is
+2150:     // exposed on NOVA_FOX3.state (hurtPlayer records none), so the
+2151:     // snapshot records the available window and whether the probe
+2152:     // itself reported the went-down line.
+2153:     const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+2154:     check("console: slope probe crosses on a standable rise (the carve)",
+2155:       /PASS\s+crossed/.test(slopeOut),
+2156:       slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")} | foxSnapBefore pos=${foxSnapBefore.x},${foxSnapBefore.y},${foxSnapBefore.z} hp=${foxSnapBefore.hp}/${foxSnapBefore.maxHp} dead=${foxSnapBefore.dead} velY=${foxSnapBefore.velY} onGround=${foxSnapBefore.onGround} realm=${foxSnapBefore.realm}`);
+2157:     check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2158:       !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2159:       !slopeOut.includes("anchored to the ground where the tune was played"),
+2160:       slopeOut.trim().split("\n").pop());
+2161:   }
+2162:   await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2163:   const runallOut = await conRun("runall");
+2164:   await evalJs("localStorage.removeItem('nova-phox-token')");
+2165:   check("console: runall summarizes real counts, geometry among them",
+2166:     /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+2167:     runallOut.includes("geometry: pass"),
+2168:     runallOut.trim().split("\n").pop());
+2169:   await key("`", "Backquote");
+2170:   await sleep(200);
+2171:   check("console: Backquote closes it again",
+2172:     await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+2173:   const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2174:   await keyDown("w", "KeyW");
+2175:   await sleep(900);
+2176:   await keyUp("w", "KeyW");
+2177:   const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2178:   check("console: play resumes unbroken after it closes",
+2179:     Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+2180:     `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+2181:   // =====================================================================
+2182:   // THE ESC MENU (demo13, 2026-11-26): every row's real behavior —
+2183:   // open/close, keyboard navigation, the honest LAN state, the
+2184:   // binding store (capture, swap, refusal, reset), the real video
+2185:   // and audio settings, the .phext save, the merge's honest states,
+2186:   // quit-to-title, and the new-game confirm gate (last: it reloads).
+2187:   await key("Escape", "Escape");
+2188:   check("menu: Esc opens the menu",
+2189:     await evalJs("NOVA_FOX3.menuState().open") === true &&
+2190:     (await evalJs("document.getElementById('menu').style.display")) === "block");
+2191:   await key("Escape", "Escape");
+2192:   check("menu: Esc closes it again",
+2193:     await evalJs("NOVA_FOX3.menuState().open") === false);
+2194:   await key("Escape", "Escape");
+2195:   await key("ArrowDown", "ArrowDown");
+2196:   await key("ArrowDown", "ArrowDown");
+2197:   check("menu: the arrow keys move the selection",
+2198:     await evalJs("document.querySelectorAll('#menu .menuitem')[2].classList.contains('sel')") === true);
+2199:   // A2-HARNESS: the Enter leg below is about the Save .phext row,
+2200:   // but the selection stands at index 2 (Open to LAN) here — a
+2201:   // fixed Down count from index 0 names the wrong row. Select the
+2202:   // save row by its identity instead: read the index of the row
+2203:   // whose id is menu-savephext (its panelControls id) and of the
+2204:   // current selection from the menu itself, and walk the
+2205:   // selection onto it with the arrow keys.
+2206:   const saveSteps = await evalJs(`(() => {
+2207:     const items = [...document.querySelectorAll('#menu .menuitem')];
+2208:     const target = items.findIndex((b) => b.id === 'menu-savephext');
+2209:     const current = items.findIndex((b) => b.classList.contains('sel'));
+2210:     return target >= 0 && current >= 0
+--- grep resumePos ---
+2173:  const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2177:  const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2178:  check("console: play resumes unbroken after it closes",
+2179:    Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+2180:    `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+--- poll idiom: walkThroughRift / crossHomeToNova ---
+143:// A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+148:// 60 s patience crossHomeToNova uses; W is released the moment
+150:async function walkThroughRift(targetRealm) {
+153:    `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+168:  console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+171:// A2-HARNESS: cross home to Nova Prime by the player's own path —
+176:async function crossHomeToNova() {
+178:  // A2-HARNESS (fix batch #4): retry-until-crossed (up to 3
+210:    console.log("  .. crossHomeToNova: console was open on entry - closed for the crossing, re-opens on return");
+227:    // per-attempt patience of ~30 s. A folded rift (null after
+253:    console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+260:      console.log("  .. crossHomeToNova: console re-opened on return (it was open on entry)");
+556:  await walkThroughRift("ashfall");
+574:  await walkThroughRift("nova");
+607:  // A2-HARNESS (fix batch #4): strike-until-kill. tryStrike picks
+737:  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|-1|another-fox|${todayG}|${Date.now() + 60000}")`);
+776:  await walkThroughRift("ashfall");
+788:  await walkThroughRift("nova");
+837:  await walkThroughRift("ashfall");
+852:  await walkThroughRift("nova");
+899:  await walkThroughRift("ashfall");
+904:  await walkThroughRift("nova");
+934:  await walkThroughRift("ashfall");
+939:  await walkThroughRift("nova");
+1021:  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+1445:  // A2-HARNESS (fix batch #2, A): the board section above opened
+1459:  // walkThroughRift above inherited wherever the strike-hint
+1466:  // as a cascade). Mirror crossHomeToNova's established robust
+1469:  // discipline — up to 3 attempts, per-attempt patience ~30 s
+1486:  // (3) Align patience with walkThroughRift's proven 60 s poll
+1512:    while (Date.now() - touchT0 < 60000) {
+1600:  // A2-HARNESS (fix batch #4): the touch jump verb is gated on
+1764:  // A2-HARNESS: the touch section above crossed the fox to Ashfall
+1768:  // bridge tune + walk-through (crossHomeToNova); a fox already
+1770:  await crossHomeToNova();
+1833:  // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+1890:  // A2-HARNESS: the expected EE is this build's own NF_SHIP_EE
+1954:    // A2-HARNESS: the veer leg is measured from a
+1963:      await crossHomeToNova();
+2021:    // A2-HARNESS (fix batch #2, D): the veer leg above crosses
+2032:      await crossHomeToNova();
+2078:    // A2-HARNESS (fix batch #2, D): the same realm normalization
+2084:      await crossHomeToNova();
+2199:  // A2-HARNESS: the Enter leg below is about the Save .phext row,
+2316:  // A2-HARNESS (fix batch #4): the standings premise goes through
+2327:  // score instead, through the same A2-HARNESS write path above.
+--- key helpers ---
+33:const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+127:async function keyDown(k, code) {
+129:    type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+132:async function keyUp(k, code) {
+133:  await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+135:async function key(k, code) {
+136:  await keyDown(k, code);
+138:  await keyUp(k, code);
+151:  await keyDown("w", "KeyW");
+155:  await keyUp("w", "KeyW");
+229:    await keyDown("w", "KeyW");
+250:    await keyUp("w", "KeyW");
+472:  await keyDown("w", "KeyW");
+501:  await keyUp("w", "KeyW");
+969:  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Shift", code: "ShiftLeft", modifiers: 8 });
+988:  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+1508:    await keyDown("w", "KeyW");
+1526:    await keyUp("w", "KeyW");
+2174:  await keyDown("w", "KeyW");
+2176:  await keyUp("w", "KeyW");
+2370:  await keyDown("w", "KeyW");
+2376:  await keyUp("w", "KeyW");
+2431:  await keyDown("w", "KeyW");
+2437:  await keyUp("w", "KeyW");
+120:   }
+121:   if (r.exceptionDetails) {
+122:     throw new Error("page exception: " +
+123:       (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+124:   }
+125:   return r.result.value;
+126: }
+127: async function keyDown(k, code) {
+128:   await send("Input.dispatchKeyEvent", {
+129:     type: "keyDown", key: k, code: code || "", text: k.length === 1 ? k : "",
+130:   });
+131: }
+132: async function keyUp(k, code) {
+133:   await send("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: code || "" });
+134: }
+135: async function key(k, code) {
+136:   await keyDown(k, code);
+137:   await sleep(90);
+138:   await keyUp(k, code);
+139:   await sleep(130);
+140: }
+141: // Playtest 1: a played tune OPENS a rift a few steps ahead instead
+142: // of teleporting — the crossing happens by walking through it.
+143: // A2-HARNESS (follow-up): a fixed hold is pace-dependent — the
+144: // composed scene runs far slower under SwiftShader than the legs
+145: // were tuned on, so a 12 s hold can expire mid-bore and the fox
+146: // stops short of the far side (the crossing is position-driven).
+147: // Hold W and poll for the target realm instead, with the same
+148: // 60 s patience crossHomeToNova uses; W is released the moment
+149: // the realm changes. Returns whether the crossing landed.
+150: async function walkThroughRift(targetRealm) {
+151:   await keyDown("w", "KeyW");
+152:   const crossed = await waitFor(
+153:     `NOVA_FOX3.state.realm === '${targetRealm}'`, 60000,
+154:     `walk through rift to ${targetRealm}`);
+155:   await keyUp("w", "KeyW");
+156:   return crossed;
+157: }
+158: async function crossHomeSnap(tag) {
+159:   const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+160:     realm: st.realm,
+161:     pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+162:     yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+163:     dead: !!st.dead, gravDir: st.gravDir,
+164:     consoleOpen: (typeof NOVA_FOX3.nfConsole !== "undefined" && NOVA_FOX3.nfConsole) ? !!NOVA_FOX3.nfConsole.isOpen() : null,
+165:     linkId: st.riftLink ? st.riftLink.id : null,
+166:     scheme: st.scheme,
+167:     ring: st.rift ? { x: +st.rift.x.toFixed(2), z: +st.rift.z.toFixed(2), feetY: st.rift.feetY, end: st.rift.end } : null }; })()`);
+168:   console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+169:   return s;
+170: }
+171: // A2-HARNESS: cross home to Nova Prime by the player's own path —
+172: // the bridge tune (1-4-9) opens the rift and walking through it
+173: // carries the fox home, exactly as the suite's home-crossing legs
+174: // do. A no-op when the fox already stands in Nova. Returns whether
+175: // the fox stands in Nova afterwards.
+=== INSPECT DONE ===

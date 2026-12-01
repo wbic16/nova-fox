@@ -1,0 +1,105 @@
+From github.com:wbic16/nova-fox
+ * branch            exo        -> FETCH_HEAD
+HEAD=b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38
+ORIGIN_EXO=f2c3285284351088af06b7a8952410ea4abfa7bd
+LSREMOTE=f2c3285284351088af06b7a8952410ea4abfa7bd
+--- status ---
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+--- demo160 in repo? ---
+demo95
+demo96
+demo97
+demo98
+demo99
+--- diag idiom in demo160 ---
+--- jenkins job config (how tree is used) ---
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1624.ve973eb_34e031">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2293.v6e7193cec599"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2293.v6e7193cec599">
+      <jobProperties>
+        <string>org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty</string>
+        <string>jenkins.model.BuildDiscarderProperty</string>
+      </jobProperties>
+      <triggers/>
+      <parameters>
+        <string>HARNESS</string>
+        <string>PORT</string>
+        <string>TREE</string>
+      </parameters>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description>Nova Fox e2e dispatch (Will, 2026-11-26: e2e only via Jenkins). Parameterized by TREE + HARNESS + PORT; SUCCESS only on a 0-failed harness summary.</description>
+  <keepDependencies>false</keepDependencies>
+  <properties>
+    <org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty>
+      <abortPrevious>false</abortPrevious>
+    </org.jenkinsci.plugins.workflow.job.properties.DisableConcurrentBuildsJobProperty>
+    <hudson.model.ParametersDefinitionProperty>
+      <parameterDefinitions>
+        <hudson.model.StringParameterDefinition>
+          <name>TREE</name>
+          <description>Tree under /home/wbic16/nf-repo</description>
+          <defaultValue>builds/demo24</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>HARNESS</name>
+          <description>E2E harness file inside the tree</description>
+          <defaultValue>cdp_test3.mjs</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+        <hudson.model.StringParameterDefinition>
+          <name>PORT</name>
+          <description>Private CDP port for this run</description>
+          <defaultValue>9385</defaultValue>
+          <trim>false</trim>
+        </hudson.model.StringParameterDefinition>
+      </parameterDefinitions>
+    </hudson.model.ParametersDefinitionProperty>
+    <jenkins.model.BuildDiscarderProperty>
+      <strategy class="hudson.tasks.LogRotator">
+        <daysToKeep>-1</daysToKeep>
+        <numToKeep>30</numToKeep>
+        <artifactDaysToKeep>-1</artifactDaysToKeep>
+        <artifactNumToKeep>-1</artifactNumToKeep>
+        <removeLastBuild>false</removeLastBuild>
+      </strategy>
+    </jenkins.model.BuildDiscarderProperty>
+  </properties>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4403.v471713a_cea_19">
+    <script>pipeline {
+  agent { label &apos;controller&apos; }
+  options {
+    timestamps()
+    timeout(time: 60, unit: &apos;MINUTES&apos;)
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: &apos;30&apos;))
+  }
+  parameters {
+    string(name: &apos;TREE&apos;, defaultValue: &apos;builds/demo24&apos;, description: &apos;Tree under /home/wbic16/nf-repo&apos;)
+    string(name: &apos;HARNESS&apos;, defaultValue: &apos;cdp_test3.mjs&apos;, description: &apos;E2E harness file inside the tree&apos;)
+    string(name: &apos;PORT&apos;, defaultValue: &apos;9385&apos;, description: &apos;Private CDP port for this run&apos;)
+  }
+  stages {
+    stage(&apos;e2e&apos;) {
+      steps {
+        sh &quot;bash /var/lib/jenkins/nova-fox-e2e-runner.sh&quot;
+      }
+    }
+  }
+}
+</script>
+    <sandbox>true</sandbox>
+--- lastBuild / next ---
+139
+137
+138
+permalinks
+=== RECON DONE ===

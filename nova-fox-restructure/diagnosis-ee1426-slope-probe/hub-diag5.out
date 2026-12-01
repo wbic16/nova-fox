@@ -1,0 +1,203 @@
+=== game3.js nfLegSlope + helpers L11700-11860 ===
+11700: // --- traversal probes: the diagnosis, runnable from where you stand ------
+11701: // Open the bridge rift by playing its tune through the real
+11702: // instrument path (playNote -> playChord -> openRift) — the same
+11703: // path a player's fingers take. The pending-note buffer is
+11704: // cleared first, and the fact is printed: a half-played tune of
+11705: // the player's must not silently join the probe's chord.
+11706: function nfOpenBridgeRift() {
+11707:   state.notes = [];
+11708:   clearTimeout(state.notesTimer);
+11709:   for (const n of BRIDGE_CHORD) playNote(n);
+11710:   return state.rift || null;
+11711: }
+11712: // Walk the fox forward — the forward key in the same keys set
+11713: // updatePlayer reads, so the real physics, collision and
+11714: // riftStep do the walking — until he crosses, the rift folds,
+11715: // he falls, or the clock runs out. His distance to the ring's
+11716: // center is sampled on the game's own animation frames (plus a
+11717: // slow backstop in case frames stall), so the closest approach
+11718: // printed is the closest riftStep itself ever saw — the quantity
+11719: // that decides crossing — not a timer's guess between frames.
+11720: // Resolves with measurements, never a bare verdict.
+11721: function nfWalkProbe(timeoutMs) {
+11722:   return new Promise((resolve) => {
+11723:     const r = state.rift;
+11724:     if (!r) return resolve({ error: "no rift standing" });
+11725:     const fwdCode = state.scheme === "AWEF" ? "KeyF" : "KeyW"; // the scheme's own forward key — canonical AWEF walks forward on F
+11726:     const startRealm = state.realm;
+11727:     const crosses0 = state.riftLink ? state.riftLink.crosses : 0;
+11728:     const ring = { x: r.x, z: r.z, feetY: r.feetY };
+11729:     let minD = Infinity, dyAtMin = null, done = false;
+11730:     const t0 = performance.now();
+11731:     const finish = (flags) => {
+11732:       if (done) return;
+11733:       done = true;
+11734:       keys.delete(fwdCode);
+11735:       resolve({ ...flags, minD, dyAtMin,
+11736:         ms: Math.round(performance.now() - t0), realm: state.realm });
+11737:     };
+11738:     const tick = () => {
+11739:       if (done) return;
+11740:       if (nfCon.cancel) { finish({ cancelled: true }); return; }
+11741:       const dx = state.pos.x - ring.x, dz = state.pos.z - ring.z;
+11742:       const d = Math.hypot(dx, dz);
+11743:       if (d < minD) { minD = d; dyAtMin = (state.pos.y - 1.01) - ring.feetY; }
+11744:       const crossed = state.realm !== startRealm ||
+11745:         (state.riftLink && state.riftLink.crosses > crosses0);
+11746:       const folded = !state.rift && !crossed;
+11747:       if (crossed || folded || state.dead || performance.now() - t0 > timeoutMs) {
+11748:         finish({ crossed, folded, dead: !!state.dead });
+11749:         return;
+11750:       }
+11751:       requestAnimationFrame(tick);
+11752:     };
+11753:     keys.add(fwdCode);
+11754:     requestAnimationFrame(tick);
+11755:     const backstop = setInterval(() => {
+11756:       if (done) { clearInterval(backstop); return; }
+11757:       tick();
+11758:     }, 100);
+11759:   });
+11760: }
+11761: function nfWalkFailLine(w, disc) {
+11762:   if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
+11763:   if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.`;
+11764:   return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.`;
+11765: }
+11766: // S-2b (EE 1105): the gate stands at the LEG, not only at the
+11767: // command. S-2 gated the rift-straight command in the runner,
+11768: // but runall reaches these legs directly and veer/slope
+11769: // carried no gate at all — so the check lives here, in the
+11770: // legs themselves, on every path that walks the fox through a
+11771: // rift: the three rift commands and runall's internal reach
+11772: // alike. A refusal prints by name and returns before anything
+11773: // moves — no rift opens, no step is taken, the fox stands
+11774: // exactly where he stood. The read-only diagnostics never
+11775: // call this; they stay open, as S-2 left them.
+11776: function nfLegGate(name) {
+11777:   if (gameToken()) return true;
+11778:   nfPrint(`  REFUSED  ${name} runs only when you are signed in — it walks a rift in a shared world, so it stands behind the same login token that saves to the shared chart. Sign in, then run it again.`, "fail");
+11779:   return false;
+11780: }
+11781: async function nfLegStraight() {
+11782:   if (!nfLegGate("rift-straight")) return "notrun";
+11783:   nfPrint("rift-straight: the bridge tune, walked dead-center — the control leg, the harness's own pattern.");
+11784:   if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+11785:   const r = nfOpenBridgeRift();
+11786:   if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+11787:   nfPrint(`  ring stands ahead at ${r.x.toFixed(1)}, ${r.z.toFixed(1)} · disc radius ${r.geo.disc.toFixed(3)} · ring feetY ${r.feetY.toFixed(2)}. walking…`);
+11788:   const w = await nfWalkProbe(12000);
+11789:   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+11790:   if (w.crossed) {
+11791:     nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)}.`, "pass");
+11792:     return "pass";
+11793:   }
+11794:   nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+11795:   return "fail";
+11796: }
+11797: async function nfLegVeer(deg) {
+11798:   if (!nfLegGate("rift-veer")) return "notrun";
+11799:   nfPrint(`rift-veer: open the bridge rift, turn ${deg}°, walk — the approach a player actually makes.`);
+11800:   if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+11801:   const r = nfOpenBridgeRift();
+11802:   if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+11803:   const disc = r.geo.disc;
+11804:   state.yaw += deg * Math.PI / 180;
+11805:   nfPrint(`  veered ${deg}° (a ruler-straight line now misses the ring's center by ~${(3.4 * Math.sin(deg * Math.PI / 180)).toFixed(2)} blocks). walking…`);
+11806:   const w = await nfWalkProbe(12000);
+11807:   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+11808:   if (w.crossed) {
+11809:     nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)} of a ${disc.toFixed(3)} disc.`, "pass");
+11810:     return "pass";
+11811:   }
+11812:   nfPrint(nfWalkFailLine(w, disc), "fail");
+11813:   return "fail";
+11814: }
+11815: function nfFindSlope() {
+11816:   const g0 = heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z));
+11817:   let best = { yaw: state.yaw, rise: -Infinity, g0, gR: g0 };
+11818:   for (let i = 0; i < 36; i++) {
+11819:     const yaw = (i / 36) * Math.PI * 2;
+11820:     const rx = state.pos.x - Math.sin(yaw) * 3.4;
+11821:     const rz = state.pos.z - Math.cos(yaw) * 3.4;
+11822:     const gR = heightAt(state.realm, Math.floor(rx), Math.floor(rz));
+11823:     if (gR - g0 > best.rise) best = { yaw, rise: gR - g0, g0, gR };
+11824:   }
+11825:   return best;
+11826: }
+11827: async function nfLegSlope() {
+11828:   if (!nfLegGate("rift-slope")) return "notrun";
+11829:   nfPrint("rift-slope: the steepest rise within one rift's reach of where you stand, opened uphill, walked dead-center.");
+11830:   if (state.dead) { nfPrint("  NOT RUN  the fox is down.", "fail"); return "notrun"; }
+11831:   const spot = nfFindSlope();
+11832:   nfPrint(`  steepest rise from here, measured off heightAt: ${spot.rise.toFixed(2)} blocks across the 3.4-block gap (ground ${spot.g0} → ${spot.gR}).`);
+11833:   if (spot.rise < 2.4) {
+11834:     nfPrint("  NOT RUN  no direction from here rises the 2.4 blocks the height gate cares about — stand on a hillside and run it again.", "dim");
+11835:     return "notrun";
+11836:   }
+11837:   state.yaw = spot.yaw;
+11838:   const r = nfOpenBridgeRift();
+11839:   if (!r) { nfPrint("  FAIL  no rift opened — the tune answered otherwise from here.", "fail"); return "fail"; }
+11840:   nfPrint(`  ring feetY is ${r.feetY.toFixed(2)} — the ground at the ring itself is ${spot.gR}. walking…`);
+11841:   const w = await nfWalkProbe(12000);
+11842:   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
+11843:   if (w.crossed) {
+11844:     nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s up a ${spot.rise.toFixed(2)}-block rise; closest approach ${w.minD.toFixed(3)}, |dy| there ${Math.abs(w.dyAtMin).toFixed(2)}.`, "pass");
+11845:     return "pass";
+11846:   }
+11847:   nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
+11848:   nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.`, "dim");
+11849:   return "fail";
+11850: }
+11851: async function nfRunAll() {
+11852:   nfPrint("runall: every in-client check, in order. Every number below is measured in this client, just now.");
+11853:   const results = [];
+11854:   nfPrint("geometry:"); results.push(["geometry", nfCheckGeometry()]);
+11855:   nfPrint("bridge:"); results.push(["bridge tune", nfCheckBridge()]);
+11856:   results.push(["rift-straight", await nfLegStraight()]);
+11857:   if (!nfCon.cancel) results.push(["rift-veer", await nfLegVeer(20)]);
+11858:   if (!nfCon.cancel) results.push(["rift-slope", await nfLegSlope()]);
+11859:   if (nfCon.cancel) nfPrint("runall: stopped — the legs that did not run are not counted.", "fail");
+11860:   const p = results.filter((r) => r[1] === "pass").length;
+=== sha256 demo81 vs demo82 ===
+IDENTICAL world.js 66e95f0d1dccac7128965e98beb5effb1abed6e22a8403b649bda082406c2f0a
+IDENTICAL game3.js 42401e28b3df8084826bd6103b4e3e0784053ba693a6d22db9b44c7be3783d24
+IDENTICAL economy.js 80975a9135148e6bbfd72b9fcdc231e1903be7e45dffa3b67026a8f8b8e19ced
+IDENTICAL forms.js 24fbde198bd7e867f0d4fe01a94794808da41a03c8718b2ba2add53d0e35da70
+IDENTICAL ideas.js 0269fc0516d53a4fe1ee9acafbd7b64820f6a69483958f180ed647a8b42cc172
+IDENTICAL page3.html 111533ad41ac9af0fa9ef4525c1662641dc96237985a525c48f6a004022f3211
+IDENTICAL test3.mjs 5d69eac0528000c713d8f5852a42ce37a93600b26f99dffb546770298e93e449
+IDENTICAL index.html 6987b08b5def6b653918c2003f98df9229d49994edf5ee8b0d70a3f98e414990
+DIFFER cdp_test3.mjs demo81=674bfa2fadebd7b5f440e3475e3735a0c88e10d0dc2d57fdae24b6abdfdb2878 demo82=22f05628c33f41a3e14b94ad96c77b93971302a0c13144ecd50736579a06bab7
+=== diff -rq demo81 demo82 ===
+Files builds/demo81/cdp_test3.mjs and builds/demo82/cdp_test3.mjs differ
+=== demo85 existence now ===
+ls: cannot access 'builds/demo85': No such file or directory
+ls: cannot access 'builds/demo83': No such file or directory
+ls: cannot access 'builds/demo84': No such file or directory
+=== diff game3.js demo81 vs demo82 (slope region check) ===
+game3_diff_exit=0
+world_diff_exit=0
+=== git show c8e7068 stat ===
+c8e7068 demo82: crossHomeToNova per-attempt logging instrumentation (engine stream, EE 1418)
+ builds/demo82/GDIAL-PRODUCER-REPORT.md             |    47 +
+ builds/demo82/NARRATION.md                         |   167 +
+ builds/demo82/PLAN.md                              |   466 +
+ builds/demo82/SHIPLOG.md                           |    25 +
+ builds/demo82/_built_module3.mjs                   | 75872 ++++++++++++++++++
+ builds/demo82/assets/1073/banter-01.mp3            |   Bin 0 -> 39102 bytes
+ builds/demo82/assets/1073/banter-03.mp3            |   Bin 0 -> 48318 bytes
+ builds/demo82/assets/1073/banter-04.mp3            |   Bin 0 -> 49662 bytes
+ builds/demo82/assets/1073/banter-07.mp3            |   Bin 0 -> 41406 bytes
+ builds/demo82/assets/1073/banter-20.mp3            |   Bin 0 -> 28542 bytes
+ builds/demo82/assets/1073/banter-29.mp3            |   Bin 0 -> 25662 bytes
+ builds/demo82/assets/1073/banter-36.mp3            |   Bin 0 -> 49278 bytes
+ builds/demo82/assets/1073/banter-51.mp3            |   Bin 0 -> 46206 bytes
+ builds/demo82/assets/1073/banter-70.mp3            |   Bin 0 -> 41598 bytes
+ builds/demo82/assets/1073/banter-81.mp3            |   Bin 0 -> 47166 bytes
+ builds/demo82/assets/1073/beat-arrival.mp3         |   Bin 0 -> 58878 bytes
+ builds/demo82/assets/1073/beat-barrow.mp3          |   Bin 0 -> 79038 bytes
+ builds/demo82/assets/1073/beat-border-up.mp3       |   Bin 0 -> 37182 bytes
+ builds/demo82/assets/1073/beat-cross-ashfall.mp3   |   Bin 0 -> 66942 bytes
+DIAG5_DONE

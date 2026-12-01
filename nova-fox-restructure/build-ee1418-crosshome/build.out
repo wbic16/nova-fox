@@ -1,0 +1,64 @@
+head_before=500eb1da36b48722630f509918dc7f1a8032369f
+copied demo82
+edit ok
+node_check=OK
+--- diff stat demo81 vs demo82 (names) ---
+Files builds/demo81/cdp_test3.mjs and builds/demo82/cdp_test3.mjs differ
+--- unified diff cdp_test3.mjs ---
+--- builds/demo81/cdp_test3.mjs	2026-11-28 19:24:24.471505301 -0600
++++ builds/demo82/cdp_test3.mjs	2026-11-28 21:20:39.684675388 -0600
+@@ -155,6 +155,15 @@
+   await keyUp("w", "KeyW");
+   return crossed;
+ }
++async function crossHomeSnap(tag) {
++  const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
++    realm: st.realm,
++    pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
++    yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
++    dead: !!st.dead, gravDir: st.gravDir }; })()`);
++  console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
++  return s;
++}
+ // A2-HARNESS: cross home to Nova Prime by the player's own path —
+ // the bridge tune (1-4-9) opens the rift and walking through it
+ // carries the fox home, exactly as the suite's home-crossing legs
+@@ -188,6 +197,7 @@
+     }
+     await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // this realm's Arrival meadow
+     await sleep(300);
++    await crossHomeSnap(`attempt ${attempt} start`);
+     await key("1", "Digit1");
+     await key("4", "Digit4");
+     await key("9", "Digit9");
+@@ -198,19 +208,22 @@
+     // arming) or a dead fox fails the attempt early.
+     await keyDown("w", "KeyW");
+     let crossed = false;
++    let reason = "timeout";
+     const t0 = Date.now();
+     while (Date.now() - t0 < 30000) {
+       if ((await evalJs("NOVA_FOX3.state.realm")) === "nova") {
+         crossed = true;
++        reason = "crossed";
+         break;
+       }
+-      if (await evalJs("!!NOVA_FOX3.state.dead")) break;
++      if (await evalJs("!!NOVA_FOX3.state.dead")) { reason = "dead"; break; }
+       if (Date.now() - t0 > 4000 && Date.now() - t0 < 10000 &&
+           !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+-          !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
++          !(await evalJs("!!NOVA_FOX3.state.transit"))) { reason = "folded"; break; }
+       await sleep(250);
+     }
+     await keyUp("w", "KeyW");
++    await crossHomeSnap(`attempt ${attempt} exit crossed=${crossed} reason=${reason}`);
+     if (crossed) return true;
+     console.log(`  .. crossHomeToNova attempt ${attempt} failed; retrying`);
+   }
+--- index checks ---
+6987b08b5def6b653918c2003f98df9229d49994edf5ee8b0d70a3f98e414990  builds/demo81/index.html
+6987b08b5def6b653918c2003f98df9229d49994edf5ee8b0d70a3f98e414990  builds/demo82/index.html
+index_cmp=identical
+demo82_NF_SHIP_EE_count=1
+NF_SHIP_EE:1414

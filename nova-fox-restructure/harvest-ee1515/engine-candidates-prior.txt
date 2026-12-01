@@ -1,0 +1,45 @@
+Engine-candidate grounding — EE 1506 harvest (sources read, not invented)
+
+A. fox-vision Keeper-engagement premise pin/log — CONDITIONAL ONLY, NOT TRIGGERED
+ Source: diagnosis-ee1502-foxvision99/RESULT.md §6-§7; DEV-LOOP-LOG EE 1502 (line 22590ff) and EE 1503-1504 next-tick line 22599.
+ Wording: "If the re-gate fails on this same name again, commission the §6 BUILD before any third gate" — pin/log premise in out-of-phase leg: clear engaged/aggro, reset boss state to guard, add detail string (m.engaged, m.boss.state, monsterVisible, familiarSeen).
+ Trigger: Jenkins re-gate #100 fails with `fox vision: out of phase, the Keeper is not seen the ordinary way`.
+ Met? NO — #100 (EE 1503-1504) SUCCESS 265/0; log line 22605 explicitly: name did NOT recur, NOT a second failure, no instrumentation BUILD commissioned. This tick Jenkins still lastSuccessful #100.
+ Verdict: NOT choosable now. Becomes #1 only if that name recurs.
+
+B. slopeOut hp / death-source instrumentation — CONDITIONAL ONLY, NOT TRIGGERED
+ Source: diagnosis-ee1486-riftslope94/RESULT.md §6-§7; DEV-LOOP-LOG EE 1486 / EE 1487 line 22430.
+ Wording: if a re-gate fails on rift-slope name again, BUILD instrumenting hp-at-walk-start + death source in slopeOut.
+ Trigger: re-gate failure on `slope probe crosses on a standable rise (the carve) > rift-slope`.
+ Met? NO — #95 re-gate passed (line 22430: did NOT recur, no BUILD commissioned); subsequent #96-#100 all 265/0 except #99 fox-vision (different name). No slope recurrence in #98/#99/#100 evidence (hub consoles: #99 only fox-vision FAIL, #100 265/0).
+ Verdict: NOT choosable now.
+
+C. classifyStroke stride-alignment residual — ACCEPTED OUT-OF-SCOPE, NOT COMMISSIONED
+ Source: DEV-LOOP-LOG EE 1490 design line 22460, EE 1491 line 22471, EE 1495 CLOSE line 22516.
+ Design explicitly accepted: "stride-alignment dilution for very long strokes (stride >1) is reduced only at the seam; a full angle-accumulation recognizer is out of this item's scope — the fix claims seam independence, not arbitrary point-count invariance." Named residual: mid-edge diamond at stride 2 still misreads, fails identically pre-fix, deliberately NOT pinned (build-ee1491 RESULT).
+ Trigger: none stated — no "if X then build" condition, no failure in Jenkins attributable to it (#96-#100 seam fix shipped, no gesture failure names).
+ Verdict: Sourced and still factually open as a known limitation, but the loop's own design ruling placed it out of scope with no trigger. Choosing it would require a fresh DESIGN re-grounding / scope reversal, not a standing follow-up. Rank below AUDIT re-grounding work; flag as weakest-grounded active candidate.
+
+D. AUDIT.md §4 leads — OLDER, NEED RE-GROUNDING IN demo96 (same status as EE 1489)
+ Source: ~/workspace/nova-fox-restructure/AUDIT.md §4 lines 70-118 (2026-11-24 audit, NOT in ~/nf-repo — hub-extra.txt: AUDIT_PRESENT=no in ~/nf-repo).
+  #8 Frame rate on real hardware unmeasured — software-rendered harness only; GPU-side frame measurement remains follow-up.
+  #1 Hand-drawn textures not wired — makeAtlas() still procedural; wiring specced in TEXTURES.md, explicitly left undone; described as "Small, well-specified build leg."
+  #7 Audio pronunciation not ear-verified — no listening pass ever possible in this pipeline (verification, not a code build; arguably not loop-buildable at all).
+ EE 1489 log line 22453: these "are older and need re-grounding in demo94 before they are choosable." No re-grounding in demo96 has occurred since (no log entry). Status unchanged at EE 1506.
+ Verdict: #1 is the most build-shaped if DESIGN re-grounds it in demo96 (does atlas asset still exist / does demo96 makeAtlas match AUDIT description?); #8 is a measurement task needing real GPU hardware (ranch fleet is AMD 780M iGPU per standing context — DESIGN would need to name the node/method); #7 cannot be ear-verified by this pipeline per AUDIT itself.
+
+E. Ideas-coordinate reconciliation — OWED, EXPLICITLY NOT A LOOP BUILD ITEM
+ Source: DEV-LOOP-LOG EE 1430, EE 1469 line 22268, EE 1489/1496/1505-adjacent harvests, line 22016.
+ 1.1.7 ideas allocation vs mutual-registry occupancy (ideas scroll still 1,232 person| lines, 0 IDEA|). Repeatedly: "remains owed to the scroll planner — a planner reconciliation, not a loop build item, does not block choice."
+ Verdict: NOT choosable as engine item.
+
+F. crossHomeToNova flake — HISTORICAL, ALREADY SHIPPED FIXES
+ Per-attempt logging shipped EE 1427; second-call-site fix shipped EE 1477 and CLOSED EE 1479. #98/#99/#100 consoles: exactly 1 crossed=false line each in #99/#100 hub files (normal background: attempt 1 timeout, attempt 2 crosses — EE 1486 §3 pattern). No exhaustion cascade (would be 9). No new follow-up commissioned.
+ Verdict: NOT open.
+
+G. Other recent follow-up grep hits (recent-followups.txt, lines >22000): Esc-menu keyboard-nav for dynamic menu-hardcore item (line 22001, "small follow-up, not part of this delta" — from a chat-line/F-GAME delta, not loop-commissioned); F-GAME-60/61 played-path verification owed on Will's install/play (chat line, Will-gated). Neither is a loop engine candidate with a met trigger.
+
+RANKED RECOMMENDATION
+1. No candidate has a met trigger condition. Both conditional instrumentations (A, B) are explicitly NOT triggered; C was ruled out-of-scope; E is planner work; F is closed.
+2. Least-bad grounded path, following EE 1489 precedent exactly: at DESIGN, re-ground AUDIT §4 #1 (hand-drawn textures not wired) in demo96 — it is the only sourced, build-shaped, non-conditional engine lead. If re-grounding fails (asset/spec no longer matches demo96), fall to #8 GPU frame measurement re-grounding.
+3. If the coordinator judges re-grounding insufficient to choose (as EE 1489 did when it passed over AUDIT leads for the then-unbuilt classifyStroke fix), precedent when a stream yields nothing: EE 1496 — rotation stream yields nothing -> take the NEXT stream in rotation. Rotation here points to engine; engine yields no triggered item, so precedent suggests advancing rotation to player-idea (which also yields nothing — 0 IDEA lines this harvest) and then monster (a new monster type, as EE 1480/1496 chose when player-idea was empty). That is a coordinator decision; this verifier states the precedent plainly rather than inventing an engine item.

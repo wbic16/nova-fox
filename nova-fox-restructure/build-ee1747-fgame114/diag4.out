@@ -1,0 +1,27 @@
+ship log: 8 rows baked from SHIPLOG.md
+music: 12 loops -> assets/1743/music/ (7807978 bytes, sha256 manifest)
+narration: 38 beats embedded, 28 in manifest, 10 banter takes hooked as JOY-###, 0 unrecognized carried unhooked: []
+intro film: NOT EMBEDDED — video dropped per Play 1, EE1232
+index.html (Full): 6637097 bytes (module 6554951 bytes)
+== test T-3 ee derivation ==
+    })());
+}
+
+
+// ---------- T-3: Lite is a loader + a .phext.gz package ----------
+{
+  const lite = readFileSync(new URL("./lite.html", import.meta.url), "utf8");
+  check("T-3: lite.html is the loader, not the monolith",
+    lite.length < 100_000 && lite.includes('id="nf-load-fill"') &&
+    lite.includes("nova-fox.phext.gz") && lite.includes('DecompressionStream("gzip")'));
+  check("T-3: the loader fetches nothing from a CDN or any external origin",
+    !/https?:\/\//.test(lite));
+  const eeM = lite.match(/"ee":\s*"?(\d+)"?/);
+  const ee = eeM && eeM[1];
+  check("T-3: the loader names its ship EE", !!ee);
+  const man = JSON.parse(readFileSync(new URL(`./assets/${ee}/manifest.json`, import.meta.url), "utf8"));
+  const gzBytes = readFileSync(new URL(`./assets/${ee}/nova-fox.phext.gz`, import.meta.url));
+  const phextBytes = readFileSync(new URL(`./assets/${ee}/nova-fox.phext`, import.meta.url));
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  check("T-3: the package is gzip (magic bytes) and matches the manifest",
+    gzBytes[0] === 0x1f && gzBytes[1] === 0x8b &&

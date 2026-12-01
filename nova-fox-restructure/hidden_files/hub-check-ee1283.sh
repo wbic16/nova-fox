@@ -1,0 +1,106 @@
+#!/bin/bash
+# Read-only verifier EE1283 - Nova Fox playtest-fix legs. Runs ON aletheia-core.
+# No edits/commits/push/merge/stamp/stage, no credential files, no Jenkins API/trigger.
+# Only git fetch origin exo (allowed).
+set +e
+BASE=d53e173396cc6e6ceeef0067864e542b9bd6d612
+CUT='2026-11-28 11:30:00 UTC'
+CUT_UNIX=$(date -u -d "$CUT" +%s 2>/dev/null)
+echo "=== 0 SNAPSHOT START ==="
+NOW=$(date +%s); EE=$(( (NOW - 1795327200)/420 + 1 ))
+echo "now_unix=$NOW"
+echo "now_utc=$(date -u '+%Y-%m-%d %H:%M:%S %Z')"
+echo "now_cst=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z')"
+echo "EE_NOW_START=$EE"
+echo "hostname=$(hostname) user=$(whoami)"
+echo "load_start:"; cat /proc/loadavg; uptime
+echo "cutoff_utc=$CUT cutoff_cst=2026-11-28 05:30:00 CST cutoff_unix=$CUT_UNIX base=$BASE"
+
+echo "=== 4 LIVE PROCESSES START ==="
+ps aux 2>&1 | grep -E 'nf-g|nf-repo|demo71|demo69|g7|g8|g9|g10|g13|g14|F-GROK|jenkins|node|python' | grep -v grep | head -120; echo "ps_start_done"
+echo "--- leg-specific ---"
+ps aux 2>&1 | grep -E 'nf-g7|nf-g8|nf-g9|nf-g10|nf-g13|nf-g14|demo71' | grep -v grep | head -60; echo "ps_leg_done empty_above=none_matching"
+
+echo "=== 2 ORIGIN/EXO AFTER FETCH ==="
+cd ~/nf-repo 2>&1 || echo "ERROR_NO_NF_REPO"
+echo "git_fetch:"; git fetch origin exo 2>&1; echo "fetch_exit=$?"
+echo "origin_exo_full=$(git rev-parse origin/exo 2>&1)"
+echo "nf_repo_HEAD=$(git rev-parse HEAD 2>&1)"
+echo "local_branch=$(git branch --show-current 2>&1)"
+echo "--- commits since base on origin/exo ---"
+git log --format='%H %ci %s' $BASE..origin/exo 2>&1 | head -100; echo "since_base_origin_done empty_above=zero"
+echo "--- recent origin/exo log -8 ---"
+git log origin/exo -8 --format='%H %ci %s' 2>&1 | head -20
+echo "--- commits since cutoff 2026-11-28 05:30 CST (11:30 UTC) on any ref ---"
+git log --all --since='2026-11-28 11:30:00 UTC' --format='%H %ci %d %s' 2>&1 | head -100; echo "all_since_cutoff_done empty_above=zero"
+echo "--- all refs ---"
+git for-each-ref --format='%(refname) %(objectname) %(committerdate:iso8601)' 2>&1 | head -80
+echo "--- nf-repo status ---"
+git -C ~/nf-repo status --porcelain 2>&1 | head -100; echo "nf_repo_status_end empty_above=clean"
+echo "worktree_list:"; git -C ~/nf-repo worktree list 2>&1
+
+echo "=== 3 LEG WORKTREES nf-g* ==="
+echo "glob_nf_g:"; ls -d ~/nf-g* 2>&1; echo "glob_done"
+echo "glob_nf_all:"; ls -d ~/nf-* 2>&1 | head -60
+for w in ~/nf-g7 ~/nf-g8 ~/nf-g9 ~/nf-g10 ~/nf-g13 ~/nf-g14; do
+  echo "--- LEG $w ---"
+  if [ -d "$w" ]; then
+    echo "exists=yes"
+    echo "HEAD=$(git -C "$w" rev-parse HEAD 2>&1) short=$(git -C "$w" rev-parse --short HEAD 2>&1) branch=$(git -C "$w" branch --show-current 2>&1)"
+    echo "commits_ahead_of_base:"
+    git -C "$w" log --format='%H %ci %s' $BASE..HEAD 2>&1 | head -40; echo "ahead_done_$w empty_above=zero"
+    echo "status_porcelain:"
+    git -C "$w" status --porcelain 2>&1 | head -100; echo "status_end empty_above=clean"
+    echo "status_short:"
+    git -C "$w" status 2>&1 | head -30
+    echo "demo71_check:"
+    if [ -d "$w/builds/demo71" ]; then echo "demo71_dir_exists=yes"; ls -lt "$w/builds/demo71" 2>&1 | head -20; if [ -f "$w/builds/demo71/index.html" ]; then sha256sum "$w/builds/demo71/index.html"; stat -c '%s %y %n' "$w/builds/demo71/index.html"; grep -o 'NF_SHIP_EE:[0-9]*' "$w/builds/demo71/index.html" 2>&1 | sort | uniq -c; else echo "demo71_index_ABSENT"; fi; else echo "demo71_dir_exists=no"; fi
+    echo "builds_list:"; ls -lt "$w/builds/" 2>&1 | head -12
+    echo "files_newer_than_cutoff:"
+    timeout 20 find "$w" -type f -newermt "$CUT" -not -path '*/.git/*' -printf '%TY-%Tm-%Td %TH:%TM:%TS %s %p\n' 2>/dev/null | sort | head -60; echo "newer_done empty_above=zero"
+  else
+    echo "exists=no ABSENT $w"
+  fi
+done
+echo "--- any other nf-g* not in expected list ---"
+for w in ~/nf-g*; do echo "OTHER_G $w HEAD=$(git -C "$w" rev-parse HEAD 2>&1) branch=$(git -C "$w" branch --show-current 2>&1)"; git -C "$w" log --format='%H %ci %s' $BASE..HEAD 2>&1 | head -20; git -C "$w" status --porcelain 2>&1 | head -40; done; echo "other_g_done"
+
+echo "=== 8 MERGE-REQUEST / MERGE-READY EVIDENCE ==="
+echo "grep_merge_request_in_legs_and_repo:"
+grep -rn 'MERGE REQUEST\|MERGE-READY\|merge-ready\|merge_ready' ~/nf-repo ~/nf-g7 ~/nf-g8 ~/nf-g9 ~/nf-g10 ~/nf-g13 ~/nf-g14 --exclude-dir=.git 2>/dev/null | head -80; echo "mr_grep_done empty_above=zero"
+echo "home_md_newer_and_list:"
+ls -lt ~/ *.md 2>&1 | head -40
+timeout 20 find ~ -maxdepth 2 -type f -newermt "$CUT" -printf '%TY-%Tm-%Td %TH:%TM:%TS %s %p\n' 2>/dev/null | sort | head -80; echo "home_newer_done empty_above=zero"
+echo "leg_home_files:"
+for w in ~/nf-g7 ~/nf-g8 ~/nf-g9 ~/nf-g10 ~/nf-g13 ~/nf-g14; do ls -la "$w" 2>&1 | head -30; echo "---"; done
+
+echo "=== 5 REBASE-NEEDED ==="
+echo "count_nf_repo=$(grep -rn 'REBASE-NEEDED' ~/nf-repo --exclude-dir=.git 2>/dev/null | wc -l)"
+grep -rn 'REBASE-NEEDED' ~/nf-repo --exclude-dir=.git 2>/dev/null | head -60; echo "REBASE_NF_REPO_DONE no_lines_above=zero"
+for w in ~/nf-g* ~/nf-a2-*; do if [ -d "$w" ]; then c=$(grep -rn 'REBASE-NEEDED' "$w" --exclude-dir=.git 2>/dev/null | wc -l); echo "WORKTREE $w count=$c"; grep -rn 'REBASE-NEEDED' "$w" --exclude-dir=.git 2>/dev/null | head -20; fi; done; echo "REBASE_WORKTREES_DONE"
+echo "count_home_md=$(grep -rn 'REBASE-NEEDED' ~/ --max-depth=2 --include='*.md' 2>/dev/null | wc -l)"
+grep -rn 'REBASE-NEEDED' ~/ --max-depth=2 --include='*.md' 2>/dev/null | head -60; echo "REBASE_HOME_MD_DONE no_lines_above=zero"
+
+echo "=== 6 JENKINS ON-DISK ONLY ==="
+JDIR=/var/lib/jenkins/jobs/nova-fox-e2e
+if [ -d "$JDIR" ]; then
+  echo "nextBuildNumber=$(cat $JDIR/nextBuildNumber 2>&1)"
+  echo "builds_list:"; ls "$JDIR/builds" 2>&1 | sort -n | tail -30
+  for n in 40 41 42 43; do
+    if [ -d "$JDIR/builds/$n" ]; then echo "BUILD${n}_EXISTS"; grep -oE '<(building|result|duration|timestamp)>[^<]*</[^>]+>' "$JDIR/builds/$n/build.xml" 2>&1 | head -10; stat -c '%s %y %n' "$JDIR/builds/$n/build.xml" 2>&1; else echo "BUILD${n}_ABSENT"; fi
+  done
+else echo "ERROR_JENKINS_JOB_DIR_NOT_FOUND $JDIR"; fi
+
+echo "=== 7 AWSBOX STAGING VIA HUB ROUTE ==="
+timeout 25 ssh </dev/null -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=accept-new wbic16@100.78.221.38 'echo AWS_OK $(hostname); sha256sum ~/fox-phext-launch/site/index.html; stat -c "%s %y %n" ~/fox-phext-launch/site/index.html; grep -o "NF_SHIP_EE:[0-9]*" ~/fox-phext-launch/site/index.html | sort | uniq -c' 2>&1 | head -20
+echo "awsbox_done exit=$?"
+
+echo "=== 4b LIVE PROCESSES END ==="
+ps aux 2>&1 | grep -E 'nf-g7|nf-g8|nf-g9|nf-g10|nf-g13|nf-g14|demo71' | grep -v grep | head -60; echo "ps_end_leg_done empty_above=none_matching"
+cat /proc/loadavg; uptime
+
+echo "=== 1b SNAPSHOT END / EE ==="
+NOW2=$(date +%s); EE2=$(( (NOW2 - 1795327200)/420 + 1 ))
+echo "now_unix_end=$NOW2 now_utc_end=$(date -u '+%Y-%m-%d %H:%M:%S %Z') now_cst_end=$(TZ='America/Chicago' date '+%Y-%m-%d %H:%M:%S %Z') EE_NOW_END=$EE2 EE_NOW_START=$EE"
+echo "load_end:"; cat /proc/loadavg; uptime
+echo "=== DONE ==="

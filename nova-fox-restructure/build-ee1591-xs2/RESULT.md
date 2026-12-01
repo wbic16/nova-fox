@@ -1,0 +1,61 @@
+# ExoSand XS-2 — THE MELT + THE SAND SKILL (F-GAME-78 + F-GAME-89) — BUILD RESULT
+
+- **EE span:** dispatched EE 1590 (brief folder named build-ee1591-xs2); built, pushed and recorded EE 1590–1592 (clock formula EE = floor((unix − 1795327200)/420)+1).
+- **Producer stance:** hub-side build only on aletheia-core. NO staging, NO NF_SHIP_EE stamp (demo118 carries the inherited `NF_SHIP_EE:1581` exactly as demo117 did), NO merge to exo, NO awsbox contact, NO Jenkins trigger (e2e is the consumer's gate).
+- **Stack base (cooperative rebasing):** exo head `e80a801fff42f893792ab9974c368d66479e51d4` + XS-1's delta. Branched from XS-1's tip `ee1588-exosand-xs1` @ `d5d22ce2e6e32fe626054283107d2d9cb40f716b`. Fetch-verified hub-side at build start: exo had NOT moved (still e80a801).
+- **Tree / branch / worktree:** `builds/demo118` (verified absent before the build: no tree in the XS-1 stack worktree, no tree in ~/nf-repo, no worktree, no remote branch), branch `ee1590-exosand-xs2`, worktree `~/nf-xs2-ee1590` on aletheia-core. demo118 is a `cp -a` copy of demo117; no staged/live tree was edited.
+- **Commit:** `284c78051b6a4da3ebe055f21ae558ab3486a086` — "demo118: EXOSAND XS-2 THE MELT + SAND SKILL (F-GAME-78 + F-GAME-89) — build, unit 2082/0" — the new demo118 tree, pushed; `git ls-remote origin ee1590-exosand-xs2` == HEAD == 284c780, verified.
+
+## Recon (before coding)
+
+- **Skill presentation:** held skills are surfaced two ways, both followed exactly — the HUD **skills line** under the purse (`updateSkillsLine`: ready-word or wait, composed from live bindings) and the board's **field guide** (`renderFieldGuide` skill rows: name, use line read from the bindings, "a skill, not a thing"; ownable things read "yours" / "out in the world"). Fox Vision is the naming pattern (two plain words for a thing the fox HAS; toggled by a BIND-store verb). The gravity dial is a BIND-store verb too (`flip`, KeyG). No new panel/system was added.
+- **Flux today:** economy.js — `eco.tokens` IS the flux purse (MATERIAL_DEFS flux rates price materials in it; `accrue` drips it; `sellMaterial` credits it). No defeat→flux path existed (the dopamine recon's gap G1, game3.js comment at the purse).
+- **Defeat path:** exactly two kill flows — `tryStrike` and the factored `applyStrikeHit` (which the dash's ward-strike also rides). Both now end their killed branch in the one seam.
+- **F-GAME-86 cue:** `sandMeltCue()` in game3.js, one module-level counter `sandMeltCuesShown`, cap `SAND_MELT_CUE_CAP = 2` (world.js), never persisted; fires on SANDSTONE in `tryChisel` AND `tryShapeStrike`.
+
+## What was built
+
+### PART A — THE SAND SKILL (F-GAME-89)
+- **Name (producer call under the design):** **Sand Power** — the record's own words ("his sand power", design §2.1), in the Fox Vision pattern. Constant `SAND_SKILL_NAME = "Sand Power"` (world.js).
+- **Gate:** `newSandSkill()` / `sandSkillGainOnCharge(skill)` (world.js, pure). Before the first defeat: not held, and `trySandMelt` refuses by name ("no sand power yet — the fight will teach it") — no melt verb exists; warmth only (XS-1's tease). The first monster defeat charges flux (Part B); the gain step fires on that charge; the skill is held from that moment.
+- **Surfacing (existing seams only):** the skills line names it once held (`sand power \ · N flux`, or "wading in your melt" while wading); the field guide gains a Sand Power row whose held-word reads "yours — a skill, not a thing" / "not yet yours — a skill, not a thing", its use line composed from the live binding and the named flux numbers.
+- **Teaching (§2.6):** on the first charge, exactly once (the gain step's `teach` edge, latched), in the guide chain's idiom: `playBeat("BEAT-sandskill")` + `toast(BEAT_LINES["BEAT-sandskill"], 8000)` — new line: "The fight's flux is yours now, Fox — that is your Sand Power. Melt the sand where you stand: it will flow, and pool, and hold you." No recorded voice asset exists for the new beat; as with XS-1's beat, the toast carries the moment and playBeat is a no-op until a recording lands.
+
+### PART B — THE SHARED DEFEAT→FLUX HOOK (the broadcast for D2)
+- **THE HOOK:** `creditDefeatFlux(eco)` in **economy.js** — signature `creditDefeatFlux(eco) -> { credited, tokens }`. It is the ONLY defeat-credit path: the view's `onMonsterDefeated(m)` is its only caller, and both kill flows (`tryStrike`, `applyStrikeHit` — the latter also carries the dash ward-strike) end their killed branches in `onMonsterDefeated`. Pinned by grep: exactly one `creditDefeatFlux(eco)` call in game3.js; `FLUX_PER_DEFEAT` occurs in economy.js only in the seam body, its const, and its header comment. The dopamine D2 slice consumes THIS seam.
+- **Build numbers (named constants, under the EE 1539 ruling):** `FLUX_PER_DEFEAT = 10` (economy.js); `MELT_FLUX_COST = 5` flat per melt activation (economy.js), spent through `trySpendFlux(eco, n)` — refused whole when insufficient, never partial.
+
+### PART C — THE MELT (F-GAME-78)
+- **Activation:** BIND-store verb `sandMelt`, label "Sand Power — melt", default **Backslash** (`\`) — verified free in the store's own terms (no note, no walk key, no verb; the gravity dial claims it only while the dial is open — the Slash/feint precedent). Remappable like every verb; keydown dispatch consults BIND.
+- **Field:** `applyMelt(layer, field, sub, realmId, foxX, foxZ)` (world.js) drives sand-bearing meltable cells within `MELT_RADIUS = 3` to `MELT_BOOST = 2` — past `THERMAL_MELT_AT = 1.5`. XS-1's ambient cap (1.0) is untouched and pinned never to melt.
+- **Flow:** each meltable cell slumps toward its lowest neighbour, at most `MELT_MAX_DELTA = 2` per event (wg8 discipline, §7.5), expressed through the session override layer (AIR over the yielded surface blocks — the muffin-taking precedent) and recorded in the runtime melt layer (`newMeltLayer`, `meltDeltaAt`, `meltGroundHeightAt`). A hollow (already at its lowest neighbour) does not slump — flow pools there. Melt state is session state: NOT written to the shared geometry record (pinned behaviourally — sub.geo unchanged across a melt — and by write-path inspection), generation stays pure (heightAt grid identical with a melt live).
+- **Remesh:** a changed column's chunk is dirtied ONCE per melt event through the standing dirty-chunk path (per-event chunk Set in the glue), like a carve — never per tick.
+- **Hard refusals:** `meltRefusal` / `meltExcluded` (world.js) — wg8's zones via `deltaExcluded` (Arrival pad, dungeon footprint +2, item spots ±1) PLUS standing carve footprints (shared-record and chisel-map columns) PLUS `geoEditRefusal`; BEDROCK and DEEPSTONE refuse **by name** ("bedrock" / "deepstone"), judged on the standing block (override → shared record → base, chiselYield's judge).
+- **Wading:** the fox's own column slumped ⇒ `foxInMelt(...)` true; his pace is multiplied by `MELT_WADE_FACTOR = 0.55` in the movement step; stand/monster ground reads flow through the existing edited-ground read (`groundHeightAt`, which the melt layer rides) — `standFeetY`/`surfaceStandY` code untouched. Monsters get no new verb; `_monsterPassable` reads the same ground deltas it already tolerates.
+- **Insufficient flux:** `trySandMelt` order is gate → spend → melt (pinned by source order): too little flux ⇒ named refusal popup ("not enough flux to melt — defeat monsters to charge"), zero cells melted, purse untouched.
+
+### F-GAME-86 CUE READING (stated, per the brief)
+The shipped cue's trigger is chisel/shape-strike against SANDSTONE — the shaping verbs making sand "melt" metaphorically. XS-2's melt is the act Will's line literally names. **Reading: the melt IS the same act the cue celebrates**, so `trySandMelt` fires the cue through the SAME `sandMeltCue()` — the same module-level counter and the same cap of 2 per session, never a second counter (pinned: exactly one `sandMeltCuesShown++` site in game3.js; cap unchanged). A fox who melts before he ever chisels sandstone hears the line for the literal act; a fox who chiselled first may have spent the session's two — the cap is the spec either way.
+
+## Must-not-breaks (§4) — held
+Generation purity (pinned with a melt live); shipped carve behaviour (no carve code touched); slope-probe/stand-consistency pins (all still green in the full suite); accel monster model (untouched); XS-1's field behaviour and all 21 XS-1 pins (still green — the full suite is the evidence).
+
+## Pins (test3.mjs, new XS-2 section, +36)
+Skill name/gate/teaching-once (behavioural at the world level; verb gate, presentation seams, and beat wiring by source inspection); flux credited on defeat through the single named seam (amount pinned; grep pins for the sole call site, both kill flows riding it, and no other FLUX_PER_DEFEAT use); spend exactness and whole refusal; verb order gate → spend → melt; ambient warmth never melts; field driven past melt on activation; slump direction (toward lowest neighbour) and bound (|delta| ≤ 2 per event, every changed column); hollow pools; exclusion zones (Arrival pad behavioural + dungeon + item spots) and carve-footprint refusal; BEDROCK/DEEPSTONE refusal by name; wading (melt ground below the pre-melt surface line, foxInMelt, wade factor < 1); generation purity with a melt live; melt layer absent from the shared record (behavioural — geo map unchanged — plus write-path inspection of both new sections, stated as inspection); remesh-once (source: per-event chunk Set into the standing dirty path); F-GAME-86 cue discipline (same counter, one increment site, cap 2).
+
+## Test evidence
+- Baseline at the stack base (XS-1 tip, demo117 in the new worktree, BEFORE edits): **2046 passed, 0 failed** (brief expected 2046/0 — matched).
+- First XS-2 run: 2081 passed, 1 failed — the failure was in the new FLUX_PER_DEFEAT grep pin itself (it expected 4 mentions in economy.js; the seam's header comment is a 5th). Pin corrected to count the seam body precisely (3 code uses) plus the named total (5) — no game code changed, no assertion weakened.
+- Final (demo118, hub-side, after `python3 build3.py` rebuild): **2082 passed, 0 failed** (2046 + 36 XS-2 pins). No existing pin weakened or deleted; no re-pins were forced.
+- `node --check` clean on world.js, economy.js, game3.js; build3.py exit 0 (narration 38 beats embedded, as at baseline).
+
+## Delta footprint (vs demo117, `diff -rq` verified)
+Hand-edited: `world.js`, `economy.js`, `game3.js`, `test3.mjs`. Rebuilt by build3.py: `_built_module3.mjs`, `index.html`. Nothing else differs; NF_SHIP_EE:1581 inherited, NOT stamped.
+
+## Played-path check (restated for the consumer / Will)
+Gain the skill at the first monster defeat (the teaching toast names the Sand Power; the purse shows the charge) → activate on a slope (Backslash, or the remapped binding): flux is drawn, sand flows and pools downhill → the fox stands in the pool below the original surface line, slowed → exclusion zones (Arrival pad, dungeon, item spots, carve footprints) do not melt. Debug handles for the gate: `sandSkill()`, `sandMelt()`, `meltState()`, `monsterDefeated()` on the game's standing debug surface.
+
+## Deviations / seam notes
+- **Stand reads:** the brief's "standFeetY/surfaceStandY untouched (they read the melt layer as they read every layer)" — those two functions' code is literally untouched; the melt rides the edited-ground read (`groundHeightAt`) that monster stands, monster passability, and placement already flow through, and the fox's sink is physical (his column's yielded blocks are gone through the session override layer, so AABB collision and the chunk remesh put him in the pool). Named here so the consumer checks the played sink against this mechanism, not against a standFeetY change that was not made.
+- **Melt expression:** slump is expressed as AIR overrides over yielded surface blocks (session-local, the muffin precedent) rather than a new block-level lowering mechanism — the only existing session mechanism that makes groundHeightAt, chunk generation, and collision all read the same slumped ground. The shared record is untouched either way (pinned).
+- One concurrent-producer note: the F-GAME-90 Whistler slice took demo119 while this build ran (its MR records demo118 as taken by concurrent work — that was this worktree); no tree, branch, or file conflict resulted.

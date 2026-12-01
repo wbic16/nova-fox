@@ -1,0 +1,103 @@
+        }
+        kept.push(m);
+      }
+      this.monsters = kept;
+    }
+  }
+
+  _monsterStep(m, pcx, pcy) {
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    if (dx === 0 && dy === 0) return;
+    const sx = Math.sign(dx), sy = Math.sign(dy);
+    // EE 1034 (item 3): the greedy axes first, then the diagonal
+    // (cutting the corner is cutting the fox off), then wall-slides
+    // — steps along the obstacle that do not give ground. A thing
+    // that used to freeze against a rise now works around it.
+    const axes =
+      Math.abs(dx) >= Math.abs(dy)
+        ? [{ x: sx, y: 0 }, { x: 0, y: sy }]
+        : [{ x: 0, y: sy }, { x: sx, y: 0 }];
+    axes.push({ x: sx, y: sy }, { x: 0, y: -sy }, { x: -sx, y: 0 });
+    const dist = (x, y) => Math.abs(pcx - x) + Math.abs(pcy - y);
+    const fromScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
+    for (const a of axes) {
+      if (a.x === 0 && a.y === 0) continue;
+      const nx = m.gx + a.x, ny = m.gy + a.y;
+      // F-GAME-44 (EE 1368): minimum separation — a step may
+      // never land on the fox's own cell. The refusal sits in the
+      // one step discipline every movement path shares (pursuit,
+      // search, drift home, the guardian's stalk alike — the
+      // simpler uniform rule, stated in the MR), so a monster
+      // holds at the adjacent cell: 1 cell = 2 blocks, inside the
+      // 2-cell lunge range, where combat and the fox's strike
+      // both still reach.
+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+      // Only the diagonal may hold its ground; every other step
+      // must close distance or keep it — never retreat.
+      const diagonal = a.x !== 0 && a.y !== 0;
+      if (!diagonal && dist(nx, ny) > dist(m.gx, m.gy)) continue;
+      if (!this._monsterPassable(m, nx, ny)) continue;
+      m.gx = nx;
+      m.gy = ny;
+      const toScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
+      if (toScroll !== fromScroll) {
+        this.log("press-in", `${realmById(m.realmId).name} ${toScroll}`,
+          "the dark thing crosses from the next page, unfelt until seen");
+      }
+      return;
+    }
+  }
+
+  // Recoil after contact: step away from the player, in subspace.
+  _monsterStepBack(m, away) {
+    const tries = [
+      { x: away.x, y: 0 }, { x: 0, y: away.y }, { x: away.x, y: away.y },
+    ];
+    for (const a of tries) {
+      if (a.x === 0 && a.y === 0) continue;
+      const nx = m.gx + a.x, ny = m.gy + a.y;
+      if (this._monsterPassable(m, nx, ny)) {
+        m.gx = nx;
+        m.gy = ny;
+        return;
+      }
+    }
+  }
+
+  _monsterPassable(m, gx, gy) {
+    const bx = gx * 2 + 1, bz = gy * 2 + 1;
+    if (m.kind === "guardian") {
+      // The guardian keeps the hall.
+      return bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 &&
+        bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1;
+    }
+    // Surface things walk the surface AS EDITED: a step is fine if
+    // the ground — the replayed record's ground, not generation's
+    // ghost — doesn't jump by more than a body-height (EE 1088, P-3).
+    const cur = this.groundHeightAt(m.realmId, m.gx * 2 + 1, m.gy * 2 + 1);
+    const nxt = this.groundHeightAt(m.realmId, bx, bz);
+    return Math.abs(nxt - cur) <= 3;
+  }
+
+  // EE 1088 (P-3): the surface height of one block column in the
+  // world AS EDITED — the ground a monster stands on is the ground
+  // the player shaped. Layers resolve exactly as genChunk stamps
+  // them: local overrides over the geometry record (P-1's resolved
+  // layer, when this Subspace carries one) over base generation. A
+  // realm carrying neither edits nor a record returns heightAt
+  // untouched, so the unedited world paths exactly as shipped.
+  groundHeightAt(realmId, bx, bz) {
+    const h = heightAt(realmId, bx, bz);
+    const ov = this.overrides.get(realmId);
+    const geo = this.geo ? this.geo.get(realmId) : null;
+    if ((!ov || ov.size === 0) && (!geo || geo.size === 0)) return h;
+    for (let y = WORLD_H - 1; y >= 0; y--) {
+      const key = `${bx},${y},${bz}`;
+      let b;
+      if (ov && ov.has(key)) b = ov.get(key);
+      else if (geo && geo.has(key)) b = geo.get(key);
+      else if (y > h) continue; // open air above the generated surface
+      else {
+        b = baseBlockAt(this, realmId, bx, y, bz, h);
+        if (b === CARVE) b = BLOCK.AIR;
+      }

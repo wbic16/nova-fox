@@ -1,0 +1,204 @@
+=== runner script ===
+#!/bin/bash
+# nova-fox-e2e runner - executed by the nova-fox-e2e Jenkins job.
+# Env from job params: TREE, HARNESS, PORT (plus BUILD_NUMBER).
+# Adapts a copy of the tree harness to the hub environment (chrome
+# binary, this tree index URL, dummy policy, private port), runs it,
+# and exits 0 only when the harness summary shows 0 failed.
+set +e
+echo "E2E-BEGIN: TREE=${TREE} HARNESS=${HARNESS} PORT=${PORT} BUILD=${BUILD_NUMBER}"
+TREE_DIR="/home/wbic16/nf-repo/${TREE}"
+WORK="/tmp/nf-e2e-${BUILD_NUMBER}"
+mkdir -p "${WORK}"
+rm -rf /tmp/novafox3-cdp-* /tmp/chrome-profile-* 2>/dev/null
+CHROME=/home/wbic16/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
+POLICY=/home/wbic16/nf-everything/dummy-policy.txt
+sed -e "s|/opt/meta-chromium/chrome|${CHROME}|g" \
+    -e "s|file:///home/hatch/workspace/nova-fox/demo[0-9]*/index.html|file://${TREE_DIR}/index.html|g" \
+    -e "s|/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt|${POLICY}|g" \
+    -e "s|const PORT = [0-9]*;|const PORT = ${PORT};|" \
+    "${TREE_DIR}/${HARNESS}" > "${WORK}/harness.mjs"
+cd "${TREE_DIR}" || exit 2
+NF_CHROME="${CHROME}" NF_URL="file://${TREE_DIR}/index.html" NF_PORT="${PORT}" NF_POLICY="${POLICY}" \
+  node "${WORK}/harness.mjs" > "${WORK}/e2e.log" 2>&1
+cat "${WORK}/e2e.log"
+SUMMARY=$(grep -E "[0-9]+ passed, [0-9]+ failed" "${WORK}/e2e.log" | tail -1)
+echo "E2E-SUMMARY: ${SUMMARY}"
+if [ -z "${SUMMARY}" ]; then echo "E2E: no summary line - harness did not complete"; exit 2; fi
+FAILED=$(echo "${SUMMARY}" | sed -E "s/.* ([0-9]+) failed.*/\1/")
+[ "${FAILED}" = "0" ]
+=== jenkins job config (workspace/custom) ===
+  <description>Nova Fox e2e dispatch (Will, 2026-11-26: e2e only via Jenkins). Parameterized by TREE + HARNESS + PORT; SUCCESS only on a 0-failed harness summary.</description>
+          <description>Tree under /home/wbic16/nf-repo</description>
+          <description>E2E harness file inside the tree</description>
+          <description>Private CDP port for this run</description>
+    <script>pipeline {
+    string(name: &apos;TREE&apos;, defaultValue: &apos;builds/demo24&apos;, description: &apos;Tree under /home/wbic16/nf-repo&apos;)
+    string(name: &apos;HARNESS&apos;, defaultValue: &apos;cdp_test3.mjs&apos;, description: &apos;E2E harness file inside the tree&apos;)
+    string(name: &apos;PORT&apos;, defaultValue: &apos;9385&apos;, description: &apos;Private CDP port for this run&apos;)
+</script>
+=== nf-repo local cdp correction grep (bb9ee49 tree) ===
+645:  // realm — G again is refused, and down stays up.
+648:  check("G again is refused — one shift per realm per day (demo10)",
+969e9c3 demo73: MW-1 + MW-2 — Music Wiring first stacked producers on demo72 head
+=== consumer tree cdp lines 630-700 ===
+    await evalJs("Number(document.getElementById('degauss').style.opacity)") > 0 &&
+    (await evalJs("document.querySelector('#stage canvas').style.filter")).includes("blur"));
+  check("the inversion is announced: GRAVITY INVERSION!! warp text (demo18)",
+    await evalJs("NOVA_FOX3.warpText().shown") === 1 &&
+    await evalJs("NOVA_FOX3.warpText().text") === "GRAVITY INVERSION!!" &&
+    await evalJs("document.getElementById('warp-name').textContent") === "GRAVITY INVERSION!!" &&
+    await evalJs("document.getElementById('warpcard').classList.contains('show')") === true);
+  check("the fox lands on the new ceiling",
+    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing"),
+    await evalJs("NOVA_FOX3.state.pos.y"));
+  check("guide advances to the gesture beat",
+    await waitFor("NOVA_FOX3.guideCurrent().id === 'gesture'", 8000, "gesture beat"),
+    await evalJs("NOVA_FOX3.guideCurrent().id"));
+  // ONE SHIFT A DAY (demo10; Will, 2026-11-26), as amended by
+  // the F-2 correction window (EE 1129; ruled "F1/F2 good",
+  // EE 1338; re-pinned EE 1339): gravity lives in subspace now,
+  // and this fox has spent today's shift in this realm — but a
+  // second G inside the 120 s window is not a second shift: it
+  // CORRECTS the fox's own shift (the realm's latest line is its
+  // own, from today, its only line today), restoring the down
+  // that stood before it, and the day is spent either way. The
+  // window must still stand open here — the ceiling landing
+  // above takes seconds, not minutes; if it has closed, this
+  // leg fails loudly instead of silently re-pinning a refusal.
+  check("F-2 correction: the window stands open over the fox's own fresh shift",
+    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+  await key("g", "KeyG");
+  check("G again is refused — one shift per realm per day (demo10)",
+    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down") &&
+    await evalJs("NOVA_FOX3.gravityState().allowed") === false &&
+    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+    await evalJs("NOVA_FOX3.gravityState().known") >= 2 &&
+    (await evalJs("document.getElementById('comms').textContent")).includes("Correction"),
+    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+  // A correction is a real inversion and announces itself (the
+  // warp text fired: shown 1 -> 2, asserted by the read-back leg
+  // below). A REFUSED shift — the third press, the day spent and
+  // no window left — inverts nothing and announces nothing: that
+  // refusal is what this leg has always protected (demo18).
+  await key("g", "KeyG");
+  await sleep(1200);
+  check("a refused shift announces nothing — no warp text (demo18)",
+    await evalJs("NOVA_FOX3.state.gravDir") === 1 &&
+    await evalJs("NOVA_FOX3.warpText().shown") === 2);
+  // The chart answers: another fox's shift, read back through the
+  // same reconcile path the flush uses, attunes this view — down
+  // is down again, and the fox lands.
+  const todayG = (() => {
+    const d = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${mm}-${dd}`;
+  })();
+  // F12 re-pin knock-on (EE 1339): the correction above already
+  // restored down, so a lone dir-1 read-back would turn nothing
+  // and announce nothing. The chart first turns the realm up
+  // under the fox (another fox's shift, read back), then back
+  // down — both are real turns, so both legs below still test
+  // what they always tested. Warp count: the fox's own flip (1),
+  // its correction (2), the read-back up-turn (3), the read-back
+  // down-turn (4).
+  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|-1|another-fox|${todayG}|${Date.now() + 60000}")`);
+  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|1|another-fox|${todayG}|${Date.now() + 120000}")`);
+  check("another fox's shift, read back, restores down — and the fox lands",
+    await waitFor(
+      "NOVA_FOX3.state.gravDir === 1 && NOVA_FOX3.state.pos.y < 26",
+      20000, "ground landing"),
+    await evalJs("NOVA_FOX3.state.pos.y"));
+  check("a read-back turn is announced too — the warp text fires again (demo18)",
+    await evalJs("NOVA_FOX3.warpText().shown") === 4);
+=== consumer tree cdp lines 940,990 ===
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+  check("a shift-drag plays the flute (notes sound)",
+    (await evalJs("NOVA_FOX3.state.notesPlayed")) >= notesBeforeFlute + 2,
+    `before=${notesBeforeFlute} after=${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+
+  // A monster's contact costs HP — outside the ward, after the first
+  // jump, exactly the danger the fight beat prepared for. Its kind
+  // must have been FEATURED first (feedback #8). And v5: the landed
+  // hit sounds the synthesized contact noise (feedback #24).
+  await evalJs(`(() => {
+    const a = { x: 8.5, z: 8.5 };
+    const m = NOVA_FOX3.sub.monsters.find(
+      (m) => m.alive && m.kind === "surface" && m.realmId === "nova" &&
+        Math.hypot(m.gx * 2 + 1 - a.x, m.gy * 2 + 1 - a.z) > 18);
+    if (m) NOVA_FOX3.teleportTo(m.gx * 2 + 1, m.gy * 2 + 1);
+    return !!m;
+  })()`);
+  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+  // when the audio context exists — sfx.contactNoise() returns
+  // early while sfx.ctx is null, and the context is created by
+  // sfx.unlock() on the note/mouse/touch gesture paths, not by
+  // keyboard play alone (Jenkins #36, investigator cluster B:
+  // HP dropped, the stat never moved, ctx null). Establish the
+  // precondition the played way: one real tune note through the
+  // keyboard path (keydown -> playNote -> sfx.unlock), exactly
+  // the gesture a player makes — no direct unlock call.
+  await key("1", "Digit1");
+  const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+  const hpBefore = await evalJs("NOVA_FOX3.state.hp");
+  const dropped = await waitFor("NOVA_FOX3.state.hp < " + hpBefore, 30000, "monster contact");
+  check("monster contact drops HP (outside the ward)", dropped,
+    `hp=${await evalJs("NOVA_FOX3.state.hp")}`);
+  const ctxAtHit = await evalJs("NOVA_FOX3.audioState().ctx");
+  console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+  check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+    (await evalJs("NOVA_FOX3.sfxStats().contactNoises")) > noisesBefore,
+    `ctx=${ctxAtHit} noises ${noisesBefore} -> ${await evalJs("NOVA_FOX3.sfxStats().contactNoises")}`);
+  check("the surface kind was featured before it could hurt (intro)",
+    await evalJs("NOVA_FOX3.state.introduced.has('surface')") === true);
+  const hpPair = await evalJs(`(() => ({
+    hp: NOVA_FOX3.state.hp,
+    text: document.getElementById('hpnum').textContent,
+  }))()`);
+  check("the HUD's numeric HP drops with it",
+    hpPair.text === `HP ${hpPair.hp} / 20`, JSON.stringify(hpPair));
+
+  // The quest: the Deep Stone (debug teleport into the deep room —
+  // the shaft descent itself is unit-verified geometry).
+  await evalJs("NOVA_FOX3.state.pos.set(60.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+  check("reaching the Deep Stone completes the quest",
+    await waitFor("NOVA_FOX3.sub.questDone", 5000, "quest completion"));
+=== consumer tree cdp lines 1455,1490 ===
+  check("touch: the jump button jumps",
+    await waitFor(`NOVA_FOX3.state.jumped > ${jumpedBefore}`, 20000, "touch jump"));
+  await waitFor("NOVA_FOX3.state.onGround", 8000, "landed after the touch jump");
+  await tap("t-flip");
+  check("touch: the flip button turns down upside down",
+    await waitFor("NOVA_FOX3.state.gravDir === -1", 20000, "touch flip"));
+  check("touch: the fox lands on the new ceiling",
+    await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing (touch)"),
+    await evalJs("NOVA_FOX3.state.pos.y"));
+  // F12 re-pin (EE 1339), same ruling as the G legs above: the
+  // second tap lands inside the 120 s correction window (the
+  // ceiling landing above takes seconds), so it CORRECTS the
+  // fox's own shift — down is restored, the correction names
+  // itself, and the day is spent either way: no second shift,
+  // no toggle loop (a third tap would be refused). The window
+  // must still stand open; if it has closed this leg fails
+  // loudly instead of silently re-pinning a refusal.
+  check("touch: the correction window stands open over the fox's own fresh shift",
+    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+  await tap("t-flip");
+  check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+    await evalJs("NOVA_FOX3.gravityState().allowed") === false &&
+    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+    await evalJs("NOVA_FOX3.gravityState().known") >= 2 &&
+    (await evalJs("document.getElementById('comms').textContent")).includes("Correction"),
+    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+  await tap("t-draw");
+  check("touch: the draw button arms the second instrument",
+    await evalJs("NOVA_FOX3.touchState().mode") === "draw");
+  // The drawn triangle is anchored on the probed world point
+  // (its apex): the old fixed vertices sat low in this small
+  // viewport, inside #bottombar's band, so the stroke's first
+  // touch was panel-owned and the stroke was never recorded.
+  const tTriVerts = [

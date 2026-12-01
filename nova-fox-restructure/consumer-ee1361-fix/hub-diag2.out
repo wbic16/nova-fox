@@ -1,0 +1,362 @@
+=== LITE.HTML FULL ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Fox</title>
+<!-- NF_SHIP_EE:1361 -->
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: #050c13; color: #dbe4f5; overflow: hidden;
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .splash-panel { text-align: center; padding: 24px; max-width: 92vw; }
+  #nf-cover-poster {
+    display: block; width: min(560px, 84vw); max-height: 36vh;
+    aspect-ratio: 16 / 9; object-fit: cover;
+    margin: 0 auto 18px; border-radius: 10px;
+    border: 1px solid rgba(127, 216, 255, 0.35);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
+  }
+  .splash-word {
+    font-family: Georgia, "Times New Roman", serif; font-size: 44px;
+    letter-spacing: 0.42em; padding-left: 0.42em; color: #fff;
+  }
+  .splash-sub { color: #7fd8ff; letter-spacing: 0.32em; font-size: 13px; margin: 8px 0 4px; padding-left: 0.32em; }
+  #nf-load-ee { color: #5f7194; font-size: 11.5px; letter-spacing: 0.08em; margin-bottom: 20px; }
+  #trail-line {
+    font-family: Georgia, serif; font-style: italic; font-size: 11px;
+    color: #41618c; min-height: 15px; margin: 0 auto 14px; max-width: 520px;
+    white-space: nowrap; overflow: hidden;
+  }
+  #nf-load-track {
+    width: min(420px, 80vw); height: 6px; margin: 0 auto;
+    background: rgba(204, 150, 77, 0.18); border-radius: 3px; overflow: hidden;
+  }
+  #nf-load-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #cc964d, #f9dd74);
+    border-radius: 3px; transition: width 120ms linear;
+  }
+  #nf-load-fill.err { background: #a14a56; }
+  #nf-load-phase { color: #5f7194; font-size: 12px; margin-top: 10px; min-height: 16px; }
+  #nf-load-err { display: none; margin-top: 16px; color: #e8b4ba; font-size: 13px; }
+  #nf-load-err button {
+    background: transparent; color: #dbe4f5; border: 1px solid #005f9e;
+    border-radius: 6px; padding: 7px 12px; font-size: 12.5px; cursor: pointer; margin-right: 8px;
+  }
+  #nf-load-err a { color: #7fd8ff; font-size: 12.5px; }
+</style>
+</head>
+<body>
+  <div class="splash-panel">
+    <img id="nf-cover-poster" src="assets/cover.jpg" alt="Nova Fox cover art">
+    <div class="splash-word">phext</div>
+    <div class="splash-sub">NOVA FOX</div>
+    <div id="nf-load-ee"></div>
+    <div id="trail-line"></div>
+    <div id="nf-load-track"><div id="nf-load-fill"></div></div>
+    <div id="nf-load-phase">fetching the world</div>
+    <div id="nf-load-err">
+      <div id="nf-load-err-msg" style="margin-bottom:10px"></div>
+      <button id="nf-load-retry" type="button">try again</button>
+      <a id="nf-load-full" href="index.html">the full version, in one file</a>
+    </div>
+  </div>
+<script>
+"use strict";
+// Nova Fox Lite loader (T-3): the Lite artifact is this page plus a
+// scroll-addressed phext, gzip-compressed (a .phext.gz). The loader
+// fetches the package through a byte-counting stream, opens it with
+// the browser's own gzip DecompressionStream, parses the phext by
+// scroll, assembles the game page from its scrolls, and hands the
+// document over to it. The bar is real work only: compressed bytes
+// fetched, decompressed bytes produced, scrolls parsed — no timers.
+const LOADER_MIN_VISIBLE_MS = 5000; // A2-LOAD item 1: at least 5 seconds of visibility
+const loaderShownAt = Date.now();
+const LOADER = {"ee": "1361", "packageUrl": "assets/1361/nova-fox.phext.gz", "packageBytes": 450072, "phextBytes": 1979547, "phextSha256": "ec9363bc298d1ecfa9b8f3159710974754dbdc23e554054af017893790031c7b", "scrollCount": 41, "fullUrl": "index.html"};
+const TRAIL_FLAVOR = ["reticulating splines", "charging batteries", "greasing the gears", "polishing the portals", "counting backwards from infinity", "untangling the cables", "feeding the hamsters", "sharpening the pencils", "inflating the tires", "brewing the coffee", "sorting the mail", "winding the clockwork", "dusting the shelves", "aligning the stars", "tuning the instruments", "oiling the hinges", "stacking the crates", "herding the electrons", "shuffling the deck", "tightening the bolts", "waxing the moon", "folding the laundry", "priming the pump", "sweeping the hangar", "labeling the boxes", "testing the echoes", "raising the periscope", "calibrating the compass"];
+
+const $ = (id) => document.getElementById(id);
+const state = { phase: "fetch", fetched: 0, opened: 0, scrolls: 0, history: [] };
+window.__NF_LOADER = state;
+
+$("nf-load-ee").textContent = "EE " + LOADER.ee;
+$("nf-load-full").href = LOADER.fullUrl;
+
+function setPhase(phase, frac, detail) {
+  state.phase = phase;
+  const pct = Math.max(0, Math.min(100, Math.round(frac * 100)));
+  $("nf-load-fill").style.width = pct + "%";
+  $("nf-load-phase").textContent = detail;
+  state.history.push({ phase, pct, t: Date.now() });
+}
+function fail(err) {
+  $("nf-load-fill").classList.add("err");
+  $("nf-load-phase").textContent = "the world did not arrive";
+  $("nf-load-err-msg").textContent = String((err && err.message) || err);
+  $("nf-load-err").style.display = "block";
+  state.phase = "error";
+}
+$("nf-load-retry").addEventListener("click", () => location.reload());
+
+// The trail: read words fed from the package's own home scroll as it
+// is parsed, flavor phrases interleaved — the game's own idiom
+// (world.js TrailFeed), kept small for the loader.
+const trailQ = [];
+let flavorIdx = 0, sinceFlavor = 0, flavorGap = 5;
+function trailFeed(text) {
+  for (const w of String(text).split(/[^A-Za-z0-9']+/)) {
+    if (w.length >= 2 && trailQ.length < 220) trailQ.push(w.slice(0, 24));
+  }
+}
+function trailNext() {
+  if (trailQ.length && sinceFlavor < flavorGap) { sinceFlavor++; return trailQ.shift(); }
+  sinceFlavor = 0;
+  flavorGap = 5 + ((flavorIdx * 7) % 5);
+  return TRAIL_FLAVOR[flavorIdx++ % TRAIL_FLAVOR.length];
+}
+const trailWindow = [];
+setInterval(() => {
+  trailWindow.push(trailNext());
+  while (trailWindow.length > 9) trailWindow.shift();
+  $("trail-line").textContent = trailWindow.join(" ");
+}, 110);
+
+// The phext explode: the mirror of world.js phextImplode. Level
+// bytes advance one coordinate component and reset every deeper
+// component to 1; the text between them is that scroll's content.
+const PHEXT_LEVELS = new Map(
+  [0x01, 0x1F, 0x1E, 0x1D, 0x1C, 0x1A, 0x19, 0x18, 0x17].map((b, i) => [b, i]));
+function parsePhext(bytes) {
+  const coord = [1, 1, 1, 1, 1, 1, 1, 1, 1];
+  const scrolls = new Map();
+  const dec = new TextDecoder();
+  let start = 0;
+  const close = (end) => {
+    const key = `${coord[0]}.${coord[1]}.${coord[2]}/${coord[3]}.${coord[4]}.${coord[5]}/${coord[6]}.${coord[7]}.${coord[8]}`;
+    scrolls.set(key, dec.decode(bytes.subarray(start, end)));
+    state.scrolls = scrolls.size;
+    setPhase("read", scrolls.size / LOADER.scrollCount,
+      `reading the world — ${scrolls.size} of ${LOADER.scrollCount} scrolls`);
+  };
+  for (let i = 0; i < bytes.length; i++) {
+    const lvl = PHEXT_LEVELS.get(bytes[i]);
+    if (lvl !== undefined) {
+      close(i);
+      coord[lvl]++;
+      for (let j = lvl + 1; j < 9; j++) coord[j] = 1;
+      start = i + 1;
+    }
+  }
+  close(bytes.length);
+  return scrolls;
+}
+
+async function boot() {
+  if (typeof DecompressionStream !== "function") {
+    throw new Error("this browser cannot open gzip streams (no DecompressionStream)");
+  }
+  const resp = await fetch(LOADER.packageUrl);
+  if (!resp.ok || !resp.body) throw new Error(`package fetch failed: HTTP ${resp.status}`);
+  const counter = new TransformStream({
+    transform(chunk, ctrl) {
+      state.fetched += chunk.byteLength;
+      setPhase("fetch", state.fetched / LOADER.packageBytes,
+        `fetching the world — ${state.fetched.toLocaleString()} of ${LOADER.packageBytes.toLocaleString()} bytes`);
+      ctrl.enqueue(chunk);
+    },
+  });
+  const opened = resp.body.pipeThrough(counter).pipeThrough(new DecompressionStream("gzip"));
+  const reader = opened.getReader();
+  const chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    state.opened += value.byteLength;
+    setPhase("open", state.opened / LOADER.phextBytes,
+      `opening the world — ${state.opened.toLocaleString()} of ${LOADER.phextBytes.toLocaleString()} bytes`);
+  }
+  const phextBytes = new Uint8Array(state.opened);
+  { let off = 0; for (const c of chunks) { phextBytes.set(c, off); off += c.byteLength; } }
+  if (crypto && crypto.subtle) {
+    const digest = await crypto.subtle.digest("SHA-256", phextBytes);
+    const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (hex !== LOADER.phextSha256) throw new Error("the package does not match its manifest hash");
+  }
+  const scrolls = parsePhext(phextBytes);
+  const home = scrolls.get("1.1.1/1.1.1/1.1.1");
+  if (!home) throw new Error("the package has no home scroll");
+  trailFeed(home);
+  const mapLine = home.split("\n").find((l) => l.startsWith("NF-MAP "));
+  if (!mapLine) throw new Error("the package home scroll carries no map");
+  const map = JSON.parse(mapLine.slice(7));
+  const shell = scrolls.get(map.shell);
+  if (!shell || !shell.includes("/*__BUILT_MODULE__*/")) throw new Error("the package shell scroll is missing its module mark");
+  const parts = map.modules.map((k) => {
+    const s = scrolls.get(k);
+    if (s === undefined) throw new Error(`the package is missing scroll ${k}`);
+    return s;
+  });
+  setPhase("boot", 1, "the world is here");
+  // A2-LOAD item 1: hold the bar until it has been visible at least
+  // LOADER_MIN_VISIBLE_MS — a fast fetch must not flash it past.
+  const loaderElapsed = Date.now() - loaderShownAt;
+  if (loaderElapsed < LOADER_MIN_VISIBLE_MS) {
+    await new Promise((r) => setTimeout(r, LOADER_MIN_VISIBLE_MS - loaderElapsed));
+  }
+  // The hand-off: the shell goes through document.write (the URL
+  // stays lite.html, storage and assets keep their meaning), but
+  // the module rides as a blob-URL module script. Written inline,
+  // Chrome's document.write parser rejects the assembled module
+  // with a SyntaxError the navigation parser never raises (the
+  // monolith's whole life is the proof) — as a blob the module
+  // never passes through the HTML parser at all.
+  const moduleText = parts.join("\n");
+  const blobUrl = URL.createObjectURL(new Blob([moduleText], { type: "text/javascript" }));
+  const page = shell
+    .replace("/*__BUILT_MODULE__*/", "")
+    .replace('<script type="module">', `<script type="module" src="${blobUrl}">`);
+  if (!page.includes(`src="${blobUrl}"`)) throw new Error("the shell's module script took no source");
+  document.open();
+  document.write(page);
+  document.close();
+}
+boot().catch(fail);
+</script>
+</body>
+</html>
+=== END LITE ===
+=== INDEX HEAD GREP ===
+734:    <svg width="92" height="92" viewBox="0 0 92 92" fill="none" aria-label="phext logo">
+741:    <div class="splash-word">phext</div>
+755:  <div class="sub">Sign in with phext.tech, or enter a login code — a Gumroad license key, or a gift key (NFG-…). Signing in saves your marks to the shared map and lets the gateway confirm your key for this session. Playing free is whole too: dismiss this and play.</div>
+756:  <div class="btnrow" style="margin-top:8px"><button class="act" id="btn-auth-sso">sign in with phext.tech (SSO)</button></div>
+966:  <h3>Your form — a small phext you wear</h3>
+967:  <div class="sub">Your shape is yours to write: a little phext, one page a frame, and the frames walk its coordinates in order — that walk is the animation. A page can be svg, a bitmap, a turtle's walk, or plain shapes; pages may mix. The ruled lines are 4 KB of phext and the size of your own body; the build is generous past both, and says so where you stand. What you wear is written to the shared map, so the form is your public shape. Form pictures are pictures — nothing in a form ever runs.</div>
+1119:    <button class="menuitem" id="menu-savephext">Save the world to .phext</button>
+1120:    <button class="menuitem" id="menu-merge">Merge the local game to fox.phext.io <span class="st" id="menu-merge-state"></span></button>
+13788:		// film not completely covered in portrait format (aspect < 1)
+13795:		// film not completely covered in landscape format (aspect > 1)
+33600:		// recover the bind-time world matrices
+44693:		fetch( req )
+48004:			console.warn( 'THREE.ImageBitmapLoader: fetch() not supported.' );
+48071:		const promise = fetch( url, fetchOptions ).then( function ( res ) {
+54700:// phext-lattice resident world are MVP steps 2-3, as in v1's plan.)
+54726:// ranch nodes (wiring.phext record order) — REVIEW-1 #12. Only the
+54731:// ranch nodes (wiring.phext record order) — REVIEW-1 #12. Only the
+54735:// the 9-component phext space (Will, 2026-11-24: "everything in
+54738:// derived from the SHAPE of CYOA (choose-your-own-adventure.phext,
+54826://   666 {6,6,6} the Blade Guide — CYOA choose-your-own-adventure.phext
+56855:// store is one append-only scroll on the shared chart phext (the
+56950:// teleports it back. The correction window above cannot cover that
+57185:// already runs on. (a) also covers a crafter's own supersession:
+58255:// ---------- the world, written out: a .phext copy (2026-11-26) -----
+58256:// The Esc menu's "Save the world to .phext": the whole local world —
+58259:// real phext document. The serializer is the estate's own implode
+58260:// (the same state machine as build_artifacts_phext.py and its
+58267:function phextImplode(scrolls) {
+58390:  const text = phextImplode(scrolls);
+58516:// coordinate is grouped by stride three (the three phext triplets
+58722:  // phext.gumroad.com/l/nova-fox. License verification is
+59333:    effect: "The shield of the set: raised, it covers the friend beside you as well as yourself." },
+59535://  * SSO handoff: phext.tech's /api/game-login (game3.js loginUrl,
+59537://    phext-edit's /api/session who is signed in and returns with a
+59557:const GAME_HOME_URL = "https://fox.phext.io/";
+60182:// ===== player forms: the phext a fox wears (source: forms.js) =====
+60183:// ---------- player forms (demo6): a fox is a small phext --------------------
+60185:// any description, written as phext, that renders within a
+60187:// 4 KB of phext. And: "make a player form editor that gives
+60189:// multiversal phext."
+60191:// A form IS a phext. Its scrolls live in one coordinate
+60203:// phext is written as text: a line that is exactly a coordinate
+60216:// The ruled baseline is 4 KB of phext and a box of exactly
+60238:  // Will's ruled baseline (2026-11-26): 4 KB of phext, and a
+60274:// The cap is on BYTES of phext, not characters — a fox drawn in
+60711:// 234 characters of phext, grid and all.
+60936:// chart — is loading a stranger's phext: it is clamped through
+60973:// form|<name>|<ts>|<base64 of the phext>. The latest line for a
+61384:// A recording saved as phext-shaped text: a header of named lines,
+63511:const WIKI_FEEDBACK_URL = "https://fox.phext.io/wiki/feedback";
+63582:// discovered the way echolocation discovers a room: send a signal,
+63904:const MUSIC_MANIFEST = {"ee": "1361", "base": "assets/1361/music/", "totalBytes": 7807978, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}]};
+63927:const NF_SHIP_EE = "NF_SHIP_EE:1361";
+63928:const SHIP_EE = NF_SHIP_EE.split(":")[1];
+64541:    const p = fetch(man.base + file).then((r) => {
+65208:    const attempt = (n) => fetch(L.base + info.file).then((r) => {
+65984:// ---------- the shared chart: phext.tech backend ----------------------------
+65986:// on the shared chart phext hosted at phext.tech (Will's ruling,
+65990:// dedicated SQ host holding nova-phox-world, wired into phext.tech
+66001:  base: "https://phext.tech",
+66002:  phext: "nova-phox-world",
+66033:// Saving to the shared chart requires a phext.tech login — or a
+66035:// phext.tech's own: the game sends the player, top-level, to
+66036:// /api/game-login on phext.tech; the platform's gateway there asks
+66037:// phext-edit's /api/session who is signed in and, if somebody is,
+66165:    const r = await fetch(`${BACKEND.base}/api/v2/version`, {
+66208:    const r = await fetch(`${BACKEND.base}/api/v2/license-session`, {
+66274:        const r = await fetch(
+66275:          `${BACKEND.base}/api/v2/insert?p=${BACKEND.phext}&c=${BACKEND.logCoord}`,
+66293:        const r = await fetch(
+66294:          `${BACKEND.base}/api/v2/insert?p=${BACKEND.phext}&c=${BACKEND.boardCoord}`,
+66307:      const r = await fetch(
+66308:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.boardCoord}`,
+66329:        const r = await fetch(
+66330:          `${BACKEND.base}/api/v2/insert?p=${BACKEND.phext}&c=${seg.coord}`,
+66350:        const r = await fetch(
+66351:          `${BACKEND.base}/api/v2/insert?p=${BACKEND.phext}&c=${seg.coord}`,
+66368:      const r = await fetch(
+66369:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.purchaseCoord}`,
+66378:      const r = await fetch(
+66379:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.ecoCoord}`,
+66388:      const r = await fetch(
+66389:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.solverCoord}`,
+66399:      const r = await fetch(
+66400:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+66411:      const r = await fetch(
+66412:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.tunnelCoord}`,
+66420:      const r = await fetch(
+66421:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.geoCoord}`,
+66429:      const r = await fetch(
+66430:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.genCoord}`,
+66438:      const r = await fetch(
+66439:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.formCoord}`,
+66444:      const r = await fetch(
+66445:        `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.ideaCoord}`,
+66615:  const r = await fetch(`${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${coord}`,
+66679:    const r = await fetch(`${BACKEND.base}/api/v2/collect`, {
+66828:// (sub + name, minted from the phext.tech session). xFactorLogin
+66832:// nothing answers no-match and nothing renders. If phext.tech's
+66873:    const r = await fetch(`${BACKEND.base}/api/v2/xfactor`, {
+66902:    const r = await fetch(
+66903:      `${BACKEND.base}/api/v2/select?p=${BACKEND.phext}&c=${BACKEND.gravityCoord}`,
+69332:// recovery the fall-catch uses, offered as a verb (Esc menu +
+69358:  // placement path the fall-arrest does not cover.) Every caller
+69394:  // is hit" — a FULL-screen red flash (#dmg now covers the screen,
+69531:// jump, a ledge, flight — and the dash's untouchable breath covers
+70110:// "too deep to shape" covered three different refusals (the floor
+72878:// ---------- player forms: the phext a fox wears (demo6) -------------------------
+73115:  // The meter: where the phext stands against both lines.
+73119:    `${standing.bytes.toLocaleString()} bytes of phext — the ruled line is ${L.capBaselineBytes.toLocaleString()}, ` +
+73126:    msg = standing.parsed.errors[0] || "the phext doesn't parse yet";
+73135:      if (standing.cap === "leeway") bits.push("more phext than the ruled 4 KB");
+73207:      ? "the preview waits for a phext that parses" : "";
+73276:      // The hard stop: the editor will not hold more phext
+73280:        formNote(`too much phext — the editor stops at ${FORM_LIMITS.capCeilingBytes.toLocaleString()} bytes, and that paste didn't land`);
+73291:        formNote(r.reason === "cap" ? "too much phext — past even the leeway's ceiling"
+73293:          : "the phext doesn't parse yet — the line above says where");
+73425://      at phext.tech under your phext.tech login;
+73443:    // demo6: the worn form's phext rides in the copy too — a
+73538:// Save the world to .phext · Merge the local game to fox.phext.io ·
+=== PAGE3 GREP ===
+=== LOADER3 GREP ===
+18:  #nf-cover-poster {
+20:    aspect-ratio: 16 / 9; object-fit: cover;
+57:    <img id="nf-cover-poster" src="assets/cover.jpg" alt="Nova Fox cover art">
+164:  const resp = await fetch(LOADER.packageUrl);

@@ -1,0 +1,473 @@
+=== BARROW: oldest commits touching the string (entry point) ===
+f32f6f7 Nova Fox canonical home: design, engine, builds, audio, reports, art (EE 966)
+1e312bf Nova Fox everything ship EE 987: demo24 — Esc menu (demo13) + narration, Joy Voice 1 (demo22) + speedrun (demo16) + Joy banter (demo17, takes hooked as JOY-###) + AWEF scheme preference (demo19) + telling door at registry coordinate 1.1.1/1.1.7/1.1.1 (demo23) merged on the EE 974 tree; unit 429/429 on aletheia-core; e2e via Jenkins nova-fox-e2e (menu 33/0, scheme 30/0, feature probe 32/0; full-suite failures a subset of the pristine demo20 baseline's — the portal cluster is a harness-environment property)
+b03c130 Nova Fox demo26: AWEF mapping corrected to Will's canonical text (EE 995) — F forward / A back / W left / E right (ruling 2026-11-26 19:25 CST: 'F is for forward'); both direction tables, toasts, and the rift walk probe follow the authored mapping; WASD untouched; unit 435/435 (6 new pins assert the authored mapping); e2e via Jenkins (nova-fox-e2e-demo26-scheme #1 30/0 SUCCESS; nova-fox-e2e-demo26 #1 full suite 79/8 = demo24 baseline set); builder rule added to BUILD-QUEUE.md; FEATURE-STATUS scheme row updated
+0ae6f78 Nova Fox demo29: EE 995 feedback batch (EE 1023) — intro plays once per game (guide persists), Esc menu fixed at the pointer-lock seam (+ touch button), distinct ROYGBIV realms (terrain profiles; Nova/Ashfall byte-identical), portal panel (one action to the 10 rift portals), walk-through wormhole rift (kaleidoscope cylinder passage, abort by stepping back), Joy visible (aperture wisp), enemies engage permanently in the player's sphere + random-interval rises, powerup sound + center-text announcement, the Small Sword at spawn; GTM kept; unit 466/466; Jenkins probe nova-fox-e2e-demo29-probe #2 29/0; full suite 79/8 = demo26 baseline set (log-diff identical); seeded from demo26+GTM lineage per Will's dispatch-now ruling — rebase onto demo28 owed when it lands
+ed482d6 Phone playability fix (demo30, EE 1032): console closes on touch (close button + toggle, full input release), runall cancellable from a touch stop button, note pads register tunes on touch as keys do, small-screen layout corrections; inverted playability proven and fixed (IP-1 rift anchoring to the gravity surface, IP-2 span-aware quest/speedrun reach, IP-3 vault cap over the barrow shaft); gravity once-per-day rule verified to match the ruling exactly, unchanged. Rebased onto shipped demo29 (EE 1023) per first-to-ship-gets-the-cake. Unit 485/485 (466 demo29 baseline + 19 pins); Jenkins nova-fox-e2e #15 full suite 79/8 = baseline set, #18 touch probe 29/0 SUCCESS (inverted wormhole round trip lands on the vault); GTM kept. Staged EE 1032, sha256 5b6248fa2ff5424f359e395979e4eee108ef50e7bfe78cdc8b39de6672e9cfc1
+=== BARROW: speedrun.js beat table context ===
+
+export const RUN_START_RULE =
+  "clock starts on first movement after arming at Arrival, Nova Prime";
+export const RUN_FINISH_RULE =
+  "reach the Deep Stone (the Nova Heart) in the barrow — the checkQuest near-box";
+
+// Split beats, in the order a run can meet them. BEAT-quest is the
+// finish beat when it fires (first completion only).
+export const RUN_SPLITS = [
+  { beat: "BEAT-cross-ashfall", name: "Ashfall Haven" },
+  { beat: "BEAT-barrow", name: "The Barrow Hall" },
+  { beat: "BEAT-guardian-kill", name: "The Shadow Falls" },
+];
+export const RUN_FINISH_BEAT = "BEAT-quest";
+
+export function splitForBeat(beat) {
+  return RUN_SPLITS.find((s) => s.beat === beat) || null;
+}
+
+// The finish test, mirroring Subspace.checkQuest (world.js) exactly:
+// block coords within 2 / 2 of the stone in x / z, 3 in y.
+export function deepStoneNear(bx, by, bz, stone) {
+  return (
+    Math.abs(bx - stone.x) <= 2 &&
+    Math.abs(bz - stone.z) <= 2 &&
+    Math.abs(by - stone.y) <= 3
+=== BARROW: PLAN.md hit ===
+459:  BEAT-cross-ashfall "Ashfall Haven" · BEAT-barrow "The Barrow
+=== MOTION: _monsterStep body ===
+  _monsterStep(m, pcx, pcy) {
+    const dx = pcx - m.gx, dy = pcy - m.gy;
+    if (dx === 0 && dy === 0) return;
+    const sx = Math.sign(dx), sy = Math.sign(dy);
+    // EE 1034 (item 3): the greedy axes first, then the diagonal
+    // (cutting the corner is cutting the fox off), then wall-slides
+    // — steps along the obstacle that do not give ground. A thing
+    // that used to freeze against a rise now works around it.
+    const axes =
+      Math.abs(dx) >= Math.abs(dy)
+        ? [{ x: sx, y: 0 }, { x: 0, y: sy }]
+        : [{ x: 0, y: sy }, { x: sx, y: 0 }];
+    axes.push({ x: sx, y: sy }, { x: 0, y: -sy }, { x: -sx, y: 0 });
+    const dist = (x, y) => Math.abs(pcx - x) + Math.abs(pcy - y);
+    const fromScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
+    for (const a of axes) {
+      if (a.x === 0 && a.y === 0) continue;
+      const nx = m.gx + a.x, ny = m.gy + a.y;
+      // F-GAME-44 (EE 1368): minimum separation — a step may
+      // never land on the fox's own cell. The refusal sits in the
+      // one step discipline every movement path shares (pursuit,
+      // search, drift home, the guardian's stalk alike — the
+      // simpler uniform rule, stated in the MR), so a monster
+      // holds at the adjacent cell: 1 cell = 2 blocks, inside the
+      // 2-cell lunge range, where combat and the fox's strike
+      // both still reach.
+      if (this._playerCell && nx === this._playerCell.x && ny === this._playerCell.y) continue;
+      // Only the diagonal may hold its ground; every other step
+      // must close distance or keep it — never retreat.
+      const diagonal = a.x !== 0 && a.y !== 0;
+      if (!diagonal && dist(nx, ny) > dist(m.gx, m.gy)) continue;
+      if (!this._monsterPassable(m, nx, ny)) continue;
+      m.gx = nx;
+      m.gy = ny;
+      const toScroll = `${Math.floor(m.gx / LIFE_N)},${Math.floor(m.gy / LIFE_N)}`;
+      if (toScroll !== fromScroll) {
+        this.log("press-in", `${realmById(m.realmId).name} ${toScroll}`,
+          "the dark thing crosses from the next page, unfelt until seen");
+      }
+      return;
+    }
+  }
+
+  // Recoil after contact: step away from the player, in subspace.
+  _monsterStepBack(m, away) {
+    const tries = [
+      { x: away.x, y: 0 }, { x: 0, y: away.y }, { x: away.x, y: away.y },
+    ];
+    for (const a of tries) {
+      if (a.x === 0 && a.y === 0) continue;
+      const nx = m.gx + a.x, ny = m.gy + a.y;
+      if (this._monsterPassable(m, nx, ny)) {
+        m.gx = nx;
+        m.gy = ny;
+        return;
+      }
+    }
+  }
+
+  _monsterPassable(m, gx, gy) {
+    const bx = gx * 2 + 1, bz = gy * 2 + 1;
+    if (m.kind === "guardian") {
+      // The guardian keeps the hall.
+      return bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 &&
+        bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1;
+    }
+    // Surface things walk the surface AS EDITED: a step is fine if
+    // the ground — the replayed record's ground, not generation's
+    // ghost — doesn't jump by more than a body-height (EE 1088, P-3).
+    const cur = this.groundHeightAt(m.realmId, m.gx * 2 + 1, m.gy * 2 + 1);
+    const nxt = this.groundHeightAt(m.realmId, bx, bz);
+    return Math.abs(nxt - cur) <= 3;
+  }
+
+  // EE 1088 (P-3): the surface height of one block column in the
+  // world AS EDITED — the ground a monster stands on is the ground
+  // the player shaped. Layers resolve exactly as genChunk stamps
+  // them: local overrides over the geometry record (P-1's resolved
+  // layer, when this Subspace carries one) over base generation. A
+  // realm carrying neither edits nor a record returns heightAt
+  // untouched, so the unedited world paths exactly as shipped.
+  groundHeightAt(realmId, bx, bz) {
+    const h = heightAt(realmId, bx, bz);
+=== MOTION: pursuit caller (speed loop) ===
+  // engagement facing, not a turn. Standing on the target cell
+  // turns nothing: there is no direction to face.
+  _turnMonster(m, tx, ty) {
+    if (tx === m.gx && ty === m.gy) return;
+    const desired = Math.atan2(ty - m.gy, tx - m.gx);
+    m.heading = turnHeadingToward(m.heading, desired);
+  }
+
+  // EE 1088 (P-3): the search. The pack has lost the fox; it goes to
+  // where he was last known and works the ground briefly — a ring of
+  // waypoints around the place, time-sliced so one unreachable point
+  // (a trench the player dug is a wall to the searcher too) never
+  // eats the whole search — then gives up: the memory clears and the
+  // shipped drift home resumes. Written in the log at both ends.
+  _monsterSearch(m, speed) {
+    if (m.mode === "hunt") {
+      m.mode = "search";
+      m.searchTicks = SEARCH_TICKS;
+      this.log("search", `${realmById(m.realmId).name} ${m.lastKnown.x * 2 + 1},${m.lastKnown.y * 2 + 1}`,
+        "the pack has lost the fox — it searches where he was last known");
+    }
+    if (--m.searchTicks <= 0) {
+      m.mode = null;
+      m.lastKnown = null;
+      m.searchTicks = 0;
+      this.log("give-up", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+        "the search cools — the pack disperses, each to where it rose");
+      return;
+    }
+    const lk = m.lastKnown;
+    let tx = lk.x, ty = lk.y;
+    if (m.gx === lk.x && m.gy === lk.y) {
+      // At the place: work the ring. The slice turns every 15 ticks.
+      const RING = [[2, 0], [0, 2], [-2, 0], [0, -2],
+                    [2, 2], [-2, 2], [2, -2], [-2, -2]];
+      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+      tx = lk.x + RING[idx][0];
+      ty = lk.y + RING[idx][1];
+      if (m.gx === tx && m.gy === ty) return; // holding this waypoint
+    }
+    for (let step = 0; step < speed; step++) this._monsterStep(m, tx, ty);
+  }
+
+  // --- monsters ------------------------------------------------------------
+
+  spawnMonster(realmId, gx, gy, kind) {
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,
+      engaged: false, // EE 995: set once it enters the fox's sphere; F-GAME-33: clears again on disengage (see _disengage)
+      beyondTicks: 0, // F-GAME-33: consecutive in-realm ticks spent beyond the engage radius while engaged
+      reengageTicks: 0, // F-GAME-42: ticks left in the post-disengage hysteresis window (0 = free to engage)
+      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+      // A2-MONSTER: the fight clock — ticks in this fight, the morph
+      // stage they have earned, the action cycle, brace and recoil.
+      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+      // THE FLICKER: its fixed burst/stop beat — clock, current state,
+      // and the burst target captured at the burst's start.
+      _flickerClock: 0, _flickerBursting: kind === "flicker", _flickerTarget: null,
+      guardTicks: 0, recoilTicks: 0, hurtSeq: 0,
+      phase: 1 + (kernels.hash(`phase|${this._monsterSeq}`) % 2),
+      alive: true,
+      // EE 1034 (item 3): a surface thing takes TWO hits now — a
+      // fight, not a swat. F-GROK-9: a glimmer takes THREE now —
+      // the sword and the bare paw take three landed strikes, the
+      // Lance (damage 2) two — so a fought glimmer lives past its
+=== MOTION: heading state (tuning v2) ===
+368:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+369:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+376:// F-GAME-41 (EE 1364): monster heading — a state every hunting
+381:// facing both read the same heading.
+387:export function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
+388:  if (heading === null || heading === undefined || !isFinite(heading)) return desired;
+389:  const d = angleWrap(desired - heading);
+391:  return heading + Math.sign(d) * cap;
+393:export function headingAimCell(m, dist = 8) {
+394:  return { x: Math.round(m.gx + Math.cos(m.heading) * dist),
+395:           y: Math.round(m.gy + Math.sin(m.heading) * dist) };
+398:  if (m.heading === null || m.heading === undefined || !isFinite(m.heading)) return 0;
+399:  return Math.abs(angleWrap(Math.atan2(ty - m.gy, tx - m.gx) - m.heading));
+401:// The mesh's yaw for a subspace heading: the view's convention is
+402:// atan2(dx, dz) - PI/2 over world axes, and a cell heading's
+404:export function monsterMeshYaw(heading) {
+405:  return Math.atan2(Math.cos(heading), Math.sin(heading)) - Math.PI / 2;
+1605:        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+1650:        // F-GAME-41: the aim is then bent through the heading —
+1651:        // the heading turns toward the fox's cell by at most
+1653:        // cell along the heading, so the path curves smoothly
+1690:        // bursting flicker's heading bends toward its CAPTURED
+1695:        const aim = (m.gx === tx && m.gy === ty) ? { x: tx, y: ty } : headingAimCell(m, 8);
+1705:        // The steps run along the heading but stop ON the fox's
+1987:  // F-GAME-41 (EE 1364): turn the monster's heading toward a cell
+1988:  // by at most the turn cap. A monster with no heading yet (it has
+1989:  // never hunted) takes the desired heading whole — that is its
+1995:    m.heading = turnHeadingToward(m.heading, desired);
+2047:      heading: null, // F-GAME-41: the monster's facing in subspace cell space (radians); born on engagement, turned at the cap
+2218:    // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+=== PORTALS: chordTarget body ===
+export function chordTarget(sub, realmId, sx, sy, chord, currentChord) {
+  const sorted = [...chord].sort((a, b) => a - b);
+  const isBridge =
+    sorted.length === BRIDGE_CHORD.length &&
+    sorted.every((n, i) => n === BRIDGE_CHORD[i]);
+  if (isBridge) {
+    if (realmId === "nova") return { type: "realm", realmId: "ashfall" };
+    if (realmId === "ashfall") return { type: "realm", realmId: "nova" };
+  }
+  const h = kernels.hash(`${realmId}|chord|${sorted.join(",")}`);
+  let dx = (h % 5) - 2;
+  let dy = ((h >> 3) % 5) - 2;
+  if (dx === 0 && dy === 0) dx = 1;
+  // Portal codes (EE 1339): the pre-check stands ahead of BOTH the
+  // stay replay and the hash pocket-hop, so a code routes to its
+  // effect even from the pocket it last opened. The Round Rift's
+  // destination is the fox's own scroll — the loop comes home; the
+  // other pocket kinds land on the pocket the hash names, flagged
+  // portal so the crossing itself (game3 doCross) runs their
+  // effect. The Workshop kind (EE ~1395) is not a pocket at all:
+  // its destination is the Workshop realm's Arrival.
+  const portal = portalCodeFor(sorted);
+  if (portal) {
+    if (portal.kind === "workshop") {
+      // Scroll (0,0), block (8,8): ARRIVAL.workshop, named here as
+      // the target's realm + home scroll; game3's portalDestInfo
+      // resolves a workshop portal target to that Arrival, and
+      // doCross runs it as a realm crossing through the standing
+      // rift — both ends planted, not a one-way trip. From inside
+      // the Workshop the same target names its own Arrival, so
+      // the tune can never strand the fox.
+      return { type: "portal", code: portal.code, kind: portal.kind,
+        realmId: "workshop", sx: 0, sy: 0, chord: sorted };
+    }
+    if (portal.kind === "round") {
+      return { type: "portal", code: portal.code, kind: portal.kind,
+        realmId, sx, sy, chord: sorted };
+    }
+    return { type: "portal", code: portal.code, kind: portal.kind,
+      realmId, sx: sx + dx, sy: sy + dy, chord: sorted };
+  }
+  if (currentChord &&
+      sorted.length === currentChord.length &&
+      sorted.every((n, i) => n === currentChord[i])) {
+    return { type: "stay" };
+  }
+  return { type: "pocket", realmId, sx: sx + dx, sy: sy + dy, chord: sorted };
+}
+
+// ---------- realmgen: the world's character, recorded (P-5) -----------------
+// Feature 5's record: each realm's generation parameters (REALM_GEN
+// above) stated on the shared chart, on the realmgen scroll
+// (1.1.1/1.1.10/1.1.1, allocated by the scroll registry). The grammar
+// mirrors the geometry scroll's discipline: one append-only line
+// per realm, a defensive parse, last line per realm wins on resolve.
+//
+// Generation NEVER reads this scroll. A realm's shape derives from
+// its identity (realmGenParams) — that derivation is why every
+// client generates the same realm, downloaded or hosted, online or
+// off. The scroll is the world's public statement of its own
+// character: any client can read it back and check it against the
+// derived record (realmGenAgrees), and the game's reconcile queues
+// the derived line for any realm whose standing line is missing or
+// disagrees — the record heals itself at boot, in identical bytes
+// from every fox. A forged line can dirty the record's agreement;
+// it can never move a hill.
+
+const GEN_MODES = new Set(["roll", "ridge", "terrace", "channel"]);
+const GEN_CANOPY_FORMS = new Set(["oak", "willow", "pillar", "none"]);
+// The canonical parameter string a realmgen line carries — the
+// record's comparable form (density in thousandths, the meadow
+// thresholds in hundredths, so the line is all integers and names).
+export function realmGenKey(p) {
+  return [p.mode, p.base, p.amp, p.amp2,
+    Math.round((p.density || 0) * 1000),
+    Math.round((p.lushT || 0) * 100),
+    Math.round((p.dryT || 0) * 100),
+    p.strataPeriod || 0, p.canopy].join("|");
+}
+export function realmGenLine(realmId, crafter, ts) {
+  return `rgen|${realmId}|${realmGenKey(realmGenParams(realmId))}|${crafter}|${ts}`;
+}
+export function parseRealmGenScroll(text) {
+  const out = [];
+  for (const raw of String(text || "").split("\n")) {
+    const line = raw.trim();
+    if (!line.startsWith("rgen|")) continue;
+    const f = line.split("|");
+    if (f.length !== 13) continue;
+    const realmId = f[1], mode = f[2], canopy = f[10];
+    const crafter = f[11];
+    if (!realmById(realmId) || !GEN_MODES.has(mode) ||
+        !GEN_CANOPY_FORMS.has(canopy) || !crafter) continue;
+    const nums = [f[3], f[4], f[5], f[6], f[7], f[8], f[9], f[12]].map(Number);
+    if (nums.some((n) => !Number.isFinite(n))) continue;
+    out.push({
+      realmId,
+      key: [mode, nums[0], nums[1], nums[2], nums[3], nums[4], nums[5], nums[6], canopy].join("|"),
+=== PORTALS: doCross body ===
+function doCross(target, opts = {}) {
+  flashPortal();
+  // The Workshop (EE ~1395): a workshop portal target crosses as a
+  // REALM crossing to the Workshop — the least-special seam: the
+  // realm branch below already lands a viaLink crossing at the far
+  // end's ground (the Workshop's Arrival, planted by openRift),
+  // applies the destination's sky, and leaves the standing rift
+  // behind the fox for the way back. The code/kind ride along so
+  // the crossing is recorded as the portal code's, like the pocket
+  // kinds record theirs.
+  if (target.type === "portal" && target.kind === "workshop") {
+    target = { type: "realm", realmId: "workshop",
+      code: target.code, kind: target.kind };
+  }
+  if (target.type === "realm") {
+    const from = state.realm;
+    state.realm = target.realmId;
+    sub.log("cross", realmName(state.realm),
+      `the bridge tune carries you from ${realmName(from)}`);
+    state.pocketChord = null;
+    state.pocketScroll = null;
+    if (target.code) {
+      state.lastPortal = { code: target.code, kind: target.kind };
+      sub.log("portal", realmName(state.realm),
+        `portal code ${target.code} (${target.kind}) crossed`);
+    }
+    if (target.realmId === "workshop") {
+      // EE ~1396: at each entry the Workshop's lights initialize
+      // from the OS preference, before applyRealmSky (below)
+      // applies the register; the toggle owns it until the fox
+      // leaves.
+      state.workshopLights = workshopLightsInitial(osPrefersLight());
+    }
+    if (opts.viaLink) {
+      // Through a standing door (Will, 2026-11-24): you step out
+      // at the far end's ground, and the door stays standing —
+      // respawnAtArrival would fold it and drop you at Arrival.
+      const land = opts.land;
+      state.pos.set(land.landX,
+        surfaceStandY(state.realm, land.landX, land.landZ),
+        land.landZ);
+      state.vel.set(0, 0, 0);
+      ensureNeighborhood(state.realm,
+        scrollOfBlock(land.landX), scrollOfBlock(land.landZ));
+    } else {
+      respawnAtArrival();
+    }
+    enterRealmGravity(state.realm);
+    applyRealmSky();
+    for (const [, mesh] of monsterMeshes) scene.remove(mesh);
+    monsterMeshes.clear();
+    playBeat(state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
+    toast(BEAT_LINES[state.realm === "ashfall"
+      ? "BEAT-cross-ashfall" : "BEAT-cross-nova"], 8000);
+    banterVis.clear(); // the old realm's glimpses end at the seam
+    banterAirStart = 0; // a crossing is not a fall
+    banterFire({ type: "cross", from, to: state.realm,
+      viaLink: !!opts.viaLink, inverted: state.gravDir < 0,
+      ambience: banterAmbience(state.realm), fromAmbience: banterAmbience(from) });
+    guideNotify("realm");
+    applyDialReading();
+    joyMorseOnExplore("enter");
+  } else {
+    sub.getScroll(state.realm, target.sx, target.sy, true);
+    state.pocketChord = target.chord;
+    state.pocketScroll = { sx: target.sx, sy: target.sy };
+    const cx = target.sx * SCROLL + SCROLL / 2, cz = target.sy * SCROLL + SCROLL / 2;
+    state.pos.set(cx + 0.5, heightAt(state.realm, cx, cz) + 1.01, cz + 0.5);
+    state.vel.set(0, 0, 0);
+    ensureNeighborhood(state.realm, target.sx, target.sy);
+    if (target.type === "portal") {
+      // Portal codes (EE 1339, PORTAL-CODES-DESIGN.md): the arrival
+      // above is the ordinary pocket arrival — the code's effect
+      // rides it, in the world's terms, on the surfaces the world
+      // already has (the announcement card, the toast, the log).
+      state.lastPortal = { code: target.code, kind: target.kind };
+      sub.log("portal", `${realmName(state.realm)} ${target.sx},${target.sy}`,
+        `portal code ${target.code} (${target.kind}) crossed`);
+      if (target.kind === "blade-guide") {
+        // The minimal faithful translation (the note flags it as
+        // translation, not quotation): a steward encounter, not a
+        // place. Aetheris meets the fox on the far side, and the
+        // blade severs one carried thing whose work is done — a
+        // spent Ward Charm if he carries one; otherwise the hold
+        // of the pocket's own tune, cut so no pocket holds him.
+        showPowerup("AETHERIS — THE BLADE GUIDE");
+        if (state.charms.ward && state.wardCharge <= 0) {
+          state.charms.ward = false;
+          toast("Aetheris, the Blade Guide, meets you. The blade falls once — the spent Ward Charm you carried is cut away, and you stand lighter.", 8000);
+        } else {
+          state.pocketChord = null;
+          state.pocketScroll = null;
+          toast("Aetheris, the Blade Guide, meets you. The blade falls once — the tune that held this place is cut. No pocket holds you here.", 8000);
+        }
+      } else if (target.kind === "call") {
+        // The Call: the place was dormant until called — its scroll
+        // is generated and its neighborhood raised by the arrival
+        // itself (getScroll / ensureNeighborhood, above); the wake
+        // is announced as the passage names it.
+        showPowerup("HELLO, WORLD");
+        toast("The Call is answered — Hello, World. What slept in this place wakes: the lights come up, and the place begins.", 8000);
+      } else if (target.kind === "weave") {
+        toast("You cross by the Weave — a spiral of interlocked, glowing anchors, laid out like a tapestry — and arrive where the threads meet.", 8000);
+      } else if (target.kind === "round") {
+        toast("The Round Rift brings you around full circle — back at your own threshold, one turn older. The loop has teeth: it does not let go unchanged.", 8000);
+      } else {
+        toast(BEAT_LINES["BEAT-pocket"], 6000);
+      }
+    } else {
+      playBeat("BEAT-pocket");
+      toast(BEAT_LINES["BEAT-pocket"], 6000);
+    }
+    banterAirStart = 0; // a crossing is not a fall
+    banterFire({ type: "pocket" });
+    guideNotify("pocket");
+  }
+  syncHud();
+  syncReadout();
+}
+
+=== PORTALS: realm assignment sites in game3.js ===
+1034:    return this.patternFromDensity(realmGenParams(realmId).density);
+1802:  if (state.realm === "nova") {
+1843:    startVisible: state.realm === "nova" && startDist <= 100 &&
+1846:    lookTowardStart: state.realm === "nova" && startDist > 10 && startDist <= 150 &&
+1849:    inHall: state.realm === "nova" && inDungeon(bx, bz),
+1851:    ambienceCinders: state.realm === "ashfall" });
+3000:async function enterRealmGravity(realmId) {
+3012:      if (state.realm === realmId) {
+3132:    if (line && line.key === realmGenKey(realmGenParams(r.id))) continue;
+3133:    queueEcoLine(BACKEND.genCoord, realmGenLine(r.id, playerName, Date.now()));
+4185:  tellingDoor.visible = state.realm === "nova";
+5105:  const show = state.realm === "nova" && !sub.questDone && !playerInHall();
+6423:      inHall: state.realm === "nova" && inDungeon(px, pz) });
+6555:  return state.realm === DUNGEON.realm &&
+7289:  if (state.realm === daily.realmId &&
+7302:    inHall: state.realm === "nova" &&
+7337:    state.realm = target.realmId;
+7372:    playBeat(state.realm === "ashfall" ? "BEAT-cross-ashfall" : "BEAT-cross-nova");
+7373:    toast(BEAT_LINES[state.realm === "ashfall"
+7660:    state.realm = realmId;
+7946:    until: () => state.realm === "ashfall",
+7954:    until: () => state.realm === "nova",
+8395:  const inside = state.realm === "nova" && inDungeon(state.pos.x, state.pos.z);
+11347:  if (introScreen) introScreen.visible = state.realm === "nova";
+11974:  state.realm = "nova";
+12087:    const inDung = state.realm === DUNGEON.realm &&
+12105:    if (state.realm === DUNGEON.realm &&
+12330:    inHall: state.realm === "nova" && inDungeon(state.pos.x, state.pos.z) }),
+12357:  realmGenState: () => ({ online: BACKEND.online, rows: BACKEND.genRows.length,
+12359:    agrees: realmGenAgrees(genKnownRecords()) }),

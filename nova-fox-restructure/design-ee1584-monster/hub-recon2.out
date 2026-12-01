@@ -1,0 +1,114 @@
+##### builds/demo114/world.js 4940 lines
+102:   // offers (game3's PORTAL_ORDER never names it) and it carries
+112:   // the eleven the realm map offers (game3's PORTAL_ORDER never
+119:   // (PORTAL_ORDER never names it). Its coordinate is the Codex
+242: export const REALM_PALETTES = {
+291:   const nc = REALM_PALETTES[realmId] || HOME_PALETTE;
+391: export const MONSTER_ACCEL = { surface: 1.0, flicker: 2.0, husk: 0.5, bracehold: 0.5, guardian: 1.0, withe: 2.0 }; // THE WITHE: the flicker's spool value (2.0) on a continuously-moving hunter — no burst clock, no stop
+394: export function monsterAccelFor(m) { return MONSTER_ACCEL[m.kind] ?? 1.0; }
+510: export const FIGHT_STAGE_TICKS = {
+526: export const FIGHT_STAGE_NAMES = {
+542: export const MONSTER_ACTIONS = {
+558: export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6 };
+561:   const th = FIGHT_STAGE_TICKS[kind] || [];
+571:   const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+754: // Meadow-mix realms (REALM_GEN mix === "meadow"): the gummy bears'
+891: // REALM_GEN. Verticality (mode + measures), feature density and
+899: // and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
+901: export const REALM_GEN = {
+930:   return REALM_GEN[realmId] || REALM_GEN.nova;
+932: export const REALM_TERRAIN = Object.fromEntries(Object.entries(REALM_GEN)
+942: // character (REALM_GEN.strataPeriod); the phase is derived from the
+1025: // WORLDGEO-DESIGN-EE1311 §3: REALM_GEN and the historical height
+1107: // stay REALM_GEN's — the named differences stay named.
+1272:     this.monsters = []; // monster records (see spawnMonster)
+1347:         this._realmSurfaceCount(realmId) < REALM_SURFACE_CAP) {
+1375:       // hash says so (one in four — see huskRises).
+1376:       const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+1378:         : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1379:           ? "flicker" // THE FLICKER: a Nova Prime scroll that would rise a surface thing rises a flicker instead when its hash says so (one in five — see flickerRises)
+1380:           : realmId === "delta" && undercutRises(r.seed, sx, sy)
+1381:             ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+1382:             : realmId === "trust" && stratumRises(r.seed, sx, sy)
+1383:             ? "stratum" // THE STRATUM: a Trust Fall scroll that would rise a surface thing rises a stratum instead when its hash says so (one in four — see stratumRises)
+1384:             : realmId === "elven" && thicketRises(r.seed, sx, sy)
+1385:             ? "thicket" // THE THICKET: an Elven Path scroll that would rise a surface thing rises a thicket instead when its hash says so (one in four — see thicketRises)
+1386:             : realmId === "willow" && witheRises(r.seed, sx, sy)
+1387:             ? "withe" // THE WITHE: a Best Willow scroll that would rise a surface thing rises a withe instead when its hash says so (one in four — see witheRises)
+1388:             : realmId === "orchid" && bloomRises(r.seed, sx, sy)
+1389:             ? "bloom" // THE BLOOM: an Orchid Flow scroll that would rise a surface thing rises a bloom instead when its hash says so (one in four — see bloomRises)
+1390:             : realmId === "plain" && reachRises(r.seed, sx, sy)
+1391:             ? "reach" // THE REACH: a Plain View scroll that would rise a surface thing rises a reach instead when its hash says so (one in four — see reachRises)
+1392:             : realmId === "halycon" && paleRises(r.seed, sx, sy)
+1393:             ? "pale" // THE PALE: a Halycon Vector scroll that would rise a surface thing rises a pale instead when its hash says so (one in four — see paleRises)
+1394:             : realmId === "ni-knight" && pillarRises(r.seed, sx, sy)
+1395:             ? "pillar" // THE PILLAR: a Ni-Knight scroll that would rise a surface thing rises a pillar instead when its hash says so (one in four — see pillarRises); placed BEFORE the bracehold branch, so in Ni-Knight t
+1396:             : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1397:             ? "bracehold" : "surface"; // THE BRACEHOLD: a Ni-Knight or Logos Prime scroll (the two terrace realms) that would rise a surface thing rises a bracehold instead when its hash says so (one in four — see brace
+1398:       if (placeOk) this.spawnMonster(realmId, gx, gy, riseKind);
+1401:       this.spawnMonster(realmId, DUNGEON.guardianCell.gx, DUNGEON.guardianCell.gy,
+1469:   // ticks, no engaged/aggro state \u2014 strikeMonster, _fightTick and
+1493:         if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+1778:       if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1961:       if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
+1990:         if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+1995:           this.spawnMonster(player.realmId, gx, gy, "surface");
+2240:   _realmSurfaceCount(realmId) {
+2355:   spawnMonster(realmId, gx, gy, kind) {
+2444:   monsterVisible(m) {
+2465:   strikeMonster(m, strikerCell = null) {
+2543:   _fightTick(m, pcx, pcy) {
+2544:     const rep = MONSTER_ACTIONS[m.kind] || [];
+2555:         `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" 
+3428: export function huskRises(seed, sx, sy) {
+3442: export function flickerRises(seed, sx, sy) {
+3459: // scroll's own identity, exactly the huskRises idiom.
+3460: export function braceholdRises(seed, sx, sy) {
+3466: // own identity, exactly the huskRises idiom.
+3467: export function undercutRises(seed, sx, sy) {
+3473: // identity, exactly the huskRises idiom.
+3474: export function stratumRises(seed, sx, sy) {
+3480: // identity, exactly the huskRises idiom.
+3481: export function thicketRises(seed, sx, sy) {
+3487: // identity, exactly the huskRises idiom.
+3488: export function witheRises(seed, sx, sy) {
+3494: // identity, exactly the huskRises idiom.
+3495: export function bloomRises(seed, sx, sy) {
+3501: // identity, exactly the huskRises idiom.
+3502: export function reachRises(seed, sx, sy) {
+3508: // identity, exactly the huskRises idiom.
+3509: export function paleRises(seed, sx, sy) {
+3515: // identity, exactly the huskRises idiom.
+3516: export function pillarRises(seed, sx, sy) {
+3624: // Feature 5's record: each realm's generation parameters (REALM_GEN
+3861:   // P-5: the realm's recorded generation character (REALM_GEN) —
+3902:     // recorded mix (REALM_GEN) — the same values, one record —
+4120:   // P-5: the styles are REALM_GEN's density + form, derived here
+##### builds/demo114/game3.js 13597 lines
+175: state.wispId = sub.spawnMonster("nova", 9, 6, "wisp").id;
+991: //     thinned by REALM_GEN[destRealm].density under that rule:
+3361: // realm is generated (REALM_GEN in world.js). Generation derives
+4132: // palette table in world.js (REALM_PALETTES + HOME_PALETTE for
+4811: function buildMonsterMesh(kind) {
+5080: const MONSTER_INTROS = {
+5102:   const intro = MONSTER_INTROS[introKindKey(kind)];
+5107:   if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+5119: function introKindKey(kind) {
+5233:       const vis = sub.monsterVisible(m);
+5247:               m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+5267:       mesh = buildMonsterMesh(m.kind);
+5282:     else if (sub.monsterVisible(m) || revealed) target = 1;
+5348:       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
+6268: // action on its timer tick (world.js _fightTick); here it lands:
+6273: // distance alone (world.js _fightTick is 2D — it has no Y to read),
+6291:       damagePopup(`${FIGHT_STAGE_NAMES[ev.kind][ev.stage]} — it grows more dangerous`, "#ffb37f", ev.monsterId);
+6695:   for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(m, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its br
+6832:   for (let d = 0; d < landed && !killed; d++) killed = sub.strikeMonster(best, { x: cellOfBlock(Math.floor(state.pos.x)), y: cellOfBlock(Math.floor(state.pos.z)) }); // THE BRACEHOLD: the striker's cell rides along — its
+7141:   return sub.monsterVisible(m) || visionReveals(m);
+7240:   // band accents (world.js REALM_PALETTES / paletteFor) — the
+7317:     const mesh = buildMonsterMesh(m.kind);
+7375:       : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+8931: // side (+x) of buildMonsterMesh() -- the design page's named
+10556: const PORTAL_ORDER = ["trust", "ashfall", "logos", "willow", "elven", "delta",
+10564:   $("realms-list").innerHTML = PORTAL_ORDER.map((id) => realmById(id)).filter(Boolean).map((r) => {
+13479:   palettes: () => Object.fromEntries(Object.keys(REALM_PALETTES).map((k) => [k, paletteFor(k)])), // wg7: derived palettes, not the non-color constants table

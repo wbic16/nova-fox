@@ -1,0 +1,722 @@
+---builds/demo114/world.js _fightTick tail spit L2560-2650---
+2560:     const action = rep[(m.actionSeq || 0) % rep.length];
+2561:     m.actionSeq = (m.actionSeq || 0) + 1;
+2562:     const dx = pcx - m.gx, dy = pcy - m.gy;
+2563:     const dist = Math.max(Math.abs(dx), Math.abs(dy)); // Chebyshev, the hunt's own measure
+2564:     const ev = { type: "monsterAction", action, monsterId: m.id, kind: m.kind,
+2565:       damage: 0, stage, gx: m.gx, gy: m.gy, realmId: m.realmId, tick: this.tickCount };
+2566:     // F-GAME-41: the front-arc gate — a tracked strike (lunge,
+2567:     // spit, shadow-spit) connects only with the fox inside
+2568:     // +/-MONSTER_STRIKE_ARC_RAD of the monster's heading at the
+2569:     // strike tick. A monster with no heading yet has never
+2570:     // hunted; it faces its fox by the old rule (error 0). The
+2571:     // guardian's slam is NOT here and takes no gate: it is an
+2572:     // own-cell 3x3 ground AoE applied in the view (game3.js),
+2573:     // avoided by not standing adjacent, not by out-facing it.
+2574:     const inArc = facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD + 1e-9;
+2575:     if (action === "lunge") {
+2576:       // A strike-range action: it connects within two cells. It does
+2577:       // NOT step the thing in subspace — monster movement has one
+2578:       // discipline (the hunt's steps, the snare's split, the husk's
+2579:       // pace), pinned exactly by the suite, and an action that
+2580:       // smuggled extra steps would break all three. The view
+2581:       // carries the lunge's motion (the mesh darts on the event).
+2582:       if (dist <= 2 && inArc) ev.damage = monsterActionDamage(m, 1); // F-GAME-41: distance AND facing
+2583:       this.fightEvents.push(ev);
+2584:     } else if (action === "spit" || action === "shadow-spit") {
+2585:       const range = m.kind === "guardian" ? 12 : (m.kind === "husk" || m.kind === "withe" || m.kind === "reach") ? 9 : 11; // THE REACH: its spit reaches only nine, like the husk's and the withe's — it must close and cross; the 10-11 band is safe footing against it // THE WITHE: its spit falls short like the husk's — range 9; the 10-11 band is safe footing against it
+2586:       if (dist <= range && inArc) { // F-GAME-41: distance AND facing
+2587:         ev.damage = monsterActionDamage(m, m.kind === "guardian" ? 2 : 1);
+2588:         this.fightEvents.push(ev);
+2589:       }
+2590:     } else if (action === "guard" || action === "brace") {
+2591:       m.guardTicks = 3; // braced for the next three ticks; one glance spends it
+2592:       this.fightEvents.push(ev);
+2593:     } else if (action === "roar") {
+2594:       this.fightEvents.push(ev); // no damage: the sound of growing bolder
+2595:     }
+2596:   }
+2597:   drainFightEvents() {
+2598:     const evs = this.fightEvents;
+2599:     this.fightEvents = [];
+2600:     return evs;
+2601:   }
+2602: 
+2603:   // --- the Shadow (EE 1037, item 3) ------------------------------------------
+2604:   // The Unexpected Hall's guardian becomes a real fight. In the
+2605:   // world's terms: the Shadow bears the Heart at its chest, and the
+2606:   // Heart is its weak point (canon — Joy's barrow line: "Find the
+2607:   // Shadow, strike at the Heart"). Most of the time the Heart is
+2608:   // SHUTTERED — guarded, dim, and strikes glance off it. The fight
+2609:   // is a wheel the fox learns to read:
+2610:   //   guard    — it keeps its post by the stone, asleep to the fox.
+2611:   //   stalk    — woken, it comes at the fox (no intercept —
+2612:   //              F-GAME-41: like the hunters, it aims at the
+2613:   //              fox's current cell through its capped heading)
+2614:   //              until it stands in slam reach.
+2615:   //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+2616:   //              still, eyes flaring. The tell is long on purpose:
+2617:   //              the lesson is *move*.
+2618:   //   slam     — one tick: it falls on its own cell and the cells
+2619:   //              beside it. game3 reads slamTick and applies the
+2620:   //              hurt (game3 owns all player hurt); a fox who
+2621:   //              moved a cell, jumped, or dashed is not there.
+2622:   //   exposed  — the slam spends it: 3 ticks (2 in phase 3) with
+2623:   //              the chest-Heart flared full. Strikes land true.
+2624:   //   wind/rush (phase 2+) — after an exposure it lowers, locks its
+2625:   //              line from its (capped) heading at rush start —
+2626:   //              never re-aimed mid-rush — and rushes up to 4 cells
+2627:   //              along it; then it is exposed again, briefly.
+2628:   // Phases derive from hp (guardianPhase): the fight tightens as
+2629:   // the Shadow loses it. If the fox leaves the hall's reach the
+2630:   // wheel sleeps back to guard; the wounds persist.
+2631:   _guardianTick(m, pcx, pcy) {
+2632:     if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+2633:     const b = m.boss;
+2634:     const phase = guardianPhase(m);
+2635:     const distC = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
+2636:     if (b.state === "guard") {
+2637:       if (distC <= 6) {
+2638:         b.state = "stalk"; b.t = 0;
+2639:         m.engaged = true; m.phase = 0;
+2640:         m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
+2641:         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2642:           "the Shadow wakes — the fight for the Heart begins");
+2643:       } else if (m.gx !== m.hx || m.gy !== m.hy) {
+2644:         this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+2645:       }
+2646:       return;
+2647:     }
+2648:     if (distC > 8 && b.state === "stalk") {
+2649:       b.state = "guard"; b.t = 0; // the fox is gone from the hall's reach
+2650:       return;
+---builds/demo114/world.js kind lists hunt L1770-1850---
+1770:       const ddx = pcx - m.gx, ddy = pcy - m.gy;
+1771:       // EE 1037 (item 3): the Shadow keeps its own counsel — while
+1772:       // the fox is in its realm its fight is the state machine
+1773:       // below, not the generic hunt. (When the tick presents no
+1774:       // player — a featured introduction — the loop has already
+1775:       // continued above, so the fight holds its breath like
+1776:       // everything else.)
+1777:       if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+1778:       if (m.kind === "guardian") { if (m.engaged || m.aggro) this._fightTick(m, pcx, pcy); this._guardianTick(m, pcx, pcy); continue; }
+1779:       // F-GAME-42 (EE 1368): the hysteresis window — while it
+1780:       // runs, the thing neither engages, hunts, nor fights the
+1781:       // fox, unless the fox closes inside REENGAGE_CLOSE_CELLS,
+1782:       // which clears the window on the spot (his choice to fight).
+1783:       let heldOff = false;
+1784:       if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") {
+1785:         if ((m.reengageTicks || 0) > 0) {
+1786:           if (ddx * ddx + ddy * ddy <= REENGAGE_CLOSE_CELLS * REENGAGE_CLOSE_CELLS) m.reengageTicks = 0;
+1787:           else m.reengageTicks--;
+1788:         }
+1789:         heldOff = (m.reengageTicks || 0) > 0;
+1790:       }
+1791:       // EE 995 (item 9): entering the player's sphere ENGAGES a
+1792:       // surface thing of the dark — its phase pins to visible,
+1793:       // the strike can always find it, and the reaper below will
+1794:       // never sink it back WHILE it stays engaged. F-GAME-33:
+1795:       // what has found you stays — until you leave it behind
+1796:       // (the disengage block immediately below).
+1797:       if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && !m.engaged && !heldOff && !guardOn &&
+1798:           ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) {
+1799:         m.engaged = true;
+1800:         m.phase = 0;
+1801:         m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+1802:         this.log("engage", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+1803:           "the dark thing has entered the fox's sphere — it will not fade now");
+1804:       }
+1805:       // F-GAME-33 (EE 1328): engagement ENDS. A thing the fox has
+1806:       // outdistanced — beyond the engage radius for DISENGAGE_TICKS
+1807:       // consecutive ticks, or beyond DISENGAGE_HARD_MULT x the
+1808:       // radius at once — lets go: _disengage clears the latch with
+1809:       // its fight clock and the pack's memory, and the branches
+1810:       // below then treat it as a thing that never engaged (search
+1811:       // memory gone, it drifts home; the reaper may sink it there).
+1812:       // EE 1368 (F-GAME-42) STRENGTHENING: the range break applies
+1813:       // EVEN WHILE the strike-grudge burns — a4cda5f exempted
+1814:       // aggro, and at the pursuit cap that exemption held a fleeing
+1815:       // fox in a fight for the grudge's whole 300 ticks. Aggro
+1816:       // memory itself is untouched (AGGRO_TICKS unchanged, the
+1817:       // grudge flag keeps its own clock); it may remember the fox,
+1818:       // it may not hold a pursuit: _disengage gates pursuit behind
+1819:       // the REENGAGE_TICKS hysteresis. The count is in-realm only:
+1820:       // this block sits below the in-realm continue, so leaving
+1821:       // the realm pauses it, exactly as it pauses the fight clock.
+1822:       // F-GAME-44 (EE 1446): the flicker stands in this list now.
+1823:       // It has always ENGAGED like the others (the engage list above
+1824:       // names it) but could never let go by distance, so an engaged
+1825:       // flicker's fight clock fed on indefinitely. It likewise joins
+1826:       // the hysteresis countdown above and the login-guard clear in
+1827:       // armLoginGuard: _disengage opens the REENGAGE window for
+1828:       // every kind it releases, and the window must be able to run
+1829:       // out for the release to mean what it means for the others.
+1830:       if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && (m.engaged || m.aggro)) {
+1831:         const rr = FAMILIAR_RANGE_CELLS, hard = rr * DISENGAGE_HARD_MULT;
+1832:         if (ddx * ddx + ddy * ddy > hard * hard) {
+1833:           this._disengage(m);
+1834:         } else if (ddx * ddx + ddy * ddy > rr * rr) {
+1835:           m.beyondTicks = (m.beyondTicks || 0) + 1;
+1836:           if (m.beyondTicks >= DISENGAGE_TICKS) this._disengage(m);
+1837:         } else {
+1838:           m.beyondTicks = 0;
+1839:         }
+1840:       }
+1841:       if ((m.reengageTicks || 0) > 0) heldOff = true; // a break this tick holds off this tick's hunt too
+1842:       // EE 1023 (item 3): an aggroed thing hunts from ANY range —
+1843:       // the haunt radius is for the unprovoked — and steps faster.
+1844:       // F-GAME-42/43 gates: not while held off by the hysteresis,
+1845:       // and not while the login guard holds.
+1846:       if ((ddx * ddx + ddy * ddy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS || m.aggro) && !heldOff && !guardOn) {
+1847:         // F-GAME-33: NO INTERCEPT. EE 1034 aimed an engaged or
+1848:         // aggroed thing at where the fox was GOING (his cell plus
+1849:         // his last tick's travel); a thing now aims at the cell
+1850:         // the fox stands on — a chase that can be dodged is a
+---builds/demo114/world.js kind lists2 L1975-2025---
+1975:       }
+1976:       if (this.tickCount >= this._nextSpawnTick) {
+1977:         this._nextSpawnTick = this.tickCount + 45 +
+1978:           (kernels.hash(`spawnwait|${this.tickCount}|${this._monsterSeq}`) % 105);
+1979:         const pcx = cellOfBlock(player.bx), pcy = cellOfBlock(player.bz);
+1980:         let local = 0;
+1981:         for (const m of this.monsters) {
+1982:           if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar") || m.realmId !== player.realmId) continue;
+1983:           const dx = m.gx - pcx, dy = m.gy - pcy;
+1984:           if (dx * dx + dy * dy <= FAMILIAR_RANGE_CELLS * FAMILIAR_RANGE_CELLS) local++;
+1985:         }
+1986:         // EE 1088 (P-3): a rise lands beyond the farthest sight —
+1987:         // never in plain view of the fox it will hunt — and the
+1988:         // realm's standing bound caps the rise as it caps the
+1989:         // scroll-open spawn.
+1990:         if (local < 5 && this._realmSurfaceCount(player.realmId) < REALM_SURFACE_CAP) {
+1991:           const hsh = kernels.hash(`rise|${this.tickCount}|${this._monsterSeq}`);
+1992:           const ang = (hsh % 628) / 100, dist = RISE_MIN_CELLS + ((hsh >> 3) % 11);
+1993:           const gx = pcx + Math.round(Math.cos(ang) * dist);
+1994:           const gy = pcy + Math.round(Math.sin(ang) * dist);
+1995:           this.spawnMonster(player.realmId, gx, gy, "surface");
+1996:           this.log("rise", `${realmById(player.realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+1997:             "unbidden, the dark sends another — it rose at a random hour");
+1998:         }
+1999:       }
+2000:     }
+2001:     // Despawn and reaping (v5, feedback #1).
+2002:     if (this.monsters.length) {
+2003:       const psx = player ? scrollOfBlock(player.bx) : 0;
+2004:       const psy = player ? scrollOfBlock(player.bz) : 0;
+2005:       const kept = [];
+2006:       for (const m of this.monsters) {
+2007:         if (!m.alive) {
+2008:           // Reap the dead once the view has had its minute.
+2009:           if (this.tickCount - (m.diedAt ?? this.tickCount) > 90) continue;
+2010:           kept.push(m);
+2011:           continue;
+2012:         }
+2013:         if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") {
+2014:           if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+2015:           const atHome = m.gx === m.hx && m.gy === m.hy;
+2016:           const msx = Math.floor(m.gx / LIFE_N), msy = Math.floor(m.gy / LIFE_N);
+2017:           const unwatched = !player || player.realmId !== m.realmId ||
+2018:             Math.max(Math.abs(msx - psx), Math.abs(msy - psy)) >= 2;
+2019:           if (atHome && unwatched && !m.engaged) {
+2020:             m.restTicks = (m.restTicks || 0) + 1;
+2021:             if (m.restTicks > 150) {
+2022:               this.log("fade", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+2023:                 "unwatched, the dark thing sinks back into the dark");
+2024:               continue; // it is gone
+2025:             }
+---builds/demo114/world.js kind list3 L2295-2315---
+2295:   // leaves its radius (FAMILIAR_RANGE_CELLS around the login
+2296:   // cell) or when its ticks run out, whichever comes first.
+2297:   armLoginGuard(cx, cy) {
+2298:     this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+2299:     // F-GAME-44 (EE 1446): the flicker clears with the others below.
+2300:     for (const m of this.monsters) {
+2301:       if ((m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar") && m.engaged) this._disengage(m);
+2302:     }
+2303:     this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+2304:       "the fox arrives under guard — the threshold holds while he finds his feet");
+2305:   }
+2306: 
+2307:   // F-GAME-41 (EE 1364): turn the monster's heading toward a cell
+2308:   // by at most the turn cap. A monster with no heading yet (it has
+2309:   // never hunted) takes the desired heading whole — that is its
+2310:   // engagement facing, not a turn. Standing on the target cell
+2311:   // turns nothing: there is no direction to face.
+2312:   _turnMonster(m, tx, ty) {
+2313:     if (tx === m.gx && ty === m.gy) return;
+2314:     const desired = Math.atan2(ty - m.gy, tx - m.gx);
+2315:     m.heading = turnHeadingToward(m.heading, desired);
+---builds/demo114/game3.js hurt/morph L335-410---
+335:   strikeHit() { this.noise({ peak: 0.3, decay: 0.12, freq: 1400 }); },
+336:   // A2-MONSTER (Play 1): "monsters should recoil and emit a hurt
+337:   // noise when struck" — the recoil lives in subspace (recoilTicks);
+338:   // this is its voice, from the same synthesized kit, per kind: a
+339:   // glimmer yelps high, a husk crackles low (banked embers popping),
+340:   // the Keeper groans deep, the wisp chirps pale. No assets.
+341:   monsterHurt(kind) {
+342:     if (!this.ctx || this.muted) return;
+343:     this.stats.monsterHurts = (this.stats.monsterHurts || 0) + 1;
+344:     if (kind === "flicker") {
+345:       // THE FLICKER: a bright, quick chirp — home's cyan, sped up.
+346:       this.tone(980, { type: "sine", peak: 0.18, decay: 0.14, slide: -320 });
+347:       this.noise({ peak: 0.14, decay: 0.1, freq: 2400 });
+348:     } else if (kind === "bracehold") {
+349:       // THE BRACEHOLD: a low planted thud — stone settling, not a yelp.
+350:       this.tone(74, { type: "sawtooth", peak: 0.24, decay: 0.26, slide: -18 });
+351:       this.noise({ peak: 0.26, decay: 0.2, freq: 200, type: "lowpass" });
+352:     } else if (kind === "stratum") {
+353:       // THE STRATUM: a dry layered crack — band splitting from band.
+354:       this.tone(118, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -42 });
+355:       this.noise({ peak: 0.24, decay: 0.18, freq: 420, type: "lowpass" });
+356:     } else if (kind === "thicket") {
+357:       // THE THICKET: a dry rustle and snap — stems parting, a stem breaking.
+358:       this.tone(170, { type: "sawtooth", peak: 0.18, decay: 0.18, slide: -70 });
+359:       this.noise({ peak: 0.26, decay: 0.2, freq: 900, type: "highpass" });
+360:     } else if (kind === "withe") {
+361:       // THE WITHE: a soft strand-snap and sigh — a withe breaking, air through hanging strands.
+362:       this.tone(150, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -55 });
+363:       this.noise({ peak: 0.22, decay: 0.22, freq: 700, type: "highpass" });
+364:     } else if (kind === "bloom") {
+365:       // THE BLOOM: a soft petal tear and a sigh of scent — a bloom opening further as it breaks.
+366:       this.tone(185, { type: "sawtooth", peak: 0.15, decay: 0.2, slide: -65 });
+367:       this.noise({ peak: 0.2, decay: 0.22, freq: 1100, type: "highpass" });
+368:     } else if (kind === "reach") {
+369:       // THE REACH: a long low tearing rush — wind across dry grass, cut short as the crossing breaks.
+370:       this.tone(160, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -80 });
+371:       this.noise({ peak: 0.22, decay: 0.2, freq: 800, type: "highpass" });
+372:     } else if (kind === "pale") {
+373:       // THE PALE: a dry dust tear — grit and shale parting as the dusting breaks.
+374:       this.tone(175, { type: "sawtooth", peak: 0.16, decay: 0.2, slide: -70 });
+375:       this.noise({ peak: 0.2, decay: 0.2, freq: 950, type: "highpass" });
+376:     } else if (kind === "pillar") {
+377:       // THE PILLAR: a stone-flag crack — flag-brick parting as the post breaks.
+378:       this.tone(158, { type: "sawtooth", peak: 0.17, decay: 0.2, slide: -75 });
+379:       this.noise({ peak: 0.21, decay: 0.2, freq: 860, type: "highpass" });
+380:     } else if (kind === "undercut") {
+381:       // THE UNDERCUT: a low wet scrape — the cut answering back.
+382:       this.tone(140, { type: "sawtooth", peak: 0.2, decay: 0.2, slide: -60 });
+383:       this.noise({ peak: 0.22, decay: 0.16, freq: 500, type: "lowpass" });
+384:     } else if (kind === "husk") {
+385:       this.noise({ peak: 0.3, decay: 0.2, freq: 260, type: "lowpass" });
+386:       this.tone(92, { type: "sawtooth", peak: 0.2, decay: 0.22, slide: -34 });
+387:     } else if (kind === "guardian") {
+388:       this.tone(68, { type: "sawtooth", peak: 0.3, decay: 0.4, slide: -22 });
+389:       this.noise({ peak: 0.22, decay: 0.3, freq: 180, type: "lowpass" });
+390:     } else if (kind === "wisp") {
+391:       this.tone(880, { type: "sine", peak: 0.14, decay: 0.16, slide: -180 });
+392:     } else {
+393:       this.tone(620, { type: "square", peak: 0.2, decay: 0.18, slide: -280 });
+394:       this.noise({ peak: 0.2, decay: 0.12, freq: 1800 });
+395:     }
+396:   },
+397:   monsterMorph(kind) {
+398:     // The morph sounds: a rising strain, kind-low for the husk.
+399:     this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "pillar" ? 118 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+400:     this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "pillar" ? 490 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+401:   },
+402:   strikeKill() {
+403:     this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+404:     this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+405:   },
+406:   windsOfChange() {
+407:     // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+408:     // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+409:     // spoken text. When the Shadow falls, the moment itself carries
+410:     // it: a gust through the hall and a divine swell under Joy's
+---builds/demo114/game3.js buildMonsterMesh head+eye L4811-4900---
+4811: function buildMonsterMesh(kind) {
+4812:   // Brick-built (feedback #7): the dark things are assembled from
+4813:   // blocks and studs like everything else in the world — plastic,
+4814:   // snapped together, wrong. Materials are transparent so the view
+4815:   // can FADE a thing in and out (feedback #6): nothing pops.
+4816:   const g = new THREE.Group();
+4817:   const mats = [];
+4818:   const mat = (color, emissive, ei) => {
+4819:     const m = new THREE.MeshLambertMaterial({
+4820:       color, emissive, emissiveIntensity: ei, transparent: true, opacity: 0,
+4821:     });
+4822:     m.userData.baseEI = ei; // Fox Vision scales from the material's own glow
+4823:     mats.push(m);
+4824:     return m;
+4825:   };
+4826:   const dark = mat(0x0a1230, 0x0033aa, 0.9);
+4827:   const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.0, 1.05), dark);
+4828:   body.position.y = 0.95;
+4829:   g.add(body);
+4830:   const studMat = mat(0x101c44, 0x0044cc, 0.7);
+4831:   for (const [dx, dz] of [[-0.28, -0.28], [0.28, -0.28], [-0.28, 0.28], [0.28, 0.28]]) {
+4832:     const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 10), studMat);
+4833:     stud.position.set(dx, 1.52, dz);
+4834:     g.add(stud);
+4835:   }
+4836:   const legMat = mat(0x05080f, 0x000000, 0);
+4837:   for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
+4838:     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
+4839:     leg.position.set(dx, 0.22, dz);
+4840:     g.add(leg);
+4841:   }
+4842:   const eyeMat = mat(0x140a00,
+4843:     kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
+4844:       : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "pillar" ? 0xf0c860 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4845:     kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "pillar" ? 1.2 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4846:   if (kind === "guardian") eyeMat.userData.isEye = true;
+4847:   for (const dz of [0.2, -0.2]) {
+4848:     const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.14), eyeMat);
+4849:     eye.position.set(0.54, 1.05, dz);
+4850:     g.add(eye);
+4851:   }
+4852:   if (kind === "wisp") {
+4853:     // Pale plastic, gentle — clearly not of the dark.
+4854:     dark.color.set(0xd6ecff); dark.emissive.set(0x33baff); dark.emissiveIntensity = 0.5;
+4855:     studMat.color.set(0xf2faff);
+4856:   }
+4857:   if (kind === "guardian") {
+4858:     g.scale.setScalar(1.7);
+4859:     // EE 1037 (items 1+3): the Shadow bears the Heart at its chest —
+4860:     // the same shared canvas as the Deep Stone's emblem, worn where
+4861:     // the devotari figures carry their light. Its brightness is the
+4862:     // fight's tell (syncGuardianHeart): shuttered and dim, flaring
+4863:     // full in the exposure. Canon: the Heart is its weak point.
+4864:     const heart = new THREE.Mesh(
+4865:       new THREE.PlaneGeometry(0.66, 0.66),
+4866:       new THREE.MeshBasicMaterial({ map: heartTexture(), transparent: true,
+4867:         opacity: 0.16, depthWrite: false }));
+4868:     heart.position.set(0.56, 1.12, 0);
+4869:     heart.rotation.y = Math.PI / 2;
+4870:     g.add(heart);
+4871:     g.userData.heartMesh = heart;
+4872:   }
+4873:   if (kind === "husk") {
+4874:     // Item #6 (THE CINDER HUSK): a glimmer that burned and did not
+4875:     // go out — near-black body, ember-orange studs, emissive crack
+4876:     // seams, a low steady light, one step larger than a glimmer.
+4877:     g.scale.setScalar(1.3);
+4878:     dark.color.set(0x0b0908); dark.emissive.set(0xff4400); dark.emissiveIntensity = 0.35;
+4879:     studMat.color.set(0x2a1408); studMat.emissive.set(0xff6a00); studMat.emissiveIntensity = 1.1;
+4880:     const seamMat = mat(0x1a0d06, 0xff5500, 1.6);
+4881:     for (const [sy2, sz2, len] of [[0.95, 0.12, 0.7], [0.8, -0.26, 0.45], [1.15, -0.05, 0.3]]) {
+4882:       const seam = new THREE.Mesh(new THREE.BoxGeometry(0.03, len, 0.07), seamMat);
+4883:       seam.position.set(0.54, sy2, sz2);
+4884:       g.add(seam);
+4885:     }
+4886:     const glow = new THREE.PointLight(0xff5a1a, 0.55, 7); // low and steady, never bright
+4887:     glow.position.y = 1.0;
+4888:     g.add(glow);
+4889:   }
+4890:   if (kind === "bracehold") {
+4891:     // THE BRACEHOLD: squat and wide, planted on a flat terrace-step
+4892:     // plinth of its realm's stone; the studs read in a level row
+4893:     // like a terrace edge; low steady eyes. No PointLight of its
+4894:     // own — the husk owns the low light; this thing owns stillness.
+4895:     g.scale.setScalar(1.1);
+4896:     dark.color.set(0x0d0f14); dark.emissive.set(0x2a1e08); dark.emissiveIntensity = 0.3;
+4897:     body.scale.set(1.35, 0.72, 1.15); // squat and wide
+4898:     body.position.y = 0.78;
+4899:     const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.22, 1.5), legMat);
+4900:     plinth.position.y = 0.11;
+---builds/demo114/game3.js pillar mesh + intros + introKindKey L5030-5140---
+5030:     body.position.y = 0.55;
+5031:     const dustShades = [0x2a2418, 0x33291a, 0x23231f, 0x3a2f1e];
+5032:     dustShades.forEach((shade, i) => {
+5033:       const slabMat = mat(shade, 0x1a1408, 0.3);
+5034:       const slab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), slabMat);
+5035:       slab.position.set(-0.5 + i * 0.33, 0.72, (i % 2 === 0 ? 0.18 : -0.18));
+5036:       g.add(slab);
+5037:     });
+5038:   }
+5039:   if (kind === "pillar") {
+5040:     // THE PILLAR: a dark-thing body drawn tall and narrow like a
+5041:     // standing pillar — columnar, capital-crowned; a flat capital
+5042:     // slab across the top in flag-brick shades so at a distance it
+5043:     // reads as one more pillar of the realm until it steps off its
+5044:     // post; the shared eye pair sits high, just under the capital.
+5045:     // A low plinth, deliberately smaller than the bracehold's
+5046:     // terrace plinth: the bracehold plants, the pillar stands.
+5047:     // NO PointLight of its own — the husk owns the low light.
+5048:     dark.color.set(0x0e1016);
+5049:     body.scale.set(0.8, 1.45, 0.8);
+5050:     body.position.y = 1.05;
+5051:     const capitalMat = mat(0x2f2a20, 0x1a1408, 0.3);
+5052:     const capital = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.18, 1.0), capitalMat);
+5053:     capital.position.y = 1.82;
+5054:     g.add(capital);
+5055:     const capShades = [0x383126, 0x272219, 0x40382a];
+5056:     capShades.forEach((shade, i) => {
+5057:       const slabMat = mat(shade, 0x1a1408, 0.3);
+5058:       const slab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.3), slabMat);
+5059:       slab.position.set(-0.3 + i * 0.3, 1.68, (i % 2 === 0 ? 0.3 : -0.3));
+5060:       g.add(slab);
+5061:     });
+5062:     const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 1.1), legMat);
+5063:     plinth.position.y = 0.08;
+5064:     g.add(plinth);
+5065:   }
+5066:   // EE 1023 (item 3): each material's true colors, kept so a struck
+5067:   // thing can burn red and then be itself again.
+5068:   for (const mt of mats) {
+5069:     mt.userData.baseColor = mt.color.clone();
+5070:     mt.userData.baseEmissive = mt.emissive.clone();
+5071:   }
+5072:   g.userData.mats = mats;
+5073:   g.userData.opacity = 0;
+5074:   return g;
+5075: }
+5076: 
+5077: // The featured introduction (feedback #8): the first time a kind of
+5078: // thing shows itself, the world presents it — name card, a held
+5079: // breath, and no harm from it while it is being introduced.
+5080: const MONSTER_INTROS = {
+5081:   wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+5082:   surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+5083:   guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+5084:   husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+5085:   flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+5086:   bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+5087:   undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+5088:   stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+5089:   thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+5090:   withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+5091:   bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+5092:   reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+5093:   pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+5094:   pillar: { name: "THE PILLAR", epithet: "a glimmer that learned the ni-knight — it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" },
+5095: };
+5096: function startIntro(kind) {
+5097:   if (state.introduced.has(kind)) return;
+5098:   state.introduced.add(kind);
+5099:   LS.set("nova-phox-introduced", [...state.introduced]);
+5100:   state.introKind = kind;
+5101:   state.introUntil = performance.now() + 2100;
+5102:   const intro = MONSTER_INTROS[introKindKey(kind)];
+5103:   const card = $("introcard");
+5104:   $("intro-name").textContent = intro.name;
+5105:   $("intro-epithet").textContent = intro.epithet;
+5106:   const ic = $("intro-portrait");
+5107:   if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+5108:   card.style.display = "block";
+5109:   card.classList.remove("show");
+5110:   void card.offsetWidth;
+5111:   card.classList.add("show");
+5112:   if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+5113:   setTimeout(() => {
+5114:     card.style.display = "none";
+5115:     if (hemi) hemi.intensity /= 0.45;
+5116:     state.introKind = null;
+5117:   }, 2100);
+5118: }
+5119: function introKindKey(kind) {
+5120:   if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+5121:   if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+5122:   if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+5123:   if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+5124:   if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+5125:   if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+5126:   if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+5127:   if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+5128:   if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+5129:   if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+5130:   return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+5131: }
+5132: 
+5133: // EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+5134: // Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+5135: // a readable 0.55, a dim outline of strands: "your vision alone can
+5136: // fix it." In the telegraph it gathers (0.9, and the body rears —
+5137: // a lift and a swell the fox can read across the hall); in the
+5138: // exposure it flares full and breathes. The eyes flare with the
+5139: // telegraph: the tell is the whole body, not a UI marker.
+5140: function syncGuardianHeart(m, mesh, now) {
+---builds/demo114/game3.js rift list1 L7570-7595---
+7570: // Walk through the standing door. The door stays standing: the
+7571: // end you entered becomes the far end, and the end you stepped
+7572: // out of is at your back, ready to take you back.
+7573: // Carried across with the fox: things of the dark near the ring
+7574: // when it is crossed (Will, 2026-11-24 — the rifts players open
+7575: // are the migration vector). Computed at the step-in for a walk
+7576: // through (the company is chosen at the door), or at the crossing
+7577: // itself for an instant one.
+7578: function computeCarried(r) {
+7579:   const carried = [];
+7580:   for (const m of sub.monsters) {
+7581:     if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar") || m.realmId !== state.realm) continue;
+7582:     const p = monsterWorldPos(m);
+7583:     const mdx = p.x - r.x, mdz = p.z - r.z;
+7584:     if (mdx * mdx + mdz * mdz <= RIFT_CARRY_RANGE * RIFT_CARRY_RANGE)
+7585:       carried.push({ m, mdx, mdz });
+7586:   }
+7587:   return carried;
+7588: }
+7589: function crossThroughRift(carriedPre) {
+7590:   const link = state.riftLink, r = state.rift;
+7591:   const fromEnd = r.end;
+7592:   const other = link[fromEnd === "a" ? "b" : "a"];
+7593:   const carried = carriedPre || computeCarried(r);
+7594:   link.crosses++;
+7595:   if (fromEnd === "a") {
+---builds/demo114/game3.js rift list2 L7845-7870---
+7845:   // within range of the end he is at, and folds when he is not.
+7846:   if (dist2 > RIFT_RANGE * RIFT_RANGE) {
+7847:     closeRift();
+7848:     toast("The rift folds shut — you have wandered beyond its reach.", 3000);
+7849:     banterFire({ type: "riftFold" });
+7850:     return;
+7851:   }
+7852:   // The door is not the fox's alone: a thing of the dark that
+7853:   // blunders into the standing ring crosses by itself.
+7854:   for (const m of sub.monsters) {
+7855:     if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale" && m.kind !== "pillar") || m.realmId !== state.realm) continue;
+7856:     if (now < (monsterRiftCooldown.get(m.id) || 0)) continue;
+7857:     const p = monsterWorldPos(m);
+7858:     const mdx = p.x - r.x, mdz = p.z - r.z;
+7859:     if (mdx * mdx + mdz * mdz < r.geo.disc * r.geo.disc)
+7860:       carryMonsterThrough(m, r.end, mdx, mdz, 2.4);
+7861:   }
+7862:   // A crossing arms only once the fox has stepped clear of the
+7863:   // ring he stepped out of — the same door, never a hair trigger.
+7864:   if (!r.armed) {
+7865:     if (dist2 > 4) r.armed = true;
+7866:     return;
+7867:   }
+7868:   const dy = (state.pos.y - 1.01) - r.feetY;
+7869:   // The trigger is the visible disc itself (portal fix, EE 954):
+7870:   // the old hard-coded 1.25 (radius ~1.118) left the outer ~42% of
+---builds/demo114/game3.js PORTAL_ORDER L10550-10570---
+10550:   }
+10551: }
+10552: 
+10553: // ---------- realms panel -----------------------------------------------------------------
+10554: 
+10555: // The ten portals in rainbow order (item 7's bands), home last.
+10556: const PORTAL_ORDER = ["trust", "ashfall", "logos", "willow", "elven", "delta",
+10557:   "halycon", "ni-knight", "orchid", "plain", "nova"];
+10558: function renderRealms() {
+10559:   // EE 995 (item 4): the map of realms is the PORTAL PANEL — one
+10560:   // action (M, or the map button) lists the ten rift portals in
+10561:   // rainbow order with their band chips; choosing a realm brings
+10562:   // its portal up where the fox stands (openRift plants both ends
+10563:   // and raises the ring), ready to step into. Every realm is open.
+10564:   $("realms-list").innerHTML = PORTAL_ORDER.map((id) => realmById(id)).filter(Boolean).map((r) => {
+10565:     const here = r.id === state.realm;
+10566:     const chip = `#${paletteFor(r.id).accent.toString(16).padStart(6, "0")}`;
+10567:     const status = here ? "you are here" : "bring up its portal";
+10568:     const attrs = here ? "" : ` data-portal="${r.id}" role="button" tabindex="0" title="Bring up the ${r.name} portal"`;
+10569:     return `<div class="realmrow ${here ? "here" : ""}"${attrs}>
+10570:       <span class="realmname2"><span class="realmchip" style="background:${chip}"></span>${r.name}</span><span class="realmstatus">${status}</span></div>`;
+---builds/demo114/world.js baseBlockAt logos L3890-3940---
+3890:     if (y >= h - 2) return BLOCK.REDROCK;
+3891:     if (strataBand(realmId, y)) return BLOCK.SHALE;
+3892:     return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+3893:   }
+3894:   if (y === h) {
+3895:     // v5 (feedback #10, #16): the meadow has character now — lush
+3896:     // patches wear moss, dry flats wear sandstone, and the two
+3897:     // noises disagree enough that the patches wander organically.
+3898:     // EE 995 (item 3): the thresholds and caps are per-realm —
+3899:     // Ni-Knight is stone-flagged, Logos wears sandstone (gold
+3900:     // mesas), Delta's river bed is sandstone, Elven shade is
+3901:     // moss-dominant. P-5: the caps and thresholds are the realm's
+3902:     // recorded mix (REALM_GEN) — the same values, one record —
+3903:     // and the meadow reads are clustered by the patch field.
+3904:     const seed = realmById(realmId).seed;
+3905:     if (g.mix === "flags") {
+3906:       return (x + z) % 17 === 0 ? BLOCK.BRICK : BLOCK.STONE;
+3907:     }
+3908:     if (g.mix === "sand") return BLOCK.SANDSTONE;
+3909:     if (g.mix === "pale") {
+3910:       // Halycon's pale flats: sandstone dusted with shale where
+3911:       // the patch field rides high. (EE 995 left Halycon's surface
+3912:       // byte-identical to Logos'; P-5 parts the mixes measurably.)
+3913:       return patchField(realmId, x, z) > 0.55
+3914:         ? BLOCK.SHALE : BLOCK.SANDSTONE;
+3915:     }
+3916:     if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+3917:     // The worn path (nova): the walk from the arrival pad to the
+3918:     // Hall's shaft, worn into the dress. Surface only.
+3919:     if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+3920:     // The meadow mix, clustered (P-5): the slow patch field
+3921:     // (cell 26) breathes on both thresholds, so moss gathers
+3922:     // into meadows and dry sandstone into flats — no two
+3923:     // stretches alike, and none of it static.
+3924:     const patch = patchField(realmId, x, z) - 0.5;
+3925:     const lush = vnoise(`${seed}|lush`, x, z, 9);
+3926:     if (lush > g.lushT + patch * 0.3) return BLOCK.MOSS;
+3927:     const dry = vnoise(`${seed}|dry`, x, z, 14);
+3928:     if (dry > g.dryT - patch * 0.3) return BLOCK.SANDSTONE;
+3929:     return BLOCK.GRASS;
+3930:   }
+3931:   if (y >= h - 3) {
+3932:     if (g.mix === "flags") return BLOCK.STONE;
+3933:     if (g.mix === "sand" || g.mix === "pale") return BLOCK.SANDSTONE;
+3934:     return BLOCK.DIRT;
+3935:   }
+3936:   return BLOCK.STONE;
+3937: }
+3938: 
+3939: // The dungeon overlay. Returns a block, or null for "carve air here"
+3940: // handled by the caller via the CARVE sentinel: we return -1 for air
+---builds/demo114/world.js TUNNEL_BLOCKS L3060-3080---
+3060: //     pointing INTO the tunnel; floorY: the gravity surface's top
+3061: //     block at the mouth; gdir: down there (1 or -1).
+3062: //   tunx|<crafter>|<realmA>|<realmB>|<ts>   (pair sorted)
+3063: 
+3064: export const TUNNEL_LEN = 15; // blocks of bore from the mouth plane
+3065: const TUNNEL_BLOCKS = {
+3066:   // A2-CARVE (EE 1245): every realm lines its half of the bore in its
+3067:   // OWN block — one distinct substance per band, all eleven realms —
+3068:   // so the kaleido blend in tunnelBlockAt can actually show the two
+3069:   // realities meeting in the carved walls.
+3070:   nova: BLOCK.STONE, ashfall: BLOCK.BASALT, trust: BLOCK.SCAR,
+3071:   logos: BLOCK.SANDSTONE, willow: BLOCK.MOSS, elven: BLOCK.WOOD,
+3072:   delta: BLOCK.SHALE, halycon: BLOCK.VAULT,
+3073:   "ni-knight": BLOCK.BRICK, orchid: BLOCK.DEEPSTONE, plain: BLOCK.BEDROCK,
+3074:   workshop: BLOCK.CRYSTAL, // EE ~1395: the Workshop lines its bore in crystal — a twelfth distinct lining for a twelfth realm
+3075:   "blade-guide": BLOCK.EMBER, // F-GAME-52: the Blade Guide lines its bore in ember — a thirteenth distinct lining for a thirteenth realm
+3076:   "jenny-codex": BLOCK.REDROCK, // F-GAME-52: the Jenny Codex lines its bore in redrock — a fourteenth distinct lining for a fourteenth realm
+3077: };
+3078: export function tunnelBlockFor(realmId) {
+3079:   return TUNNEL_BLOCKS[realmId] ?? BLOCK.STONE;
+3080: }
+---builds/demo114/test3.mjs pillar test start L7950-7975---
+7950:     gameSrc.includes("body.scale.set(1.35, 0.55, 1.1)") &&
+7951:     !gameSrc.slice(gameSrc.indexOf("flattened and spread thin"), gameSrc.indexOf("flattened and spread thin") + 1400).includes("THREE.PointLight"));
+7952: }
+7953: 
+7954: // --- THE PILLAR (monster stream, EE 1535 design) ---------------------------
+7955: {
+7956:   console.log("\n== THE PILLAR ==");
+7957:   const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+7958:   const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+7959: 
+7960:   check("pillar: the rise hash is deterministic on the scroll's identity",
+7961:     pillarRises("ni-knight", 3, 5) === pillarRises("ni-knight", 3, 5) &&
+7962:     pillarRises("ni-knight", 3, 5) === (kernels.hash("ni-knight|pillar|3,5") % 4 === 0) &&
+7963:     pillarRises("ni-knight", 7, 2) === (kernels.hash("ni-knight|pillar|7,2") % 4 === 0));
+7964:   {
+7965:     let rises = 0;
+7966:     for (let sx = 0; sx < 16; sx++) for (let sy = 0; sy < 16; sy++)
+7967:       if (pillarRises("ni-knight", sx, sy)) rises++;
+7968:     check("pillar: the rise hash says so about one time in four (ni-knight)",
+7969:       rises >= 32 && rises <= 96, `rises=${rises}/256`);
+7970:   }
+7971:   // Rise-chain ordering pin: pillar branch BEFORE bracehold branch.
+7972:   check("pillar: the riseKind chain names pillarRises BEFORE braceholdRises (source ordering pin)",
+7973:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') >= 0 &&
+7974:     worldSrc.indexOf('realmId === "ni-knight" && pillarRises') < worldSrc.indexOf('(realmId === "ni-knight" || realmId === "logos") && braceholdRises'));
+7975:   {
+W snare 1912:         if (m.kind === "husk") pace = steps * SNARE_FACTOR; // Item #6: slow by nature — half pace, and half spool (A = 0.5)
+W snare 1913:         else if (m.kind === "bracehold") { pace = steps * SNARE_FACTOR; if (snared) pace *= SNARE_FACTOR; } // THE BRACEHOLD: the slowest hunter — half pace by nature; and it HEARS the flute (unlike t
+W snare 1915:         else if (snared) pace = steps * SNARE_FACTOR;
+W snare 1939:           this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired veloc
+W snare 1944:         let homePace = m.kind === "husk" ? speed * SNARE_FACTOR
+W snare 1945:           : m.kind === "bracehold" ? (snared ? speed * SNARE_FACTOR * SNARE_FACTOR : speed * SNARE_FACTOR)
+W snare 1946:           : snared ? speed * SNARE_FACTOR : speed;
+W snare 3393: // flute moves at SNARE_FACTOR for SNARE_TICKS physics ticks (the
+W snare 3398: // come out averaging exactly SNARE_FACTOR over any window
+W snare 3400: export const SNARE_TICKS = 6;
+W snare 3401: export const SNARE_FACTOR = 0.5;
+W snare 3402: export function snareStepSplit(acc, steps) {
+W snare 3403:   const total = (acc || 0) + steps * SNARE_FACTOR;
+W snare 3407: export function snaredSteps(m, steps) {
+W snare 3438: export const FLICKER_SNARED_STOP_TICKS = 10;
+W snare 3439: export function flickerCycleTicks(snared) {
+W snare 3440:   return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);

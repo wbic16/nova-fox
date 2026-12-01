@@ -1,0 +1,47 @@
+5049:// rides the mesh's own anchor, monsterWorldPos). The canvas wears
+5095:  const p = monsterWorldPos(m);
+6081:function monsterWorldPos(m) {
+  const pulse = 0.5 + 0.5 * Math.sin(now / 640); // ~4 s breathing period
+  const claimed = sub.questDone;
+  stoneHeart.material.opacity = claimed ? 0.22 : 0.78 + pulse * 0.22;
+  stoneHeart.scale.setScalar((claimed ? 0.8 : 1.15) * (1 + pulse * 0.06));
+}
+
+function monsterWorldPos(m) {
+  const bx = (m.px !== undefined ? m.px : m.gx) * 2 + 1, bz = (m.py !== undefined ? m.py : m.gy) * 2 + 1; // F-GAME-51: the view reads the continuous position when present
+  const y = m.kind === "guardian"
+    ? DUNGEON.floorY + 1
+    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+  return { x: bx + 0.5, y, z: bz + 0.5 };
+}
+// EE 1023 (item 3): the cute interactions. When nothing is wrong —
+// no grudge, no featured introduction, no crossing — neighbours
+// sometimes turn to each other and hop in turns, and a thing near
+// the fox sometimes twirls, pleased with itself. Deterministic
+// windows off the tick hash, so every client sees the same charm.
+function cuteMotion(m, mesh, now, dt) {
+  if (m.kind === "pillar") return; // THE LONG-EARS (F-GAME-90 slice 4): no charm motion — his body is pillar-still; only the ears and the eyes move
+  if (m.aggro || m.engaged || state.transit || now < state.introUntil) return; // F-GAME-97: an ENGAGED thing never charms either — the neighbour-turn and the twirl below override the mesh yaw the heading just set, which is the face-away defect in the view
+6913:const HALF = 0.3, PHEIGHT = 1.8;
+6914:function playerBox() {
+6915:  const minY = state.gravDir > 0 ? state.pos.y : state.pos.y - PHEIGHT;
+6918:    minY, maxY: minY + PHEIGHT,
+6959:        ? Math.floor(b.maxY) - PHEIGHT - 1e-4
+const HALF = 0.3, PHEIGHT = 1.8;
+function playerBox() {
+  const minY = state.gravDir > 0 ? state.pos.y : state.pos.y - PHEIGHT;
+  return {
+    minX: state.pos.x - HALF, maxX: state.pos.x + HALF,
+    minY, maxY: minY + PHEIGHT,
+    minZ: state.pos.z - HALF, maxZ: state.pos.z + HALF,
+  };
+}
+function collides() {
+  const b = playerBox();
+  const x0 = Math.floor(b.minX), x1 = Math.floor(b.maxX - 1e-7);
+  const y0 = Math.floor(b.minY), y1 = Math.floor(b.maxY - 1e-7);
+  const z0 = Math.floor(b.minZ), z1 = Math.floor(b.maxZ - 1e-7);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++)
+        if (solidAt(x, y, z)) return true;

@@ -1,0 +1,189 @@
+=== Set-Cookie across src/ ===
+src/oauth.rs:1360:        self.headers.push(("Set-Cookie", value));
+src/oauth.rs:3384:        let pending = header(&start, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+src/oauth.rs:3391:        let session = header(&back, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+src/oauth.rs:3415:        let pending = header(&start, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+src/oauth.rs:3432:        assert!(header(&out, "Set-Cookie")[0].contains("Max-Age=0"));
+src/oauth.rs:3442:        let pending = header(&start, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+src/oauth.rs:3447:        header(&back, "Set-Cookie")[0].split(';').next().unwrap().to_string()
+src/oauth.rs:4529:        let cookies = header(&reply, "Set-Cookie");
+src/bin/phext_edit.rs:6863:/// own Set-Cookie header — the only place the new session exists before
+src/bin/phext_edit.rs:6870:        .filter(|(name, _)| *name == "Set-Cookie")
+src/bin/phext_edit.rs:8640:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+src/bin/phext_edit.rs:8647:        back.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+src/bin/phext_edit.rs:8709:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+src/bin/phext_edit.rs:8716:        back.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+src/bin/phext_edit.rs:8817:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+src/bin/phext_edit.rs:8824:        back.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+src/bin/phext_edit.rs:13453:        let pending = start.headers.iter().find(|(n, _)| *n == "Set-Cookie").unwrap().1
+src/bin/phext_edit.rs:13463:            .filter(|(n, _)| *n == "Set-Cookie")
+=== set-cookie helpers / cookie write ===
+src/oauth.rs:3067:        assert!(oauth.read_session(&format!("phext_session={cookie}")).is_some());
+src/oauth.rs:3071:        assert!(oauth.read_session(&format!("phext_session={flipped}")).is_none());
+src/oauth.rs:3173:        let cookie = format!("phext_session={}", Oauth::test_session_cookie());
+src/oauth.rs:3223:        let cookie = format!("phext_session={}", Oauth::test_session_cookie());
+src/oauth.rs:3246:        let cookie = format!("phext_session={}", Oauth::test_session_cookie());
+src/oauth.rs:3307:        let cookie = format!("phext_session={}", Oauth::test_session_cookie());
+src/oauth.rs:3392:        assert!(session.starts_with("phext_session="));
+src/oauth.rs:3426:        let cookie = format!("phext_session={}", Oauth::test_session_cookie());
+src/oauth.rs:3436:    /// the `phext_session=…` cookie pair it sets.
+src/oauth.rs:3496:        assert!(session.starts_with("phext_session="));
+src/oauth.rs:4276:            .read_session(&format!("phext_session={value}"))
+src/oauth.rs:4282:        let cookie = format!("phext_session={value}");
+src/oauth.rs:4532:            .find(|c| c.starts_with("phext_session="))
+src/oauth.rs:794:    pub fn issue_session(
+src/oauth.rs:813:    pub fn read_session(&self, cookie_header: &str) -> Option<Session> {
+src/oauth.rs:839:    pub fn csrf_matches(&self, session: &Session, header: &str) -> bool {
+src/oauth.rs:900:    pub fn test_session_cookie() -> String {
+src/oauth.rs:1610:    pub fn session(&self, headers: &HashMap<String, String>) -> Option<Session> {
+src/oauth.rs:1623:        self.oauth.read_session(&cookies(headers))
+src/oauth.rs:1627:    pub fn is_editor(&self, session: &Session) -> bool {
+src/oauth.rs:1741:        if let Some(session) = self.oauth.read_session(&cookies(headers)) {
+src/oauth.rs:1768:    fn session_view(&self, headers: &HashMap<String, String>) -> Reply {
+src/oauth.rs:1783:        let session = self.oauth.read_session(&cookies(headers));
+src/oauth.rs:1880:        let Some(session) = self.oauth.read_session(&cookies(headers)) else {
+src/oauth.rs:1896:    fn sso_admits(&self, _session: &Session) -> bool {
+src/oauth.rs:2470:fn real_session_secret(value: &str) -> bool {
+src/oauth.rs:3064:    fn a_tampered_session_does_not_open() {
+src/oauth.rs:3067:        assert!(oauth.read_session(&format!("phext_session={cookie}")).is_some());
+src/oauth.rs:3071:        assert!(oauth.read_session(&format!("phext_session={flipped}")).is_none());
+src/oauth.rs:3222:    fn a_session_needs_the_editor_list_and_csrf_for_writes() {
+src/oauth.rs:3376:    fn the_full_sign_in_flow_sets_a_session() {
+src/oauth.rs:3437:    fn scripted_session(gate: &Gate, provider: &str, next: &str) -> String {
+src/oauth.rs:4106:    fn desktop_assertion(gate: &Gate, session: &str) -> String {
+src/oauth.rs:4202:    fn sso_desktop_refuses_bad_returns_and_states_before_session_work() {
+src/oauth.rs:4265:    fn desktop_exchange_issues_a_session_the_gate_admits() {
+src/oauth.rs:4276:            .read_session(&format!("phext_session={value}"))
+src/oauth.rs:4505:    fn sso_consumer_session_view_names_the_way_in() {
+src/oauth.rs:4519:    fn sso_consumer_callback_seals_a_session_the_gate_admits() {
+src/oauth.rs:4538:        let opened = consumer.oauth.read_session(&cookie).expect("a real session");
+src/oauth.rs:794:    pub fn issue_session(
+src/oauth.rs:813:    pub fn read_session(&self, cookie_header: &str) -> Option<Session> {
+src/oauth.rs:839:    pub fn csrf_matches(&self, session: &Session, header: &str) -> bool {
+src/oauth.rs:900:    pub fn test_session_cookie() -> String {
+src/oauth.rs:1610:    pub fn session(&self, headers: &HashMap<String, String>) -> Option<Session> {
+src/oauth.rs:1623:        self.oauth.read_session(&cookies(headers))
+src/oauth.rs:1627:    pub fn is_editor(&self, session: &Session) -> bool {
+src/oauth.rs:1741:        if let Some(session) = self.oauth.read_session(&cookies(headers)) {
+src/oauth.rs:1768:    fn session_view(&self, headers: &HashMap<String, String>) -> Reply {
+src/oauth.rs:1783:        let session = self.oauth.read_session(&cookies(headers));
+src/oauth.rs:1880:        let Some(session) = self.oauth.read_session(&cookies(headers)) else {
+src/oauth.rs:1896:    fn sso_admits(&self, _session: &Session) -> bool {
+src/oauth.rs:2470:fn real_session_secret(value: &str) -> bool {
+src/oauth.rs:3064:    fn a_tampered_session_does_not_open() {
+src/oauth.rs:3067:        assert!(oauth.read_session(&format!("phext_session={cookie}")).is_some());
+src/oauth.rs:3071:        assert!(oauth.read_session(&format!("phext_session={flipped}")).is_none());
+src/oauth.rs:3222:    fn a_session_needs_the_editor_list_and_csrf_for_writes() {
+src/oauth.rs:3376:    fn the_full_sign_in_flow_sets_a_session() {
+src/oauth.rs:3437:    fn scripted_session(gate: &Gate, provider: &str, next: &str) -> String {
+src/oauth.rs:4106:    fn desktop_assertion(gate: &Gate, session: &str) -> String {
+src/oauth.rs:4202:    fn sso_desktop_refuses_bad_returns_and_states_before_session_work() {
+src/oauth.rs:4265:    fn desktop_exchange_issues_a_session_the_gate_admits() {
+src/oauth.rs:4276:            .read_session(&format!("phext_session={value}"))
+src/oauth.rs:4505:    fn sso_consumer_session_view_names_the_way_in() {
+src/oauth.rs:4519:    fn sso_consumer_callback_seals_a_session_the_gate_admits() {
+src/oauth.rs:4538:        let opened = consumer.oauth.read_session(&cookie).expect("a real session");
+bin
+claims.rs
+coordinate_ext.rs
+cursor.rs
+editor.rs
+index.rs
+joins.rs
+lib.rs
+media.rs
+mmap.rs
+modes
+names.rs
+navigator.rs
+oauth.rs
+search.rs
+sentron.rs
+sidecar.rs
+sponsor.rs
+stats.rs
+submissions.rs
+sync.rs
+term_index.rs
+traversals.rs
+tts.rs
+uml6d_diagram.rs
+uml6d.rs
+undo.rs
+wavefront.rs
+=== Cookie header parsing ===
+1360:        self.headers.push(("Set-Cookie", value));
+2209:    headers.get("cookie").cloned().unwrap_or_default()
+3177:        let write = headers(&[("cookie", &cookie), ("x-csrf-token", TEST_CSRF)]);
+3184:        let view = gate.route("GET", "/api/session", &headers(&[("cookie", &cookie)])).unwrap();
+3227:        assert!(outsider.admit("GET", "/api/nav", &headers(&[("cookie", &cookie)])).is_ok());
+3230:                .admit("POST", "/api/update", &headers(&[("cookie", &cookie), ("x-csrf-token", TEST_CSRF)]))
+3237:        assert!(gate.admit("GET", "/api/zoom/y/1.1.1?x=1", &headers(&[("cookie", &cookie)])).is_ok());
+3238:        assert_eq!(gate.admit("POST", "/api/update", &headers(&[("cookie", &cookie)])).unwrap_err().status, 403);
+3240:            .admit("POST", "/api/update", &headers(&[("cookie", &cookie), ("x-csrf-token", TEST_CSRF)]))
+3250:        assert!(gate.admit("GET", "/api/nav", &headers(&[("cookie", &cookie)])).is_ok());
+3252:            .admit("POST", "/api/update", &headers(&[("cookie", &cookie), ("x-csrf-token", TEST_CSRF)]))
+3254:        assert_eq!(gate.admit("POST", "/api/update", &headers(&[("cookie", &cookie)])).unwrap_err().status, 403);
+3308:        let write = headers(&[("cookie", &cookie), ("x-csrf-token", TEST_CSRF)]);
+3384:        let pending = header(&start, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+3387:            .route("GET", &format!("/api/auth/github/callback?code=ok&state={state}"), &headers(&[("cookie", &pending)]))
+3391:        let session = header(&back, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+3393:        assert!(gate.admit("GET", "/api/nav", &headers(&[("cookie", &session)])).is_ok());
+3396:            .route("GET", "/api/auth/github/callback?code=ok&state=forged", &headers(&[("cookie", &pending)]))
+3415:        let pending = header(&start, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+3417:            .route("GET", &format!("/api/auth/github/callback?code=ok&state={state}"), &headers(&[("cookie", &pending)]))
+3427:        assert_eq!(gate.route("POST", "/api/auth/logout", &headers(&[("cookie", &cookie)])).unwrap().status, 403);
+3429:            .route("POST", "/api/auth/logout", &headers(&[("cookie", &cookie), ("x-csrf-token", TEST_CSRF)]))
+3432:        assert!(header(&out, "Set-Cookie")[0].contains("Max-Age=0"));
+3442:        let pending = header(&start, "Set-Cookie")[0].split(';').next().unwrap().to_string();
+3444:            .route("GET", &format!("/api/auth/{provider}/callback?code=ok&state={state}"), &headers(&[("cookie", &pending)]))
+3447:        header(&back, "Set-Cookie")[0].split(';').next().unwrap().to_string()
+3499:            .route("GET", "/api/auth/sso/mutable?return=/superposition", &headers(&[("cookie", &session)]))
+3529:        let jump = gate.route("GET", "/api/auth/sso/mutable", &headers(&[("cookie", &session)])).unwrap();
+3570:                &headers(&[("cookie", &session)]),
+3613:            let signed_in = gate.route("GET", path, &headers(&[("cookie", &session)])).unwrap();
+3671:                &headers(&[("cookie", &session)]),
+3759:                &headers(&[("cookie", &session)]),
+3848:                &headers(&[("cookie", &session)]),
+3927:            .route("GET", "/api/auth/sso/exocortexia", &headers(&[("cookie", &session)]))
+4111:        let jump = gate.route("GET", &path, &headers(&[("cookie", session)])).unwrap();
+4256:        let reply = gate.route("GET", &path, &headers(&[("cookie", &session)])).unwrap();
+4283:        assert!(gate.admit("GET", "/api/status", &headers(&[("cookie", &cookie)])).is_ok());
+4296:                &headers(&[("cookie", &session)]),
+4353:                &headers(&[("cookie", &session)]),
+4410:                &headers(&[("cookie", &session)]),
+4496:        let reply = provider.route("GET", &path, &headers(&[("cookie", &session)])).unwrap();
+4529:        let cookies = header(&reply, "Set-Cookie");
+4543:            .route("GET", "/api/session", &headers(&[("cookie", &cookie)]))
+4569:            .route("GET", "/api/auth/sso/ravel?return=/", &headers(&[("cookie", &session)]))
+4662:            .route("GET", "/api/auth/sso/mutable", &headers(&[("cookie", &session)]))
+2564:    let cookie = headers.get("cookie").map(String::as_str).unwrap_or("");
+=== wikibox ls ===
+total 628
+drwxrwxr-x 3 wbic16 wbic16   4096 Nov 29 11:03 .
+drwxrwxr-x 4 wbic16 wbic16   4096 Nov 27 12:57 ..
+-rw-rw-r-- 1 wbic16 wbic16  20232 Nov 29 12:02 build-wiki.py
+drwxrwxr-x 2 wbic16 wbic16   4096 Nov 27 22:41 launch
+-rw------- 1 wbic16 wbic16 570524 Nov 29 11:03 nova-fox-front.webp
+-rw-rw---- 1 wbic16 wbic16    512 Nov 27 12:57 nova-fox-wiki.service
+-rw-rw-r-- 1 wbic16 wbic16    840 Nov 27 22:41 oauth.env.example
+-rw-rw---- 1 wbic16 wbic16   9054 Nov 29 11:03 verify-hub.py
+-rw-rw-r-- 1 wbic16 wbic16  12835 Nov 27 22:41 verify-sso.py
+=== service file on hub wikibox ===
+[Unit]
+Description=Nova Fox wiki — Wikibox (phext-edit) at fox.phext.io/wiki
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/wbic16/nova-fox-wiki
+EnvironmentFile=-/home/wbic16/nova-fox-wiki/oauth.env
+ExecStart=/home/wbic16/nova-fox-wiki/bin/phext-edit --dir /home/wbic16/nova-fox-wiki/data --home wiki.phext --home-coord 1.1.1/1.1.1/1.1.1 --host 127.0.0.1 --port 8082
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
+=== DONE ===

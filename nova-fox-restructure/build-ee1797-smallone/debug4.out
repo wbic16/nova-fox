@@ -1,0 +1,17 @@
+  check("bouncer: mesh source — individually modelled stripes, spring-coil hindquarters, articulated tail chain, NO PointLight of its own",
+    gameSrc.includes('if (kind === "bouncer") {\n    // THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): a NEW KIND') &&
+    gameSrc.includes("for (let i = 0; i < BOUNCER_STRIPE_COUNT; i++)") &&
+    gameSrc.includes("bouncerStripeOffsetAt(i, 0)") &&
+    gameSrc.includes("g.userData.bouncerStripes") && gameSrc.includes("g.userData.bouncerTail") &&
+    gameSrc.includes("THREE.TorusGeometry") &&
+    !gameSrc.slice(gameSrc.indexOf("spring-hindquartered figure"), gameSrc.indexOf("g.userData.mats = mats")).includes("THREE.PointLight"));
+  check("bouncer: the intro card stands under its own name, with the hang teaching",
+  check("smallone: mesh source — a very small figure at body scale 0.6, ears at 1.25x, ears that never move, NO PointLight of its own",
+    gameSrc.includes('if (kind === "smallone")') &&
+    gameSrc.includes("g.scale.setScalar(SMALLONE_BODY_SCALE)") &&
+    gameSrc.includes("SMALLONE_EAR_SCALE") &&
+    gameSrc.includes("g.userData.smallOneEars") &&
+    !gameSrc.slice(gameSrc.indexOf('if (kind === "smallone")'), gameSrc.indexOf("g.userData.mats = mats")).includes("THREE.PointLight"));
+  check("smallone: the intro card stands under his own name, with the mercy teaching",
+    gameSrc.includes('smallone: { name: "THE SMALL ONE"') &&
+    gameSrc.includes("not everything in subspace is a threat") &&

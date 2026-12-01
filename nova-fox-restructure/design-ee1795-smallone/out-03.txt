@@ -1,0 +1,311 @@
+=== Prince ear-flick: _lastSoundAt writers/readers ===
+game3.js:6569:  const snd = m._lastSoundAt || 0;
+game3.js:7767:      if (ev.action === "spit" || ev.action === "shadow-spit") { sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 }); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+game3.js:8305:  if ((m.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(m.kind); if (m.kind === "mesa") m._lastSoundAt = performance.now(); }
+game3.js:8441:  if ((best.hurtSeq || 0) > hurtBefore) { sfx.monsterHurt(best.kind); if (best.kind === "mesa") best._lastSoundAt = performance.now(); } // A2-MONSTER: the hurt noise, on a landed strike only
+test3.mjs:8941:        gameSrcP.slice(i - 120, i + 260).includes("m._lastSoundAt = performance.now();"); })());
+test3.mjs:8945:        gameSrcP.slice(i, i + 2500).includes("m._lastSoundAt = performance.now();"); })());
+test3.mjs:8949:        gameSrcP.slice(i, i + 8000).includes("best._lastSoundAt = performance.now();"); })());
+test3.mjs:8955:        gameSrcP.slice(a - 120, a + 260).includes('if (m.kind === "mesa") m._lastSoundAt = performance.now();') &&
+test3.mjs:8956:        gameSrcP.slice(b, b + 2500).includes('if (m.kind === "mesa") m._lastSoundAt = performance.now();') &&
+test3.mjs:8957:        gameSrcP.slice(c, c + 8000).includes('if (best.kind === "mesa") best._lastSoundAt = performance.now();'); })());
+test3.mjs:8959:    gameSrcP.includes("m._lastSoundAt = performance.now();") && gameSrcP.includes("best._lastSoundAt = performance.now();") &&
+test3.mjs:8960:    (gameSrcP.match(/_lastSoundAt = performance\.now\(\);/g) || []).length === 3 &&
+test3.mjs:8961:    !gameSrcP.includes("_lastSoundAt = Date.now()") && !gameSrcP.includes("_lastSoundAt = sfx.ctx.currentTime"));
+--- syncPrince ---
+syncPrince_line=6556
+// sound, the breath visible in cold realms only at 0.8x resting,
+// the shadow 10 degrees off the realm sun, and the single
+// branch-snap, once, panned ~40 degrees off his true position.
+// This sync writes ONLY the head group's local yaw, the ears'
+// local rotation, the breath's visibility/scale and the shadow's
+// yaw — never the mesh's position, so the shipped stance
+// (F-GAME-97) and recoil/flinch offsets (F-GAME-96) stand exactly
+// as shipped for the mesa. His repositioning is world's decision
+// (princeRepositionAllowed), never a mesh movement.
+const princeSnapAt = new Map(); // monster id -> snap time (ms)
+function syncPrince(m, mesh, now, dt) {
+  const u = mesh.userData;
+  if (!u.princeHead) return;
+  const p = monsterWorldPos(m);
+  const targetYaw = Math.atan2(state.pos.z - p.z, state.pos.x - p.x);
+  const cur = u.princeHeadYaw === undefined ? targetYaw : u.princeHeadYaw;
+  u.princeHeadYaw = princeHeadYaw(cur, targetYaw, dt); // constant 12 degrees/s at any distance
+  u.princeHead.rotation.y = angleWrap((m.heading || 0) - u.princeHeadYaw);
+  // The shadow wears the offset every frame: its yaw is the realm
+  // sun's azimuth plus the Prince's 10 degrees (world.js helper).
+  if (u.princeShadow) u.princeShadow.rotation.y = -(princeShadowAzimuthDeg(state.realm) - sunDirFor(state.realm).azimuthDeg) * Math.PI / 180;
+  // Sound ledger: any strike/spit sound from this thing is a
+  // causing sound; the ears flick 0.5 s after it, never at it.
+  const snd = m._lastSoundAt || 0;
+  if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); }
+  const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
+  if (u.princeEars) { const f = flick ? 0.55 : 0; u.princeEars.left.rotation.x = f; u.princeEars.right.rotation.x = f; }
+  // Breath: cold realms only, at 0.8x the resting rate.
+  if (u.princeBreath) {
+    const vis = princeBreathVisible(state.realm);
+    u.princeBreath.visible = vis;
+    if (vis) { const bs = princeBreathScale(state.realm, now); u.princeBreath.scale.set(bs, bs, bs); }
+  }
+  // The branch-snap: exactly once per Prince, on first engagement.
+  if ((m.engaged || m.aggro) && princeBranchSnapShouldFire(m)) {
+    princeMarkBranchSnapFired(m);
+    princeSnapAt.set(m.id, now);
+    const bearingDeg = Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI;
+    sfx.princeBranchSnap(bearingDeg);
+  }
+}
+
+// THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): the new kind's
+// animation — the bounce itself. A mesh-only Y arc on a 47-frame
+// bounce clock (the world.js helpers keep the time): he rises,
+// HANGS at the apex 350 ms too long, and falls — landing without
+// compression (this sync never writes any scale: the spring never
+// shortens). The stripe spacing drifts x1.02 per bounce off the
+// same clock. The spring of him sounds 180 ms BEFORE the landing
+// it belongs to, exactly once per bounce (the timestamp-Map gate,
+// the longears idiom). This sync writes ONLY mesh.position.y (an
+// offset added to the position the shared sync just set), the
+// stripe meshes' local x, and the tail segments' local rotation —
+// no movement, velocity, accel, position or fight code reads the
+// arc, ever.
+const bouncerSpringAt = new Map(); // monster id -> last bounce cycle whose spring sounded
+function syncBouncer(m, mesh, now, dt) {
+  const u = mesh.userData;
+  const arc = bouncerArcAt(now);
+  mesh.position.y += bouncerMeshYOffsetAt(now); // the arc: rise, hang, fall — view only
+  if (u.bouncerStripes) {
+    for (let i = 0; i < u.bouncerStripes.length; i++) {
+      u.bouncerStripes[i].position.x = bouncerStripeOffsetAt(i, arc.cycle); // the count stands; the spacing drifts
+    }
+  }
+  if (u.bouncerTail) {
+    for (let i = 0; i < u.bouncerTail.length; i++) {
+      u.bouncerTail[i].rotation.z = Math.sin(now / 300 - i * 0.8) * 0.18 * (arc.hanging ? 0.4 : 1); // the articulated tail lags the bounce, and stills on the hang
+    }
+  }
+  const due = bouncerSpringDue(now, bouncerSpringAt.get(m.id));
+  if (due >= 0) {
+    bouncerSpringAt.set(m.id, due);
+    sfx.bouncerSpring(); // 180 ms before the landing this bounce ends in
+  }
+}
+
+function syncMonsterMeshes(dt) {
+  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  const seen = new Set();
+  const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
+  const now = performance.now();
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    seen.add(m.id);
+    if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
+    // Banter glimpse tracking: a dark thing's phase turning visible
+    // is a glimpse; its ending is one too. The wisp stays in the
+    // light and is never a familiar.
+    if (m.kind !== "wisp") {
+      const vis = sub.monsterVisible(m);
+      const was = banterVis.get(m.id) || false;
+      if (vis && !was) {
+        banterVis.set(m.id, true);
+        banterVisSince.set(m.id, performance.now());
+        const p = monsterWorldPos(m);
+        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+        const dist = Math.hypot(dx, dz);
+        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+        const bearing = Math.acos(Math.max(-1, Math.min(1,
+          (dx * fx + dz * fz) / (dist || 1)))) * 180 / Math.PI;
+=== PRINCE measures world.js (ear flick helpers) ===
+4750:export const PRINCE_ANTLER_POINTS_LEFT = 7; // odd, exactly as designed
+4751:export const PRINCE_ANTLER_POINTS_RIGHT = 6; // exactly one fewer than the left
+4752:export function princeAntlerPoints(side) { return side === "left" ? PRINCE_ANTLER_POINTS_LEFT : PRINCE_ANTLER_POINTS_RIGHT; }
+4757:export const PRINCE_HEAD_TURN_DEG_PER_S = 12; // 12 degrees per second, exactly as designed
+4758:export function princeHeadTurnRadPerS() { return PRINCE_HEAD_TURN_DEG_PER_S * Math.PI / 180; }
+4770:export const PRINCE_SPECULAR_PER_EYE = 2; // two specular points per eye, exactly as designed
+4771:export function princeSpecularCount(eyes) { return (eyes || 2) * PRINCE_SPECULAR_PER_EYE; }
+4775:export const PRINCE_SHADOW_SUN_OFFSET_DEG = 10; // 10 degrees off the realm sun, exactly as designed
+4777:  return (sunDirFor(realmId).azimuthDeg + PRINCE_SHADOW_SUN_OFFSET_DEG) % 360;
+4797:export const PRINCE_RING_WIDTH_CELLS = 4; // the distance rings are 4 cells wide
+4800:  return Math.floor(distCells / PRINCE_RING_WIDTH_CELLS);
+4809:export const PRINCE_WATCH_HALF_ANGLE_DEG = 90; // the front half-plane the fox can watch
+4817:  return Math.abs(diff) <= PRINCE_WATCH_HALF_ANGLE_DEG * Math.PI / 180 + 1e-9;
+4833:export const PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG = 40; // ~40 degrees off his true position, exactly as designed
+4834:export const PRINCE_BRANCH_SNAP_HZ = 1800; // a dry snap
+4835:export const PRINCE_BRANCH_SNAP_GAIN = 0.14;
+4836:export function princeBranchSnapPanDeg(trueBearingDeg) { return (trueBearingDeg || 0) + PRINCE_BRANCH_SNAP_PAN_OFFSET_DEG; }
+4841:export const PRINCE_EAR_FLICK_DELAY_MS = 500; // 0.5 s after the causing sound, exactly as designed
+4842:export function princeEarFlickAt(soundAtMs) { return (soundAtMs || 0) + PRINCE_EAR_FLICK_DELAY_MS; }
+4852:export const PRINCE_BREATH_RATE_FACTOR = 0.8; // 0.8x resting, exactly as designed
+4853:export const PRINCE_RESTING_BREATH_MS = 3000; // a resting deer's breath period
+4854:export const PRINCE_COLD_REALMS = ["ashfall", "ni-knight", "halycon", "trust"]; // the cold realms
+4855:export function princeBreathPeriodMs() { return PRINCE_RESTING_BREATH_MS / PRINCE_BREATH_RATE_FACTOR; }
+4856:export function princeBreathVisible(realmId) { return PRINCE_COLD_REALMS.includes(realmId); }
+=== fight action scheduling ===
+710:export const FIGHT_STAGE_TICKS = {
+729:export const FIGHT_STAGE_NAMES = {
+767:export const FIGHT_ACTION_BASE_TICKS = { surface: 5, husk: 7, guardian: 6, wisp: 0, flicker: 5, bracehold: 6, undercut: 5, stratum: 6, thicket: 5, withe: 6, bloom: 6, reach: 5, pale: 6, pillar: 6, mesa: 6, moss: 6, bouncer: 5 };
+788:  const th = FIGHT_STAGE_TICKS[kind] || [];
+794:  const stage = typeof m === "object" && m ? (m.fightStage || 0) : 0;
+798:  const b = FIGHT_ACTION_BASE_TICKS[kind] || 0;
+2537:        let steps = speed + (m.aggro ? 1 : 0) + ((m.fightStage || 0) >= 2 ? 1 : 0); // A2-MONSTER: an Unbound/Molten/Heart-Bared thing pursues a step faster
+3154:    m.fightStage = 0;
+3156:    m.nextActionTick = 0;
+3253:      fightTicks: 0, fightStage: 0, nextActionTick: 0, actionSeq: 0,
+3441:    if (stage !== (m.fightStage || 0)) {
+3442:      m.fightStage = stage;
+3447:        `the ${m.kind === "husk" ? "cinder husk" : m.kind === "guardian" ? "guardian" : m.kind === "flicker" ? "flicker" : m.kind === "bracehold" ? "bracehold" : m.kind === "undercut" ? "undercut" : m.kind === "stratum" ? "stratum" : m.kind === "thicket" ? "thicket" : m.kind === "withe" ? "withe" : m.kind === "bloom" ? "bloom" : m.kind === "reach" ? "reach" : m.kind === "pale" ? "pale" : m.kind === "pillar" ? "pillar" : m.kind === "mesa" ? "mesa" : m.kind === "moss" ? "moss" : m.kind === "bouncer" ? "bouncer" : "dark thing"} morphs — ${FIGHT_STAGE_NAMES[m.kind][stage]} (stage ${stage})`);
+3449:    if (!m.nextActionTick) m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken) - 1; // first action lands ON the interval-th fight tick (F-GAME-96: the cadence reads hits taken)
+3450:    if (this.tickCount < m.nextActionTick) return;
+3451:    m.nextActionTick = this.tickCount + monsterActionInterval(m.kind, stage, m.hitsTaken); // F-GAME-96: cadence escalation
+4651:// "pillar" — its hp 3, FIGHT_STAGE_TICKS [10, 20], stage names
+4653:// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 11, pillarRises
+4738:// The kind id stays "mesa" — hp 2, FIGHT_STAGE_TICKS [8, 18], stage
+4740:// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 9, mesaRises 1-in-4
+4866:// kind id "bouncer", hp 2, FIGHT_STAGE_TICKS [6, 18], stage names
+4868:// FIGHT_ACTION_BASE_TICKS 5, hunter, solitary, carriable,
+=== fox action verbs / strike timing game3 ===
+game3.js:7685:function strikeBindingLabel(scheme, touch) {
+game3.js:8383:function strikeTarget() {
+world.js:781:export function strikeFlinchPose(flinchTicks, kind) {
+=== stepFight / fight event resolution ===
+game3.js:7744:// so a damaging action is applied in stepFightEvents only when the
+game3.js:7754:function stepFightEvents() {
+game3.js:7937:// stepFightEvents), so the horizontal distance is the number that
+game3.js:14126:  if (!presented) stepFightEvents(); // A2-MONSTER: land the fight clock's actions
+=== prediction / anticipation / telegraph precedents ===
+3507:  //   telegraph — it REARS for 2 ticks (1 tick in phase 3): held
+3560:        b.state = "telegraph"; b.t = 0;
+3564:    } else if (b.state === "telegraph") {
+3880:export const GRAVITY_CORRECTION_MS = 120000;
+4270:export const SHAPE_STRIKE_CD_MS = 1200;
+4271:export const SHAPE_STRIKE_WINDOW_MS = 60000;
+4373:export const WHISTLER_TAIL_LAG_MS = 400; // it moves against his turn — ~0.4 s of lag
+4377:export const WHISTLER_BLINK_CYCLE_MS = 3600;
+4378:export const WHISTLER_BLINK_CLOSE_MS = 140;
+4379:export const WHISTLER_BLINK_OFFSET_MS = 220; // inside the designed 180–260 ms band
+4391:export const WHISTLER_GRIN_HOLD_MS = 2500;
+4399:export const WHISTLER_IDLE_STILL_MAX_MS = 4000;
+4417:export const WHISTLE_NOTE_MS = 240;
+4418:export const WHISTLE_TRAILING_SILENCE_MS = 480;
+4481:export const CAPTAIN_HEAD_LAG_MS = 500; // a half-second, exactly as designed
+4489:export const CAPTAIN_STILL_MS = 3000; // a full 3 s, exactly as designed
+4510:export const CAPTAIN_MOUTH_OPEN_MS = 700; // the roar's open window
+4521:export const CAPTAIN_NOTE_HOLD_MS = 2600; // held, not phrased
+4525:export const CAPTAIN_STEP_CYCLE_MS = 1300; // two world ticks (650 ms) per full step cycle
+4622:export const HONEYBEAR_BREATH_MS = 3600; // one slow breath
+4633:export const HONEYBEAR_HUM_NOTE_MS = 340;
+4662:export const LONGEARS_EAR_FOX_LAG_MS = 300; // 0.3 s, exactly as designed
+4663:export const LONGEARS_EAR_BEHIND_LAG_MS = 900; // 0.9 s, exactly as designed
+4686:export const LONGEARS_BLINK_CYCLE_MS = 4700; // one slow blink cycle
+4687:export const LONGEARS_BLINK_CLOSE_MS = 280; // the close's own window inside the cycle
+4726:export const LONGEARS_TICK_CYCLE_MS = 3600; // the ticking's own slow cycle
+4841:export const PRINCE_EAR_FLICK_DELAY_MS = 500; // 0.5 s after the causing sound, exactly as designed
+4853:export const PRINCE_RESTING_BREATH_MS = 3000; // a resting deer's breath period
+4881:export const BOUNCER_APEX_HANG_MS = 350; // +0.35 s at the top of every bounce, exactly as designed
+4883:export const BOUNCER_FRAME_MS = 1000 / 60; // the realm's frame quantum the cycle count is counted in
+4887:export const BOUNCER_SPRING_LEAD_MS = 180; // the spring sounds 180 ms BEFORE the landing it belongs to, exactly as designed
+4921:// NEXT landing and sounds BOUNCER_SPRING_LEAD_MS before it.
+4923:export function bouncerSpringAtMs(elapsedMs) { return bouncerNextLandingMs(elapsedMs) - BOUNCER_SPRING_LEAD_MS; }
+6414:export const HUM_DELTA_MIN_MS = 180;
+6415:export const HUM_DELTA_MAX_MS = 900;
+6203:// fix it." In the telegraph it gathers (0.9, and the body rears —
+6206:// telegraph: the tell is the whole body, not a UI marker.
+6213:  else if (st === "telegraph") target = 0.9;
+6220:  if (st === "telegraph") {
+7847:      // EE 1034 (item 3): the telegraph — a touch must dwell
+7893:// the telegraph a fox can read and step out of. First-touch
+=== timestamp Maps in game3 (voice gating idiom) ===
+733:  buffers: new Map(), failed: new Set(), loading: new Map(),
+1407:  cache: new Map(),
+1408:  assets: new Map(),    // Lite (demo30): beat ID -> {status, url, promise}
+1980:const banterVis = new Map();       // monsterId -> currently in a glimpse
+1981:const banterVisSince = new Map();  // monsterId -> glimpse start (ms)
+2047:  const multCache = new Map();
+2216:  return registeredHomes(BACKEND.identityBoard || new Map(), playerName);
+2507:  identityBoard: new Map(), // name -> { id, home, ts }: the identity lines, latest per name (identity.js)
+3088:const collectRecords = new Map();       // id -> registry record read back
+3091:const collectBeaten = new Map();        // id -> beat variant played this session
+3092:const collectMeshes = new Map();        // id -> THREE.Group
+3339:const qgMeshes = new Map(); // giver id -> THREE.Group
+3992:const atlasVariants = new Map(); // realmId -> THREE.Texture
+4278:const chunkStore = new Map(); // "realm|cx,cz" -> {data, group, meshKey}
+4835:  const chiselHere = new Map();
+5086:const monsterMeshes = new Map(); // monster id -> THREE.Group
+5096:const hpBarSprites = new Map(); // monster id -> { sprite, canvas, ctx, tex, key }
+5143:const monsterHitAt = new Map();
+6297:const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
+6355:const captainRoarAt = new Map(); // monster id -> last roar (ms)
+6448:const honeybearHumAt = new Map(); // monster id -> last hum (ms)
+6497:const longearsTickAt = new Map(); // monster id -> last ticking (ms)
+6555:const princeSnapAt = new Map(); // monster id -> snap time (ms)
+6601:const bouncerSpringAt = new Map(); // monster id -> last bounce cycle whose spring sounded
+6838:const gummyMeshes = new Map(); // gummy id -> THREE.Group
+6903:const itemMeshes = new Map(); // item id -> THREE.Group
+7895:const contactDwell = new Map();
+8862:const monsterRiftCooldown = new Map(); // monster id -> when it may next wander through
+11008:  const byName = new Map();
+11674:const formRasterCache = new Map();
+12512:  lastPulseSentAt: 0, lastPulseBy: new Map(),
+12515:  meshes: new Map(), rings: [],
+=== flinch precedents: F-GAME-95 strike flinch ===
+world.js:523:// with F-GAME-95's mesh-only strikeFlinchTicks and the older
+world.js:524:// recoilTicks mesh flinch; neither of those is touched.
+world.js:535:export const STRIKE_RECOIL_BOSS_FACTOR = 0.5; // the guardian recoils at half impulse — rooted, like its flinch (F-GAME-95)
+world.js:649:export const THREAT_STANCE_BOSS_FACTOR = 0.5; // the guardian is rooted: half stance, like its flinch/recoil factors
+world.js:768:export const RECOIL_TICKS = 2; // a landed strike flinches the thing for two ticks
+world.js:772:// VISUAL ONLY: strikeFlinchTicks is a timer the view reads to pose the
+world.js:776:export const STRIKE_FLINCH_TICKS = 12; // the reaction lasts twelve ticks
+world.js:777:export const STRIKE_FLINCH_OFFSET = 0.38; // mesh offset at full flinch (world units, away from the fox)
+world.js:778:export const STRIKE_FLINCH_TILT_RAD = 0.30; // mesh tilt at full flinch (radians)
+world.js:779:export const STRIKE_FLINCH_PULSE = 0.16; // mesh scale pulse at full flinch (fraction over rest scale)
+world.js:780:export const STRIKE_FLINCH_BOSS_FACTOR = 0.5; // the guardian (boss) reacts at half magnitude — it is 1.7x scale and rooted; the reaction still reads
+world.js:781:export function strikeFlinchPose(flinchTicks, kind) {
+world.js:782:  const t = Math.max(0, Math.min(STRIKE_FLINCH_TICKS, flinchTicks || 0));
+world.js:783:  const frac = t / STRIKE_FLINCH_TICKS;
+world.js:784:  const f = kind === "guardian" ? STRIKE_FLINCH_BOSS_FACTOR : 1;
+world.js:785:  return { active: t > 0, frac, offset: STRIKE_FLINCH_OFFSET * frac * f, tilt: STRIKE_FLINCH_TILT_RAD * frac * f, scalePulse: 1 + STRIKE_FLINCH_PULSE * frac * f };
+world.js:2431:      if ((m.strikeFlinchTicks || 0) > 0) m.strikeFlinchTicks--; // F-GAME-95: the reaction timer counts down for EVERY kind (incl. the wisp and the guardian, which the loop below treats specially) — visual only, no motion reads it
+world.js:2450:      if ((m.recoilTicks || 0) > 0) m.recoilTicks--; // A2-MONSTER: the flinch counts down for every kind
+world.js:2670:      // flinch costs it movement above, not time.)
+world.js:2998:  // mesh flinch (recoilTicks) is untouched.
+world.js:3258:      guardTicks: 0, recoilTicks: 0, hurtSeq: 0, strikeFlinchTicks: 0, hitsTaken: 0, // F-GAME-95: strikeFlinchTicks is the strike-applied reaction timer (visual only; see STRIKE_FLINCH_TICKS); F-GAME-96: hitsTaken counts landed strikes taken in the current fight (the aggression count)
+world.js:3373:    // flinches its mesh on recoilTicks (the countdown lives
+world.js:3377:    m.strikeFlinchTicks = STRIKE_FLINCH_TICKS; // F-GAME-95: the reaction starts exactly here — a landed strike only (the glance above returns before this line, a miss never calls strikeMonster)
+world.js:3383:      // on), so it keeps only its recoilTicks flinch, as shipped.
+game3.js:6354:// offsets at all, so the recoil/flinch offsets stand untouched.
+game3.js:6440:// offsets at all, so the recoil/flinch offsets stand untouched.
+game3.js:6493:// recoil/flinch offsets (F-GAME-96) stand exactly as shipped for
+game3.js:6552:// (F-GAME-97) and recoil/flinch offsets (F-GAME-96) stand exactly
+game3.js:6739:      // A2-MONSTER: the recoil shows — a struck thing flinches back
+game3.js:6745:        // Set from the target, never accumulated: the flinch is an
+game3.js:6751:      if ((m.recoilTicks || 0) > 0) mesh.scale.y *= 0.9; // A2-MONSTER: the flinch squash
+game3.js:6754:      // pulses, decaying with strikeFlinchTicks back to rest. VISUAL
+game3.js:6759:      // above (2 ticks); this reaction runs STRIKE_FLINCH_TICKS.
+game3.js:6760:      const sfPose = strikeFlinchPose(m.strikeFlinchTicks || 0, m.kind);
+game3.js:6778:      mesh.rotation.z = sfPose.tilt; // F-GAME-95: the tilt half of the reaction — 0 at rest, so the mesh settles exactly back (sfPose is this frame's strikeFlinchPose)
+game3.js:6785:      // -= so a strike flinch's own rotation.z (F-GAME-95, assigned
+game3.js:6788:      // the flinch pulse; the shift adds to the mesh position the
+game3.js:6789:      // recoil/flinch offsets already wrote. The Whistler's stance
+test3.mjs:52:  STRIKE_FLINCH_TICKS, STRIKE_FLINCH_OFFSET, STRIKE_FLINCH_TILT_RAD, STRIKE_FLINCH_PULSE, STRIKE_FLINCH_BOSS_FACTOR, strikeFlinchPose, // F-GAME-95
+test3.mjs:10017:      STRIKE_FLINCH_TICKS === 12 && STRIKE_FLINCH_OFFSET === 0.38 && STRIKE_FLINCH_TILT_RAD === 0.30 && STRIKE_FLINCH_PULSE === 0.16 && STRIKE_FLINCH_BOSS_FACTOR === 0.5,
+test3.mjs:10018:      `ticks=${STRIKE_FLINCH_TICKS} off=${STRIKE_FLINCH_OFFSET} tilt=${STRIKE_FLINCH_TILT_RAD} pulse=${STRIKE_FLINCH_PULSE} boss=${STRIKE_FLINCH_BOSS_FACTOR}`);
+test3.mjs:10024:      (m.strikeFlinchTicks || 0) === 0 && strikeFlinchPose(m.strikeFlinchTicks, m.kind).active === false);
+test3.mjs:10027:      m.strikeFlinchTicks === STRIKE_FLINCH_TICKS && m.hurtSeq === 1,
+test3.mjs:10028:      `flinch=${m.strikeFlinchTicks} hurt=${m.hurtSeq}`);
+test3.mjs:10029:    const full = strikeFlinchPose(STRIKE_FLINCH_TICKS, "surface");
+test3.mjs:10031:      full.active && full.frac === 1 && full.offset === STRIKE_FLINCH_OFFSET && full.tilt === STRIKE_FLINCH_TILT_RAD && full.scalePulse === 1 + STRIKE_FLINCH_PULSE,
+test3.mjs:10034:    for (let i = 0; i < STRIKE_FLINCH_TICKS / 2; i++) s.tick(fox);
+test3.mjs:10035:    const half = strikeFlinchPose(m.strikeFlinchTicks, m.kind);
+test3.mjs:10037:      m.strikeFlinchTicks === STRIKE_FLINCH_TICKS / 2 && half.frac === 0.5 && half.offset === STRIKE_FLINCH_OFFSET * 0.5 && half.tilt === STRIKE_FLINCH_TILT_RAD * 0.5,
+test3.mjs:10038:      `flinch=${m.strikeFlinchTicks} pose=${JSON.stringify(half)}`);
+test3.mjs:10039:    for (let i = 0; i < STRIKE_FLINCH_TICKS / 2; i++) s.tick(fox);
+test3.mjs:10041:      m.strikeFlinchTicks === 0 && strikeFlinchPose(0, m.kind).active === false && strikeFlinchPose(0, m.kind).offset === 0 && strikeFlinchPose(0, m.kind).tilt === 0 && strikeFlinchPose(0, m.kind).scalePulse === 1,
+test3.mjs:10042:      `flinch=${m.strikeFlinchTicks}`);
+test3.mjs:10047:      (h.strikeFlinchTicks || 0) === 0 && h.hurtSeq === 0, `flinch=${h.strikeFlinchTicks} hurt=${h.hurtSeq}`);
+test3.mjs:10050:    const bossPose = strikeFlinchPose(g.strikeFlinchTicks, g.kind);
+test3.mjs:10052:      g.strikeFlinchTicks === STRIKE_FLINCH_TICKS && bossPose.offset === STRIKE_FLINCH_OFFSET * STRIKE_FLINCH_BOSS_FACTOR && bossPose.tilt === STRIKE_FLINCH_TILT_RAD * STRIKE_FLINCH_BOSS_FACTOR,
+test3.mjs:10053:      `flinch=${g.strikeFlinchTicks} pose=${JSON.stringify(bossPose)}`);
+test3.mjs:10056:    const wBefore = w.strikeFlinchTicks;
+test3.mjs:10059:      wBefore === STRIKE_FLINCH_TICKS && w.strikeFlinchTicks === STRIKE_FLINCH_TICKS - 1, `before=${wBefore} after=${w.strikeFlinchTicks}`);
+test3.mjs:10064:    const mk = (flinch) => {
+=== END3 ===

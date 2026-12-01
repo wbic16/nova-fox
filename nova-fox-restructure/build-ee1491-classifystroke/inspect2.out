@@ -1,0 +1,194 @@
+160:let pass = 0, fail = 0;
+161:function check(name, cond, extra = "") {
+9302:    const slam = game.slice(game.indexOf("let slamSeenTick"), game.indexOf("function checkMonsterContact"));
+9563:    const src = game.slice(game.indexOf("function checkMonsterContact()"), game.indexOf("const contactDwell"));
+  tonePartials, confirmChord, sosCadence, spectrumColor,
+  LEITNER_INTERVALS_MS, newMorseDeck, reviewCard, dueCard, introduceNext,
+  sosReady, saveMorseDeck, loadMorseDeck, morseChart, joyMorseCue, cardBySymbol,
+} from "./gdial.js";
+import {
+  IDEA_TITLE_MAX, IDEA_BODY_MAX, IDEA_LIMITS,
+  validateIdea, makeIdeaId,
+  serializeIdea, parseIdeaLine, serializeStatus, parseStatusLine,
+  parseIdeas, parseIdeaScroll, roadmapSplit,
+  ROADMAP_UPCOMING_MAX, ROADMAP_SHIPPED_MAX,
+  ideaB64Encode, ideaB64Decode,
+} from "./ideas.js";
+import {
+  COLLECT_REGISTRY_COORD, collectRecordCoord, collectFnv1a64, collectionCoordFor,
+  parseCollectRegistryIndex, parseCollectRecord, collectNameParts,
+  parseCollectionScroll, placementsForRealm, collectCellFor, nearestMeeting, COLLECT_MEET_RANGE,
+  collectBeatText, newCollectState, collectQueuedEntry, collectIsQueued,
+  collectVariantFor, queueCollect, collectRequestBody, applyCollectAnswer,
+  collectBoardLine, collectBookLines,
+} from "./collectibles.js";
+import {
+  XF_COPY_LINE, XF_BEAT_TEXT, XF_BEAT_TEXT_OG,
+  parseXFactorAnswer, newXFactorState, applyXFactorAnswer,
+  xWelcomeCopyLine, xGameSurfaceStrings,
+} from "./xfactor.js";
+import {
+  SHIPLOG_MAX, shipLogRows, shipLogHeadline, shipLogLine,
+} from "./shiplog.js";
+import {
+  WIKI_FEEDBACK_URL, feedbackUrl,
+} from "./feedback.js";
+import {
+  MP_TOGETHER_RADIUS, MP_BONUS_PER_FOX, MP_BONUS_CAP, MP_PULSE_HEAL,
+  MP_PULSE_COOLDOWN_MS, MP_MAX_REMOTES, MP_STATE_MS,
+  mpEncodeHello, mpEncodeState, mpEncodePulse, mpDecode,
+  mpNewRoster, mpRosterApply, mpSampleAt,
+  mpNewHouse, mpHouseApply, mpHouseNote,
+  mpBonusFor, mpTogether, mpBonusLanded, mpPulseReady, mpPulseJudge,
+} from "./mp.js";
+
+let pass = 0, fail = 0;
+function check(name, cond, extra = "") {
+  if (cond) { pass++; console.log(`  ok  ${name}`); }
+  else { fail++; console.log(`FAIL  ${name} ${extra}`); }
+}
+const bytesEqual = (a, b) =>
+  a.length === b.length && a.every((v, i) => v === b[i]);
+function countBlock(data, b) {
+  let n = 0;
+  for (let i = 0; i < data.length; i++) if (data[i] === b) n++;
+  return n;
+}
+
+// --- kernels: WASM vs JS must agree bit for bit ----------------------
+const wasmBytes = readFileSync(new URL("./nova_core.wasm", import.meta.url));
+check("wasm instantiates", await kernels.init(wasmBytes));
+check("kernels report wasm", kernels.usingWasm === true);
+for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
+  const enc = new TextEncoder().encode(s);
+  const inp = new Uint8Array(kernels._mem.buffer, kernels._ex.in_ptr(), enc.length);
+  inp.set(enc);
+  check(`hash wasm==js ${JSON.stringify(s.slice(0, 16))}`,
+    (kernels._ex.hash_bytes(enc.length) >>> 0) === hashStringJS(s));
+}
+{
+  const layer = new Uint8Array(LIFE_N * LIFE_N);
+  for (let i = 0; i < layer.length; i++) layer[i] = (i * 7919) % 5 === 0 ? 1 : 0;
+  const inp = new Uint8Array(kernels._mem.buffer, kernels._ex.in_ptr(), layer.length);
+  inp.set(layer);
+  kernels._ex.life_step(LIFE_N, LIFE_N);
+  const wasmLife = new Uint8Array(
+    new Uint8Array(kernels._mem.buffer, kernels._ex.out_ptr(), layer.length));
+  check("life wasm==js", Buffer.from(wasmLife).equals(Buffer.from(lifeStepJS(layer, LIFE_N, LIFE_N))));
+  check("foam wasm==js", kernels.foam(777, 20, 13) === genFoamJS(777, 20, 13));
+}
+
+// --- generation determinism: same subspace state -> same chunk -------
+{
+  const mk = () => {
+    const s = new Subspace();
+    s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1);
+---CDP touch tri---
+    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+  await tap("t-draw");
+  check("touch: the draw button arms the second instrument",
+    await evalJs("NOVA_FOX3.touchState().mode") === "draw");
+  // The drawn triangle is anchored on the probed world point
+  // (its apex): the old fixed vertices sat low in this small
+  // viewport, inside #bottombar's band, so the stroke's first
+  // touch was panel-owned and the stroke was never recorded.
+  const tTriVerts = [
+    [wp.x, wp.y],
+    [wp.x + 130, wp.y + 150],
+    [wp.x - 130, wp.y + 150],
+    [wp.x, wp.y],
+  ];
+  const tTriPts = [];
+  for (let v = 0; v < tTriVerts.length - 1; v++) {
+    const [x0, y0] = tTriVerts[v], [x1, y1] = tTriVerts[v + 1];
+    for (let i = 0; i < 10; i++) {
+      tTriPts.push([Math.round(x0 + (x1 - x0) * (i / 10)), Math.round(y0 + (y1 - y0) * (i / 10))]);
+    }
+  }
+  tTriPts.push(tTriVerts[tTriVerts.length - 1]);
+  await touchEv("touchStart", [tTriPts[0]]);
+  for (const p of tTriPts.slice(1)) { await touchEv("touchMove", [p]); await sleep(16); }
+  await touchEv("touchEnd", []);
+  check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+    await evalJs("!!NOVA_FOX3.state.rift") === true &&
+    await evalJs("NOVA_FOX3.touchState().mode") === null);
+  await tap("t-flute");
+  check("touch: the flute button arms the spectral flute",
+    await evalJs("NOVA_FOX3.touchState().mode") === "flute");
+  const notesBefore = await evalJs("NOVA_FOX3.state.notesPlayed");
+  const wpFlute = (await worldPoint(0.5, 0.38)) || wp;
+  await touchEv("touchStart", [[wpFlute.x, wpFlute.y]]);
+  for (let i = 1; i <= 5; i++) {
+    await touchEv("touchMove", [[wpFlute.x, wpFlute.y - i * 26]]);
+  13238 game3.js
+  10631 test3.mjs
+   2554 cdp_test3.mjs
+  26423 total
+assets
+banter.js
+build3.py
+_built_module3.mjs
+cdp_scheme_test.mjs
+cdp_test3.mjs
+collectibles.js
+core.rs
+diag-charge2.mjs
+diag-charge.mjs
+diag-dash.mjs
+diag-focus.mjs
+diag-price.mjs
+economy.js
+feedback.js
+forms.js
+game3.js
+gdial.js
+GDIAL-PRODUCER-REPORT.md
+ideas.js
+identity.js
+index.html
+inv36-probe1.mjs
+inv36-probe2.mjs
+inv36-probe3.mjs
+inv36-probe4.mjs
+lite_e2e.mjs
+lite.html
+loader3.html
+menu_e2e.mjs
+mp.js
+NARRATION.md
+nova_core_b64.js
+nova_core.wasm
+page3.html
+PLAN.md
+probe-1023.mjs
+probe-1034.mjs
+probe-1037.mjs
+probe-1088-p3.mjs
+probe-995.mjs
+probe-f1f2.mjs
+probe-features.mjs
+probe-gdial.mjs
+probe-menu.mjs
+probe-mp.mjs
+probe-msg.mjs
+probe-p2.mjs
+probe-p4.mjs
+probe-p5.mjs
+probe-p6.mjs
+probe-s1.mjs
+probe-s2b.mjs
+probe-s2.mjs
+probe-t3.mjs
+probe-touch.mjs
+probe-w2.mjs
+probe-w3.mjs
+probe-w4.mjs
+probe-w5.mjs
+scheme.js
+shiplog.js
+SHIPLOG.md
+solver.js
+speedrun.js
+test3.mjs
+world.js
+xfactor.js

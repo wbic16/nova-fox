@@ -1,0 +1,250 @@
+
+// ---------- atmosphere: the sun (EE 1649, F-GAME-110) ----------
+// The palette already derives each realm's colors from its rift
+// coordinate; the sun itself never moved — initThree lit every
+// realm from one fixed direction. sunDirFor derives the light's
+// direction from the same coordinate: azimuth from the whole
+// 9-component mix, elevation in a 26..62 degree day band. Pure,
+// pinned per realm; applied by applyRealmPalette (game3.js).
+const SUN_AZ_W = [13, 29, 47, 71, 97, 127, 163, 199, 239];
+const SUN_EL_W = [7, 11, 17, 23, 31, 41, 53, 67, 83];
+export function sunDirFor(realmId) {
+  const c = realmCoord(realmId) || realmCoord("nova");
+  let azs = 0, els = 0;
+  for (let i = 0; i < 9; i++) { azs += c[i] * SUN_AZ_W[i]; els += c[i] * SUN_EL_W[i]; }
+  const azimuthDeg = azs % 360;
+  const elevationDeg = 26 + (els % 37);
+  const azr = azimuthDeg * Math.PI / 180, elr = elevationDeg * Math.PI / 180;
+  const R = 95;
+  const r2 = (v) => Math.round(v * 100) / 100;
+  return { azimuthDeg, elevationDeg,
+    position: [r2(R * Math.cos(elr) * Math.cos(azr)),
+               r2(R * Math.sin(elr)),
+               r2(R * Math.cos(elr) * Math.sin(azr))] };
+}
+// The day grade: a low sun is longer, slightly dimmer light;
+// a high sun is fuller. One multiply at palette-apply time.
+export function sunGradeFor(realmId) {
+  const el = sunDirFor(realmId).elevationDeg;
+  return Math.round((0.88 + 0.24 * ((el - 26) / 36)) * 1000) / 1000;
+}
+
+// ---------- atmosphere: water (EE 1649, F-GAME-111) ----------
+// Delta Wood's river was a carved dry channel with a sandstone
+// bed — no water surface existed anywhere in the game. The
+// smallest real water: where the river runs deep enough, a
+// surface sits one block below the uncarved bank (the carve is
+// round(3*depth)), above the bed. Pure and pinned; game3.js
+// meshes it per chunk and animates it at transform level only.
+export const WATER_MIN_DEPTH = 0.45;
+export const WATER_FOAM_DEPTH = 0.65;
+export function waterSurfaceY(realmId, x, z) {
+    if (!this.ctx || this.muted) return;
+    this.stats.captainPegStrikes = (this.stats.captainPegStrikes || 0) + 1;
+    const delay = captainPegStrikeDelayMs(CAPTAIN_STEP_CYCLE_MS) / 1000;
+    this.noise({ peak: 0.16, decay: 0.12, freq: 300, type: "lowpass", delay });
+    this.tone(64, { type: "sine", peak: 0.2, decay: 0.15, delay });
+  },
+  captainRoar() {
+    // THE CAPTAIN: the roar, pitched a quarter-tone under the Hall's
+    // own resonance (captainRoarHz, world.js).
+    if (!this.ctx || this.muted) return;
+    this.stats.captainRoars = (this.stats.captainRoars || 0) + 1;
+    this.tone(captainRoarHz(), { type: "sawtooth", peak: 0.3, decay: 1.1, slide: -8 });
+    this.noise({ peak: 0.2, decay: 0.8, freq: 200, type: "lowpass" });
+  },
+  captainBreath() {
+    // THE CAPTAIN: the still phase's audible breath — one slow
+    // exhale through the mouth, nothing more.
+    if (!this.ctx || this.muted) return;
+    this.stats.captainBreaths = (this.stats.captainBreaths || 0) + 1;
+    this.noise({ peak: 0.07, decay: 1.4, freq: 320, type: "lowpass" });
+  },
+  honeybearHum() {
+    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): a hum in the
+    // bear's register — the notes arrive in the right order but
+    // with the gaps wrong: the rests are where the notes should
+    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+    // one null slot). Synthesized from this same kit — no asset.
+    // The rest slot still takes its time: the phrase's length is
+    // unchanged, only its note is missing.
+    if (!this.ctx || this.muted) return;
+    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+    const phrase = honeybearHumPhrase();
+    for (let i = 0; i < phrase.length; i++) {
+      const hz = honeybearHumNoteHz(i);
+      if (hz === null) continue; // the rest where a note should be
+      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+    }
+  },
+  longearsTick() {
+    // THE LONG-EARS (F-GAME-90 slice 4, EE 1731): nothing at range;
+    // inside 6 cells (the sync gates on longearsTickAudible), a
+    // very quiet ticking — two ticks, never three, at the ears'
+    // lag interval: the tick offsets ARE the two ear lags
+    // (longearsTickOffsetsMs, world.js: exactly two offsets).
+    // Synthesized from this same kit — no asset.
+    if (!this.ctx || this.muted) return;
+    this.stats.longearsTicks = (this.stats.longearsTicks || 0) + 1;
+    const offsets = longearsTickOffsetsMs();
+    for (let i = 0; i < offsets.length; i++) {
+      this.tone(LONGEARS_TICK_HZ, { type: "sine", peak: LONGEARS_TICK_GAIN, decay: 0.07, delay: offsets[i] / 1000 });
+    }
+  },
+  strikeKill() {
+    this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
+    this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
+  },
+  windsOfChange() {
+    // (Winds of Change) — the stage direction in BEAT-guardian-kill's
+    // script line, ruled by Will (EE 1100): an ATMOSPHERE cue, never
+10:// dark. The readout panel is demo instrumentation for Will, labelled
+160:  splash: true, // the logo panel is up (feedback #15)
+1324:// steps and the world's events speak by beat ID; the text panel
+1501:      a.volume = SETTINGS.narration; // the audio panel's narration level
+2157:// this glue owns its persistence, its network, and its panel. The
+2320:// title panel's toggle, the keys button). state.scheme is read live
+2342:// The Esc menu's remapping panel and settings panels read and write
+2495:// local copy (the save doors are in the board panel). The login is
+2571:// Set dressing on the load panel (world.js has the machinery): the
+2575:// the panel while the world loads, flavor phrases woven through.
+2577:// boot sync settling, the panel stepping aside, or a hard cap,
+2649:// word, and a refusal is the player's to read in the purse panel.
+3620:// in a browser — companion-app territory, not faked here.
+3723:    solverNote("contributing is named work — sign in first (the purse panel above), so the world knows whose cycles these are.");
+3833:    const span = Math.min(now - job.t0, SOLVER_GOVERNOR.WINDOW_MS);
+3834:    solverSession.loadAvg = span > 0 ? job.ring.reduce((a, r) => a + r[1], 0) / span : 0;
+4038:// the actual canvas the game draws from — per-row filled spans, plus
+4241:let RENDER_R = SETTINGS.viewDistance; // the video panel can move it ( Esc menu, 2026-11-26)
+4405:  // distance from this realm's viewpoint), so a galaxy's span in
+4516:// and clicking it opens the status board panel, not a film.
+4528:  // F-GROK-13: wrap each board line to the panel's inner width —
+4531:  // 512px panel at 24px, cutting off at "east of". Layout only:
+4605:// warm light in it. Walking up to it offers the telling panel;
+4606:// looking at it and clicking opens the panel too, and its hover
+4626:  // The warm light in the doorway: a soft pane that never opens.
+4652:// walking up to the door offers the panel, once per approach —
+4673:  const panel = $("ideas");
+4674:  if (d < 2.3 && doorArmed && panel && panel.style.display !== "block") {
+4688:// the crafting panel: the materials the fox carries — the
+4711:      `<div class="realmrow"><span class="realmname2">${m.name}</span>` +
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE LONG-EARS", epithet: "the pillar of ni-knight, kept too long in the dark — stillness is a posture, not an absence; it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" }, // THE LONG-EARS (F-GAME-90 slice 4): the redesign renames him on his own card
+  mesa: { name: "THE MESA", epithet: "a glimmer that learned the logos — a table of gold sandstone that shows itself one phase in three and is thinner than it looks; hold the ten-pace band where its spit cannot reach, let it close, and finish it in two strikes on its lunge" },
+  moss: { name: "THE MOSS", epithet: "a glimmer that learned the elven shade — it does not chase you, it creeps to the moss on the way you are going and lies there; break your line so its post is worthless, and strike on the spit beat, never on its opening guard" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {
+  if (kind === "flicker") return "flicker"; // THE FLICKER: its intro card fires under its own name
+  if (kind === "bracehold") return "bracehold"; // THE BRACEHOLD: its intro card fires under its own name
+  if (kind === "undercut") return "undercut"; // THE UNDERCUT: its intro card fires under its own name
+  if (kind === "stratum") return "stratum"; // THE STRATUM: its intro card fires under its own name
+  if (kind === "thicket") return "thicket"; // THE THICKET: its intro card fires under its own name
+  if (kind === "withe") return "withe"; // THE WITHE: its intro card fires under its own name
+  if (kind === "bloom") return "bloom"; // THE BLOOM: its intro card fires under its own name
+  if (kind === "reach") return "reach"; // THE REACH: its intro card fires under its own name
+  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+  if (kind === "pillar") return "pillar"; // THE PILLAR: its intro card fires under its own name
+  if (kind === "mesa") return "mesa"; // THE MESA: its intro card fires under its own name
+  if (kind === "moss") return "moss"; // THE MOSS: its intro card fires under its own name
+  return kind === "guardian" || kind === "wisp" || kind === "husk" ? kind : "surface";
+}
+
+// EE 1037 (items 1+3): the Shadow's chest-Heart, rendered per frame.
+// Shuttered, it is a glimmer (0.16) — under Fox Vision it stands at
+// a readable 0.55, a dim outline of strands: "your vision alone can
+8774:  console.log("\n== THE LONG-EARS (pillar redesign) ==");
+    gameSrc.includes('pillar: { name: "THE LONG-EARS"') &&
+    gameSrc.includes('if (kind === "pillar") return "pillar"') &&
+    gameSrc.includes("buildMonsterMesh"));
+  check("pillar: its mesh is a tall narrow pillar body with capital and plinth and NO PointLight of its own",
+    gameSrc.includes('if (kind === "pillar")') &&
+    gameSrc.includes("tall and narrow") &&
+    gameSrc.includes("body.scale.set(0.8, 1.45, 0.8)") &&
+    gameSrc.includes("new THREE.BoxGeometry(1.0, 0.18, 1.0)") &&
+    gameSrc.includes("new THREE.BoxGeometry(1.1, 0.16, 1.1)") &&
+    !gameSrc.slice(gameSrc.indexOf("tall and narrow"), gameSrc.indexOf("tall and narrow") + 1600).includes("THREE.PointLight"));
+}
+
+
+
+
+
+3636:  const gameSrc1119 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+3638:    (gameSrc1119.match(/tunnelServesLink\(t, link\.a, link\.b\)/g) || []).length === 2 &&
+3639:    !gameSrc1119.includes("tunnelServes(t, link.a.realmId") &&
+3640:    !gameSrc1119.includes("tunnelServes(t, a.realmId, b.realmId, link.a.x"));
+4112:  const gameSrcF = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+4114:    gameSrcF.includes('toast("Flight is not yours yet — it belongs to those who have bought the game.", 4200)') &&
+4115:    !gameSrcF.includes("Flight is not yours yet — it belongs to those who have bought the game, and to whoever kills the dragon."));
+4960:  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+4962:    gameSrc.includes("let backendFlushing = false") && gameSrc.includes("await backendFlushPass()"));
+5917:  const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+// Nova Fox demo3 — headless playtest of the world module.
+// Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import {
+  Subspace, genChunk, chunkBlock, baseBlockAt, heightAt, chordTarget,
+  PORTAL_CODES, portalCodeFor,
+  workshopPalette, workshopLightsInitial, craftingTableSpotsFor, CRAFTING_TABLE_SPOTS,
+  kernels, hashStringJS, genFoamJS, lifeStepJS,
+  BLOCK, CHUNK, WORLD_H, LIFE_N, CEIL_Y, DUNGEON, BRIDGE_CHORD,
+  ITEM_DEFS, computeScore, totalScore, SCORE_WEIGHTS, dailyPocket, checkDaily,
+  BRUSHES, brushBlocks,
+  REALMS, REALM_PALETTES, HOME_PALETTE, paletteFor, derivedPaletteFor, sunDirFor, sunGradeFor, waterSurfaceY, waterCellsForChunk, windFor, WIND_GUST_AT, WATER_MIN_DEPTH, WATER_FOAM_DEPTH, realmById,
+  SKY_DOME_RADIUS, SKY_STAR_COUNT, SKY_GALAXIES, skyStopsFor, skyColorAt, atmosphereFor, starField, galaxyCenter, galaxyPoints, allGalaxyPoints, mixHex, subspaceViewpoint, galaxyView, skyGalaxiesForRealm, galaxySubspacePoints, subspaceStars,
+  REALM_TERRAIN, deltaRiver, riverEntryStep, SAND_MELT_CUE_CAP, sandMeltCueAllowed, THERMAL_RADIUS, THERMAL_FORGET_RADIUS, THERMAL_WARM_PER_TICK, THERMAL_COOL_PER_TICK, THERMAL_AMBIENT_CAP, THERMAL_MELT_AT, thermalStateOf, isSandBearingAt, warmTintFor, thermalWarmMultiplier, THERMAL_ACCENT_LEAN, THERMAL_LIFT, THERMAL_HEAT_TINT, THERMAL_HEAT_LEAN, THERMAL_HEAT_LIFT, newThermalField, thermalWarmthAt, thermalTick, SAND_SKILL_NAME, newSandSkill, sandSkillGainOnCharge, MELT_RADIUS, MELT_MAX_DELTA, MELT_BOOST, MELT_WADE_FACTOR, meltExcluded, meltRefusal, newMeltLayer, meltDeltaAt, meltGroundHeightAt, foxInMelt, meltWouldFlow, applyMelt, ITEM_SPOTS, ARRIVAL, HUM_ROOT_HZ, HUM_SCALE_SEMITONES, HUM_DELTA_MIN_MS, HUM_DELTA_MAX_MS, HUM_DANCE_ACTIONS, DANCE_CUE_CAP, humNoteHz, humMedianDeltaMs, humPhraseStep, humGateAllowed, danceCueAllowed, HUM_EPISODE_NOTE_CAP, HUM_SESSION_NOTE_CAP, humBudgetAllowed,
+  realmCoord, subspaceDelta, subspaceDistance, riftRingGeometry,
+  arrivalBeatId, yawFacing, arrivalLineFor,
+  gravityShiftLine, parseGravityScroll, latestGravityByRealm, gravityShiftAllowed, gravityCorrection, GRAVITY_CORRECTION_MS,
+  TUNNEL_LEN, tunnelBlockFor, tunnelEndAt, makeTunnel, tunnelLine, tunnelRetireLine,
+  parseTunnelScroll, resolveTunnels, tunnelKey, tunnelBlockAt, tunnelProgress, approachProgress, tunnelServes, tunnelServesLink,
+  geometryLine, parseGeometryScroll, resolveGeometry, geoEditRefusal,
+  SHAPE_STRIKE_CD_MS, SHAPE_STRIKE_WINDOW_MS, SHAPE_STRIKE_WINDOW_MAX, shapeStrikeAllowed,
+  FEINT_GRAV_SCALE, FEINT_BIAS, feintAccel,
+  SNARE_TICKS, SNARE_FACTOR, snareStepSplit, snaredSteps, huskSteps, huskRises, flickerRises, braceholdRises, braceholdSteps, undercutRises, stratumRises, thicketRises, witheRises, bloomRises, reachRises, paleRises, pillarRises, mesaRises, mossRises, FLICKER_BURST_TICKS, FLICKER_STOP_TICKS, FLICKER_SNARED_STOP_TICKS, flickerCycleTicks,
+  WHISTLER_HEAD_D, WHISTLER_TOTAL_H, WHISTLER_HEAD_TO_BODY_RATIO, WHISTLER_ARM_BASE, WHISTLER_ARM_FACTOR, whistlerArmLength, WHISTLER_TAIL_BASE, WHISTLER_TAIL_FACTOR, WHISTLER_TAIL_SEGMENTS, WHISTLER_TAIL_LAG_MS, whistlerTailLength, WHISTLER_BLINK_CYCLE_MS, WHISTLER_BLINK_CLOSE_MS, WHISTLER_BLINK_OFFSET_MS, whistlerBlinkState, WHISTLER_GRIN_BASE_W, WHISTLER_GRIN_FACTOR, whistlerGrinWidth, WHISTLER_GRIN_HOLD_MS, whistlerGrinActive, WHISTLER_IDLE_STILL_MAX_MS, WHISTLER_REENTRY_SLIDE_FRAMES, WHISTLER_REENTRY_SLIDE_CELLS, whistlerGesturePhase, WHISTLE_BASE_HZ, WHISTLE_SEMITONES, WHISTLE_FLAT_CENTS, WHISTLE_NOTE_MS, WHISTLE_TRAILING_SILENCE_MS, WHISTLE_GAIN, whistleNoteHz, whistleGainAt,
+  CAPTAIN_HEAD_BASE_D, CAPTAIN_HEAD_SCALE, captainHeadD, CAPTAIN_TOTAL_H, CAPTAIN_STRIDE_CELLS, CAPTAIN_LIMP_WHOLE_FACTOR, CAPTAIN_LIMP_PEG_FACTOR, captainStrideIsPeg, captainAccelFactor, captainAdvanceStride, captainBlinkState, CAPTAIN_HEAD_LAG_MS, captainHeadYaw, CAPTAIN_STILL_MS, captainStillActive, captainGripClose, captainGesturePhase, captainFaceFor, CAPTAIN_MOUTH_OPEN_MS, captainMouthOpen, CAPTAIN_NOTE_INTERVAL_SEMITONES, CAPTAIN_NOTE_HOLD_MS, CAPTAIN_NOTE_GAIN, captainNoteHz, CAPTAIN_STEP_CYCLE_MS, CAPTAIN_PEG_LATE_FRACTION, captainPegStrikeDelayMs, CAPTAIN_HALL_RESONANCE_HZ, CAPTAIN_ROAR_CENTS, captainRoarHz,
+  HONEYBEAR_HEAD_BASE_D, HONEYBEAR_HEAD_SCALE, honeybearHeadD, HONEYBEAR_TOTAL_H, HONEYBEAR_HEAD_TILT_DEG, honeybearHeadTiltRad, honeybearHeadTiltAt, HONEYBEAR_STEP_CELLS, HONEYBEAR_HITCH_EVERY, honeybearStepIsHitch, honeybearWalkCycleFrames, honeybearAdvanceSteps, HONEYBEAR_ACCEL_FACTOR, HONEYBEAR_HITCH_ACCEL_FACTOR, honeybearAccelFactor, HONEYBEAR_DECEL_FACTOR, honeybearGesturePhase, HONEYBEAR_GAZE_OFFSET_DEG, honeybearGazeOffsetRad, honeybearGazeYaw, honeybearHeadOpacity, HONEYBEAR_BREATH_MS, honeybearBreathScale, HONEYBEAR_HUM_BASE_HZ, HONEYBEAR_HUM_SEMITONES, HONEYBEAR_HUM_REST_INDEX, HONEYBEAR_HUM_NOTE_MS, HONEYBEAR_HUM_GAIN, honeybearHumPhrase, honeybearHumNoteHz,
+  LONGEARS_EAR_FOX_LAG_MS, LONGEARS_EAR_BEHIND_LAG_MS, longearsEarLagMs, longearsEarTarget, LONGEARS_BEHIND_CELLS, longearsBehindPoint, longearsLaggedYaw, LONGEARS_FACE_D, LONGEARS_LEFT_EYE_CLOSE_DIR, LONGEARS_RIGHT_EYE_CLOSE_DIR, LONGEARS_BLINK_CYCLE_MS, LONGEARS_BLINK_CLOSE_MS, longearsEyeClose, longearsFaceOpacity, LONGEARS_REST_TICKS, longearsBinaryAccel, longearsStrideVelocity, LONGEARS_TICK_RANGE_CELLS, LONGEARS_TICK_COUNT, LONGEARS_TICK_HZ, LONGEARS_TICK_GAIN, LONGEARS_TICK_CYCLE_MS, longearsTickOffsetsMs, longearsTickAudible, LONGEARS_EAR_H,
+  chiselYield,
+  REALM_GEN, realmGenParams, realmGenKey, realmGenLine, parseRealmGenScroll,
+  resolveRealmGen, realmGenAgrees, strataBand, hallPathWear, patchField,
+  clusterField, realmFingerprint, realmRouteCheck,
+  baseHeightAt, deltaH, terrainAmpDelta, terrainCellDelta, terrainFingerprint,
+  isCrystallineTree, muffinSpotsFor, gummySpotsFor, muffinSpotsInChunk,
+  GUMMY_REALMS, MUFFIN_DEF, MUFFIN_HEAL, MUFFINS_PER_REALM, GUMMIES_PER_REALM,
+  boulderClusterGate, groveCell,
+  AGGRO_TICKS, TRAVERSAL_GROWTH_FLOOR, TRAVERSAL_CELLS,
+  SEARCH_TICKS, PACK_SHARE_CELLS, RISE_MIN_CELLS, REALM_SURFACE_CAP,
+  DISENGAGE_TICKS, DISENGAGE_HARD_MULT, PURSUIT_CAP_CELLS,

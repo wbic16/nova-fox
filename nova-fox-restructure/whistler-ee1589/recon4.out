@@ -1,0 +1,340 @@
+=== build3.py head
+#!/usr/bin/env python3
+"""Assemble demo22/index.html — the self-contained playable build.
+
+Narration (demo22): the build carries JOY's recorded voice — the
+final script (NARRATION.md, Will's review 2026-11-26) read by
+Voice 1 — embedded base64 as NARRATION_AUDIO (beat ID -> data URI)
+with NARRATION_MANIFEST parsed from the set's MANIFEST.md, so the
+single file still opens from file:// with no network. The Joy set
+lives in the repo at audio/narration-audio-joy/; its files are
+named in lowercase (n-01.mp3, beat-arrival.mp3) and N-03 exists in
+both control-scheme variants (n-03-wasd.mp3 / n-03-awef.mp3), so
+filenames are mapped to beat IDs below. The ten banter takes ride
+in the set CARRIED BUT UNHOOKED: demo17's per-line audio hook is
+not in this lineage, so they are not embedded. (~2.5 MB of MP3 ->
+~3.3 MB embedded.)
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# demo30: --lite emits, in the same run, the Full artifact (index.html,
+# exactly the construction below) AND lite.html + assets/<EE>/ — the
+# nimble core with media as raw files (see ASSET-LOADING-EVALUATION.md).
+LITE = "--lite" in sys.argv
+
+HERE = Path(__file__).resolve().parent
+# Repo layout: this tree is builds/demo22, the audio sets live at
+# the repo root under audio/, the film under media/.
+AUDIO_DIR = HERE.parent.parent / "audio" / "narration-audio-joy"
+
+
+def read(p):
+    return (HERE / p).read_text(encoding="utf-8")
+
+
+three = read("assets/three.module.js")
+m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
+assert m, "three export block not found"
+entries = []
+for item in m.group(1).split(","):
+    item = item.strip()
+    if not item:
+        continue
+    if " as " in item:
+        local, alias = [s.strip() for s in item.split(" as ")]
+        entries.append(f"{alias}: {local}")
+    else:
+        entries.append(item)
+three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
+
+world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
+solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
+speedrun = re.sub(r"^export ", "", read("speedrun.js"), flags=re.M)
+banter = re.sub(r"^export ", "", read("banter.js"), flags=re.M)
+scheme = re.sub(r"^export ", "", read("scheme.js"), flags=re.M)
+
+# Narration audio: embed every script beat, keyed by beat ID.
+# Joy filenames -> beat IDs: n-01.mp3 -> N-01, n-03-wasd.mp3 ->
+# N-03-WASD, beat-arrival.mp3 -> BEAT-arrival. Anything else in the
+# set (the banter takes) is carried in the repo set but NOT hooked
+# into this build — demo17's audio hook is not in this lineage.
+def beat_id_for(stem):
+    if stem.startswith("n-"):
+        return "N-" + stem[2:].upper()
+    if stem.startswith("beat-"):
+        return "BEAT-" + stem[5:]
+    if stem.startswith("banter-"):
+        # Joy's banter takes attach to demo17's line IDs (JOY-001..):
+        # the audio hook merged in the everything ship (EE 985+).
+        return "JOY-" + stem[7:].zfill(3)
+    return None
+
+=== game3 imports of world
+5258:      const vis = sub.monsterVisible(m);
+5272:              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+5307:    else if (sub.monsterVisible(m) || revealed) target = 1;
+7166:  return sub.monsterVisible(m) || visionReveals(m);
+7400:      : c.m.kind === "wisp" || sub.monsterVisible(c.m) ? 1
+=== sync start 5247-5330
+function syncMonsterMeshes(dt) {
+  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  const seen = new Set();
+  const now = performance.now();
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    seen.add(m.id);
+    // Banter glimpse tracking: a dark thing's phase turning visible
+    // is a glimpse; its ending is one too. The wisp stays in the
+    // light and is never a familiar.
+    if (m.kind !== "wisp") {
+      const vis = sub.monsterVisible(m);
+      const was = banterVis.get(m.id) || false;
+      if (vis && !was) {
+        banterVis.set(m.id, true);
+        banterVisSince.set(m.id, performance.now());
+        const p = monsterWorldPos(m);
+        const dx = p.x - state.pos.x, dz = p.z - state.pos.z;
+        const dist = Math.hypot(dx, dz);
+        const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
+        const bearing = Math.acos(Math.max(-1, Math.min(1,
+          (dx * fx + dz * fz) / (dist || 1)))) * 180 / Math.PI;
+        let second = false;
+        for (const m2 of sub.monsters) {
+          if (m2 !== m && m2.alive && m2.realmId === state.realm &&
+              m2.kind !== "wisp" && sub.monsterVisible(m2)) second = true;
+        }
+        const bNow = performance.now();
+        banterFire({ type: "glimpse", monsterId: m.id, kind: m.kind, realm: state.realm,
+          dist, bearingDeg: bearing, secondVisible: second,
+          afterStillMs: bNow - banterLastMoveAt,
+          playerMoving: Math.hypot(state.vel.x, state.vel.z) > 0.5,
+          turnedRecently: bNow - banterLastTurnAt < 1500,
+          longDarkMs: bNow - banterLastGlimpseAt });
+        banterLastGlimpseAt = bNow;
+      } else if (!vis && was) {
+        banterVis.set(m.id, false);
+        banterFire({ type: "glimpseEnd", monsterId: m.id,
+          durationMs: performance.now() - (banterVisSince.get(m.id) || performance.now()),
+          struck: banterStruck.has(m.id) });
+        banterStruck.delete(m.id);
+      }
+    }
+    let mesh = monsterMeshes.get(m.id);
+    if (!mesh) {
+      mesh = buildMonsterMesh(m.kind);
+      monsterMeshes.set(m.id, mesh);
+      scene.add(mesh);
+      const p = monsterWorldPos(m);
+      mesh.position.set(p.x, p.y, p.z);
+    }
+    // Fades, never pops (feedback #6): the glimpse cycle becomes an
+    // opacity ramp. The Bright Charm stretches the glimpse — a
+    // phase-1 thing shows as a faint shape (0.22) instead of nothing.
+    // Fox Vision (Will, 2026-11-26): inside the Hall, a revealed
+    // familiar stands at full presence in EVERY phase — the fox
+    // sees it, lit, instead of catching its glimpses.
+    const revealed = visionReveals(m);
+    let target = 0;
+    if (m.kind === "wisp") target = 1;
+    else if (sub.monsterVisible(m) || revealed) target = 1;
+    else if (state.charms.bright && m.phase === 1) target = 0.22;
+    const cur = mesh.userData.opacity || 0;
+    const next = cur + (target - cur) * Math.min(1, dt * 5);
+    mesh.userData.opacity = next;
+    mesh.userData.visionLit = revealed;
+    for (const mt of mesh.userData.mats) {
+      mt.opacity = next;
+      // Lit: a revealed familiar burns brighter in every material,
+      // so it reads through the Hall's dark instead of merely
+      // fading in. The boost scales the material's own emissive —
+      // nothing new is painted on the thing.
+      mt.emissiveIntensity = (mt.userData.baseEI ?? 1) * (revealed ? 2.4 : 1);
+    }
+    // EE 1023 (item 3): red when attacked — a struck thing burns
+    // hot for a breath; an aggroed one keeps an ember until its
+    // grudge cools in subspace.
+    const hitAge = now - (monsterHitAt.get(m.id) ?? -Infinity);
+    const heat = Math.max(hitAge < 700 ? 1 - hitAge / 700 : 0, m.aggro ? 0.38 : 0);
+    for (const mt of mesh.userData.mats) {
+      if (!mt.userData.baseColor) continue;
+      if (heat > 0) {
+        mt.color.copy(mt.userData.baseColor).lerp(RED_HOT, heat * 0.55);
+        mt.emissive.copy(mt.userData.baseEmissive).lerp(RED_HOT, heat * 0.85);
+=== cuteMotion
+5223:function cuteMotion(m, mesh, now, dt) {
+function cuteMotion(m, mesh, now, dt) {
+  if (m.aggro || state.transit || now < state.introUntil) return;
+  const win = Math.floor(now / 2600);
+  const h = kernels.hash(`cute|${m.id}|${win}`) % 100;
+  if (m.kind !== "wisp") {
+    // A neighbour within about five blocks: face it, and hop.
+    let near = null;
+    for (const o of sub.monsters) {
+      if (o === m || !o.alive || o.realmId !== m.realmId || o.kind === "wisp") continue;
+      const d = Math.hypot(o.gx - m.gx, o.gy - m.gy);
+      if (d > 0 && d <= 2.6) { near = o; break; }
+    }
+    if (near && h < 30) {
+      mesh.rotation.y = Math.atan2(near.gx - m.gx, near.gy - m.gy) - Math.PI / 2;
+      const ph = (now % 2600) / 2600;
+      if (ph > 0.55) mesh.position.y += Math.abs(Math.sin(ph * Math.PI * 4)) * 0.16;
+      return;
+    }
+  }
+  // A lone familiar near the fox, feeling fine: a slow twirl.
+  const dFox = Math.hypot(m.gx * 2 + 1 - state.pos.x, m.gy * 2 + 1 - state.pos.z);
+  if (dFox < 9 && h >= 30 && h < 42) mesh.rotation.y += dt * 1.6;
+}
+
+function syncMonsterMeshes(dt) {
+  clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
+  const seen = new Set();
+  const now = performance.now();
+  for (const m of sub.monsters) {
+    if (!m.alive || m.realmId !== state.realm) continue;
+    seen.add(m.id);
+    // Banter glimpse tracking: a dark thing's phase turning visible
+    // is a glimpse; its ending is one too. The wisp stays in the
+    // light and is never a familiar.
+    if (m.kind !== "wisp") {
+      const vis = sub.monsterVisible(m);
+      const was = banterVis.get(m.id) || false;
+      if (vis && !was) {
+        banterVis.set(m.id, true);
+        banterVisSince.set(m.id, performance.now());
+        const p = monsterWorldPos(m);
+=== mesa test section sample
+8216:  check("mesa: the rise hash is deterministic on the scroll's identity",
+8224:    check("mesa: the rise hash says so about one time in four (logos)",
+8228:  check("mesa: the riseKind chain names mesaRises BEFORE braceholdRises (source ordering pin)",
+8240:    check("mesa: in Logos the bracehold's effective rise is 3/16 (mesa branch first, independent hash words)",
+8242:    check("mesa: in Ni-Knight the bracehold's effective rise is unchanged at 3/16 (pillar branch first, mesa never consulted there)",
+8249:    check("mesa: mesas rise in Logos Prime scrolls", us.length > 0, `mesas=${us.length}`);
+8250:    check("mesa: every scroll-open mesa in Logos stands where its scroll's hash says so",
+8253:    check("mesa: Logos braceholds that rose stand where mesa said no and bracehold said yes (ordering in the live chain)",
+8259:    check("mesa: no mesa rises in Ni-Knight (sole native to Logos), pillars and braceholds still rise there",
+8265:    check("mesa: no mesa rises in Nova Prime or Best Willow",
+8276:    check("mesa: the realm surface count counts mesas", s._realmSurfaceCount("logos") === 3);
+8286:    check("mesa: a realm full of mesas is at the cap — a new scroll rises nothing",
+8294:    check("mesa: it rises with 2 hp, always a hunter (never a stalker)", u.hp === 2 && u.role === "hunter");
+8295:    check("mesa: the guardian's gate is not its gate (damage stands)",
+8297:    check("mesa: one bare strike holds, the second fells it (sword x2)",
+8300:    check("mesa: one Star Lance strike (damage 2, landed as two strikes) fells it (lance x1)",
+8304:  check("mesa: fight-clock tables — stages [8,18] Sanded/Stepped/Tabled, actions guard/lunge/spit, base 6",
+8312:  check("mesa: no MONSTER_ACCEL entry of its own — the default 1.0 accel (the undercut/stratum/thicket/bloom/reach/pale/pillar precedent)",
+8314:  check("mesa: the spit-range ternary IS extended — range 9 is husk+withe+reach+mesa's (the reach precedent)",
+8316:  check("mesa: NO monsterVisible branch of its own — the default phase-0 visibility (source pin)",
+=== how tests read game3 source
+sed: -e expression #1, char 1: unknown command: `,'
+3:import { existsSync, readFileSync, readdirSync } from "node:fs";
+180:const wasmBytes = readFileSync(new URL("./nova_core.wasm", import.meta.url));
+405:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+539:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+540:  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+567:  // The view's seam, extracted from game3.js and run: applyRealmPalette
+1961:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2009:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2019:// the source (game3.js) and so stands exactly once in the built
+2023:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2068:  // The mocked gateway + the client flow, exactly as game3 runs it.
+2122:  const builtHtml = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2146:  const builtHtml = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2395:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+2396:  const page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
+2397:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2429:  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+2430:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2501:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+2534:  const html = readFileSync(new URL("./index.html", import.meta.url), "utf8");
+=== accel model in world: monster step velocity
+// dash-based rate is preserved as the HARDCORE ceiling. The
+// two bases, from game3.js:
+//   normal run: the movement step clamps horizontal speed to
+//     (run ? 6.8 : 4.4) x (swift charm ? 1.35 : 1) blocks/s;
+//     best sustained run+swift = 9.18 blocks/s = 9.18 x 0.65
+//     s-per-tick / 2 blocks-per-cell = 2.9835 cells/tick.
+//   the dash: the dash OVERRIDES velocity outright —
+//     state.vel = dashDir x DASH_SPEED with DASH_SPEED = 15
+//     blocks/s = 4.875 cells/tick.
+// Enforcement point: the DESIRED velocity is clamped to the
+// ACTIVE ceiling inside _monsterMove — the one point every
+// movement path passes through — and the recoil impulse is
+// clamped after its kick. Since v' = v + a never overshoots
+// D, |v| <= ceiling then holds as a true invariant of the
+// motion, not a clamp applied to v. Consequences at the
+// normal ceiling (1.939275): the pursuit cap's effective
+// value is min(PURSUIT_CAP_CELLS, ceiling) = the ceiling —
+// EE 1429 shaves F-GAME-33's cap of 2 slightly (in hardcore
+// it is min(2, 3.16875) = 2, the EE 1427 value exactly);
+// the guardian rush's desired speed becomes min(4, ceiling);
+// a flicker's search/home burst (speed x 2 = 4 at world
+// speed 2) is likewise bounded by the ceiling.
+// EE 1429: NO player-facing hardcore switch exists yet —
+// the ceiling mode is a named parameter (default "normal"),
+// selected only through setMonsterCeilingMode; no game code
+// calls it today. A mode UI is not this item's to invent.
+export const FOX_RUN_SPEED_CELLS = 2.9835; // 9.18 blocks/s (run 6.8 x swift 1.35) in cells per 650 ms tick
+export const FOX_MAX_SPEED_CELLS = 4.875; // 15 blocks/s (the dash) in cells per 650 ms tick
+export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+let _monsterCeilingMode = "normal";
+export function monsterCeilingMode() { return _monsterCeilingMode; }
+export function setMonsterCeilingMode(mode) {
+  if (mode !== "normal" && mode !== "hardcore") throw new Error(`unknown monster ceiling mode: ${mode}`);
+  _monsterCeilingMode = mode;
+  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+  return MONSTER_SPEED_CEILING;
+}
+export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+export const PACK_SHARE_CELLS = 8; // the pack radius — the strike-aggro radius (EE 1034)
+383:export const MONSTER_TURN_RAD_PER_TICK = 25 * Math.PI / 180; // F-GAME-41 (EE 1364): a monster's heading may turn at most 25 deg per 650 ms tick — the fox's run orbit at sword range (5.2 blocks) sweeps 48.7 deg/tick, so a circling fox out-turns every monster and its facing lags the orbit by ~24 deg/tick
+428:export const MONSTER_CEILING_NORMAL = 0.65 * FOX_RUN_SPEED_CELLS; // 1.939275 cells/tick (EE 1429)
+429:export const MONSTER_CEILING_HARDCORE = 0.65 * FOX_MAX_SPEED_CELLS; // 3.16875 cells/tick (the EE 1427 rate, kept for hardcore)
+430:export let MONSTER_SPEED_CEILING = MONSTER_CEILING_NORMAL; // the ACTIVE ceiling — EE 1429 default: normal
+436:  MONSTER_SPEED_CEILING = mode === "hardcore" ? MONSTER_CEILING_HARDCORE : MONSTER_CEILING_NORMAL;
+439:export const MONSTER_STRIKE_ARC_RAD = Math.PI / 3; // F-GAME-41: a lunge or spit connects only with the fox inside +/-60 deg of the monster's heading (the guardian's own-cell slam is exempt — an area, not a tracked strike)
+446:// F-GAME-41 (EE 1364): monster heading — a state every hunting
+451:// facing both read the same heading.
+457:export function turnHeadingToward(heading, desired, cap = MONSTER_TURN_RAD_PER_TICK) {
+458:  if (heading === null || heading === undefined || !isFinite(heading)) return desired;
+459:  const d = angleWrap(desired - heading);
+461:  return heading + Math.sign(d) * cap;
+463:export function headingAimCell(m, dist = 8) {
+464:  return { x: Math.round(m.gx + Math.cos(m.heading) * dist),
+465:           y: Math.round(m.gy + Math.sin(m.heading) * dist) };
+468:  if (m.heading === null || m.heading === undefined || !isFinite(m.heading)) return 0;
+469:  return Math.abs(angleWrap(Math.atan2(ty - m.gy, tx - m.gx) - m.heading));
+471:// The mesh's yaw for a subspace heading: the view's convention is
+472:// atan2(dx, dz) - PI/2 over world axes, and a cell heading's
+474:export function monsterMeshYaw(heading) {
+475:  return Math.atan2(Math.cos(heading), Math.sin(heading)) - Math.PI / 2;
+1756:      const pvx = cellOfBlock(player.bx), pvy = cellOfBlock(player.bz);
+1758:        ? { x: pvx - this._playerCell.x, y: pvy - this._playerCell.y }
+1760:      this._playerCell = { x: pvx, y: pvy };
+1806:        m.heading = Math.atan2(ddy, ddx); // F-GAME-41: the heading is born facing the fox it just found
+1859:        // F-GAME-41: the aim is then bent through the heading —
+1860:        // the heading turns toward the fox's cell by at most
+1862:        // cell along the heading, so the path curves smoothly
+1899:        // flicker's heading bends toward its CAPTURED target cell
+1905:        // heading still turns at the cap so facing and travel
+2047:  // heading can change at most 25 deg/tick — F-GAME-41's ruled
+2085:    let ax = Dx - m.vx, ay = Dy - m.vy;
+2086:    const sp = Math.hypot(m.vx, m.vy);
+2088:      const ux = m.vx / sp, uy = m.vy / sp;
+2105:    let nvx = m.vx + ax, nvy = m.vy + ay;
+2106:    let npx = m.px + nvx, npy = m.py + nvy;
+2127:        npx = m.px; nvx = 0;
+2129:        npx = m.px; npy = m.py; nvx = 0; nvy = 0; blocked = true;
+2132:    m.vx = nvx; m.vy = nvy; m.px = npx; m.py = npy;
+2145:  // from a body at rest whose direction is its heading.

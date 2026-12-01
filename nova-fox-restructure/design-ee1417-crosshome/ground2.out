@@ -1,0 +1,245 @@
+=== A test3 refs to cdp ===
+0
+count_exit=1
+=== B test3 refs to crossHome/touchSnap/e2e harness ===
+=== C consoleErrors collection L260-300 ===
+258:     const m = JSON.parse(ev.data);
+259:     if (m.id && pending.has(m.id)) {
+260:       const p = pending.get(m.id);
+261:       pending.delete(m.id);
+262:       if (m.error) {
+263:         p.reject(new Error(`CDP error from ${p.label}: ` +
+264:           (m.error.message || JSON.stringify(m.error))));
+265:       } else {
+266:         p.resolve(m.result);
+267:       }
+268:     } else if (m.method === "Runtime.consoleAPICalled" &&
+269:                m.params.type === "error") {
+270:       consoleErrors.push(JSON.stringify(m.params.args));
+271:     } else if (m.method === "Runtime.exceptionThrown") {
+272:       consoleErrors.push("exception: " +
+273:         (m.params.exceptionDetails.exception?.description || ""));
+274:     }
+275:   };
+276:   await send("Runtime.enable");
+277:   await send("Page.enable");
+278:   await send("Emulation.setDeviceMetricsOverride", {
+279:     width: 1280, height: 800, deviceScaleFactor: 1, mobile: false,
+280:   });
+281:   await send("Page.navigate", { url: URL });
+282:   let booted = false;
+283:   for (let i = 0; i < 60 && !booted; i++) {
+284:     await sleep(250);
+285:     try { booted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+286:   }
+287:   check("page boots, NOVA_FOX3 handle present", booted);
+288:   await sleep(800);
+289: 
+290:   check("WASM core live in page",
+291:     await evalJs("NOVA_FOX3.kernels.usingWasm") === true);
+292:   check("spawn realm is Nova Prime",
+293:     await evalJs("NOVA_FOX3.state.realm") === "nova");
+294:   // Realm palettes (feedback #27): exactly ten in the table, home
+295:   // wears the coordinate-derived palette at boot (wg7 / F-GAME-7;
+296:   // Will ruling EE 1320: keep the pure derived rule - Nova goes
+297:   // grey, re-pin the two expectations), and applying a realm's
+298:   // palette puts that realm's fog on the scene.
+299:   check("the palette table has exactly 10 entries (feedback #27)",
+300:     await evalJs("Object.keys(NOVA_FOX3.palettes()).length") === 10);
+=== D evalJs full L111-126 ===
+111: async function evalJs(expression) {
+112:   const r = await send("Runtime.evaluate", {
+113:     expression, returnByValue: true, awaitPromise: true,
+114:   });
+115:   if (!r || !r.result) {
+116:     // A CDP error response carries no result; naming it beats the
+117:     // old crash ("Cannot read properties of undefined").
+118:     throw new Error("page evaluate returned no result for: " +
+119:       expression.slice(0, 80));
+120:   }
+121:   if (r.exceptionDetails) {
+122:     throw new Error("page exception: " +
+123:       (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+124:   }
+125:   return r.result.value;
+126: }
+=== E touch fix comment block L1392-1432 ===
+1392:   // EE 1379 harness fix (diagnosis EE 1376 §6): the bare tune +
+1393:   // walkThroughRift above inherited wherever the strike-hint
+1394:   // sections left the fox — an uncontrolled position/facing whose
+1395:   // geography is monster-position-dependent, and tuning v2
+1396:   // (F-GAME-41..44) rewrote exactly that monster movement, so the
+1397:   // blind 60 s W-hold intermittently never completes (Jenkins
+1398:   // #60-#63: the crossing times out, the fox stays in Nova where
+1399:   // the day's shift is already spent, and the four flip legs fail
+1400:   // as a cascade). Mirror crossHomeToNova's established robust
+1401:   // pattern instead: teleport to the Arrival meadow (8, 8) in
+1402:   // Nova, settle, then play 1-4-9 and walk with the same retry
+1403:   // discipline — up to 3 attempts, per-attempt patience ~30 s
+1404:   // (raised to 60 s at EE 1398, see the fix note at the loop),
+1405:   // an attempt aborted early on a dead fox or a folded rift
+1406:   // (!state.rift && !state.transit after ~4 s). Harness only:
+1407:   // no game code, no check name or assertion changes.
+1408:   // EE 1398 harness fix (diagnosis EE 1397 section 5; Jenkins #70
+1409:   // exhausted all 3 attempts and the flip legs cascaded): harness
+1410:   // only, no game code, no check name or assertion changes.
+1411:   // (1) Instrument every attempt: log realm/pos/yaw/rift/transit/
+1412:   // dead/gravDir at attempt start and at abort/exit, so the
+1413:   // micro-mechanism of a failed attempt is decidable from one run.
+1414:   // (2) Control the heading: openRift plants the rift a few steps
+1415:   // ahead of the fox (heading-relative, game3.js) and W walks the
+1416:   // current facing, but this loop never set yaw -- it inherited
+1417:   // whatever the preceding sections left. Set yaw = 0 / pitch = 0
+1418:   // after the teleport, the same known heading the post-crossing
+1419:   // code below uses, before playing 1-4-9.
+1420:   // (3) Align patience with walkThroughRift's proven 60 s poll
+1421:   // (was ~30 s per attempt), and fire the early abort only when
+1422:   // no rift ever armed during the attempt -- a rift that armed
+1423:   // and folded mid-window no longer aborts the attempt.
+1424:   const touchSnap = async (tag) => {
+1425:     const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+1426:       realm: st.realm,
+1427:       pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+1428:       yaw: +st.yaw.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+1429:       dead: !!st.dead, gravDir: st.gravDir }; })()`);
+1430:     console.log(`  .. touch crossing ${tag}: ${JSON.stringify(s)}`);
+1431:     return s;
+1432:   };
+=== F touch loop L1433-1467 ===
+1433:   for (let touchAttempt = 1; touchAttempt <= 3; touchAttempt++) {
+1434:     if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") break;
+1435:     await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // Nova's Arrival meadow
+1436:     await sleep(300);
+1437:     await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1438:     await touchSnap(`attempt ${touchAttempt} start`);
+1439:     await key("1", "Digit1");
+1440:     await key("4", "Digit4");
+1441:     await key("9", "Digit9");
+1442:     await keyDown("w", "KeyW");
+1443:     let touchCrossed = false;
+1444:     let touchRiftArmed = false;
+1445:     const touchT0 = Date.now();
+1446:     while (Date.now() - touchT0 < 60000) {
+1447:       if ((await evalJs("NOVA_FOX3.state.realm")) === "ashfall") {
+1448:         touchCrossed = true;
+1449:         break;
+1450:       }
+1451:       if ((await evalJs("!!NOVA_FOX3.state.rift")) ||
+1452:           (await evalJs("!!NOVA_FOX3.state.transit"))) touchRiftArmed = true;
+1453:       if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+1454:       if (!touchRiftArmed &&
+1455:           Date.now() - touchT0 > 4000 && Date.now() - touchT0 < 10000 &&
+1456:           !(await evalJs("!!NOVA_FOX3.state.rift")) &&
+1457:           !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+1458:       await sleep(250);
+1459:     }
+1460:     await keyUp("w", "KeyW");
+1461:     await touchSnap(`attempt ${touchAttempt} exit crossed=${touchCrossed} riftArmed=${touchRiftArmed}`);
+1462:     if (touchCrossed) break;
+1463:     console.log(`  .. touch crossing attempt ${touchAttempt} failed; retrying`);
+1464:   }
+1465:   check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+1466:     await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+1467:     await evalJs("NOVA_FOX3.state.realm"));
+=== G surfaceY / heightAt in harness ===
+870:    const feetHere = NOVA_FOX3.surfaceY(10, 29) - 1;
+871:    const ringGround = NOVA_FOX3.surfaceY(10, 26) - 1;
+1817:  // Terrain at hand, measured off the live heightAt (surfaceY):
+1825:    const g = (x, z) => S.surfaceY(x, z) - 1;
+1865:    const g = (x, z) => S.surfaceY(x, z) - 1;
+1934:    const g = (x, z) => S.surfaceY(x, z) - 1;
+1986:    const g = (x, z) => S.surfaceY(x, z) - 1;
+=== H pitch/onGround/vel in state via harness ===
+549:    NOVA_FOX3.state.pitch = 0;
+583:        NOVA_FOX3.state.pitch = 0;
+601:  await evalJs("NOVA_FOX3.state.pitch = -1.15;");
+612:  await evalJs("NOVA_FOX3.state.pitch = -0.05;");
+840:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+841:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the veer leg");
+867:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+868:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope leg");
+1003:  await evalJs("NOVA_FOX3.state.pos.set(60.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+1020:  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+1029:    NOVA_FOX3.state.vel.set(0, 0, 0);
+1050:  await evalJs("NOVA_FOX3.state.pos.set(8.5, 30, 8.5); NOVA_FOX3.state.vel.set(0, 0, 0);");
+1071:        S.state.vel.set(0, 0, 0);
+1074:      S.state.pitch = 0;
+1437:    await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1472:  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+1473:  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the touch tests");
+1535:  // state.onGround — a tap landing mid-fall is silently dropped
+1539:  await waitFor("NOVA_FOX3.state.onGround", 10000, "grounded for the touch jump");
+1542:      (await evalJs("NOVA_FOX3.state.onGround"))) {
+=== I rift object usage L825-845 (rift pos fields) ===
+825:   // (Its own try, like the form section's, so a failure here still
+826:   // lets the sections below run instead of ending the whole run.)
+827:   try {
+828:   await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+829:   const faceTheRing = async () => evalJs(`(() => {
+830:     const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
+831:     if (!r) return true; // no ring stands (e.g. folded by a fall-respawn): leave yaw as it lies
+832:     NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+833:     return true;
+834:   })()`);
+835:   // (a) The veer: open on the flat Arrival meadow, turn ~21° off
+836:   // the ring, and walk. The path clips the disc ~1.2 blocks
+837:   // off-center — through the visible portal, outside the old
+838:   // trigger.
+839:   await evalJs("NOVA_FOX3.teleportTo(9, 9)");
+840:   await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+841:   await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the veer leg");
+842:   const veerLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+843:   await key("1", "Digit1");
+844:   await key("4", "Digit4");
+845:   await key("9", "Digit9");
+=== J section headers near callsites ===
+1755:  // --- the in-game test console (2026-11-26): the checks moved
+1774:  check("console: Backquote opens the in-game test console",
+1910:    check("console: veer probe crosses to Ashfall Haven (the carve)",
+1916:    check("console: veer probe tells no pre-carve story (no dead band, no 1.118 trigger)",
+2032:    check("console: slope probe crosses on a standable rise (the carve)",
+2035:    check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+1755:   // --- the in-game test console (2026-11-26): the checks moved
+1756:   // into the client. Driven here through the real input path
+1757:   // (Backquote key, typed commands) and the console's own handle;
+1758:   // every assertion is on what the console measured and printed,
+1759:   // never on a canned outcome. F-GROK-10: the traversal carve
+1760:   // has landed — the veer and slope legs are expected to CROSS,
+1761:   // and the checks below assert the post-carve behavior Grok's
+1762:   // play report (section 6) measured: a veer through the disc
+1763:   // crosses to Ashfall, and a standable rise crosses with the
+1764:   // ring standing on the ring's own ground. The pre-carve
+1765:   // asserts (FAIL + approach > 1.118 + the old trigger story,
+1766:   // and the anchoring story) are gone.
+1767:   async function conRun(line) {
+1768:     const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+1769:     await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+1770:     return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+=== K final summary lines L2480-2496 ===
+2480:   await sleep(300);
+2481:   check("roadmap: an empty chart shows the honest empty line",
+2482:     (await evalJs("document.getElementById('board-roadmap').textContent"))
+2483:       .includes("No ideas told yet — the telling door by Arrival is listening."));
+2484: 
+2485:   check("no page console errors", consoleErrors.length === 0,
+2486:     consoleErrors.slice(0, 3).join(" | "));
+2487: } catch (e) {
+2488:   fail++;
+2489:   console.log("FAIL  harness error:", e.message);
+2490:   if (chromeErr) console.log(chromeErr.slice(-800));
+2491: } finally {
+2492:   try { ws && ws.close(); } catch (e) {}
+2493:   chrome.kill("SIGKILL");
+2494: }
+2495: console.log(`\n${pass} passed, ${fail} failed`);
+2496: process.exit(fail ? 1 : 0);
+=== L game3 state fields (rift shape, pitch def) ===
+96:  pitch: -0.05,
+4132:// fixed scenery, NOT a rift: rifts are player-opened travel links,
+6838:    state.rift = null;
+6892:    state.rift = null;
+6939:  state.rift = {
+11771:// rift: the three rift commands and runall's internal reach
+11873:  portal: { usage: "portal — the standing rift: link, geometry, view pixels", run: () => nfCmdPortal() },
+91:const state = {
+=== DONE2 ===

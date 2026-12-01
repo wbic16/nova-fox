@@ -1,0 +1,442 @@
+===REALMS list===
+86:export const REALMS = [
+// scroll was ever written AT them — the shape names those doors
+// without filling them. Every other landmark is an occupied scroll.
+// Distances are the lattice's own: the Euclidean length of the
+// coordinate difference. The portal ring's geometry is a function
+// of that difference (riftRingGeometry, below; game3.js renders it).
+
+export const REALMS = [
+  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
+  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
+  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
+  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+  { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
+  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
+  { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
+  // The Workshop (EE ~1395): a realm of its own, named only by the
+  // 168 portal tune — it stands in REALMS so every enumeration that
+  // iterates the realms (route checks, the realmgen record) meets a
+  // defined realm, but it is NOT one of the eleven the realm map
+  // offers (game3's PORTAL_ORDER never names it) and it carries
+  // open: true like every realm here (the map's list, not this
+  // flag, is the map's mechanism). Its coordinate repeats its code
+  // (the Blade Guide precedent: a code's destination coordinate
+  // repeats the code); its colors do NOT derive from it — see
+  // workshopPalette, the ruled exception below.
+  { id: "workshop", name: "The Workshop", seed: "the-workshop", open: true, coord: [168, 168, 168, 168, 168, 168, 168, 168, 168] },
+  // The Blade Guide (F-GAME-52): a realm of its own, named only by
+  // its tune (666) — it stands in REALMS so every enumeration that
+  // iterates the realms meets a defined realm, but it is NOT one of
+  // the eleven the realm map offers (game3's PORTAL_ORDER never
+  // names it). Its coordinate repeats its code (the Workshop's own
+  // precedent, above).
+  { id: "blade-guide", name: "The Blade Guide", seed: "blade-guide", open: true, coord: [666, 666, 666, 666, 666, 666, 666, 666, 666] },
+  // The Jenny Codex (F-GAME-52): a realm of its own, named only by
+  // its tunes — the Call (867) and the Weave (539), the two tunes to
+  // the same ground. NOT one of the eleven the realm map offers
+  // (PORTAL_ORDER never names it). Its coordinate is the Codex
+  // scroll's own, 8.6.7/5.3.9/7.3.6, read as the realm's
+  // 9-component coordinate.
+  { id: "jenny-codex", name: "The Jenny Codex", seed: "jenny-codex", open: true, coord: [8, 6, 7, 5, 3, 9, 7, 3, 6] },
+];
+export function realmById(id) {
+  return REALMS.find((r) => r.id === id);
+}
+// A realm's subspace coordinate (a copy — callers may not rewrite
+// the map), or null for an unknown id.
+export function realmCoord(id) {
+  const r = realmById(id);
+  return r ? [...r.coord] : null;
+}
+// The coordinate difference B − A in the 9-component space: the
+// jump a rift between the two realms actually spans.
+export function subspaceDelta(idA, idB) {
+===GUMMY / muffin realms===
+751:// Meadow-mix realms (REALM_GEN mix === "meadow"): the gummy bears'
+753:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+1195:const _gummyCache = new Map();
+1199:// clearing, ranked by the realm-seed gummy hash, at least 18
+1201:export function gummySpotsFor(realmId) {
+1202:  if (_gummyCache.has(realmId)) return _gummyCache.get(realmId).map((s2) => ({ ...s2 }));
+1211:      cands.push({ bx: x, bz: z, rank: kernels.hash(`${r.seed}|gummy|${x},${z}`) });
+1222:  _gummyCache.set(realmId, picked);
+1268:    this.gummies = []; // wg9: gummy-bear records (creatures, NOT monsters \u2014 no hp, no fight state)
+1269:    this._gummySeq = 0;
+1271:    this._gummiesEnsured = new Set(); // wg9: realmIds whose gummy spots are spawned
+1409:    // wg9: gummy bears \u2014 guaranteed presence in meadow realms once
+1443:  // --- wg9: gummy bears (creatures, NOT monsters) ------------------
+1453:      id: ++this._gummySeq, kind: "gummy", realmId, gx, gy,
+1457:    this.log("gummy", `${realmById(realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
+1458:      "a gummy bear ambles into the meadow \u2014 soft, translucent, and entirely unbothered");
+1462:  // at their deterministic home spots (gummySpotsFor) in every
+1466:    if (!GUMMY_REALMS.includes(realmId)) return [];
+1467:    const spots = gummySpotsFor(realmId);
+1480:  _gummyStepAway(g, player) {
+===delta river / channel===
+94:  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
+155:  const delta = subspaceDelta(idA, idB);
+156:  const distance = Math.hypot(...delta);
+157:  const axes = delta.filter((v) => v !== 0).length;
+160:    delta, distance, axes, radius,
+170:  halycon: { x: 8, z: 8 }, delta: { x: 8, z: 8 }, willow: { x: 8, z: 8 },
+249:  delta: { fogNear: 30, fogFar: 102, hemiI: 0.85, sunI: 1.4 },
+259:// sun=mix(K(T3),white,0.68); fog=dark(K(T1),0.16) (per-channel floor);
+753:export const GUMMY_REALMS = ["nova", "elven", "orchid", "delta", "willow", "plain"];
+906:  delta:     { mode: "channel", base: 11, amp: 6,  amp2: 2.5, s1: 18, s2: 5, density: 0.009, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
+979:// Delta Wood's river: the same noise read by heightAt (which carves
+980:// the channel) and baseBlockAt (which dresses its bed).
+981:export function deltaRiver(realmId, x, z) {
+982:  if (realmId !== "delta") return 0;
+983:  const v = vnoise(`${realmById(realmId).seed}|river`, x, z, 26);
+1004:  } else if (t.mode === "channel") {
+1006:      Math.round(3 * deltaRiver(realmId, x, z));
+1030://   deltaH = round(ampDelta * (2*vnoise(coordSeed, x, z, cellDelta) - 1))
+1031://   heightAt = baseHeightAt + deltaH
+1032:// Subtlety bound, by construction: |deltaH| <= 2 everywhere
+1036:// deltaH step <= 1. heightAt stays a pure function of
+1038:// Exclusion zones — deltaH = 0 identically where:
+1059:function deltaExcluded(realmId, x, z) {
+1070:export function deltaH(realmId, x, z) {
+1072:  if (amp === 0 || deltaExcluded(realmId, x, z)) return 0;
+1083:  return baseHeightAt(realmId, x, z) + deltaH(realmId, x, z);
+1361:          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+1362:            ? "undercut" // THE UNDERCUT: a Delta Wood scroll (the channel realm) that would rise a surface thing rises an undercut instead when its hash says so (one in four — see undercutRises)
+2632:      // beyond the EE 1328 delta, which left the Shadow its own
+3049:  delta: BLOCK.SHALE, halycon: BLOCK.VAULT,
+3611:const GEN_MODES = new Set(["roll", "ridge", "terrace", "channel"]);
+3870:    // mesas), Delta's river bed is sandstone, Elven shade is
+3886:    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+===baseBlockAt branches===
+730:  return CRAFTING_TABLE_SPOTS.filter((t) => t.realmId === realmId)
+947:  const phase = realmId === "ashfall" ? 4
+1001:    if (realmId === "ashfall") return h;
+1065:    if (s.realmId === realmId &&
+1136:  if (realmId === DUNGEON.realm && inDungeon(x, z)) return false;
+1158:  if (realmId === "workshop") return [];
+1162:  if (realmId === "blade-guide") return [];
+1172:      if (Object.values(ITEM_SPOTS).some((s2) => s2.realmId === id &&
+1341:      if (realmId === "nova") {
+1357:      const riseKind = realmId === "ashfall" && huskRises(r.seed, sx, sy)
+1359:        : realmId === "nova" && flickerRises(r.seed, sx, sy)
+1361:          : realmId === "delta" && undercutRises(r.seed, sx, sy)
+1363:            : realmId === "trust" && stratumRises(r.seed, sx, sy)
+1365:            : realmId === "elven" && thicketRises(r.seed, sx, sy)
+1367:            : realmId === "willow" && witheRises(r.seed, sx, sy)
+1369:            : realmId === "orchid" && bloomRises(r.seed, sx, sy)
+1371:            : realmId === "plain" && reachRises(r.seed, sx, sy)
+1373:            : realmId === "halycon" && paleRises(r.seed, sx, sy)
+1375:            : (realmId === "ni-knight" || realmId === "logos") && braceholdRises(r.seed, sx, sy)
+1379:    if (realmId === DUNGEON.realm && sx === 0 && sy === 0) {
+1470:      let g = this.gummies.find((x) => x.alive && x.realmId === realmId && x.spot === i);
+1472:        if (this._realmSurfaceCount(realmId) + this.gummies.filter((x) => x.alive && x.realmId === realmId).length >= REALM_SURFACE_CAP) break;
+1501:      if (player && player.realmId === g.realmId) {
+1585:        let near = s.realmId === player.realmId &&
+1592:            if ((s.realmId === L.aRealm && s.sx === L.asx && s.sy === L.asy) ||
+1593:                (s.realmId === L.bRealm && s.sx === L.bsx && s.sy === L.bsy)) {
+1674:          if (player && player.pace > 0 && s.realmId === player.realmId &&
+2222:      if (m.alive && (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale") && m.realmId === realmId) n++; // Item #6: husks count toward the cap exactly as surface things do; THE FLICKER counts the same way; THE BRACEHOLD counts the same way
+2736:      if (s.realmId === realmId) s.gravDir = next;
+2753:      if (s.realmId === realmId) s.gravDir = next;
+2943:    if (r.realmId === realmId && r.player === player && r.day === day) return false;
+3067:  if (tunnel.ends.a.realmId === realmId) return tunnel.ends.a;
+3068:  if (tunnel.ends.b.realmId === realmId) return tunnel.ends.b;
+3072:  return tunnel.ends.a.realmId === realmId
+3172:      if (a.realmId === b.realmId) continue;
+3542:    if (realmId === "nova") return { type: "realm", realmId: "ashfall" };
+3543:    if (realmId === "ashfall") return { type: "realm", realmId: "nova" };
+3716:  const target = realmId === "ashfall"
+3720:  const inApron = (x, z) => realmId === "nova" &&
+3732:    } else if (realmId === "nova") {
+3749:  if (realmId === DUNGEON.realm) {
+3778:  if (realmId === "nova") {
+3823:  if (realmId === "workshop") {
+3827:  if (realmId === DUNGEON.realm && inDungeon(x, z)) {
+3843:  if (realmId === "ashfall") {
+3858:  if (realmId === "trust") {
+3886:    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+3889:    if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+4036:  if (tp && realmId === tp.realmId &&
+4069:      if (isCellCenter && realmId !== "workshop" && !(realmId === DUNGEON.realm && inDungeon(x, z))) {
+4074:        } else if (level > (realmId === "orchid" ? 0.18 : 0.25) && h + 1 < CEIL_Y - 1 &&
+4075:                   kernels.hash(`${realmId}|bloom|${x},${z}`) % (realmId === "orchid" ? 3 : 4) === 0) {
+4076:          put(lx, h + 1, lz, realmId === "ashfall" ? BLOCK.EMBER : BLOCK.CRYSTAL);
+4100:      if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+4142:    !(realmId === "nova" && x >= 2 && x <= 14 && z >= 2 && z <= 14);
+4145:      s.realmId === realmId && Math.abs(s.bx - x) <= 1 && Math.abs(s.bz - z) <= 1);
+4149:      if (realmId === DUNGEON.realm && inDungeon(x, z)) continue;
+4150:      if (realmId === "workshop") continue; // EE ~1395: no rocks in the Workshop
+4161:      const rock = realmId === "ashfall" ? BLOCK.SHALE : BLOCK.STONE;
+4177:        if (sh % 100 >= 55 || realmId === "workshop") continue; // EE ~1395: no standing stone in the Workshop
+4181:        if (realmId === DUNGEON.realm && inDungeon(gx, gz)) continue;
+4534:    const pages = [...sub.scrolls.values()].filter((s) => s.realmId === r.id);
+4537:    const monsters = sub.monsters.filter((m) => m.realmId === r.id);
+4538:    const items = sub.items.filter((it) => it.realmId === r.id);
+    if (y >= h - 2) return BLOCK.REDROCK;
+    if (strataBand(realmId, y)) return BLOCK.SHALE;
+    return y % 7 < 3 ? BLOCK.BASALT : BLOCK.STONE;
+  }
+  if (y === h) {
+    // v5 (feedback #10, #16): the meadow has character now — lush
+    // patches wear moss, dry flats wear sandstone, and the two
+    // noises disagree enough that the patches wander organically.
+    // EE 995 (item 3): the thresholds and caps are per-realm —
+    // Ni-Knight is stone-flagged, Logos wears sandstone (gold
+    // mesas), Delta's river bed is sandstone, Elven shade is
+    // moss-dominant. P-5: the caps and thresholds are the realm's
+    // recorded mix (REALM_GEN) — the same values, one record —
+    // and the meadow reads are clustered by the patch field.
+    const seed = realmById(realmId).seed;
+    if (g.mix === "flags") {
+      return (x + z) % 17 === 0 ? BLOCK.BRICK : BLOCK.STONE;
+    }
+    if (g.mix === "sand") return BLOCK.SANDSTONE;
+    if (g.mix === "pale") {
+      // Halycon's pale flats: sandstone dusted with shale where
+      // the patch field rides high. (EE 995 left Halycon's surface
+      // byte-identical to Logos'; P-5 parts the mixes measurably.)
+      return patchField(realmId, x, z) > 0.55
+        ? BLOCK.SHALE : BLOCK.SANDSTONE;
+    }
+    if (realmId === "delta" && deltaRiver(realmId, x, z) > 0) return BLOCK.SANDSTONE;
+    // The worn path (nova): the walk from the arrival pad to the
+    // Hall's shaft, worn into the dress. Surface only.
+    if (realmId === "nova" && hallPathWear(x, z)) return BLOCK.DIRT;
+    // The meadow mix, clustered (P-5): the slow patch field
+    // (cell 26) breathes on both thresholds, so moss gathers
+    // into meadows and dry sandstone into flats — no two
+    // stretches alike, and none of it static.
+    const patch = patchField(realmId, x, z) - 0.5;
+    const lush = vnoise(`${seed}|lush`, x, z, 9);
+    if (lush > g.lushT + patch * 0.3) return BLOCK.MOSS;
+    const dry = vnoise(`${seed}|dry`, x, z, 14);
+    if (dry > g.dryT - patch * 0.3) return BLOCK.SANDSTONE;
+    return BLOCK.GRASS;
+  }
+  if (y >= h - 3) {
+    if (g.mix === "flags") return BLOCK.STONE;
+    if (g.mix === "sand" || g.mix === "pale") return BLOCK.SANDSTONE;
+    return BLOCK.DIRT;
+  }
+  return BLOCK.STONE;
+}
+
+// The dungeon overlay. Returns a block, or null for "carve air here"
+// handled by the caller via the CARVE sentinel: we return -1 for air
+// that must override terrain.
+const CARVE = -1;
+function dungeonBlockAt(x, y, z, surfaceH) {
+  const D = DUNGEON;
+  const inShaft =
+    x >= D.shaftX && x < D.shaftX + 3 && z >= D.shaftZ && z < D.shaftZ + 3;
+  const inHall = x > D.x0 && x < D.x1 && z > D.z0 && z < D.z1;
+  if (inShaft && y > D.floorY) {
+    // The way down: open air, with one foothold brick per level
+    // walking the shaft's perimeter — a spiral you can climb back up,
+    // one jump at a time. The center stays open for the drop.
+    // F-GAME-60: the spiral runs the shaft's whole span, from the
+    // first level above the hall floor (y = floorY + 1, stand at
+    // floorY + 2 — one rise from the hall floor's stand) up to the
+    // surface. Above the ceiling alone it started 7 levels over the
+    // hall floor with no intermediate stand, and the climb could
+    // not start. Inside the shaft footprint this rule governs the
+    // interior span too (open air + spiral), as it already did
+    // above the ceiling — the hall pillar rule never steps here.
+    // Each level's brick is pegged in the same rotation (pi from
+    // href, the shaft center's heightAt), advancing in rotation
+    // order to the next perimeter column whose own surface still
+    // covers the level (surfaceH > y): pegged to a column the
+    // per-column carve would take, the top steps never existed.
+    // One brick per level wherever a covering column exists; a
+    // level no perimeter column covers gets no brick.
+    const href = heightAt(DUNGEON.realm, D.shaftX + 1, D.shaftZ + 1);
+    const PERIM = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];
+    // The rotation's raw peg at a level, before the covering
+    // advance: PERIM[(href - level) mod 8].
+    const rawPegAt = (level) => PERIM[(((href - level) % 8) + 8) % 8];
+    const pi0 = (((href - y) % 8) + 8) % 8;
+    let peg = null;
+    for (let k = 0; k < PERIM.length; k++) {
+      const [cx, cz] = PERIM[(pi0 + k) % PERIM.length];
+      if (heightAt(DUNGEON.realm, D.shaftX + cx, D.shaftZ + cz) <= y) continue;
+      // Headroom guard: a brick in the same column as the raw peg
+      // two levels below would seal that foothold's stand (its
+      // head cell is this level). The advance at the shaft top
+      // otherwise repeats a column at distance 2 and the climb
+      // breaks one step from the surface — so the advance keeps
+      // walking the rotation to the next covering column.
+      if (y - 2 > D.floorY) {
+        const [bx, bz] = rawPegAt(y - 2);
+        if (cx === bx && cz === bz) continue;
+      }
+      peg = [cx, cz];
+      break;
+    }
+    if (peg && x - D.shaftX === peg[0] && z - D.shaftZ === peg[1])
+===game3 pale mesh===
+173:// The training wisp (feedback #2): a pale, harmless thing set in the
+325:  // the Keeper groans deep, the wisp chirps pale. No assets.
+357:    } else if (kind === "pale") {
+380:    this.tone(kind === "husk" ? 110 : kind === "bracehold" ? 82 : kind === "undercut" ? 96 : kind === "stratum" ? 104 : kind === "thicket" ? 112 : kind === "withe" ? 128 : kind === "bloom" ? 144 : kind === "pale" ? 148 : kind === "reach" ? 152 : kind === "flicker" ? 330 : 220, { type: "sawtooth", peak: 0.16, decay: 0.5, slide: 160 });
+381:    this.noise({ peak: 0.14, decay: 0.4, freq: kind === "husk" ? 300 : kind === "bracehold" ? 220 : kind === "undercut" ? 350 : kind === "stratum" ? 380 : kind === "thicket" ? 460 : kind === "withe" ? 520 : kind === "bloom" ? 580 : kind === "pale" ? 610 : kind === "reach" ? 640 : kind === "flicker" ? 1400 : 900, type: "lowpass" });
+965://   rootPc  — paletteFor(destRealm).accent hue by the music
+984:// it has no loop, but paletteFor(trust) still derives, and the
+1058:    return this.rootPcFromAccent(paletteFor(realmId).accent);
+1781:// the realm's palette: cinder-fall in Ashfall, the hard bright of
+1785:  const pal = paletteFor(realmId);
+2764:// palette (paletteFor — the F-GAME-7 rule), in the gummy bears'
+2936:// coordinate palette (accent lerped toward accent2 by the
+2941:  const pal = paletteFor(realmId);
+3591:// the blue register; each realm's palette re-skins it with a canvas
+3861:const chunkMats = new Set(); // live main-scene chunk materials (palette swaps)
+3927:// The Workshop's palette seam (EE ~1395-1397): the view's palette
+3928:// application resolves a realm through viewPalette, never paletteFor
+3929:// directly — for the Workshop the applied palette is
+3931:// coordinate rule (world.js); every other realm's is paletteFor's
+3937:    ? workshopPalette(state.workshopLights) : paletteFor(realmId);
+3951:// flips the view state and re-applies the palette at once through
+3960:// Realm palettes (feedback #27): ONE data-driven path — the
+3961:// palette table in world.js (REALM_PALETTES + HOME_PALETTE for
+3983:// gradient dome (the realm palette's atmosphere), a starfield, and
+4480:          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+4484:          map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
+4673:      : kind === "husk" ? 0xff5a00 : kind === "bracehold" ? 0xffd27a : kind === "undercut" ? 0xd8e2c8 : kind === "stratum" ? 0xc8d4e0 : kind === "thicket" ? 0xa8c686 : kind === "withe" ? 0xb8c8a0 : kind === "bloom" ? 0xf0b8d8 : kind === "pale" ? 0xd8d8c8 : kind === "reach" ? 0xe0d0a0 : kind === "flicker" ? 0xe8ffff : 0xff7a00,
+4674:    kind === "husk" ? 1.2 : kind === "bracehold" ? 1.0 : kind === "undercut" ? 1.6 : kind === "stratum" ? 1.4 : kind === "thicket" ? 1.5 : kind === "withe" ? 1.3 : kind === "bloom" ? 1.45 : kind === "pale" ? 1.5 : kind === "reach" ? 1.35 : kind === "flicker" ? 3.2 : 2.4); // THE BRACEHOLD's eyes are low and steady — the dimmest flare in the cast, and they do not blink // Item #6: the husk's eyes are banked — dimmer than the glimmer's flare; THE FLICKER's eyes are a bright white-cyan flare
+4735:    // body stretched long, pale silver-white studs, flare eyes above.
+4746:    // the body stretched long and sunk low, a pale scored line along
+4849:  if (kind === "pale") {
+4851:    // a dusting that never settled — low, wide, pale-rimmed; flat
+4853:    // substances (sandstone pale, shale grey) so at rest it reads
+4883:  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+4895:  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+4929:  if (kind === "pale") return "pale"; // THE PALE: its intro card fires under its own name
+5165:// tints the candy, via wg7's paletteFor \u2014 never a chosen table),
+5174:    .lerp(new THREE.Color(paletteFor(g.realmId).accent2), 0.35);
+5281:    // accent2 (wg7's derivedPaletteFor via paletteFor \u2014 starstuff
+5283:    const accent2 = paletteFor(it.realmId).accent2;
+7003:// realm's palette; its monsters; its standing things; its marks,
+7010:// destination palette's accent. Only one rift LINK can stand at
+7018:  // band accents (world.js REALM_PALETTES / paletteFor) — the
+7024:  // tint === paletteFor(id).accent for all eleven realms.
+7241:    new THREE.MeshBasicMaterial({ color: paletteFor(other.realmId).accent }));
+7359:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale") || m.realmId !== state.realm) continue;
+7633:    if (!m.alive || (m.kind !== "surface" && m.kind !== "husk" && m.kind !== "flicker" && m.kind !== "bracehold" && m.kind !== "undercut" && m.kind !== "stratum" && m.kind !== "thicket" && m.kind !== "withe" && m.kind !== "bloom" && m.kind !== "reach" && m.kind !== "pale") || m.realmId !== state.realm) continue;
+8494:      "Before the dark tests you, let's practice. A pale wisp is waiting in the meadow, east of where you woke. It can't hurt you — and you're still safe here.",
+8499:    hint: "Find the pale wisp. Face it. Click or F, twice.",
+8684:    step.id === "fight" ? "strike the pale wisp — click or F" :
+8700:// shapes use character-fixed colors (never paletteFor); the only
+8702:// plate (paletteFor(currentRealm).fog) and the 2px frame (.accent).
+8713:    const pal = paletteFor(realm);
+8918:    const pal = paletteFor(state.realm);
+9718:function rasterizeFrame(frame, palette) {
+9748:        g.fillStyle = palette[pi] || "#ffffff";
+9798:  hit = { parsed, frames: parsed.frames.map((f) => rasterizeFrame(f, parsed.palette)) };
+9996:  const pal = $("form-palette");
+9998:    const color = k === "." ? "transparent" : formEdit.parsed.palette["0123456789abcdef".indexOf(k)];
+10008:      const color = ch === "." ? "rgba(20,32,54,0.6)" : formEdit.parsed.palette["0123456789abcdef".indexOf(ch)];
+===game3 reach/pale mesh sections===
+    const petalShades = [0x2a1430, 0x351a3a, 0x241026, 0x3d2044, 0x2e1834, 0x1e0e24];
+    petalShades.forEach((shade, i) => {
+      const petalMat = mat(shade, 0x2a0a30, 0.35);
+      const petal = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.34), petalMat);
+      const ang = (i / petalShades.length) * Math.PI * 2;
+      petal.position.set(Math.cos(ang) * 0.42, 1.18 + (i % 2) * 0.1, Math.sin(ang) * 0.42);
+      petal.rotation.y = -ang;
+      petal.rotation.z = 0.35;
+      g.add(petal);
+    });
+  }
+  if (kind === "reach") {
+    // THE REACH: a dark-thing body drawn long and low, stretched
+    // level with the ground it crosses — it reads as one more long
+    // shadow on the flat until it turns across your path; the
+    // shared eye pair sits forward, at the leading end. NO
+    // PointLight of its own — the husk owns the low light; this
+    // thing owns the crossing.
+    dark.color.set(0x100e08);
+    body.scale.set(1.6, 0.45, 0.75);
+    body.position.y = 0.45;
+    const shadowShades = [0x1a160c, 0x211c10, 0x14110a, 0x262013];
+    shadowShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1f1808, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.6), slabMat);
+      slab.position.set(-0.55 + i * 0.36, 0.62, (i % 2 === 0 ? 0.06 : -0.06));
+      g.add(slab);
+    });
+  }
+  if (kind === "pale") {
+    // THE PALE: a dark-thing body flattened and spread thin like
+    // a dusting that never settled — low, wide, pale-rimmed; flat
+    // dust planes across its back in the surface's own two
+    // substances (sandstone pale, shale grey) so at rest it reads
+    // as one more dusted patch of the flats; the shared eye pair
+    // sits low at the front. NO PointLight of its own — the husk
+    // owns the low light; this thing owns the exposure.
+    dark.color.set(0x12100c);
+    body.scale.set(1.35, 0.55, 1.1);
+    body.position.y = 0.55;
+    const dustShades = [0x2a2418, 0x33291a, 0x23231f, 0x3a2f1e];
+    dustShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), slabMat);
+      slab.position.set(-0.5 + i * 0.33, 0.72, (i % 2 === 0 ? 0.18 : -0.18));
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE GLIMMER", epithet: "a thing that lives between glimpses — strike when it shows itself" },
+  guardian: { name: "THE KEEPER OF THE DEEP ROOM", epithet: "it has guarded the stone a long time — strike it down" },
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE FLICKER", epithet: "a glimmer that never learned to stay — strike it on the stop, or snare it and watch it settle" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+  card.style.display = "block";
+  card.classList.remove("show");
+  void card.offsetWidth;
+  card.classList.add("show");
+  if (hemi) hemi.intensity *= 0.45; // the spotlight: the world dims around it
+  setTimeout(() => {
+    card.style.display = "none";
+    if (hemi) hemi.intensity /= 0.45;
+    state.introKind = null;
+  }, 2100);
+}
+function introKindKey(kind) {

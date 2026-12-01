@@ -1,0 +1,1358 @@
+--- cdp42.mjs	2026-11-27 12:58:15.465914884 +0000
++++ cdp36.mjs	2026-11-27 12:58:12.308914909 +0000
+@@ -4,7 +4,7 @@
+ // fresh-player path the re-sequenced guide guarantees:
+ //   boot under the phext logo panel (bypass it) -> wake/rifts ->
+ //   walk + jump -> the instrument (one number) -> the bridge tune
+-//   crosses to Ashfall and home -> the hand-over: Joy goes quiet
++//   crosses to Ashfall and home -> the hand-over: Emise goes quiet
+ //   -> the fight surfaces just in time at the wisp (two strikes,
+ //   the Star Lance) -> the mark beat: a grand brush shapes the
+ //   ground through -> gravity surfaces (G flips, ceiling; a second G is refused — one shift a day, demo10; another fox's read-back restores) ->
+@@ -22,7 +22,7 @@
+ import { createHash } from "node:crypto";
+ 
+ const CHROME = process.env.NF_CHROME || "/opt/meta-chromium/chrome";
+-const PORT = Number(process.env.NF_PORT || 9455); // demo42: its own private port (9455 — fresh: 9447 is demo41's, 9439 is demo39's, 9431 demo38's, 9415 demo35's, 9393 demo27's, 9385 demo25's, 9377 demo23's/demo40's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
++const PORT = Number(process.env.NF_PORT || 9423); // demo36: its own private port (9423 — fresh: 9416 is demo16's, 9415 is demo35's, 9407 is demo33's, 9393 is demo27's, 9385 is demo25's, 9377 demo23's/demo26's, 9369 demo21's, 9361 the old demo20 harness's, 9353 demo14's; no port from any existing tree is reused) — sibling trees' harnesses share 9335 and navigate each other's pages; a shared port is the root cause of the CDP unsettled-await abort — see send() below
+ const URL = process.env.NF_URL || pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), "index.html")).href;
+ 
+ let pass = 0, fail = 0;
+@@ -147,6 +147,185 @@
+   await sleep(ms);
+   await keyUp("w", "KeyW");
+ }
++// Crossing walks (demo25, EE 980 BUILD return): a fixed 12 s W-hold
++// is a pace bet. The game clock is dt-clamped (0.1 s/frame), so
++// under hub SwiftShader the fox covers ground in slow motion and a
++// fixed real-time hold can end before he reaches the ring — or
++// long after he has walked past it, folding the door the next leg
++// needs. Poll the realm instead: face the ring, walk until the
++// realm flips; if he passes the ring uncrossed, face it again and
++// walk back through — the same crossing a player makes, verified
++// by the same realm condition the checks below assert.
++async function walkUntilRealm(realm, capMs) {
++  const t0 = Date.now();
++  // EE 1041 (demo35) pulse walk, on EE 1038 build #12 evidence:
++  // the continuous W-hold outran the realm poll. A crossing
++  // deposits the fox at the far end's landing, 3.4 blocks from
++  // that end's ring, with the ring already armed (landing
++  // dist2 = 11.56 > the arming gate 4) and velocity zeroed --
++  // but W was still held, so before the next poll released the
++  // key he walked straight back through the door he had just
++  // crossed (standing-door return in #12: crosses=3, fox back
++  // on the Ashfall pad (8.5, 8.5), ring at land+3.4 =
++  // (8.5, 11.9); slope leg in #12: crosses=103 ping-ponging on
++  // one link for the walk's full cap). The walk now pulses:
++  // 500 ms of W, release, THEN poll the realm and re-face the
++  // ring. Between pulses the fox stands still, so a crossing
++  // mid-pulse deposits him parked, and post-crossing travel
++  // within one pulse at hub slow-motion pace is well under
++  // the ~1.85 blocks he would need to re-enter the disc. The
++  // verified condition (the realm flip), the re-facing homing,
++  // and the EE 1029 stuck-hop are unchanged.
++  let lastX = null, lastZ = null, lastMoveT = Date.now(), lastHopT = 0;
++  while (Date.now() - t0 < capMs) {
++    if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) return true;
++    await evalJs(`(() => {
++      const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++      if (r) NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
++      return !!r;
++    })()`);
++    await keyDown("w", "KeyW");
++    await sleep(500);
++    await keyUp("w", "KeyW");
++    const wp = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
++    if (lastX === null || Math.hypot(wp.x - lastX, wp.z - lastZ) > 0.3) {
++      lastX = wp.x; lastZ = wp.z; lastMoveT = Date.now();
++    } else if (Date.now() - lastMoveT > 2500 && Date.now() - lastHopT > 3000) {
++      lastHopT = Date.now();
++      await key(" ", "Space");
++    }
++  }
++  return await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
++}
++async function crossToRealm(realm, capMs = 90000) {
++  const t0 = Date.now();
++  while (Date.now() - t0 < capMs) {
++    if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) return true;
++    const faced = await evalJs(`(() => {
++      const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++      if (!r) return false;
++      NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
++      return true;
++    })()`);
++    if (!faced) {
++      // EE 992 harness race fix: the tune's keys return before the
++      // rift necessarily stands; breaking on the first null read
++      // stranded the fox beside a door that opened a moment later
++      // (demo25 build #3's first crossing failure). Give the door
++      // the tune was played for a short grace to stand, then fail
++      // by name as before if it truly never opens.
++      let stood = false;
++      for (let i = 0; i < 24 && !stood; i++) {
++        await sleep(250);
++        stood = await evalJs("!!NOVA_FOX3.state.rift");
++      }
++      if (!stood) break; // no door standing: the check fails by name
++      continue;
++    }
++    if (await walkUntilRealm(realm, 15000)) return true;
++  }
++  return await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
++}
++// EE 1029 (demo33) instrumented crossing walk: the same homing
++// walk and the same verified condition (the realm flip) as
++// crossToRealm, but it samples the geometry the EE 992 touch-ring
++// failure left unproven — closest approach to the ring, the fox's
++// y there, and the ring's own feetY there — so a failure carries
++// the height/plane evidence with it instead of a bare timeout.
++async function crossInstrumented(realm, capMs = 240000) {
++  const t0 = Date.now();
++  let minD = Infinity, atMin = null, crosses0 = null;
++  try { crosses0 = await evalJs("NOVA_FOX3.portalState().crosses"); } catch (e) {}
++  while (Date.now() - t0 < capMs) {
++    if (await evalJs(`NOVA_FOX3.state.realm === "${realm}"`)) break;
++    const faced = await evalJs(`(() => {
++      const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++      if (!r) return false;
++      NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
++      return true;
++    })()`);
++    if (!faced) {
++      let stood = false;
++      for (let i = 0; i < 24 && !stood; i++) {
++        await sleep(250);
++        stood = await evalJs("!!NOVA_FOX3.state.rift");
++      }
++      if (!stood) break; // no door standing: fail by name, with detail
++      continue;
++    }
++    await keyDown("w", "KeyW");
++    try {
++      const burst0 = Date.now();
++      while (Date.now() - burst0 < 15000) {
++        const smp = await evalJs(`(() => {
++          const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++          return { realm: NOVA_FOX3.state.realm,
++            d: r ? Math.hypot(p.x - r.x, p.z - r.z) : -1,
++            y: p.y, feetY: r ? r.feetY : null,
++            crosses: NOVA_FOX3.portalState().crosses };
++        })()`);
++        if (smp.d >= 0 && smp.d < minD) { minD = smp.d; atMin = smp; }
++        if (smp.realm === realm) break;
++        await evalJs(`(() => {
++          const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++          if (r) NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
++          return !!r;
++        })()`);
++        await sleep(250);
++      }
++    } finally { await keyUp("w", "KeyW"); }
++  }
++  const ok = await evalJs(`NOVA_FOX3.state.realm === "${realm}"`);
++  return { ok, minD: minD === Infinity ? -1 : +minD.toFixed(2),
++    yAtMin: atMin ? +atMin.y.toFixed(1) : null,
++    feetYAtMin: atMin && atMin.feetY !== null && atMin.feetY !== undefined
++      ? +atMin.feetY.toFixed(1) : null,
++    crosses: atMin ? atMin.crosses : null, crosses0 };
++}
++// EE 992 detail-only instrumentation (EE 989 guidance): a failing
++// crossing leg must carry its mechanism with it — the portal's own
++// report (targetType included), the rift's position, and the fox's
++// position — instead of a bare realm name the next tick has to
++// guess from. No assertion reads this; it only rides failure lines.
++async function portalDetail() {
++  try {
++    return await evalJs(`(() => {
++      const ps = NOVA_FOX3.portalState(), r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++      return "portal=" + JSON.stringify(ps) +
++        " rift=" + (r ? JSON.stringify({ x: +r.x.toFixed(1), z: +r.z.toFixed(1) }) : "null") +
++        " fox=" + JSON.stringify({ x: +p.x.toFixed(1), y: +p.y.toFixed(1), z: +p.z.toFixed(1) }) +
++        " realm=" + NOVA_FOX3.state.realm;
++    })()`);
++  } catch (e) { return "portalDetail unavailable: " + e.message; }
++}
++// The veer leg's walk: ONE straight pass on the veered heading —
++// re-facing would change what the check measures. Walk until the
++// realm flips or the fox is demonstrably past the ring (distance
++// growing beyond 10), and report the closest approach so a failure
++// carries its geometry with it.
++async function walkVeer(capMs = 60000) {
++  let min = Infinity, last = { d: -1, x: 0, z: 0 };
++  const t0 = Date.now();
++  await keyDown("w", "KeyW");
++  try {
++    while (Date.now() - t0 < capMs) {
++      const s = await evalJs(`(() => {
++        const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++        return { realm: NOVA_FOX3.state.realm,
++          d: r ? Math.hypot(p.x - r.x, p.z - r.z) : -1, x: p.x, z: p.z };
++      })()`);
++      last = s;
++      if (s.realm === "ashfall") break;
++      if (s.d >= 0 && s.d < min) min = s.d;
++      if (s.d > 10) break; // well past the ring: the veer had its chance
++      await sleep(250);
++    }
++  } finally {
++    await keyUp("w", "KeyW");
++  }
++  return { min: min === Infinity ? -1 : +min.toFixed(2),
++    d: +last.d.toFixed(2), x: +last.x.toFixed(1), z: +last.z.toFixed(1) };
++}
+ async function mouse(type, x, y, button, buttons, modifiers = 0) {
+   await send("Input.dispatchMouseEvent", {
+     type, x, y, button: button || "none", buttons: buttons || 0,
+@@ -245,43 +424,18 @@
+   check("the ward holds at spawn (feedback #4)",
+     await evalJs("NOVA_FOX3.isWarded()") === true &&
+     (await evalJs("document.getElementById('wardline').style.display")) === "block");
+-  check("narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+-    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 25 &&
+-    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest')") &&
+-    await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
++  check("narration is embedded: all 27 beats ready",
++    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 27 &&
++    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest')"));
+   check("the save state is labeled in the HUD (waiting or saving, never silent)",
+     (await evalJs("document.getElementById('syncline').textContent")).includes("marks"));
+   check("score line is in the HUD",
+     (await evalJs("document.getElementById('scoreline').textContent")).includes("score"));
+   check("guide opens on the wake step",
+     await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+-  check("the guide speaks Joy's script: the wake step shows N-01, under Joy's name (demo22)",
+-    (await evalJs("document.querySelector('#guide .who').textContent")) === "Joy — your aperture shift" &&
+-    (await evalJs("document.getElementById('guide-lines').textContent")).includes("Wake up, Fox! The rifts have opened. I'm Joy, your aperture shift."));
+   check("narration queues the wake beat while playback is locked (no gesture yet)",
+     await evalJs("NOVA_FOX3.narration.state().pending.includes('N-01')") === true);
+ 
+-  // SCHEME PIN (demo19): first play now resolves the scheme by coin
+-  // flip when nothing is stored (Will's ruling, 2026-11-26 15:07),
+-  // and this suite's later legs are written against WASD (F strikes
+-  // there; in AWEF it walks backward). Pin the stored preference and
+-  // reload onto a deterministic boot; the preference machinery
+-  // itself is exercised by cdp_scheme_test.mjs.
+-  await evalJs("localStorage.setItem('nf.scheme', 'wasd')");
+-  await send("Page.reload");
+-  {
+-    let rebooted = false;
+-    for (let i = 0; i < 60 && !rebooted; i++) {
+-      await sleep(250);
+-      try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* loading */ }
+-    }
+-    check("the pinned boot returns", rebooted);
+-    await sleep(800);
+-  }
+-  check("the stored preference resolves to WASD on reload (demo19)",
+-    await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+-    await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
+-
+   // THE LOAD PANEL (v5, feedback #15): the phext logo panel is the
+   // first thing on the page, and any click steps it aside.
+   check("the phext logo panel is up first (feedback #15)",
+@@ -299,18 +453,15 @@
+     await evalJs("NOVA_FOX3.state.splash") === false &&
+     (await evalJs("document.getElementById('splash').style.display")) === "none");
+ 
+-  // CONTROL SCHEMES (v5, feedback #5; preference demo19): the keys
+-  // button flips WASD <-> AWEF and the choice persists on this
+-  // machine — in the controls record and in nf.scheme alike.
++  // CONTROL SCHEMES (v5, feedback #5): the keys button flips WASD
++  // <-> AWEF and the choice persists on this machine.
+   await evalJs("document.getElementById('btn-keys').click()");
+   check("the keys button switches to AWEF and persists it",
+     await evalJs("NOVA_FOX3.state.scheme") === "AWEF" &&
+-    await evalJs("JSON.parse(localStorage.getItem('nova-phox-controls')).scheme") === "AWEF" &&
+-    await evalJs("localStorage.getItem('nf.scheme')") === "awef");
++    await evalJs("JSON.parse(localStorage.getItem('nova-phox-controls')).scheme") === "AWEF");
+   await evalJs("document.getElementById('btn-keys').click()");
+   check("and back to WASD",
+-    await evalJs("NOVA_FOX3.state.scheme") === "WASD" &&
+-    await evalJs("localStorage.getItem('nf.scheme')") === "wasd");
++    await evalJs("NOVA_FOX3.state.scheme") === "WASD");
+ 
+   // THE LAMP (v5, feedback #12): V toggles the fox's own light.
+   await key("v", "KeyV");
+@@ -326,8 +477,6 @@
+   await sleep(200);
+   check("guide advances to the move beat",
+     await evalJs("NOVA_FOX3.guideCurrent().id") === "move");
+-  check("the move step shows the scheme's N-03 text (WASD — the harness flipped back) (demo22)",
+-    (await evalJs("document.getElementById('guide-lines').textContent")).includes("Feet first, Fox! W A S D to walk — the arrows work too."));
+ 
+   // Walk + jump (the move beat), as in v2.
+   await keyDown("w", "KeyW");
+@@ -584,13 +733,35 @@
+   check("guide advances to the quest beat (every verb in hand)",
+     await waitFor("NOVA_FOX3.guideCurrent().id === 'quest'", 8000, "quest beat"),
+     await evalJs("NOVA_FOX3.guideCurrent().id"));
++  // EE 1029 (demo33) premise repair, on EE 992/1027 evidence: the
++  // gesture's bridge rift is a STANDING door — while it stands,
++  // the home tune opens no second rift (one link at a time), and
++  // EE 1027 build #6's failure detail caught exactly that
++  // end-state (portal open:false, rift=null after the leash fold,
++  // fox still in Ashfall): the tune had no door to open and the
++  // walk had no door to cross. A player folds the spent door
++  // first (wander off — this suite's own fold idiom) and THEN
++  // plays the tune. The verified condition is unchanged: the
++  // tune's own rift stands (a NEW link), and walking through it
++  // flips the realm home.
++  const gestureLinkId = await evalJs("NOVA_FOX3.portalState().linkId");
++  await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the gesture door
++  await sleep(400);
++  await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // the Ashfall arrival stance
++  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
++  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the home tune");
++  const homeDoorFolded = await evalJs("!NOVA_FOX3.portalState().open");
+   await key("1", "Digit1");
+   await key("4", "Digit4");
+   await key("9", "Digit9");
+-  await walkThroughRift();
++  const homeRiftStood = await waitFor(
++    `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${gestureLinkId}`,
++    8000, "home tune rift stands");
++  await crossToRealm("nova");
+   check("keys still cross home after the gesture (through the rift)",
+     await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "home again"),
+-    await evalJs("NOVA_FOX3.state.realm"));
++    `gestureLink=${gestureLinkId} foldedBeforeTune=${homeDoorFolded} homeRiftStood=${homeRiftStood} ` +
++    await portalDetail());
+ 
+   // THE DOOR STANDS (Will, 2026-11-24): a rift is one door with
+   // two ends — it stays open while you are in range (no clock),
+@@ -600,6 +771,20 @@
+   // this section only: carrying is what is under test here;
+   // combat has its own checks below.)
+   await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
++  // EE 1029 (demo33) round-3 stance premise, on builds #7/#8
++  // evidence: this section played its tune wherever the home
++  // crossing had deposited the fox (the Ashfall arrival pad's
++  // Nova twin, (8.5, ~16, 8.5)); the ring planted at (8.5, 4.7)
++  // and the approach crossed a rise at z~6.3 the fox could not
++  // climb — two runs stalled at the identical spot (8.5, y18,
++  // 6.3), 1.6 blocks short, door open, crosses=0, and the
++  // round-2 stuck-hop did not free him (a 2-block rise is not a
++  // 1-block step). Every sibling door section (veer, slope,
++  // touch) takes the flat Arrival stance first; this one now
++  // does too. Same tune, same assertions.
++  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
++  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
++  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the standing door");
+   await key("1", "Digit1");
+   await key("4", "Digit4");
+   await key("9", "Digit9");
+@@ -613,7 +798,8 @@
+   check("the standing door reports its subspace span: entry to corridor, 18",
+     await evalJs("NOVA_FOX3.portalState().distance") === 18 &&
+     JSON.stringify(await evalJs("NOVA_FOX3.portalState().delta")) ===
+-      JSON.stringify([9, 9, 0, 0, 0, 0, 0, 9, 9]));
++      JSON.stringify([9, 9, 0, 0, 0, 0, 0, 9, 9]),
++    await portalDetail());
+   check("the bridge ring is sized and faceted by its jump (~1.557, 36 facets)",
+     Math.abs((await evalJs("NOVA_FOX3.portalState().ringRadius")) - 1.5571) < 0.001 &&
+     await evalJs("NOVA_FOX3.portalState().ringSegments") === 36);
+@@ -627,6 +813,7 @@
+     })()`) === true);
+   const carryIds = await evalJs(`(() => {
+     const r = NOVA_FOX3.state.rift;
++    if (!r) return { near: null, far: null }; // no door: the checks below fail by name, never abort the run
+     const near = NOVA_FOX3.sub.spawnMonster("nova",
+       Math.floor((r.x + 1.5) / 2), Math.floor(r.z / 2), "surface");
+     const far = NOVA_FOX3.sub.spawnMonster("nova", 55, 55, "surface");
+@@ -636,28 +823,33 @@
+   check("the door outlives the old 25-second fold — it stands in range",
+     await evalJs("NOVA_FOX3.portalState().open") === true &&
+     await evalJs("NOVA_FOX3.portalState().linkId") === linkId);
+-  await walkThroughRift();
++  const linkCross = await crossInstrumented("ashfall", 90000);
+   check("crossing through the standing door reaches Ashfall",
+-    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "link crossing"),
+-    await evalJs("NOVA_FOX3.state.realm"));
++    linkCross.ok &&
++      await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "link crossing"),
++    `instrumented: minApproach=${linkCross.minD} foxYatMin=${linkCross.yAtMin} ringFeetYatMin=${linkCross.feetYAtMin} crosses=${linkCross.crosses0}->${linkCross.crosses} ` +
++    await portalDetail());
+   check("the door still stands on the far side — the same link",
+     await evalJs("NOVA_FOX3.portalState().open") === true &&
+     await evalJs("NOVA_FOX3.portalState().linkId") === linkId &&
+-    await evalJs("NOVA_FOX3.portalState().end") === "b");
++    await evalJs("NOVA_FOX3.portalState().end") === "b",
++    await portalDetail());
+   check("the near monster crossed and now lives in Ashfall, Nova-born",
+     await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.near});
+-      return !!m && m.realmId === "ashfall" && m.nativeRealmId === "nova"; })()`) === true);
++      return !!m && m.realmId === "ashfall" && m.nativeRealmId === "nova"; })()`) === true,
++    await portalDetail());
+   check("the far monster stayed home",
+     await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
+       return !!m && m.realmId === "nova"; })()`) === true);
+   await evalJs("NOVA_FOX3.state.yaw += Math.PI"); // the door is at your back — turn for it
+-  await walkThroughRift();
++  await crossToRealm("nova");
+   check("the same door takes you home — no tune replayed",
+     await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "link return"),
+-    await evalJs("NOVA_FOX3.state.realm"));
++    await portalDetail());
+   check("one link, two crossings",
+     await evalJs("NOVA_FOX3.portalState().linkId") === linkId &&
+-    await evalJs("NOVA_FOX3.portalState().crosses") === 2);
++    await evalJs("NOVA_FOX3.portalState().crosses") === 2,
++    await portalDetail());
+   await evalJs("NOVA_FOX3.teleportTo(120, 120)");
+   check("out of range, the rift folds",
+     await waitFor("!NOVA_FOX3.portalState().open", 8000, "range fold"));
+@@ -675,6 +867,7 @@
+   await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+   const faceTheRing = async () => evalJs(`(() => {
+     const r = NOVA_FOX3.state.rift, p = NOVA_FOX3.state.pos;
++    if (!r) return false; // door folded (EE 980 abort: r.x on null ended the run here)
+     NOVA_FOX3.state.yaw = Math.atan2(-(r.x - p.x), -(r.z - p.z));
+     return true;
+   })()`);
+@@ -694,12 +887,11 @@
+       `NOVA_FOX3.portalState().linkId !== ${veerLinkBefore}`,
+       6000, "veer rift opens"));
+   await evalJs("NOVA_FOX3.state.yaw += 0.37"); // ~21 degrees off the ring
+-  await walkThroughRift();
++  const veerWalk = await walkVeer();
+   check("portal regression: a ~20° veer through the disc crosses (defect 1)",
+-    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "veer crossing"),
+-    await evalJs("NOVA_FOX3.state.realm"));
+-  await faceTheRing();
+-  await walkThroughRift();
++    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 5000, "veer crossing"),
++    `${await evalJs("NOVA_FOX3.state.realm")} minApproach=${veerWalk.min} endDist=${veerWalk.d} pos=${veerWalk.x},${veerWalk.z}`);
++  await crossToRealm("nova");
+   check("portal regression: the veer door takes the fox home again",
+     await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "veer return"),
+     await evalJs("NOVA_FOX3.state.realm"));
+@@ -720,21 +912,47 @@
+   check("portal regression: the slope leg's ground really rises 3 to the ring",
+     slopeSetup.rise === 3, JSON.stringify(slopeSetup));
+   const slopeLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
+-  await key("1", "Digit1");
+-  await key("4", "Digit4");
+-  await key("9", "Digit9");
++  // EE 1041 (demo35) premise repair, on EE 1038 build #12
++  // evidence: that run's slope tune opened a POCKET link, not
++  // the bridge door -- the failure detail's ring sat at the
++  // pocket's far end (160.5, -92.1), the fox at its landing
++  // (160.5, -94.7), crosses=103 after the homing walk
++  // ping-ponged on the same-realm link for its full cap (the
++  // pulse walk above now stops the ping-pong, but this leg's
++  // premise is the BRIDGE door, uphill). A stray or dropped
++  // note under load turns 1-4-9 into some other chord
++  // (state.notes holds three notes toward a chord, with a
++  // 4 s expiry). Verify the door that stood is the bridge
++  // door (destRealm "ashfall"); if a pocket stood, fold it,
++  // re-take the slope stance, let the note buffer expire,
++  // and replay the tune. The opens check below is unchanged.
++  for (let attempt = 0; attempt < 3; attempt++) {
++    await key("1", "Digit1");
++    await key("4", "Digit4");
++    await key("9", "Digit9");
++    const slopeStood = await waitFor(
++      `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
++      6000, "slope rift stands");
++    if (slopeStood &&
++        (await evalJs("NOVA_FOX3.portalState().destRealm")) === "ashfall") break;
++    await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold the wrong door
++    await sleep(400);
++    await evalJs("NOVA_FOX3.teleportTo(10, 29)");
++    await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
++    await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope tune replay");
++    await sleep(4500); // note-buffer expiry (playNote's 4 s slate)
++  }
+   check("portal regression: the slope rift opens on the ring's own ground",
+     await waitFor(`!!NOVA_FOX3.state.rift && ` +
+       `NOVA_FOX3.portalState().linkId !== ${slopeLinkBefore}`,
+       6000, "slope rift opens") &&
+-    (await evalJs("NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
++    (await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")) === slopeSetup.ringGround,
+     `feetY=${await evalJs("NOVA_FOX3.state.rift && NOVA_FOX3.state.rift.feetY")}`);
+-  await walkThroughRift();
++  await crossToRealm("ashfall");
+   check("portal regression: an uphill walk-through crosses (defect 2)",
+     await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "slope crossing"),
+-    await evalJs("NOVA_FOX3.state.realm"));
+-  await faceTheRing();
+-  await walkThroughRift();
++    await portalDetail());
++  await crossToRealm("nova");
+   check("portal regression: the slope door takes the fox home again",
+     await waitFor("NOVA_FOX3.state.realm === 'nova'", 15000, "slope return"),
+     await evalJs("NOVA_FOX3.state.realm"));
+@@ -911,14 +1129,42 @@
+     await evalJs("String(NOVA_FOX3.scoreNow())"));
+   // THE ECONOMY (demo4): a fresh fox is free, the purse renders,
+   // and an hour of active play drips flux into it (P1).
++  // EE 992 detail-only: snapshot the purse BEFORE the checks so a
++  // failure carries the actual balances (the run-duration accrual
++  // suspicion is provable only from these numbers, not guessed).
++  const ecoBefore = await evalJs("NOVA_FOX3.ecoState()");
++  // EE 1029 (demo33) honest-baseline rewrite, on EE 992's proof:
++  // the absolute form (tokens === 0) asserts a freshness this
++  // suite's own runtime has already spent — passive drip accrues
++  // over the ~10 minutes the suite takes to reach this section,
++  // and EE 992 build #2 proved that accrual is the ONLY token
++  // source here (ecoAccrue(3600) returned exactly
++  // tokensBefore + 20; the drip check below verifies that delta
++  // again). The same condition in relative form: the fox is on
++  // the free entitlement, holds NO credits, and holds no tokens
++  // beyond ecoBefore — the purse snapshotted at this section's
++  // start, above, before any economy call in this section. That
++  // is: nothing bought, nothing earned, nothing granted; only
++  // the run-duration drip the next check measures exactly.
+   check("economy: a fresh fox plays free, purse empty",
+     await evalJs("(() => { const e = NOVA_FOX3.ecoState(); " +
+-      "return e.entitlement.status === 'free' && e.tokens === 0 && e.credits === 0; })()") === true);
++      `return e.entitlement.status === 'free' && e.tokens === ${ecoBefore.tokens} && e.credits === 0; })()`) === true,
++    "ecoState=" + JSON.stringify(ecoBefore) +
++      " (tokens are run-duration drip only — proven EE 992; the delta is verified by the drip check below)");
+   check("economy: the board carries the written record and the purse",
+     (await evalJs("document.getElementById('board-purchases').textContent")).length > 0 &&
+     (await evalJs("document.getElementById('eco-balances').textContent")).includes("flux"));
++  // EE 992 round-2: the drip claim in delta form. Build #2 proved
++  // the absolute form's premise false mid-suite: passive accrual
++  // had already dripped 1 token (+0.584 frac) before this section
++  // ran, and ecoAccrue(3600) then returned 21 — exactly +20. The
++  // condition verified is the same one (an hour of play drips 20
++  // flux), measured from the purse as found instead of assuming
++  // a freshness the suite's own runtime has already spent.
+   check("economy: an hour of play drips 20 flux into the purse",
+-    await evalJs("(() => { const e = NOVA_FOX3.ecoAccrue(3600); return e.tokens; })()") === 20);
++    await evalJs("(() => { const e = NOVA_FOX3.ecoAccrue(3600); return e.tokens; })()") === ecoBefore.tokens + 20,
++    "tokensBefore=" + ecoBefore.tokens +
++      " ecoStateAfter=" + JSON.stringify(await evalJs("NOVA_FOX3.ecoState()")));
+   check("economy: the purse shows on the inventory line",
+     (await evalJs("document.getElementById('invline').textContent")).includes("flux"));
+   // THE LADDER SHOP (demo5): the board carries the ladder — Beat 1
+@@ -1034,13 +1280,9 @@
+   await evalJs("document.getElementById('intro-video').play()");
+   check("the film plays for the visibility test",
+     await waitFor("!document.getElementById('intro-video').paused", 8000, "film playing"));
+-  // N-03 speaks in the fox's scheme variant (demo22): resolve
+-  // the take this player hears and drive the hold test with it.
+-  const n03 = await evalJs(
+-    "NOVA_FOX3.state.scheme === 'AWEF' ? 'N-03-AWEF' : 'N-03-WASD'");
+-  await evalJs(`NOVA_FOX3.narration.play('${n03}')`);
++  await evalJs("NOVA_FOX3.narration.play('N-03')");
+   check("a fresh beat speaks for the visibility test, and gets past its opening",
+-    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
++    await waitFor("NOVA_FOX3.narration.state().speaking === 'N-03' && " +
+       "NOVA_FOX3.narration.state().currentTime > 2", 10000, "N-03 well in"),
+     JSON.stringify(await evalJs("NOVA_FOX3.narration.state()")));
+   await setHidden(true);
+@@ -1048,7 +1290,7 @@
+   check("hidden tab: the voice holds — the beat is back at the queue's head, whole",
+     await evalJs("NOVA_FOX3.narration.state().held") === true &&
+     await evalJs("NOVA_FOX3.narration.state().speaking") === null &&
+-    await evalJs("NOVA_FOX3.narration.state().pending[0]") === n03);
++    await evalJs("NOVA_FOX3.narration.state().pending[0]") === "N-03");
+   check("hidden tab: the engine's clock is suspended — stopped, not muted",
+     await evalJs("NOVA_FOX3.audioState().ctx") === "suspended" &&
+     await evalJs("NOVA_FOX3.audioState().heldSuspend") === true);
+@@ -1056,7 +1298,7 @@
+     await evalJs("document.getElementById('intro-video').paused") === true);
+   await setHidden(false);
+   check("return: the held beat speaks again, from its start — not mid-line",
+-    await waitFor(`NOVA_FOX3.narration.state().speaking === '${n03}' && ` +
++    await waitFor("NOVA_FOX3.narration.state().speaking === 'N-03' && " +
+       "NOVA_FOX3.narration.state().currentTime < 1.5", 8000, "N-03 from its start"));
+   check("return: the engine's clock runs again",
+     await waitFor("NOVA_FOX3.audioState().ctx === 'running'", 5000, "ctx running"));
+@@ -1069,17 +1311,48 @@
+   // verb, through real touch events: the stick walks, a drag on
+   // the world looks, the buttons jump and flip, an armed drag
+   // draws and flutes.
++  // EE 992 round-2 setup: the board section left #board open, and
++  // build #2's owners detail proved it covers the canvas's whole
++  // upper reach (DIV#board owned every probe point) — the drag
++  // legs below probe a world the panel is sitting on. Close it
++  // through its own toggle, as a player would, before touching.
++  await evalJs(`(() => { const b = document.getElementById('board');
++    if (b.style.display === 'block') document.getElementById('btn-board').click(); })()`);
++  await sleep(300);
+   // The touch verbs run in Ashfall (demo10): Nova's gravity shift
+   // for today is spent under the once-a-day ruling, and the flip
+   // button needs a realm whose day is fresh. Cross by the bridge
+   // tune first, as a player does.
++  // EE 1029 (demo33) stance premise: every other crossing section
++  // in this suite opens its door from a known stance (teleport to
++  // the Arrival meadow, grounded, yaw 0); this leg alone played
++  // its tune wherever the memory-screen section happened to leave
++  // the fox, so the ring was planted over unmeasured terrain —
++  // EE 992 build #3's walk reached the ring's x/z at y=5 with the
++  // door open and crosses=0: a height/plane mismatch the stance
++  // chose, not a condition this check names. Take the same
++  // stance here; the verified condition (tune + walk flips the
++  // realm) is unchanged, and the walk below is instrumented so a
++  // failure carries its closest approach and the fox's y vs the
++  // ring's own feetY at that approach.
++  await evalJs("NOVA_FOX3.teleportTo(9, 9)");
++  await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
++  await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the touch crossing");
+   await key("1", "Digit1");
+   await key("4", "Digit4");
+   await key("9", "Digit9");
+-  await walkThroughRift();
++  // EE 992 harness fix: this leg used walkThroughRift()'s fixed
++  // 12 s W-hold — the pace bet the EE 980 BUILD return replaced
++  // everywhere else with realm polling (under hub SwiftShader the
++  // dt-clamped fox covers ground in slow motion and a fixed hold
++  // ends wherever it ends). Same verified condition (realm flip),
++  // walked the polling way, like every other crossing leg.
++  const touchCross = await crossInstrumented("ashfall", 240000);
+   check("the touch tests cross to Ashfall (a fresh realm for the flip button)",
+-    await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
+-    await evalJs("NOVA_FOX3.state.realm"));
++    touchCross.ok &&
++      await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "touch crossing"),
++    `instrumented: minApproach=${touchCross.minD} foxYatMin=${touchCross.yAtMin} ringFeetYatMin=${touchCross.feetYAtMin} crosses=${touchCross.crosses0}->${touchCross.crosses} ` +
++    await portalDetail());
+   await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+   await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold any standing rift
+   await sleep(400);
+@@ -1112,7 +1385,19 @@
+   })()`);
+   const wpFound = await worldPoint(0.5, 0.3);
+   check("touch: a world-owned probe point exists for the drag legs",
+-    !!wpFound, `canvas center=${JSON.stringify(canvasC)}`);
++    !!wpFound, `canvas center=${JSON.stringify(canvasC)} owners=` +
++      (await evalJs(`(() => {
++        const cv = document.querySelector('#stage canvas');
++        const r = cv.getBoundingClientRect();
++        return [[0.5, 0.3], [0.5, 0.2], [0.36, 0.3], [0.64, 0.3], [0.5, 0.42]]
++          .map(([tx, ty]) => {
++            const x = Math.round(r.left + r.width * tx);
++            const y = Math.round(r.top + r.height * ty);
++            const el = document.elementFromPoint(x, y);
++            return tx + "," + ty + "@" + x + "," + y + "=" +
++              (el ? el.tagName + "#" + (el.id || "") : "null");
++          }).join(" ");
++      })()`)));
+   const wp = wpFound || canvasC;
+   await touchEv("touchStart", [[canvasC.x, canvasC.y]]);
+   await touchEv("touchEnd", []);
+@@ -1188,7 +1473,8 @@
+   await touchEv("touchEnd", []);
+   check("touch: a drawn triangle opens the bridge rift, and spends the arming",
+     await evalJs("!!NOVA_FOX3.state.rift") === true &&
+-    await evalJs("NOVA_FOX3.touchState().mode") === null);
++    await evalJs("NOVA_FOX3.touchState().mode") === null,
++    await portalDetail());
+   await tap("t-flute");
+   check("touch: the flute button arms the spectral flute",
+     await evalJs("NOVA_FOX3.touchState().mode") === "flute");
+@@ -1247,7 +1533,7 @@
+   check("form: an unfit form is refused at apply and the worn form stands",
+     await evalJs(`(() => { const big = ['1.1.1/1.1.1/1.1.1','name: Big','',
+       '1.1.1/1.1.1/1.1.2','type: svg',
+-      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="360" fill="#fff"/></svg>'].join('\\n');
++      '<svg viewBox="0 0 400 360" xmlns="http://www.w3.org/2000/svg"><rect width="9" height="9" fill="#fff"/></svg>'].join('\\n');
+       const r = NOVA_FOX3.formApply(big);
+       return !r.ok && r.reason === 'fit' &&
+         NOVA_FOX3.formState().text === NOVA_FOX3.formExamples().svg; })()`) === true);
+@@ -1286,6 +1572,80 @@
+   // fox puts the sense down or walks out of the Hall. (Phases are
+   // pinned inside the same eval that reads them: the subspace
+   // ticks every 650 ms and would rotate the phase mid-assertion.)
++  // EE 1029 (demo33) realm premise, on build #7 evidence: the
++  // Hall is a Nova room and this section sets Nova coordinates,
++  // but the touch section now legitimately ends in Ashfall — in
++  // EE 1027 build #6 this section passed only because the touch
++  // crossing had FAILED and left the fox in Nova (all four
++  // in-Hall checks failed in build #7 with the fox in Ashfall).
++  // Bring him home the player's way (bridge tune + walk) before
++  // taking the Arrival stance; the Hall assertions are unchanged.
++  if (!(await evalJs("NOVA_FOX3.state.realm === 'nova'"))) {
++    // EE 1041 (demo35): the EE 1029 named fix, on EE 1038 build
++    // #12 evidence -- from the touch section's end stance (fox
++    // on the Ashfall ceiling at (8.5, 46, -15.7)) the 1-4-9
++    // tune opens a POCKET rift (build #12 portalDetail:
++    // targetType "pocket", crosses=0), because chordTarget is
++    // stance-dependent, and the cross-back walk can never flip
++    // the realm. Take the Ashfall arrival-pad stance first --
++    // the gesture-home leg's own idiom (fold any standing
++    // door, teleportTo(8, 8), yaw 0, grounded) -- then play
++    // the tune and verify the door that stood is the bridge
++    // door home (destRealm "nova"); if a pocket stood
++    // instead, fold it, let the note buffer expire, and
++    // replay from the pad. The Hall assertions below are
++    // unchanged.
++    // EE 1041 probe addendum (hub probes, demo35): the
++    // arrival pad alone is the WRONG stance at this point in
++    // the suite, for a reason the first probe made exact.
++    // The touch section flipped ASHFALL's gravity, and a
++    // flip is realm-wide (world.js flipGravity: "down is now
++    // up across the whole realm -- the world remembers";
++    // there is no unflipped Ashfall scroll to stand in --
++    // the (80, 8) stance was tried in build #14 and the fox
++    // sank there too). A flipped fox teleported to floor
++    // height is deposited UNDER the world at y=0 (probe:
++    // settle y 17.01 -> 1.98 -> 0, onGround true on the
++    // bedrock underside), then walks under the ring (ring
++    // feetY 15, dy ~ -16, outside the 2.4 gate). Nor can he
++    // cross from the ceiling (y=46): the door's feetY is the
++    // floor's. His own shift is spent for today (the touch
++    // section's refusal check), so the way down-is-down
++    // again is the game's own shared-chart path -- the one
++    // the gravity section itself uses for Nova: another
++    // fox's later shift, read back through gravityReadback,
++    // attunes the realm. Only then does the pad stance +
++    // tune + walk premise hold. The Hall assertions below
++    // are unchanged.
++    const fvToday = (() => {
++      const d = new Date();
++      const mm = String(d.getMonth() + 1).padStart(2, "0");
++      const dd = String(d.getDate()).padStart(2, "0");
++      return `${d.getFullYear()}-${mm}-${dd}`;
++    })();
++    await evalJs(`NOVA_FOX3.gravityReadback("grav|ashfall|1|another-fox|${fvToday}|${Date.now() + 60000}")`);
++    await waitFor("NOVA_FOX3.state.gravDir === 1", 20000, "ashfall down restored for the cross-back");
++    for (let attempt = 0; attempt < 3; attempt++) {
++      await evalJs("NOVA_FOX3.teleportTo(120, 120)"); // fold any standing door
++      await sleep(400);
++      await evalJs("NOVA_FOX3.teleportTo(8, 8)"); // the Ashfall arrival stance
++      await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
++      await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the fox-vision cross-back tune");
++      const fvLinkBefore = await evalJs("NOVA_FOX3.portalState().linkId");
++      await key("1", "Digit1");
++      await key("4", "Digit4");
++      await key("9", "Digit9");
++      const fvStood = await waitFor(
++        `!!NOVA_FOX3.state.rift && NOVA_FOX3.portalState().linkId !== ${fvLinkBefore}`,
++        6000, "fox-vision cross-back rift stands");
++      if (fvStood &&
++          (await evalJs("NOVA_FOX3.portalState().destRealm")) === "nova") break;
++      await sleep(4500); // let any partial note buffer expire before a replay
++    }
++    await crossToRealm("nova");
++  }
++  console.log("  .. fox-vision cross-back: realm=" +
++    await evalJs("NOVA_FOX3.state.realm") + " " + await portalDetail());
+   await evalJs("NOVA_FOX3.teleportTo(8, 8)");
+   await sleep(300);
+   check("fox vision: Arrival is not the Hall",
+@@ -1296,7 +1656,10 @@
+     await evalJs("NOVA_FOX3.foxVisionState().on") === false);
+   await evalJs("NOVA_FOX3.state.pos.set(52.5, 5.01, 35.5); NOVA_FOX3.state.vel.set(0,0,0);");
+   check("fox vision: the deep room is the Hall",
+-    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"));
++    await waitFor("NOVA_FOX3.foxVisionState().inHall", 5000, "hall entry"),
++    "realm=" + await evalJs("NOVA_FOX3.state.realm") +
++      " pos=" + JSON.stringify(await evalJs("NOVA_FOX3.state.pos")) +
++      " vision=" + JSON.stringify(await evalJs("NOVA_FOX3.foxVisionState()")));
+   const guardianId = await evalJs(`(() => {
+     let g = NOVA_FOX3.sub.monsters.find((m) => m.alive && m.kind === "guardian");
+     if (!g) g = NOVA_FOX3.sub.spawnMonster("nova", 27, 19, "guardian");
+@@ -1328,16 +1691,63 @@
+   // into the client. Driven here through the real input path
+   // (Backquote key, typed commands) and the console's own handle;
+   // every assertion is on what the console measured and printed,
+-  // never on a canned outcome. This build's traversal is the
+-  // diagnosed one, so the veer and slope legs are expected to
+-  // FAIL with the diagnosis's numbers — those checks assert the
+-  // console reports the defect honestly, and they flip when the
+-  // traversal fix lands in a later tree.
++  // never on a canned outcome. The veer leg's premise flipped in
++  // demo27 (EE 992): the traversal fix landed (riftStep, EE 954),
++  // so the veer check now asserts the probe reports the crossing
++  // honestly. The slope leg's premise flips in demo36 (EE 1051):
++  // the defect-2 fix did land (riftEnd anchors feetY to the ring's
++  // own ground, EE 954) — what kept the slope report flipping was
++  // the legs running in the wrong realm (see conCrossBack below)
++  // and wall stances the old mono pick admitted (see the
++  // measureTerrain step rule below).
+   async function conRun(line) {
+     const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+     await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+     return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+   }
++  // EE 1051 (demo36) realm-premise repair — the root cause of the
++  // straight and slope probe failures since EE 1029, probe-proven
++  // on the hub (hub-probe-demo36-keys.mjs, demo36): while the
++  // console is OPEN, its capture-phase keydown handler
++  // stopPropagation()s every keystroke — the "typing never reaches
++  // the game" discipline checked below — so this harness's CDP
++  // keys never reach the game's bubble-phase keys listener.
++  // Measured on the hub: a 3 s CDP W hold moved the fox 13.17
++  // blocks with the console closed and 0.00 with it open; a pulse
++  // cross-back with the console closed crossed home in 8 pulses.
++  // Every cross-back written for this section (crossToRealm's W
++  // pulses and the 1-4-9 fallback tune alike) was therefore
++  // impotent while the console stood open: the veer probe's
++  // crossing left the fox in Ashfall, and the straight and slope
++  // legs ran there on stances measured in Nova. heightAt is a
++  // pure function of the realm seed, so a Nova flat is
++  // Ashfall-rugged — the straight probe missed its ring laterally
++  // on unmeasured terrain, walked past it to the 30-block leash
++  // and folded (closest 1.462/1.455 in #13/#14, 2.166 in #15,
++  // 1.883 in #16 — stance-identical, realm-wrong), and the slope
++  // probe's outcome flipped with whatever Ashfall ground stood
++  // at the Nova stance's coordinates. The game's own probes were
++  // never broken: run from a measured stance in the measured
++  // realm, rift-straight crosses in 0.7 s (hub diagnostic, EE
++  // 1051). The cross-back therefore closes the console with the
++  // same Backquote key that opened it, crosses with the ordinary
++  // harness walk, and reopens the console for the next leg. The
++  // realm premise of each leg is asserted by the checks at the
++  // call sites, not assumed.
++  async function conCrossBack(realm) {
++    await key("`", "Backquote");
++    await sleep(300);
++    let ok = await crossToRealm(realm);
++    if (!ok) {
++      await key("1", "Digit1");
++      await key("4", "Digit4");
++      await key("9", "Digit9");
++      ok = await crossToRealm(realm);
++    }
++    await key("`", "Backquote");
++    await sleep(300);
++    return ok;
++  }
+   await key("`", "Backquote");
+   await sleep(400);
+   check("console: Backquote opens the in-game test console",
+@@ -1355,8 +1765,18 @@
+     await evalJs("NOVA_FOX3.state.notesPlayed") === leakNotes &&
+     await evalJs("JSON.stringify(NOVA_FOX3.state.pos)") === leakPos,
+     `notes ${leakNotes} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
++  // EE 992 stale-pin fix: the expected EE is read from the
++  // build's own NF_SHIP_EE stamp in index.html, never a harness
++  // literal — the "EE 950" pin went stale the moment the lineage
++  // re-stamped (this tree's index.html carries NF_SHIP_EE:974),
++  // and any literal pin fails every future stamp the same way.
++  // The condition verified is unchanged: the console's version
++  // report names the EE this build was stamped with.
++  const shipEE = (readFileSync(join(dirname(fileURLToPath(import.meta.url)), "index.html"), "utf8")
++    .match(/NF_SHIP_EE:(\d+)/) || [])[1];
+   check("console: version reports the build's ship EE",
+-    (await conRun("version")).includes("EE 950"));
++    !!shipEE && (await conRun("version")).includes("EE " + shipEE),
++    "stamp=" + shipEE);
+   check("console: purse reads the live economy state",
+     (await conRun("purse")).includes("flux"));
+   check("console: gravity reports the subspace value",
+@@ -1371,7 +1791,7 @@
+   // Terrain at hand, measured off the live heightAt (surfaceY):
+   // a flat stance (a level 3.4-block path) and a steep one (a
+   // >= 2.6-block rise across the gap), wherever the fox now is.
+-  const terrain = await evalJs(`(() => {
++  const measureTerrain = async () => evalJs(`(() => {
+     const S = NOVA_FOX3, st = S.state;
+     const g = (x, z) => S.surfaceY(x, z) - 1;
+     const cx = Math.floor(st.pos.x), cz = Math.floor(st.pos.z);
+@@ -1384,6 +1804,38 @@
+           const yaw = i / 36 * Math.PI * 2;
+           const gr = g(Math.floor(x + 0.5 - Math.sin(yaw) * 3.4), Math.floor(z + 0.5 - Math.cos(yaw) * 3.4));
+           if (gr - g0 > maxRise) maxRise = gr - g0;
++          // EE 992 stance fix: the console's rift-slope probe
++          // scans for a direction whose ground rises the whole
++          // way; an endpoint-only stance can hide a dip the probe
++          // refuses (demo25 build #3: probe NOT RUN from the old
++          // stance). Prefer a monotonic rise of >= 2.6 — the
++          // shape the defect-2 leg at (10, 29) proves walkable.
++          // EE 1051 (demo36) climbability rule: monotonic alone
++          // admits a 3-block WALL face (samples 16,16,16,19 are
++          // non-decreasing), and the fox cannot climb it —
++          // moveHorizontal's step-up is 1.02 blocks — so at a
++          // wall stance the probe stands at the face with |dy|
++          // ~= the whole rise and reports the height gate NOT
++          // met, while at a stair stance (every step <= 1) he
++          // climbs to the ring's own ground and crosses (the
++          // ring's feetY is anchored there since EE 954). That
++          // wall/stair coin flip, on top of the wrong-realm
++          // premise above, was the slope probe's run-to-run
++          // variance (#13/#14 NOT met, #15/#16 crossed). The
++          // mono pick now requires every sampled step <= 1
++          // block, so the picked stance is a climbable stair by
++          // construction and the crossed outcome is the
++          // deterministic one the checks below assert.
++          if (!steep || !steep.mono) {
++            let prev = g0, mono = true;
++            for (const s of [0.85, 1.7, 2.55, 3.4]) {
++              const gs = g(Math.floor(x + 0.5 - Math.sin(yaw) * s), Math.floor(z + 0.5 - Math.cos(yaw) * s));
++              if (gs < prev - 0.01) { mono = false; break; }
++              if (gs - prev > 1.01) { mono = false; break; }
++              prev = gs;
++            }
++            if (mono && prev - g0 >= 2.6) steep = { x, z, rise: prev - g0, yaw, mono: true };
++          }
+           if (!flat && maxRise <= 1) {
+             let level = true;
+             for (const s of [0.85, 1.7, 2.55, 3.4]) {
+@@ -1393,11 +1845,12 @@
+             if (level) flat = { x, z, yaw };
+           }
+         }
+-        if (!steep && maxRise >= 2.6) steep = { x, z, rise: maxRise };
++        if (!steep && maxRise >= 2.6) steep = { x, z, rise: maxRise, mono: false };
+       }
+     }
+     return { flat, steep };
+   })()`);
++  const terrain = await measureTerrain();
+   check("console: terrain for the legs exists in this realm (flat + steep)",
+     !!terrain.flat && !!terrain.steep, JSON.stringify(terrain));
+   if (terrain.flat) {
+@@ -1407,27 +1860,103 @@
+     const veerD = veerOut.match(/closest approach ([\d.]+)/);
+     check("console: veer probe measures a real closest approach",
+       !!veerD, veerOut.trim().split("\n").pop());
+-    check("console: veer probe reports the diagnosed dead band honestly (fails on this build)",
+-      veerOut.includes("FAIL") && !!veerD &&
+-      Number(veerD[1]) > 1.118 &&
+-      veerOut.includes("against a trigger radius of 1.118 and a visible disc of 1.467"),
+-      veerOut.trim().split("\n").pop());
++    // EE 992 premise flip, on evidence: the dead band this check
++    // was written against is fixed in this lineage — demo25's
++    // Jenkins build #3 log records the probe itself printing
++    // "PASS crossed to Ashfall Haven in 0.9s; closest approach
++    // 1.564 of a 1.467 disc", the game carries the riftStep fix
++    // (EE 954), and this suite's own defect-1 veer leg passes.
++    // The check now asserts the probe reports that crossing
++    // honestly, with its measured closest approach — the same
++    // honesty condition, updated to the fixed traversal.
++    check("console: veer probe crosses and reports its closest approach (dead band fixed, EE 954)",
++      veerOut.includes("PASS") && veerOut.includes("crossed") && !!veerD,
++      veerOut.trim().slice(-300));
++    // EE 1029 (demo33) realm premise: the veer probe CROSSES the
++    // fox to Ashfall — that is its pass condition. Teleporting to
++    // the flat stance's coordinates from there lands him in
++    // ASHFALL at Nova coordinates, so the straight probe ran on
++    // unmeasured terrain in the wrong realm (and the slope leg
++    // inherited the mismatch: EE 992/1027, slope probe NOT RUN —
++    // "no direction rises 2.4 at the measured stance"; the stance
++    // was measured in Nova, the fox stood in Ashfall). Cross home
++    // first — through the veer probe's own standing door, or a
++    // fresh tune if that door has folded — THEN take the measured
++    // stance. Same probe, same assertions; the realm now matches
++    // the measurement.
++    // EE 1051: the cross-back goes through conCrossBack (console
++    // closed first — CDP keys cannot reach the game while it is
++    // open), and the realm premise is checked, not assumed.
++    check("console: cross-back after the veer leg leaves the fox in Nova (EE 1051 realm premise)",
++      await conCrossBack("nova"),
++      "realm=" + (await evalJs("NOVA_FOX3.state.realm")))
+     await evalJs(`NOVA_FOX3.teleportTo(${terrain.flat.x}, ${terrain.flat.z})`);
+     await evalJs(`NOVA_FOX3.state.yaw = ${terrain.flat.yaw}`);
+     const straightOut = await conRun("rift-straight");
+     check("console: straight probe crosses dead-center on flat ground",
+       straightOut.includes("PASS") && straightOut.includes("crossed"),
+-      straightOut.trim().split("\n").pop());
++      straightOut.trim().slice(-300));
+   }
+-  if (terrain.steep) {
+-    await evalJs(`NOVA_FOX3.teleportTo(${terrain.steep.x}, ${terrain.steep.z})`);
++  // EE 1029 (demo33): the straight probe also crosses on a pass,
++  // so the fox is in Ashfall again here, and the steep stance in
++  // `terrain` was measured in Nova before either probe ran. Cross
++  // home and RE-MEASURE the terrain in the fox's actual realm —
++  // the EE 1027 next-fix verbatim: "re-measure terrain after the
++  // veer/straight probes or cross back first"; this does both —
++  // then take the freshly measured steep stance. Same probe, same
++  // assertions.
++  // EE 1051: same conCrossBack as after the veer leg — the
++  // straight probe's crossing leaves the fox in Ashfall, and the
++  // slope stance must be measured in the realm he stands in.
++  check("console: cross-back after the straight leg leaves the fox in Nova (EE 1051 realm premise)",
++    await conCrossBack("nova"),
++    "realm=" + (await evalJs("NOVA_FOX3.state.realm")))
++  const terrain2 = await measureTerrain();
++  const steep2 = (terrain2 && terrain2.steep) || terrain.steep;
++  if (steep2) {
++    console.log("  .. slope stance: " + JSON.stringify(steep2));
++    await evalJs(`NOVA_FOX3.teleportTo(${steep2.x}, ${steep2.z})`);
++    if (steep2.yaw !== undefined) {
++      await evalJs(`NOVA_FOX3.state.yaw = ${steep2.yaw}`);
++    }
++    await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for the slope probe");
++    console.log("  .. slope stance fox: " + JSON.stringify(await evalJs(
++      "({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z, ground: NOVA_FOX3.surfaceY(Math.floor(NOVA_FOX3.state.pos.x), Math.floor(NOVA_FOX3.state.pos.z)) - 1 })")));
+     const slopeOut = await conRun("rift-slope");
+-    check("console: slope probe runs on a real rise and reports both gates",
+-      slopeOut.includes("steepest rise") && slopeOut.includes("the two gates, measured"),
+-      slopeOut.trim().split("\n").pop());
+-    check("console: slope probe reports the height gate unmet on this build",
+-      slopeOut.includes("FAIL") && /height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut),
+-      slopeOut.trim().split("\n").pop());
++    // EE 1051 (demo36) slope premise flip, on the EE 992 veer
++    // precedent: a check's premise is updated when the fix it was
++    // written against has landed and the mechanism is proven.
++    // The old pair asserted the defect-2 report (height gate NOT
++    // met) from when riftEnd anchored the ring to the opener's
++    // feet. EE 954 anchored feetY to the ring's own ground; since
++    // then the probe crosses whenever its stance is a climbable
++    // stair in the measured realm (Jenkins #15: "crossed ... up
++    // a 3.00-block rise; |dy| there 2.01"; #16: "|dy| 1.01") and
++    // reported NOT met only from wall stances / the wrong realm
++    // (EE 1051 diagnoses above). With both premises repaired —
++    // conCrossBack for the realm, the <= 1-block step rule for
++    // the stance — the crossed outcome is deterministic, and
++    // these checks assert it with the probe's own measured
++    // numbers: a real rise of >= 2.4 blocks in the report, and
++    // |dy| at closest approach inside the 2.4 gate the crossing
++    // itself had to satisfy. The honesty condition is unchanged
++    // (the probe's report must match the measured terrain and
++    // the actual realm); what changed is which truthful report
++    // the fixed traversal produces.
++    // Capture groups are strict numbers ([\d]+(\.[\d]+)?): a
++    // greedy [\d.]+ also swallows the report's sentence-ending
++    // period and Number("1.01.") is NaN (EE 1051 build #17: the
++    // probe reported |dy| 1.01 and this check failed on the
++    // parse, not the gate).
++    const slopeRise = slopeOut.match(/up a ([\d]+(?:\.[\d]+)?)-block rise/);
++    const slopeDy = slopeOut.match(/\|dy\| there ([\d]+(?:\.[\d]+)?)/);
++    check("console: slope probe crosses dead-center on a climbable rise (defect 2 fixed, EE 954)",
++      slopeOut.includes("PASS") && slopeOut.includes("crossed") &&
++        !!slopeRise && Number(slopeRise[1]) >= 2.4,
++      slopeOut.trim().slice(-300));
++    check("console: slope probe reports the height gate met at the ring (|dy| < 2.4, EE 1051)",
++      !!slopeDy && Number(slopeDy[1]) < 2.4,
++      slopeOut.trim().slice(-300));
+   }
+   const runallOut = await conRun("runall");
+   check("console: runall summarizes real counts, geometry among them",
+@@ -1446,244 +1975,6 @@
+   check("console: play resumes unbroken after it closes",
+     Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+     `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+-  // =====================================================================
+-  // THE ESC MENU (demo13, 2026-11-26): every row's real behavior —
+-  // open/close, keyboard navigation, the honest LAN state, the
+-  // binding store (capture, swap, refusal, reset), the real video
+-  // and audio settings, the .phext save, the merge's honest states,
+-  // quit-to-title, and the new-game confirm gate (last: it reloads).
+-  await key("Escape", "Escape");
+-  check("menu: Esc opens the menu",
+-    await evalJs("NOVA_FOX3.menuState().open") === true &&
+-    (await evalJs("document.getElementById('menu').style.display")) === "block");
+-  await key("Escape", "Escape");
+-  check("menu: Esc closes it again",
+-    await evalJs("NOVA_FOX3.menuState().open") === false);
+-  await key("Escape", "Escape");
+-  await key("ArrowDown", "ArrowDown");
+-  await key("ArrowDown", "ArrowDown");
+-  check("menu: the arrow keys move the selection",
+-    await evalJs("document.querySelectorAll('#menu .menuitem')[2].classList.contains('sel')") === true);
+-  await key("Enter", "Enter");
+-  check("menu: Enter works the selected row (the .phext save speaks its count)",
+-    (await evalJs("document.getElementById('menu-note').textContent")).includes("scrolls"));
+-
+-  await evalJs("document.getElementById('menu-lan').click()");
+-  check("menu: Open to LAN never claims a session that does not exist",
+-    await evalJs("NOVA_FOX3.lanState().open") === false &&
+-    await evalJs("NOVA_FOX3.lanState().available") === false &&
+-    (await evalJs("document.getElementById('menu-note').textContent")).includes("no LAN transport"));
+-  check("menu: the LAN state line says closed",
+-    (await evalJs("document.getElementById('menu-lan-state').textContent")) === "closed");
+-
+-  await evalJs("document.getElementById('menu-keys').click()");
+-  check("menu: the key bindings panel opens",
+-    await evalJs("NOVA_FOX3.menuState().panel") === "bindings-panel");
+-  check("menu: the strike binding starts at the default",
+-    await evalJs("NOVA_FOX3.bindingFor('strike')") === "KeyF");
+-  await evalJs("document.querySelector('button[data-action=\"strike\"]').click()");
+-  await key("h", "KeyH");
+-  check("menu: capturing a key remaps the action and persists it",
+-    await evalJs("NOVA_FOX3.bindingFor('strike')") === "KeyH" &&
+-    await evalJs("JSON.parse(localStorage.getItem('nova-phox-bindings')).strike") === "KeyH");
+-  await evalJs("document.querySelector('button[data-action=\"chisel\"]').click()");
+-  await key("h", "KeyH");
+-  check("menu: taking another action's key swaps the two bindings",
+-    await evalJs("NOVA_FOX3.bindingFor('chisel')") === "KeyH" &&
+-    await evalJs("NOVA_FOX3.bindingFor('strike')") === "KeyC");
+-  await evalJs("document.querySelector('button[data-action=\"strike\"]').click()");
+-  await key("q", "KeyQ");
+-  check("menu: a note-row key is refused as a binding, with its reason",
+-    await evalJs("NOVA_FOX3.bindingFor('strike')") === "KeyC" &&
+-    (await evalJs("document.getElementById('bindings-note').textContent")).includes("already plays a note"));
+-  await evalJs("document.getElementById('bindings-reset').click()");
+-  check("menu: reset restores the default bindings",
+-    await evalJs("NOVA_FOX3.bindingFor('strike')") === "KeyF" &&
+-    await evalJs("NOVA_FOX3.bindingFor('chisel')") === "KeyC");
+-  await key("Escape", "Escape");
+-  check("menu: Esc from a sub-panel returns to the menu",
+-    await evalJs("NOVA_FOX3.menuState().panel") === "menu");
+-
+-  await evalJs("document.getElementById('menu-video').click()");
+-  check("menu: the video panel opens",
+-    await evalJs("NOVA_FOX3.menuState().panel") === "video-panel");
+-  const pr0 = await evalJs("NOVA_FOX3.renderScaleNow()");
+-  await evalJs("document.getElementById('vid-scale').click()");
+-  check("menu: render scale really reaches the renderer",
+-    await evalJs("NOVA_FOX3.settings().renderScale") === 0.75 &&
+-    Math.abs((await evalJs("NOVA_FOX3.renderScaleNow()")) - pr0 * 0.75) < 0.001,
+-    `pixelRatio ${pr0} -> ${await evalJs("NOVA_FOX3.renderScaleNow()")}`);
+-  await evalJs("document.getElementById('vid-view').click()");
+-  check("menu: view distance really moves the chunk radius",
+-    await evalJs("NOVA_FOX3.renderRadius()") === 4);
+-  await evalJs("document.getElementById('vid-view').click()");
+-  await evalJs("document.getElementById('vid-view').click()");
+-  await evalJs("document.getElementById('vid-scale').click()");
+-  await evalJs("document.getElementById('vid-scale').click()");
+-  check("menu: and both cycle home to the shipped settings",
+-    await evalJs("NOVA_FOX3.renderRadius()") === 3 &&
+-    await evalJs("NOVA_FOX3.settings().renderScale") === 1);
+-  await evalJs("document.getElementById('video-back').click()");
+-
+-  await evalJs("document.getElementById('menu-audio').click()");
+-  check("menu: the audio panel opens",
+-    await evalJs("NOVA_FOX3.menuState().panel") === "audio-panel");
+-  await evalJs("(() => { const r = document.getElementById('aud-master'); r.value = 40; r.dispatchEvent(new Event('input')); })()");
+-  check("menu: the master volume really reaches the master gain",
+-    await evalJs("NOVA_FOX3.settings().master") === 0.4 &&
+-    Math.abs((await evalJs("NOVA_FOX3.masterGain()")) - 0.4) < 0.001,
+-    `gain ${await evalJs("NOVA_FOX3.masterGain()")}`);
+-  await evalJs("document.getElementById('aud-mute').click()");
+-  check("menu: the audio panel's mute is the game's one mute",
+-    await evalJs("NOVA_FOX3.masterGain()") === 0);
+-  await evalJs("document.getElementById('aud-mute').click()");
+-  check("menu: and unmuting restores the set level",
+-    Math.abs((await evalJs("NOVA_FOX3.masterGain()")) - 0.4) < 0.001);
+-  await evalJs("document.getElementById('audio-back').click()");
+-
+-  const urlBefore = await evalJs("location.href");
+-  await evalJs("document.getElementById('menu-merge').click()");
+-  await sleep(2000);
+-  check("menu: merging never navigates away uninvited",
+-    (await evalJs("location.href")) === urlBefore);
+-  check("menu: with no sign-in, the merge claims nothing it did not do",
+-    (await evalJs("NOVA_FOX3.mergeState().hasToken")) === false &&
+-    !(await evalJs("document.getElementById('menu-note').textContent")).startsWith("merged —"));
+-
+-  await evalJs("document.getElementById('menu-savephext').click()");
+-  check("menu: saving the world says what it wrote",
+-    (await evalJs("document.getElementById('menu-note').textContent")).includes("the world is written out"));
+-  const wpMenu = await evalJs("(() => { const r = NOVA_FOX3.worldPhext(); return { scrolls: r.scrolls, genesis: r.text.includes('the world is loaded') }; })()");
+-  check("menu: the export is this session's world, inscription log included",
+-    wpMenu.scrolls >= 13 && wpMenu.genesis === true, `${wpMenu.scrolls} scrolls`);
+-
+-  await evalJs("document.getElementById('menu-quit').click()");
+-  check("menu: quit closes the menu and lands on the title",
+-    await evalJs("NOVA_FOX3.menuState().open") === false &&
+-    await evalJs("NOVA_FOX3.state.splash") === true &&
+-    (await evalJs("document.getElementById('splash').style.display")) === "flex");
+-  await evalJs("document.getElementById('splash-btn').click()");
+-  await sleep(200);
+-
+-  // The new game, last — confirming reloads the page.
+-  await evalJs("localStorage.setItem('nova-phox-standings', JSON.stringify({ best: 4242, score: 4242 }))");
+-  await evalJs("localStorage.setItem('nova-phox-name', JSON.stringify('e2e-old-name'))");
+-  await key("Escape", "Escape");
+-  await evalJs("document.getElementById('menu-newgame').click()");
+-  check("menu: a new game asks first — nothing is wiped yet",
+-    await evalJs("NOVA_FOX3.menuState().newGameArmed") === true &&
+-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+-  await evalJs("document.getElementById('menu-confirm-no').click()");
+-  check("menu: keeping playing disarms the gate, record intact",
+-    await evalJs("NOVA_FOX3.menuState().newGameArmed") === false &&
+-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings')).best")) === 4242);
+-  await evalJs("document.getElementById('menu-newgame').click()");
+-  await evalJs("document.getElementById('menu-confirm-yes').click()");
+-  let rebooted = false;
+-  for (let i = 0; i < 60 && !rebooted; i++) {
+-    await sleep(250);
+-    try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* reloading */ }
+-  }
+-  await sleep(800);
+-  check("menu: confirming starts over — the old record and name are gone",
+-    rebooted === true &&
+-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== 4242 &&
+-    (await evalJs("NOVA_FOX3.saveJson().name")) !== "e2e-old-name");
+-  check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
+-    await evalJs("localStorage.getItem('nova-phox-bindings')") !== null &&
+-    await evalJs("localStorage.getItem('nova-phox-settings')") !== null &&
+-    await evalJs("localStorage.getItem('nova-phox-controls')") !== null);
+-  check("menu: the fresh game wakes at the first guide beat",
+-    await evalJs("NOVA_FOX3.guideCurrent().id") === "wake");
+-  // ---- demo16: speedrun mode — play, record, stream ----------------
+-  // Arm a run through the game's own handle, start its clock with a
+-  // real key held down, finish it standing at the stone (the quest
+-  // is already done by here — the finish is a place, tested every
+-  // frame, so the run still counts), and read the recording back.
+-  await evalJs("NOVA_FOX3.speedrun.arm()");
+-  check("speedrun: arming a run stands the fox at Arrival, clock waiting",
+-    await evalJs("NOVA_FOX3.speedrun.phase()") === "armed" &&
+-    await evalJs("NOVA_FOX3.state.realm") === "nova");
+-  await keyDown("w", "KeyW");
+-  let srStarted = false;
+-  for (let i = 0; i < 24 && !srStarted; i++) {
+-    await sleep(500);
+-    srStarted = await evalJs("NOVA_FOX3.speedrun.phase()") === "running";
+-  }
+-  await keyUp("w", "KeyW");
+-  check("speedrun: the clock starts on first movement", srStarted);
+-  check("speedrun: the race clock stands on screen while a run is live",
+-    await evalJs("document.getElementById('runtimer').style.display") === "block");
+-  await evalJs("NOVA_FOX3.state.pos.set(60.5, 7.01, 35.5)");
+-  await waitFor("NOVA_FOX3.speedrun.phase() === 'finished'", 6000,
+-    "the run finishes at the stone");
+-  const srVerify = await evalJs("NOVA_FOX3.speedrun.verify()");
+-  check("speedrun: the recorded run verifies against its own stream, finish reproduced",
+-    !!srVerify && srVerify.ok === true && srVerify.finishMs > 0,
+-    JSON.stringify(srVerify));
+-  check("speedrun: the finished run is written into the book",
+-    (await evalJs("NOVA_FOX3.speedrun.recordings().length")) >= 1);
+-
+-  // The stream: a minimal WebSocket listener in this process —
+-  // handshake and masked-frame decode, just enough to drink what
+-  // the game pours — and a second run under its eye.
+-  const { createServer } = await import("node:http");
+-  const srMessages = [];
+-  const srHttp = createServer();
+-  srHttp.on("upgrade", (req, socket) => {
+-    const accept = createHash("sha1")
+-      .update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+-      .digest("base64");
+-    socket.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n" +
+-      "Connection: Upgrade\r\nSec-WebSocket-Accept: " + accept + "\r\n\r\n");
+-    let buf = Buffer.alloc(0);
+-    socket.on("data", (chunk) => {
+-      buf = Buffer.concat([buf, chunk]);
+-      while (buf.length >= 2) {
+-        const op = buf[0] & 0x0f;
+-        let len = buf[1] & 0x7f;
+-        let off = 2;
+-        if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+-        else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+-        const masked = buf[1] & 0x80;
+-        const maskOff = off;
+-        if (masked) off += 4;
+-        if (buf.length < off + len) return;
+-        const payload = Buffer.from(buf.subarray(off, off + len));
+-        if (masked) {
+-          const mask = buf.subarray(maskOff, maskOff + 4);
+-          for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
+-        }
+-        buf = buf.subarray(off + len);
+-        if (op === 1) { try { srMessages.push(JSON.parse(payload.toString("utf8"))); } catch (e) { /* not ours */ } }
+-        if (op === 8) socket.end();
+-      }
+-    });
+-    socket.on("error", () => {});
+-  });
+-  await new Promise((r) => srHttp.listen(9713, "127.0.0.1", r));
+-  await evalJs("NOVA_FOX3.speedrun.connect('ws://127.0.0.1:9713')");
+-  await waitFor("NOVA_FOX3.speedrun.streamState() === 'open'", 6000, "the stream connects");
+-  await evalJs("NOVA_FOX3.speedrun.arm()");
+-  await keyDown("w", "KeyW");
+-  let srStarted2 = false;
+-  for (let i = 0; i < 28 && !srStarted2; i++) {
+-    await sleep(500);
+-    srStarted2 = await evalJs("NOVA_FOX3.speedrun.phase()") === "running";
+-  }
+-  await keyUp("w", "KeyW");
+-  await sleep(1200); // let at least two telemetry ticks flow
+-  await evalJs("NOVA_FOX3.state.pos.set(60.5, 7.01, 35.5)");
+-  await waitFor("NOVA_FOX3.speedrun.phase() === 'finished'", 6000, "the streamed run finishes");
+-  await sleep(300);
+-  check("speedrun: the stream carried hello, run-start, telemetry, and the finish",
+-    srMessages.some((m) => m.type === "hello") &&
+-    srMessages.some((m) => m.type === "run-start") &&
+-    srMessages.some((m) => m.type === "telemetry" && m.pos && typeof m.elapsedMs === "number") &&
+-    srMessages.some((m) => m.type === "run-finish" && m.finishMs > 0),
+-    JSON.stringify(srMessages.map((m) => m.type)));
+-  await evalJs("NOVA_FOX3.speedrun.disconnect()");
+-  srHttp.close();
+ 
+   // THE TELLING DOOR (demo8, Item #1 — coverage added in demo14's
+   // BUILD return): the door stands in Nova Prime, its panel opens,
+@@ -1745,8 +2036,34 @@
+   // wrapper JSON.parses it; a raw string would read back as no
+   // token at all, which is a harness bug, not a game bug.)
+   await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-door-token'))");
++  // EE 1041 (demo35) flush-window repair, on EE 1038 build
++  // #12 evidence: the demo21 sliding-window loop WAS present
++  // in demo33 (40 polls x 5 s) and was OUTRUN -- that run's
++  // stub recorded 460 log-coord inserts landed during the
++  // loop and the idea insert still had not. The whole
++  // suite's marks backlog (plus the folded outbox, promoted
++  // back 1000 at a time, and the eco queue) sits ahead of
++  // the idea in backendFlush's order (marks -> board -> eco
++  // -> ideas) under the one shared 115/min insertBudget,
++  // and no flush can spend budget before a token exists --
++  // this section signs in only here, so the backlog is the
++  // full suite's. 460 inserts is four full budget windows;
++  // the true depth is larger. The loop now MEASURES the
++  // backlog it must outlast (the persisted outboxes
++  // backendFlush will drain, read from localStorage) and
++  // polls across that many budget windows plus margin,
++  // capped at 15 minutes. The assertion is untouched:
++  // exactly one IDEA insert to 1.1.1/1.1.7/1.1.1 and the
++  // idea queue drained.
++  const flushBacklog = await evalJs(`(() => {
++    const n = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v.length : 0; } catch (e) { return 0; } };
++    return n('nova-phox-outbox') + n('nova-phox-outbox-folded') + n('nova-phox-eco-outbox');
++  })()`);
++  const flushWindows = Math.max(2, Math.ceil(flushBacklog / 115) + 1);
++  const flushDeadline = Math.min(Date.now() + flushWindows * 65000 + 60000,
++    Date.now() + 900000);
+   let ideaFlushed = false;
+-  for (let i = 0; i < 40 && !ideaFlushed; i++) {
++  while (!ideaFlushed && Date.now() < flushDeadline) {
+     await evalJs("NOVA_FOX3.backendFlush()");
+     ideaFlushed =
+       (await evalJs("window.__ideaNet.inserts.filter(i => i.coord === '1.1.1/1.1.7/1.1.1').length")) === 1 &&
+@@ -1759,7 +2076,8 @@
+       JSON.stringify(await evalJs("window.__ideaNet.inserts.filter(i => i.coord === '1.1.1/1.1.7/1.1.1')")) +
+       " queued=" + (await evalJs("NOVA_FOX3.ideaState().queued")) +
+       " log-coord inserts=" +
+-      (await evalJs("window.__ideaNet.inserts.filter(i => i.coord === '1.1.1/1.1.1/1.1.1').length")));
++      (await evalJs("window.__ideaNet.inserts.filter(i => i.coord === '1.1.1/1.1.1/1.1.1').length")) +
++      " backlog=" + flushBacklog + " windows=" + flushWindows);
+   check("idea door: the flushed insert is one IDEA line, the panel's own words",
+     await evalJs("(() => { const i = window.__ideaNet.inserts" +
+       ".find(x => x.coord === '1.1.1/1.1.7/1.1.1'); " +
+@@ -1806,48 +2124,6 @@
+   check("idea door: the panel closes",
+     await evalJs("NOVA_FOX3.ideaState().panelOpen") === false);
+ 
+-  // THE ROAD AHEAD (demo39, Item #3): the board carries a
+-  // read-only roadmap section fed by the same stubbed ideas
+-  // chart the door section above drove — one shipped telling
+-  // already stands on it (EE 999); a second fox's told idea is
+-  // appended to the stub chart here, and the section must show
+-  // it as upcoming under its suggester's name.
+-  await evalJs(`(() => {
+-    window.__ideaScroll += "IDEA|v1|road2|Wren|1700000000000|YSBsYW50ZXJuIHJvYWQ=|c28gbmlnaHQgcGF0aHMgZ2xvdw==\\n";
+-    return true;
+-  })()`);
+-  for (let i = 0; i < 10; i++) {
+-    await evalJs("NOVA_FOX3.backendFlush()");
+-    if ((await evalJs("NOVA_FOX3.ideaState().rows.length")) === 2) break;
+-    await sleep(1000);
+-  }
+-  await evalJs(`(() => { const b = document.getElementById('board');
+-    if (b.style.display !== 'block') document.getElementById('btn-board').click(); })()`);
+-  await sleep(300);
+-  check("roadmap: the board opens (B) and the road ahead stands in it",
+-    (await evalJs("document.getElementById('board').style.display")) === "block" &&
+-    await evalJs("!!document.getElementById('board-roadmap')") === true);
+-  check("roadmap: the told idea shows as upcoming under its suggester's name",
+-    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("Wren") &&
+-    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("a lantern road") &&
+-    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("On the way"));
+-  check("roadmap: the shipped idea shows in the world with its EE",
+-    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("a bridge of bells") &&
+-    (await evalJs("document.getElementById('board-roadmap').textContent")).includes("EE 999"));
+-  await evalJs(`(() => { window.__ideaScroll = ""; return true; })()`);
+-  for (let i = 0; i < 10; i++) {
+-    await evalJs("NOVA_FOX3.backendFlush()");
+-    if ((await evalJs("NOVA_FOX3.ideaState().rows.length")) === 0) break;
+-    await sleep(1000);
+-  }
+-  await evalJs(`(() => { const b = document.getElementById('board');
+-    document.getElementById('btn-board').click();
+-    if (b.style.display !== 'block') document.getElementById('btn-board').click(); })()`);
+-  await sleep(300);
+-  check("roadmap: an empty chart shows the honest empty line",
+-    (await evalJs("document.getElementById('board-roadmap').textContent"))
+-      .includes("No ideas told yet — the telling door by Arrival is listening."));
+-
+   check("no page console errors", consoleErrors.length === 0,
+     consoleErrors.slice(0, 3).join(" | "));
+ } catch (e) {

@@ -1,0 +1,309 @@
+1623:function playBeat(id) {
+13687:playBeat = function (id) {
+function playBeat(id) {
+  return narration.play(id);
+}
+// The first real gesture unlocks the voice. Capture phase, so the
+// queue starts speaking ahead of the gesture's own handlers; a beat
+// the gesture itself triggers (the guide button advancing) simply
+// takes its place in line behind whatever is speaking.
+for (const ev of ["pointerdown", "keydown"]) {
+  // F-GROK-11: the synthesized audio unlocks on the same first
+  // gesture as the narration -- a keyboard start (any key, e.g.
+  // ArrowUp alone) must leave sfx.ctx running, not silent until a
+  // note key, the dial, or a click happens by.
+  window.addEventListener(ev, () => { narration.unlock(); sfx.unlock(); }, true);
+}
+// ---------- the unwatched tab (2026-11-26) ---------------------------------
+// Will: "audio should stop when the tab isn't active." Every sound
+// the game makes stops while the tab is hidden — stopped, not
+// muted-while-playing: the voice holds (narration.hold, above),
+// the synthesized engine's clock freezes (ctx.suspend halts the
+// wind loop, the LFO and every scheduled tone where it stands),
+// and the Arrival film pauses. On return the engine resumes and
+// the voice takes its interrupted line from the top; the film
+// resumes only if this hold was what paused it — a film the
+// player paused themselves stays paused.
+let filmHeldPause = false;
+function audioHold() {
+  narration.hold();
+  if (sfx.ctx && sfx.ctx.state === "running") {
+    sfx.heldSuspend = true;
+    sfx.ctx.suspend();
+  }
+===== stepThermal =====
+function stepThermal(now) {
+  if (now - xsThermalAt < 120) return;
+  xsThermalAt = now;
+  const ev = thermalTick(xsThermalField, sub, state.realm, state.pos.x, state.pos.z);
+  if (ev.firstWarm) {
+    playBeat("BEAT-warmsand");
+    toast(BEAT_LINES["BEAT-warmsand"], 5000);
+  }
+  applyThermalTint();
+}
+function applyThermalTint() {
+  const warmChunks = new Set();
+  for (const key of xsThermalField.cells.keys()) {
+    const [x, z] = key.split(",").map(Number);
+    warmChunks.add(chunkKey(Math.floor(x / CHUNK), Math.floor(z / CHUNK)));
+  }
+  for (const key of new Set([...warmChunks, ...xsTintedChunks])) {
+    const e = chunkStore.get(key);
+    if (e) tintChunkGroup(e.group);
+  }
+  xsTintedChunks.clear();
+  for (const k of warmChunks) xsTintedChunks.add(k);
+}
+function tintChunkGroup(group) {
+  const multCache = new Map();
+  for (const mesh of group.children) {
+    const geo = mesh.geometry;
+    if (!geo || !geo.getAttribute) continue;
+    const pos = geo.getAttribute("position"), nor = geo.getAttribute("normal"),
+      col = geo.getAttribute("color");
+    if (!pos || !nor || !col) continue;
+    if (!xsBaseColors.has(geo)) xsBaseColors.set(geo, Float32Array.from(col.array));
+    const base = xsBaseColors.get(geo);
+    const faces = Math.floor(pos.count / 4);
+    for (let f = 0; f < faces; f++) {
+      const vi = f * 4;
+      if (nor.getY(vi) !== 1) continue; // top faces: the ground the fox stands on
+      let cx = 0, cz = 0;
+      for (let k = 0; k < 4; k++) { cx += pos.getX(vi + k); cz += pos.getZ(vi + k); }
+      const w = thermalWarmthAt(xsThermalField, Math.floor(cx / 4), Math.floor(cz / 4));
+      let m = null;
+===== fight events roar =====
+// a floor or a ceiling — the Shadow striking up through the Hall's
+// roof at a fox walking the hill, a surface thing spitting down at
+// a fox inside — damage from a monster the fox can neither see nor
+// answer. Same-level stands sit at |dy| ~0-1: untouched.
+const FIGHT_HEIGHT_TOLERANCE = 2.5;
+function stepFightEvents() {
+  for (const ev of sub.drainFightEvents()) {
+    const m = sub.monsters.find((mm) => mm.id === ev.monsterId);
+    if (!m || !m.alive || ev.realmId !== state.realm) continue; // F-GROK-9 (d): an event whose creature is dead (or gone) speaks nothing
+    const p = monsterWorldPos(m);
+    if (ev.action === "morph") {
+      sfx.monsterMorph(ev.kind);
+      damagePopup(`${FIGHT_STAGE_NAMES[ev.kind][ev.stage]} — it grows more dangerous`, "#ffb37f", ev.monsterId);
+      continue;
+    }
+    if (ev.action === "roar") { sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; }
+    if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.damage > 0 && Math.abs(state.pos.y - p.y) <= FIGHT_HEIGHT_TOLERANCE) {
+      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+      hurtPlayer(ev.damage, p, ev.action === "lunge" ? "It lunges — and connects." : "A spit of dark catches you.");
+    } else if (ev.action === "lunge") {
+      damagePopup("it lunges — wide", "#d8f4ff", ev.monsterId);
+    }
+  }
+}
+let slamSeenTick = -1, slamRing = null, slamRingUntil = 0;
+function stepGuardianSlam(now) {
+  const g = sub.monsters.find(
+    (m) => m.kind === "guardian" && m.realmId === state.realm && m.alive);
+  if (g && g.boss && g.boss.slamTick > slamSeenTick) {
+    slamSeenTick = g.boss.slamTick;
+===== hum engine core =====
+  "BEAT-flip-up": "Gravity inversion in progress. Reality has shifted, permanently.",
+  "BEAT-flip-down": "Gravity restored.",
+  "BEAT-border-up": "Inverted Gravity Detected.",
+  "BEAT-barrow": "The Unexpected Hall, Fox. Find the Shadow, strike at the Heart. Your vision alone can fix it.",
+  "BEAT-quest": "This ... is the (gasp) Nova Heart, Fox! You've earned this - take the hat. It's yours, for good!",
+  "BEAT-guardian-contact": "This guardian is confused, Fox. You must strike back. Strike, now!",
+  "BEAT-strike-kill": "It is done.",
+  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+  "BEAT-death": "Oh no!! Fox, hold on. I'm getting you out of here. Stay with me...please.",
+  "BEAT-fall": "Fall home, fox.",
+  "BEAT-wash": "wash your hands!",
+  "BEAT-sandmelt": "whoa! you made sand melt!",
+  "BEAT-warmsand": "The sand is warming under your paws, Fox \u2014 this ground notices you.",
+  "BEAT-sandskill": "The fight's flux is yours now, Fox \u2014 that is your Sand Power. Melt the sand where you stand: it will flow, and pool, and hold you.",
+  "BEAT-dance": "dance. music.",
+  "BEAT-giver-seren-offer": "Seren: I am the pathfinder who keeps track of travelers overdue for Homecoming. Three travelers have not yet come home, Fox — meet 3 of them, then come back to me.",
+  "BEAT-giver-seren-complete": "Seren: Three travelers met, and on their way home. Thank you, Fox — no one overdue is forgotten.",
+};
+
+// ---------- persistence helpers --------------------------------------------
+const LS = {
+  get(k, d) {
+    try {
+      const v = localStorage.getItem(k);
+      return v === null ? d : JSON.parse(v);
+    } catch (e) { return d; }
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ }
+  },
+};
+const playerName = LS.get("nova-phox-name", null) || (() => {
+  const n = "fox-" + Math.floor(1000 + Math.random() * 9000);
+  LS.set("nova-phox-name", n);
+  return n;
+})();
+
+// ---------- Joy's banter (2026-11-26) ---------------------------------------
+// The engine is banter.js (pure, unit-tested): Joy's hundred lines
+// (JOY-BANTER.md — her own cut, battle-tested by the real Joy) and
+// the trigger discipline her mapping rule demands. This glue feeds
+// it the world's events and a slow observation stream, and shows
+// what it returns on the narration line surface (#banter-line),
+// also calling narration.play(line.id) — no take is recorded yet,
+// so ready() says no and the call is harmless; the day a
+// narration-audio/JOY-###.mp3 lands, build3.py embeds it by stem
+// and the same hook speaks it, no restructuring.
+//
+// She is muted while the scripted guide owns the fox: the engine
+// still remembers everything (crossings, marks, sightings), it
+// just doesn't speak over the lesson. Banter goes live when the
+// guide hands the game over, or is dismissed.
+const banterSaved = LS.get("nova-phox-banter", null);
+const bs = createBanter(banterSaved, performance.now());
+let banterLive = false;
+// F-GAME-87 (EE 1555): Joy hums along — module state, never persisted.
+let humActionTimes = [];
+let humNextNoteAt = 0;
+let humNoteStep = 0;
+let humEpisodeActions = 0;
+let humEpisodeActive = false;
+let humDanceFiredEpisode = false;
+let danceCuesShown = 0;
+// F-GAME-92 (EE 1611): the hum's bounds and its hush — module state,
+// session-scoped, never persisted (the danceCuesShown discipline).
+let humEpisodeNotes = 0;
+let humSessionNotes = 0;
+let humSilenced = false;
+let humNamedShown = false;
+// The dismiss idiom reaches the hum: while an episode is sounding,
+// Esc / the guide-line click / Enter set the latch and Joy stops —
+// mid-episode included. With no episode live there is nothing to
+// hush, and the latch stays unset, so an idle Esc keeps only its
+// menu meaning and the hum can still begin later.
+function humHush() {
+  if (!humEpisodeActive || humSilenced) return false;
+  humSilenced = true;
+  return true;
+}
+function humNoteFoxAction(now = performance.now()) {
+  humActionTimes.push(now);
+  if (humActionTimes.length > 12) humActionTimes.shift();
+  if (!humEpisodeActive) { humEpisodeActive = true; humEpisodeActions = 0; humDanceFiredEpisode = false; humEpisodeNotes = 0; humNextNoteAt = 0; }
+  humEpisodeActions++;
+}
+function humTick(now) {
+  const sched = humPhraseStep(humActionTimes, now);
+  if (!sched.active) { humEpisodeActive = false; return; }
+  const gate = humGateAllowed({ live: banterLive, started: !state.splash, dead: state.dead, speaking: !!(typeof narration !== "undefined" && narration && narration.speakingId), lastActionAtMs: humActionTimes.length ? humActionTimes[humActionTimes.length - 1] : 0, nowMs: now, settleMs: sched.settleMs });
+  if (!gate) return;
+  if (!humBudgetAllowed({ silenced: humSilenced, episodeNotes: humEpisodeNotes, sessionNotes: humSessionNotes })) return;
+  if (danceCueAllowed({ episodeActions: humEpisodeActions, firedThisEpisode: humDanceFiredEpisode, sessionShown: danceCuesShown })) {
+    humDanceFiredEpisode = true; danceCuesShown++;
+    playBeat("BEAT-dance");
+    toast(BEAT_LINES["BEAT-dance"], 4000);
+  }
+  if (now >= humNextNoteAt) {
+    if (!humNamedShown) {
+      humNamedShown = true;
+      toast("Joy is humming along with you, Fox \u2014 she does that when you move. Press Esc to hush her.", 6500);
+    }
+    sfx.humTone(humNoteHz(humNoteStep++), { peak: 0.06, decay: Math.max(0.25, sched.noteLengthMs / 1000) });
+    humEpisodeNotes++; humSessionNotes++;
+    humNextNoteAt = now + sched.spacingMs;
+  }
+}
+let banterLineTimer = 0;
+function banterPersist() { LS.set("nova-phox-banter", banterSnapshot(bs, Date.now())); }
+function banterSay(line) {
+  if (!line) return;
+  const el = $("banter-line");
+  if (el) {
+    const txt = $("banter-text");
+    if (txt) txt.textContent = line.text; else el.textContent = line.text;
+    const bp = $("banter-portrait");
+    if (bp) { bp.style.display = "inline-block"; drawPortraitFor("joy", bp, joyPortraitOpts()); }
+    el.style.opacity = "1";
+    clearTimeout(banterLineTimer);
+    banterLineTimer = setTimeout(() => { el.style.opacity = "0"; if (bp) bp.style.display = "none"; },
+      Math.max(4200, line.text.length * 95));
+  }
+  narration.play(line.id); // the audio hook: attaches by ID when a take exists
+  banterPersist();
+}
+function banterFire(ev) {
+  bs.muted = !(banterLive && !state.dead && !state.splash);
+  banterSay(banterEvent(bs, ev, performance.now()));
+}
+function banterGoLive() {
+  if (banterLive) return;
+  banterLive = true;
+  const seen = banterSaved && banterSaved.lastSeenAt ? banterSaved.lastSeenAt : 0;
+  banterFire({ type: "sessionStart", awayMs: seen ? Date.now() - seen : 0 });
+  banterFire({ type: "handover" });
+}
+// Ambience tags the seam-lines compare across a crossing, read off
+// the realm's palette: cinder-fall in Ashfall, the hard bright of
+// Halycon, the close dark of the short-fog realms.
+function banterAmbience(realmId) {
+  const tags = [];
+  const pal = paletteFor(realmId);
+  if (realmId === "ashfall") tags.push("cinders", "wet");
+  if (pal.sunI >= 1.7) tags.push("bright");
+  if (pal.sat >= 1.05 && realmId !== "nova") tags.push("strong");
+  if (pal.fogFar <= 92) tags.push("dark");
+  return tags;
+}
+// Glue-side trackers the events read.
+let banterInputAt = performance.now();
+let banterLastMoveAt = performance.now();
+let banterLastTurnAt = -Infinity;
+let banterLastYaw = null;
+let banterLastGlimpseAt = -Infinity;
+const banterVis = new Map();       // monsterId -> currently in a glimpse
+const banterVisSince = new Map();  // monsterId -> glimpse start (ms)
+const banterStruck = new Set();    // monsterIds struck during this glimpse
+let banterAirStart = 0, banterAirX = 0, banterAirY = 0, banterAirZ = 0;
+let banterAirFired = false;
+let banterLastFlipAt = -Infinity;
+let banterSeqNotes = [];           // the ordered notes of the tune being played
+let banterLastNoteAt = 0;
+let banterHallVisited = false, banterHallEnterAt = 0, banterWasAbove = false;
+let banterApproachArmed = false;
+// F-GAME-85 (EE 1553): Joy's water cue — the entry-edge latch for
+// Delta Wood's river channel (armed outside, fires on entry, re-arms
+// on exit; the pure step is riverEntryStep in world.js). No
+// per-session cap was ruled for this cue; the latch governs.
+let washHandsArmed = true;
+// F-GAME-86 (EE 1553): Joy's sand cue — ONE shared per-session
+// counter for both shaping verbs (tryChisel + tryShapeStrike),
+// capped by SAND_MELT_CUE_CAP (world.js). Module-level: module load
+// is the session, and it is NEVER persisted — a fresh session may
+// hear the cue again.
+let sandMeltCuesShown = 0;
+function sandMeltCue() {
+  if (!sandMeltCueAllowed(sandMeltCuesShown)) return;
+  sandMeltCuesShown++;
+  playBeat("BEAT-sandmelt");
+  toast(BEAT_LINES["BEAT-sandmelt"], 4000);
+}
+
+// ExoSand XS-1 (F-GAME-77, EE 1588): the thermal field in play. The
+// field itself lives in world.js (session state beside the world,
+// never the shared record \u2014 this glue writes NOTHING to any outbox,
+// scroll or storage). Per tick the field warms sand-bearing cells
+// near the fox and cools the ones he leaves; the render rides the
+// chunk meshes' standing VERTEX COLOURS, rewritten in place from
+// their standing shades \u2014 warmth never remeshes. At the FIRST warm
+// sand the guide names what the player is seeing (design \u00a72.6,
+// recognition): the BEAT-warmsand line, fired exactly once by the
+// field's own firstWarm edge, in the playBeat + toast idiom of every
+// other event beat. No verb is taught; there is no verb yet.
+let xsThermalField = newThermalField();
+let xsThermalAt = 0;
+const xsTintedChunks = new Set();
+const xsBaseColors = new WeakMap();
+function stepThermal(now) {
+  if (now - xsThermalAt < 120) return;
+  xsThermalAt = now;
+  const ev = thermalTick(xsThermalField, sub, state.realm, state.pos.x, state.pos.z);
+  if (ev.firstWarm) {

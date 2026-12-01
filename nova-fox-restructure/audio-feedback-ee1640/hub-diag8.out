@@ -1,0 +1,71 @@
+    game.includes("mpLanded(baseLanded)") && game.includes("mpLanded(gated)"));
+  check("mp: the module ships in the built game, stamp still exactly once",
+    moduleSrc.includes("mpPulseJudge") && moduleSrc.includes("mpEncodeState") &&
+    (moduleSrc.match(/NF_SHIP_EE:/g) || []).length === 1);
+  check("mp: build3 carries the mp part in the parts and the package names",
+    build.includes('read("mp.js")') && build.includes('"shiplog", "mp", "music", "game"'));
+  const eeDir = readdirSync(new URL("./assets", import.meta.url))
+    .filter((d) => /^\d+$/.test(d)).sort().pop();
+  const pkg = gunzipSync(readFileSync(
+    new URL(`./assets/${eeDir}/nova-fox.phext.gz`, import.meta.url))).toString("utf8");
+  const mapLine = pkg.split("\n").find((l) => l.startsWith("NF-MAP "));
+  check("MW-2: the audio panel gains the Music volume row and its wiring",
+    mwPage.includes('id="aud-music"') &&
+    mwGame.includes('$("aud-music").value = Math.round(SETTINGS.music * 100);') &&
+    mwGame.includes("SETTINGS.music = Number(e.target.value) / 100;"));
+  check("MW-1: build3.py wires audio/music into assets/<ee>/music with MUSIC_MANIFEST",
+    mwBuild.includes('MUSIC_DIR = HERE.parent.parent / "audio" / "music"') &&
+    mwBuild.includes('"const MUSIC_MANIFEST = "') &&
+    mwBuild.includes('music_js + read("game3.js")'));
+  // MW-1 asset manifest: the shipped OGG set, hash-verified in-tree.
+  const eeM = mwGame.match(/NF_SHIP_EE:(\d+)/);
+  const manUrl = eeM ? new URL(`./assets/${eeM[1]}/music/manifest.json`, import.meta.url) : null;
+  let man = null;
+  try { man = JSON.parse(readFileSync(manUrl, "utf8")); } catch (e) { /* named below */ }
+  check("MW-1: the music manifest ships in assets/<ee>/music", !!man,
+    manUrl ? String(manUrl) : "no EE token");
+  if (man) {
+  function makeClient(server) {
+    const calls = [];
+    const toasts = [];
+    const store = new Map();
+    const LS2 = {
+      get(k, d) { const v = store.get(k); return v === undefined ? d : JSON.parse(v); },
+      set(k, v) { store.set(k, JSON.stringify(v)); },
+    };
+    let token = TOKEN;
+    const BACKEND2 = { base: "https://phext.tech", phext: "nova-phox-world", online: true };
+    const state2 = { realm: "ashfall", pos: { x: 500, y: 20, z: 500 } };
+    globalThis.fetch = async (url, opts = {}) => {
+      calls.push({ url, opts });
+      if (url.includes("/api/v2/select")) {
+        const coord = url.split("c=")[1];
+        let text = "";
+        if (coord === COLLECT_REGISTRY_COORD) text = idxText;
+        else if (RECORDS[coord]) text = RECORDS[coord];
+        else if (coord === collectionCoordFor("fox-one")) {
+          text = "collection-of|fox-one\n" + Object.entries(server.grants)
+            .map(([id, g]) => `collected|${id}|${g.realm}|${g.ee}`).join("\n") + "\n";
+        }
+        return { ok: true, status: 200, text: async () => text };
+      }
+      if (url.includes("/api/v2/collect")) {
+        const body = JSON.parse(opts.body);
+        if (server.loseNext) { // the grant lands; the answer is lost
+          server.loseNext = false;
+          server.grants[body.character] = { ee: 1401, realm: "Ashfall Haven" };
+          throw new Error("response lost");
+        }
+        if (server.hangNext) { server.hangNext = false; await new Promise((r) => setTimeout(r, 30)); }
+        const g = server.grants[body.character];
+        if (g) return { ok: true, status: 200, json: async () => ({ ok: true, status: "already-home", character: body.character, ee: g.ee }) };
+        server.grants[body.character] = { ee: server.nextEE, realm: "Ashfall Haven" };
+        return { ok: true, status: 200, json: async () => ({ ok: true, status: "collected", character: body.character, realm: "Ashfall Haven", ee: server.nextEE }) };
+      }
+      throw new Error("unexpected fetch " + url);
+    };
+    const api = new Function("BACKEND", "LS", "gameToken", "toast", "state", "REALMS",
+      "paletteFor", "surfaceStandY", "THREE", "scene", "document", "$",
+      "COLLECT_REGISTRY_COORD", "newCollectState", "parseCollectRegistryIndex", "parseCollectionScroll",
+      "collectionCoordFor", "parseCollectRecord", "placementsForRealm", "collectVariantFor", "collectBeatText",
+      "collectRequestBody", "applyCollectAnswer", "queueCollect", "nearestMeeting", "collectFnv1a64",

@@ -1,0 +1,232 @@
+
+// --- F-GAME-97: threat presentation — facing, stance, approach ----------------
+// Will's F-GAME-53 verification verdict (EE 1616): "Enemies often face
+// away and don't present a threatening stance - they are too cute /
+// soft / weak. The movement dynamics earlier were just straight up
+// annoying, not menacing." Pins for the three legs. The facing bound
+// stated by the design: for an engaged/aggro monster, facing error to
+// a stationary fox — or to a fox whose bearing changes at or under
+// the F-GAME-41 turn cap — is <= 15 deg after a settle window of
+// ceil(initialError / 25 deg) ticks, and the heading never turns more
+// than the cap in any tick (single-turn discipline).
+{
+  console.log("\n== F-GAME-97: threat presentation (facing / stance / approach) ==");
+  const DEG97 = 180 / Math.PI;
+  const gameSrc97 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const mkSub = () => { const s = new Subspace(); s.getScroll("nova", 0, 0); s.getScroll("nova", 1, 0); s.getScroll("nova", 0, 1); s.getScroll("nova", 1, 1); s.monsters.length = 0; return s; };
+
+  // FACING — chase settle + single-turn discipline.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    const fox = { realmId: "nova", bx: 41, bz: 61 }; // cell (20, 30), due west
+    m.engaged = true;
+    m.heading = Math.atan2(0, -1) + 80 / DEG97; // 80 deg off the fox's bearing
+    let maxDelta = 0, prev = m.heading, err = 999;
+    for (let k = 1; k <= 4; k++) {
+      s.tick(fox);
+      maxDelta = Math.max(maxDelta, Math.abs(angleWrap(m.heading - prev))); prev = m.heading;
+      err = facingErrorRad(m, 20, 30) * DEG97;
+    }
+    check("f97 facing: a chasing monster's facing error settles to <=15 deg within the stated window (80 deg off, 4 ticks at the 25 deg cap)",
+      err <= 15, `err=${err.toFixed(1)}`);
+    check("f97 facing: single-turn discipline — the heading never turns faster than the F-GAME-41 cap in any tick",
+      maxDelta <= MONSTER_TURN_RAD_PER_TICK + 1e-9, `maxDelta=${(maxDelta * DEG97).toFixed(2)}`);
+  }
+
+  // FACING — strafe: the fox's bearing changes under the cap; the
+  // error stays within the bound after settle, sustained.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.engaged = true; m.heading = Math.PI; // facing west
+    let settled = true, worst = 0;
+    for (let k = 1; k <= 14; k++) {
+      const th = Math.PI + (-80 + k * 10) / DEG97; // bearing sweeps 10 deg/tick
+      const fx = 30 + Math.round(6 * Math.cos(th)), fy = 30 + Math.round(6 * Math.sin(th));
+      m.gx = 30; m.gy = 30; m.px = 30; m.py = 30; m.vx = 0; m.vy = 0; // re-centred, as the F-GAME-41 circle pin stages it
+      s.tick({ realmId: "nova", bx: fx * 2 + 1, bz: fy * 2 + 1 });
+      const e = facingErrorRad(m, fx, fy) * DEG97;
+      if (k >= 5) { worst = Math.max(worst, e); if (e > 15) settled = false; }
+    }
+    check("f97 facing: against a strafing fox (bearing rate 10 deg/tick, under the cap) the error stays <=15 deg after settle",
+      settled, `worst=${worst.toFixed(1)}`);
+  }
+
+  // FACING — hold at range: engaged beyond the engage radius, inside
+  // the disengage window — the hunt never runs, yet the facing pass
+  // turns the monster to the fox, and facing alone never pursues.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "surface");
+    m.engaged = true; m.hx = 30; m.hy = 30;
+    m.heading = 100 / DEG97; // fox is due east (heading 0): 100 deg off
+    const fox = { realmId: "nova", bx: 121, bz: 61 }; // cell (60, 30): 30 cells east, inside the hard-disengage 36
+    for (let k = 1; k <= 5; k++) s.tick(fox);
+    const err = facingErrorRad(m, 60, 30) * DEG97;
+    check("f97 facing: a monster holding at range still turns to face the fox (facing pass, no hunt) — error <=15 deg in 5 ticks",
+      err <= 15 && m.engaged === true, `err=${err.toFixed(1)} engaged=${m.engaged}`);
+    check("f97 facing: facing is presentation, not pursuit — the holding monster did not move",
+      m.gx === 30 && m.gy === 30, `at=${m.gx},${m.gy}`);
+  }
+
+  // FACING — the flicker in transit faces the FOX, while its burst
+  // movement still runs at the captured target (movement unchanged).
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 30, 30, "flicker");
+    m.engaged = true;
+    m._flickerTarget = { x: 38, y: 30 }; // captured east
+    m._flickerClock = 1; m._flickerBursting = true; // mid-burst: pos 1 of FLICKER_BURST_TICKS 3, so no fresh capture fires
+    m.heading = 0; // facing the captured target (east); the fox is west — 180 deg of error
+    const fox = { realmId: "nova", bx: 41, bz: 61 }; // cell (20, 30)
+    const px0 = m.px;
+    for (let k = 1; k <= 3; k++) s.tick(fox);
+    const err = facingErrorRad(m, 20, 30) * DEG97;
+    check("f97 facing: a bursting flicker's facing turns toward the fox, not its captured target (error falls at the cap)",
+      err <= 180 - 70, `err=${err.toFixed(1)}`);
+    check("f97 facing: the flicker's burst movement is unchanged — it still travels toward the captured target",
+      m._flickerTarget.x === 38 && m._flickerTarget.y === 30 && m.px > px0, `px=${m.px} target=${JSON.stringify(m._flickerTarget)}`);
+  }
+
+  // FACING — the guardian's held states do NOT turn (F-GAME-76 guard:
+  // the heading feeds the rush line and the spit arc, so a held-state
+  // turn is a rush change, not presentation — measured EE 1617: it
+  // moved the F-GAME-61 proxy ttk 65 -> 59). Its facing lives in the
+  // stalk and the wind, as shipped; its stance (below) is its F97 leg.
+  {
+    const s = mkSub();
+    const g = s.spawnMonster("nova", 27, 19, "guardian");
+    g.boss = { state: "telegraph", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    g.engaged = true; g.heading = 0; // facing east; the fox stands due north
+    s.tick({ realmId: "nova", bx: 55, bz: 21 });
+    s.tick({ realmId: "nova", bx: 55, bz: 21 });
+    check("f97 facing: the guardian's held telegraph does not turn its heading (rush/spit inputs are shipped behaviour)",
+      g.heading === 0 && g.boss.state === "slam", `heading=${g.heading} state=${g.boss.state}`);
+  }
+
+  // FACING — view seam: cuteMotion never overrides an engaged thing.
+  check("f97 facing (source): cuteMotion stands down for engaged as well as aggroed monsters",
+    gameSrc97.includes("if (m.aggro || m.engaged || state.transit || now < state.introUntil) return;"));
+
+  // STANCE — the pure predicate.
+  {
+    const s = mkSub();
+    const rest = s.spawnMonster("nova", 30, 30, "surface");
+    const p0 = monsterThreatStance(rest);
+    check("f97 stance: a never-engaged monster's stance is the shipped rest pose (inactive, every term zero)",
+      p0.active === false && p0.leanRad === 0 && p0.crouchFrac === 0 && p0.shift === 0, JSON.stringify(p0));
+    rest.engaged = true;
+    const p1 = monsterThreatStance(rest);
+    check("f97 stance: on engage the stance takes the named terms (lean 0.18, crouch 0.12, shift 0.14)",
+      p1.active === true && p1.leanRad === THREAT_LEAN_RAD && p1.crouchFrac === THREAT_CROUCH_FRAC && p1.shift === THREAT_LEAN_SHIFT, JSON.stringify(p1));
+    rest.aggro = true;
+    s._disengage(rest);
+    const p2 = monsterThreatStance(rest);
+    check("f97 stance: the stance exits on disengage — inactive inside the hysteresis window even while the aggro flag still burns",
+      p2.active === false && p2.leanRad === 0 && p2.crouchFrac === 0 && p2.shift === 0, JSON.stringify(p2));
+    const fl = s.spawnMonster("nova", 34, 30, "flicker"); fl.engaged = true;
+    const pf = monsterThreatStance(fl);
+    check("f97 stance: the Whistler's stance is active at zero — stillness is its menace, no menace-motion added",
+      pf.active === true && pf.leanRad === 0 && pf.crouchFrac === 0 && pf.shift === 0, JSON.stringify(pf));
+    const gu = s.spawnMonster("nova", 27, 19, "guardian"); gu.engaged = true;
+    const pg = monsterThreatStance(gu);
+    check("f97 stance: the guardian stands at half terms (the rooted factor)",
+      pg.active === true && Math.abs(pg.leanRad - THREAT_LEAN_RAD * THREAT_STANCE_BOSS_FACTOR) < 1e-12 && Math.abs(pg.crouchFrac - THREAT_CROUCH_FRAC * THREAT_STANCE_BOSS_FACTOR) < 1e-12, JSON.stringify(pg));
+    const wi = s.spawnMonster("nova", 20, 20, "wisp"); wi.engaged = true; wi.aggro = true;
+    check("f97 stance: the wisp never takes the stance",
+      monsterThreatStance(wi).active === false);
+    check("f97 stance (source): syncMonsterMeshes poses the mesh from the predicate — lean adds, crouch multiplies, shift along the heading",
+      gameSrc97.includes("const stance97 = monsterThreatStance(m);") &&
+      gameSrc97.includes("mesh.rotation.z -= stance97.leanRad;") &&
+      gameSrc97.includes("mesh.scale.y *= (1 - stance97.crouchFrac);") &&
+      gameSrc97.includes("Math.cos(m.heading) * stance97.shift"));
+  }
+
+  // APPROACH — the stalker's pause: in the band, three planted
+  // ticks, once per engagement, then the close resumes.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "stratum"); // stalker, 7 cells west-to-east of the fox
+    const fox = { realmId: "nova", bx: 21, bz: 21 }; // cell (10, 10)
+    s.tick(fox);
+    const pausedAtOnce = m.stalkPaused === true && (m.stalkPauseTicks || 0) === STALK_PAUSE_TICKS - 1;
+    s.tick(fox); s.tick(fox);
+    const planted = Math.abs(m.px - 17) < 0.05 && (m.stalkPauseTicks || 0) === 0;
+    let secondPause = false;
+    for (let k = 1; k <= 10; k++) { s.tick(fox); if ((m.stalkPauseTicks || 0) > 0) secondPause = true; }
+    check("f97 approach: a stalker entering the [5,8] band takes its pause (flag set, 3 ticks counted from the entry tick)",
+      pausedAtOnce, `stalkPaused=${m.stalkPaused} ticks=${m.stalkPauseTicks}`);
+    check("f97 approach: the pause plants the body — no closing displacement across the pause, and the count is spent",
+      planted, `px=${m.px}`);
+    check("f97 approach: the pause is once per engagement and the close resumes after it (the monster presses in)",
+      secondPause === false && m.gx < 14, `gx=${m.gx} secondPause=${secondPause}`);
+  }
+
+  // APPROACH — a hunter never pauses: the unbroken committed line.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "husk"); // always a hunter
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    let paused = false;
+    for (let k = 1; k <= 3; k++) { s.tick(fox); if ((m.stalkPauseTicks || 0) > 0 || m.stalkPaused) paused = true; }
+    check("f97 approach: a hunter in the same band never pauses — it keeps closing",
+      paused === false && m.px < 16.7, `px=${m.px}`);
+  }
+
+  // APPROACH — the committed line: the aim holds while the fox
+  // strafes +-1 cell, and re-captures at the stated thresholds.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 26, 10, "stratum");
+    s.tick({ realmId: "nova", bx: 21, bz: 21 }); // fox at (10, 10): commit captured
+    const cap = { x: m.commitTx, y: m.commitTy };
+    s.tick({ realmId: "nova", bx: 21, bz: 23 }); // fox strafes to (10, 11)
+    s.tick({ realmId: "nova", bx: 21, bz: 21 }); // and back to (10, 10)
+    const held = m.commitTx === cap.x && m.commitTy === cap.y && cap.x === 10 && cap.y === 10;
+    s.tick({ realmId: "nova", bx: 25, bz: 21 }); // fox at (12, 10): 2 cells from the capture
+    check("f97 approach: the committed line holds its aim cell while the fox strafes +-1 cell (no jitter-chasing)",
+      held, `cap=${JSON.stringify(cap)} now=${m.commitTx},${m.commitTy}`);
+    check("f97 approach: the line re-captures when the fox has moved >= COMMIT_RECAPTURE_CELLS from the captured cell",
+      m.commitTx === 12 && m.commitTy === 10, `commit=${m.commitTx},${m.commitTy}`);
+  }
+
+  // APPROACH — the closing line's velocity stays on the line, and
+  // the ceilings hold across pause/commit/chase in both modes.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 26, 10, "stratum");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox); s.tick(fox);
+    const vang = Math.abs(angleWrap(Math.atan2(m.vy, m.vx) - Math.atan2(10 - m.py, 10 - m.px)));
+    check("f97 approach: on the committed closing line the velocity's direction is within 10 deg of the line to the fox",
+      vang <= 10 / DEG97, `dev=${(vang * DEG97).toFixed(1)} v=${m.vx.toFixed(2)},${m.vy.toFixed(2)}`);
+    let maxN = 0, maxH = 0;
+    const s2 = mkSub();
+    const a = s2.spawnMonster("nova", 26, 10, "stratum"); a.aggro = true;
+    for (let k = 1; k <= 24; k++) { s2.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxN = Math.max(maxN, Math.hypot(a.vx, a.vy)); }
+    setMonsterCeilingMode("hardcore");
+    const s3 = mkSub();
+    const b = s3.spawnMonster("nova", 26, 10, "stratum"); b.aggro = true;
+    for (let k = 1; k <= 24; k++) { s3.tick({ realmId: "nova", bx: 21 + (k % 5), bz: 21 }); maxH = Math.max(maxH, Math.hypot(b.vx, b.vy)); }
+    setMonsterCeilingMode("normal");
+    check("f97 approach: |v| never exceeds the ruled ceilings across pause/commit/chase — normal 1.939275, hardcore 3.16875",
+      maxN <= MONSTER_CEILING_NORMAL + 1e-9 && maxH <= MONSTER_CEILING_HARDCORE + 1e-9, `maxN=${maxN.toFixed(3)} maxH=${maxH.toFixed(3)}`);
+  }
+
+  // APPROACH/FACING — disengagement returns presentation to shipped.
+  {
+    const s = mkSub();
+    const m = s.spawnMonster("nova", 17, 10, "stratum");
+    const fox = { realmId: "nova", bx: 21, bz: 21 };
+    s.tick(fox); s.tick(fox);
+    s._disengage(m);
+    check("f97: on disengage the whole presentation resets — no commit, no pause state, no stance, latch cleared",
+      m.engaged === false && m.commitTx === null && m.commitTicks === 0 &&
+      m.stalkPaused === false && (m.stalkPauseTicks || 0) === 0 && monsterThreatStance(m).active === false,
+      `commit=${m.commitTx} stalkPaused=${m.stalkPaused}`);
+    const fresh = s.spawnMonster("nova", 40, 40, "surface");
+    check("f97: a fresh spawn carries shipped presentation state (no heading, no commit, no pause, rest stance)",
+      fresh.heading === null && fresh.commitTx === null && fresh.stalkPaused === false && monsterThreatStance(fresh).active === false);
+  }
+}

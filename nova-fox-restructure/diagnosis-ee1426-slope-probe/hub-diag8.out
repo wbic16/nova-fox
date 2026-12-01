@@ -1,0 +1,92 @@
+=== cdp diff demo81 vs demo82: hunks + does it touch slope region? ===
+157a158,166
+> async function crossHomeSnap(tag) {
+>   const s = await evalJs(`(() => { const st = NOVA_FOX3.state; return {
+>     realm: st.realm,
+>     pos: { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2) },
+>     yaw: +st.yaw.toFixed(3), pitch: +st.pitch.toFixed(3), rift: !!st.rift, transit: !!st.transit,
+>     dead: !!st.dead, gravDir: st.gravDir }; })()`);
+>   console.log(`  .. crossHomeToNova ${tag}: ${JSON.stringify(s)}`);
+>   return s;
+> }
+190a200
+>     await crossHomeSnap(`attempt ${attempt} start`);
+200a211
+>     let reason = "timeout";
+204a216
+>         reason = "crossed";
+207c219
+<       if (await evalJs("!!NOVA_FOX3.state.dead")) break;
+---
+>       if (await evalJs("!!NOVA_FOX3.state.dead")) { reason = "dead"; break; }
+210c222
+<           !(await evalJs("!!NOVA_FOX3.state.transit"))) break;
+---
+>           !(await evalJs("!!NOVA_FOX3.state.transit"))) { reason = "folded"; break; }
+213a226
+>     await crossHomeSnap(`attempt ${attempt} exit crossed=${crossed} reason=${reason}`);
+--- diff line count ---
+26
+no slope lines in cdp diff
+=== RIFT_RANGE ===
+6702:const RIFT_RANGE = 30; // blocks: the leash (see the rift header)
+=== beginTransit def head ===
+7072:function beginTransit() {
+7090: // standing at the passage's end, visible the whole walk — and a
+7091: // slow drift of motes, the tunnel's weather. Dressing only: the
+7092: // passage itself is blocks.
+7093: function buildTransitMeshes(T) {
+7094:   disposeTransitMeshes();
+7095:   const tun = T.tunnel;
+7096:   if (!tun) return;
+7097:   const end = tunnelEndAt(tun, state.realm);
+7098:   if (!end) return;
+7099:   const group = new THREE.Group();
+7100:   const fx = end.mx + end.dx * (TUNNEL_LEN - 1) + 0.5;
+7101:   const fz = end.mz + end.dz * (TUNNEL_LEN - 1) + 0.5;
+7102:   const fy = end.floorY + 1 + 1.65 * end.gdir;
+7103:   const disc = new THREE.Mesh(
+7104:     new THREE.CircleGeometry(1.7, 24),
+7105:     state.rift && state.rift.viewOk && portalRT
+7106:       ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+7107:       : new THREE.MeshBasicMaterial({
+7108:           color: RIFT_TINT[T.other.realmId] ?? 0x0e4d8f,
+7109:           transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+7110:   disc.position.set(fx, fy, fz);
+7111:   disc.lookAt(end.mx + 0.5, fy, end.mz + 0.5);
+7112:   group.add(disc);
+7113:   const N = 90;
+7114:   const pos = new Float32Array(N * 3);
+7115:   const seeds = [];
+7116:   for (let i = 0; i < N; i++) {
+7117:     seeds.push({
+7118:       a: (kernels.hash(`tunmote|${i}|a`) % 1000) / 1000,
+7119:       b: (kernels.hash(`tunmote|${i}|b`) % 1000) / 1000,
+7120:       c: (kernels.hash(`tunmote|${i}|c`) % 1000) / 1000,
+7121:       sp: 0.5 + (kernels.hash(`tunmote|${i}|d`) % 60) / 100,
+7122:     });
+7123:   }
+7124:   const geo = new THREE.BufferGeometry();
+7125:   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+7126:   // EE 1037 (item 2): the tunnel's weather takes the braid — the
+7127:   // two strands of the corpus's emblem language, burnt orange and
+7128:   // steel blue, alternating mote by mote down the bore, breathing
+7129:   // on the slow shimmer in stepTransitMotes.
+7130:   const cols = new Float32Array(N * 3);
+7131:   const braidA = new THREE.Color(0xe28816), braidB = new THREE.Color(0x1f598e);
+7132:   for (let i = 0; i < N; i++) {
+7133:     const c = i % 2 ? braidA : braidB;
+7134:     cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+7135:   }
+7136:   geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+7137:   const motes = new THREE.Points(geo, new THREE.PointsMaterial({
+7138:     vertexColors: true, size: 0.14, transparent: true, opacity: 0.75, depthWrite: false,
+7139:   }));
+7140:   motes.frustumCulled = false;
+=== #78 console: any in-page probe lines leaked? ===
+237:[2026-11-29T04:07:52.123Z] FAIL  console: slope probe crosses on a standable rise (the carve)   the two gates, measured: distance 0.010 vs trigger 1.118 — met · height |dy| 0.01 vs 2.4 — met.
+=== #75/#76/#77 consoles: same grep ===
+--- /tmp/e2e75-console.txt
+--- /tmp/nf1419-console.txt
+--- /tmp/e2e77-console.txt
+DIAG8_DONE

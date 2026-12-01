@@ -1,0 +1,1 @@
+if [ -f ~/phext-checkin-answer.md ]; then echo "ANSWERED $(wc -c < ~/phext-checkin-answer.md) B"; else echo "WAITING"; screen -S claude -p 0 -X hardcopy -h /tmp/hc-p.txt; tail -n 6 /tmp/hc-p.txt | tr -d '\0'; fi

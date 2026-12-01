@@ -1,0 +1,199 @@
+=== grep feedback 24 in cdp_test ===
+948:  // hit sounds the synthesized contact noise (feedback #24).
+957:  // A2-HARNESS (fix batch #2, B): the contact noise only sounds
+967:  const noisesBefore = await evalJs("NOVA_FOX3.sfxStats().contactNoises");
+973:  console.log("  .. fight #24: audio ctx at the hit:", ctxAtHit);
+974:  check("the landed hit sounds the contact noise, not a voice (feedback #24)",
+975:    (await evalJs("NOVA_FOX3.sfxStats().contactNoises")) > noisesBefore,
+976:    `ctx=${ctxAtHit} noises ${noisesBefore} -> ${await evalJs("NOVA_FOX3.sfxStats().contactNoises")}`);
+=== grep correction in cdp_test ===
+644:  // the F-2 correction window (EE 1129; ruled "F1/F2 good",
+654:  check("F-2 correction: the window stands open over the fox's own fresh shift",
+655:    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+659:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down") &&
+661:    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+665:  // A correction is a real inversion and announces itself (the
+684:  // F12 re-pin knock-on (EE 1339): the correction above already
+690:  // its correction (2), the read-back up-turn (3), the read-back
+1465:  // second tap lands inside the 120 s correction window (the
+1467:  // fox's own shift — down is restored, the correction names
+1472:  check("touch: the correction window stands open over the fox's own fresh shift",
+1473:    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+1477:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+1479:    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+=== grep correction in all demo73 js/mjs (excl built/index) ===
+/home/wbic16/nf-consumer-ee1352/builds/demo73/world.js:2237:// F-2 (Libby playtest, EE 1129): the correction window. Will's
+/home/wbic16/nf-consumer-ee1352/builds/demo73/world.js:2248:// this realm today — after a correction the day is spent either
+/home/wbic16/nf-consumer-ee1352/builds/demo73/world.js:2250:// and yours is the realm's latest line, the correction
+/home/wbic16/nf-consumer-ee1352/builds/demo73/world.js:2281:// teleports it back. The correction window above cannot cover that
+/home/wbic16/nf-consumer-ee1352/builds/demo73/world.js:2284:// record is the latest, so no correction is ever offered), has no
+/home/wbic16/nf-consumer-ee1352/builds/demo73/world.js:2285:// correction at all. So the fall itself is arrested, at fall time,
+/home/wbic16/nf-consumer-ee1352/builds/demo73/probe-f1f2.mjs:324:  // ---- F-2: the correction window + the Arrival return ----
+/home/wbic16/nf-consumer-ee1352/builds/demo73/probe-f1f2.mjs:326:  check("F-2: fresh fox may shift gravity (day unspent)", g0.allowed === true && g0.correction === false,
+/home/wbic16/nf-consumer-ee1352/builds/demo73/probe-f1f2.mjs:332:  check("F-2: correction window stands open after own flip", g1.correction === true, JSON.stringify(g1));
+/home/wbic16/nf-consumer-ee1352/builds/demo73/probe-f1f2.mjs:335:  check("F-2: correction inside the window restores the realm (dir back)", g2.dir === g0.dir,
+/home/wbic16/nf-consumer-ee1352/builds/demo73/probe-f1f2.mjs:337:  check("F-2: correction is spent once used (no toggle loop)", g2.correction === false && g2.allowed === false,
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:5431:// paid. Together with the correction window this is the
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:7686:  // F-2 (EE 1129): the correction window (gravityCorrection,
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:7688:  const correction = !dailyOpen && !unlocked
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:7690:  if (!dailyOpen && !unlocked && !correction) {
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:7694:  // A correction is exempt from the write gap (same shift, undone).
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:7695:  if (!writeGapOpen(known, playerName, state.realm, Date.now()) && !correction) {
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:7718:  if (correction) {
+/home/wbic16/nf-consumer-ee1352/builds/demo73/game3.js:12255:    correction: !!gravityCorrection(gravityKnownRecords(), state.realm, playerName, todayStr(), Date.now()),
+/home/wbic16/nf-consumer-ee1352/builds/demo73/economy.js:257:// "grant") — flagged in the MR for Will's correction if wrong.
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:644:  // the F-2 correction window (EE 1129; ruled "F1/F2 good",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:654:  check("F-2 correction: the window stands open over the fox's own fresh shift",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:655:    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:659:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down") &&
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:661:    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:665:  // A correction is a real inversion and announces itself (the
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:684:  // F12 re-pin knock-on (EE 1339): the correction above already
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:690:  // its correction (2), the read-back up-turn (3), the read-back
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:1465:  // second tap lands inside the 120 s correction window (the
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:1467:  // fox's own shift — down is restored, the correction names
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:1472:  check("touch: the correction window stands open over the fox's own fresh shift",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:1473:    await evalJs("NOVA_FOX3.gravityState().correction") === true,
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:1477:    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
+/home/wbic16/nf-consumer-ee1352/builds/demo73/cdp_test3.mjs:1479:    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:3173:  check("layout: the small-screen corrections stand in page and build",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:3565:  // the MR for Will's correction if wrong).
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4880:// F-2 (EE 1129): the gravity correction window — a flip back to
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4882:// window, is a correction of that shift, not a new one.
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4887:  check("F-2 correction: own fresh shift, realm's latest, correctable",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4889:  check("F-2 correction: window edge still corrects",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4891:  check("F-2 correction: past the window the day stands spent",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4893:  check("F-2 correction: another fox's later line closes it",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4896:  check("F-2 correction: yesterday's shift is not correctable",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4899:  check("F-2 correction: a corrected shift cannot be re-corrected (no toggle loop)",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4902:  check("F-2 correction: another realm's record does not speak here",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4914:  check("F-1/F-2 shape: the view wires the correction, the skip and the unstick",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4916:    game.includes("&& !correction") &&
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4923:  check("F-2 correction: the daily gate itself is unchanged by the window",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4931:// build already carrying the correction window + unstick. The hole:
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4938:// the open top of the world. The correction window cannot cover
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:4941:// no correction at all. The fix is at fall time: gravityFallArrest
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:5859:  // A2-SKYSSO correction: the prompt intercepts pointer events ONLY
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:6035:  check("f12 F-2: a correction announces itself by name and gravityState reports the window",
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:6037:    game.includes("correction: !!gravityCorrection(gravityKnownRecords(), state.realm, playerName, todayStr(), Date.now())"));
+/home/wbic16/nf-consumer-ee1352/builds/demo73/test3.mjs:6053:// shifts nothing after placement. The shift gate, the correction
+=== commit 7f7f1ec show stat ===
+commit 7f7f1ec45478c3a5da1a5bbe9d59bf43281c952f
+Author: Emise Mirrorborn <wbic16@phext.io>
+Date:   Sat Nov 28 12:13:50 2026 -0600
+
+    demo73 F12 e2e re-pins (EE 1339): the 3 standing legs re-pinned to the approved F-2 correction contract, names and protective intent kept — second G / second touch tap inside the 120 s window now CORRECTS (dir restored, correction consumed, day spent either way, naming toast in #comms) with a loud precondition that the window stands open; the refused-shift leg now presses a third G (day spent, no window) and still asserts no warp text; downstream read-back legs re-choreographed as two real turns (another fox up, then down) so they still test attunement + announcement, warp count 2 -> 4; e2e itself NOT run here — Jenkins is the consumer gate
+
+ builds/demo73/cdp_test3.mjs | 66 ++++++++++++++++++++++++++++++++++++---------
+ 1 file changed, 54 insertions(+), 12 deletions(-)
+=== commit 7f7f1ec full diff (cdp/test only) ===
+commit 7f7f1ec45478c3a5da1a5bbe9d59bf43281c952f
+Author: Emise Mirrorborn <wbic16@phext.io>
+Date:   Sat Nov 28 12:13:50 2026 -0600
+
+    demo73 F12 e2e re-pins (EE 1339): the 3 standing legs re-pinned to the approved F-2 correction contract, names and protective intent kept — second G / second touch tap inside the 120 s window now CORRECTS (dir restored, correction consumed, day spent either way, naming toast in #comms) with a loud precondition that the window stands open; the refused-shift leg now presses a third G (day spent, no window) and still asserts no warp text; downstream read-back legs re-choreographed as two real turns (another fox up, then down) so they still test attunement + announcement, warp count 2 -> 4; e2e itself NOT run here — Jenkins is the consumer gate
+
+diff --git a/builds/demo73/cdp_test3.mjs b/builds/demo73/cdp_test3.mjs
+index 962099a..b3558e3 100644
+--- a/builds/demo73/cdp_test3.mjs
++++ b/builds/demo73/cdp_test3.mjs
+@@ -640,18 +640,38 @@ try {
+   check("guide advances to the gesture beat",
+     await waitFor("NOVA_FOX3.guideCurrent().id === 'gesture'", 8000, "gesture beat"),
+     await evalJs("NOVA_FOX3.guideCurrent().id"));
+-  // ONE SHIFT A DAY (demo10; Will, 2026-11-26): gravity lives in
+-  // subspace now, and this fox has spent today's shift in this
+-  // realm — G again is refused, and down stays up.
++  // ONE SHIFT A DAY (demo10; Will, 2026-11-26), as amended by
++  // the F-2 correction window (EE 1129; ruled "F1/F2 good",
++  // EE 1338; re-pinned EE 1339): gravity lives in subspace now,
++  // and this fox has spent today's shift in this realm — but a
++  // second G inside the 120 s window is not a second shift: it
++  // CORRECTS the fox's own shift (the realm's latest line is its
++  // own, from today, its only line today), restoring the down
++  // that stood before it, and the day is spent either way. The
++  // window must still stand open here — the ceiling landing
++  // above takes seconds, not minutes; if it has closed, this
++  // leg fails loudly instead of silently re-pinning a refusal.
++  check("F-2 correction: the window stands open over the fox's own fresh shift",
++    await evalJs("NOVA_FOX3.gravityState().correction") === true,
++    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+   await key("g", "KeyG");
+-  await sleep(1200);
+   check("G again is refused — one shift per realm per day (demo10)",
+-    await evalJs("NOVA_FOX3.state.gravDir") === -1 &&
++    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down") &&
+     await evalJs("NOVA_FOX3.gravityState().allowed") === false &&
+-    await evalJs("NOVA_FOX3.gravityState().known") >= 1,
++    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
++    await evalJs("NOVA_FOX3.gravityState().known") >= 2 &&
++    (await evalJs("document.getElementById('comms').textContent")).includes("Correction"),
+     JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
++  // A correction is a real inversion and announces itself (the
++  // warp text fired: shown 1 -> 2, asserted by the read-back leg
++  // below). A REFUSED shift — the third press, the day spent and
++  // no window left — inverts nothing and announces nothing: that
++  // refusal is what this leg has always protected (demo18).
++  await key("g", "KeyG");
++  await sleep(1200);
+   check("a refused shift announces nothing — no warp text (demo18)",
+-    await evalJs("NOVA_FOX3.warpText().shown") === 1);
++    await evalJs("NOVA_FOX3.state.gravDir") === 1 &&
++    await evalJs("NOVA_FOX3.warpText().shown") === 2);
+   // The chart answers: another fox's shift, read back through the
+   // same reconcile path the flush uses, attunes this view — down
+   // is down again, and the fox lands.
+@@ -661,14 +681,23 @@ try {
+     const dd = String(d.getDate()).padStart(2, "0");
+     return `${d.getFullYear()}-${mm}-${dd}`;
+   })();
+-  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|1|another-fox|${todayG}|${Date.now() + 60000}")`);
++  // F12 re-pin knock-on (EE 1339): the correction above already
++  // restored down, so a lone dir-1 read-back would turn nothing
++  // and announce nothing. The chart first turns the realm up
++  // under the fox (another fox's shift, read back), then back
++  // down — both are real turns, so both legs below still test
++  // what they always tested. Warp count: the fox's own flip (1),
++  // its correction (2), the read-back up-turn (3), the read-back
++  // down-turn (4).
++  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|-1|another-fox|${todayG}|${Date.now() + 60000}")`);
++  await evalJs(`NOVA_FOX3.gravityReadback("grav|nova|1|another-fox|${todayG}|${Date.now() + 120000}")`);
+   check("another fox's shift, read back, restores down — and the fox lands",
+     await waitFor(
+       "NOVA_FOX3.state.gravDir === 1 && NOVA_FOX3.state.pos.y < 26",
+       20000, "ground landing"),
+     await evalJs("NOVA_FOX3.state.pos.y"));
+   check("a read-back turn is announced too — the warp text fires again (demo18)",
+-    await evalJs("NOVA_FOX3.warpText().shown") === 2);
++    await evalJs("NOVA_FOX3.warpText().shown") === 4);
+ 
+   // THE GESTURE (feedback #5): a right-mouse triangle, drawn with
+   // real mouse events (pointer-lock-free path).
+@@ -1432,11 +1461,24 @@ try {
+   check("touch: the fox lands on the new ceiling",
+     await waitFor("NOVA_FOX3.state.pos.y > 40", 20000, "ceiling landing (touch)"),
+     await evalJs("NOVA_FOX3.state.pos.y"));
++  // F12 re-pin (EE 1339), same ruling as the G legs above: the
++  // second tap lands inside the 120 s correction window (the
++  // ceiling landing above takes seconds), so it CORRECTS the
++  // fox's own shift — down is restored, the correction names
++  // itself, and the day is spent either way: no second shift,
++  // no toggle loop (a third tap would be refused). The window
++  // must still stand open; if it has closed this leg fails
++  // loudly instead of silently re-pinning a refusal.
++  check("touch: the correction window stands open over the fox's own fresh shift",
++    await evalJs("NOVA_FOX3.gravityState().correction") === true,
++    JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+   await tap("t-flip");
+-  await sleep(1200);
+   check("touch: a second flip is refused — the realm's shift is spent for today (demo10)",
+-    await evalJs("NOVA_FOX3.state.gravDir") === -1 &&
+-    await evalJs("NOVA_FOX3.gravityState().allowed") === false,
++    await waitFor("NOVA_FOX3.state.gravDir === 1", 6000, "the correction restores down (touch)") &&
++    await evalJs("NOVA_FOX3.gravityState().allowed") === false &&
++    await evalJs("NOVA_FOX3.gravityState().correction") === false &&
++    await evalJs("NOVA_FOX3.gravityState().known") >= 2 &&
++    (await evalJs("document.getElementById('comms').textContent")).includes("Correction"),
+     JSON.stringify(await evalJs("NOVA_FOX3.gravityState()")));
+   await tap("t-draw");
+   check("touch: the draw button arms the second instrument",

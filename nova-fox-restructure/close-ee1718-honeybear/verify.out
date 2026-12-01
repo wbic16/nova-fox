@@ -1,0 +1,231 @@
+=== EE ===
+now_unix=1796048538
+EE=1718
+date=2026-11-30T08:22:18-06:00
+=== GIT / EXO ===
+origin_exo=a3457289e092ec2af9f1935e0d7ea0e0c58fe026
+lsremote_exo=a3457289e092ec2af9f1935e0d7ea0e0c58fe026
+head=b3de164924ffb2a2ffdb7d52ae04f4f491a8bb38
+land_exists=commit
+stamp_exists=commit
+land_parent=9df44ecd720a8c34889b5d2a40f099b89de9aa13
+stamp_parent=b3e3757ac46fc02f143ebeffa265dc14696cb8e5
+expected_land_parent=9df44ecd720a8c34889b5d2a40f099b89de9aa13
+land_is_ancestor_of_origin_exo=0
+stamp_is_ancestor_of_origin_exo=0
+tracked_dirty_count=0
+status_porcelain_tracked:
+=== DEMO164 AT STAMP HASHES ===
+index.html f5e996e66544cade5fb9b0ccea8f4ce6a7c6aaa76068984f08e10e54e4c78d81  -
+lite.html d0ea43e76445c79d02fb8f20c9b641fede0d0f68b272090a359973998bbc705b  -
+game3.js 33b1a221eb30dc204d5faf637acfff112369fd2688f6a777da09d7b13c22e2b4  -
+world.js 6449875c37a8cb0dc549e8b8b6e02812fc9880e5dbab983e80479583629f274d  -
+test3.mjs 5c4010c731c99d2f895aca2b9deb0e414895f5ae2648a08f70c858971d43e39b  -
+--- NF_SHIP_EE counts at stamp ---
+-- index.html --
+      1 NF_SHIP_EE:1717
+all_values:
+NF_SHIP_EE:1717
+-- lite.html --
+      1 NF_SHIP_EE:1717
+all_values:
+NF_SHIP_EE:1717
+-- game3.js --
+      1 NF_SHIP_EE:1717
+all_values:
+NF_SHIP_EE:1717
+-- page3.html --
+all_values:
+=== HONEYBEEAR MARKERS AT STAMP ===
+-- test3.mjs honeybear: pins --
+honeybear_colon_count=28
+honeybear_any_count_test3=164
+-- game3.js --
+game3 honeybear=70
+game3 Honeybear=8
+game3 syncHoneybear=7
+game3 honeybearHum=10
+game3 HONEYBEAR=11
+game3_honeybear_case_insensitive=89
+-- world.js --
+world honeybear=33
+world Honeybear=3
+world syncHoneybear=0
+world honeybearHum=3
+world HONEYBEAR=40
+world_honeybear_case_insensitive=76
+-- head scale / related constants (grep lines) --
+2747:    // THE HONEYBEAR (F-GAME-90 slice 3): the surface kind's rate
+2750:    // which a player first meets him. honeybearAccelFactor
+2751:    // (defined with the Honeybear measures below; function
+2755:    // forward rate, and the heavy decel (HONEYBEAR_DECEL_FACTOR,
+2766:    const Aeff = honey ? A * honeybearAccelFactor(m._honeybearStep || 0) : A;
+2803:      const parC = Math.max(-(honey ? Aeff * HONEYBEAR_DECEL_FACTOR : Aeff), Math.min(Aeff, par)); // THE HONEYBEAR: heavy decel on the non-hunt gait — the backward clamp is DECEL_FACTOR x his own (already honey-slow) rate, so he stops like a dropped weight while starting like wading
+2855:    // THE HONEYBEAR: the step ledger advances by the distance the
+2859:    // accelerates toward them (see the Honeybear block below).
+2860:    if (m.kind === "surface") honeybearAdvanceSteps(m, movedCells);
+4388:// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+4403:export const HONEYBEAR_HEAD_BASE_D = 0.62; // the proportional head diameter for this body, local units
+4404:export const HONEYBEAR_HEAD_SCALE = 1.10; // head 10% too large: the stated drift
+4405:export function honeybearHeadD() { return HONEYBEAR_HEAD_BASE_D * HONEYBEAR_HEAD_SCALE; }
+4406:export const HONEYBEAR_TOTAL_H = 1.85; // total standing height, local units
+4409:export const HONEYBEAR_HEAD_TILT_DEG = 6; // degrees, exactly as designed
+4410:export function honeybearHeadTiltRad() { return HONEYBEAR_HEAD_TILT_DEG * Math.PI / 180; }
+4411:export function honeybearHeadTiltAt(tMs) { return honeybearHeadTiltRad(); } // never corrects: time is not an input to the answer
+4415:// step is HONEYBEAR_STEP_CELLS of distance the body actually
+4416:// travelled (honeybearAdvanceSteps is fed _monsterMove's
+4427:export const HONEYBEAR_STEP_CELLS = 0.6; // one step = 0.6 cells of travelled distance
+4428:export const HONEYBEAR_HITCH_EVERY = 4; // every fourth step hitches
+4429:export function honeybearStepIsHitch(stepIndex) { return (((stepIndex || 0) % HONEYBEAR_HITCH_EVERY) + HONEYBEAR_HITCH_EVERY) % HONEYBEAR_HITCH_EVERY === HONEYBEAR_HITCH_EVERY - 1; } // steps 3, 7, 11, ... are the hitch steps
+4430:export function honeybearWalkCycleFrames(stepIndex) { return honeybearStepIsHitch(stepIndex) ? 3 : 4; } // the hitch step's cycle is one frame short
+4431:export function honeybearAdvanceSteps(m, movedCells) {
+4432:  if (!m || !(movedCells > 0)) return m ? (m._honeybearStep || 0) : 0;
+4433:  m._honeybearStepAcc = (m._honeybearStepAcc || 0) + movedCells;
+4434:  while (m._honeybearStepAcc >= HONEYBEAR_STEP_CELLS) {
+4435:    m._honeybearStepAcc -= HONEYBEAR_STEP_CELLS;
+4436:    m._honeybearStep = (m._honeybearStep || 0) + 1;
+4438:  return m._honeybearStep || 0;
+4447:export const HONEYBEAR_ACCEL_FACTOR = 0.55; // honey-slow: he starts like wading
+4448:export const HONEYBEAR_HITCH_ACCEL_FACTOR = 0.30; // the hitch step barely spools
+4449:export function honeybearAccelFactor(stepIndex) {
+4450:  return honeybearStepIsHitch(stepIndex) ? HONEYBEAR_HITCH_ACCEL_FACTOR : HONEYBEAR_ACCEL_FACTOR;
+4452:export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+4453:// The Honeybear's own gesture clock: advances while he moves,
+4457:export function honeybearGesturePhase(phase, moving, dtS, stepIndex) {
+4458:  return moving && !honeybearStepIsHitch(stepIndex) ? phase + dtS * 6 : phase;
+4462:export const HONEYBEAR_GAZE_OFFSET_DEG = 4; // ~4 degrees past the fox, exactly as designed
+4463:export function honeybearGazeOffsetRad() { return HONEYBEAR_GAZE_OFFSET_DEG * Math.PI / 180; }
+--- game3 honeybear lines sample ---
+461:  honeybearHum() {
+462:    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): a hum in the
+465:    // be, once per phrase (honeybearHumPhrase, world.js: exactly
+470:    this.stats.honeybearHums = (this.stats.honeybearHums || 0) + 1;
+471:    const phrase = honeybearHumPhrase();
+473:      const hz = honeybearHumNoteHz(i);
+475:      const delay = i * (HONEYBEAR_HUM_NOTE_MS / 1000);
+476:      this.tone(hz, { type: "sine", peak: HONEYBEAR_HUM_GAIN, decay: 0.5, delay });
+477:      this.tone(hz / 2, { type: "sine", peak: HONEYBEAR_HUM_GAIN * 0.4, decay: 0.5, delay });
+5316:    // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): the glimmer
+5331:    const honeybearLegs = [];
+5356:      honeybearLegs.push(legG);
+5361:    // belly is the breath's target (syncHoneybear swells it);
+5383:    const honeybearArms = [];
+5396:      honeybearArms.push(armG);
+5398:    // The head: 10% too large (honeybearHeadD), small ears, a
+5401:    // glimpse fade's mat list never holds them; syncHoneybear
+5402:    // wears their opacity from honeybearHeadOpacity. The tilt
+5403:    // (6 degrees, never correcting) is syncHoneybear's to wear
+5408:    const honeybearHeadMats = [headMatH, headSoftH, eyeDarkH];
+5410:    headG.position.set(0.08, HONEYBEAR_TOTAL_H - honeybearHeadD() / 2, 0);
+5411:    const head = new THREE.Mesh(new THREE.SphereGeometry(honeybearHeadD() / 2, 18, 14), headMatH);
+5415:      ear.position.set(-0.04, honeybearHeadD() * 0.38, sd * honeybearHeadD() * 0.34);
+5418:      inner.position.set(0.03, honeybearHeadD() * 0.38, sd * honeybearHeadD() * 0.36);
+5423:    muzzle.position.set(honeybearHeadD() * 0.36, -0.08, 0);
+5427:    noseH.position.set(honeybearHeadD() * 0.5, -0.02, 0);
+5432:    // its own group so the gaze (syncHoneybear) can wear the
+5434:    const honeybearEyes = {};
+5437:      dotG.position.set(honeybearHeadD() * 0.42, 0.06, 0.13);
+5442:      honeybearEyes.dot = dotG;
+5444:      stitchG.position.set(honeybearHeadD() * 0.42, 0.06, -0.13);
+5451:      honeybearEyes.stitch = stitchG;
+5454:    g.userData.honeybearHead = headG;
+5455:    g.userData.honeybearBelly = belly;
+5456:    g.userData.honeybearBellyBase = { x: 1.02, y: 0.95, z: 0.98 };
+5457:    g.userData.honeybearEyes = honeybearEyes;
+5458:    g.userData.honeybearLegs = honeybearLegs;
+5459:    g.userData.honeybearArms = honeybearArms;
+5460:    g.userData.honeybearHeadMats = honeybearHeadMats;
+5885:  surface: { name: "THE HONEYBEAR", epithet: "the glimmer, kept too long in the dark — not everything slow is safe, and not everything familiar is itself; strike when it shows itself" }, // THE HONEYBEAR (F-GAME-90 slice 3): the redesign renames him on his own card
+-- test3 honeybear lines sample --
+28:  HONEYBEAR_HEAD_BASE_D, HONEYBEAR_HEAD_SCALE, honeybearHeadD, HONEYBEAR_TOTAL_H, HONEYBEAR_HEAD_TILT_DEG, honeybearHeadTiltRad, honeybearHeadTiltAt, HONEYBEAR_STEP_CELLS, HONEYBEAR_HITCH_EVERY, honeybearStepIsHitch, honeybearWalkCycleFrames, honeybearAdvanceSteps, HONEYBEAR_ACCEL_FACTOR, HONEYBEAR_HITCH_ACCEL_FACTOR, honeybearAccelFactor, HONEYBEAR_DECEL_FACTOR, honeybearGesturePhase, HONEYBEAR_GAZE_OFFSET_DEG, honeybearGazeOffsetRad, honeybearGazeYaw, honeybearHeadOpacity, HONEYBEAR_BREATH_MS, honeybearBreathScale, HONEYBEAR_HUM_BASE_HZ, HONEYBEAR_HUM_SEMITONES, HONEYBEAR_HUM_REST_INDEX, HONEYBEAR_HUM_NOTE_MS, HONEYBEAR_HUM_GAIN, honeybearHumPhrase, honeybearHumNoteHz,
+6396:// --- THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): the glimmer redesigned --
+6398:  console.log("\n== THE HONEYBEAR (glimmer redesign, F-GAME-90) ==");
+6403:  const syncHb = gameSrc.slice(gameSrc.indexOf("function syncHoneybear"), gameSrc.indexOf("function syncMonsterMeshes"));
+6406:  check("honeybear: head is 10% too large (honeybearHeadD = base x 1.10)",
+6407:    HONEYBEAR_HEAD_SCALE === 1.10 && Math.abs(honeybearHeadD() - HONEYBEAR_HEAD_BASE_D * 1.10) < 1e-12 &&
+6408:    honeybearHeadD() > HONEYBEAR_HEAD_BASE_D, `headD=${honeybearHeadD()}`);
+6411:  check("honeybear: head tilt is 6 degrees and never corrects (same at every time)",
+6412:    HONEYBEAR_HEAD_TILT_DEG === 6 && Math.abs(honeybearHeadTiltRad() - 6 * Math.PI / 180) < 1e-12 &&
+6413:    honeybearHeadTiltAt(0) === honeybearHeadTiltRad() && honeybearHeadTiltAt(999999) === honeybearHeadTiltRad() &&
+6414:    honeybearHeadTiltAt(-5000) === honeybearHeadTiltRad());
+6417:  check("honeybear: a hitch every fourth step — steps 3, 7, 11 hitch; the rest do not",
+6418:    HONEYBEAR_HITCH_EVERY === 4 &&
+6419:    honeybearStepIsHitch(0) === false && honeybearStepIsHitch(1) === false && honeybearStepIsHitch(2) === false &&
+6420:    honeybearStepIsHitch(3) === true && honeybearStepIsHitch(4) === false && honeybearStepIsHitch(7) === true &&
+6421:    honeybearStepIsHitch(11) === true && honeybearStepIsHitch(12) === false);
+6422:  check("honeybear: the hitch step's walk cycle is one frame short (3 frames, not 4)",
+6423:    honeybearWalkCycleFrames(0) === 4 && honeybearWalkCycleFrames(3) === 3 && honeybearWalkCycleFrames(7) === 3);
+6425:    const m = { _honeybearStep: 0, _honeybearStepAcc: 0 };
+6426:    const a = honeybearAdvanceSteps(m, 0.3);
+6427:    const b = honeybearAdvanceSteps(m, 0.4);
+6428:    const c = honeybearAdvanceSteps(m, HONEYBEAR_STEP_CELLS);
+6429:    check("honeybear: the step ledger advances by travelled distance only — a step per 0.6 cells, never by time or intent",
+6430:      a === 0 && b === 1 && c === 2 && m._honeybearStep === 2 &&
+6431:      honeybearAdvanceSteps(m, 0) === 2 && honeybearAdvanceSteps(null, 5) === 0,
+6434:  check("honeybear: step advance is wired into _monsterMove's post-constraint return, and the enterable pass stands (displacement composition)",
+6435:    worldSrc.includes('if (m.kind === "surface") honeybearAdvanceSteps(m, movedCells);') &&
+6438:  check("honeybear: his gesture clock holds on the hitch step (the cycle one frame short, worn in the gait)",
+6439:    honeybearGesturePhase(1.3, true, 0.5, 0) === 1.3 + 3.0 && honeybearGesturePhase(1.3, true, 0.5, 3) === 1.3 &&
+6440:    honeybearGesturePhase(1.3, false, 0.5, 0) === 1.3);
+6443:  check("honeybear: honey-slow accel factors — 0.55 plain, 0.30 on the hitch step; heavy decel 2.4x",
+6444:    HONEYBEAR_ACCEL_FACTOR === 0.55 && HONEYBEAR_HITCH_ACCEL_FACTOR === 0.30 && HONEYBEAR_DECEL_FACTOR === 2.4 &&
+6445:    honeybearAccelFactor(0) === 0.55 && honeybearAccelFactor(3) === 0.30 && honeybearAccelFactor(4) === 0.55);
+6454:    m.vx = 0; m.vy = 0; m._honeybearStep = 3;
+6457:    m.vx = 0; m.vy = 0; m._honeybearStep = 0;
+6460:    m._honeybearStep = 0; m.vx = 1.0; m.vy = 0;
+6462:    check("honeybear: _monsterMove spools him honey-slow (0.55), slower on the hitch step (0.30), and he stops like a dropped weight (full stop in one settle)",
+6465:    check("honeybear: the hunt path is NOT honeyed — the shipped fight spool stands (1.0 from rest, as F-GAME-51 pins it)",
+6470:  check("honeybear: head solid while body shimmers — head opacity 1 at any body presence, 0 at none",
+6471:    honeybearHeadOpacity(0.22) === 1 && honeybearHeadOpacity(0.5) === 1 && honeybearHeadOpacity(1) === 1 &&
+=== REBASE-NEEDED in ~/nf-repo top-level *.md ===
+BUILD-QUEUE.md
+JOY-BANTER-DRAFT-EMISE.md
+JOY-BANTER.md
+MR-ENTRY.md
+README.md
+per_file_counts:
+BUILD-QUEUE.md:0
+JOY-BANTER-DRAFT-EMISE.md:0
+JOY-BANTER.md:0
+MR-ENTRY.md:0
+README.md:0
+total_occurrences=0
+=== JENKINS READ-ONLY ===
+token_len=34
+http://100.88.154.1:8080
+jenkins_lastBuild_number 144
+jenkins_lastBuild_result SUCCESS
+jenkins_lastBuild_building False
+jenkins_nextBuildNumber 145
+jenkins_buildable True
+jenkins_queue_items 0
+=== AWSBOX VIA HUB (READ-ONLY) ===
+/home/wbic16/.bashrc: line 4: /home/wbic16/.cargo/env: No such file or directory
+-- staging hashes --
+f5e996e66544cade5fb9b0ccea8f4ce6a7c6aaa76068984f08e10e54e4c78d81  nova-fox-full.html
+0d813c1d94a71ac6d0461b305f711d47cded3f572dc5e387ddb2a08f26162918  index.html
+f4e7c6a4a4d2cd0ce2f73f11cc3e62a44cfb5ff4f861b8b2b1f44f5266e8de8f  assets/1717/nova-fox.phext
+dc895aaaf770070b1484f036259eb934bdd59bae6b5cf15e8960fa988e197db5  assets/1717/nova-fox.phext.gz
+ef29512afd460918420e117b287863011b3ca2328a03a749c93b8bdb6e9e1915  assets/1717/manifest.json
+4509036b850d4d94970b4838e9b61b0a8cef2417e2bc83426f5c6584ce82faeb  assets/cover.jpg
+assets_1717_files=56
+dffa932a0cc3b0a616d971a709b051a81bbe5fa1c86198871d617607a082d1e9  /home/wbic16/fox-phext-launch/install.sh
+-- staging NF_SHIP_EE --
+      1 NF_SHIP_EE:1717
+      1 NF_SHIP_EE:1717
+-- slot variants --
+1405
+1659
+variants_1405_files=56
+variants_1659_files=59
+3e58ed8d275c042f06f3afa5d7b4f9f17387e4d191e4e439c6ba00d60dad9dce  variants/1405/index.html
+a4ff2a8cff01077c2c2d4028042226488d0e03b605059c69b8a19e0c14e51196  variants/1659/index.html
+3ce145506502c7797a4af1e26e624f83eddb7ca89eea1551e17aa52f82911871  variants/1405/nova-fox-full.html
+060ae6457a9946373716922d67fc4a188ca0c9918d9db20a0ca86c57bda2f1d1  variants/1659/nova-fox-full.html
+-- webroot --
+dba8cbcf0820ec9e00b519dff1a66df7520f30c6dd87b702fdec6898e642b4cc  /sites/web/fox.phext.io/index.html
+aa8a6a152dbb952a073ab4eb09c17b83f160533262ffdf1826a4a6f0fa9b8fdb  /sites/web/fox.phext.io/nova-fox-full.html
+      1 NF_SHIP_EE:1654
+      1 NF_SHIP_EE:1654
+awsbox_ssh_exit=0
+=== VERIFY DONE ===

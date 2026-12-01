@@ -1,0 +1,315 @@
+===RIFT OBJECT 7090-7200===
+7090:     faceYaw: Math.atan2(landX - x, landZ - z),
+7091:   };
+7092: }
+7093: // Stand the local end of the standing link in the world: the ring,
+7094: // wearing the far realm's accent, and the live view through it —
+7095: // which looks at the OTHER end's landing ground.
+7096: function showRiftEnd(which) {
+7097:   const link = state.riftLink;
+7098:   if (!link) return;
+7099:   if (state.rift) {
+7100:     scene.remove(state.rift.mesh);
+7101:     state.rift = null;
+7102:     disposePortalView();
+7103:   }
+7104:   const end = link[which], other = link[which === "a" ? "b" : "a"];
+7105:   const viewTarget = which === "a" ? link.target : {
+7106:     type: "point", realmId: other.realmId,
+7107:     bx: Math.floor(other.landX), bz: Math.floor(other.landZ),
+7108:   };
+7109:   const mesh = new THREE.Group();
+7110:   // The ring's form is the jump it spans (Will, 2026-11-24 —
+7111:   // Leg A): its size and facets are computed from the coordinate
+7112:   // difference between the two ends' realms in subspace
+7113:   // (riftRingGeometry, world.js) — a near door stands small and
+7114:   // coarse, a far one large and smooth. No table: the geometry
+7115:   // is the difference, read off the realms' CYOA-derived coords.
+7116:   const geo = riftRingGeometry(end.realmId, other.realmId);
+7117:   const ring = new THREE.Mesh(
+7118:     new THREE.TorusGeometry(geo.radius, geo.tube, 10, geo.segments),
+7119:     new THREE.MeshBasicMaterial({ color: paletteFor(other.realmId).accent }));
+7120:   let viewOk = false;
+7121:   try {
+7122:     if (!portalRT) portalRT = new THREE.WebGLRenderTarget(320, 320);
+7123:     buildPortalView(viewTarget);
+7124:     viewOk = true;
+7125:   } catch (err) {
+7126:     disposePortalView();
+7127:     viewOk = false;
+7128:   }
+7129:   const disc = new THREE.Mesh(
+7130:     new THREE.CircleGeometry(geo.disc, geo.segments),
+7131:     viewOk
+7132:       ? new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide })
+7133:       : new THREE.MeshBasicMaterial({
+7134:           color: RIFT_TINT[other.realmId] ?? 0x0e4d8f,
+7135:           transparent: true, opacity: 0.5, side: THREE.DoubleSide,
+7136:         }));
+7137:   mesh.add(ring);
+7138:   mesh.add(disc);
+7139:   // The ring's center rides 0.65 from the fox's foot plane toward
+7140:   // his body — above it on the ground, below it on the vault
+7141:   // (IP-1): an inverted end's ring hangs under the vault where
+7142:   // the fox walks, not down at the ground he cannot reach.
+7143:   const ringY = end.feetY + 1 + 0.65 *
+7144:     (sub.gravityOf(end.realmId, scrollOfBlock(end.x), scrollOfBlock(end.z)) < 0 ? -1 : 1);
+7145:   mesh.position.set(end.x, ringY, end.z);
+7146:   mesh.lookAt(end.landX, ringY, end.landZ);
+7147:   scene.add(mesh);
+7148:   state.rift = {
+7149:     target: viewTarget, end: which, x: end.x, z: end.z,
+7150:     feetY: end.feetY, mesh, disc, faceYaw: end.faceYaw, viewOk,
+7151:     armed: false, geo,
+7152:   };
+7153:   if (viewOk) renderPortalView(performance.now(), true);
+7154: }
+7155: function openRift(target, opts = {}) {
+7156:   motif.noteRetarget(); // MW-3: openRift folds the old link first — the retarget ramp pair
+7157:   closeRift();
+7158:   const dest = portalDestInfo(target);
+7159:   // Both ends planted now (Will, 2026-11-24: not a 1-way trip):
+7160:   // the near end at the fox's ground, the far end at the landing
+7161:   // the tune names — a realm's Arrival, or a page's center.
+7162:   // No feetY override (portal fix, EE 954): the near end's ground
+7163:   // is the ring's own ground, computed by riftEnd from the ring's
+7164:   // position — anchoring it to the opener's feet made rings opened
+7165:   // on slopes untraversable (PORTAL-DIAGNOSIS.md, defect 2).
+7166:   // F-GAME-60: underground in the Hall, the near end grounds at
+7167:   // the FOX'S standing level, not the ring column's heightAt —
+7168:   // heightAt over the dungeon is the terrain surface far above
+7169:   // the hall floor, so a tune played in the Hall planted its ring
+7170:   // up at the surface and riftStep's |dy| < 2.4 walk-through
+7171:   // trigger could never fire: the taught port was dead. The
+7172:   // evidence is the world's own: inTheHall says the fox is in
+7173:   // the Hall, and heightAt at his column stands far above his
+7174:   // standing feetY. Above ground (and under inverted gravity,
+7175:   // whose standFeetY convention stands as it was) no override
+7176:   // passes: riftEnd grounds the ring on its own column exactly
+7177:   // as before (the EE 954 slope rule stands untouched).
+7178:   const foxFeetY = Math.floor(state.pos.y - 1.01);
+7179:   const underHall = state.realm === DUNGEON.realm &&
+7180:     sub.gravityOf(state.realm, scrollOfBlock(state.pos.x), scrollOfBlock(state.pos.z)) >= 0 &&
+7181:     inTheHall(state.pos.x, state.pos.y, state.pos.z) &&
+7182:     heightAt(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z)) - foxFeetY > 2.4;
+7183:   const a = riftEnd(state.realm, state.pos.x, state.pos.z, state.yaw,
+7184:     underHall ? foxFeetY : undefined);
+7185:   const b = riftEnd(target.realmId, dest.bx + 0.5, dest.bz + 0.5,
+7186:     state.yaw, undefined, true);
+7187:   state.riftLink = { id: ++riftSeq, target, a, b, crosses: 0 };
+7188:   sub.noteRiftLink(state.riftLink.id, a, b); // EE 1023 (item 1): subspace accommodates the rift
+7189:   ensureTunnelsForLink(state.riftLink); // EE 1034 (item 1): a standing wormhole serves this link, or this fox crafts one — permanently, and shared
+7190:   motif.onLinkEstablished(b.realmId, state.riftLink.id); // MW-3: the shift's onset binds to establishment, not the dial gesture
+7191:   showRiftEnd("a");
+7192:   sfx.portal();
+7193:   // opts.silent (F-GAME-56): a rescue plants its return rift with
+7194:   // no toast — the place the fox wakes in is never named to him.
+7195:   if (!opts.silent) toast(target.type === "realm"
+7196:     ? `A rift opens — ${realmName(target.realmId)}. Walk through.`
+7197:     : target.type === "portal"
+7198:       ? { "blade-guide": "A rift opens — the Blade Guide waits beyond it. Walk through.",
+7199:           call: "A rift opens — and somewhere far away, it rings. Walk through.",
+7200:           weave: "A rift opens — its tunnel woven like a tapestry. Walk through.",
+===NFCONSOLE TOGGLE 12035-12130===
+12035: // whole job is to make that visible from inside, with numbers,
+12036: // until the traversal fix reconciles into a later tree.
+12037: //
+12038: // Toggle: Backquote (`) — checked free against the keydown switch,
+12039: // LETTER_KEYS and NUMBER_KEYS, and the touch layer. While the
+12040: // console is open, capture-phase handlers keep every keystroke
+12041: // out of the game (no notes sounded, no walking) and the fox's
+12042: // held keys are cleared, so opening it mid-stride stops him.
+12043: // Closing it hands the keys back untouched.
+12044: const NF_TRIGGER2 = 1.25; // riftStep's crossing test in this build:
+12045:                           // dist2 < 1.25, a radius of ~1.118 blocks.
+12046:                           // If the traversal fix changes riftStep,
+12047:                           // it must change this with it — the
+12048:                           // geometry command exists to catch drift.
+12049: const nfCon = {
+12050:   open: false, busy: false, cancel: false, history: [], hIdx: -1,
+12051:   el: $("nfconsole"), out: $("nfconsole-out"), input: $("nfconsole-input"),
+12052: };
+12053: function nfPrint(text, cls = "") {
+12054:   const line = document.createElement("div");
+12055:   if (cls) line.className = cls;
+12056:   line.textContent = text;
+12057:   nfCon.out.appendChild(line);
+12058:   nfCon.out.scrollTop = nfCon.out.scrollHeight;
+12059: }
+12060: function nfConsoleToggle(force) {
+12061:   const want = force !== undefined ? !!force : !nfCon.open;
+12062:   if (want === nfCon.open) return;
+12063:   // Closing the console cancels a running probe (2026-11-26 phone
+12064:   // fix): a walk let loose by runall must never outlive the pane
+12065:   // that started it — the fox is the player's again the moment
+12066:   // the console goes away.
+12067:   if (!want && nfCon.busy) nfCon.cancel = true;
+12068:   nfCon.open = want;
+12069:   nfCon.el.style.display = want ? "block" : "none";
+12070:   if (want) {
+12071:     keys.clear();
+12072:     wTap = null;
+12073:     if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+12074:     setTimeout(() => nfCon.input.focus(), 0);
+12075:     if (!nfCon.out.childNodes.length)
+12076:       nfPrint("the game's own checks, in the client. help lists them.", "dim");
+12077:   } else {
+12078:     nfCon.input.blur();
+12079:   }
+12080: }
+12081: document.addEventListener("keydown", (e) => {
+12082:   if (e.code === "Backquote") {
+12083:     if (state.splash) return; // any key steps the splash aside first
+12084:     e.preventDefault();
+12085:     e.stopPropagation();
+12086:     nfConsoleToggle();
+12087:     return;
+12088:   }
+12089:   if (!nfCon.open) return;
+12090:   e.stopPropagation(); // the game never sees a console keystroke
+12091:   if (e.code === "Escape") { nfConsoleToggle(false); return; }
+12092:   if (e.target === nfCon.input) {
+12093:     if (e.code === "Enter") {
+12094:       e.preventDefault();
+12095:       const line = nfCon.input.value;
+12096:       nfCon.input.value = "";
+12097:       nfConsoleRun(line);
+12098:     } else if (e.code === "ArrowUp") {
+12099:       e.preventDefault();
+12100:       if (nfCon.hIdx > 0) { nfCon.hIdx--; nfCon.input.value = nfCon.history[nfCon.hIdx] || ""; }
+12101:     } else if (e.code === "ArrowDown") {
+12102:       e.preventDefault();
+12103:       if (nfCon.hIdx < nfCon.history.length) { nfCon.hIdx++; nfCon.input.value = nfCon.history[nfCon.hIdx] || ""; }
+12104:     }
+12105:   }
+12106: }, true);
+12107: document.addEventListener("keyup", (e) => {
+12108:   if (nfCon.open) e.stopPropagation();
+12109: }, true);
+12110: nfCon.el.addEventListener("click", (e) => {
+12111:   if (e.target !== $("nfconsole-close")) nfCon.input.focus();
+12112: });
+12113: $("nfconsole-close").addEventListener("click", () => nfConsoleToggle(false));
+12114: $("btn-console").addEventListener("click", () => nfConsoleToggle());
+12115: // The same controls on touch, first (2026-11-26 phone fix): the
+12116: // close button's click never arrived on a phone at all — the
+12117: // world-touch handler claimed the panel's touches before
+12118: // #nfconsole joined TOUCH_UI, and click synthesis is a courtesy
+12119: // besides. tBtn's preventDefault keeps a tap from also landing
+12120: // as a click, so the toggle fires exactly once per tap.
+12121: tBtn("nfconsole-close", () => nfConsoleToggle(false));
+12122: tBtn("btn-console", () => nfConsoleToggle());
+12123: tBtn("nfconsole-stop", () => { nfCon.cancel = true; });
+12124: $("nfconsole-stop").addEventListener("click", () => { nfCon.cancel = true; });
+12125: 
+12126: // --- readouts: the facts a playtester needs, read off live state ---------
+12127: function nfCmdWhere() {
+12128:   const { sx, sy } = playerScroll();
+12129:   nfPrint(`${realmName(state.realm)} (${state.realm}) · pos ${state.pos.x.toFixed(1)}, ${state.pos.y.toFixed(1)}, ${state.pos.z.toFixed(1)} · scroll ${sx},${sy} · block ${Math.floor(state.pos.x)}, ${Math.floor(state.pos.y)}, ${Math.floor(state.pos.z)} · facing ${(state.yaw * 180 / Math.PI).toFixed(0)}° · keys: ${state.scheme}`);
+12130: }
+===NFCONSOLE EXPORT 13200-13220===
+13200:   // the door itself, so probes exercise the real path.
+13201:   feedbackUrl: () => feedbackUrl(SHIP_EE),
+13202:   openFeedbackDoor: () => openFeedbackDoor(),
+13203: 
+13204: };
+13205: // The test console's handle (2026-11-26): the same surface the
+13206: // person at the keyboard gets — open it, run a line, read the pane.
+13207: window.NOVA_FOX3.nfConsole = {
+13208:   open: () => nfConsoleToggle(true),
+13209:   close: () => nfConsoleToggle(false),
+13210:   toggle: () => nfConsoleToggle(),
+13211:   isOpen: () => nfCon.open,
+13212:   busy: () => nfCon.busy,
+13213:   run: (line) => nfConsoleRun(line),
+13214:   text: () => nfCon.out.innerText,
+13215: };
+===CDP CONSOLE SECTION 1785-1830 and 2060-2085===
+1785:   // never on a canned outcome. F-GROK-10: the traversal carve
+1786:   // has landed — the veer and slope legs are expected to CROSS,
+1787:   // and the checks below assert the post-carve behavior Grok's
+1788:   // play report (section 6) measured: a veer through the disc
+1789:   // crosses to Ashfall, and a standable rise crosses with the
+1790:   // ring standing on the ring's own ground. The pre-carve
+1791:   // asserts (FAIL + approach > 1.118 + the old trigger story,
+1792:   // and the anchoring story) are gone.
+1793:   async function conRun(line) {
+1794:     const before = (await evalJs("NOVA_FOX3.nfConsole.text()")).length;
+1795:     await evalJs(`NOVA_FOX3.nfConsole.run(${JSON.stringify(line)})`);
+1796:     return (await evalJs("NOVA_FOX3.nfConsole.text()")).slice(before);
+1797:   }
+1798:   await key("`", "Backquote");
+1799:   await sleep(400);
+1800:   check("console: Backquote opens the in-game test console",
+1801:     await evalJs("NOVA_FOX3.nfConsole.isOpen()") === true &&
+1802:     await evalJs("document.getElementById('nfconsole').style.display") === "block");
+1803:   const leakNotes = await evalJs("NOVA_FOX3.state.notesPlayed");
+1804:   const leakPos = await evalJs("JSON.stringify(NOVA_FOX3.state.pos)");
+1805:   await send("Input.insertText", { text: "where" });
+1806:   await key("Enter", "Enter");
+1807:   await sleep(500);
+1808:   const whereOut = await evalJs("NOVA_FOX3.nfConsole.text()");
+1809:   check("console: a typed command runs and prints a live readout",
+1810:     whereOut.includes("> where") && whereOut.includes("scroll"));
+1811:   check("console: typing never reaches the game (no notes, no walking)",
+1812:     await evalJs("NOVA_FOX3.state.notesPlayed") === leakNotes &&
+1813:     await evalJs("JSON.stringify(NOVA_FOX3.state.pos)") === leakPos,
+1814:     `notes ${leakNotes} -> ${await evalJs("NOVA_FOX3.state.notesPlayed")}`);
+1815:   // A2-HARNESS: the expected EE is this build's own NF_SHIP_EE
+1816:   // token, read from the built HTML this run loaded — never a
+1817:   // hardcoded epoch. A build stamped with another EE still passes;
+1818:   // a version output naming any other EE still fails. (Falls back
+1819:   // to the token's on-screen stand, #ee-line, when the loaded URL
+1820:   // is not a local file.)
+1821:   const shipEE = (() => {
+1822:     try {
+1823:       const m = readFileSync(fileURLToPath(URL), "utf8")
+1824:         .match(/NF_SHIP_EE:(\d+)/);
+1825:       return m ? m[1] : null;
+1826:     } catch (e) { return null; }
+1827:   })() || (await evalJs("document.getElementById('ee-line').textContent"))
+1828:     .replace(/\D/g, "");
+1829:   check("console: version reports the build's ship EE",
+1830:     (await conRun("version")).includes(`EE ${shipEE}`),
+2060:       slopeOut.trim());
+2061:     check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+2062:       !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+2063:       !slopeOut.includes("anchored to the ground where the tune was played"),
+2064:       slopeOut.trim().split("\n").pop());
+2065:   }
+2066:   await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+2067:   const runallOut = await conRun("runall");
+2068:   await evalJs("localStorage.removeItem('nova-phox-token')");
+2069:   check("console: runall summarizes real counts, geometry among them",
+2070:     /runall: \d+ passed, \d+ failed, \d+ not run/.test(runallOut) &&
+2071:     runallOut.includes("geometry: pass"),
+2072:     runallOut.trim().split("\n").pop());
+2073:   await key("`", "Backquote");
+2074:   await sleep(200);
+2075:   check("console: Backquote closes it again",
+2076:     await evalJs("NOVA_FOX3.nfConsole.isOpen()") === false);
+2077:   const resumePos = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2078:   await keyDown("w", "KeyW");
+2079:   await sleep(900);
+2080:   await keyUp("w", "KeyW");
+2081:   const resumePos2 = await evalJs("({ x: NOVA_FOX3.state.pos.x, z: NOVA_FOX3.state.pos.z })");
+2082:   check("console: play resumes unbroken after it closes",
+2083:     Math.hypot(resumePos2.x - resumePos.x, resumePos2.z - resumePos.z) > 0.5,
+2084:     `${JSON.stringify(resumePos)} -> ${JSON.stringify(resumePos2)}`);
+2085:   // =====================================================================
+===PORTS FREE CHECK===
+PORT_9587_FREE
+PORT_9588_FREE
+PORT_9589_FREE
+PORT_9590_FREE
+PORT_9591_FREE
+PORT_9592_FREE
+===JENKINS LAST===
+/home/wbic16/nf-repo/hub-verify-ee1080-readonly.sh
+76
+---hub japi search---
+/home/wbic16/hub-japi.sh
+/home/wbic16/r8-japi-inspect.sh
+/home/wbic16/comp-japi.sh
+/home/wbic16/hubjapi.sh
+/home/wbic16/p4-japi.sh

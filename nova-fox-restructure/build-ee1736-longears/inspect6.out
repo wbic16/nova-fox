@@ -1,0 +1,281 @@
+=== stepBack + settle callers ===
+499:export const RECOIL_IMPULSE = 2.0; // _monsterStepBack's kick, in cells/tick of velocity
+2868:  _monsterSettle(m) {
+2909:  _monsterStepBack(m, away, impulse = RECOIL_IMPULSE) {
+2927:  // _monsterStepBack's ceiling-clamped impulse: velocity only, so
+2937:    this._monsterStepBack(m, away, impulse);
+3433:      this._monsterSettle(m); // F-GAME-51: held — it plants its feet and its velocity dies inside the tell
+3442:      this._monsterSettle(m); // F-GAME-51: held
+3445:      this._monsterSettle(m); // F-GAME-51: held
+3460:      this._monsterSettle(m); // F-GAME-51: held — the rush starts from a body at rest
+=== stepBack body ===
+  // player by RECOIL_IMPULSE, and the next integrations carry the
+  // body back ~1 cell before hunt steering recovers it — "one
+  // step back, not three" (EE 1034) in effect, as physics. The
+  // mesh flinch (recoilTicks) is untouched.
+  _monsterStepBack(m, away, impulse = RECOIL_IMPULSE) {
+    this._monsterKinematics(m);
+    const len = Math.hypot(away.x, away.y);
+    if (!(len > 0)) return;
+    m.vx += (away.x / len) * impulse;
+    m.vy += (away.y / len) * impulse;
+    // EE 1427/1429: even a kick may not put a body over the active ceiling.
+    const vm = Math.hypot(m.vx, m.vy);
+    if (vm > MONSTER_SPEED_CEILING && vm > 1e-12) {
+      m.vx *= MONSTER_SPEED_CEILING / vm; m.vy *= MONSTER_SPEED_CEILING / vm;
+    }
+  }
+
+
+  // F-GAME-96: a landed strike's recoil. The direction is away from
+  // the striker's cell (the cell strikeMonster was handed; the fox's
+  // last tick cell when none was named); with no direction there is
+  // no kick — the hit still counts. The kick itself is
+  // _monsterStepBack's ceiling-clamped impulse: velocity only, so
+  // the displacement that follows is integrated, terrain-clamped
+  // motion, never a teleport.
+  _monsterStrikeRecoil(m, strikerCell = null) {
+    const from = strikerCell || this._playerCell;
+    if (!from) return false;
+    this._monsterKinematics(m);
+    const away = { x: m.px - from.x, y: m.py - from.y };
+    if (!(Math.hypot(away.x, away.y) > 0)) return false; // the striker shares the thing's cell: no blow direction exists
+    const impulse = STRIKE_RECOIL_IMPULSE * (m.kind === "guardian" ? STRIKE_RECOIL_BOSS_FACTOR : 1);
+    this._monsterStepBack(m, away, impulse);
+    return true;
+  }
+
+  _monsterPassable(m, gx, gy) {
+    const bx = gx * 2 + 1, bz = gy * 2 + 1;
+    if (m.kind === "guardian") {
+      // The guardian keeps the hall.
+      return bx >= DUNGEON.x0 + 1 && bx <= DUNGEON.x1 - 1 &&
+        bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1;
+    }
+    // Surface things walk the surface AS EDITED: a step is fine if
+    // the ground — the replayed record's ground, not generation's
+    // ghost — doesn't jump by more than a body-height (EE 1088, P-3).
+    const cur = this.groundHeightAt(m.realmId, m.gx * 2 + 1, m.gy * 2 + 1);
+    const nxt = this.groundHeightAt(m.realmId, bx, bz);
+    return Math.abs(nxt - cur) <= 3;
+  }
+
+  // EE 1088 (P-3): the surface height of one block column in the
+  // world AS EDITED — the ground a monster stands on is the ground
+  // the player shaped. Layers resolve exactly as genChunk stamps
+  // them: local overrides over the geometry record (P-1's resolved
+  // layer, when this Subspace carries one) over base generation. A
+=== captain world block 4300-4405 ===
+// exactly. The kind id stays "guardian" — its phases (exact-thirds,
+// F-GAME-61), bared Heart and its gate, slam with its shipped Y-gate,
+// shadow-spit / roar repertoire, hp and fight tables are untouched;
+// this is its body, gait, timing and voice, rebuilt with care.
+// Teaching addition (§3.3): authority kept too long in the dark.
+// --- Proportion: the head is 8% too SMALL for the bulk (the inverse
+// of the Whistler's drift — the roster varies its direction).
+export const CAPTAIN_HEAD_BASE_D = 0.68; // the proportional head diameter for this bulk, local units
+export const CAPTAIN_HEAD_SCALE = 0.92; // head 8% too small: the stated drift
+export function captainHeadD() { return CAPTAIN_HEAD_BASE_D * CAPTAIN_HEAD_SCALE; }
+export const CAPTAIN_TOTAL_H = 1.9; // total standing height, local units (before the shipped 1.7 guardian scale)
+// --- The limp: the peg leg is on the WRONG side from the 1928 frames
+// (the mesh carries it on the side the frames do not), and the gait
+// asymmetry is built into the accel model: accel on the whole-leg
+// stride 100%, on the peg stride 62%. A stride is CAPTAIN_STRIDE_CELLS
+// of distance the body actually travelled (captainAdvanceStride is
+// fed _monsterMove's post-constraint moved distance), so the limp
+// scales acceleration ONLY — it never writes a position, never
+// changes a desired velocity's direction, and every displacement
+// still passes _monsterMove's constraint pass (_monsterEnterable:
+// the F-GAME-44 bubble plus _monsterPassable's guardian Hall bounds).
+// Composition (F-GAME-114): per-stride accel composes multiplicatively
+// inside monsterAccelFor, upstream of the desired-velocity ceiling
+// clamp and the constraint pass — no movement source in this design
+// displaces the body through walls.
+export const CAPTAIN_STRIDE_CELLS = 1.0; // one stride = one cell of travelled distance
+export const CAPTAIN_LIMP_WHOLE_FACTOR = 1.0; // accel on the whole-leg stride: 100%
+export const CAPTAIN_LIMP_PEG_FACTOR = 0.62; // accel on the peg stride: 62%
+export function captainStrideIsPeg(strideIndex) { return ((strideIndex || 0) % 2) === 1; } // strides alternate; the odd strides are the peg's
+export function captainAccelFactor(strideIndex) {
+  return captainStrideIsPeg(strideIndex) ? CAPTAIN_LIMP_PEG_FACTOR : CAPTAIN_LIMP_WHOLE_FACTOR;
+}
+export function captainAdvanceStride(m, movedCells) {
+  if (!m || !(movedCells > 0)) return m ? (m._captainStride || 0) : 0;
+  m._captainStrideAcc = (m._captainStrideAcc || 0) + movedCells;
+  while (m._captainStrideAcc >= CAPTAIN_STRIDE_CELLS) {
+    m._captainStrideAcc -= CAPTAIN_STRIDE_CELLS;
+    m._captainStride = (m._captainStride || 0) + 1;
+  }
+  return m._captainStride || 0;
+}
+// --- He NEVER blinks (the roster's blink rule: only the Captain
+// never blinks; the others blink wrong). No blink state exists for
+// him at all — this helper is the pin: at every time, both eyes open.
+export function captainBlinkState(tMs) { return { leftClosed: false, rightClosed: false }; }
+// --- Head lag: the head is a half-second behind the body in every
+// turn, then arrives ALL AT ONCE. While the body is turning, the
+// head wears the heading from CAPTAIN_HEAD_LAG_MS ago; the moment
+// the body stops turning, the head snaps to the body's heading.
+export const CAPTAIN_HEAD_LAG_MS = 500; // a half-second, exactly as designed
+export function captainHeadYaw(bodyYaw, laggedYaw, bodyTurning) {
+  return bodyTurning ? laggedYaw : bodyYaw;
+}
+// --- The still phase: between phases he stands still a full 3 s,
+// breathing audibly, doing nothing — while the grip closes on
+// nothing, slowly. The clock is pure; the view (syncCaptain) starts
+// it at each phase change (guardianPhase) and wears it.
+export const CAPTAIN_STILL_MS = 3000; // a full 3 s, exactly as designed
+export function captainStillActive(msSincePhaseChange) {
+  return msSincePhaseChange !== null && msSincePhaseChange !== undefined
+    && msSincePhaseChange >= 0 && msSincePhaseChange < CAPTAIN_STILL_MS;
+}
+// The Captain's own gesture clock (his legs swing on it; it freezes
+// whole in the still phase). His own helper — the Whistler's gesture
+// clock is the Whistler's, and none of his measures are reused here.
+export function captainGesturePhase(phase, moving, dtS) {
+  return moving ? phase + dtS * 7 : phase;
+}
+export function captainGripClose(msSincePhaseChange) {
+  if (msSincePhaseChange === null || msSincePhaseChange === undefined || msSincePhaseChange <= 0) return 0;
+  return Math.min(1, msSincePhaseChange / CAPTAIN_STILL_MS); // fully closed exactly as the still phase ends
+}
+// --- The face does not change at all when the Heart bares: one face
+// descriptor for every heart state — no blink, no expression shift.
+export function captainFaceFor(heartBared) {
+  return { blink: false, expression: "unchanged", eyesTrackFox: true };
+}
+// --- The mouth opens ONLY for the roar: a pure window after a roar.
+export const CAPTAIN_MOUTH_OPEN_MS = 700; // the roar's open window
+export function captainMouthOpen(msSinceRoar) {
+  if (msSinceRoar === null || msSinceRoar === undefined || msSinceRoar < 0) return 0;
+  if (msSinceRoar >= CAPTAIN_MOUTH_OPEN_MS) return 0;
+  return msSinceRoar < 120 ? msSinceRoar / 120 : 1; // opens over 120 ms, held, then shut
+}
+// --- Sound: no whistle — a low note, held, from nowhere in
+// particular, a fifth BELOW the Whistler's first note. The Whistler's
+// first note is whistleNoteHz(0) = WHISTLE_BASE_HZ (784 Hz); a
+// perfect fifth below is -7 semitones: 784 x 2^(-7/12) = 523.25 Hz.
+export const CAPTAIN_NOTE_INTERVAL_SEMITONES = -7; // a perfect fifth below
+export const CAPTAIN_NOTE_HOLD_MS = 2600; // held, not phrased
+export const CAPTAIN_NOTE_GAIN = 0.1;
+export function captainNoteHz() { return whistleNoteHz(0) * Math.pow(2, CAPTAIN_NOTE_INTERVAL_SEMITONES / 12); }
+// His peg strikes the floor a SIXTEENTH late against his step cycle.
+export const CAPTAIN_STEP_CYCLE_MS = 1300; // two world ticks (650 ms) per full step cycle
+export const CAPTAIN_PEG_LATE_FRACTION = 1 / 16; // a sixteenth late, exactly as designed
+export function captainPegStrikeDelayMs(stepCycleMs) { return stepCycleMs * CAPTAIN_PEG_LATE_FRACTION; }
+// The roar is pitched a quarter-tone under the Hall's own resonance.
+// The Hall's resonance is a named design constant of this build (the
+// low mode of the Hall's volume); a quarter-tone is -50 cents — the
+// Captain's OWN constant, not the Whistler's flat-fifth constant.
+export const CAPTAIN_HALL_RESONANCE_HZ = 98; // the Hall's own low resonance, Hz
+export const CAPTAIN_ROAR_CENTS = -50; // a quarter-tone under
+export function captainRoarHz() { return CAPTAIN_HALL_RESONANCE_HZ * Math.pow(2, CAPTAIN_ROAR_CENTS / 1200); }
+
+// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+// redesigned per MONSTER-REDESIGN-UNCANNY §3.2 — Shepard's 1926 bear
+=== pillar mesh 5795-5895 ===
+    const dustShades = [0x2a2418, 0x33291a, 0x23231f, 0x3a2f1e];
+    dustShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.5), slabMat);
+      slab.position.set(-0.5 + i * 0.33, 0.72, (i % 2 === 0 ? 0.18 : -0.18));
+      g.add(slab);
+    });
+  }
+  if (kind === "pillar") {
+    // THE PILLAR: a dark-thing body drawn tall and narrow like a
+    // standing pillar — columnar, capital-crowned; a flat capital
+    // slab across the top in flag-brick shades so at a distance it
+    // reads as one more pillar of the realm until it steps off its
+    // post; the shared eye pair sits high, just under the capital.
+    // A low plinth, deliberately smaller than the bracehold's
+    // terrace plinth: the bracehold plants, the pillar stands.
+    // NO PointLight of its own — the husk owns the low light.
+    dark.color.set(0x0e1016);
+    body.scale.set(0.8, 1.45, 0.8);
+    body.position.y = 1.05;
+    const capitalMat = mat(0x2f2a20, 0x1a1408, 0.3);
+    const capital = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.18, 1.0), capitalMat);
+    capital.position.y = 1.82;
+    g.add(capital);
+    const capShades = [0x383126, 0x272219, 0x40382a];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.3), slabMat);
+      slab.position.set(-0.3 + i * 0.3, 1.68, (i % 2 === 0 ? 0.3 : -0.3));
+      g.add(slab);
+    });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 1.1), legMat);
+    plinth.position.y = 0.08;
+    g.add(plinth);
+  }
+  if (kind === "mesa") {
+    // THE MESA: a dark-thing body drawn low, wide and flat-topped
+    // like a mesa — a broad sandstone cap slab across the top in
+    // gold-sandstone shades so at a distance it reads as one more
+    // step of the terrace until it moves; the shared eye pair sits
+    // low, under the cap's edge. Wider and flatter than the
+    // bracehold: the bracehold plants on a terrace, the mesa is
+    // one. NO PointLight of its own — the husk owns the low light.
+    dark.color.set(0x120e08);
+    body.scale.set(1.5, 0.6, 1.3);
+    body.position.y = 0.62;
+    const capShades = [0x9a7a44, 0x8a6a38, 0xa8894f, 0x7a5c30];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 1.4), slabMat);
+      slab.position.set(0, 0.9 + i * 0.05, 0);
+      g.add(slab);
+    });
+  }
+  if (kind === "moss") {
+    // THE MOSS: a dark-thing body drawn low and wide like a mat
+    // — a broken cap of moss slabs across the crown in the
+    // realm's own greens, so at a distance it reads as one more
+    // moss patch of the Elven dressing until it moves; the shared
+    // eye pair sits low at the mat's front edge. Patterned on the
+    // thicket branch (the same realm family). NO PointLight of
+    // its own — the husk owns the low light.
+    dark.color.set(0x0d150b);
+    body.scale.set(1.15, 0.5, 1.15);
+    body.position.y = 0.5;
+    const capShades = [0x4a6a34, 0x5a7a3e, 0x3c5a2a, 0x6a8a48];
+    const capSpots = [[-0.3, -0.28], [0.3, -0.26], [-0.27, 0.29], [0.29, 0.27]];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x14200c, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.34), slabMat);
+      slab.position.set(capSpots[i][0], 0.78 + (i % 2) * 0.03, capSpots[i][1]);
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE HONEYBEAR", epithet: "the glimmer, kept too long in the dark — not everything slow is safe, and not everything familiar is itself; strike when it shows itself" }, // THE HONEYBEAR (F-GAME-90 slice 3): the redesign renames him on his own card
+  guardian: { name: "THE CAPTAIN", epithet: "the guardian of the Unexpected Hall — authority kept too long in the dark; strike at the Heart when it bares" }, // THE CAPTAIN (F-GAME-90 slice 2): the redesign renames him on his own card
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE PILLAR", epithet: "a glimmer that learned the ni-knight — it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" },
+  mesa: { name: "THE MESA", epithet: "a glimmer that learned the logos — a table of gold sandstone that shows itself one phase in three and is thinner than it looks; hold the ten-pace band where its spit cannot reach, let it close, and finish it in two strikes on its lunge" },
+  moss: { name: "THE MOSS", epithet: "a glimmer that learned the elven shade — it does not chase you, it creeps to the moss on the way you are going and lies there; break your line so its post is worthless, and strike on the spit beat, never on its opening guard" },
+};

@@ -1,0 +1,66 @@
+  armLoginGuard(cx, cy) {
+    this.loginGuard = { x: cx, y: cy, ticksLeft: LOGIN_GUARD_TICKS };
+    for (const m of this.monsters) {
+      if ((m.kind === "surface" || m.kind === "husk" || m.kind === "bracehold") && m.engaged) this._disengage(m);
+    }
+    this.log("login-guard", `${cx * 2 + 1},${cy * 2 + 1}`,
+      "the fox arrives under guard — the threshold holds while he finds his feet");
+  }
+
+  // F-GAME-41 (EE 1364): turn the monster's heading toward a cell
+  // by at most the turn cap. A monster with no heading yet (it has
+  // never hunted) takes the desired heading whole — that is its
+  // engagement facing, not a turn. Standing on the target cell
+  // turns nothing: there is no direction to face.
+  _turnMonster(m, tx, ty) {
+    if (tx === m.gx && ty === m.gy) return;
+    const desired = Math.atan2(ty - m.gy, tx - m.gx);
+    m.heading = turnHeadingToward(m.heading, desired);
+  }
+
+  // EE 1088 (P-3): the search. The pack has lost the fox; it goes to
+  // where he was last known and works the ground briefly — a ring of
+  // waypoints around the place, time-sliced so one unreachable point
+  // (a trench the player dug is a wall to the searcher too) never
+  // eats the whole search — then gives up: the memory clears and the
+  // shipped drift home resumes. Written in the log at both ends.
+  _monsterSearch(m, speed) {
+    if (m.mode === "hunt") {
+      m.mode = "search";
+      m.searchTicks = SEARCH_TICKS;
+      this.log("search", `${realmById(m.realmId).name} ${m.lastKnown.x * 2 + 1},${m.lastKnown.y * 2 + 1}`,
+        "the pack has lost the fox — it searches where he was last known");
+    }
+    if (--m.searchTicks <= 0) {
+      m.mode = null;
+      m.lastKnown = null;
+      m.searchTicks = 0;
+      this.log("give-up", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
+        "the search cools — the pack disperses, each to where it rose");
+      return;
+    }
+    const lk = m.lastKnown;
+    let tx = lk.x, ty = lk.y;
+    if (m.gx === lk.x && m.gy === lk.y) {
+      // At the place: work the ring. The slice turns every 15 ticks.
+      const RING = [[2, 0], [0, 2], [-2, 0], [0, -2],
+                    [2, 2], [-2, 2], [2, -2], [-2, -2]];
+      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+      tx = lk.x + RING[idx][0];
+      ty = lk.y + RING[idx][1];
+      if (m.gx === tx && m.gy === ty) return; // holding this waypoint
+    }
+    for (let step = 0; step < speed; step++) this._monsterStep(m, tx, ty);
+  }
+
+  // --- monsters ------------------------------------------------------------
+
+  spawnMonster(realmId, gx, gy, kind) {
+    const m = {
+      id: ++this._monsterSeq, realmId, gx, gy, kind,
+      nativeRealmId: realmId, // where it rose; carrying never rewrites this
+      hx: gx, hy: gy, // where it rose; where it rests (v5 despawn)
+      restTicks: 0,
+      // EE 1088 (P-3): the pack's memory — where the fox was last
+      // known, and what the thing is doing about it.
+      mode: null, lastKnown: null, searchTicks: 0,

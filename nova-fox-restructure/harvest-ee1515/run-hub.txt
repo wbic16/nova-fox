@@ -1,0 +1,234 @@
+hub-check exit=0
+extra exit=0
+jenkins exit=0
+PWD=/home/wbic16/nf-repo
+UNIX_NOW=1795963056
+EE_NOW=1514
+FETCH_EXIT=0
+HEAD=97d43ad9e7f92dd8f9e55dd5b453d48e41289b9a
+HEAD_SHORT=97d43ad
+HEAD_SUBJECT=demo97: stamp NF_SHIP_EE:1513
+ORIGIN_EXO=97d43ad9e7f92dd8f9e55dd5b453d48e41289b9a
+BRANCH=exo
+REMOTE_EXO_LSREMOTE:
+97d43ad9e7f92dd8f9e55dd5b453d48e41289b9a	refs/heads/exo
+TRACKED_DIRTY_COUNT=0
+REBASE_NEEDED_PER_FILE:
+BUILD-QUEUE.md:0
+JOY-BANTER-DRAFT-EMISE.md:0
+JOY-BANTER.md:0
+MR-ENTRY.md:0
+README.md:0
+REBASE_NEEDED_TOTAL=0
+BUILDS_LIST:
+demo
+demo2
+demo3
+demo4
+demo5
+demo6
+demo7
+demo8
+demo9
+demo10
+demo11
+demo12
+demo13
+demo14
+demo15
+demo16
+demo17
+demo18
+demo19
+demo20
+demo21
+demo22
+demo23
+demo24
+demo25
+demo26
+demo27
+demo28
+demo29
+demo30
+demo31
+demo32
+demo33
+demo34
+demo35
+demo36
+demo37
+demo38
+demo39
+demo40
+demo41
+demo42
+demo43
+demo44
+demo45
+demo46
+demo47
+demo48
+demo49
+demo50
+demo51
+demo52
+demo53
+demo54
+demo55
+demo56
+demo57
+demo58
+demo59
+demo60
+demo61
+demo62
+demo63
+demo64
+demo65
+demo66
+demo68
+demo69
+demo70
+demo71
+demo72
+demo73
+demo74
+demo75
+demo76
+demo77
+demo78
+demo79
+demo80
+demo81
+demo82
+demo85
+demo86
+demo88
+demo90
+demo91
+demo92
+demo93
+demo94
+demo95
+demo96
+demo97
+HIGHEST_DEMO:
+demo97
+97
+===EXTRA===
+TOPLEVEL_MD:
+./BUILD-QUEUE.md
+./JOY-BANTER-DRAFT-EMISE.md
+./JOY-BANTER.md
+./MR-ENTRY.md
+./README.md
+MR_ENTRY_PRESENT:
+yes
+8675 MR-ENTRY.md
+# MR — Nova Fox LEG B: X-FACTOR GAME SURFACES (EE 1351)
+
+- **Item:** X factor — the game-surface halves of the WELCOME and
+  CREDIT-FLAG legs (X-FACTOR-DESIGN.md §7 legs 3+4, game-tree
+  halves only; the gateway halves landed EE 1340).
+- **Base:** c51efdd (branch `encounter`; unit baseline 1238/0,
+  re-verified in this worktree at EE 1350).
+- **Branch / worktree:** `x-surfaces` in ~/nf-xsurfaces (hub).
+- **Producer stance:** merge-ready delta only. NOT staged, NOT
+  stamped (NF_SHIP_EE token untouched — index.html still carries
+  exactly one `NF_SHIP_EE:1333`, its base value), NOT pushed. No
+  e2e run — Jenkins is the consumer's gate.
+
+## Unit
+
+- Before: **1238 passed, 0 failed** (base c51efdd, verified in
+  this worktree before any edit, EE 1350).
+- After: **1266 passed, 0 failed** (`node test3.mjs`,
+  builds/demo73, hub-side) — +28 pins, all `xfactor:`.
+- No re-pins: no existing pin was touched, weakened, or removed.
+- Mutation check (EE 1351, scratch copy, not committed): removing
+  the accrual multiplier and inverting the welcome beat condition
+  failed 7 of the new pins — the pins are live, not tautologies.
+
+## What was built
+
+- **New pure module `builds/demo73/xfactor.js`** (collectibles.js
+  discipline: no DOM, no storage, no clock, no network; inlined by
+  build3.py after collectibles.js):
+  - `parseXFactorAnswer` — the gateway's session read-back
+    (POST /api/v2/xfactor answer, gateway.py EE 1339 shape),
+    parsed defensively: a malformed answer parses to null and
+    folds nothing.
+  - `applyXFactorAnswer` — folds one answer into the session view
+    and returns what the surface must render NOW. The welcome
+    beat is handed back EXACTLY ONCE: only when the read-back's
+    welcome state is `"beat"` (the gateway's fresh-grant word —
+    not merely "has a grant") and this boot has not rendered it.
+    A `"standing"` answer (every later granted login) hands back
+    no beat; the copy line stands as state.
+AUDIT_PRESENT_NFREPO:
+no
+CONSOLES_TMP:
+-rw-rw-r-- 1 wbic16 wbic16 28929 Nov 29 07:22 /tmp/e2e100-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 28917 Nov 29 08:25 /tmp/e2e102-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27406 Nov 28 23:52 /tmp/e2e1438-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27063 Nov 29 01:20 /tmp/e2e1450-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24413 Nov 28 17:14 /tmp/e2e65-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24487 Nov 28 17:22 /tmp/e2e66-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24449 Nov 28 18:07 /tmp/e2e69-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 21708 Nov 28 19:33 /tmp/e2e72-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24867 Nov 28 19:52 /tmp/e2e73-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 24867 Nov 28 20:53 /tmp/e2e75-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27514 Nov 28 21:51 /tmp/e2e77-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 27059 Nov 28 22:08 /tmp/e2e78-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 26921 Nov 28 22:27 /tmp/e2e79-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 26921 Nov 29 02:01 /tmp/e2e87-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 26927 Nov 29 03:07 /tmp/e2e89-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29216 Nov 29 04:17 /tmp/e2e92-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29856 Nov 29 05:09 /tmp/e2e94-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29219 Nov 29 05:23 /tmp/e2e95-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 28849 Nov 29 06:11 /tmp/e2e97-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 29543 Nov 29 07:02 /tmp/e2e99-console.txt
+-rw-rw-r-- 1 wbic16 wbic16 28917 Nov 29 08:25 /tmp/e2e-build-console.txt
+console102 lines=315 md5=162175293e994b3ea3a44fb31fba2f82
+console102 crossed_false=1
+console102 foxvision=10
+console102 riftslope=0
+[2026-11-29T14:25:24.083Z]   .. crossHomeToNova attempt 1 failed; retrying
+[2026-11-29T14:25:24.083Z] 265 passed, 0 failed
+[2026-11-29T14:25:24.083Z] E2E-SUMMARY: 265 passed, 0 failed
+DEMO97_PRESENT:
+builds/demo97
+DEMO98_PRESENT:
+absent
+DEMO99_PRESENT:
+absent
+===JENKINS===
+TOKEN_LEN=34
+{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","lastBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"number":102,"result":"SUCCESS","timestamp":1795962002424},"lastCompletedBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","number":102},"lastFailedBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","number":99},"lastSuccessfulBuild":{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","number":102},"nextBuildNumber":103}
+HTTP=200
+CURL_EXIT=0
+=== BUILD 101 api ===
+{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"duration":321707,"number":101,"result":"SUCCESS","timestamp":1795961002370}
+HTTP=200
+=== BUILD 101 consoleText pattern ===
+console curl exit=0 bytes=28918
+lines=315
+foxvision_count=10
+riftslope_count=0
+crossed_false=1
+[2026-11-29T14:08:44.023Z]   .. crossHomeToNova attempt 1 failed; retrying
+[2026-11-29T14:08:44.023Z] 265 passed, 0 failed
+[2026-11-29T14:08:44.023Z] E2E-SUMMARY: 265 passed, 0 failed
+=== BUILD 102 api ===
+{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowRun","building":false,"duration":321714,"number":102,"result":"SUCCESS","timestamp":1795962002424}
+HTTP=200
+=== BUILD 102 consoleText pattern ===
+console curl exit=0 bytes=28917
+lines=315
+foxvision_count=10
+riftslope_count=0
+crossed_false=1
+[2026-11-29T14:25:24.083Z]   .. crossHomeToNova attempt 1 failed; retrying
+[2026-11-29T14:25:24.083Z] 265 passed, 0 failed
+[2026-11-29T14:25:24.083Z] E2E-SUMMARY: 265 passed, 0 failed

@@ -1,0 +1,64 @@
+--- BASE demo116 test3.mjs last 14 lines (numbered from file end) ---
+     1	    const bad = loadQuestGiverState({ active: "nobody", progress: -3, baseline: 1.9, completed: ["seren", "ghost"], offered: "x" });
+     2	    check("F-GAME-84 S1 pin: a corrupt record sanitises (unknown giver drops, counts clamp)",
+     3	      bad.active === null && bad.progress === 0 && JSON.stringify(bad.completed) === '["seren"]');
+     4	    check("F-GAME-84 S1 pin: NEW_GAME_KEYS includes the quest-giver key deliberately",
+     5	      game.slice(game.indexOf("const NEW_GAME_KEYS"), game.indexOf("];", game.indexOf("const NEW_GAME_KEYS"))).includes('"nova-phox-quest-givers"'));
+     6	    check("F-GAME-84 S1 pin: glue persists via the shipped LS idiom under QG_LS_KEY",
+     7	      game.includes('LS.get(QG_LS_KEY, null)') && game.includes("LS.set(QG_LS_KEY, qgState)"));
+     8	    check("F-GAME-84 S1 pin: build3 inlines questgivers.js as a module part",
+     9	      build.includes('read("questgivers.js")') && build.includes('"questgivers"'));
+    10	  }
+    11	}
+    12	
+    13	console.log(`\n${pass} passed, ${fail} failed`);
+    14	process.exit(fail ? 1 : 0);
+--- D1 demo115 test3.mjs: find D1 block start, show its first 6 + last 10 ---
+12100:// === D1 (F-GAME-88, EE 1586): surface the loop's readout ===
+     1	    hud.includes("scoreFloaterText(scoreFloaterPrev, scoreNowD1)") &&
+     2	    hud.includes("if (scoreFloatD1) coinFloater(scoreFloatD1);") &&
+     3	    hud.includes("scoreFloaterPrev = scoreNowD1;") &&
+     4	    hud.indexOf("coinFloater(scoreFloatD1)") < hud.indexOf('("scoreline")'));
+     5	  check("D1 pin: the material-yield floater idiom the pattern follows is untouched",
+     6	    d1Game.includes("coinFloater(`+${yielded[b]} ${def.name} \u2014 in your pack`)"));
+     7	}
+     8	
+     9	console.log(`\n${pass} passed, ${fail} failed`);
+    10	process.exit(fail ? 1 : 0);
+--- XS1 demo117 test3.mjs: find XS1 block start + last 10 ---
+12355:// ---------- ExoSand XS-1 (F-GAME-77, EE 1588): warm sand ----------
+12462:  const thermSrc = worldSrc.slice(worldSrc.indexOf("ExoSand XS-1"), worldSrc.indexOf("export function heightAt"));
+     1	    glueSrc.includes('getAttribute("color")') && glueSrc.includes("needsUpdate") &&
+     2	    !glueSrc.includes("buildChunkMesh") && !glueSrc.includes("ensureChunk"));
+     3	  check("XS-1 pin: the teaching beat is wired in the guide chain's idiom, exactly at firstWarm",
+     4	    gameSrc.includes('playBeat("BEAT-warmsand")') &&
+     5	    gameSrc.includes('toast(BEAT_LINES["BEAT-warmsand"]') &&
+     6	    gameSrc.includes('"BEAT-warmsand": "The sand is warming under your paws'));  
+     7	}
+     8	
+     9	console.log(`\n${pass} passed, ${fail} failed`);
+    10	process.exit(fail ? 1 : 0);
+--- what precedes each new block in its prod file (6 lines before block start) ---
+D1 start=12100
+     1	    check("F-GAME-84 S1 pin: glue persists via the shipped LS idiom under QG_LS_KEY",
+     2	      game.includes('LS.get(QG_LS_KEY, null)') && game.includes("LS.set(QG_LS_KEY, qgState)"));
+     3	    check("F-GAME-84 S1 pin: build3 inlines questgivers.js as a module part",
+     4	      build.includes('read("questgivers.js")') && build.includes('"questgivers"'));
+     5	  }
+     6	}
+     7	
+     8	// === D1 (F-GAME-88, EE 1586): surface the loop's readout ===
+     9	// Design: DOPAMINE-LOOP-DESIGN.md \u00a71 + \u00a77/D1. The score line
+    10	// and the quest line leave the extras gate; a score rise floats
+XS1 start=12355
+     1	      game.includes('LS.get(QG_LS_KEY, null)') && game.includes("LS.set(QG_LS_KEY, qgState)"));
+     2	    check("F-GAME-84 S1 pin: build3 inlines questgivers.js as a module part",
+     3	      build.includes('read("questgivers.js")') && build.includes('"questgivers"'));
+     4	  }
+     5	}
+     6	
+     7	
+     8	// ---------- ExoSand XS-1 (F-GAME-77, EE 1588): warm sand ----------
+     9	{
+    10	  const sub = new Subspace();
+=== DIAG3 DONE ===

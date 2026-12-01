@@ -1,0 +1,31 @@
+  totalLife() {
+    let n = 0;
+    for (const s of this.scrolls.values()) n += this.lifeOf(s);
+    return n;
+  }
+  // The escalation law, demo measure: monster speed follows the size
+  // of the living world — Life-cell total across opened scrolls.
+  monsterSpeed() {
+    if (this.genesisLife === null) return 1;
+    return this.totalLife() >= this.genesisLife * 2 ? 2 : 1;
+  }
+
+  // Read one Life cell in GLOBAL cell coords (crosses scroll borders
+  // transparently — this is what makes the physics non-local).
+  cellAlive(realmId, gx, gy, create = false) {
+    const sx = Math.floor(gx / LIFE_N), sy = Math.floor(gy / LIFE_N);
+    const s = this.getScroll(realmId, sx, sy, create);
+    if (!s) return 0;
+    const lx = gx - sx * LIFE_N, ly = gy - sy * LIFE_N;
+    return s.grid[ly * LIFE_N + lx];
+  }
+  // Density of living cells in the 3x3 neighborhood of a global cell.
+  cellDensity(realmId, gx, gy) {
+    let n = 0;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++)
+        n += this.cellAlive(realmId, gx + dx, gy + dy, false);
+    return n;
+  }
+
+  // --- physics tick ------------------------------------------------------

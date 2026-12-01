@@ -1,0 +1,637 @@
+      seam.rotation.x = Math.PI / 2;
+      earG.add(seam);
+      const earGeo = new THREE.BoxGeometry(0.17, LONGEARS_EAR_H, 0.17);
+      earGeo.translate(0, LONGEARS_EAR_H / 2, 0);
+      const ear = new THREE.Mesh(earGeo, mat(0x060608, 0x000000, 0)); // a black ear column
+      earG.add(ear);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), mat(0x060608, 0x000000, 0));
+      tip.position.set(0.05, LONGEARS_EAR_H, 0);
+      earG.add(tip);
+      g.add(earG);
+      if (sd > 0) longearsEars.fox = earG; else longearsEars.behind = earG;
+    }
+    g.userData.longearsFace = faceG;
+    g.userData.longearsFaceMats = longearsFaceMats;
+    g.userData.longearsEyes = longearsEyes;
+    g.userData.longearsEyeLids = longearsEyeLids;
+    g.userData.longearsEars = longearsEars;
+  }
+  if (kind === "mesa") {
+    // THE MESA: a dark-thing body drawn low, wide and flat-topped
+    // like a mesa — a broad sandstone cap slab across the top in
+    // gold-sandstone shades so at a distance it reads as one more
+    // step of the terrace until it moves; the shared eye pair sits
+    // low, under the cap's edge. Wider and flatter than the
+    // bracehold: the bracehold plants on a terrace, the mesa is
+    // one. NO PointLight of its own — the husk owns the low light.
+    dark.color.set(0x120e08);
+    body.scale.set(1.5, 0.6, 1.3);
+    body.position.y = 0.62;
+    const capShades = [0x9a7a44, 0x8a6a38, 0xa8894f, 0x7a5c30];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x1a1408, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.16, 1.4), slabMat);
+      slab.position.set(0, 0.9 + i * 0.05, 0);
+      g.add(slab);
+    });
+  }
+  if (kind === "moss") {
+    // THE MOSS: a dark-thing body drawn low and wide like a mat
+    // — a broken cap of moss slabs across the crown in the
+    // realm's own greens, so at a distance it reads as one more
+    // moss patch of the Elven dressing until it moves; the shared
+    // eye pair sits low at the mat's front edge. Patterned on the
+    // thicket branch (the same realm family). NO PointLight of
+    // its own — the husk owns the low light.
+    dark.color.set(0x0d150b);
+    body.scale.set(1.15, 0.5, 1.15);
+    body.position.y = 0.5;
+    const capShades = [0x4a6a34, 0x5a7a3e, 0x3c5a2a, 0x6a8a48];
+    const capSpots = [[-0.3, -0.28], [0.3, -0.26], [-0.27, 0.29], [0.29, 0.27]];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x14200c, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.34), slabMat);
+      slab.position.set(capSpots[i][0], 0.78 + (i % 2) * 0.03, capSpots[i][1]);
+      g.add(slab);
+    });
+  }
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  return g;
+}
+
+// The featured introduction (feedback #8): the first time a kind of
+// thing shows itself, the world presents it — name card, a held
+// breath, and no harm from it while it is being introduced.
+const MONSTER_INTROS = {
+  wisp: { name: "THE TRAINING WISP", epithet: "pale, patient, harmless — learn the strike on it" },
+  surface: { name: "THE HONEYBEAR", epithet: "the glimmer, kept too long in the dark — not everything slow is safe, and not everything familiar is itself; strike when it shows itself" }, // THE HONEYBEAR (F-GAME-90 slice 3): the redesign renames him on his own card
+  guardian: { name: "THE CAPTAIN", epithet: "the guardian of the Unexpected Hall — authority kept too long in the dark; strike at the Heart when it bares" }, // THE CAPTAIN (F-GAME-90 slice 2): the redesign renames him on his own card
+  husk: { name: "THE CINDER HUSK", epithet: "a glimmer that burned and did not go out — slow, deaf to the flute, and hard to fell" },
+  flicker: { name: "THE WHISTLER", epithet: "the flicker, kept too long in the dark — it whistles the songs from home, a little wrong; strike it on the stop, and do not trust the grin" },
+  bracehold: { name: "THE BRACEHOLD", epithet: "a glimmer that holds its ground — never strike it from the front while it is set; circle behind it, or strike on the unbraced beat" },
+  undercut: { name: "THE UNDERCUT", epithet: "a glimmer that lives in the cut — its spit comes at you low, and its kin answer every blow" },
+  stratum: { name: "THE STRATUM", epithet: "a glimmer that learned the bands — it runs to where you are going, and its first beat is a guard; break its line, and strike on the unguarded beat" },
+  thicket: { name: "THE THICKET", epithet: "a glimmer that learned the thicket — it is never alone in the dense wood; its first beat is a guard, so close on the spit beat and strike true on the lunge" },
+  withe: { name: "THE WITHE", epithet: "a glimmer that learned the willow — it hangs in the long strands and comes down them fast; its spit falls short, so stand off at ten paces and strike on the spit beat, never the guard" },
+  bloom: { name: "THE BLOOM", epithet: "a glimmer that learned the orchid — it blooms in view in the lushest ground and does not hide; its spit comes first at full range, so close on the lunge and strike early, never on its closing guard" },
+  reach: { name: "THE REACH", epithet: "a glimmer that learned the plain — it does not chase you, it crosses to where you are going; its spit reaches only nine, so the ten-pace band is safe footing, but never run a straight line on the flat" },
+  pale: { name: "THE PALE", epithet: "a glimmer that learned the halycon — the brightest light in the world could not burn it off; it stays in view and comes straight across the bare flats, so close and finish it in two strikes, never trade shots at range" },
+  pillar: { name: "THE LONG-EARS", epithet: "the pillar of ni-knight, kept too long in the dark — stillness is a posture, not an absence; it does not chase you, it takes its post on the way you are going and stands in plain view among the pillars; break your line so its post is worthless, and strike on the lunge or the spit, never on its opening guard" }, // THE LONG-EARS (F-GAME-90 slice 4): the redesign renames him on his own card
+  mesa: { name: "THE MESA", epithet: "a glimmer that learned the logos — a table of gold sandstone that shows itself one phase in three and is thinner than it looks; hold the ten-pace band where its spit cannot reach, let it close, and finish it in two strikes on its lunge" },
+  moss: { name: "THE MOSS", epithet: "a glimmer that learned the elven shade — it does not chase you, it creeps to the moss on the way you are going and lies there; break your line so its post is worthless, and strike on the spit beat, never on its opening guard" },
+};
+function startIntro(kind) {
+  if (state.introduced.has(kind)) return;
+  state.introduced.add(kind);
+  LS.set("nova-phox-introduced", [...state.introduced]);
+  state.introKind = kind;
+  state.introUntil = performance.now() + 2100;
+  const intro = MONSTER_INTROS[introKindKey(kind)];
+  const card = $("introcard");
+  $("intro-name").textContent = intro.name;
+  $("intro-epithet").textContent = intro.epithet;
+  const ic = $("intro-portrait");
+  if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
+===syncMonster head===
+430:    // sine with its sub-octave shadow; no phrase, no falloff games.
+1336://     `new window.Audio(...)`, which the shadow cannot reach. (The
+1793:  "BEAT-guardian-kill": "(Winds of Change) The ... shadow is ... gone, Fox! You've done it! The hall is quiet, Nova Prime calls to you. Another piece of Nova Heart is near.",
+1928:  if (pal.sunI >= 1.7) tags.push("bright");
+4222:let scene, camera, renderer, hemi, sun, swoosh = null;
+4252:  sun = new THREE.DirectionalLight(0xbfe3ff, 1.6);
+4253:  sun.position.set(40, 80, 25);
+4254:  scene.add(sun);
+4349:  sun.color.set(pal.sun);
+4350:  sun.intensity = pal.sunI * sunGradeFor(realmId); // F-GAME-110: the day grade rides the elevation
+4351:  const _sd = sunDirFor(realmId); // F-GAME-110: each realm's sun stands in its own place
+4352:  sun.position.set(_sd.position[0], _sd.position[1], _sd.position[2]);
+5215:    // (syncCaptain drives them from captainGripClose).
+5248:    // (syncCaptain's lagged head carries them); he never blinks.
+5277:    // (syncCaptain, from captainMouthOpen). Behind it, teeth —
+5296:    // nose: a small soft plane at the mouth, driven by syncCaptain
+5298:    // fog is syncCaptain's to fade, not the glimpse fade's.
+5319:    g.userData.captainFace = headG; // the face itself: syncCaptain never re-expresses it (captainFaceFor)
+5375:    // belly is the breath's target (syncHoneybear swells it);
+5415:    // glimpse fade's mat list never holds them; syncHoneybear
+5417:    // (6 degrees, never correcting) is syncHoneybear's to wear
+5446:    // its own group so the gaze (syncHoneybear) can wear the
+5517:    // at each stop (syncMonsterMeshes), dark while it runs:
+5695:    // the body stretched long and sunk low, a pale scored line along
+5783:    // shadow on the flat until it turns across your path; the
+5790:    const shadowShades = [0x1a160c, 0x211c10, 0x14110a, 0x262013];
+5791:    shadowShades.forEach((shade, i) => {
+6085:    : sub.groundHeightAt(m.realmId, bx, bz) + 1; // F-GAME-44 (EE 1446): the mesh stands on the EDITED ground — the ground _monsterPassable reads — never sunk in (or floating off) carved or built geometry (was heightAt: unedited generation)
+6093:function cuteMotion(m, mesh, now, dt) {
+6176:// wears them. F-GAME-97 composition: syncCaptain writes ONLY the
+6183:function syncCaptain(m, mesh, now, dt) {
+6260:// the mesh wears them. F-GAME-97 composition: syncHoneybear writes
+6276:function syncHoneybear(m, mesh, now, dt) {
+6325:function syncLongEars(m, mesh, now, dt) {
+6370:function syncMonsterMeshes(dt) {
+6547:      if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
+6548:      if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
+6549:      if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
+7064:    * (foxInMelt(xsMeltLayer, xsThermalField, Math.floor(state.pos.x), Math.floor(state.pos.z)) ? MELT_WADE_FACTOR : 1); // XS-2: wading — sunk in his own melt, the fox is slowed
+7276:// red burn (monsterHitAt, in syncMonsterMeshes) is unreadable when
+7512:      if (ev.action === "spit" || ev.action === "shadow-spit") sfx.noise({ peak: 0.18, decay: 0.14, freq: 1500 });
+7739:// per frame from syncMonsterMeshes, which already walks the living.
+8185:  monsterHitAt.set(best.id, performance.now()); // EE 1023: it turns red (syncMonsterMeshes)
+8653:  const psun = new THREE.DirectionalLight(pal.sun, pal.sunI);
+8654:  psun.position.set(40, 80, 25);
+8655:  pscene.add(psun);
+9084:  // but nothing lights it in there: the world's hemisphere and sun
+9308:// the Workshop's register (a shadow-line in the light register, a
+10841:    ["Sand Power", `${keyName(BIND.sandMelt)} — melt the sand around you for ${MELT_FLUX_COST} flux: it slumps, flows downhill and pools, and you wade in it, sunk and slowed. Defeating monsters charges the flux it spends (+${FLUX_PER_DEFEAT} a defeat).`, xsSandSkill.held ? "yours — a skill, not a thing" : "not yet yours — a skill, not a thing"],
+12397:  cx.shadowColor = "rgba(0,0,0,0.85)"; cx.shadowBlur = 6;
+12455:// lerp discipline syncMonsterMeshes keeps, over the relay's
+13673:  syncMonsterMeshes(dt);
+14836:    sunPos: sun ? sun.position.toArray() : null, sunI: sun ? sun.intensity : null }), // F-GAME-110/111/112 probes
+===world honeybear/longears blocks===
+export const FLICKER_STOP_TICKS = 6;
+export const FLICKER_SNARED_STOP_TICKS = 10;
+export function flickerCycleTicks(snared) {
+  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+}
+export function flickerRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
+}
+
+// THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker redesigned
+// per MONSTER-REDESIGN-UNCANNY §3.1 — the 1928 mouse (Steamboat Willie
+// iteration, public domain 2024): round ears, long thin tail, button
+// shorts, oversized shoes, BARE knuckled hands, subspace monochrome.
+// The wrongness is measured, and the measures live here as named
+// constants + pure helpers so the suite can pin them exactly. The
+// kind id stays "flicker" — its phase behaviour, fight tables, accel
+// entry (2.0) and F-GAME-44 gates are untouched; this is its body,
+// face, timing and voice, rebuilt with care.
+export const WHISTLER_HEAD_D = 0.704; // head diameter, local units
+export const WHISTLER_TOTAL_H = 1.5488; // = WHISTLER_HEAD_D x 2.2 exactly // total standing height, local units
+export const WHISTLER_HEAD_TO_BODY_RATIO = 2.2; // head : total = 1 : 2.2 (the model's sheet reads ~1:3)
+export const WHISTLER_ARM_BASE = 0.7; // the proportional arm for this body, local units
+export const WHISTLER_ARM_FACTOR = 1.12; // arms +12% long — the hands reach the knees
+export function whistlerArmLength() { return WHISTLER_ARM_BASE * WHISTLER_ARM_FACTOR; }
+export const WHISTLER_TAIL_BASE = 0.951; // the proportional tail for this body, local units
+export const WHISTLER_TAIL_FACTOR = 1.3; // tail +30% long
+export const WHISTLER_TAIL_SEGMENTS = 6; // the tail is its own articulated chain, not a line
+export const WHISTLER_TAIL_LAG_MS = 400; // it moves against his turn — ~0.4 s of lag
+export function whistlerTailLength() { return WHISTLER_TAIL_BASE * WHISTLER_TAIL_FACTOR; }
+// The split blink: left eye, then the right 180–260 ms later, NEVER
+// together; while he is out of phase the eyes stay open, unblinking.
+export const WHISTLER_BLINK_CYCLE_MS = 3600;
+export const WHISTLER_BLINK_CLOSE_MS = 140;
+export const WHISTLER_BLINK_OFFSET_MS = 220; // inside the designed 180–260 ms band
+export function whistlerBlinkState(tMs, outOfPhase) {
+  if (outOfPhase) return { leftClosed: false, rightClosed: false };
+  const t = ((tMs % WHISTLER_BLINK_CYCLE_MS) + WHISTLER_BLINK_CYCLE_MS) % WHISTLER_BLINK_CYCLE_MS;
+  return {
+    leftClosed: t < WHISTLER_BLINK_CLOSE_MS,
+    rightClosed: t >= WHISTLER_BLINK_OFFSET_MS && t < WHISTLER_BLINK_OFFSET_MS + WHISTLER_BLINK_CLOSE_MS,
+  };
+}
+// The grin: the 1928 grin widened 15%, held 2.5 s past disengage.
+export const WHISTLER_GRIN_BASE_W = 0.3;
+export const WHISTLER_GRIN_FACTOR = 1.15;
+export const WHISTLER_GRIN_HOLD_MS = 2500;
+export function whistlerGrinWidth() { return WHISTLER_GRIN_BASE_W * WHISTLER_GRIN_FACTOR; }
+export function whistlerGrinActive(engaged, msSinceDisengage) {
+  if (engaged) return true;
+  return msSinceDisengage !== null && msSinceDisengage !== undefined && msSinceDisengage <= WHISTLER_GRIN_HOLD_MS;
+}
+// Idle: absolute stillness (no breath) up to 4 s. The shipped stop is
+// FLICKER_STOP_TICKS x 650 ms = 3.9 s — inside this cap by design.
+export const WHISTLER_IDLE_STILL_MAX_MS = 4000;
+// Re-entry: he materializes mid-stride, with ONE frame of slide before
+// the accel curve catches him (the shipped accel model is unchanged).
+export const WHISTLER_REENTRY_SLIDE_FRAMES = 1;
+export const WHISTLER_REENTRY_SLIDE_CELLS = 0.3;
+// The gesture clock: advances only while he moves, frozen whole in
+// the stillness — so he resumes MID-gesture, never from a reset pose.
+export function whistlerGesturePhase(phase, moving, dtS) {
+  return moving ? phase + dtS * 7 : phase;
+}
+// The whistle: four notes of a familiar-feeling tune in tempo, the
+// fifth a quarter-tone flat (-50 cents), then silence one beat too
+// long (two beats where one is expected). Its volume does NOT fall
+// off with distance the way other sounds do — whistleGainAt is a
+// constant, and that constancy is the design.
+export const WHISTLE_BASE_HZ = 784;
+export const WHISTLE_SEMITONES = [0, 2, 4, 7, 9];
+export const WHISTLE_FLAT_CENTS = -50;
+export const WHISTLE_NOTE_MS = 240;
+export const WHISTLE_TRAILING_SILENCE_MS = 480;
+export const WHISTLE_GAIN = 0.16;
+export function whistleNoteHz(i) {
+  const semi = WHISTLE_SEMITONES[i] + (i === WHISTLE_SEMITONES.length - 1 ? WHISTLE_FLAT_CENTS / 100 : 0);
+  return WHISTLE_BASE_HZ * Math.pow(2, semi / 12);
+}
+export function whistleGainAt(distanceCells) { return WHISTLE_GAIN; }
+
+// THE CAPTAIN (F-GAME-90 slice 2, EE 1689 design): the guardian
+// redesigned per MONSTER-REDESIGN-UNCANNY §3.3 — Pete as depicted in
+// the 1928 cartoons (Steamboat Willie iteration, public domain 2024):
+// bulk, belly, peg leg, captain's posture, at guardian scale in the
+// Unexpected Hall. The wrongness is measured, and the measures live
+// here as named constants + pure helpers so the suite can pin them
+// exactly. The kind id stays "guardian" — its phases (exact-thirds,
+// F-GAME-61), bared Heart and its gate, slam with its shipped Y-gate,
+// shadow-spit / roar repertoire, hp and fight tables are untouched;
+// this is its body, gait, timing and voice, rebuilt with care.
+// Teaching addition (§3.3): authority kept too long in the dark.
+// --- Proportion: the head is 8% too SMALL for the bulk (the inverse
+// of the Whistler's drift — the roster varies its direction).
+export const CAPTAIN_HEAD_BASE_D = 0.68; // the proportional head diameter for this bulk, local units
+export const CAPTAIN_HEAD_SCALE = 0.92; // head 8% too small: the stated drift
+export function captainHeadD() { return CAPTAIN_HEAD_BASE_D * CAPTAIN_HEAD_SCALE; }
+export const CAPTAIN_TOTAL_H = 1.9; // total standing height, local units (before the shipped 1.7 guardian scale)
+// --- The limp: the peg leg is on the WRONG side from the 1928 frames
+// (the mesh carries it on the side the frames do not), and the gait
+// asymmetry is built into the accel model: accel on the whole-leg
+// stride 100%, on the peg stride 62%. A stride is CAPTAIN_STRIDE_CELLS
+// of distance the body actually travelled (captainAdvanceStride is
+// fed _monsterMove's post-constraint moved distance), so the limp
+// scales acceleration ONLY — it never writes a position, never
+// changes a desired velocity's direction, and every displacement
+// still passes _monsterMove's constraint pass (_monsterEnterable:
+// the F-GAME-44 bubble plus _monsterPassable's guardian Hall bounds).
+// Composition (F-GAME-114): per-stride accel composes multiplicatively
+// inside monsterAccelFor, upstream of the desired-velocity ceiling
+// clamp and the constraint pass — no movement source in this design
+// displaces the body through walls.
+export const CAPTAIN_STRIDE_CELLS = 1.0; // one stride = one cell of travelled distance
+export const CAPTAIN_LIMP_WHOLE_FACTOR = 1.0; // accel on the whole-leg stride: 100%
+export const CAPTAIN_LIMP_PEG_FACTOR = 0.62; // accel on the peg stride: 62%
+export function captainStrideIsPeg(strideIndex) { return ((strideIndex || 0) % 2) === 1; } // strides alternate; the odd strides are the peg's
+export function captainAccelFactor(strideIndex) {
+  return captainStrideIsPeg(strideIndex) ? CAPTAIN_LIMP_PEG_FACTOR : CAPTAIN_LIMP_WHOLE_FACTOR;
+}
+export function captainAdvanceStride(m, movedCells) {
+  if (!m || !(movedCells > 0)) return m ? (m._captainStride || 0) : 0;
+  m._captainStrideAcc = (m._captainStrideAcc || 0) + movedCells;
+  while (m._captainStrideAcc >= CAPTAIN_STRIDE_CELLS) {
+    m._captainStrideAcc -= CAPTAIN_STRIDE_CELLS;
+    m._captainStride = (m._captainStride || 0) + 1;
+  }
+  return m._captainStride || 0;
+}
+// --- He NEVER blinks (the roster's blink rule: only the Captain
+// never blinks; the others blink wrong). No blink state exists for
+// him at all — this helper is the pin: at every time, both eyes open.
+export function captainBlinkState(tMs) { return { leftClosed: false, rightClosed: false }; }
+// --- Head lag: the head is a half-second behind the body in every
+// turn, then arrives ALL AT ONCE. While the body is turning, the
+// head wears the heading from CAPTAIN_HEAD_LAG_MS ago; the moment
+// the body stops turning, the head snaps to the body's heading.
+export const CAPTAIN_HEAD_LAG_MS = 500; // a half-second, exactly as designed
+export function captainHeadYaw(bodyYaw, laggedYaw, bodyTurning) {
+  return bodyTurning ? laggedYaw : bodyYaw;
+}
+// --- The still phase: between phases he stands still a full 3 s,
+// breathing audibly, doing nothing — while the grip closes on
+// nothing, slowly. The clock is pure; the view (syncCaptain) starts
+// it at each phase change (guardianPhase) and wears it.
+export const CAPTAIN_STILL_MS = 3000; // a full 3 s, exactly as designed
+export function captainStillActive(msSincePhaseChange) {
+  return msSincePhaseChange !== null && msSincePhaseChange !== undefined
+    && msSincePhaseChange >= 0 && msSincePhaseChange < CAPTAIN_STILL_MS;
+}
+// The Captain's own gesture clock (his legs swing on it; it freezes
+// whole in the still phase). His own helper — the Whistler's gesture
+// clock is the Whistler's, and none of his measures are reused here.
+export function captainGesturePhase(phase, moving, dtS) {
+  return moving ? phase + dtS * 7 : phase;
+}
+export function captainGripClose(msSincePhaseChange) {
+  if (msSincePhaseChange === null || msSincePhaseChange === undefined || msSincePhaseChange <= 0) return 0;
+  return Math.min(1, msSincePhaseChange / CAPTAIN_STILL_MS); // fully closed exactly as the still phase ends
+}
+// --- The face does not change at all when the Heart bares: one face
+// descriptor for every heart state — no blink, no expression shift.
+export function captainFaceFor(heartBared) {
+  return { blink: false, expression: "unchanged", eyesTrackFox: true };
+}
+// --- The mouth opens ONLY for the roar: a pure window after a roar.
+export const CAPTAIN_MOUTH_OPEN_MS = 700; // the roar's open window
+export function captainMouthOpen(msSinceRoar) {
+  if (msSinceRoar === null || msSinceRoar === undefined || msSinceRoar < 0) return 0;
+  if (msSinceRoar >= CAPTAIN_MOUTH_OPEN_MS) return 0;
+  return msSinceRoar < 120 ? msSinceRoar / 120 : 1; // opens over 120 ms, held, then shut
+}
+// --- Sound: no whistle — a low note, held, from nowhere in
+// particular, a fifth BELOW the Whistler's first note. The Whistler's
+// first note is whistleNoteHz(0) = WHISTLE_BASE_HZ (784 Hz); a
+// perfect fifth below is -7 semitones: 784 x 2^(-7/12) = 523.25 Hz.
+export const CAPTAIN_NOTE_INTERVAL_SEMITONES = -7; // a perfect fifth below
+export const CAPTAIN_NOTE_HOLD_MS = 2600; // held, not phrased
+export const CAPTAIN_NOTE_GAIN = 0.1;
+export function captainNoteHz() { return whistleNoteHz(0) * Math.pow(2, CAPTAIN_NOTE_INTERVAL_SEMITONES / 12); }
+// His peg strikes the floor a SIXTEENTH late against his step cycle.
+export const CAPTAIN_STEP_CYCLE_MS = 1300; // two world ticks (650 ms) per full step cycle
+export const CAPTAIN_PEG_LATE_FRACTION = 1 / 16; // a sixteenth late, exactly as designed
+export function captainPegStrikeDelayMs(stepCycleMs) { return stepCycleMs * CAPTAIN_PEG_LATE_FRACTION; }
+// The roar is pitched a quarter-tone under the Hall's own resonance.
+// The Hall's resonance is a named design constant of this build (the
+// low mode of the Hall's volume); a quarter-tone is -50 cents — the
+// Captain's OWN constant, not the Whistler's flat-fifth constant.
+export const CAPTAIN_HALL_RESONANCE_HZ = 98; // the Hall's own low resonance, Hz
+export const CAPTAIN_ROAR_CENTS = -50; // a quarter-tone under
+export function captainRoarHz() { return CAPTAIN_HALL_RESONANCE_HZ * Math.pow(2, CAPTAIN_ROAR_CENTS / 1200); }
+
+// THE HONEYBEAR (F-GAME-90 slice 3, EE 1709 design): the glimmer
+// redesigned per MONSTER-REDESIGN-UNCANNY §3.2 — Shepard's 1926 bear
+// (Winnie-the-Pooh as drawn by E. H. Shepard, public domain 2022):
+// round belly, small ears, dot-eyed, unclothed — the absence of the
+// famous shirt is itself the first wrong note. The wrongness is
+// measured, and the measures live here as named constants + pure
+// helpers so the suite can pin them exactly. The kind id stays
+// "surface" — its hp, stage ticks/names, action repertoire and
+// tables, pack aggro, snare behaviour and phase discipline are
+// untouched; this is its body, gait, timing and voice, rebuilt with
+// care. Teaching addition (§3.2): not everything slow is safe, and
+// not everything familiar is itself.
+// --- Proportion: the head is a child's drawing of the bear — 10%
+// too LARGE (the roster varies its drift: the Whistler's head is
+// +20% relative, the Captain's 8% too small, his 10% too large).
+export const HONEYBEAR_HEAD_BASE_D = 0.62; // the proportional head diameter for this body, local units
+export const HONEYBEAR_HEAD_SCALE = 1.10; // head 10% too large: the stated drift
+export function honeybearHeadD() { return HONEYBEAR_HEAD_BASE_D * HONEYBEAR_HEAD_SCALE; }
+export const HONEYBEAR_TOTAL_H = 1.85; // total standing height, local units
+// --- The tilt: the head is tilted 6 degrees and the tilt NEVER
+// corrects — at every time, in every state, the same 6 degrees.
+export const HONEYBEAR_HEAD_TILT_DEG = 6; // degrees, exactly as designed
+export function honeybearHeadTiltRad() { return HONEYBEAR_HEAD_TILT_DEG * Math.PI / 180; }
+export function honeybearHeadTiltAt(tMs) { return honeybearHeadTiltRad(); } // never corrects: time is not an input to the answer
+// --- The walk: one frame short — a visible hitch every FOURTH
+// step, built from the walk cycle itself (the hitch step's cycle
+// carries one frame fewer), not a stutter effect laid over it. A
+// step is HONEYBEAR_STEP_CELLS of distance the body actually
+// travelled (honeybearAdvanceSteps is fed _monsterMove's
+// post-constraint moved distance), so the hitch scales
+// acceleration/presentation ONLY — it never writes a position,
+// never changes a desired velocity's direction, and every
+// displacement still passes _monsterMove's constraint pass
+// (_monsterEnterable: the F-GAME-44 bubble plus _monsterPassable).
+// Composition (F-GAME-51): per-step accel composes inside
+// _monsterMove's integration, downstream of monsterAccelFor and
+// upstream of the desired-velocity ceiling clamp and the
+// constraint pass — no movement source in this design displaces
+// the body through walls.
+export const HONEYBEAR_STEP_CELLS = 0.6; // one step = 0.6 cells of travelled distance
+export const HONEYBEAR_HITCH_EVERY = 4; // every fourth step hitches
+export function honeybearStepIsHitch(stepIndex) { return (((stepIndex || 0) % HONEYBEAR_HITCH_EVERY) + HONEYBEAR_HITCH_EVERY) % HONEYBEAR_HITCH_EVERY === HONEYBEAR_HITCH_EVERY - 1; } // steps 3, 7, 11, ... are the hitch steps
+export function honeybearWalkCycleFrames(stepIndex) { return honeybearStepIsHitch(stepIndex) ? 3 : 4; } // the hitch step's cycle is one frame short
+export function honeybearAdvanceSteps(m, movedCells) {
+  if (!m || !(movedCells > 0)) return m ? (m._honeybearStep || 0) : 0;
+  m._honeybearStepAcc = (m._honeybearStepAcc || 0) + movedCells;
+  while (m._honeybearStepAcc >= HONEYBEAR_STEP_CELLS) {
+    m._honeybearStepAcc -= HONEYBEAR_STEP_CELLS;
+    m._honeybearStep = (m._honeybearStep || 0) + 1;
+  }
+  return m._honeybearStep || 0;
+}
+// --- Honey-slow accel, heavy decel: he starts like wading and
+// stops like a dropped weight. The accel factor scales the rate
+// inside _monsterMove (0.55 plain, 0.30 on the hitch step); the
+// decel factor multiplies his own rate at the backward clamp, so
+// slowing is DECEL_FACTOR x faster than his own starting — the
+// asymmetry is the feel, and both compose inside the shipped
+// model: MONSTER_ACCEL.surface stays 1.0 and the ceilings stand.
+export const HONEYBEAR_ACCEL_FACTOR = 0.55; // honey-slow: he starts like wading
+export const HONEYBEAR_HITCH_ACCEL_FACTOR = 0.30; // the hitch step barely spools
+export function honeybearAccelFactor(stepIndex) {
+  return honeybearStepIsHitch(stepIndex) ? HONEYBEAR_HITCH_ACCEL_FACTOR : HONEYBEAR_ACCEL_FACTOR;
+}
+export const HONEYBEAR_DECEL_FACTOR = 2.4; // heavy decel: he stops like a dropped weight
+// The Honeybear's own gesture clock: advances while he moves,
+// except on a hitch step, when the walk cycle is one frame short
+// and the gesture holds for that frame — his own helper; neither
+// the Whistler's nor the Captain's clock is reused here.
+export function honeybearGesturePhase(phase, moving, dtS, stepIndex) {
+  return moving && !honeybearStepIsHitch(stepIndex) ? phase + dtS * 6 : phase;
+}
+// --- The gaze: when he looks at the fox he looks slightly PAST
+// him — a constant offset of ~4 degrees, always.
+export const HONEYBEAR_GAZE_OFFSET_DEG = 4; // ~4 degrees past the fox, exactly as designed
+export function honeybearGazeOffsetRad() { return HONEYBEAR_GAZE_OFFSET_DEG * Math.PI / 180; }
+export function honeybearGazeYaw(heading) { return (heading || 0) + honeybearGazeOffsetRad(); }
+// --- The solid head: where the glimmer shimmers, his outline
+// shimmers EXCEPT the head — the head stays solid while the body
+// goes faint. The shipped phase-visibility stands (this helper
+// decides no visibility); it is the presentation split, head vs
+// body: any body presence at all carries a fully solid head.
+export function honeybearHeadOpacity(bodyOpacity) { return bodyOpacity > 0 ? 1 : 0; }
+// --- Breath: it moves the BELLY, not the head — a slow swell the
+// view applies to the belly mesh only; the head group is never
+// scaled or bobbed by it.
+export const HONEYBEAR_BREATH_MS = 3600; // one slow breath
+export function honeybearBreathScale(tMs) { return 1 + 0.045 * Math.sin((tMs || 0) * Math.PI * 2 / HONEYBEAR_BREATH_MS); }
+// --- Sound: a hum in the bear's register — the right tune family,
+// the notes arriving in the right order but with the gaps wrong:
+// the rests are where the notes should be, ONCE per phrase. The
+// phrase is five slots; exactly one slot (HONEYBEAR_HUM_REST_INDEX)
+// is a rest where a note should be, and the remaining notes keep
+// their order and pitch.
+export const HONEYBEAR_HUM_BASE_HZ = 196; // the bear's register (G3)
+export const HONEYBEAR_HUM_SEMITONES = [0, 4, 7, 4, 0]; // the phrase's notes, in order
+export const HONEYBEAR_HUM_REST_INDEX = 2; // the third slot rests where a note should be
+export const HONEYBEAR_HUM_NOTE_MS = 340;
+export const HONEYBEAR_HUM_GAIN = 0.12;
+export function honeybearHumPhrase() {
+  return HONEYBEAR_HUM_SEMITONES.map((semi, i) => i === HONEYBEAR_HUM_REST_INDEX ? null : semi);
+}
+export function honeybearHumNoteHz(slotIndex) {
+  const phrase = honeybearHumPhrase();
+  if (slotIndex < 0 || slotIndex >= phrase.length || phrase[slotIndex] === null) return null;
+  return HONEYBEAR_HUM_BASE_HZ * Math.pow(2, phrase[slotIndex] / 12);
+}
+
+// THE LONG-EARS (F-GAME-90 slice 4, EE 1731 design): the pillar
+// redesigned per MONSTER-REDESIGN-UNCANNY §3.4 — Oswald, the Lucky
+// Rabbit of the 1927–1928 cartoons (public domain): long ears at
+// pillar height, a white face, a monument's body. Ni-Knight's
+// pillar is a rabbit who stood still too long. The wrongness is
+// measured, and the measures live here as named constants + pure
+// helpers so the suite can pin them exactly. The kind id stays
+// "pillar" — its hp 3, FIGHT_STAGE_TICKS [10, 20], stage names
+// [Flagged, Posted, Pillared], MONSTER_ACTIONS [guard, lunge,
+// spit], FIGHT_ACTION_BASE_TICKS 6, spit range 11, pillarRises
+// 1-in-4 before the bracehold branch, phase!=2 visibility,
+// carriable, cap-counted, scar-only drops are untouched; this is
+// its body, ears, eyes, motion and voice, rebuilt with care.
+// Teaching addition (§3.4): stillness is a posture, not an absence.
+// --- The ears move INDEPENDENTLY: one tracks the fox, one tracks
+// BEHIND the fox, each with its own lag (0.3 s / 0.9 s). The view
+// samples the two target yaws every frame; each ear wears the yaw
+// its target had lagMs ago (longearsLaggedYaw).
+export const LONGEARS_EAR_FOX_LAG_MS = 300; // 0.3 s, exactly as designed
+export const LONGEARS_EAR_BEHIND_LAG_MS = 900; // 0.9 s, exactly as designed
+export function longearsEarLagMs(ear) { return ear === "behind" ? LONGEARS_EAR_BEHIND_LAG_MS : LONGEARS_EAR_FOX_LAG_MS; }
+export function longearsEarTarget(ear) { return ear === "behind" ? "behind" : "fox"; } // the target discipline: one ear on the fox, one behind him
+export const LONGEARS_BEHIND_CELLS = 3; // the behind ear's mark: 3 cells behind the fox, on his facing line
+export function longearsBehindPoint(fox, fwd, dist) {
+  return { x: fox.x - fwd.x * dist, z: fox.z - fwd.z * dist };
+}
+export function longearsLaggedYaw(samples, nowMs, lagMs) {
+  if (!samples || !samples.length) return null;
+  const t = (nowMs || 0) - (lagMs || 0);
+  let yaw = samples[0].yaw;
+  for (const sm of samples) { if (sm.t <= t) yaw = sm.yaw; else break; }
+  return yaw;
+}
+// --- Face/eyes: the white 1928 face, eyes as two vertical ovals.
+// The eyes close TOP-DOWN on the left, BOTTOM-UP on the right —
+// the directions are named constants the mesh's lids are built
+// from and the sync wears. The close itself is one slow blink on
+// its own cycle (both eyes close together in time; only the
+// DIRECTION differs — the asymmetry is the wrongness).
+export const LONGEARS_FACE_D = 0.62; // the white face's diameter, local units
+export const LONGEARS_LEFT_EYE_CLOSE_DIR = "top-down"; // the left eye closes top-down
+export const LONGEARS_RIGHT_EYE_CLOSE_DIR = "bottom-up"; // the right eye closes bottom-up
+export const LONGEARS_BLINK_CYCLE_MS = 4700; // one slow blink cycle
+export const LONGEARS_BLINK_CLOSE_MS = 280; // the close's own window inside the cycle
+export function longearsEyeClose(tMs) {
+  const ph = (((tMs || 0) % LONGEARS_BLINK_CYCLE_MS) + LONGEARS_BLINK_CYCLE_MS) % LONGEARS_BLINK_CYCLE_MS;
+  const f = ph < LONGEARS_BLINK_CLOSE_MS ? Math.sin(ph / LONGEARS_BLINK_CLOSE_MS * Math.PI) : 0;
+  return { left: f, right: f, leftDir: LONGEARS_LEFT_EYE_CLOSE_DIR, rightDir: LONGEARS_RIGHT_EYE_CLOSE_DIR };
+}
+// The face is lit as if by a source that is not in the realm: its
+// materials stand outside the glimpse fade's list (the view builds
+// them directly), and this helper is the presentation split — any
+// body presence at all carries a fully lit face.
+export function longearsFaceOpacity(bodyOpacity) { return bodyOpacity > 0 ? 1 : 0; }
+// --- Motion: BINARY — accel 0 or ceiling, nothing between. The
+// body is pillar-still for minutes; only the ears and eyes move.
+// When he finally moves, the whole body translates at ceiling for
+// exactly one stride, then stillness again. Composition inside
+// the shipped accel model (F-GAME-51): the gate in _monsterMove
+// requantizes the rate and the desired velocity on the pillar's
+// NON-HUNT gaits only, downstream of monsterAccelFor (which still
+// reads the shipped default 1.0 for this kind — no MONSTER_ACCEL
+// entry is added) and upstream of the desired-velocity ceiling
+// clamp's own discipline (the stride desired IS the active
+// ceiling, so no ceiling can be exceeded) and the constraint
+// pass, which still decides every cell the body enters. The hunt
+// — the fight's own movement, the lunge and the post — spools
+// exactly as shipped: fight timing pins are unaltered.
+export const LONGEARS_REST_TICKS = 6; // the stillness between strides, in world ticks
+export function longearsBinaryAccel(striding) { return striding ? MONSTER_SPEED_CEILING : 0; } // 0 or the ceiling rate — nothing between
+export function longearsStrideVelocity(dx, dy) {
+  const mag = Math.hypot(dx, dy);
+  if (!(mag > 1e-12)) return { x: 0, y: 0 };
+  return { x: dx / mag * MONSTER_SPEED_CEILING, y: dy / mag * MONSTER_SPEED_CEILING }; // at ceiling, in the asked direction
+}
+// --- Sound: nothing at range. Inside 6 cells, a very quiet
+// ticking — TWO ticks, never three, at the ears' lag interval:
+// the tick offsets ARE the two ear lags.
+export const LONGEARS_TICK_RANGE_CELLS = 6; // inside 6 cells, and only inside
+export const LONGEARS_TICK_COUNT = 2; // two ticks, never three
+export const LONGEARS_TICK_HZ = 2100; // a small dry tick
+export const LONGEARS_TICK_GAIN = 0.05; // very quiet
+export const LONGEARS_TICK_CYCLE_MS = 3600; // the ticking's own slow cycle
+export function longearsTickOffsetsMs() { return [LONGEARS_EAR_FOX_LAG_MS, LONGEARS_EAR_BEHIND_LAG_MS]; } // exactly two offsets: the ears' lag interval
+export function longearsTickAudible(distCells) {
+  return distCells !== null && distCells !== undefined && isFinite(distCells) && distCells <= LONGEARS_TICK_RANGE_CELLS;
+}
+// --- The ears' build measure: two black columns at pillar height.
+export const LONGEARS_EAR_H = 1.15; // each ear column's height above the head, local units
+
+// THE BRACEHOLD: its own pace — slow by nature, like the husk's,
+// but through its own accumulator (the husk's ledger is the husk's;
+// the snare's is the snare's, and this thing hears the flute, so a
+// snare splits its already-split steps again in the hunt). Over
+// any window it takes exactly half the steps a glimmer takes.
+export function braceholdSteps(m, steps) {
+  const [whole, acc] = snareStepSplit(m._braceAcc, steps);
+  m._braceAcc = acc;
+  return whole;
+}
+
+// THE BRACEHOLD: whether a Ni-Knight or Logos Prime scroll rises a
+// bracehold instead of a surface thing — one in four, hashed on the
+// scroll's own identity, exactly the huskRises idiom.
+export function braceholdRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|bracehold|${sx},${sy}`) % 4 === 0;
+}
+
+// THE UNDERCUT: whether a Delta Wood scroll rises an undercut
+// instead of a surface thing — one in four, hashed on the scroll's
+// own identity, exactly the huskRises idiom.
+export function undercutRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|undercut|${sx},${sy}`) % 4 === 0;
+}
+
+// THE STRATUM: whether a Trust Fall scroll rises a stratum instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function stratumRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|stratum|${sx},${sy}`) % 4 === 0;
+}
+
+// THE THICKET: whether an Elven Path scroll rises a thicket instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function thicketRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|thicket|${sx},${sy}`) % 4 === 0;
+}
+
+// THE WITHE: whether a Best Willow scroll rises a withe instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function witheRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|withe|${sx},${sy}`) % 4 === 0;
+}
+
+// THE BLOOM: whether an Orchid Flow scroll rises a bloom instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function bloomRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|bloom|${sx},${sy}`) % 4 === 0;
+}
+
+// THE REACH: whether a Plain View scroll rises a reach instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function reachRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|reach|${sx},${sy}`) % 4 === 0;
+}
+
+// THE PALE: whether a Halycon Vector scroll rises a pale instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function paleRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|pale|${sx},${sy}`) % 4 === 0;
+}
+
+// THE PILLAR: whether a Ni-Knight scroll rises a pillar instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function pillarRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|pillar|${sx},${sy}`) % 4 === 0;
+}
+
+// THE MESA: whether a Logos Prime scroll rises a mesa instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function mesaRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|mesa|${sx},${sy}`) % 4 === 0;
+}
+
+// THE MOSS: whether an Elven Path scroll rises a moss instead
+// of a surface thing — one in four, hashed on the scroll's own
+// identity, exactly the huskRises idiom.
+export function mossRises(seed, sx, sy) {
+  return kernels.hash(`${seed}|moss|${sx},${sy}`) % 4 === 0;
+}
+
+export const BRUSHES = [
+  { id: "one", label: "single block", dims: [1, 1, 1] },
+  { id: "flat", label: "2 by 2 by 3", dims: [2, 2, 3] },
+  { id: "wide", label: "3 by 3 by 2", dims: [3, 3, 2] },
+  { id: "grand", label: "4 by 4 by 2", dims: [4, 4, 2] },

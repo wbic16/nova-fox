@@ -1,0 +1,87 @@
+=== VERIFY EE1559 demo107 START ===
+--- node --check ---
+node_check_exit=0
+--- diff -rq demo105 vs demo107 ---
+Files builds/demo105/cdp_test3.mjs and builds/demo107/cdp_test3.mjs differ
+diffrq_exit=1
+--- unified diff cdp_test3.mjs (stat) ---
+diff_lines=58
+28
+6
+--- builds/demo105/cdp_test3.mjs	2026-11-29 13:32:03.577760136 -0600
++++ builds/demo107/cdp_test3.mjs	2026-11-29 13:50:59.309919820 -0600
+@@ -384,9 +384,9 @@
+   check("the ward holds at spawn (feedback #4)",
+     await evalJs("NOVA_FOX3.isWarded()") === true &&
+     (await evalJs("document.getElementById('wardline').style.display")) === "block");
+-  check("narration is embedded: all 25 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
+-    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 25 &&
+-    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest')") &&
++  check("narration is embedded: all 27 Joy beats ready (demo22 — N-03 in both schemes, none for the silent beats)",
++    await evalJs("Object.keys(NOVA_FOX3.narration.manifest()).length") === 27 &&
++    await evalJs("NOVA_FOX3.narration.ready('N-01') && NOVA_FOX3.narration.ready('BEAT-quest') && NOVA_FOX3.narration.ready('BEAT-wash') && NOVA_FOX3.narration.ready('BEAT-sandmelt')") &&
+     await evalJs("NOVA_FOX3.narration.ready('N-03-WASD') && NOVA_FOX3.narration.ready('N-03-AWEF') && !NOVA_FOX3.narration.ready('N-03') && !NOVA_FOX3.narration.ready('BEAT-border-down') && !NOVA_FOX3.narration.ready('BEAT-strike-hold')"));
+   check("the save state is labeled in the HUD (waiting or saving, never silent)",
+     (await evalJs("document.getElementById('syncline').textContent")).includes("marks"));
+@@ -1814,8 +1814,21 @@
+   check("fox vision: the revealed Keeper lights up in the view",
+     await waitFor(`NOVA_FOX3.monsterLit(${guardianId}) && NOVA_FOX3.monsterOpacity(${guardianId}) > 0.9`, 30000, "keeper lit"));
+   const farId = await evalJs("NOVA_FOX3.sub.spawnMonster('nova', 220, 220, 'surface').id");
++  // EE1559 (EE1558 diagnosis S3/S6): the same single-evaluate pin as
++  // the out-of-phase leg above (EE1550/EE1551 idiom). This leg was
++  // left unpinned: spawn in one evaluate, read in the next, so a
++  // 650 ms subspace tick in the gap could rotate a born phase-2
++  // monster to phase 0 and make it seen. Pin m.phase = 1 inside the
++  // reading evaluate (find -> pin -> read, one synchronous
++  // evaluate, so no tick can interleave). The assertion itself is
++  // unchanged: familiarSeen(farId) must still be false. The detail
++  // string records phase/engaged/monsterVisible/familiarSeen (and
++  // visionReveals derived as fam && !vis) so any recurrence is
++  // self-diagnosing.
++  const farDiag = await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find((x) => x.id === ${farId}); if (!m) return { missing: true, pass: false }; m.phase = 1; const vis = NOVA_FOX3.sub.monsterVisible(m); const fam = NOVA_FOX3.familiarSeen(${farId}); return { phase: m.phase, engaged: m.engaged, vis, fam, visionReveals: fam && !vis, pass: fam === false }; })()`);
+   check("fox vision: a familiar beyond subspace range stays dark",
+-    await evalJs(`NOVA_FOX3.familiarSeen(${farId})`) === false);
++    farDiag.pass === true,
++    `phase=${farDiag.phase} engaged=${farDiag.engaged} monsterVisible=${farDiag.vis} familiarSeen=${farDiag.fam} visionReveals=${farDiag.visionReveals}`);
+   await key("n", "KeyN");
+   // A2-HARNESS (fix batch #2, C): this leg's premise is a Keeper
+   // in its glimpse state — but engaged things do not fade
+@@ -2117,9 +2130,18 @@
+       !!slopeFeet && !!slopeRingGround &&
+       Math.abs(Number(slopeFeet[1]) - Number(slopeRingGround[1])) < 0.05,
+       slopeOut.trim().split("\n").pop());
++    // EE1559 (EE1558 diagnosis S4): assertion unchanged; the
++    // failure detail now also carries a fox snapshot taken at
++    // failure time (pos / health / dead, plus velY/onGround as the
++    // fall window) so a mid-probe death is self-diagnosing instead
++    // of an un-instrumented transcript. No dead-cause field is
++    // exposed on NOVA_FOX3.state (hurtPlayer records none), so the
++    // snapshot records the available window and whether the probe
++    // itself reported the went-down line.
++    const slopeSnap = await evalJs(`(() => { const st = NOVA_FOX3.state; return { x: +st.pos.x.toFixed(2), y: +st.pos.y.toFixed(2), z: +st.pos.z.toFixed(2), hp: st.hp, maxHp: st.maxHp, dead: !!st.dead, velY: +st.vel.y.toFixed(2), onGround: !!st.onGround, realm: st.realm }; })()`);
+     check("console: slope probe crosses on a standable rise (the carve)",
+       /PASS\s+crossed/.test(slopeOut),
+-      slopeOut.trim());
++      slopeOut.trim() + ` | foxSnap pos=${slopeSnap.x},${slopeSnap.y},${slopeSnap.z} hp=${slopeSnap.hp}/${slopeSnap.maxHp} dead=${slopeSnap.dead} velY=${slopeSnap.velY} onGround=${slopeSnap.onGround} realm=${slopeSnap.realm} wentDown=${slopeOut.includes("went down mid-probe")}`);
+     check("console: slope probe tells no pre-carve story (height gate met, no anchoring story)",
+       !/height \|dy\| [\d.]+ vs 2\.4 — NOT met/.test(slopeOut) &&
+       !slopeOut.includes("anchored to the ground where the tune was played"),
+--- game byte hashes demo105 vs demo107 ---
+game3.js IDENTICAL cdf83912b7e3409cb5acac5256a0e10d8279a8a82d7622da43ec49fdce298ac0
+world.js IDENTICAL 0e2397e7c25969e87e5fcf906f7614c4e28a019dbddf07db50124d1f2ee627e7
+test3.mjs IDENTICAL a214cdbf8d50cc0b7de8861ea98641b272b9518998a782d2a798cbe98f80008b
+build3.py IDENTICAL d5e51a79f13fe7e181d1afae24ecb8f6afc5b13f07b3c2d73d3711cef605b772
+index.html IDENTICAL 9d75ed75b244ef63c39cee12096d2675cedebf6bf59f9a15f93c33952d59a8af
+page3.html IDENTICAL 742de22d6257e7f324e25cde8504b1b04ea46bf195100e03bb331391d29ff1fb
+--- NF_SHIP_EE demo107 ---
+      1 NF_SHIP_EE:1532
+3
+demo107_index_sha=9d75ed75b244ef63c39cee12096d2675cedebf6bf59f9a15f93c33952d59a8af  builds/demo107/index.html bytes=6380274
+--- git status ---
+?? builds/demo107/
+?? builds/demo28/
+?? builds/demo74/
+?? builds/demo75/
+?? builds/demo76/
+?? hub-verify-ee1080-readonly.sh
+=== VERIFY DONE ===
