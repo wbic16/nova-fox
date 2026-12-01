@@ -307,6 +307,23 @@ rest.
     claimed here: how travel works, and what it answers
     to, is the book 7 entry (§8) and its flagged
     derivations, not this register.
+  - **Mechanism?** — RULED (Will, EE 1840, verbatim):
+    **"applies sequenced 6D alignments across a range
+    of blocks over a period of 3-5 seconds - generating
+    chain reactions not feasible without subspace
+    control. The player is given a schematic view of
+    unaligned subspace components and plays a game like
+    tetris to align them - the better they do at
+    packing, the stronger the effect is."** The
+    mechanism of record stands as he stated it. What
+    it does not decide: the **recipe** above stands
+    UNRULED — the tables' inputs and quantities are
+    still Will's to rule — and the book 7 derivations
+    D-B7-3 (how travel uses a snapshot) and D-B7-4
+    (the capacitor in hand; cost and limit) stand
+    flagged, NOT answered by the mechanism: it rules
+    how the capacitor works, not travel's use of a
+    snapshot, nor the item's custody or price in use.
 
 ## 8. Book 7 — snapshots (EE 1781)
 
@@ -376,6 +393,19 @@ none decided, no mechanism invented:
   recognizes — is unstated. The candidates named here
   are the record's own event classes, offered for
   correction, not chosen.
+
+  **Status: ANSWERED by Will's words (EE 1840).** The
+  trigger set was put to Will as a bounded request —
+  deaths only; deaths + first crossings + Heart
+  pieces; or all of those + shaping events — and Will
+  answered, in full: "All of those + shaping events."
+  A **major event**, the trigger for an automatic
+  book 7 snapshot, is any of the four named classes:
+  **deaths, first crossings, Heart pieces, shaping
+  events** — all of them, none held back. The trigger
+  set stands closed at exactly this size until Will
+  speaks to it again; no further event class is added
+  by derivation.
 - **D-B7-2 — what a snapshot holds (flagged).**
   Whether a snapshot holds the **world state**, the
   **player state**, or **both** is unstated. The
@@ -390,6 +420,15 @@ none decided, no mechanism invented:
   8's, and Hardcore's alone** (§9). What stands
   flagged is the remainder: world state, player state,
   or both, within book 7's own snapshots.
+
+  **Status: ANSWERED by Will's words (EE 1840).** A
+  book 7 snapshot holds **both** — the world state
+  and the player state, together. The remainder this
+  derivation carried is closed. The light/full split
+  stands as narrowed above: book 7's snapshots are
+  the light record, now ruled to hold both states;
+  full snapshots remain book 8's, and Hardcore's
+  alone (§9).
 - **D-B7-3 — how time travel uses a snapshot
   (flagged).** The ruling names the enabler and the
   book; it does not say what travel does with a
@@ -406,6 +445,14 @@ none decided, no mechanism invented:
   limit** (a flux cost, a count, a reach) is unstated.
   The item is crafted; nothing about its custody or
   its price in use is ruled.
+
+  **Note (EE 1840).** The capacitor's mechanism is
+  now ruled (§7): sequenced 6D alignments, played as
+  an alignment game, the effect scaling with the
+  packing. That ruling answers neither this
+  derivation nor D-B7-3 — custody, cost, and limit
+  stand unstated — and the recipe (§7) stands
+  UNRULED.
 - **D-B7-5 — the golden viewport's relation
   (flagged; scope narrowed EE 1797).** The golden
   viewport holds the moment of death (EE ~1434) — a
