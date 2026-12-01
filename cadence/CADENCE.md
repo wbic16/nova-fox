@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-11-29.png`.
+Graph: `cadence-2026-11-30.png`.
 
-Status: updated for 2026-11-29 evening, snapshot at **EE 1625**.
+Status: updated for 2026-11-30 evening, snapshot at **EE 1830**.
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -286,3 +286,58 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure): Attempt 2 EE 1222–1274, demo7
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1416–1625 entries as cited per row in `cadence-data.md` (full extraction: ~/workspace/nova-fox-cadence-2026-11-29/extract.md); git log on exo (d115c74, cb394e9, b313975, 8b14131, bbd9f32, b658c76, 22f0e0a, 8d9d5c8, 97d43ad, ffa651f, 5636c50, 33aeda0, dd3e97f, 6e27118, e0d4a67, 4cb8b3a stamps); ~/memory/2026-11-29.md statement times. No reconstructed (`*`) stamps were needed today — every EE above is carried in a log heading or computed from a stated CST time named in its row's source.
+
+## 2026-11-30 — the table (EE 1625 → EE 1830)
+
+| Item | Inception | Built | Shipped | Live | Inception→Built | Built→Shipped | Status |
+|---|---|---|---|---|---|---|---|
+| F-GAME-93 F1 aggro diagnostic (demo129→demo136→demo141) | 1610 | 1610 | 1630 | - | 0 | 20 | shipped-staged EE 1630 |
+| F-GAME-94 HP bars (demo128→demo137→demo141) | 1610 | 1610 | 1630 | - | 0 | 20 | shipped-staged EE 1630 |
+| F-GAME-96 recoil + aggression (demo130→demo139→demo141) | 1613 | 1613 | 1630 | - | 0 | 17 | shipped-staged EE 1630 |
+| F-GAME-97 threat presentation (demo132→demo140→demo141) | 1616 | 1616 | 1630 | - | 0 | 14 | shipped-staged EE 1630 |
+| Modularization Step 1 — music.js (demo138→demo141) | 1622 | 1625 | 1630 | - | 3 | 5 | shipped-staged EE 1630 |
+| Portal Integration Slice 1 — F-GAME-52 (demo133→demo142→demo148) | 1617 | 1619 | 1648 | - | 2 | 29 | shipped-staged EE 1648 |
+| F-GAME-98 license-key dialog (demo136→demo146→demo148) | 1624 | 1627 | 1648 | - | 3 | 21 | shipped-staged EE 1648 |
+| F-GAME-105 dance emote (demo144→demo153) | 1635 | 1640 | 1654 | - | 5 | 14 | shipped-staged EE 1654 |
+| ExoSand micro-opt + grains (demo149→demo154) | 1648 | 1653 | 1659 | - | 5 | 6 | shipped-staged EE 1659 |
+| Atmosphere stack F-GAME-110/111/112 (demo150/151/152→demo154) | 1649 | 1650 | 1659 | - | 1 | 9 | shipped-staged EE 1659 |
+| Historic variants menu F-GAME-113 (demo150→demo154) | 1649 | 1654 | 1659 | - | 5 | 5 | shipped-staged EE 1659 |
+| Telemetry emitter F-GAME-115..118 (demo153→demo156) | 1652 | 1653 | 1665 | - | 1 | 12 | shipped-staged EE 1665 |
+| F-GAME-119 mobile presentation (demo155→demo156) | 1656 | 1662 | 1665 | - | 6 | 3 | shipped-staged EE 1665 |
+| Historic-variants registry regen, pin 1659 (demo157→demo158) | 1677 | 1680 | 1685 | - | 3 | 5 | shipped-staged EE 1685, sha256 both ends |
+| The Captain, F-GAME-90 slice 2 (demo159→demo160) | 1688 | 1691 | 1702 | - | 3 | 11 | shipped-staged EE 1702 |
+| Variants trim, F-GAME-113 (demo161→demo162) | 1694* | 1698 | 1705 | - | 4 | 7 | shipped-staged EE 1705 |
+| The Honeybear, F-GAME-90 slice 3 (demo163→demo164) | 1708 | 1712 | 1717 | - | 4 | 5 | shipped-staged EE 1717 |
+| F-GAME-120 standing rift (demo165→demo166) | 1719 | 1723 | 1728 | - | 4 | 5 | shipped-staged EE 1728 |
+| F-GAME-119 landscape + grid (demo167→demo168) | 1725* | 1731 | 1734 | - | 6 | 3 | shipped-staged EE 1734 |
+| The Long-Ears, F-GAME-90 slice 4 (demo169→demo170) | 1730 | 1738 | 1743 | - | 8 | 5 | shipped-staged EE 1743 |
+| F-GAME-114 guardian never enters the wall (demo171→demo172) | 1745 | 1752 | 1757 | - | 7 | 5 | shipped-staged EE 1757 |
+| The Prince, F-GAME-90 slice 5 (demo173→demo174) | 1759 | 1763 | 1768 | - | 4 | 5 | shipped-staged EE 1768 |
+| Prince ear-flick trigger (demo175→demo176) | 1770 | 1774 | 1779 | - | 4 | 5 | shipped-staged EE 1779 |
+| The Bouncer, F-GAME-90 §4 (demo177→demo178) | 1781 | 1787 | 1792 | - | 6 | 5 | shipped-staged EE 1792 |
+| The Small One, F-GAME-90 §4 (demo179→demo180) | 1794 | 1802 | 1809 | - | 8 | 7 | shipped-staged EE 1809 (exo head stamp) |
+
+## Day summary (EE 1830 snapshot)
+
+- **Items tracked: 99** — 97 built, 94 deploy-ready (staged; hash-verified where the record names hashes, e.g. EE 1685 full 9868f4c2 both ends).
+- **Median inception→built: 4 EE** (n=97). Previous day (EE 1625): 4.5 EE (n=78).
+- **Median inception→deploy-ready: 14 EE** (n=94). Previous day: 18 EE (n=69). Baseline EE 1420: 23 EE.
+- **Trend:** both medians improved again on a 17-ship day (EE 1630, 1648, 1654, 1659, 1665, 1685, 1702, 1705, 1717, 1728, 1734, 1743, 1757, 1768, 1779, 1792, 1809 — the last is the current exo head stamp, demo180). Same-day loop items ran 0–8 EE inception→built; every Nov-30 monster/engine item shipped 3–15 EE after inception except the two rebase-stack items carried from Nov 29.
+- **FALSE-READY:** none new today. No build declared deploy-ready in this window was shown to fail on install or in live play in the day's records. (Will's EE 1652 played verdict on the EE 1648 ship spawned F-GAME-114 as a new fix item — a defect in the guardian's pre-existing wall behaviour, not a failure of the EE 1648 ship's own contents; it is tracked as its own row, shipped EE 1757.)
+- **In flight at snapshot:** Quest Givers S2–S10 (branches built, no MR, in the ion-cannon re-land queue), F-GAME-53 (open played-verdict fixture). **The dev loop itself is idle:** HARVEST+CHOOSE has returned NO CHOOSABLE ITEM every tick EE 1812–1830 (monster §4 build order complete, player-idea stream empty, engine yields no concrete remainder).
+
+## Delay ledger — 2026-11-30, ranked by EE cost
+
+1. **REBASE-NEEDED stacking on test3.mjs anchors — the day's largest counted cause: Portal Slice 1 (F-GAME-52), 31 EE inception→deploy-ready (1617 → 1648), 29 EE of it built→shipped.** Three rebases (EE 1631–1632, EE 1633–1635 landed-clean-but-gate-failed, EE 1638–1640), two failed consumer gates (Jenkins #128 2 new names, #129 263/2, same names), a stacked F-GAME-98 rebase behind it (F-GAME-98 itself: 24 EE inception→deploy-ready, 1624 → 1648), and a door-harness fix (EE 1642–1645) for a harness/game contract break F-GAME-52 itself introduced. The EE 1630 partial ship (F-GAME-93/94/96/97 + Modularization, 14–20 EE built→shipped each) is the same cause one step earlier.
+2. **Latent queue wait (not counted in any row's inception): F-GAME-114 — Will's played verdict EE 1652 → harvest EE 1745 = 93 EE** sitting in the queue while the monster stream ran ahead of it. Its counted cycle was fast once chosen (1745 → 1757, 12 EE). This is a queue-ordering cost, named here so it does not hide inside a fast row.
+3. **Gate flakes charged to the harness/host, ≈15 EE aggregate:** The Captain blocked at Jenkins #138 (EE 1693–1695, 264/1 'guardian encounter again' timeout), diagnosis to EE 1700 confirming harness-environmental (verdict b), shipped EE 1702 — ≈9 EE. The Small One blocked at #159 (EE 1805, 264/1), diagnosed a run-condition flake EE 1806–1807, re-gate shipped EE 1809 — ≈4 EE. Variants trim held EE 1696 at an execution-risk gate and released on Will's go-ahead EE ~1697 — ≈2 EE, plus its consumer wait to EE 1705.
+4. **Per-ship legs still blocked (not counted in the metric): Gumroad update on every ship EE 1630–1809 — BLOCKED, connector not connected** (named in every consumer entry); the EE 1659 wiki-sync leg ran late (EE 1662–1663 correction). Deploy-ready here means staged on awsbox, hash-verified, awaiting Will's install — Will's install timing is not measured.
+
+## Optimizations enacted
+
+- **EE 1830 (this pass): `cadence/GATE-RULES.md` gains rule 8 — REBASE-NEEDED gets a partial-ship window, not a queue:** the consumer's next window ships the clean items first (the EE 1630 pattern, now the default rather than an improvisation), a flagged item gets a dedicated rebase+ship window within 10 EE, and a second REBASE-NEEDED flag on the same file anchor auto-splits the ship instead of re-stacking the batch. This closes ledger item 1 at the source: the F-GAME-52 stack's 29 EE built→shipped wait was three rounds of the whole batch waiting on one file's anchor.
+- **Ruling needed (one line):** the dev loop has had no choosable item since EE 1812 — monster §4 is complete and the player-idea stream is empty; it needs Will's next build order (or a ruling to land the Quest Givers S2–S10 re-land queue) to move again.
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1622–1830 entries as cited per row in `cadence-data.md`; git log on exo (stamps 24dca11 EE 1809, e3e9c39 EE 1792, 4d88d85 EE 1779, 0736983 EE 1768, bba1e56 EE 1757, bc23c7f EE 1743, 5c3baaa EE 1734, 341ed59 EE 1728, a345728 EE 1717, 9df44ec EE 1705, db9dbb0 EE 1702, 7a64ec3 EE 1685, e284483 EE 1665, 2bbf88d EE 1659, 23ff4ba EE 1654, 50a1987 EE 1648, a55d61d EE 1630); ~/memory/2026-11-30.md (license-key played report; EE 1603 feedback carried into F-GAME-114's origin verdict EE 1652). Reconstructed inceptions marked `*` (Variants trim EE ~1694, F-GAME-119 landscape EE ~1725 — both from 'EE ~' rulings in the log).
