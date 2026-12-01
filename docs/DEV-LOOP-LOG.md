@@ -559,3 +559,11 @@ oldest unshipped first._
 - **Tree:** `builds/demo70`, seeded from `builds/demo68`. Moved from `builds/demo69` per Will (Penelope keeps demo69 for Attempt 2). No other `builds/demoNN` edited. `NF_SHIP_EE:1207` inherited, not restamped. Not staged.
 - **Gates:** unit 928/0, probe-gdial 25/0, Lite phext 1,867,484 B under 1.9 MB.
 - **Stack:** producer delta on exo `cbbafe1`. Merge is the consumer's.
+
+## EE 1925 — 2026-12-01 — PORT (Penelope): features lost in the rebuild, restored — MR, not a ship
+
+- **Item:** Will's direction (2026-12-01): the nova-fox repo was rebuilt over AI slop; port back any features lost in the process. Full audit of wbic16/nova-fox-archive (exo demo141 + 56 branches) vs the rebuilt repo (exo demo194): the ION CANNON import dropped only builds/ bulk; the exo lineage lost no code paths (engine/ byte-identical, demo141 → demo194 zero lost paths).
+- **Lost, and now ported:** quest-giver seats S2–S10 + S-Joi (F-GAME-84 — the rebuilt lineage carried the shared system + Seren only) and the EE 1522 playtest batch F-GAME-67..72 (Joy talk-pulse, Penny v1 font, Small Sword damage 2, galaxy drift, breakthrough popup cap, Joy waypoint lean), which lived only on archive branches ee1599-qg-sjoi / ee1522-fixes and were never consumed in either lineage.
+- **Tree:** `builds/demo195`, copied from demo194 via copy-tree.sh. Branch `penelope/port-lost-features-ee1923`. NF_SHIP_EE inherited (1894), not restamped. Not staged, not installed.
+- **Gates:** unit 2652/0 (demo194 baseline) → **3031 passed, 0 failed** (demo195); build3.py --lite exit 0. No Jenkins e2e — the consumer's gate.
+- **Record:** MR-ENTRY.md carries the full MR (audit method, merge notes, the not-ported verdicts); ACCEPTANCE-FIXTURES.md annotated per fixture (EE 1925). Ported fixtures return to BUILT-AWAITING-PLAYED-PATH; closure is the played path's, as always.
