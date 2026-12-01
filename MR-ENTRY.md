@@ -74,3 +74,28 @@
   deltas that are already landed; the harness-d1-fix branch is a
   test-expectation update for a superseded tree. Neither carries a
   feature the rebuilt repo lacks.
+
+## Merge-conflict resolution (EE 1930, 2026-12-01)
+
+Will reported this PR had merge conflicts. exo had advanced one commit
+past the PR base (081fcb0, "demo195: F-GAME-125 harness staging fixes",
+EE 1908 BUILD return), and both sides had created builds/demo195
+independently from demo194 — an add/add collision on the tree, not a
+semantic one. Per-file deltas against demo194 showed each conflicted
+file carried new content on exactly one side:
+
+- exo side changed only cdp_test3.mjs (F-GAME-125 harness staging:
+  entry reset, retrying jump delivery, bridge/golden re-entry staging,
+  idea-door fetch stub guard; no game code, no assertion changes).
+  Resolved by taking the exo version whole — the port never touched it.
+- The other nine conflicted files (_built_module3.mjs, build3.py,
+  game3.js, index.html, lite.html, page3.html, questgivers.js,
+  test3.mjs, world.js) were byte-identical to demo194 on the exo side;
+  resolved by taking the port versions whole, which carry F-GAME-84
+  (quest-giver seats) and the F-GAME-67..72 batch plus their pins.
+
+No file carried both sides' features, so no hand-merge was needed and
+no pin changed. Verified after the merge: python3 build3.py --lite
+exit 0; node test3.mjs — 3031 passed, 0 failed (the port's full pin
+count, with the F-GAME-125 harness fixes now also in the tree).
+Merge, not rebase; no force-push.
