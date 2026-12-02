@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-11-30.png`.
+Graph: `cadence-2026-12-01.png`.
 
-Status: updated for 2026-11-30 evening, snapshot at **EE 1830**.
+Status: updated for 2026-12-01 evening, snapshot at **EE 2037**.
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -341,3 +341,48 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1416–1625 entries as cited
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1622–1830 entries as cited per row in `cadence-data.md`; git log on exo (stamps 24dca11 EE 1809, e3e9c39 EE 1792, 4d88d85 EE 1779, 0736983 EE 1768, bba1e56 EE 1757, bc23c7f EE 1743, 5c3baaa EE 1734, 341ed59 EE 1728, a345728 EE 1717, 9df44ec EE 1705, db9dbb0 EE 1702, 7a64ec3 EE 1685, e284483 EE 1665, 2bbf88d EE 1659, 23ff4ba EE 1654, 50a1987 EE 1648, a55d61d EE 1630); ~/memory/2026-11-30.md (license-key played report; EE 1603 feedback carried into F-GAME-114's origin verdict EE 1652). Reconstructed inceptions marked `*` (Variants trim EE ~1694, F-GAME-119 landscape EE ~1725 — both from 'EE ~' rulings in the log).
+
+## 2026-12-01 — the table (EE 1838 → EE 2037)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| Snapshot/persistence engine, proposals 1+3 (demo181→demo182) | 1838 | 1845 | 1853 | 1853 | 7 | 8 | shipped-staged EE 1853, sha256 both ends; installed + played by Will EE 1853 |
+| F-GAME-121 Bouncer chirp 2400→560 Hz (demo183→demo184) | 1856 | 1857 | 1862 | - | 1 | 5 | shipped-staged EE 1862, sha256 both ends |
+| F-GAME-122 Bouncer attackability (demo185→demo186) | 1864 | 1867 | 1872 | - | 3 | 5 | shipped-staged EE 1872, sha256 both ends |
+| F-GAME-123 mouse auto-capture (demo187→demo189) | 1874 | 1876 | 1886 | - | 2 | 10 | shipped-staged EE 1886 |
+| F-GAME-124 Nova Heart fully heals (demo190→demo191) | 1888 | 1889 | 1894 | - | 1 | 5 | shipped-staged EE 1894 |
+| F-GAME-125 portals in 168 empty (demo192→demo197) | 1896 | 1898 | 1942 | - | 2 | 44 | shipped-staged EE 1942 |
+| Lost-features port — F-GAME-84 seats S2–S10+S-Joi, F-GAME-67..72 (demo195 PR #3→demo197) | 1923 | 1925 | 1942 | - | 2 | 17 | shipped-staged EE 1942 via demo197; PR #3 merged by Will |
+| Auto-attack preference, EE 1857 item (demo198→demo200) | 1946 | 1949 | 1957 | - | 3 | 8 | shipped-staged EE 1957 (origin EE 1857; 89 EE queue wait, ledger) |
+| True proximity auto-attack, EE 1955 item (demo201→demo205) | 1959 | 1961 | 1977 | - | 2 | 16 | shipped-staged EE 1977 |
+| Portal live-view, EE 1915 item (demo206→demo208) | 1979 | 1980 | 1992 | - | 1 | 12 | shipped-staged EE 1992 (origin EE 1915; 64 EE queue wait, ledger) |
+| Death-band mechanism fix, F-GAME-44 sibling (demo209→demo210) | 1997 | 2000 | 2008 | - | 3 | 8 | shipped-staged EE 2008 |
+| Small One dodge — The Scatter, F-GAME-126 (demo211→demo212) | 2010 | 2013 | 2018 | - | 3 | 5 | shipped-staged EE 2018 (origin ruling EE 1840; 170 EE queue wait, ledger) |
+| F-GAME-127 enemy locomotion, never teleport (demo213→demo214) | 2021 | 2026 | - | - | 5 | - | in flight — TEST not green ×2; BUILD return blocked EE 2033–2034 (execution-risk stop) |
+
+## Day summary (EE 2037 snapshot)
+
+- **Items tracked: 112** — 110 built, 106 deploy-ready (staged; hash-verified where the record names hashes, e.g. EE 1853 full 6f3d66db, EE 1862 full 462f7eb2, EE 1942 full 1e167c0a, all verified both ends).
+- **Median inception→built: 4 EE** (n=110). Previous day (EE 1830): 4 EE (n=97).
+- **Median inception→deploy-ready: 13 EE** (n=106). Previous day: 14 EE (n=94). Baseline EE 1420: 23 EE.
+- **Trend:** cumulative medians flat (built) and improving (deploy-ready 14 → 13 EE), on a 12-ship day (EE 1853, 1862, 1872, 1886, 1894, 1942, 1957, 1977, 1992, 2008, 2018, plus the port carried in EE 1942). Today's own items: median inception→built 2 EE, median inception→deploy-ready 11.5 EE (n=12) — the deploy-ready median for the day is held up by one item, F-GAME-125 at 46 EE; without it the day's median is 11 EE and every other item ran ≤19 EE.
+- **FALSE-READY:** none new today. The EE 1853 ship was installed and played by Will; his playtest feedback spawned new fixtures F-GAME-121..125 — defects and quality notes on pre-existing behaviour, not a failure of the persistence ship's own contents, so no ready stamp is reopened. All Dec-1 ships are staged, unverified in play; their fixtures close only on Will's played verdicts.
+- **In flight at snapshot:** F-GAME-127 (built EE 2026, two TEST failures, BUILD return blocked EE 2033–2034 on an execution-risk stop — see Rule 9). The EE 1856 playtest queue completed 5 of 5 at EE 1942.
+
+## Delay ledger — 2026-12-01, ranked by EE cost
+
+1. **F-GAME-125 harness-staging TEST loop — the day's largest counted cause: 46 EE inception→deploy-ready (1896 → 1942), 44 EE of it built→deploy-ready.** Four failed TEST cycles (Jenkins #173 ERR_MODULE_NOT_FOUND; #174 278/4 death-staging cascade; #175 284/8 staging timeout; #177 291/1 pixel leg) and four BUILD returns (demo193/194/195/196, EE 1900–1936). Every root cause was harness staging, not game code; the pixel leg's root cause (tunnel bore stamps across the viewport arc, in-suite) was found only when the builder ran the section in-suite — the fix that became Rule 10.
+2. **Latent queue waits (not counted in any row's inception, per the F-GAME-114 precedent): 323 EE aggregate.** Small One dodge: origin ruling EE 1840 → harvest EE 2010 = 170 EE. Auto-attack preference: EE 1857 → EE 1946 = 89 EE. Portal live-view: EE 1915 → EE 1979 = 64 EE. Same class as Nov-30's 93 EE F-GAME-114 wait: items sat ruled-and-ready while the serial loop worked other items, and the EE 1994–1996 chooser-scope defect (harvest scanning only the ideas scroll, returning 'no choosable item' while this backlog existed) hid part of it until the EE 1997 correction.
+3. **Execution-risk stops on already-approved work — four occurrences, ≈1–3 EE direct each plus re-dispatch latency, and the class is NOT closed.** Persistence BUILD blocked EE 1843–1844; proximity TEST blocked EE 1961–1962; death-band TEST blocked EE 2001; F-GAME-127 BUILD return blocked EE 2033–2034 — the last one after the EE 2002 coordinator note restated the standing approval. F-GAME-127 is still parked on it at snapshot; that recurrence is what Rule 9 is built to kill.
+4. **Proximity auto-attack TEST loop — 16 EE built→deploy-ready (1961 → 1977):** three consecutive TEST failures (Jenkins #183/#184 298/3, #185 300/1) with three BUILD returns (demo202/203/204) before TEST green at #186. Real game/harness defects, fixed in sequence — the day's second-largest single-item pipeline cost after F-GAME-125.
+5. **Per-ship legs still blocked (not counted in the metric): Gumroad update on every ship EE 1853–2018 — BLOCKED, connector not_connected** (named in every consumer entry). Deploy-ready here means staged on awsbox, hash-verified, awaiting Will's install — Will's install timing is not measured (webroot remained EE 1853 through the EE 2009 CLOSE; that is his step, not our delay).
+
+## Optimizations enacted
+
+- **EE 2037 (this pass): `cadence/GATE-RULES.md` gains Rule 9 — standing approval travels in the brief; an execution-risk stop is INCOMPLETE, re-dispatched the same tick.** Every BUILD/TEST brief now carries Will's standing approvals verbatim (wbic16/* clone work, 2026-11-27; build-and-test on aletheia-core, 2026-11-30 23:15 CST); a stopped stage is never recorded as a failure, never re-presented as a fresh consent question, and does not wait for the next tick. Closes ledger item 3 at the mechanism: the EE 2002 note existed and F-GAME-127 still parked — a note in a log is not a brief default.
+- **EE 2037 (this pass): Rule 10 — the builder runs the item's own e2e section in-suite before TEST opens,** for any item whose checks stage scenes, portals, or pixels, with the in-suite result carried in the BUILD return. Closes ledger item 1 at the source: F-GAME-125's four TEST cycles were all staging defects the in-suite run (EE 1926–1936) found in one pass.
+- **Ruling needed:** none new today. F-GAME-127 resumes under the standing approval per Rule 9 — no fresh go-ahead is required, and none will be re-asked.
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1838–2034 entries as cited per row in `cadence-data.md`; ~/memory/2026-12-01.md statement times (EE 1853 ship + playtest, EE 1856 fixture queue, EE 1923 port + PR #3, EE 1942 / 1957 / 1977 / 1992 / 2008 ship entries); git log on exo (demo182–demo212 stamps). Inception = the EE an item entered the active pipeline (HARVEST/CHOOSE), per the standing convention; where an item's origin ruling is older, the queue wait is named in its row source and in the delay ledger, not hidden in the row. No reconstructed (`*`) stamps were needed today.

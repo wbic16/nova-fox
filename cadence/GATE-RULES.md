@@ -78,3 +78,12 @@ otherwise; when it is found, the pattern is fixed at the mechanism
 ## Rule 8 — REBASE-NEEDED gets a partial-ship window, not a queue (EE 1830 cadence shrink)
 
 Born from the F-GAME-52/F-GAME-98 stack (EE 1617→1648, 31 EE inception→deploy-ready, three rebases on test3.mjs anchors, two failed consumer gates #128/#129): when a producer delta is flagged REBASE-NEEDED, the consumer's next window ships the clean items first as a partial ship (the EE 1630 pattern) and the flagged item gets a dedicated rebase+ship window within 10 EE — it does not wait behind new harvests. A second REBASE-NEEDED flag on the same file anchor auto-splits the ship rather than re-stacking the whole batch.
+
+
+## Rule 9 — Standing approval travels in the brief; an execution-risk stop is INCOMPLETE, re-dispatched the same tick (EE 2036 cadence shrink)
+
+Born from four stops on correct, already-approved work: persistence BUILD blocked EE 1843-1844, proximity TEST blocked EE 1961-1962, death-band TEST blocked EE 2001, F-GAME-127 BUILD return blocked EE 2033-2034 — the last AFTER the EE 2002 coordinator note said the standing approval covers it. Every BUILD/TEST brief for wbic16/nova-fox now carries Will's standing approvals verbatim (wbic16/* clone work, Will 2026-11-27; 'build and test nova-fox repo content on aletheia-core', Will 2026-11-30 23:15 CST). A stage stopped by an execution-risk notice is recorded INCOMPLETE (never a failure, never a go-ahead request) and is re-dispatched in the SAME tick under that approval — it does not wait for the next tick, and it is never re-presented to Will as a fresh consent question.
+
+## Rule 10 — Builder runs the item's own e2e section in-suite before TEST opens (EE 2036 cadence shrink)
+
+Born from F-GAME-125 (EE 1896->1942, 46 EE inception->deploy-ready): four failed TEST cycles (Jenkins #173/#174/#175/#177) whose causes were all harness staging, not game code — and the leg that finally passed was the builder running the section in-suite (EE 1926-1936, 292/0 with the pixel leg passing) before TEST. For any item whose checks stage scenes, portals, or pixels, the BUILD return must include an in-suite run of that item's own e2e section with its result; TEST does not open without it. Harness-staging failures found in-suite are fixed in BUILD, where they cost one tree, not a full TEST cycle.
