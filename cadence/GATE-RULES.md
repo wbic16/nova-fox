@@ -87,3 +87,8 @@ Born from four stops on correct, already-approved work: persistence BUILD blocke
 ## Rule 10 — Builder runs the item's own e2e section in-suite before TEST opens (EE 2036 cadence shrink)
 
 Born from F-GAME-125 (EE 1896->1942, 46 EE inception->deploy-ready): four failed TEST cycles (Jenkins #173/#174/#175/#177) whose causes were all harness staging, not game code — and the leg that finally passed was the builder running the section in-suite (EE 1926-1936, 292/0 with the pixel leg passing) before TEST. For any item whose checks stage scenes, portals, or pixels, the BUILD return must include an in-suite run of that item's own e2e section with its result; TEST does not open without it. Harness-staging failures found in-suite are fixed in BUILD, where they cost one tree, not a full TEST cycle.
+
+
+## Rule 11 — Blocked ticks check chat, not only dated notes (EE 2242 cadence shrink)
+
+Born from Graphics #2 and #3 (EE 2110-2125 and EE 2146-2176, 15 + 30 EE): BUILD stayed 'blocked, unchanged' for dozens of ticks because the tick scan read only the dated notes, while Will's plain-words go-ahead had been given in chat (Graphics #3: go-ahead in chat, ticks EE 2147-2175 kept reporting the block). Before any tick reports a stage blocked-unchanged, it must search that day's chat-originated go-ahead records (the Nova Fox chat and the main chat relay) as well as the dated notes; a go-ahead found in either surface is dispatched the same tick under Rule 9. 'Blocked' is a claim about all surfaces, not one file.

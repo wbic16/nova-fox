@@ -13,7 +13,7 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
 Graph: `cadence-2026-12-01.png`.
 
-Status: updated for 2026-12-01 evening, snapshot at **EE 2037**.
+Status: updated for 2026-12-02, snapshot at **EE 2242**.
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -386,3 +386,46 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1622–1830 entries as cited
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1838–2034 entries as cited per row in `cadence-data.md`; ~/memory/2026-12-01.md statement times (EE 1853 ship + playtest, EE 1856 fixture queue, EE 1923 port + PR #3, EE 1942 / 1957 / 1977 / 1992 / 2008 ship entries); git log on exo (demo182–demo212 stamps). Inception = the EE an item entered the active pipeline (HARVEST/CHOOSE), per the standing convention; where an item's origin ruling is older, the queue wait is named in its row source and in the delay ledger, not hidden in the row. No reconstructed (`*`) stamps were needed today.
+
+## 2026-12-02 — the table
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| F-GAME-127 (demo213 -> demo217) | 2021 | 2026 | 2045 | - | 5 | 19 | shipped-staged (row updated: was in-flight at EE 2037) |
+| F-GAME-128 (demo218 -> demo219) | 2046 | 2049 | 2054 | 2209 | 3 | 5 | shipped-staged, hash-verified |
+| F-GAME-129 (demo220 -> demo222) | 2055 | 2060 | 2069 | 2209 | 5 | 9 | shipped-staged, hash-verified |
+| F-GAME-130 (demo223 -> demo224) | 2072 | 2075 | 2081 | 2209 | 3 | 6 | shipped-staged, hash-verified |
+| EXE+1 R2 Graphics #1 (demo225 -> demo228) | 2084 | 2086 | 2106 | 2209 | 2 | 20 | shipped-staged, hash-verified |
+| EXE+1 R2 Graphics #2 (demo229 -> demo232) | 2108 | 2125 | 2142 | 2209 | 17 | 17 | shipped-staged, hash-verified |
+| EXE+1 R2 Graphics #3 (demo233 -> demo234) | 2144 | 2176 | 2180 | 2209 | 32 | 4 | shipped-staged, hash-verified |
+| EXE+1 R2 Graphics #4 (demo235 -> demo237) | 2182 | 2187 | 2209 | 2209 | 5 | 22 | shipped-staged, hash-verified, installed |
+| EXE+1 R2 Graphics #5 (demo238 -> demo240) | 2212 | 2214 | 2229 | - | 2 | 15 | shipped-staged, hash-verified |
+| Studio Battle Royale design | 2198 | - | - | - | - | - | in flight - design only |
+| F-GAME-131 (demo241) | 2231 | 2236 | - | - | 5 | - | in flight - TEST not green |
+| F-GAME-132 | 2231 | - | - | - | - | - | in flight - queued behind F-GAME-131 |
+
+## Day summary (EE 2242 snapshot)
+
+- **Items tracked: 123** — 119 built, 115 deploy-ready.
+- **Median inception→built: 4 EE** (n=119). Previous pass (EE 2037, 2026-12-01): 4 EE (n=110).
+- **Median inception→deploy-ready: 14 EE** (n=115). Previous pass: 13 EE (n=106); running baseline EE 1830 was 14 EE, original baseline 23 EE.
+- **Trend:** medians flat vs the EE 2037 pass while nine items shipped in one day (EE 2045, 2054, 2069, 2081, 2106, 2142, 2180, 2209, 2229 — one ship per ~23 EE). Same-day fast items: Graphics #1 2 EE to build, Graphics #5 2 EE to build, F-GAME-128 3 EE, F-GAME-130 3 EE. The median is held up by the two gate-blocked Graphics items (#2 17 EE to build, #3 32 EE to build), both of whose build delay is gate wait, not build time.
+- **FALSE-READY: none today.** Two played findings were checked against the rule and do NOT reopen a ready stamp: (1) EE 2213 phone busyness — the record itself notes F-GAME-130's panels hid as shipped; the crowding is the always-on button cluster + HUD, outside that fixture's scope, and it incepted the new item F-GAME-131. (2) EE 2231 drag re-capture on the EE 2229 build — a regression against F-GAME-123 (shipped EE 1886), not Graphics #5's ExoSand feature; it incepted F-GAME-132. Both are named here plainly so the check is on the record.
+- **Install note (not counted):** Will installed the EE 2209 build (webroot verified EE 2213) and ordered deploy of EE 2229 at EE 2231; install timing is excluded per the measurement rule.
+- **In flight at snapshot:** F-GAME-131 (built EE 2236, TEST not green EE 2241), F-GAME-132 (queued behind it), Studio Battle Royale (design only, 12 DERIVED derivations awaiting Will's correction).
+
+## Delay ledger — 2026-12-02, ranked by EE cost
+
+1. **Execution-risk gate + chat-vs-tick gap — 30 EE on Graphics #3 (EE 2146 → 2176), the day's largest delay cause.** BUILD was blocked at EE 2146; ticks EE 2147–2175 scanned only the dated notes and kept reporting 'blocked, unchanged', while Will's go-ahead had been given in chat (13:37 CST). Same class cost 15 EE on Graphics #2 (EE 2110 → 2125) and ~3 EE on Graphics #4 (EE 2184 → 2187): 48 EE of gate wait across the day, against 2–5 EE of actual build time on the fast items.
+2. **Graphics #4 rendered-falsifier measurement loop — 22 EE built→deploy-ready (2187 → 2209).** Three TEST rounds on falsifier legs (c)/(d): the route-2 measurement was outside the thermal model's reachable set; the real-GPU route-1 measurement (EE 2199–2207) vindicated the build and closed the legs. A measurement-route cost, not a code cost.
+3. **Graphics #1 harness-stale TEST loop — 20 EE built→deploy-ready (2086 → 2106).** Jenkins #207/#208 failures were harness stale / slope-probe defects; game code was correct and probe-proven at EE 2089.
+4. **Graphics #5 TEST return — 15 EE built→deploy-ready (2214 → 2229),** one Jenkins #228 failure pair, diagnosed and fixed in the demo239 return (EE 2220–2224).
+
+## Optimizations enacted
+
+- **EE 2242 (this pass): GATE-RULES Rule 11 added and committed** — before a tick reports a stage blocked-unchanged, it must search the day's chat-originated go-ahead records as well as the dated notes; a go-ahead found in either surface dispatches the same tick under Rule 9. This closes ledger item 1 at the mechanism: the Graphics #3 block repeated because the tick's scan surface was one file.
+- **Ruling needed:** none new. Studio Battle Royale's 12 DERIVED derivations await Will's correction (already his, from EE 2198).
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure) EE 2037–2241 entries as named per row in cadence-data.md; ~/memory/2026-12-02.md (EE 2106 Graphics #1 ship, EE 2213/2231 played feedback, EE 2198 Studio Battle Royale); git log on origin/exo (demo217–demo240 stamps, HEAD 67fe4b5 demo240 stamp NF_SHIP_EE:2229).
