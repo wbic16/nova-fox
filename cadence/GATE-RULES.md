@@ -92,3 +92,8 @@ Born from F-GAME-125 (EE 1896->1942, 46 EE inception->deploy-ready): four failed
 ## Rule 11 — Blocked ticks check chat, not only dated notes (EE 2242 cadence shrink)
 
 Born from Graphics #2 and #3 (EE 2110-2125 and EE 2146-2176, 15 + 30 EE): BUILD stayed 'blocked, unchanged' for dozens of ticks because the tick scan read only the dated notes, while Will's plain-words go-ahead had been given in chat (Graphics #3: go-ahead in chat, ticks EE 2147-2175 kept reporting the block). Before any tick reports a stage blocked-unchanged, it must search that day's chat-originated go-ahead records (the Nova Fox chat and the main chat relay) as well as the dated notes; a go-ahead found in either surface is dispatched the same tick under Rule 9. 'Blocked' is a claim about all surfaces, not one file.
+
+
+## Rule 12 — Feedback = authorization (EE 2252, Will's ruling)
+
+Will, 2026-12-02 22:37 CST, verbatim: "fix everything I've noted - assume my feedback is authorization to do work". His feedback IS authorization to do the work it names: no separate go-ahead is minted for work his feedback names, and no stage acting on a feedback-named item waits for one. Born the same minute his EE 2247 playtest batch (fourteen points) was inscribed as fixtures F-GAME-133..144 and queued on his word alone — the inscription, the queue, and this rule are one act. A platform gate on feedback-named work is handled under Rule 9 (INCOMPLETE, re-dispatched the same tick), never converted into a fresh consent question.
