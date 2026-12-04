@@ -97,3 +97,7 @@ Born from Graphics #2 and #3 (EE 2110-2125 and EE 2146-2176, 15 + 30 EE): BUILD 
 ## Rule 12 — Feedback = authorization (EE 2252, Will's ruling)
 
 Will, 2026-12-02 22:37 CST, verbatim: "fix everything I've noted - assume my feedback is authorization to do work". His feedback IS authorization to do the work it names: no separate go-ahead is minted for work his feedback names, and no stage acting on a feedback-named item waits for one. Born the same minute his EE 2247 playtest batch (fourteen points) was inscribed as fixtures F-GAME-133..144 and queued on his word alone — the inscription, the queue, and this rule are one act. A platform gate on feedback-named work is handled under Rule 9 (INCOMPLETE, re-dispatched the same tick), never converted into a fresh consent question.
+
+## Rule 13 — Queue-behind items build in parallel, only the ship is serial (EE 2447 cadence shrink)
+
+Born from F-GAME-132 (EE 2231 -> 2254, 23 EE inception->deploy-ready, 20 EE of it inception->built): it sat queued behind F-GAME-131 for its whole wait even though its surface (mouse drag re-capture) shares no files with F-GAME-131's phone-UI surface, and F-GAME-131 itself burned EE 2236-2241 in a TEST return. When an item is queued behind another, its producer BUILD starts immediately in its own worktree unless the two items touch the same files (named in the queue entry); only the consumer ship stays serial, in queue order. Queue order is a ship order, not a build order.
