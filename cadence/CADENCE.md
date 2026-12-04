@@ -429,3 +429,54 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 1838–2034 entries as cited
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure) EE 2037–2241 entries as named per row in cadence-data.md; ~/memory/2026-12-02.md (EE 2106 Graphics #1 ship, EE 2213/2231 played feedback, EE 2198 Studio Battle Royale); git log on origin/exo (demo217–demo240 stamps, HEAD 67fe4b5 demo240 stamp NF_SHIP_EE:2229).
+
+## 2026-12-03 — the table (EE 2247 → EE 2447)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| F-GAME-131 (demo241→demo243) | 2231 | 2233 | 2247 | - | 2 | 14 | shipped-staged EE 2247 (row updated: was in-flight at EE 2242) |
+| F-GAME-132 (demo245→demo246) | 2231 | 2251 | 2254 | - | 20 | 3 | shipped-staged EE 2254, batch with coin audio + F-key layer |
+| F-GAME-133 (demo247→demo248) | 2258* | 2258 | 2261 | - | 0 | 3 | shipped-staged EE 2261 |
+| F-GAME-134 (demo249→demo250) | 2264* | 2264 | 2269 | - | 0 | 5 | shipped-staged EE 2269 |
+| F-GAME-135 (demo251→demo252) | 2273* | 2273 | 2276 | - | 0 | 3 | shipped-staged EE 2276 |
+| F-GAME-136+137 (demo253→demo254) | 2281* | 2281 | 2285 | - | 0 | 4 | shipped-staged EE 2285 |
+| F-GAME-138 (demo255→demo256) | 2289* | 2289 | 2293 | - | 0 | 4 | shipped-staged EE 2293 |
+| F-GAME-139 (demo257→demo258) | 2296* | 2296 | 2302 | - | 0 | 6 | shipped-staged EE 2302 |
+| F-GAME-140 (demo259→demo260) | 2306* | 2307 | 2309 | - | 1 | 2 | shipped-staged EE 2309 |
+| F-GAME-141 (demo261→demo262) | 2313* | 2314 | 2317 | - | 1 | 3 | shipped-staged EE 2317 |
+| F-GAME-142 (demo263→demo264) | 2329* | 2336 | 2340 | - | 7 | 4 | shipped-staged EE 2340 |
+| F-GAME-143 (demo265→demo266) | 2345* | 2345 | 2350 | - | 0 | 5 | shipped-staged EE 2350 |
+| F-GAME-144 (demo267→demo268) | 2355* | 2355 | 2362 | - | 0 | 7 | shipped-staged EE 2362 |
+| EXE+1 R2 Graphics #6 (demo269→demo270) | 2367* | 2367 | 2372 | - | 0 | 5 | shipped-staged EE 2372 |
+| EXE+1 R2 Graphics #7 (demo271→demo272) | 2376* | 2376 | 2382 | - | 0 | 6 | shipped-staged EE 2382 |
+| EXE+1 R2 Graphics #8 (demo273→demo274) | 2386* | 2386 | 2391 | - | 0 | 5 | shipped-staged EE 2391 |
+| EXE+1 R2 Gameplay #1 CX5-1 (demo275→demo276) | 2395* | 2395 | 2399 | - | 0 | 4 | shipped-staged EE 2399 |
+| EXE+1 R2 Gameplay #2 CX5-2 (demo277→demo278) | 2404* | 2409 | 2412 | - | 5 | 3 | shipped-staged EE 2412 |
+| EXE+1 R2 Gameplay #3 (demo279→demo280) | 2416* | 2416 | 2419 | - | 0 | 3 | shipped-staged EE 2419 |
+| EXE+1 R2 Gameplay #4 CX5-3 (demo281→demo282) | 2424* | 2424 | 2427 | - | 0 | 3 | shipped-staged EE 2427 |
+| EXE+1 R2 Gameplay #5 (demo283→demo284) | 2430* | 2430 | 2436 | - | 0 | 6 | shipped-staged EE 2436 |
+| EXE+1 R2 Gameplay #6 CX5-3 amendment (demo285→demo286) | 2440* | 2440 | 2444 | - | 0 | 4 | shipped-staged EE 2444 (exo head stamp) |
+
+## Day summary (EE 2447 snapshot)
+
+- **Items tracked: 143** — 140 built, 137 deploy-ready.
+- **Median inception→built: 3 EE** (n=140). Previous pass (EE 2242, 2026-12-02): 4 EE (n=119).
+- **Median inception→deploy-ready: 11 EE** (n=137). Previous pass: 14 EE (n=115); original baseline EE 1420: 23 EE.
+- **Trend:** both cumulative medians improved on a 22-ship day (EE 2247–2444, one ship per ~9 EE). Today's own items: median inception→built 0 EE, median inception→deploy-ready 5 EE (n=22) — the producer/consumer pipeline is now running at build-in-the-same-epoch cadence for the F-GAME-133..144 / Graphics #6–#8 / Gameplay #1–#6 stream. Inceptions for today's stream are reconstructed (`*` = producer branch/build EE from the git log; no separate CHOOSE entry exists in the Dec-3 record, so inception→built for those rows is a floor, not a measured queue wait).
+- **FALSE-READY: none found today.** No build declared deploy-ready in this window was shown in the day's records to fail on install or in live play. All Dec-3 ships are staged awaiting Will's install; install timing is not counted per the measurement rule.
+- **In flight at snapshot:** Studio Battle Royale (design only), Quest Givers S2–S10 re-land, F-GAME-53 (open played-verdict fixture).
+
+## Delay ledger — 2026-12-03, ranked by EE cost
+
+1. **Serial queueing behind F-GAME-131 — the day's largest delay cause: F-GAME-132, 23 EE inception→deploy-ready (2231 → 2254), 20 EE of it inception→built.** It was queued immediately behind F-GAME-131 (Dec-2 record) despite a disjoint surface (mouse drag vs phone UI), and F-GAME-131 itself spent EE 2236–2241 in a TEST-not-green return before shipping EE 2247. Queue order serialised the build, not just the ship.
+2. **F-GAME-131 TEST return — 14 EE built→deploy-ready (2233 → 2247):** first TEST not green (long objective occluded by #btn-menu), BUILD return EE 2241 (demo242, #btn-menu to the R3 strip), then ship EE 2247.
+3. **F-GAME-142 design/build span — 7 EE inception→built (2329* → 2336),** the largest same-day producer span in today's stream; every other Dec-3 item built in 0–5 EE.
+
+## Optimizations enacted
+
+- **EE 2447 (this pass): `cadence/GATE-RULES.md` gains Rule 13 — queue-behind items build in parallel, only the ship is serial.** A queued item's producer BUILD starts immediately in its own worktree unless it touches the same files as the item ahead of it (named in the queue entry); consumer ships stay in queue order. Closes ledger item 1 at the mechanism: F-GAME-132's 20 EE wait was queue order applied to building, where it never belonged.
+- **Ruling needed:** none new today.
+
+## Sources
+
+git log on origin/exo, 2026-12-02 21:54 – 2026-12-03 21:06 CST (producer builds and NF_SHIP_EE stamps demo241–demo286, HEAD 5387be5 stamp EE 2444), as cited per row in `cadence-data.md`; DEV-LOOP-LOG EE 2231 entries for F-GAME-131/132 inceptions. Reconstructed inceptions marked `*`.
