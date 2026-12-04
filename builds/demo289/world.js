@@ -351,11 +351,16 @@ export function paletteFor(realmId) {
 // its palette accent via scentTintFor. Pure module: no randomness,
 // no clock, no view access — values only, derived from the tables
 // above it. Unknown kind resolves null, never a throw.
+// EE 2462 (10-present programme): surface (the Honeybear) and
+// smallone (the Small One) resolve the eye table's default flare
+// 0xff7a00 — the colour their builds' shared eye path gives them —
+// so the whole cast now resolves a scent colour.
 export const SCENT_COLORS = {
   husk: 0xff5a00, bracehold: 0xffd27a, undercut: 0xd8e2c8, stratum: 0xc8d4e0,
   thicket: 0xa8c686, withe: 0xb8c8a0, bloom: 0xf0b8d8, pale: 0xd8d8c8,
   pillar: 0xf0c860, mesa: 0xd9a441, bouncer: 0xffa726, moss: 0x7fae5a,
   reach: 0xe0d0a0, flicker: 0xe8ffff, guardian: 0xff9500,
+  surface: 0xff7a00, smallone: 0xff7a00,
 };
 export const SCENT_SECONDARY = { bouncer: 0xd9822b };
 export const STRUCK_AIR_SCENT = 0xff2418;

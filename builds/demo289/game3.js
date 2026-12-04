@@ -611,6 +611,51 @@ const sfx = {
     this.tone(SMALLONE_VOICE_HZ2, { type: "sine", peak: SMALLONE_VOICE_GAIN * 0.7, decay: SMALLONE_VOICE_MS / 2000, slide: -80 });
     this.noise({ peak: SMALLONE_VOICE_GAIN * 0.5, decay: 0.05, freq: 1500, type: "bandpass" });
   },
+  huskCrackle() {
+    // THE CINDER HUSK (EE 2462, 10-present programme): his own call —
+    // the character set gave every other §4 kind a call and the husk
+    // none. An ember crackle: banked coals shifting — three low noise
+    // bursts under his banked 92 Hz body tone, from the same recipe
+    // family as his hurt sound. PROPOSED form (DERIVED). Fired once
+    // per husk at his scent reveal (signatureVoice).
+    if (!this.ctx || this.muted) return;
+    this.stats.huskCrackles = (this.stats.huskCrackles || 0) + 1;
+    this.noise({ peak: 0.18, decay: 0.1, freq: 260, type: "lowpass" });
+    this.noise({ peak: 0.13, decay: 0.08, freq: 340, type: "lowpass", delay: 0.13 });
+    this.noise({ peak: 0.09, decay: 0.12, freq: 210, type: "lowpass", delay: 0.27 });
+    this.tone(92, { type: "sawtooth", peak: 0.1, decay: 0.5, slide: -20 });
+  },
+  mossCreak() {
+    // THE MOSS (EE 2462, 10-present programme): its own call — a low
+    // growth-creak, a damp mat straining as it spreads: its morph
+    // strain (124 Hz) slowed and wetted. PROPOSED form (DERIVED).
+    // Fired once per moss at its scent reveal (signatureVoice).
+    if (!this.ctx || this.muted) return;
+    this.stats.mossCreaks = (this.stats.mossCreaks || 0) + 1;
+    this.tone(124, { type: "sawtooth", peak: 0.12, decay: 0.7, slide: 44 });
+    this.noise({ peak: 0.1, decay: 0.55, freq: 440, type: "lowpass" });
+  },
+  signatureVoice(kind, bearingDeg) {
+    // EE 2462 (10-present programme): a monster's OWN voice at its
+    // scent reveal — the moment its scent-colour first shows, the
+    // monster itself sounds, once per monster (the voiceRevealed
+    // gate in syncMonsterMeshes). The audio leg made direct: not a
+    // shared voice system felt through another feature, but this
+    // kind's named voice in play — the standard the Whistler's
+    // whistle and the Bouncer's chirp already meet. Kinds are the
+    // world.js kind ids; the featured names ride the intro cards
+    // (guardian = the Captain, surface = the Honeybear, pillar =
+    // the Long-Ears, mesa = the Prince). Kinds not named here keep
+    // their existing voices; no call.
+    if (!this.ctx || this.muted) return;
+    if (kind === "guardian") this.captainHeldNote();
+    else if (kind === "surface") this.honeybearHum();
+    else if (kind === "pillar") this.longearsTick();
+    else if (kind === "mesa") this.princeBranchSnap(bearingDeg || 0);
+    else if (kind === "smallone") this.smallOneVoice();
+    else if (kind === "husk") this.huskCrackle();
+    else if (kind === "moss") this.mossCreak();
+  },
   strikeKill() {
     this.tone(520, { type: "square", peak: 0.22, decay: 0.5, slide: -380 });
     this.noise({ peak: 0.2, decay: 0.3, freq: 700 });
@@ -6956,6 +7001,7 @@ function cuteMotion(m, mesh, now, dt) {
 // untouched — this is only how the mesh wears them.
 const whistlerWhistleAt = new Map(); // monster id -> last whistle (ms)
 const scentRevealed = new Map(); // Q1 (EE 2460): monster kind -> first scent-reveal time (the pad-tone cue fires once per kind)
+const voiceRevealed = new Set(); // EE 2462 (10-present): monster ids whose signature voice has sounded at their scent reveal (once per monster)
 function syncWhistler(m, mesh, now, dt) {
   const u = mesh.userData;
   if (!u.whistlerTail) return;
@@ -7443,6 +7489,21 @@ function syncMonsterMeshes(dt) {
       if (!scentRevealed.has(m.kind)) {
         scentRevealed.set(m.kind, now);
         if (m.kind !== "flicker") sfx.scentPad(scentHex);
+      }
+      // EE 2462 (10-present programme): the monster's OWN voice at
+      // its scent reveal — once per monster, its named signature
+      // voice sounds as its scent-colour first shows
+      // (sfx.signatureVoice). The Prince's snap is panned off his
+      // bearing, computed the way syncPrince computes it.
+      if (!voiceRevealed.has(m.id)) {
+        voiceRevealed.add(m.id);
+        let bearingDeg = 0;
+        if (m.kind === "mesa") {
+          const ipV = interpMonsterPos(m, monsterRenderAlpha(now));
+          const wpV = monsterWorldPosAt(m, ipV.px * 2 + 1, ipV.py * 2 + 1);
+          bearingDeg = Math.atan2(state.pos.z - wpV.z, state.pos.x - wpV.x) * 180 / Math.PI;
+        }
+        sfx.signatureVoice(m.kind, bearingDeg);
       }
     }
     mesh.visible = next > 0.03;

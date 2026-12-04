@@ -20188,8 +20188,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     JSON.stringify(guideIds143) === JSON.stringify(["wake", "rifts", "move", "numbers", "bridge", "ashfall", "handover", "fight", "mark", "gravity", "gesture", "quest", "done"]));
 
   // P10 — no mechanic moved.
-  check("P10 F-GAME-143: world.js is byte-identical to demo280's except the CX5-3 lit-window helper (EE 2424), the CX5-3-amendment frustum classifier (EE 2440), the EE 2448 worldgen layer and the EE 2460 Q1 scent module (sha256) (EE 2460 named re-pin — the Q1 scent module, SCENT_COLORS / scentColorFor / scentTintFor beside paletteFor, is the named changer; EE 2448 named re-pin — the worldgen mountain-lift + cave-carve helpers are the named changer; F-GAME-143's own change touched no world.js)",
-    createHash("sha256").update(world143).digest("hex") === "60f8f07d6e8429a7b4c3de22464535d31a29489fdcbbc3787a5b5f8a75659484");
+  check("P10 F-GAME-143: world.js is byte-identical to demo280's except the CX5-3 lit-window helper (EE 2424), the CX5-3-amendment frustum classifier (EE 2440), the EE 2448 worldgen layer and the EE 2460 Q1 scent module plus the EE 2462 scent-table completion (surface/smallone) (sha256) (EE 2462 named re-pin — the completed SCENT_COLORS table is the named changer; EE 2460 named re-pin — the Q1 scent module, SCENT_COLORS / scentColorFor / scentTintFor beside paletteFor, is the named changer; EE 2448 named re-pin — the worldgen mountain-lift + cave-carve helpers are the named changer; F-GAME-143's own change touched no world.js)",
+    createHash("sha256").update(world143).digest("hex") === "e6bfff71adeb876a9c33a87dffc47be3120e1617f3b0f93e5e269f8dc3462865");
   check("P10 F-GAME-143: the rift leash and carry range stand (RIFT_RANGE 30, RIFT_CARRY_RANGE 6)",
     game143.includes("const RIFT_RANGE = 30") && game143.includes("const RIFT_CARRY_RANGE = 6"));
   check("P10 F-GAME-143: doJump still only lifts (vel.y = 8.8) and calls no toast",
@@ -21388,9 +21388,9 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
       return true;
     })(),
     comp ? `${compRealm}` : "no component found");
-  check("P9 EE2448 worldgen: the named re-pins landed and nothing else moved — world.js sha is the standing re-pinned value (F-GAME-143 P10; EE 2460 Q1 scent module re-pin rides it), the Ashfall/Nova column hashes carry this item's re-pinned values (sub-surface carve), and every GOLDEN_HEIGHTS entry and Ashfall's surface golden stand at their pre-item values",
+  check("P9 EE2448 worldgen: the named re-pins landed and nothing else moved — world.js sha is the standing re-pinned value (F-GAME-143 P10; EE 2460 Q1 scent module re-pin rides it, EE 2462 scent-table completion re-pin rides that), the Ashfall/Nova column hashes carry this item's re-pinned values (sub-surface carve), and every GOLDEN_HEIGHTS entry and Ashfall's surface golden stand at their pre-item values",
     createHash("sha256").update(readFileSync(new URL("./world.js", import.meta.url))).digest("hex") ===
-      "60f8f07d6e8429a7b4c3de22464535d31a29489fdcbbc3787a5b5f8a75659484" &&
+      "e6bfff71adeb876a9c33a87dffc47be3120e1617f3b0f93e5e269f8dc3462865" &&
     columnHashW("ashfall") === "5bf91969" && columnHashExclSurfaceW("nova") === "51749f2c" &&
     REALMS.every((r) => realmFingerprint(r.id).heights === ORIG_GOLDEN_HEIGHTS[r.id]) &&
     realmFingerprint("ashfall").surface === "3c9a9dc5",
@@ -21521,6 +21521,35 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("P9 Q1 scent (GUARD): the Workshop exception stands — no scent resolution routes through workshopPalette (absent from the scent module and from game3.js's scent surfaces), and the workshop palette record itself is unchanged",
     !scentBlockQ1.includes("workshopPalette") && !syncQ1.includes("workshopPalette") && !boreQ1.includes("workshopPalette") &&
     workshopPalette(true).accent === 0xffffff && workshopPalette(false).accent === 0x000000);
+}
+
+
+// ===== EE 2462 — 10-present programme: signature voices + completed scent table =====
+// Will's EE 2458 direction ("get 10 shipped"): the seven monsters whose
+// audit audio leg stood INDIRECT gain a pinned own-voice moment at
+// their scent reveal, and the scent table completes for the two cast
+// kinds the eye table resolves by its default flare. V1,V2,V3,V4 FAIL
+// on the demo288 baseline (no signatureVoice, no surface/smallone
+// scent). V5 guards the Q1 reveal cue the programme edits beside: it
+// fails on the pre-Q1 baseline (no scent block at all) and must pass
+// on every tree from demo289 onward.
+{
+  const W = WORLD;
+  const gameV = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  check("V1 EE2462 scent table complete: scentColorFor('surface') === 0xff7a00 (the Honeybear) and scentColorFor('smallone') === 0xff7a00 (the Small One) — the eye table's default flare both builds resolve",
+    typeof W.scentColorFor === "function" && W.scentColorFor("surface") === 0xff7a00 && W.scentColorFor("smallone") === 0xff7a00);
+  const syncV = gameV.slice(gameV.indexOf("function syncMonsterMeshes"), gameV.indexOf("function syncMonsterMeshes") + 30000);
+  check("V2 EE2462 signature voice at reveal: syncMonsterMeshes gates on voiceRevealed per monster id and fires sfx.signatureVoice(m.kind, bearingDeg)",
+    syncV.includes("voiceRevealed.has(m.id)") && syncV.includes("sfx.signatureVoice(m.kind, bearingDeg)"));
+  check("V3 EE2462 signature routing: guardian->captainHeldNote, surface->honeybearHum, pillar->longearsTick, mesa->princeBranchSnap, smallone->smallOneVoice, husk->huskCrackle, moss->mossCreak",
+    gameV.includes('kind === "guardian") this.captainHeldNote()') && gameV.includes('kind === "surface") this.honeybearHum()') &&
+    gameV.includes('kind === "pillar") this.longearsTick()') && gameV.includes('kind === "mesa") this.princeBranchSnap(bearingDeg || 0)') &&
+    gameV.includes('kind === "smallone") this.smallOneVoice()') && gameV.includes('kind === "husk") this.huskCrackle()') &&
+    gameV.includes('kind === "moss") this.mossCreak()'));
+  check("V4 EE2462 new voices exist: huskCrackle (the husk's first call) and mossCreak (the Moss's call) are sfx methods with their own stats counters",
+    gameV.includes("huskCrackle() {") && gameV.includes("this.stats.huskCrackles") && gameV.includes("mossCreak() {") && gameV.includes("this.stats.mossCreaks"));
+  check("V5 EE2462 (GUARD): the Q1 reveal cue stands — the scentPad still fires once per kind from the same reveal block, and flicker stays exempt (his whistle is his cue)",
+    syncV.includes("scentRevealed.has(m.kind)") && syncV.includes('if (m.kind !== "flicker") sfx.scentPad(scentHex);'));
 }
 
 
