@@ -61522,17 +61522,37 @@ function ladderLampBonuses(eco) {
 // single credit seam for that ruling: every monster defeat in the
 // game flows through creditDefeatFlux (the view's onMonsterDefeated
 // is its only caller), and no other code path credits defeat flux.
-// The dopamine D2 slice consumes THIS seam when its turn comes —
-// one hook, never two. Build numbers under the ruling (§7.2):
-// FLUX_PER_DEFEAT per defeat; MELT_FLUX_COST flat per melt
-// activation (game3.js trySandMelt spends it through trySpendFlux).
-const FLUX_PER_DEFEAT = 10;
+// The dopamine D2 slice consumes THIS seam (EE 2430, Gameplay #5,
+// F-GAME-88 D2): one hook, never two. EE 2430 DERIVED rate (from
+// DOPAMINE-LOOP-DESIGN §6, for Will's correction): a defeat credits
+// one minute of the player's current accrual rate — free tier the
+// 20/hr drip alone (1/3 flux), generator tier drip + spew 120/hr
+// (2 flux) — credited into frac.drip through the accrual path, so
+// defeat income can never outrun the ruled economy. The flat
+// 10-per-defeat determinant is RETIRED by this change.
+// MELT_FLUX_COST flat per melt activation (game3.js trySandMelt
+// spends it through trySpendFlux).
 const MELT_FLUX_COST = 5;
 const SET_FLUX_COST = 5; // EE 2214 (XS-3, DERIVED): the set's flat price per press, beside the melt's — melt a pool for 5, set it for 5 (game3.js trySandSet spends it through trySpendFlux)
 function creditDefeatFlux(eco) {
-  eco.tokens += FLUX_PER_DEFEAT;
-  eco.lifetime.tokensEarned += FLUX_PER_DEFEAT;
-  return { credited: FLUX_PER_DEFEAT, tokens: eco.tokens };
+  const amount = (ECO_RATES.TOKEN_DRIP_PER_HOUR + (isGenerator(eco) ? ECO_RATES.SPEW_TOKENS_PER_HOUR : 0)) / 60;
+  eco.frac.drip += amount;
+  const wholeMinted = Math.floor(eco.frac.drip);
+  if (wholeMinted > 0) {
+    eco.frac.drip -= wholeMinted;
+    eco.tokens += wholeMinted;
+    eco.lifetime.tokensEarned += wholeMinted;
+  }
+  return { credited: amount, wholeMinted, tokens: eco.tokens };
+}
+// EE 2430 (Gameplay #5, D2): the defeat floater's text, pure beside
+// the seam — a whole landing is denominated ("+1 flux" / "+2 flux"),
+// a fraction-only charge still names the pay ("+flux"), in the
+// design's own §7 words. Mirrors the accrue()-identical extraction
+// above: wholeMinted is the only denominated case.
+function defeatFluxFloaterText(result) {
+  const whole = result && Number.isFinite(result.wholeMinted) ? result.wholeMinted : 0;
+  return whole > 0 ? `+${whole} flux` : "+flux";
 }
 // Spend flux, exactly once or not at all: an insufficient purse is
 // refused whole — no partial spend, no partial melt.
@@ -65363,6 +65383,18 @@ function collectBoardLine(state, total) {
   if (!total) return "";
   return `Brought home: ${Object.keys(state.grants).length} of ${total}`;
 }
+// EE 2430 (Gameplay #5, D3): the meet moment's counter floater text,
+// pure beside collectBoardLine. Takes the grants count from BEFORE
+// this meet (the new grant lands asynchronously) and applies the +1
+// for the character just met, so (0, 609) => "Brought home 1 of 609"
+// and (41, 609) => "Brought home 42 of 609". The floater follows the
+// design's wording WITHOUT the board line's colon; total 0 (registry
+// not yet read) => null, no floater.
+function collectMeetFloaterText(grantsCountBefore, total) {
+  if (!total) return null;
+  const before = Number.isFinite(grantsCountBefore) && grantsCountBefore > 0 ? Math.floor(grantsCountBefore) : 0;
+  return `Brought home ${before + 1} of ${total}`;
+}
 // The Homecoming book (design section 3): per realm, the collected
 // stand by name with the EE they arrived; the met-but-unlanded
 // stand by name as "met — coming home"; the unmet appear ONLY as
@@ -68098,7 +68130,7 @@ function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
 // MUSIC-CORE-END
 
 // ===== game (source: game3.js) =====
-const MUSIC_MANIFEST = {"ee": "2427", "base": "assets/2427/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
+const MUSIC_MANIFEST = {"ee": "2436", "base": "assets/2436/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
 // Nova Fox demo3 — view + input + game loop.
 //
 // Three.js renders a first-person voxel world GENERATED from subspace
@@ -68121,7 +68153,7 @@ const MUSIC_MANIFEST = {"ee": "2427", "base": "assets/2427/music/", "totalBytes"
 // file is hashed after stamping. The stamp stands nowhere on
 // screen — hovering the standing realm title speaks it, as hover
 // text; on touch, a tap on the title toggles it.
-const NF_SHIP_EE = "NF_SHIP_EE:2427";
+const NF_SHIP_EE = "NF_SHIP_EE:2436";
 const SHIP_EE = NF_SHIP_EE.split(":")[1];
 document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
 
@@ -71632,6 +71664,19 @@ function collectMeet(entry) {
   const rec = collectRecords.get(entry.id);
   if (rec) toast(collectBeatText(rec, variant, collectState.grants[entry.id]), 9000);
   if (variant !== "first") return null;
+  // EE 2430 (Gameplay #5, D3): a first meeting sounds and counts —
+  // the palette chime plus the brought-home counter floater, beside
+  // the toast above. First meets only: this point stands after the
+  // variant guard, so returning/queued meets never reach it, and
+  // collectPost's already-home reconcile gains neither call. The
+  // helper takes the grants count from before this meet and applies
+  // the +1 for the character just met. Both calls are typeof-guarded
+  // like qgNoteOrderedMeet below: the collect section also runs
+  // standalone in the unit harness mock client, where the sfx /
+  // floater glue is absent.
+  if (typeof sfx !== "undefined" && sfx && typeof sfx.chime === "function") sfx.chime();
+  const meetFloater = typeof collectMeetFloaterText === "function" ? collectMeetFloaterText(Object.keys(collectState.grants).length, BACKEND.collectTotal) : null;
+  if (meetFloater && typeof coinFloater === "function") coinFloater(meetFloater);
   if (typeof qgNoteOrderedMeet === "function") qgNoteOrderedMeet(entry.id); // EE 1586 (S6): a first meeting is Penelope's counter event, in the order it happens (typeof-guarded: the collect section also runs standalone in the unit harness's mock client, where the giver glue is absent)
   return collectPost(entry, false);
 }
@@ -77054,13 +77099,17 @@ function onMonsterDefeated(m) {
   // EE 2249 (item 9): the defeat's flux lands as a coin drop —
   // a soft ring at the kill, so the drop is heard, not just seen.
   if (r.credited > 0) sfx.coinDrop(1);
+  // EE 2430 (Gameplay #5, D2): the defeat's pay joins the coinFloater
+  // idiom on EVERY defeat, the first/teaching defeat included — it
+  // accompanies the Sand Power teaching below, never replaces it.
+  // The flux damagePopup that used to fire in the else branch is
+  // removed: #dmgnum belongs back to "struck out".
+  coinFloater(defeatFluxFloaterText(r));
   persistEco();
   const g = sandSkillGainOnCharge(xsSandSkill);
   if (g.teach) {
     playBeat("BEAT-sandskill");
     toast(sandSkillToastText(), 8000);
-  } else {
-    damagePopup(`+${r.credited} flux`, "#ffd27a");
   }
   return r;
 }
@@ -80393,7 +80442,7 @@ function syncHud() {
   if (purseEl) {
     const gen = isGenerator(eco);
     const frac = gen ? eco.frac.credit : eco.frac.drip;
-    const key = `${eco.tokens}|${eco.credits}|${gen ? 1 : 0}`;
+    const key = `${eco.tokens}|${eco.credits}|${gen ? 1 : 0}|${eco.frac.drip}`; // EE 2430 (D2): frac.drip in the pulse key, so a fractional defeat charge pulses the purse
     const heldMat = heldMaterials(eco);
     const selMat = heldMat.length ? selectedMaterial() : 0;
     purseEl.innerHTML =
@@ -80626,7 +80675,7 @@ function renderFieldGuide() {
     ["Shaping strike", `${keyName(BIND.shapeStrike)} — one block, carved mid-fight, written into the world's shared shape for every fox. It gathers its breath between strikes, and the Hall, the arrival ground, and the Deep Stone refuse it by name.`],
     ["Gravity feint", `${keyName(BIND.feint)} — a dodge on borrowed gravity: for a breath your down tilts toward your stride and you hang in the air. It only reads the realm's gravity — it never writes it, and the day's one true shift is untouched.`],
     ["Flute snare", "play the spectral flute (shift, and drag) near things of the dark — the tune slows them for a few seconds. While you play, your strike waits: your hands are on the flute. The Shadow does not hear it."],
-    ["Sand Power", `${keyName(BIND.sandMelt)} — melt the sand around you for ${MELT_FLUX_COST} flux: it slumps, flows downhill and pools, and you wade in it, sunk and slowed. ${keyName(BIND.sandCool)} — cool a melt pool for ${SET_FLUX_COST} flux: it sets to glass that stands for every fox, and shaping glass raises a powerup on the new glass. Defeating monsters charges the flux it spends (+${FLUX_PER_DEFEAT} a defeat). Stored flux deepens the melt: +1 depth per ${MELT_FLUX_STEP} flux held, up to +${MELT_FLUX_BONUS_MAX}.`, xsSandSkill.held ? "yours — a skill, not a thing" : "not yet yours — a skill, not a thing"],
+    ["Sand Power", `${keyName(BIND.sandMelt)} — melt the sand around you for ${MELT_FLUX_COST} flux: it slumps, flows downhill and pools, and you wade in it, sunk and slowed. ${keyName(BIND.sandCool)} — cool a melt pool for ${SET_FLUX_COST} flux: it sets to glass that stands for every fox, and shaping glass raises a powerup on the new glass. Defeating monsters charges the flux it spends (one minute of your accrual a defeat — a third of a flux on the free drip, two flux for a generator). Stored flux deepens the melt: +1 depth per ${MELT_FLUX_STEP} flux held, up to +${MELT_FLUX_BONUS_MAX}.`, xsSandSkill.held ? "yours — a skill, not a thing" : "not yet yours — a skill, not a thing"],
   ];
   for (const [nm, use, heldWord] of skillRows) {
     html += `<div class="realmrow"><span class="realmname2">${nm}</span>` +
