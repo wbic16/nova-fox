@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-01.png`.
+Graph: `cadence-2026-12-04.png`.
 
-Status: updated for 2026-12-02, snapshot at **EE 2242**.
+Status: updated for 2026-12-04, snapshot at **EE 2653** (previous snapshot EE 2447, 2026-12-03).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -480,3 +480,39 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure) EE 2037–2241 entries as named 
 ## Sources
 
 git log on origin/exo, 2026-12-02 21:54 – 2026-12-03 21:06 CST (producer builds and NF_SHIP_EE stamps demo241–demo286, HEAD 5387be5 stamp EE 2444), as cited per row in `cadence-data.md`; DEV-LOOP-LOG EE 2231 entries for F-GAME-131/132 inceptions. Reconstructed inceptions marked `*`.
+
+## 2026-12-04 — the table (EE 2447 → EE 2653)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| Worldgen: large-scale caves and mountains (demo287 -> demo288) | 2446 | 2448 | 2456 | 2456 | 2 | 8 | SHIPPED AND DEPLOYED LIVE EE 2456 |
+| Presence rectification Q1 scent-colour vocabulary + signature voices (demo289 -> demo290) | 2458 | 2460 | 2464 | 2464 | 2 | 4 | SHIPPED AND DEPLOYED LIVE EE 2464; PROVISIONAL SHIPPING TRACKED (played verdict owed) |
+| Presence rectification Q2 touch to sound (impactSound vocabulary) (demo291 -> demo292) | 2467 | 2469 | 2476 | 2476 | 2 | 7 | SHIPPED AND DEPLOYED LIVE EE 2476; PROVISIONAL |
+| Presence rectification Q3 voice/UI/travel sound (demo293 -> demo294) | 2480 | 2482 | 2495 | 2495 | 2 | 13 | SHIPPED AND DEPLOYED LIVE EE 2495; PROVISIONAL |
+| Presence rectification Q4 shape language (taste to shape) (demo295 -> demo296) | 2498 | 2500 | 2504 | 2504 | 2 | 4 | SHIPPED AND DEPLOYED LIVE EE 2504; PROVISIONAL |
+| Presence rectification Q5 visual tells for audio-only features (demo297 -> demo298) | 2506 | 2508 | 2514 | 2514 | 2 | 6 | SHIPPED AND DEPLOYED LIVE EE 2514; PROVISIONAL |
+| Presence rectification Q6 internal set surfaces (demo299 -> demo300) | 2516 | 2518 | 2523 | 2523 | 2 | 5 | SHIPPED AND DEPLOYED LIVE EE 2523; PROVISIONAL |
+
+## Day summary (EE 2653 snapshot)
+
+- **Items tracked: 150** — 147 built, 144 deploy-ready.
+- **Median inception→built: 3 EE** (n=147). Previous pass (EE 2447, 2026-12-03): 3 EE (n=140).
+- **Median inception→deploy-ready: 11 EE** (n=144). Previous pass: 11 EE (n=137). Original baseline EE 1420: 23 EE.
+- **Trend: flat at the improved level.** Today's own 7 items (Worldgen + Q1–Q6) ran median 2 EE inception→built and 8 EE inception→deploy-ready, and every one deployed live at its ship EE — built→live is now 0 EE across the whole day's set. The pipeline's build/ship machinery is no longer the delay; what remains is queue supply (ledger item 1).
+- **FALSE-READY: none found today.** No build declared deploy-ready was shown to fail on install or in live play. Q1–Q6 are explicitly PROVISIONAL SHIPPING TRACKED — staged, deployed live, played verdicts owed; that status is named in their rows, not absorbed into a verified claim. Jenkins e2e/CDP/stress legs on the Q-series ran on executable legs only where the stop-browsers rule allows; the blocked legs are named in the DEV-LOOP-LOG ship entries.
+- **In flight at snapshot:** nothing. The queue is empty — see ledger item 1.
+
+## Delay ledger — 2026-12-04, ranked by EE cost
+
+1. **Idle queue after Q6 — 129 EE and counting (EE 2524–2653, ≈15.1 h), the day's largest delay cause by an order of magnitude.** Q6 shipped EE 2523 (demo300, deployed live); since then 128 consecutive HARVEST+CHOOSE ticks chose nothing. Every stream is empty or ruling-blocked: the EE 2461 candidate fixtures await Will's per-item ruling, DESIGN-PROGRAM D-rows are gated on his word, the player-idea stream is empty. This is a ruling wait, not a build, gate, or harness cost — and it is the only delay that grew today.
+2. **Q3's build span — 13 EE built→deploy-ready (2482 → 2495), the day's largest in-pipeline cost:** a 10 EE producer build (EE 2482–2492, no failure or gate named) plus the consumer window. Every other item today built→shipped in 3–8 EE.
+3. **Q1's coordination seam — 3 EE (EE 2463–2465):** Q1 shipped through the 10-present programme's own consumer while the dev loop stood aside for three claim-recheck ticks; the ship landed on time (EE 2464) but was recorded as a programme entry, not a CONSUMER header — a record-shape cost, found and closed by this pass's extraction.
+
+## Optimizations enacted
+
+- **EE 2653 (this pass): cadence extraction now scans programme entries as well as CONSUMER headers.** Q1 (EE 2464, demo290) was invisible to a header-only scan — the same miss class that dropped it from the expected-ship list. The pass's working extraction (DEV-LOOP-LOG full-text, EE 1416–2652) is saved with the pass notes, and Q1's row names its record shape so the next pass greps for it. No gate rule change needed: the defect was in this pass's own measurement, and it is fixed in the measurement.
+- **Ruling needed (one line):** the pipeline is idle-complete — Will's per-item ruling on the EE 2461 candidate fixtures (or a D-row go-ahead, or a newly named item) is the only thing that unblocks the next ship; 129 EE of idle queue rides on it.
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2446–2652 entries as cited per row in `cadence-data.md`; git log on origin/exo (demo288–demo300 stamps, HEAD 2526c80 = EE 2523 stamp + minimizer merge). No reconstructed (`*`) stamps were needed today — every inception is a named CHOOSE entry.
