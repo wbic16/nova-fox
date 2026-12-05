@@ -161,7 +161,7 @@ class Game {
       const NF = window.NOVA_FOX3, st = NF.state, pos = NF.foxPos();
       const txt = (id) => { const el = document.getElementById(id); return el ? (el.innerText || el.textContent || "").trim().slice(0, 300) : null; };
       const disp = (id) => { const el = document.getElementById(id); return el ? getComputedStyle(el).display : "absent"; };
-      const mons = NF.monstersNear().map((m) => ({ ...m, dist: Math.round(Math.hypot(m.gx - pos.x, m.gy - pos.z) * 10) / 10 })).sort((a, b) => a.dist - b.dist).slice(0, 12);
+      const mons = NF.monstersNear().map((m) => ({ ...m, dist: (typeof m.dist === "number" ? m.dist : Math.round(Math.hypot((m.gx * 2 + 1.5) - pos.x, (m.gy * 2 + 1.5) - pos.z) * 10) / 10) })).sort((a, b) => a.dist - b.dist).slice(0, 12); // CAND-FH2-1 (EE 2816): dist is the game's own, in BLOCKS from monsterWorldPos (game3.js monsterDistFor); the fallback converts cell->blocks (gx*2+1.5) for builds predating the field -- never subtract block coords from cell coords
       let eco = null; try { eco = { tokens: NF.eco.tokens, credits: NF.eco.credits, score: NF.eco.score }; } catch (e) {}
       let sand = null; try { sand = NF.sandSkill(); } catch (e) {}
       let guide = null; try { guide = NF.guideCurrent(); } catch (e) {}
