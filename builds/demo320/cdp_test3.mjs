@@ -483,7 +483,7 @@ try {
   const appliedLogosFog = appliedFogOf(logosCoord);
   const appliedPlainFog = appliedFogOf(plainCoord);
   const appliedAshfallFog = appliedFogOf(ashfallCoord);
-  // L6 phase-aware applied fog (ship-15 triage, EE 3009): since the
+  // L6 phase-aware applied fog (ship-15 triage, EE 2998): since the
   // Breathing Day shipped in demo319, the scene's fog is the realm's
   // light record graded by the EE phase (world.js phasedLightFor) —
   // day (c=1) wears the record itself, dawn (c=0) wears it halfway
