@@ -101,3 +101,7 @@ Will, 2026-12-02 22:37 CST, verbatim: "fix everything I've noted - assume my fee
 ## Rule 13 — Queue-behind items build in parallel, only the ship is serial (EE 2447 cadence shrink)
 
 Born from F-GAME-132 (EE 2231 -> 2254, 23 EE inception->deploy-ready, 20 EE of it inception->built): it sat queued behind F-GAME-131 for its whole wait even though its surface (mouse drag re-capture) shares no files with F-GAME-131's phone-UI surface, and F-GAME-131 itself burned EE 2236-2241 in a TEST return. When an item is queued behind another, its producer BUILD starts immediately in its own worktree unless the two items touch the same files (named in the queue entry); only the consumer ship stays serial, in queue order. Queue order is a ship order, not a build order.
+
+## Rule 14 — Root docs are item-named from creation, never bare (EE 2859 cadence shrink)
+
+Born from Lighting L1 (EE 2826 -> EE 2829 rebase fix): L1 and L2 both created a bare root DIAGNOSIS.md on parallel producer branches; the consumer merge collided add/add and cost a dedicated fix commit (rename to DIAGNOSIS-L1-ee2826.md, content byte-identical). Producer root documents are created under item-named filenames from the first commit — DIAGNOSIS-<item>-ee<EE>.md, MR-ENTRY-<item>-ee<EE>.md — never bare DIAGNOSIS.md or MR-ENTRY.md. A bare root doc found in a producer return is renamed before the MR is recorded, in the producer's own tree, not at consumer time.
