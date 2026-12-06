@@ -35,3 +35,6 @@ Adjacent-line neighbours with M4's edits: `slidersPullCross` (M4 row 113 beside 
 
 ## Not done (by rule)
 No staging, no NF_SHIP_EE stamp, no awsbox, no merge to exo, no force-push, no edit of demo300–demo309.
+
+## Commit
+Branch `ee2876-m4b-touch-remainder` pushed; `git ls-remote` verified: `dfdaf781659de6799ae16e0f65a95bae6753d0fc refs/heads/ee2876-m4b-touch-remainder` (commit dfdaf78; this footer lands in a follow-up commit on the same branch).
