@@ -4121,8 +4121,65 @@ try {
   // frame, asserted under the same EE 2036 accounting (step/yaw
   // excess, corridor) as the surface leg above. Code only until
   // Will re-authorises browser legs under the wrapper discipline.
+  let cx2RestoreAuto = async () => {};
   try {
     console.log("\n== CX5-2 / F-GAME-127: stalker + guardian arrival continuity (EE 2404) ==");
+    // EE 2879 (e2e triage pass 3): this section's accounting is the
+    // EE 2036 LOCOMOTION accounting \u2014 mesh on its sim segment plus
+    // 0.35 blocks of pose slack for the stance family. Two of its
+    // preconditions were left to suite history, and both bit:
+    // (1) The sampled kind must be able to WALK from its spawn
+    // cell. A guardian can only stand inside the Hall's numeric
+    // box (world.js _monsterPassable: cell gx 20..30, gy 13..21,
+    // any realm \u2014 "the guardian keeps the hall"), so a guardian
+    // spawned at fox+5 anywhere else is frozen by design and
+    // "really travelled" reads total=0.00 (Jenkins #235/#236/#239;
+    // isolated fresh-page repro #240/#241: boss state "stalk",
+    // velocity 0 for the whole window at cell (9,4)).
+    // (2) The approach must stay out of combat. The fox's
+    // proximity auto-attack (shipped default ON) strikes a stratum
+    // that closes inside the sampling window, and the strike
+    // reaction pose \u2014 recoil up to 0.55 + flinch up to 0.38
+    // (F-GAME-95/96, visual-only by design) \u2014 displaces the mesh
+    // up to 0.93 off its sim segment, which the locomotion
+    // accounting does not model. Instrumented capture (Jenkins
+    // #243, the section verbatim on a fresh page with a longer
+    // window): corridor peaks 0.467 in the exact samples where
+    // hp drops 3->2 with recoilTicks=1, strikeFlinchTicks=11;
+    // the suite's maxima are the same pose at full onset
+    // (0.580 = 0.55 + 0.38 - 0.35; corridor 0.790). Whether the
+    // stratum arrived inside the window at all depended on the
+    // fox's inherited position/pace and the frame rate \u2014 state
+    // this section never set.
+    // So the section stages its own stance, as the door and carry
+    // legs stage theirs: fox home to Nova and placed at the Hall
+    // stance (47,35) \u2014 the stratum spawns at (30,17) on open
+    // approach ground, the guardian at (28,17) inside its box
+    // (isolated proof #242: both travel, all accounting clean) \u2014
+    // invulnerable for the section (the door leg's guard, so a
+    // sampled monster's own strikes cannot end the measurement),
+    // and the fight preference held OFF for the section and
+    // restored to its entry value on both paths. No check, bound
+    // or threshold in this section changes.
+    if ((await evalJs("NOVA_FOX3.state.realm")) !== "nova") {
+      await crossHomeToNova();
+    }
+    await evalJs("NOVA_FOX3.state.invulnUntil = performance.now() + 120000");
+    await evalJs("NOVA_FOX3.teleportTo(47, 35)");
+    await evalJs("NOVA_FOX3.state.yaw = 0; NOVA_FOX3.state.pitch = 0;");
+    await waitFor("NOVA_FOX3.state.onGround", 8000, "grounded for CX5-2");
+    const cx2AutoEntry = await evalJs(
+      "document.getElementById('menu-autoattack-state').textContent");
+    if (cx2AutoEntry !== "off") {
+      await evalJs("document.getElementById('menu-autoattack').click()");
+    }
+    cx2RestoreAuto = async () => {
+      const now = await evalJs(
+        "document.getElementById('menu-autoattack-state').textContent");
+      if (now !== cx2AutoEntry) {
+        await evalJs("document.getElementById('menu-autoattack').click()");
+      }
+    };
     const sampleCx2 = async (kindCx, dxCx) => {
       return await evalJs(`(async () => {
         const S = NOVA_FOX3;
@@ -4219,9 +4276,11 @@ try {
         smCx2.length >= 40 && accCx2.maxYawExcess <= 0 && accCx2.maxCorridor <= 0.35 && accCx2.maxYawCorridor <= 2.6,
         `maxYawExcess=${accCx2.maxYawExcess.toFixed(2)} maxCorridor=${accCx2.maxCorridor.toFixed(3)} maxYawCorridor=${accCx2.maxYawCorridor.toFixed(2)}`);
     }
+    await cx2RestoreAuto();
   } catch (e) {
     fail++;
     console.log("FAIL  CX5-2 F-GAME-127 extension section error:", e.message);
+    await cx2RestoreAuto().catch(() => {});
   }
 
   check("no page console errors", consoleErrors.length === 0,
