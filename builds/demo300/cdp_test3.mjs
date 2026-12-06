@@ -1009,6 +1009,16 @@ try {
   check("the door outlives the old 25-second fold — it stands in range",
     await evalJs("NOVA_FOX3.portalState().open") === true &&
     await evalJs("NOVA_FOX3.portalState().linkId") === linkId);
+  // EE 2872 (run #236): with the pair staged at the crossing the
+  // near monster was alive and in range at the crossing moment —
+  // and dead, uncarried, after the walk: it closed on the fox
+  // during the approach and the proximity auto-attack killed it
+  // before the transit snapshot (the far monster, out of reach,
+  // stood untouched at hp 3 in both snapshots — the control).
+  // The carry contract is judged with the fight preference off,
+  // through the game's own menu row (the same staging verb the
+  // menu section plays), and restored ON right after the leg.
+  await evalJs("document.getElementById('menu-autoattack').click()");
   carryIds = await evalJs(`(() => {
     const r = NOVA_FOX3.state.rift;
     const near = NOVA_FOX3.sub.spawnMonster("nova",
@@ -1032,6 +1042,7 @@ try {
   check("the far monster stayed home",
     await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
       return !!m && m.realmId === "nova"; })()`) === true);
+  await evalJs("document.getElementById('menu-autoattack').click()"); // restore the shipped default ON
   // EE 1642 (door diagnosis EE 1641): this leg carried no state
   // logging at all — snap the return leg's state so any future
   // failure here carries evidence, not just a timeout label.
