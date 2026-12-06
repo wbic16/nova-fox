@@ -987,10 +987,28 @@ try {
     const far = NOVA_FOX3.sub.spawnMonster("nova", 55, 55, "surface");
     return { near: near && near.id, far: far && far.id };
   })()`);
+  // EE 2872 (e2e triage, near-monster carry): snapshot the carry
+  // pair at the crossing moment. The carry contract judges
+  // proximity WHEN THE RING IS CROSSED (computeCarried, game3.js),
+  // so the state that decides the check below is the state after
+  // the fold wait — alive? hp? where? — the fox's state rides too.
+  const carrySnapNow = async () => evalJs(`(() => {
+    const S = NOVA_FOX3, st = S.state;
+    const snap = (id) => { const m = S.sub.monsters.find((mm) => mm.id === id);
+      if (!m) return null;
+      const wx = (m.px !== undefined ? m.px : m.gx) * 2 + 1.5;
+      const wz = (m.py !== undefined ? m.py : m.gy) * 2 + 1.5;
+      const r = st.rift;
+      return { alive: m.alive, hp: m.hp, realmId: m.realmId,
+        nativeRealmId: m.nativeRealmId, wx: +wx.toFixed(1), wz: +wz.toFixed(1),
+        distToRing: r ? +Math.hypot(wx - r.x, wz - r.z).toFixed(2) : null }; };
+    return { near: snap(${carryIds.near}), far: snap(${carryIds.far}),
+      fox: { hp: st.hp, dead: st.dead } }; })()`);
   await sleep(26000); // the old rift folded, uncrossed, at ~25 s
   check("the door outlives the old 25-second fold — it stands in range",
     await evalJs("NOVA_FOX3.portalState().open") === true &&
     await evalJs("NOVA_FOX3.portalState().linkId") === linkId);
+  console.log(`  .. carry pair at the crossing moment: ${JSON.stringify(await carrySnapNow())}`);
   await walkThroughRift("ashfall");
   check("crossing through the standing door reaches Ashfall",
     await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "link crossing"),
@@ -1001,7 +1019,8 @@ try {
     await evalJs("NOVA_FOX3.portalState().end") === "b");
   check("the near monster crossed and now lives in Ashfall, Nova-born",
     await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.near});
-      return !!m && m.realmId === "ashfall" && m.nativeRealmId === "nova"; })()`) === true);
+      return !!m && m.realmId === "ashfall" && m.nativeRealmId === "nova"; })()`) === true,
+    JSON.stringify(await carrySnapNow()));
   check("the far monster stayed home",
     await evalJs(`(() => { const m = NOVA_FOX3.sub.monsters.find(m => m.id === ${carryIds.far});
       return !!m && m.realmId === "nova"; })()`) === true);
@@ -2311,16 +2330,26 @@ try {
     const veerOut = await conRun("rift-veer");
     await evalJs("localStorage.removeItem('nova-phox-token')");
     // E2e harness triage: the veer checks stand only if the rift
-    // the probe opened is the bridge ring — a realm target with
-    // the bridge disc — not a pocket rift measured by mistake.
-    // (Read on the rift the probe opened, before the checks are
-    // scored: the probe opens its rift inside the console leg.)
+    // the probe opened is the bridge ring, not a pocket rift
+    // measured by mistake. EE 2872 correction to the triage gate:
+    // identity is the link's GEOMETRY, not targetType. After a
+    // crossing the link stands at end "b", where showRiftEnd
+    // (game3.js) builds the rift target as {type:"point"} BY
+    // DESIGN — the far end's view back to end a's landing ground —
+    // so a "realm" demand misreads a healthy crossed link and
+    // stood all four checks down in #234. chordTarget (world.js)
+    // proves the probe opens the bridge rift (the bridge chord
+    // from nova/ashfall always resolves to the realm target); the
+    // door checks above assert this link by its span: distance 18,
+    // where a pocket rift within one realm spans 0.
     const veerGate = await evalJs(`(() => { const ps = NOVA_FOX3.portalState();
       const r = NOVA_FOX3.state.rift;
       return { targetType: ps ? ps.targetType : null,
+        end: ps ? ps.end : null,
+        distance: ps ? ps.distance : null,
         disc: r && r.geo ? r.geo.disc : null }; })()`);
-    if (!(veerGate.targetType === "realm" && veerGate.disc > 1.163)) {
-      const veerWhy = `the opened rift is not the bridge ring (portalState targetType=${veerGate.targetType}, geo.disc=${veerGate.disc})`;
+    if (!(veerGate.distance === 18 && veerGate.disc > 1.163)) {
+      const veerWhy = `the opened rift is not the bridge ring (portalState distance=${veerGate.distance}, end=${veerGate.end}, targetType=${veerGate.targetType}, geo.disc=${veerGate.disc})`;
       notRun("console: veer probe measures a real closest approach", veerWhy);
       notRun("console: veer probe crosses to Ashfall Haven (the carve)", veerWhy);
       notRun("console: veer probe's closest approach is inside the disc", veerWhy);
@@ -2685,8 +2714,22 @@ try {
   };
   await aaEnsureMenu(false);
   const aaOffSwings = await aaHold();
-  check("menu: auto-attack OFF - a mouse hold is a single strike attempt",
-    aaOffSwings === 1, `swings=${aaOffSwings}`);
+  // EE 2872 (e2e triage, menu hold legs): the EE 1857 hold-strike
+  // assertion that stood here (OFF hold = exactly 1 swing) was
+  // STALE — the contract moved twice after it was written. EE 1955
+  // made the preference gate the proximity tick (stepProximityAuto
+  // in game3.js reads SETTINGS.autoAttack first; the proximity legs
+  // below assert the preference in both modes), and F-GAME-134
+  // redefined the click itself: a press does the moment's action
+  // (interact / place) and never strikes — strike keeps KeyF/KeyC —
+  // and canvasClickAction returns true always, so the 250 ms
+  // hold-repeat branch can never start. The current contract for a
+  // mouse hold is zero swings in BOTH modes, asserted exactly:
+  // same hold, same lock precondition, same swing observer. (The
+  // menu note still speaks the EE 1857 wording — a game-side
+  // leftover, logged as CAND-E2E-TRIAGE-5.)
+  check("menu: auto-attack OFF - a mouse hold never strikes (the click is spent on its action)",
+    aaOffSwings === 0, `swings=${aaOffSwings}`);
   await aaEnsureMenu(true);
   await evalJs("document.getElementById('menu-autoattack').click()");
   check("menu: the Auto-attack row turns it back on and persists the choice",
@@ -2695,8 +2738,8 @@ try {
     (await evalJs("document.getElementById('menu-autoattack-state').textContent")) === "on");
   await aaEnsureMenu(false);
   const aaOnSwings = await aaHold();
-  check("menu: auto-attack ON - a mouse hold repeats the strike",
-    aaOnSwings >= 2 && aaOnSwings > aaOffSwings, `swings=${aaOnSwings} off=${aaOffSwings}`);
+  check("menu: auto-attack ON - a mouse hold never strikes (the strike belongs to the proximity tick)",
+    aaOnSwings === 0, `swings=${aaOnSwings} off=${aaOffSwings}`);
   await aaEnsureMenu(true);
   // EE 1955: true proximity auto-attack, played. A wisp (it cannot
   // hurt the fox) is spawned BESIDE the fox and the fox is turned
