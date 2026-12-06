@@ -105,3 +105,7 @@ Born from F-GAME-132 (EE 2231 -> 2254, 23 EE inception->deploy-ready, 20 EE of i
 ## Rule 14 — Root docs are item-named from creation, never bare (EE 2859 cadence shrink)
 
 Born from Lighting L1 (EE 2826 -> EE 2829 rebase fix): L1 and L2 both created a bare root DIAGNOSIS.md on parallel producer branches; the consumer merge collided add/add and cost a dedicated fix commit (rename to DIAGNOSIS-L1-ee2826.md, content byte-identical). Producer root documents are created under item-named filenames from the first commit — DIAGNOSIS-<item>-ee<EE>.md, MR-ENTRY-<item>-ee<EE>.md — never bare DIAGNOSIS.md or MR-ENTRY.md. A bare root doc found in a producer return is renamed before the MR is recorded, in the producer's own tree, not at consumer time.
+
+## Rule 15 — Briefs name only files on exo or on the seat's node (EE 3010 cadence shrink)
+
+Born from the wave-2 stall (EE 3007→EE 3010): four producer briefs named design and evidence files that existed only in the hatch workspace — DESIGN-BA-SURFACES-ee2972.md, DESIGN-M2-TIME-ee2972.md, INKLING-RESULTS.md, lighting-ee2819/DESIGN.md — and the seats blocked on the missing files (one stopped to ask which node it was on) until the four were pushed to exo at 7e9d2a7. Briefs must name only files that are committed to exo or placed on the seat's node — a brief that names a hatch-workspace-only file blocks the seat. Before a brief is stuffed, every file it names is verified: present in the exo tree at the named head, or present on the seat's node.
