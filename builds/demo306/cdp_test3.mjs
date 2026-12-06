@@ -980,18 +980,19 @@ try {
       return near.distance === 1 && far.distance > 89 &&
         near.radius < bridge.radius && bridge.radius < far.radius;
     })()`) === true);
-  const carryIds = await evalJs(`(() => {
-    const r = NOVA_FOX3.state.rift;
-    const near = NOVA_FOX3.sub.spawnMonster("nova",
-      Math.floor((r.x + 1.5) / 2), Math.floor(r.z / 2), "surface");
-    const far = NOVA_FOX3.sub.spawnMonster("nova", 55, 55, "surface");
-    return { near: near && near.id, far: far && far.id };
-  })()`);
+  let carryIds = { near: null, far: null };
   // EE 2872 (e2e triage, near-monster carry): snapshot the carry
   // pair at the crossing moment. The carry contract judges
   // proximity WHEN THE RING IS CROSSED (computeCarried, game3.js),
   // so the state that decides the check below is the state after
   // the fold wait — alive? hp? where? — the fox's state rides too.
+  // The pair itself is ALSO staged after the fold wait (below):
+  // Jenkins #235's snapshot caught the near monster already dead
+  // at the crossing moment (hp 0, in range, fox unhurt) — the
+  // fox's ruled proximity auto-attack (EE 1955, default ON per
+  // EE 1857) killed the hostile parked beside it during the 26 s
+  // wait. Staging the pair at the crossing judges the carry on
+  // the state the contract names; every assertion is unchanged.
   const carrySnapNow = async () => evalJs(`(() => {
     const S = NOVA_FOX3, st = S.state;
     const snap = (id) => { const m = S.sub.monsters.find((mm) => mm.id === id);
@@ -1008,6 +1009,13 @@ try {
   check("the door outlives the old 25-second fold — it stands in range",
     await evalJs("NOVA_FOX3.portalState().open") === true &&
     await evalJs("NOVA_FOX3.portalState().linkId") === linkId);
+  carryIds = await evalJs(`(() => {
+    const r = NOVA_FOX3.state.rift;
+    const near = NOVA_FOX3.sub.spawnMonster("nova",
+      Math.floor((r.x + 1.5) / 2), Math.floor(r.z / 2), "surface");
+    const far = NOVA_FOX3.sub.spawnMonster("nova", 55, 55, "surface");
+    return { near: near && near.id, far: far && far.id };
+  })()`);
   console.log(`  .. carry pair at the crossing moment: ${JSON.stringify(await carrySnapNow())}`);
   await walkThroughRift("ashfall");
   check("crossing through the standing door reaches Ashfall",
