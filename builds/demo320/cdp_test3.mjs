@@ -483,24 +483,64 @@ try {
   const appliedLogosFog = appliedFogOf(logosCoord);
   const appliedPlainFog = appliedFogOf(plainCoord);
   const appliedAshfallFog = appliedFogOf(ashfallCoord);
+  // L6 phase-aware applied fog (ship-15 triage, EE 3009): since the
+  // Breathing Day shipped in demo319, the scene's fog is the realm's
+  // light record graded by the EE phase (world.js phasedLightFor) —
+  // day (c=1) wears the record itself, dawn (c=0) wears it halfway
+  // back from the night grade, dusk (c=2) wears it carried 0.6 toward
+  // the place-dusk fog 0x1f212f, night (c=3) wears the night grade
+  // (x0.3 per channel, floored). Jenkins #261 failed the four palette
+  // checks at dawn while #260 passed them at day, and phase-pinned
+  // probes (#262/#263) reproduced the same four names on demo319 at
+  // dawn and cleared them on demo320 at day: the game is right by
+  // design; the expectations below recompute the grade from the
+  // design constants and stay exact integer equality. The phase is
+  // bracketed around each fog read, so an EE rollover mid-check
+  // re-reads instead of failing on the seam.
+  const hexDark = (h, f) => ((Math.floor(((h >> 16) & 255) * f) << 16)
+    | (Math.floor(((h >> 8) & 255) * f) << 8) | Math.floor((h & 255) * f)) >>> 0;
+  const hexMix = (a, b, t) => ((Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t) << 16)
+    | (Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t) << 8)
+    | Math.round((a & 255) + ((b & 255) - (a & 255)) * t)) >>> 0;
+  const eeNow = () => Math.floor((Date.now() / 1000 - 1795327200) / 420) + 1;
+  const phasedFogOf = (recordFog, c) => c === 1 ? recordFog
+    : c === 0 ? hexMix(hexDark(recordFog, 0.3), recordFog, 0.5)
+    : c === 2 ? hexMix(recordFog, 0x1f212f, 0.6)
+    : hexDark(recordFog, 0.3);
+  const fogNowPhased = async () => {
+    for (let i = 0; i < 4; i++) {
+      const before = eeNow();
+      const fog = await evalJs("NOVA_FOX3.paletteNow().fog");
+      if (eeNow() === before) return { fog, c: ((before % 4) + 4) % 4 };
+    }
+    const fog = await evalJs("NOVA_FOX3.paletteNow().fog");
+    return { fog, c: ((eeNow() % 4) + 4) % 4 };
+  };
   const derivedNovaIsGrey = ((derivedNova.accent >> 16) & 255) === ((derivedNova.accent >> 8) & 255)
     && ((derivedNova.accent >> 8) & 255) === (derivedNova.accent & 255);
+  const bootFog = await fogNowPhased();
   check("home at boot wears the coordinate-derived palette",
     await evalJs("NOVA_FOX3.paletteNow().applied") === "nova" &&
-    await evalJs("NOVA_FOX3.paletteNow().fog") === appliedNovaFog &&
+    bootFog.fog === phasedFogOf(appliedNovaFog, bootFog.c) &&
     await evalJs("NOVA_FOX3.homePalette().fog") === derivedNova.fog &&
     await evalJs("NOVA_FOX3.homePalette().accent") === derivedNova.accent &&
     await evalJs("NOVA_FOX3.homePalette().accent2") === derivedNova.accent2 &&
     derivedNovaIsGrey);
+  await evalJs("NOVA_FOX3.applyPalette('logos')");
+  const logosFog = await fogNowPhased();
+  const logosApplied = await evalJs("NOVA_FOX3.paletteNow().applied");
+  await evalJs("NOVA_FOX3.applyPalette('plain')");
+  const plainFog = await fogNowPhased();
   check("applying a realm's palette dresses the scene in it",
-    await evalJs("NOVA_FOX3.applyPalette('logos'), NOVA_FOX3.paletteNow().fog") === appliedLogosFog &&
+    logosFog.fog === phasedFogOf(appliedLogosFog, logosFog.c) &&
     await evalJs("NOVA_FOX3.palettes().logos.fog") === derivedFogOf(logosCoord) &&
-    await evalJs("NOVA_FOX3.paletteNow().applied") === "logos" &&
-    await evalJs("NOVA_FOX3.applyPalette('plain'), NOVA_FOX3.paletteNow().fog") === appliedPlainFog &&
+    logosApplied === "logos" &&
+    plainFog.fog === phasedFogOf(appliedPlainFog, plainFog.c) &&
     await evalJs("NOVA_FOX3.palettes().plain.fog") === derivedFogOf(plainCoord));
   await evalJs("NOVA_FOX3.applyPalette('nova')");
+  const restoreFog = await fogNowPhased();
   check("home's palette restores cleanly to the coordinate-derived palette",
-    await evalJs("NOVA_FOX3.paletteNow().fog") === appliedNovaFog &&
+    restoreFog.fog === phasedFogOf(appliedNovaFog, restoreFog.c) &&
     await evalJs("NOVA_FOX3.homePalette().accent") === derivedNova.accent);
   check("HP is numeric in the HUD from the first frame",
     (await evalJs("document.getElementById('hpnum').textContent")) === "HP 20 / 20");
@@ -678,9 +718,10 @@ try {
   check("walking through the rift crosses to Ashfall Haven",
     await waitFor("NOVA_FOX3.state.realm === 'ashfall'", 15000, "ashfall crossing"),
     await evalJs("NOVA_FOX3.state.realm"));
+  const ashfallFog = await fogNowPhased();
   check("crossing applies Ashfall's own palette (feedback #27)",
     await evalJs("NOVA_FOX3.paletteNow().applied") === "ashfall" &&
-    await evalJs("NOVA_FOX3.paletteNow().fog") === appliedAshfallFog &&
+    ashfallFog.fog === phasedFogOf(appliedAshfallFog, ashfallFog.c) &&
     await evalJs("NOVA_FOX3.palettes().ashfall.fog") === derivedFogOf(ashfallCoord));
   // The Swift Charm waits by Ashfall's Arrival.
   await evalJs("NOVA_FOX3.teleportTo(13, 11)");
