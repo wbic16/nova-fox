@@ -84344,6 +84344,7 @@ document.addEventListener("keydown", () => { intentCap.holdoffUntil = 0; });
 // AUTO_CAPTURE_RETRY_MS retry floor, writing lastTryAt on every attempt.
 function dragCaptureTry(now) {
   if (!dragCap.active || !dragCap.canvasOrigin || pointerLocked) return;
+  if (gesture.active) return; // EE 2872 (e2e triage): a gesture draw keeps the capture it is using — the same hold autoCaptureStep states. A lock landing mid-draw switches the gesture collector's coordinate frame and corrupts the stroke.
   if (autoCaptureUiOpen()) return;
   if (now < intentCap.holdoffUntil) return;
   if (now - autoCap.lastUnlockAt < AUTO_CAPTURE_COOLDOWN_MS) return;
@@ -84482,7 +84483,7 @@ document.addEventListener("mousemove", (e) => {
     // autoCap.lastTryAt bookkeeping. A dwell is also a fresh world signal:
     // reaching it clears the holdoff before the attempt.
     const nowU = performance.now();
-    if (!state.flute && !autoCaptureUiOpen() && e.target === renderer.domElement) {
+    if (!state.flute && !gesture.active && !autoCaptureUiOpen() && e.target === renderer.domElement) {
       if (intentCap.worldX == null) { intentCap.worldX = e.clientX; intentCap.worldY = e.clientY; intentCap.worldSince = nowU; intentCap.worldTravel = 0; }
       intentCap.worldTravel += Math.hypot(e.clientX - intentCap.worldX, e.clientY - intentCap.worldY);
       intentCap.worldX = e.clientX; intentCap.worldY = e.clientY;
