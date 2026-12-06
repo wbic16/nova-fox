@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-04.png`.
+Graph: `cadence-2026-12-05.png`.
 
-Status: updated for 2026-12-04, snapshot at **EE 2653** (previous snapshot EE 2447, 2026-12-03).
+Status: updated for 2026-12-05, snapshot at **EE 2859** (previous snapshot EE 2653, 2026-12-04).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -516,3 +516,37 @@ git log on origin/exo, 2026-12-02 21:54 – 2026-12-03 21:06 CST (producer build
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2446–2652 entries as cited per row in `cadence-data.md`; git log on origin/exo (demo288–demo300 stamps, HEAD 2526c80 = EE 2523 stamp + minimizer merge). No reconstructed (`*`) stamps were needed today — every inception is a named CHOOSE entry.
+
+## 2026-12-05 — the table (EE 2653 → EE 2859)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| CAND-FH2-1 phantom-attacker dist fix (demo300 -> demo301) | 2816 | 2816 | - | - | 0 | - | BUILT, landed on exo EE 2820; NOT deploy-ready — ship HELD at gate |
+| M1 signatureVoice extension (demo301 -> demo302) | 2818 | 2822 | - | - | 4 | - | BUILT, landed on exo; NOT deploy-ready — ship HELD at gate |
+| Lighting L2 Glass Catches the Sun (demo300 -> demo304) | 2820 | 2820 | - | - | 0 | - | BUILT, landed on exo; NOT deploy-ready — merge-ready only, not staged |
+| Lighting L1 Sun-True Faces (demo300 -> demo305) | 2820 | 2826 | - | - | 6 | - | BUILT, landed on exo EE 2830; NOT deploy-ready — falsifier (b) FAILED, recorded |
+
+## Day summary (EE 2859 snapshot)
+
+- **Items tracked: 154** — 151 built, 144 deploy-ready.
+- **Median inception→built: 3 EE** (n=151). Previous pass (EE 2653, 2026-12-04): 3 EE (n=147).
+- **Median inception→deploy-ready: 11 EE** (n=144). Previous pass: 11 EE (n=137→144 unchanged set). Original baseline EE 1420: 23 EE.
+- **Trend: cumulative medians flat; the day's shape changed completely.** Today's 4 items ran median 2 EE inception→built (0/4/0/6) — build speed held — but **zero** reached deploy-ready: every ship is held at the e2e/stress gate (ledger item 1). Deploy-ready count is unchanged at 144 for the first pass in this series, and NF_SHIP_EE on awsbox still reads 2523 (verified in DEV-LOOP-LOG ticks through EE 2858: webroot + staging, exactly once each).
+- **FALSE-READY: none.** Nothing was declared deploy-ready today, so nothing could be falsely ready. L1's falsifier (b) FAILED (max |Δ| 0.562 vs ±0.02 bar) was recorded in its MR entry at merge-ready, not forced and not hidden; L1 is counted built-only. All 4 items stand PROVISIONAL — landed on exo, not shipped — until a consumer window can run the blocked legs green.
+- **Also landed today, outside this repo's table:** CAND-FH2-2 nf_audio_state MCP tool (wbic16/nova-fox-mcp, built EE 2816, consumer-landed EE 2820) and the wikibox private-books launch leg (wbic16/wikibox, consumer-landed EE 2820) — counted in their own repos' records, named here so the day's output is not understated.
+- **In flight at snapshot:** nothing mid-pipeline; MR queue empty (DEV-LOOP-LOG EE 2844+ ticks); L3 (Glow That Gives Light) is DESIGN-complete only, gated on Neon's perf read — not a built item, not counted.
+
+## Delay ledger — 2026-12-05, ranked by EE cost
+
+1. **Ship gate blocked — built→deploy-ready open-ended, the day's largest delay cause.** All 4 built items wait on Jenkins e2e + stress, both BLOCKED under Will's standing browser stop (2026-12-02) and held to the EE 2448 zero-failures standard: CAND-FH2-1 built EE 2816 has waited 43 EE at snapshot; M1 37 EE; L2 39 EE; L1 33 EE — and the count grows every epoch. This replaced the idle queue as the binding delay the moment building resumed.
+2. **Queue-supply idle — 163 EE today (EE 2653–2816; cumulative EE 2524–2816 = 292 EE), now closed.** Yesterday's ledger item 1 kept growing until Will fed Feedback Harvest 2 (EE 2751) and the road-to-ship dispatch landed the first DESIGN/BUILD at EE 2816. Closed by Will's input, not by the pipeline.
+3. **L1 build span — 6 EE inception→built (2820 → 2826), the day's largest in-pipeline cost,** including the EE 2829 add/add rebase fix: L1's root DIAGNOSIS.md collided with L2's root DIAGNOSIS.md when both landed — a bare-filename collision, fixed by renaming to DIAGNOSIS-L1-ee2826.md (content byte-identical). Shrink enacted below (Gate Rule 14).
+
+## Optimizations enacted
+
+- **EE 2859 (this pass): GATE-RULES Rule 14 — item-named root docs from creation.** Producer root documents are created under item-named filenames (DIAGNOSIS-<item>-ee<EE>.md, MR-ENTRY-<item>-ee<EE>.md), never bare DIAGNOSIS.md / MR-ENTRY.md, so parallel producer branches cannot collide add/add at consumer time. Born from the L1 EE 2829 rebase fix (ledger item 3). Mechanical harness hygiene, enacted in cadence/GATE-RULES.md with this commit.
+- **Ruling needed (one line):** Will — lift or re-scope the 2026-12-02 browser stop for the Jenkins e2e/stress legs (or rule an exception to the EE 2448 zero-failures standard): 4 built items and 0 deploy-ready ride on it, 43 EE and counting on the oldest.
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2816–2858 entries as cited per row in `cadence-data.md`; MR-ENTRY-L1-ee2826.md and MR-ENTRY-L2-ee2820.md in the repo root; git log on origin/exo (9686fd5..294a706). No reconstructed (`*`) stamps were needed today — every inception is a named DESIGN/QUEUE entry; L1/L2 inception is the Lighting DESIGN entry EE 2820 under Will's EE 2819 direction, named in both rows' sources.
