@@ -69511,7 +69511,7 @@ function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
 // MUSIC-CORE-END
 
 // ===== game (source: game3.js) =====
-const MUSIC_MANIFEST = {"ee": "3078", "base": "assets/3078/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
+const MUSIC_MANIFEST = {"ee": "3086", "base": "assets/3086/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
 // Nova Fox demo3 — view + input + game loop.
 //
 // Three.js renders a first-person voxel world GENERATED from subspace
@@ -69534,7 +69534,7 @@ const MUSIC_MANIFEST = {"ee": "3078", "base": "assets/3078/music/", "totalBytes"
 // file is hashed after stamping. The stamp stands nowhere on
 // screen — hovering the standing realm title speaks it, as hover
 // text; on touch, a tap on the title toggles it.
-const NF_SHIP_EE = "NF_SHIP_EE:3078";
+const NF_SHIP_EE = "NF_SHIP_EE:3086";
 const SHIP_EE = NF_SHIP_EE.split(":")[1];
 document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
 
@@ -76326,7 +76326,9 @@ function stepGlowPool(now) {
     S.standingOther = countStandingLights(scene, S.slots);
     S.kEff = derateK(POOL_K, S.standingOther);
     const cands = S.clusters.concat(typeof biolumLivingNow === "function" ? biolumLivingNow() : []); // BIOLUM (EE 3007): living things join the SAME pool, the same kEff
-    const sel = selectPool(cands, cam, S.kEff, S.heldIds);
+    let sel = selectPool(cands, cam, S.kEff, S.heldIds);
+    const sparkCand = typeof sparksTrailCandidateNow === "function" ? sparksTrailCandidateNow() : null; // SPARKS (EE 3051): the trail takes SPARE pool capacity only — never past kEff, never displacing glow or living light
+    if (sparkCand && sel.ids.length < S.kEff) { cands.push(sparkCand); sel = { ids: sel.ids.concat(sparkCand.id), added: sel.added, removed: sel.removed }; }
     S.heldIds = sel.ids;
     const byId = new Map(cands.map((c) => [c.id, c]));
     for (const s of S.slots) {
@@ -76347,6 +76349,7 @@ function stepGlowPool(now) {
     free.light.position.set(c.pos.x, c.pos.y, c.pos.z);
     free.color = c.block === "LIVING" ? c.hex : glowColorFor(c.block); free.light.color.setHex(free.color);
     free.monId = c.monId || null; free.living = c.block === "LIVING" ? c.light : 0; // BIOLUM: the living light's own colour and strength
+    if (c.block === "SPARK") { free.color = c.hex; free.light.color.setHex(free.color); free.sparkI = 0; } // SPARKS (EE 3051): the trail's light wears the realm accent
   }
   const tick = now / 100; // continuous float: smooth at frame rate, on the shipped 100 ms tick base
   const step = dtMs / GLOW_FADE_MS;
@@ -76360,6 +76363,11 @@ function stepGlowPool(now) {
       if (mm && mm.parent) s.light.position.set(mm.position.x, mm.position.y + 1.0, mm.position.z);
       else s.leaving = true;
       s.light.intensity = (s.living || 0) * s.gain * (typeof l6GlowFactor === "number" ? l6GlowFactor : 1);
+    }
+    if (s.block === "SPARK") { // SPARKS (EE 3051): the trail's light follows the live sparks; it leaves when the trail is empty or the phase casts none
+      const tl = typeof sparksTrailLightNow === "function" ? sparksTrailLightNow() : null;
+      if (tl) { s.light.position.set(tl.pos.x, tl.pos.y, tl.pos.z); s.sparkI = tl.intensity; } else s.leaving = true;
+      s.light.intensity = (s.sparkI || 0) * s.gain * (typeof l6GlowFactor === "number" ? l6GlowFactor : 1);
     }
   }
 }
@@ -76380,6 +76388,7 @@ function initThree() {
   sun.position.set(40, 80, 25);
   scene.add(sun);
   glowState.slots = createGlowPool(THREE, scene); // L3: POOL_K point lights, created once, intensity 0
+  createSparkPoints(THREE, scene); // SPARKS (EE 3051): one Points ring, created once — never a light
   atlasTexture = makeAtlas();
   // The swing arc lives on the camera (feedback #2).
   scene.add(camera);
@@ -76676,6 +76685,156 @@ function syncDarkBase(realmId) {
   }
 }
 // DARKBASE-GAME-END
+// ---------- SPARKS (EE 3051): the fox sheds sparks of light as it moves ----------
+// Will (played at EE 3046, verbatim): "the player should drop sparks of
+// light wherever they go". Sparks are born at the fox's feet WHILE IT
+// MOVES (per distance travelled: no movement, no sparks), live ~900 ms,
+// rise a little and fade. Colour: the realm palette's accent (ONE source),
+// lifted to a light colour. The visual sparks are ONE THREE.Points (never
+// a light); cast light rides ONLY the L3 pool: one trail candidate, taken
+// on SPARE pool capacity only (glow clusters and living things always win),
+// never by day. Every value is DERIVED (DESIGN-SPARKS-ee3051.md); the
+// relations are pinned. The core below is pure: no DOM, no THREE, no clock.
+// SPARKS-BEGIN
+const SPARK_SPACING = 0.35;        // blocks travelled per spark (walk 4.4 b/s -> ~12.6/s; run 6.8 -> ~19.4/s; swift 9.18 -> ~26.2/s)
+const SPARK_MIN_SPEED = 0.25;      // blocks/s: a slower frame is still — it adds nothing and clears the carry
+const SPARK_JUMP_BLOCKS = 3;       // a frame displacement past this is a relocation (rift, respawn), not movement
+const SPARK_MAX_PER_FRAME = 4;     // burst cap (a swift fox at the 100 ms dt clamp makes 2.6)
+const SPARK_BIRTH_Y = 0.15;        // born just above the feet
+const SPARK_LIFE_MS = 900, SPARK_LIFE_JITTER_MS = 150; // lifetime band [750, 1050] ms
+const SPARK_RISE = 0.6;            // blocks/s upward drift
+const SPARK_SIZE = 0.22;           // point size, blocks (size-attenuated)
+const SPARK_MAX = 48;              // the visual ring (swift-run steady state ~28 live)
+const SPARK_FULL_COUNT = 20;       // live sparks for a full-strength trail light
+const SPARK_LIGHT_I = 0.5;         // the trail's pool light at full strength (x L6 glowFactor 1.5 at night = 0.75 < BIOLUM's 1.2)
+const SPARK_PHASE_GAIN = [0.7, 0.45, 0.8, 1.0]; // visual gain by L6 c: dawn, day (no cast light), dusk, night
+const SPARK_TRAIL_ID = "SPARK:trail";
+function sparkPhaseGain(c) {
+  const i = Math.floor(Number(c));
+  return i >= 0 && i <= 3 ? SPARK_PHASE_GAIN[i] : SPARK_PHASE_GAIN[1];
+}
+function sparkCastsLight(c) { return Math.floor(Number(c)) !== 1 && sparkPhaseGain(c) > 0; } // day (and the Workshop, read as day) casts no light
+// The lifetime of spark #seq: a stable hash of the birth sequence, inside the band.
+function sparkLifeMs(seq) {
+  let h = 2166136261;
+  const s = String(seq >>> 0);
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const u = ((h >>> 0) % 1001) / 1000; // [0, 1]
+  return SPARK_LIFE_MS + (u * 2 - 1) * SPARK_LIFE_JITTER_MS;
+}
+// Brightness at age (ms) for a spark of the given life: 1 at birth, ease-out to 0 at end of life.
+function sparkBrightness(ageMs, lifeMs) {
+  if (!(lifeMs > 0) || !(ageMs < lifeMs)) return 0;
+  if (!(ageMs > 0)) return 1;
+  const f = 1 - ageMs / lifeMs;
+  return f * f;
+}
+// The realm accent, lifted to a light colour: hue kept, brightest channel -> 1, 25% toward white.
+function sparkRgbFrom(accent) {
+  const h = Number(accent) >>> 0;
+  const r = (h >> 16) & 255, g = (h >> 8) & 255, b = h & 255;
+  const m = Math.max(r, g, b);
+  if (m < 8) return [1, 0.96, 0.88]; // no hue to keep: a warm white
+  const lift = (v) => (v / m) * 0.75 + 0.25;
+  return [lift(r), lift(g), lift(b)];
+}
+// The emitter: em = { last: {x,y,z}|null, carry: blocks, seq: births so far }.
+// Returns this frame's births [{x,y,z,seq}], spaced along the frame's segment.
+function newSparkEmitter() { return { last: null, carry: 0, seq: 0 }; }
+function sparkEmitStep(em, pos, dtS) {
+  const out = [];
+  if (!em || !pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y) || !Number.isFinite(pos.z)) return out;
+  const from = em.last;
+  em.last = { x: pos.x, y: pos.y, z: pos.z };
+  if (!from) { em.carry = 0; return out; }
+  const dx = pos.x - from.x, dy = pos.y - from.y, dz = pos.z - from.z;
+  const d = Math.hypot(dx, dy, dz);
+  if (!(dtS > 0) || d > SPARK_JUMP_BLOCKS || d / dtS < SPARK_MIN_SPEED) { em.carry = 0; return out; } // still, or relocated
+  const c0 = em.carry;
+  let i = 1;
+  while (c0 + d >= SPARK_SPACING * i && out.length < SPARK_MAX_PER_FRAME) {
+    const f = (SPARK_SPACING * i - c0) / d; // where along this frame's segment the threshold falls
+    out.push({ x: from.x + dx * f, y: from.y + dy * f + SPARK_BIRTH_Y, z: from.z + dz * f, seq: em.seq++ });
+    i++;
+  }
+  em.carry = (c0 + d) - SPARK_SPACING * (i - 1);
+  if (em.carry >= SPARK_SPACING) em.carry %= SPARK_SPACING; // the burst cap dropped the excess
+  return out;
+}
+// live: [{x,y,z}] -> the trail's one pool candidate (L3 cluster shape), or null.
+function sparksTrailCandidate(live, c, hex) {
+  if (!Array.isArray(live) || !live.length || !sparkCastsLight(c)) return null;
+  let x = 0, y = 0, z = 0;
+  for (const p of live) { x += p.x; y += p.y; z += p.z; }
+  const n = live.length;
+  return { id: SPARK_TRAIL_ID, block: "SPARK", n: 1, pos: { x: x / n, y: y / n, z: z / n }, hex };
+}
+// The trail's light this frame: centroid + intensity (before the slot gain and L6 glowFactor), or null.
+function sparksTrailLight(live, c) {
+  if (!Array.isArray(live) || !live.length || !sparkCastsLight(c)) return null;
+  const cand = sparksTrailCandidate(live, c, 0);
+  return { pos: cand.pos, intensity: SPARK_LIGHT_I * Math.min(1, live.length / SPARK_FULL_COUNT) * sparkPhaseGain(c) };
+}
+// SPARKS-END
+// The runtime: one THREE.Points ring, created once (initThree), stepped in the frame loop.
+const sparkRt = { pts: null, pos: null, col: null, birth: null, life: null, alive: null, head: 0, live: 0,
+  em: newSparkEmitter(), realm: null, rgb: [1, 1, 1], hex: 0xffffff };
+function createSparkPoints(T, sc) {
+  const geo = new T.BufferGeometry();
+  sparkRt.pos = new Float32Array(SPARK_MAX * 3);
+  sparkRt.col = new Float32Array(SPARK_MAX * 3); // 0 = invisible under additive blending
+  sparkRt.birth = new Float64Array(SPARK_MAX);
+  sparkRt.life = new Float32Array(SPARK_MAX);
+  sparkRt.alive = new Uint8Array(SPARK_MAX);
+  geo.setAttribute("position", new T.BufferAttribute(sparkRt.pos, 3));
+  geo.setAttribute("color", new T.BufferAttribute(sparkRt.col, 3));
+  const mat = new T.PointsMaterial({ size: SPARK_SIZE, vertexColors: true, transparent: true, depthWrite: false,
+    blending: T.AdditiveBlending, sizeAttenuation: true });
+  const pts = new T.Points(geo, mat);
+  pts.frustumCulled = false; // the ring's points move every frame; its bounding sphere would be stale
+  sc.add(pts);
+  sparkRt.pts = pts;
+  return pts;
+}
+function sparkPhaseNow() { return typeof biolumPhaseC === "function" ? biolumPhaseC(state.realm) : 1; }
+function sparksLive() {
+  const R = sparkRt, out = [];
+  if (!R.alive) return out;
+  for (let i = 0; i < SPARK_MAX; i++) if (R.alive[i]) out.push({ x: R.pos[i * 3], y: R.pos[i * 3 + 1], z: R.pos[i * 3 + 2] });
+  return out;
+}
+function sparksTrailCandidateNow() { return sparkRt.live > 0 ? sparksTrailCandidate(sparksLive(), sparkPhaseNow(), sparkRt.hex) : null; }
+function sparksTrailLightNow() { return sparkRt.live > 0 ? sparksTrailLight(sparksLive(), sparkPhaseNow()) : null; }
+function stepSparks(now, dt) {
+  const R = sparkRt;
+  if (!R.pts) return;
+  if (R.realm !== state.realm) { // a new realm: the old trail is gone, the new accent is read once
+    R.realm = state.realm; R.em = newSparkEmitter(); R.live = 0; R.alive.fill(0); R.col.fill(0);
+    const pal = paletteFor(state.realm);
+    R.hex = pal && Number.isFinite(pal.accent) ? pal.accent : 0xffffff;
+    R.rgb = sparkRgbFrom(R.hex);
+    R.pts.geometry.getAttribute("color").needsUpdate = true;
+  }
+  const births = (state.dead || state.viewportLook) ? (R.em.last = null, []) : sparkEmitStep(R.em, state.pos, dt);
+  if (!births.length && R.live === 0) return; // at rest: nothing alive, nothing born — no writes, no upload
+  for (const b of births) {
+    const i = R.head; R.head = (R.head + 1) % SPARK_MAX;
+    if (!R.alive[i]) R.live++;
+    R.alive[i] = 1; R.birth[i] = now; R.life[i] = sparkLifeMs(b.seq);
+    R.pos[i * 3] = b.x; R.pos[i * 3 + 1] = b.y; R.pos[i * 3 + 2] = b.z;
+  }
+  const gain = sparkPhaseGain(sparkPhaseNow());
+  for (let i = 0; i < SPARK_MAX; i++) {
+    if (!R.alive[i]) continue;
+    const k = sparkBrightness(now - R.birth[i], R.life[i]) * gain;
+    if (!(k > 0)) { R.alive[i] = 0; R.live--; R.col[i * 3] = R.col[i * 3 + 1] = R.col[i * 3 + 2] = 0; continue; }
+    R.pos[i * 3 + 1] += SPARK_RISE * dt;
+    R.col[i * 3] = R.rgb[0] * k; R.col[i * 3 + 1] = R.rgb[1] * k; R.col[i * 3 + 2] = R.rgb[2] * k;
+  }
+  R.pts.geometry.getAttribute("position").needsUpdate = true;
+  R.pts.geometry.getAttribute("color").needsUpdate = true;
+}
+// SPARKS-RUNTIME-END
 // The Workshop-lights toggle (EE ~1397): a verb of its own (the
 // "Workshop lights" binding), active only in the Workshop — it
 // flips the view state and re-applies the palette at once through
@@ -89555,6 +89714,7 @@ function animate() {
   banterObserveTick(now);
   stepThermal(now); // XS-1 (F-GAME-77): the thermal field rides the frame
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
+  stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
   stepWater(now); // F-GAME-111: the river surface breathes
   stepGlowPool(now); // L3 (EE 2870): the glow pool cross-fades onto the nearest clusters
