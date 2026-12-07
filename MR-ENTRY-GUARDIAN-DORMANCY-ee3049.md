@@ -1,0 +1,24 @@
+# MR-ENTRY — GUARDIAN-DORMANCY — EE 3049 (claude-logos-prime, PRODUCER; ends at merge-ready)
+
+- **Item:** strike the Hall Guardian's dormancy: before engagement he walks his rounds (Will 2026-12-06: "stillness isn't something to aspire to … it is NOT singular"). Design of record, written before code: `nova-fox-restructure/enhancement-pass-ee3044/DESIGN-GUARDIAN-DORMANCY-ee3049.md`.
+- **Console model:** this seat reports Sonnet 5.5, not Opus; built anyway as briefed.
+- **Rule 15:** `STILLNESS-SWEEP.md` is not on exo; the brief's quoted facts were re-verified in the shipped tree and are all that was used. The sweep itself is unseen. (My own `enhancement-pass-ee3044/` directory is new on this branch.)
+- **Tree / branch:** `builds/demo330` (copy of demo324, exo head `f32b318`). Branch `ee3049-guardian-dormancy`. Commit: see the foot of this file. **Earlier-queued MRs not on exo:** my own SCENT-SPACED branch `ee3044-scent-spaced` (EE 3044, builds/demo329) is queued before this item and is NOT composed here — I based on exo head only and have no composition order from the log (the dev-loop log on exo does not list it). It touches `game3.js`'s reveal block and `identity.js`; this item touches `world.js` plus one `game3.js` line (the Heart-glow default state) — a hand merge should be trivial. The consumer composes in log order.
+- **Delta footprint:** world.js +59/−7 (GUARDIAN_PATROL_* constants, `_guardianPatrol`, the `patrol` branch of `_guardianTick`, wheel comments); game3.js +1/−1; test3.mjs +11 pins and 5 named re-pins; grain-pins.mjs + ba3-pins.mjs: the named re-pins of the world.js byte-identity guards (sha constants / grain-stripped leg); index.html/lite.html regenerated. `assets/3046/` generated, gitignored, not committed. build3.py, music.js, producers untouched.
+- **Baseline (demo330 before edits):** demo324 as shipped. **Final ×2:** **3963 passed / 0 failed** both runs. `node --check` clean on world.js, game3.js, test3.mjs, grain-pins.mjs, ba3-pins.mjs. `NF_SHIP_EE:` appears once in index.html and reads **3046** exactly as the tree carried it — never stamped by me.
+- **Named re-pins (world.js is sha-pinned by several guards, so editing it requires these):** P10 F-GAME-143 and P9 EE2448 (new world.js sha 50e03d88…af593), PIN-GRAIN-10 (grain-stripped sha → 5f0bf0ba…98cf3, "pre-carrier + guardian rounds"), PIN-BA3-3's world leg (also accepts that sha), "unwoken, the Shadow keeps its post" → "walks his rounds", and the F-GAME-51 (8) rush check's "gy never changes" (now only until the rush ends, since the wheel returns to his rounds). PIN-GUARDIAN-8 independently pins the diff line-exact (7 lines removed, 59 added, by hash), so these re-pins cannot hide other drift.
+
+## Pins and evidence
+- **PIN-GUARDIAN-1 (played-path): RUN, on the played path.** Through the nova-fox-mcp tools only (`nf_boot` target = my demo330 tree, `nf_begin`, `nf_state` samples; no key presses, no state written, no other browser): on the real build, fox standing at the Arrival (8.5, 8.5), the guardian was sampled moving across ten samples over ~13 s — (29,17) → (29,16) → (29,14) → (28,14) → (26,14) → (24,14) → (23,14), dist 22.2 → 15.5, hp 30, fightTicks 0 throughout, never engaged (rows: `nova-fox-restructure/enhancement-pass-ee3044/PLAYED-GUARDIAN-1-rows-ee3049.json`; script `~/claude-work/guardian/p1.mjs`). **Honest limit:** this shows motion before contact from a distance; I did not walk into the Hall, so a close-up of the walk, the Stone-tending pause and the engagement hand-off remain for the consumer's played path. A unit proxy (PIN-GUARDIAN-1u) rides in-suite.
+- **PIN-GUARDIAN-2** engagement on the shipped conditions (6 wakes, 7 holds; born facing the fox; wheel order; fight clocks 0 while patrolling, run from engagement). **-3** proximity auto-attack unchanged (game3.js differs by exactly one line; four function bodies byte-identical; attach precedes reach). **-4** the Deep Stone collects by proximity, him alive and unengaged; `checkQuest` byte-identical. **-5** no sleep/dormant state in the wheel. **-6** this whole section green in-suite. Extras: **-7** pause bound (4 ticks; never unmoved >5), **-8/-8b** scope + rounds stay in the Hall body-clear, **-9** presence legs untouched.
+- **On pristine demo324 with this test file:** PIN-GUARDIAN-1u, -2, -5, -7 FAIL (the FAIL pins); -3, -4, -8, -8b, -9 HOLD (the guards); plus the named re-pins above fail there by construction.
+- **Mutants (done, discarded):** patrol pace→settle caught by -1u/-7/-8; wake radius 6→7 caught by -2/-8; dwell 4→7 caught by -7/-8.
+
+## Not done / blocked
+Jenkins e2e + stress rung 4 BLOCKED by name at producer level; the consumer runs the gate. No browser automation beyond the MCP play tools named above. D-SLIDE-2 not touched.
+
+## Not done (by rule)
+No staging, no NF_SHIP_EE stamp, no awsbox, no merge to exo, no force-push, no edit of other builds' trees.
+
+## Commit
+(see follow-up)
