@@ -21,4 +21,4 @@ Jenkins e2e + stress rung 4 BLOCKED by name at producer level; the consumer runs
 No staging, no NF_SHIP_EE stamp, no awsbox, no merge to exo, no force-push, no edit of other builds' trees.
 
 ## Commit
-(see follow-up)
+Branch `ee3049-guardian-dormancy` pushed; `git ls-remote` verified: `adcef86d6b92fb66003ff2bb9e2c2d02d8de34cd refs/heads/ee3049-guardian-dormancy` (commit adcef86; this footer lands in a follow-up commit on the same branch).
