@@ -54205,6 +54205,56 @@ function phasedSkyPalette(pal, light) {
 }
 // L6-WORLD-END
 
+// ---------- DARK-BASE (EE 3051): a light floor under base geometry ----------
+// Will (EE 3046, played in Halycon Vector at the dark phases, verbatim):
+// "base geometry too dark". The floor lifts the LIT part of base geometry
+// (the mesher's opaque + living buckets) to at least R_c x that face's own
+// day light, where the day light is the realm's c=1 record evaluated for
+// the face normal with three r160's Lambert irradiance (physical lights,
+// no legacy PI). Sky, fog, moon, sun, hemi, lamp, glow, glass and entities
+// are not touched: the floor reads the graded light, it never writes it.
+// R_c (DERIVED, DESIGN-DARK-BASE-ee3051.md): geometry floors one step
+// (0.1 perceptual) above its sky's own grade — night sky 0.3 -> 0.4,
+// dusk sky mix 0.5 -> 0.6 — taken to linear by the 2.2 power. Day and
+// dawn carry no floor (0), and neither does the Workshop (L6's ruled
+// exception). Pure: no DOM, no THREE, no clock.
+// DARKBASE-BEGIN
+const DARK_BASE_PERCEPTUAL = [0, 0, 0.6, 0.4]; // by L6 phase c: dawn, day, dusk, night
+const DARK_BASE_RATIO = DARK_BASE_PERCEPTUAL.map((p) => (p > 0 ? Math.pow(p, 2.2) : 0));
+const DARK_BASE_DAY_EE = 1; // any EE with c == 1 names the day record (EE 1 mod 4 == 1)
+const DARK_BASE_Y = [0.2126, 0.7152, 0.0722]; // Rec. 709 luminance, the shader's own weights
+function darkBaseFor(realmId, ee) {
+  const c = lightPhaseFor(ee).c;
+  const ratio = realmId === "workshop" ? 0 : DARK_BASE_RATIO[c];
+  const d = phasedAppliedLight(realmId, DARK_BASE_DAY_EE);
+  const sp = d.sunPosition, sl = Math.hypot(sp[0], sp[1], sp[2]) || 1;
+  return { c, ratio, day: { hemiSky: d.hemiSky, hemiGround: d.hemiGround, hemiI: paletteFor(realmId).hemiI,
+    sunColor: d.sunColor, sunI: d.sunI, sunDir: [sp[0] / sl, sp[1] / sl, sp[2] / sl] } };
+}
+// The day irradiance factor for a face normal n (unit, world space), with
+// the colours already in linear RGB (the caller converts, as THREE.Color
+// does under r160's ColorManagement): ((mix(ground, sky, 0.5 n.y + 0.5) x
+// hemiI + sun x sunI x max(n.d, 0)) / PI) x brightness. Mirrors the GLSL.
+function darkBaseDayIrradiance(skyLin, groundLin, sunLin, sunDir, hemiI, sunI, n, brightness = 1) {
+  const w = 0.5 * n[1] + 0.5;
+  const dot = Math.max(0, n[0] * sunDir[0] + n[1] * sunDir[1] + n[2] * sunDir[2]);
+  return [0, 1, 2].map((i) => ((groundLin[i] * (1 - w) + skyLin[i] * w) * hemiI * brightness + sunLin[i] * sunI * brightness * dot) / Math.PI);
+}
+// The floor itself — the JS transliteration of the GLSL in game3.js
+// (DARKBASE block; the pins hold the two together): lit and albedo are
+// linear RGB, dayIrr the factor above. Returns lit itself (the same
+// array, untouched) whenever the floor does not bind — so ratio 0 is the
+// identity, bit for bit.
+function darkBaseFloor(lit, albedo, dayIrr, ratio) {
+  const Y = (v) => DARK_BASE_Y[0] * v[0] + DARK_BASE_Y[1] * v[1] + DARK_BASE_Y[2] * v[2];
+  const target = [albedo[0] * dayIrr[0] * ratio, albedo[1] * dayIrr[1] * ratio, albedo[2] * dayIrr[2] * ratio];
+  const yl = Y(lit), yt = Y(target);
+  if (!(yl < yt)) return lit;
+  if (yl > 1e-6) { const k = yt / yl; return [lit[0] * k, lit[1] * k, lit[2] * k]; }
+  return target;
+}
+// DARKBASE-END
+
 // ---------- atmosphere: water (EE 1649, F-GAME-111) ----------
 // Delta Wood's river was a carved dry channel with a sandstone
 // bed — no water surface existed anywhere in the game. The
@@ -69461,7 +69511,7 @@ function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
 // MUSIC-CORE-END
 
 // ===== game (source: game3.js) =====
-const MUSIC_MANIFEST = {"ee": "3074", "base": "assets/3074/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
+const MUSIC_MANIFEST = {"ee": "3076", "base": "assets/3076/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
 // Nova Fox demo3 — view + input + game loop.
 //
 // Three.js renders a first-person voxel world GENERATED from subspace
@@ -69484,7 +69534,7 @@ const MUSIC_MANIFEST = {"ee": "3074", "base": "assets/3074/music/", "totalBytes"
 // file is hashed after stamping. The stamp stands nowhere on
 // screen — hovering the standing realm title speaks it, as hover
 // text; on touch, a tap on the title toggles it.
-const NF_SHIP_EE = "NF_SHIP_EE:3074";
+const NF_SHIP_EE = "NF_SHIP_EE:3076";
 const SHIP_EE = NF_SHIP_EE.split(":")[1];
 document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
 
@@ -76541,6 +76591,91 @@ function biolumLivingNow() {
   return biolumLivingCandidates(c, seen);
 }
 // L6-GAME-END
+// ---------- DARK-BASE (EE 3051): the light floor under base geometry, applied ----------
+// Will (EE 3046, Halycon Vector, the dark phases, verbatim): "base geometry
+// too dark". world.js darkBaseFor carries the per-phase ratio and the realm's
+// day record; here the opaque and living chunk materials take a shader floor
+// on their LIT part only (after lights_fragment_end, before emissive, fog and
+// output): the graded light is scaled up, hue kept, until its luminance
+// reaches ratio x (albedo x that face's own day irradiance). Ratio 0 (day,
+// dawn, the Workshop) is the identity: the lift branch needs Y(lit) < 0.
+// The floor reads the lights; it writes none — sky, fog, moon, sun, hemi,
+// lamp, glow, glass and entities are untouched. Chunk meshes carry an
+// identity rotation (matrixAutoUpdate false), so the object normal IS the
+// world normal the day reference is evaluated against.
+// DARKBASE-GAME-BEGIN
+const DARK_BASE_VERT_PARS = "varying vec3 vNfDarkN;\n";
+const DARK_BASE_VERT = "\tvNfDarkN = objectNormal;\n";
+const DARK_BASE_FRAG_PARS = [
+  "varying vec3 vNfDarkN;",
+  "uniform float nfDarkRatio;",
+  "uniform vec3 nfDaySky;",
+  "uniform vec3 nfDayGround;",
+  "uniform vec3 nfDaySun;",
+  "uniform vec3 nfDaySunDir;",
+  "",
+].join("\n");
+// The GLSL transliterated by world.js darkBaseFloor / darkBaseDayIrradiance
+// (the pins hold the two together; nfDaySky/Ground carry x hemiI x
+// brightness, nfDaySun x sunI x brightness, already linear).
+const DARK_BASE_FRAG = [
+  "\t{ // DARK-BASE (EE 3051): the floor under base geometry",
+  "\t\tvec3 nfN = normalize( vNfDarkN );",
+  "\t\tvec3 nfDay = ( mix( nfDayGround, nfDaySky, 0.5 * nfN.y + 0.5 ) + nfDaySun * max( dot( nfN, nfDaySunDir ), 0.0 ) ) * RECIPROCAL_PI;",
+  "\t\tvec3 nfLit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;",
+  "\t\tvec3 nfTarget = diffuseColor.rgb * nfDay * nfDarkRatio;",
+  "\t\tfloat nfYl = dot( nfLit, vec3( 0.2126, 0.7152, 0.0722 ) );",
+  "\t\tfloat nfYt = dot( nfTarget, vec3( 0.2126, 0.7152, 0.0722 ) );",
+  "\t\tif ( nfYl < nfYt ) {",
+  "\t\t\tif ( nfYl > 1e-6 ) { float nfK = nfYt / nfYl; reflectedLight.directDiffuse *= nfK; reflectedLight.indirectDiffuse *= nfK; }",
+  "\t\t\telse { reflectedLight.directDiffuse = vec3( 0.0 ); reflectedLight.indirectDiffuse = nfTarget; }",
+  "\t\t}",
+  "\t}",
+  "",
+].join("\n");
+const DARK_BASE_ANCHOR = "#include <lights_fragment_end>";
+// Write a material's floor uniforms from the pure record, for its realm at
+// the current EE step and the live brightness row.
+// The live view's lights carry the brightness row; the destination previews'
+// lights do not (their hemi/sun are the record's own), so a preview's floor
+// takes brightness 1 to match the lights it floors.
+function setDarkBaseUniforms(u, realmId, live) {
+  const rec = darkBaseFor(realmId, phaseEE);
+  const b = live ? videoSetting(SETTINGS, "brightness") : 1;
+  const d = rec.day;
+  u.nfDarkRatio.value = rec.ratio;
+  u.nfDaySky.value.set(d.hemiSky).multiplyScalar(d.hemiI * b);
+  u.nfDayGround.value.set(d.hemiGround).multiplyScalar(d.hemiI * b);
+  u.nfDaySun.value.set(d.sunColor).multiplyScalar(d.sunI * b);
+  u.nfDaySunDir.value.set(d.sunDir[0], d.sunDir[1], d.sunDir[2]);
+}
+function applyDarkBase(mat, realmId, live) {
+  const u = {
+    nfDarkRatio: { value: 0 },
+    nfDaySky: { value: new THREE.Color() }, nfDayGround: { value: new THREE.Color() },
+    nfDaySun: { value: new THREE.Color() }, nfDaySunDir: { value: new THREE.Vector3(0, 1, 0) },
+  };
+  setDarkBaseUniforms(u, realmId, live);
+  mat.userData.darkBase = { u, realmId, live };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = DARK_BASE_VERT_PARS + shader.vertexShader.replace(
+      "#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n" + DARK_BASE_VERT);
+    shader.fragmentShader = DARK_BASE_FRAG_PARS + shader.fragmentShader.replace(
+      DARK_BASE_ANCHOR, DARK_BASE_ANCHOR + "\n" + DARK_BASE_FRAG);
+  };
+  mat.customProgramCacheKey = () => "nf-dark-base";
+  return mat;
+}
+// Re-set the live (registered) chunk materials: realm entry, EE step, and
+// the brightness row all route through applyRealmPalette.
+function syncDarkBase(realmId) {
+  for (const m of chunkMats) {
+    const db = m.userData && m.userData.darkBase;
+    if (db && db.live) { db.realmId = realmId; setDarkBaseUniforms(db.u, realmId, true); }
+  }
+}
+// DARKBASE-GAME-END
 // The Workshop-lights toggle (EE ~1397): a verb of its own (the
 // "Workshop lights" binding), active only in the Workshop — it
 // flips the view state and re-applies the palette at once through
@@ -76576,6 +76711,7 @@ function applyRealmPalette(realmId) {
     if (m.emissiveMap) m.emissiveMap = tex;
     m.color.set(pal.tint);
   }
+  syncDarkBase(realmId); // DARK-BASE (EE 3051): the floor follows the realm, the EE step and the brightness row
   appliedPaletteRealm = realmId;
   updateSkyForPalette(phasedSkyPalette(pal, light)); // the sky's horizon is the applied fog; L6: re-graded by the phase's skyMix
   if (motePts) motePts.material.color.set(pal.accent).lerp(new THREE.Color(0xffffff), 0.55);
@@ -77217,9 +77353,9 @@ function buildChunkMesh(cx, cz, data, opts = {}) {
           map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
           emissive: 0x000000, emissiveMap: tex, emissiveIntensity: GLASS_GLINT_INTENSITY,
         })
-      : new THREE.MeshLambertMaterial({
+      : applyDarkBase(new THREE.MeshLambertMaterial({ // DARK-BASE (EE 3051): base geometry takes the floor
           map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
-        });
+        }), meshRealm, opts.register !== false);
     if (opts.register !== false) chunkMats.add(mat);
     if (kind === "glass" && opts.register !== false) {
       glassMats.add(mat);
@@ -77241,10 +77377,10 @@ function buildChunkMesh(cx, cz, data, opts = {}) {
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(bk.col, 3));
     geometry.setIndex(bk.idx);
     const tex = opts.atlas || atlasForRealm(meshRealm);
-    const mat = new THREE.MeshLambertMaterial({
+    const mat = applyDarkBase(new THREE.MeshLambertMaterial({ // DARK-BASE (EE 3051): its lit part takes the floor; the glow adds after
       map: tex, vertexColors: true, color: paletteFor(meshRealm).tint,
       emissive: biolumMoss.hex, emissiveMap: tex, emissiveIntensity: biolumMoss.ei,
-    });
+    }), meshRealm, opts.register !== false);
     if (opts.register !== false) chunkMats.add(mat);
     const mesh = new THREE.Mesh(geometry, mat);
     mesh.matrixAutoUpdate = false;
