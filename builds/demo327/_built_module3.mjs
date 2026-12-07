@@ -53881,7 +53881,7 @@ const SCENT_CLASSES = {
   "S-ROT":     { hex: 0xd8d8c8, hue: [60, 60],   degree: 4, pad: 4 },
   "S-GROWTH":  { hex: 0x7fae5a, hue: [83, 94],   degree: 5, pad: 5 },
   "S-COLD":    { hex: 0xc8d4e0, hue: [180, 210], degree: 6, pad: 6 },
-  "S-WATER":   { hex: 0x6888e8, hue: [225, 225], degree: 7, pad: 7 }, // reserved: no shipped source of its own
+  "S-WATER":   { hex: 0x6888e8, hue: [225, 225], degree: 7, pad: 7 }, // WATER's class (EE 3044): the sea and Delta's river are its source — the slot kept as ruled
   "S-GLIMMER": { hex: 0xb8a0ff, hue: [255, 255], degree: 8, pad: 8 },
   "S-SWEET":   { hex: 0xf0b8d8, hue: [326, 336], degree: 9, pad: 9 },
   "S-DANGER":  { hex: 0xff2418, hue: [3, 3], state: true, pad: null }, // state overlay only: hue + pulse, no pad
@@ -53904,6 +53904,7 @@ const SCENT_BLOCK_CLASS = {
   DIRT: "S-EARTH", SANDSTONE: "S-EARTH", ASH: "S-EARTH",
   GRASS: "S-GROWTH", MOSS: "S-GROWTH", LEAF: "S-GROWTH", WOOD: "S-GROWTH",
   GLASS: "S-COLD", CRYSTAL: "S-GLIMMER", EMBER: "S-EMBER",
+  WATER: "S-WATER", // WATER (EE 3044): a named material, not a voxel id — the sea and the river
 };
 // Non-monster surfaces the vocabulary names: rift, its frame and the
 // bore are "small bright magic" (S-GLIMMER); a collectible is the same
@@ -54214,6 +54215,7 @@ function phasedSkyPalette(pal, light) {
 const WATER_MIN_DEPTH = 0.45;
 const WATER_FOAM_DEPTH = 0.65;
 function waterSurfaceY(realmId, x, z) {
+  if (isSeaRealm(realmId) && seaDepthAt(realmId, x, z) >= 1) return SEA_SURFACE_Y; // WATER (EE 3044): the realm-edge sea
   if (realmId !== "delta") return null;
   const d = deltaRiver(realmId, x, z);
   if (d < WATER_MIN_DEPTH) return null;
@@ -54288,17 +54290,86 @@ function windFor(realmId, tick) {
 
 function waterCellsForChunk(realmId, cx, cz) {
   const out = [];
-  if (realmId !== "delta") return out;
+  if (realmId !== "delta" && !isSeaRealm(realmId)) return out; // WATER (EE 3044): the river and the sea realms
   for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
     for (let z = cz * CHUNK; z < (cz + 1) * CHUNK; z++) {
       const y = waterSurfaceY(realmId, x, z);
       if (y === null) continue;
+      const sd = isSeaRealm(realmId) ? seaDepthAt(realmId, x, z) : 0; // WATER (EE 3044)
+      if (sd >= 1) { out.push({ x, z, y, depth: sd, foam: sd <= SEA_FOAM_DEPTH, sea: true }); continue; } // WATER (EE 3044): a sea cell
       const d = deltaRiver(realmId, x, z);
       out.push({ x, z, y, depth: Math.round(d * 1000) / 1000, foam: d < WATER_FOAM_DEPTH });
     }
   }
   return out;
 }
+
+// WATER-BEGIN
+// ---------- WATER (EE 3044): the material's pure law ----------
+// Scent (S-WATER's source), the touch/wade/swim law, the moving face
+// and the night recipe. DERIVED values: DESIGN-WATER-ee3044 §§2-5.
+const WATER_SCENT_RADIUS = 6; // = SCENT_RAMP_HOLD, the near band
+const WATER_SCENT_TIER = 0.55, WATER_HALO_EI = 0.4;
+const WATER_WADE_FACTOR = 0.8, WATER_SWIM_FACTOR = 0.6;
+const SWIM_FLOAT = 1.25, SWIM_KICK = 1.0, SWIM_SPRING = 4, SWIM_VMAX = 3.5;
+const WATER_SHIMMER_AMP = 0.12;
+const WATER_NIGHT_EI = [0.08, 0, 0.12, 0.30]; // by L6 phase c: dawn, day, dusk, night
+function waterRealm(realmId) { return realmId === "delta" || isSeaRealm(realmId); }
+// S-WATER's ONLY source: a water cell within the radius. Null otherwise.
+function waterScentAt(realmId, x, z) {
+  if (!waterRealm(realmId)) return null;
+  const R = WATER_SCENT_RADIUS, fx = Math.floor(x), fz = Math.floor(z);
+  if (realmId !== "delta" && !(seaBeyond(realmId, fx, fz) > -(R + 2))) return null; // no sea can be in reach
+  let best = Infinity;
+  for (let dx = -R; dx <= R; dx++) {
+    for (let dz = -R; dz <= R; dz++) {
+      const d = Math.hypot(dx, dz);
+      if (d > R || d >= best) continue;
+      if (waterSurfaceY(realmId, fx + dx, fz + dz) !== null) best = d;
+    }
+  }
+  if (best === Infinity) return null;
+  return { cls: "S-WATER", hex: SCENT_CLASSES["S-WATER"].hex, dist: Math.round(best * 1000) / 1000 };
+}
+// One S-WATER pad per session through the shared class set.
+function scentWaterPadGate(near, played) {
+  if (!near || !played || played.has("S-WATER")) return null;
+  played.add("S-WATER");
+  return scentPadHz("S-WATER");
+}
+// The fox at the water: the plane over his column vs his feet and the
+// ground. wade = feet under the plane, standing; swim = deeper than
+// his float depth (he cannot stand with his eyes clear).
+function waterContactFor(planeY, groundTop, footY) {
+  if (planeY === null || planeY === undefined || !(footY < planeY + 0.05)) return { wet: false, wade: false, swim: false };
+  const swim = planeY - groundTop > SWIM_FLOAT;
+  return { wet: true, wade: !swim, swim };
+}
+// Buoyancy in place of gravity: the feet spring toward SWIM_FLOAT under
+// the plane; a held jump kicks the rest point up by SWIM_KICK.
+function swimVy(footY, planeY, vy, dt, kick) {
+  const target = planeY - SWIM_FLOAT + (kick ? SWIM_KICK : 0);
+  const want = Math.max(-SWIM_VMAX, Math.min(SWIM_VMAX, (target - footY) * SWIM_SPRING));
+  return vy + (want - vy) * Math.min(1, dt * 6);
+}
+// The moving face: a swell along the wind at 0.5 + waterFlow, and a
+// slower cross-ripple. The *With form takes the wind once per frame.
+function waterShimmerWith(x, z, tMs, dirX, dirZ, speed) {
+  const t = tMs / 1000, along = x * dirX + z * dirZ, across = x * dirZ - z * dirX;
+  const v = 1 + WATER_SHIMMER_AMP * (0.65 * Math.sin(0.9 * along - 2.2 * speed * t) + 0.35 * Math.sin(0.55 * across + 1.3 * t));
+  return Math.round(Math.max(1 - WATER_SHIMMER_AMP, Math.min(1 + WATER_SHIMMER_AMP, v)) * 10000) / 10000;
+}
+function waterShimmer(realmId, x, z, tMs) {
+  const w = windFor(realmId, Math.floor(tMs / 50));
+  return waterShimmerWith(x, z, tMs, w.dirX, w.dirZ, 0.5 + (weatherFor(realmId).waterFlow || 0));
+}
+// L6: day keeps the shipped look (ei 0); night lends the surface a sheen
+// in its own class colour so it reads under the moon.
+function waterLightRecipe(c) {
+  if (!(c >= 0 && c <= 3) || Math.floor(c) !== c) return null;
+  return { ei: WATER_NIGHT_EI[c], hex: SCENT_CLASSES["S-WATER"].hex };
+}
+// WATER-END
 
 // The Workshop's palette (EE ~1395-1397) — a RULED EXCEPTION to the
 // coordinate -> color rule: derivedPaletteFor must NOT supply the
@@ -56492,13 +56563,69 @@ function grainFieldState(realmId, tick) {
 }
 // GRAIN-WORLD-END
 
+// WATER-SEA-BEGIN
+// ---------- WATER (EE 3044 / EE 3045): the realm-edge sea ----------
+// Will, verbatim: "just ship water ffs" / "oceanic water." The reading
+// of "oceanic" as a realm-edge sea is the DESIGN's (DESIGN-WATER-ee3044
+// §1), not Will's text; every value below is DERIVED there. Each sea
+// realm has ONE coastline about a scroll from the Arrival (8, 8), on the
+// realm's -x/-z quarter (behind the Arrival); past it the ground goes
+// down under a sea that never ends — the open half-plane of an endless
+// realm. Pure: no clock, no randomness, no view access.
+const SEA_REALMS = ["delta", "willow", "halycon"];
+const SEA_COAST_DIST = 64, SEA_COAST_WOBBLE = 14, SEA_SHORE_W = 20, SEA_LAND_GUARD = 40;
+const SEA_SURFACE_Y = 11; // cell y as the river's convention: the plane stands at y + 1 = 12
+const SEA_FLOOR_BASE = 4, SEA_FLOOR_SPAN = 3; // floor top block y 4..7 -> depth 4..7 past the shore
+const SEA_FOAM_DEPTH = 1; // the foam line: the shallowest band
+const SEA_MONSTER_MAX_DEPTH = 1; // surface walkers keep to land and the foam line
+function isSeaRealm(realmId) {
+  return realmId === "delta" || realmId === "willow" || realmId === "halycon";
+}
+function seaDirFor(realmId) {
+  if (!isSeaRealm(realmId)) return null;
+  const az = 180 + (((weatherFor(realmId).prevailingAzDeg % 90) + 90) % 90);
+  const r = az * Math.PI / 180;
+  return { azimuthDeg: az, dirX: Math.round(Math.cos(r) * 10000) / 10000, dirZ: Math.round(Math.sin(r) * 10000) / 10000 };
+}
+// Signed distance PAST the coastline (> 0 is seaward), or -Infinity
+// off the sea realms and inside the Arrival's land guard.
+function seaBeyond(realmId, x, z) {
+  const d = seaDirFor(realmId);
+  if (!d) return -Infinity;
+  const a = ARRIVAL[realmId] || { x: 8, z: 8 };
+  const ox = x - a.x, oz = z - a.z;
+  if (ox * ox + oz * oz < SEA_LAND_GUARD * SEA_LAND_GUARD) return -Infinity;
+  const s = ox * d.dirX + oz * d.dirZ;
+  const coast = SEA_COAST_DIST + SEA_COAST_WOBBLE * (2 * vnoise(`${realmById(realmId).seed}|coast`, x, z, 48) - 1);
+  return s - coast;
+}
+function seaFloorAt(realmId, x, z) {
+  return SEA_FLOOR_BASE + Math.round(SEA_FLOOR_SPAN * vnoise(`${realmById(realmId).seed}|seabed`, x, z, 20));
+}
+// The shore: over SEA_SHORE_W blocks past the coast the ground eases
+// (smoothstep) from its own height to the floor — and never rises.
+function seaShapeHeight(realmId, x, z, h) {
+  const b = seaBeyond(realmId, x, z);
+  if (!(b > 0)) return h;
+  const t = Math.min(1, b / SEA_SHORE_W), e = t * t * (3 - 2 * t);
+  const floor = Math.min(h, seaFloorAt(realmId, x, z));
+  return Math.min(h, Math.round(h + (floor - h) * e));
+}
+// Whole blocks of sea over the generated ground (0 off the sea).
+function seaDepthAt(realmId, x, z) {
+  if (!isSeaRealm(realmId) || !(seaBeyond(realmId, x, z) > 0)) return 0;
+  return Math.max(0, SEA_SURFACE_Y - heightAt(realmId, x, z));
+}
+// WATER-SEA-END
+
 function heightAt(realmId, x, z) {
   // EE 2448: the mountain lift layer (worldgen) joins base + wg8
   // delta; the layered height is hard-capped at HEIGHT_CAP (44) so
   // range peaks keep clearance under the CEIL_Y=46 vault band.
   const h = baseHeightAt(realmId, x, z) + deltaH(realmId, x, z) +
     mountainLiftAt(realmId, x, z);
-  return h > HEIGHT_CAP ? HEIGHT_CAP : h;
+  const hc = h > HEIGHT_CAP ? HEIGHT_CAP : h; // WATER (EE 3044): the capped height, before the sea shapes it
+  return isSeaRealm(realmId) ? seaShapeHeight(realmId, x, z, hc) : hc; // WATER (EE 3044): the sea realms' ground goes down under the sea past the coast
 }
 // Feature-parameter derivations (genChunk dressing only, §3.2):
 // the boulder cluster gate and the grove noise cell, keyed to the
@@ -57532,9 +57659,11 @@ class Subspace {
           const ang = (hsh % 628) / 100, dist = RISE_MIN_CELLS + ((hsh >> 3) % 11);
           const gx = pcx + Math.round(Math.cos(ang) * dist);
           const gy = pcy + Math.round(Math.sin(ang) * dist);
+          if (seaDepthAt(player.realmId, gx * 2 + 1, gy * 2 + 1) <= SEA_MONSTER_MAX_DEPTH) { // WATER (EE 3044): nothing rises out of the sea
           this.spawnMonster(player.realmId, gx, gy, "surface");
           this.log("rise", `${realmById(player.realmId).name} ${gx * 2 + 1},${gy * 2 + 1}`,
             "unbidden, the dark sends another — it rose at a random hour");
+          }
         }
       }
     }
@@ -57911,6 +58040,7 @@ class Subspace {
             bz >= DUNGEON.z0 + 1 && bz <= DUNGEON.z1 - 1)) return false;
       return this._guardianBodyClearAt(m, gx, gy);
     }
+    if (seaDepthAt(m.realmId, bx, bz) > SEA_MONSTER_MAX_DEPTH) return false; // WATER (EE 3044): surface things keep to the land and the shallows
     // Surface things walk the surface AS EDITED: a step is fine if
     // the ground — the replayed record's ground, not generation's
     // ghost — doesn't jump by more than a body-height (EE 1088, P-3).
@@ -69113,7 +69243,7 @@ function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
 // MUSIC-CORE-END
 
 // ===== game (source: game3.js) =====
-const MUSIC_MANIFEST = {"ee": "3052", "base": "assets/3052/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
+const MUSIC_MANIFEST = {"ee": "3059", "base": "assets/3059/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
 // Nova Fox demo3 — view + input + game loop.
 //
 // Three.js renders a first-person voxel world GENERATED from subspace
@@ -69136,7 +69266,7 @@ const MUSIC_MANIFEST = {"ee": "3052", "base": "assets/3052/music/", "totalBytes"
 // file is hashed after stamping. The stamp stands nowhere on
 // screen — hovering the standing realm title speaks it, as hover
 // text; on touch, a tap on the title toggles it.
-const NF_SHIP_EE = "NF_SHIP_EE:3052";
+const NF_SHIP_EE = "NF_SHIP_EE:3059";
 const SHIP_EE = NF_SHIP_EE.split(":")[1];
 document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
 
@@ -69429,6 +69559,7 @@ const IMPACT_BLOCK_MATERIAL = {
   GLASS: "M5",
   GRASS: "M6", DIRT: "M6", MOSS: "M6", ASH: "M6", SANDSTONE: "M6",
   CRYSTAL: "M8", EMBER: "M7",
+  WATER: "M9", // WATER (EE 3044): water's Q2 entry — M9 as M4 shipped it (Grok 1a T-WATER, unpitched); the sea and the river resolve here
 };
 function materialForBlockName(name) {
   if (typeof name !== "string" || !name) return "M6";
@@ -72832,6 +72963,20 @@ let banterApproachArmed = false;
 // per-session cap was ruled for this cue; the latch governs.
 let washHandsArmed = true;
 const xsWashCue = newWashCue(); // M2 row 43 (EE 3007, DERIVED): the wading cue's state (strength cools on the thermalTick)
+// WATER (EE 3044): the fox at the water this frame — set at the top of
+// the movement step from the pure waterContactFor (world.js).
+const WATER_DRY = Object.freeze({ wet: false, wade: false, swim: false, plane: null });
+let waterNow = WATER_DRY;
+function waterContactNow() {
+  if (state.flying || state.gravDir <= 0 || state.realm === "workshop") return WATER_DRY;
+  const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
+  const wy = waterSurfaceY(state.realm, gx, gz);
+  if (wy === null) return WATER_DRY;
+  let groundTop;
+  try { groundTop = sub.groundHeightAt(state.realm, gx, gz) + 1; } catch (e) { groundTop = heightAt(state.realm, gx, gz) + 1; }
+  const c = waterContactFor(wy + 1, groundTop, state.pos.y);
+  return c.wet ? { ...c, plane: wy + 1 } : WATER_DRY;
+}
 // F-GAME-86 (EE 1553): Joy's sand cue — ONE shared per-session
 // counter for both shaping verbs (tryChisel + tryShapeStrike),
 // capped by SAND_MELT_CUE_CAP (world.js). Module-level: module load
@@ -76890,15 +77035,16 @@ function buildChunkMesh(cx, cz, data, opts = {}) {
   // F-GAME-111 (EE 1649): Delta Wood's river carries a real surface —
   // one merged strip per chunk, foam-pale in the shallows, animated
   // at transform level in stepWater (never remeshed).
-  if (meshRealm === "delta") {
+  if (meshRealm === "delta" || isSeaRealm(meshRealm)) { // WATER (EE 3044): the sea realms carry the realm-edge sea
     const cells = waterCellsForChunk(meshRealm, cx, cz);
     if (cells.length) {
       const pal = paletteFor(meshRealm);
       const deep = new THREE.Color(pal.accent2).lerp(new THREE.Color(pal.hemiSky), 0.30);
       const foamC = new THREE.Color(pal.accent2).lerp(new THREE.Color(0xffffff), 0.72);
+      const seaC = deep.clone().lerp(new THREE.Color(SCENT_CLASSES["S-WATER"].hex).multiplyScalar(0.55), 0.5); // WATER (EE 3044): the open sea's deep
       const pos = [], col = [], idx = [];
       cells.forEach((c, i) => {
-        const y = c.y + 1, cc = c.foam ? foamC : deep;
+        const y = c.y + 1, cc = c.foam ? foamC : (c.sea ? seaC : deep);
         pos.push(c.x, y, c.z, c.x + 1, y, c.z, c.x + 1, y, c.z + 1, c.x, y, c.z + 1);
         for (let k = 0; k < 4; k++) col.push(cc.r, cc.g, cc.b);
         const b = i * 4; idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
@@ -76910,6 +77056,8 @@ function buildChunkMesh(cx, cz, data, opts = {}) {
       const wm = new THREE.Mesh(wg, new THREE.MeshLambertMaterial({
         vertexColors: true, transparent: true, opacity: 0.62, side: THREE.DoubleSide }));
       wm.userData.phase = ((cx * 7 + cz * 13) % 6.28);
+      wm.userData.baseCol = Float32Array.from(col); // WATER (EE 3044): the standing colours the shimmer multiplies
+      wm.userData.midX = cx * CHUNK + CHUNK / 2; wm.userData.midZ = cz * CHUNK + CHUNK / 2;
       group.add(wm);
       group.userData.waterMesh = wm;
       waterMeshes.add(wm);
@@ -80169,9 +80317,11 @@ function updatePlayer(dt) {
     sfx.noise({ peak: 0.04, decay: 0.14, freq: 1400 });
   }
   const run = keys.has("ShiftLeft") || keys.has("ShiftRight");
+  waterNow = waterContactNow(); // WATER (EE 3044): wading / swimming, read once per step
   const speed = (run ? 6.8 : 4.4) * (state.charms.swift ? 1.35 : 1)
     * (invertFxActive(performance.now()) ? INVERT_SLOW : 1)
-    * (foxInMelt(xsMeltLayer, xsThermalField, Math.floor(state.pos.x), Math.floor(state.pos.z)) ? MELT_WADE_FACTOR : 1); // XS-2: wading — sunk in his own melt, the fox is slowed
+    * (foxInMelt(xsMeltLayer, xsThermalField, Math.floor(state.pos.x), Math.floor(state.pos.z)) ? MELT_WADE_FACTOR : 1) // XS-2: wading — sunk in his own melt, the fox is slowed
+    * (waterNow.swim ? WATER_SWIM_FACTOR : waterNow.wade ? WATER_WADE_FACTOR : 1); // WATER (EE 3044): wading 0.8, swimming 0.6
   const accel = state.onGround ? 42 : 12;
   state.vel.x += (wishX / wishLen) * (fwd || strafe ? accel : 0) * dt;
   state.vel.z += (wishZ / wishLen) * (fwd || strafe ? accel : 0) * dt;
@@ -80226,6 +80376,10 @@ function updatePlayer(dt) {
     state.vel.y -= pull.perSec * dt;
     if (state.vel.y > pull.terminal) state.vel.y = pull.terminal;
     if (state.vel.y < -pull.terminal) state.vel.y = -pull.terminal;
+  }
+  if (waterNow.swim) { // WATER (EE 3044): buoyancy holds the swimmer at his float depth; a held jump kicks up; the sea takes the fall
+    state.vel.y = swimVy(state.pos.y, waterNow.plane, state.vel.y, dt, keys.has(BIND.jump));
+    state.fallFromY = null;
   }
   const wasGround = state.onGround;
   const prevVy = state.vel.y;
@@ -80283,6 +80437,7 @@ function updatePlayer(dt) {
     const prevPhase = state.bobPhase;
     state.bobPhase += dt * moving * 1.9;
     if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); }
+    if (waterNow.wet && Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) sfx.impactSound(materialForBlockName("WATER"), "A8", 0.22); // WATER (EE 3044): a wading footfall touches water (M9 x A8)
     state.movedTotal += moving * dt;
     if (state.movedTotal - state.dialWalkMark >= 48) {
       state.dialWalkMark = state.movedTotal;
@@ -81978,6 +82133,7 @@ function blockMaterialOf(blockId) {
 function landingSurfaceMaterial() {
   // Q2: the material under the fox's feet at a landing — the standing
   // ground block at the fox's column; earth (M6) when unreadable.
+  if (waterNow.wet) return materialForBlockName("WATER"); // WATER (EE 3044): in water, the surface IS water (M9)
   try {
     const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
     const gy = sub.groundHeightAt(state.realm, gx, gz);
@@ -89085,12 +89241,48 @@ function stepWater(now) {
   if (!waterMeshes.size) return;
   const t = now / 1000;
   const op = 0.60 + 0.05 * Math.sin(t * 1.7);
-  const wx = weatherFor("delta");
-  const w = windFor("delta", Math.floor(now / 50));
+  const wx = weatherFor(state.realm); // WATER (EE 3044): the standing realm's water (Delta's own record in Delta, as before)
+  const w = windFor(state.realm, Math.floor(now / 50));
   for (const wm of waterMeshes) {
     wm.material.opacity = op;
     const flowPhase = (wm.userData.phase || 0) + t * wx.waterFlow * 0.9;
     wm.position.y = 0.045 * wx.waterCalm * (1 + 0.6 * w.strength) * Math.sin(t * 1.3 + flowPhase);
+  }
+  stepWaterLife(now, w, wx); // WATER (EE 3044): scent, night sheen, the moving face
+}
+// WATER (EE 3044): S-WATER's live source, L6 night sheen and the moving
+// face. Scent samples at 4 Hz (waterScentAt: null away from water);
+// the shimmer rewrites the vertex colours of strips within 48 blocks
+// at most every 66 ms, from the colours stored at mesh time. No light.
+const WATER_FX_MS = 66, WATER_SCENT_MS = 250, WATER_FX_RANGE = 48, WATER_HALO_RANGE = CHUNK / 2 + WATER_SCENT_RADIUS + 4;
+let waterFxAt = -Infinity, waterScentMs = -Infinity, waterNear = null, waterHaloK = 0;
+function stepWaterLife(now, w, wx) {
+  if (now - waterScentMs >= WATER_SCENT_MS) {
+    waterScentMs = now;
+    waterNear = waterScentAt(state.realm, state.pos.x, state.pos.z);
+    waterHaloK = waterNear ? scentHaloK(WATER_SCENT_TIER, waterNear.dist) : 0;
+    const padHz = scentWaterPadGate(!!waterNear, scentPadPlayed);
+    if (padHz !== null) sfx.scentPad(waterNear.hex, padHz);
+  }
+  if (now - waterFxAt < WATER_FX_MS) return;
+  waterFxAt = now;
+  const rec = waterLightRecipe(biolumPhaseC(state.realm)) || { ei: 0, hex: SCENT_CLASSES["S-WATER"].hex };
+  const speed = 0.5 + (wx.waterFlow || 0);
+  for (const wm of waterMeshes) {
+    const ud = wm.userData;
+    const dx = (ud.midX || 0) - state.pos.x, dz = (ud.midZ || 0) - state.pos.z, d2 = dx * dx + dz * dz;
+    const k = waterNear && d2 <= WATER_HALO_RANGE * WATER_HALO_RANGE ? waterHaloK : 0;
+    wm.material.emissive.setHex(rec.hex);
+    wm.material.emissiveIntensity = Math.min(SCENT_HALO_CAP, rec.ei + WATER_HALO_EI * k);
+    if (!ud.baseCol || d2 > WATER_FX_RANGE * WATER_FX_RANGE) continue;
+    const pa = wm.geometry.attributes.position, ca = wm.geometry.attributes.color;
+    if (!pa || !ca) continue;
+    const P = pa.array, C = ca.array, B = ud.baseCol;
+    for (let i = 0; i < P.length; i += 3) {
+      const f = waterShimmerWith(P[i], P[i + 2], now, w.dirX, w.dirZ, speed);
+      C[i] = B[i] * f; C[i + 1] = B[i + 1] * f; C[i + 2] = B[i + 2] * f;
+    }
+    ca.needsUpdate = true;
   }
 }
 
