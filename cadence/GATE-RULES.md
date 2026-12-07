@@ -109,3 +109,7 @@ Born from Lighting L1 (EE 2826 -> EE 2829 rebase fix): L1 and L2 both created a 
 ## Rule 15 — Briefs name only files on exo or on the seat's node (EE 3010 cadence shrink)
 
 Born from the wave-2 stall (EE 3007→EE 3010): four producer briefs named design and evidence files that existed only in the hatch workspace — DESIGN-BA-SURFACES-ee2972.md, DESIGN-M2-TIME-ee2972.md, INKLING-RESULTS.md, lighting-ee2819/DESIGN.md — and the seats blocked on the missing files (one stopped to ask which node it was on) until the four were pushed to exo at 7e9d2a7. Briefs must name only files that are committed to exo or placed on the seat's node — a brief that names a hatch-workspace-only file blocks the seat. Before a brief is stuffed, every file it names is verified: present in the exo tree at the named head, or present on the seat's node.
+
+## Rule 16 — a held ship starts its inherited-failure triage in the same consumer window (EE 3065)
+
+When a consumer ship gate holds one or more items, the baseline triage run (the live build's failure set, measured on the identical harness) starts in that same window — it does not wait for the next day's pass. Born EE 2868–2886: the four HELD items (CAND-FH2-1, M1, L2, L1) waited 71–79 EE inception→deploy-ready while the inherited e2e failure set sat untriaged; once triage ran (EE 2869–2886) the whole 11-ship stack cleared in 37 EE. A hold without a triage start in its window is recorded as a consumer delay, not a gate state.

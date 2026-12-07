@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-05.png`.
+Graph: `cadence-2026-12-06.png`.
 
-Status: updated for 2026-12-05, snapshot at **EE 2859** (previous snapshot EE 2653, 2026-12-04).
+Status: updated for 2026-12-06, snapshot at **EE 3065** (previous snapshot EE 2859, 2026-12-05).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -550,3 +550,58 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2446–2652 entries as cited
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2816–2858 entries as cited per row in `cadence-data.md`; MR-ENTRY-L1-ee2826.md and MR-ENTRY-L2-ee2820.md in the repo root; git log on origin/exo (9686fd5..294a706). No reconstructed (`*`) stamps were needed today — every inception is a named DESIGN/QUEUE entry; L1/L2 inception is the Lighting DESIGN entry EE 2820 under Will's EE 2819 direction, named in both rows' sources.
+
+## 2026-12-06 — the table (EE 2859 → EE 3065)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| CAND-FH2-1 phantom-attacker dist fix (demo306) | 2816 | 2816 | 2887 | 2887 | 0 | 71 | shipped-staged, deployed live (row updated: was HELD at EE 2859) |
+| M1 signatureVoice extension (demo307) | 2818 | 2822 | 2893 | 2893 | 4 | 71 | shipped-staged, deployed live (row updated) |
+| Lighting L2 Glass Catches the Sun (demo308) | 2820 | 2820 | 2896 | 2896 | 0 | 76 | shipped-staged, deployed live (row updated) |
+| Lighting L1 Sun-True Faces (demo309) | 2820 | 2826 | 2899 | 2899 | 6 | 73 | shipped-staged, deployed live (row updated; PIN-L1-b re-based per EE 2832) |
+| M3 scent atlas (Total Immersion) (demo310) | 2816* | 2869* | 2902 | 2902 | 53 | 33 | shipped-staged, live where the ship record names it |
+| M6 shape identity (Total Immersion) (demo311) | 2816* | 2873 | 2908 | 2908 | 57 | 35 | shipped-staged, live where the ship record names it |
+| M4 touch to sound (Total Immersion) (demo312) | 2816* | 2870* | 2911 | 2911 | 54 | 41 | shipped-staged, live where the ship record names it |
+| M5 sound assignments (Total Immersion) (demo313) | 2816* | 2870* | 2914 | 2914 | 54 | 44 | shipped-staged, live where the ship record names it |
+| Whistler carrier W-1 THE KEEPING (Total Immersion) (demo314) | 2816* | 2875 | 2917 | 2917 | 59 | 42 | shipped-staged, live where the ship record names it |
+| Melt sound W-2 (Total Immersion) (demo315) | 2816* | 2872 | 2921 | 2921 | 56 | 49 | shipped-staged, live where the ship record names it |
+| Lighting L3 Glow That Gives Light (Total Immersion) (demo316) | 2816* | 2879 | 2924 | 2924 | 63 | 45 | shipped-staged, live where the ship record names it |
+| M5b sound remainder (demo317) | 2972* | 2972* | 2974 | 2974 | 0 | 2 | shipped-staged, live where the ship record names it |
+| M4b touch remainder (demo318) | 2972* | 2972* | 2982 | 2982 | 0 | 10 | shipped-staged, live where the ship record names it |
+| L6 nocturnal - The Breathing Day + nocturnal enemies (demo319) | 2972* | 2972* | 2989 | 2989 | 0 | 17 | shipped-staged, live where the ship record names it |
+| BA-1 proving-report surfaces (demo320) | 2972* | 2992 | 2992 | 2992 | 20 | 0 | shipped-staged, live where the ship record names it |
+| Bioluminescence at night (Wave 2) (demo321) | 3007 | 3007 | 3032 | 3032 | 0 | 25 | shipped-staged, live where the ship record names it |
+| BA-2 world surfaces (rows 14/60/32) (demo322) | 3007 | 3007 | 3035 | 3035 | 0 | 28 | shipped-staged, live where the ship record names it |
+| BA-3 the sand kept quick (row 64) (demo323) | 3007 | 3007 | 3039 | 3039 | 0 | 32 | shipped-staged, live where the ship record names it |
+| B-c grains (row 65, W-6) (demo324) | 3007 | 3007 | 3046 | 3046 | 0 | 39 | shipped-staged, live where the ship record names it |
+| M2 batch 1 - time carriers (rows 118/95/43/37) (demo325) | 2972* | 3007 | 3051 | 3051 | 35 | 44 | shipped-staged, live where the ship record names it |
+| CAND-LEGS-1 the cheap completions (rows 12/108/111/109, 28/54) (demo326) | 3044* | 3044* | 3052 | 3052 | 0 | 8 | shipped-staged, live where the ship record names it |
+| WATER - oceanic water (demo327) | 3044 | 3044 | 3059 | 3059 | 0 | 15 | shipped-staged, live where the ship record names it |
+| WHISTLER-REWORK - the stop struck, the prowl built (demo328) | 3044 | 3044 | 3064 | - | 0 | 20 | shipped-staged, live where the ship record names it |
+
+## Day summary (EE 3065 snapshot)
+
+- **Items tracked: 173** — 170 built, 167 deploy-ready.
+- **Median inception→built: 3 EE** (n=170). Previous pass (EE 2859, 2026-12-05): 3 EE (n=151).
+- **Median inception→deploy-ready: 13 EE** (n=167). Previous pass: 11 EE (n=144). Original baseline EE 1420: 23 EE.
+- **Trend: cumulative medians rose on composition, while the day cleared the entire held stack.** 23 ships in one day (demo306–demo328, NF_SHIP_EE 2887–3064): the 11-ship Total Immersion stack held at EE 2859, the ee2972 remainder (ships 12–15), and the Wave-2 pass (ships 16–23). Today's own items: median inception→built 0 EE, median inception→deploy-ready 71 EE (n=23) — the deploy-ready figure is dominated by the held stack's gate wait (ledger item 1) and by Wave-2 items whose producers were merge-ready at EE 3007/3044 and waited on the serial consumer (25–57 EE built→deploy-ready).
+- **FALSE-READY: none.** No build counted deploy-ready before today was shown to fail on install or in live play. Two install-layer events are named plainly and do NOT reopen a stamp: (1) M5b (demo317) deploy SMOKE FAILED at EE 2974–2976 — an external awsbox nginx vhost change 404'd all static-extension files while the game artifact verified both ends; Ship 12 closed EE 2980 after the vhost fix, stamp unchanged. (2) L1's falsifier (b), FAILED at merge-ready on Dec 5, was resolved by re-basing PIN-L1-b to the sun-true table under Will's EE 2832 ruling before it ever shipped — it was never deploy-ready in its failed form.
+- **In flight at snapshot:** WHISTLER-REWORK (demo328) is stamped EE 3064; its stage/live legs are not yet in DEV-LOOP-LOG at snapshot and are owed by the standing consumer. All other Dec-6 ships are recorded staged and live in their ship entries, PROVISIONAL SHIPPING TRACKED (played verdicts owed).
+
+## Delay ledger — 2026-12-06, ranked by EE cost
+
+1. **Held-gate wait on the Dec-5 stack — 71–79 EE inception→deploy-ready on each of the four items held at EE 2859 (CAND-FH2-1 2816→2887, M1 2818→2893, L2 2820→2896, L1 2820→2899; ≈291 EE aggregate built→deploy-ready).** The Jenkins e2e failure set was inherited from the live build; it sat untriaged from the EE 2868 hold until the EE 2869–2886 triage passes cleared it (328/0/0 twice), after which the whole 11-ship stack shipped in 37 EE. The day's largest delay cause — a triage-start wait, not a build or gate cost.
+2. **Serial consumer queue on Wave 2 — 25–57 EE built→deploy-ready per item.** Producers for BIOLUM/BA-2/BA-3/B-c/M2 were merge-ready at EE 3007 (M2 designed EE 2972) and for CAND-LEGS/WATER/WHISTLER at EE 3044; each waited on the one-at-a-time consumer composition ahead of it (BIOLUM 25 EE, BA-2 28, BA-3 32, B-c 39, M2 44, WATER 15, WHISTLER 20). Pipeline ordering, not build time.
+3. **TI remainder producer wait — M3/M6/M4/M5/W-1/W-2/L3 built EE 2869–2879, shipped EE 2902–2924 (23–55 EE built→deploy-ready each),** waiting on the same consumer stack behind ships 1–4; and the ee2972 remainder items (M5b/M4b/L6/BA-1) waited from their merge-ready state to ships at EE 2974–2992.
+4. **M5b deploy smoke failure — ≈6 EE (EE 2974–2980)** plus Ship 13 held behind it: external nginx vhost change on awsbox (see Day summary). An install-layer cost, charged to the surface, not to the build.
+5. **BA-1 e2e triage — 8 EE (EE 2992–3000):** Ship 15 stopped on e2e RED; triage found the four palette checks were pre-L6 expectations against a phase-by-design game; harness made phase-aware, re-gate green at day and dusk.
+
+## Optimizations enacted
+
+- **EE 3065 (this pass): `cadence/GATE-RULES.md` gains Rule 16 — a held ship starts its inherited-failure triage in the same consumer window.** The baseline (live-build) failure-set run is part of the hold, not a next-day follow-up. Closes ledger item 1 at the mechanism: the EE 2868 hold's 71–79 EE per item was triage-start latency, and the triage itself, once started, cleared in ~18 EE.
+- **Also enacted today in the pipeline (recorded, not this pass's work):** GATE-RULES Rule 15 (EE 3010, briefs name only files committed to exo or placed on the seat's node), and the L6 phase-aware e2e harness (EE 3000 triage) that closes the BA-1 failure class at the source.
+- **Ruling needed:** none new today. Played verdicts on the day's PROVISIONAL ships remain Will's step and are not counted in the metric.
+
+## Sources
+
+DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2868–3063 entries as cited per row in `cadence-data.md`; git log on exo (demo306–demo328 stamps, HEAD 1e4ce21 stamp EE 3064); MR-ENTRY files in the repo root (BIOLUM/BA2/BA3/BC-GRAINS/M2B1 ee3007; WATER/WHISTLER-REWORK ee3044); ~/memory/2026-12-06.md statement times. Reconstructed stamps (`*`) are programme/branch EEs as named per row in `cadence-data.md`.
