@@ -54413,6 +54413,24 @@ const DUNGEON = {
   deepStone: { x: 60, y: 6, z: 35 }, // the goal block (on a pedestal)
   guardianCell: { gx: 27, gy: 19 }, // global Life-cell coords of the guardian
 };
+// EE 3049: the Hall Guardian's rounds (all DERIVED — DESIGN-GUARDIAN-DORMANCY-ee3049.md).
+// Offsets in Life cells from his post (27,19): up to the Deep Stone's
+// approach (he tends it), the north-east corner, along the north aisle to the
+// shaft end, down the west wall, along the south aisle, and home to the
+// post — one loop of the Hall's open aisles, clear of the six pillars.
+const GUARDIAN_PATROL_ROUTE = [
+  { dx: 2, dy: -2, dwell: 4, face: { dx: 2.5, dy: -2 } }, // the Stone's approach: he tends it, face to the pedestal
+  { dx: 2, dy: -5, dwell: 2 },                              // north-east corner
+  { dx: -6, dy: -5, dwell: 2 },                             // the north aisle's west end, by the shaft
+  { dx: -6, dy: 2, dwell: 2 },                              // south-west corner (down the west wall)
+  { dx: 2, dy: 2, dwell: 2 },                               // the south aisle's east end
+  { dx: 0, dy: 0, dwell: 2 },                               // back at the post
+];
+const GUARDIAN_PATROL_PAUSE_MAX_TICKS = 4;  // the named bound: no pause in the rounds exceeds 4 ticks (~2.6 s at MONSTER_TICK_MS 650)
+const GUARDIAN_PATROL_PACE = 0.8;           // cells/tick walking pace (heavy, deliberate; the stalk is 1-2)
+const GUARDIAN_PATROL_ARRIVE_CELLS = 0.8;   // a waypoint is reached within this distance
+const GUARDIAN_PATROL_LEG_MAX_TICKS = 24;   // a leg the ground refuses is abandoned after this many ticks
+const GUARDIAN_PATROL_SWEEP_RAD = 0.4;      // the head sweep at a pause (rad/tick, under the 25-degree turn cap's 0.436)
 function inDungeon(x, z) {
   return x >= DUNGEON.x0 && x <= DUNGEON.x1 && z >= DUNGEON.z0 && z <= DUNGEON.z1;
 }
@@ -58519,7 +58537,10 @@ class Subspace {
   // Shadow, strike at the Heart"). Most of the time the Heart is
   // SHUTTERED — guarded, dim, and strikes glance off it. The fight
   // is a wheel the fox learns to read:
-  //   guard    — it keeps its post by the stone, asleep to the fox.
+  //   patrol   — it walks its rounds of the hall and tends the stone
+  //              (EE 3049: the dormancy is struck — before the fox comes
+  //              he is AT WORK; see GUARDIAN_PATROL_ROUTE). It wakes to
+  //              the fight on the shipped condition, the fox within 6.
   //   stalk    — woken, it comes at the fox (no intercept —
   //              F-GAME-41: like the hunters, it aims at the
   //              fox's current cell through its capped heading)
@@ -58539,26 +58560,57 @@ class Subspace {
   //              along it; then it is exposed again, briefly.
   // Phases derive from hp (guardianPhase): the fight tightens as
   // the Shadow loses it. If the fox leaves the hall's reach the
-  // wheel sleeps back to guard; the wounds persist.
+  // wheel goes back to its rounds; the wounds persist.
+  // EE 3049 (GUARDIAN-DORMANCY, DESIGN-GUARDIAN-DORMANCY-ee3049.md): the
+  // rounds. One leg per tick: turn toward the waypoint and walk it at
+  // GUARDIAN_PATROL_PACE; on arrival a BOUNDED pause (the waypoint's dwell,
+  // never above GUARDIAN_PATROL_PAUSE_MAX_TICKS) in which his head still
+  // works — he faces the Stone at the Stone, sweeps the hall at the corners.
+  // A leg that cannot be walked (the ground refuses it) is abandoned after
+  // GUARDIAN_PATROL_LEG_MAX_TICKS so no push against geometry becomes a
+  // stand. Waypoints are offsets from his post, so the rounds follow him
+  // wherever the subspace seated him. No wake logic lives here.
+  _guardianPatrol(m, b) {
+    const route = GUARDIAN_PATROL_ROUTE;
+    if (!(b.wp >= 0)) b.wp = 0; // a hand-staged or restored record carries no rounds yet
+    if (!(b.dwell >= 0)) b.dwell = 0;
+    if (!(b.leg >= 0)) b.leg = 0;
+    const wp = route[b.wp % route.length];
+    const tx = m.hx + wp.dx, ty = m.hy + wp.dy;
+    if (b.dwell > 0) {
+      b.dwell--;
+      this._monsterSettle(m);
+      if (wp.face) this._turnMonster(m, m.hx + wp.face.dx, m.hy + wp.face.dy);
+      else m.heading = angleWrap((m.heading || 0) + (b.dwell % 2 ? 1 : -1) * GUARDIAN_PATROL_SWEEP_RAD);
+      return;
+    }
+    if (Math.hypot(m.px - tx, m.py - ty) <= GUARDIAN_PATROL_ARRIVE_CELLS || b.leg >= GUARDIAN_PATROL_LEG_MAX_TICKS) {
+      b.wp = (b.wp + 1) % route.length; b.leg = 0; b.dwell = Math.min(wp.dwell, GUARDIAN_PATROL_PAUSE_MAX_TICKS);
+      return;
+    }
+    b.leg++;
+    this._turnMonster(m, tx, ty);
+    this._monsterMove(m, tx, ty, GUARDIAN_PATROL_PACE);
+  }
   _guardianTick(m, pcx, pcy) {
-    if (!m.boss) m.boss = { state: "guard", t: 0, slamTick: -1, slamCell: null, rushDir: null };
+    if (!m.boss) m.boss = { state: "patrol", t: 0, slamTick: -1, slamCell: null, rushDir: null, wp: 0, dwell: 0, leg: 0 };
     const b = m.boss;
     const phase = guardianPhase(m);
     const distC = Math.max(Math.abs(pcx - m.gx), Math.abs(pcy - m.gy));
-    if (b.state === "guard") {
+    if (b.state === "patrol") {
       if (distC <= 6) {
         b.state = "stalk"; b.t = 0;
         m.engaged = true; m.phase = 0;
         m.heading = Math.atan2(pcy - m.gy, pcx - m.gx); // F-GAME-41: the heading is born facing the fox who woke it
         this.log("boss", `${realmById(m.realmId).name} ${m.gx * 2 + 1},${m.gy * 2 + 1}`,
           "the Shadow wakes — the fight for the Heart begins");
-      } else if (m.gx !== m.hx || m.gy !== m.hy) {
-        this._monsterMove(m, m.hx, m.hy, 1); // drift back to its post (F-GAME-51: one integration at stalk pace)
+      } else {
+        this._guardianPatrol(m, b); // EE 3049: he walks his rounds — never a statue waiting for a switch
       }
       return;
     }
     if (distC > 8 && b.state === "stalk") {
-      b.state = "guard"; b.t = 0; // the fox is gone from the hall's reach
+      b.state = "patrol"; b.t = 0; b.dwell = 0; b.leg = 0; // the fox is gone from the hall's reach: back to his rounds
       m.hitsTaken = 0; // F-GAME-96: the guardian's fight has ended — its escalation resets as _disengage resets the others' (death likewise ends it)
       return;
     }
@@ -69333,7 +69385,7 @@ function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
 // MUSIC-CORE-END
 
 // ===== game (source: game3.js) =====
-const MUSIC_MANIFEST = {"ee": "3066", "base": "assets/3066/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
+const MUSIC_MANIFEST = {"ee": "3069", "base": "assets/3069/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
 // Nova Fox demo3 — view + input + game loop.
 //
 // Three.js renders a first-person voxel world GENERATED from subspace
@@ -69356,7 +69408,7 @@ const MUSIC_MANIFEST = {"ee": "3066", "base": "assets/3066/music/", "totalBytes"
 // file is hashed after stamping. The stamp stands nowhere on
 // screen — hovering the standing realm title speaks it, as hover
 // text; on touch, a tap on the title toggles it.
-const NF_SHIP_EE = "NF_SHIP_EE:3066";
+const NF_SHIP_EE = "NF_SHIP_EE:3069";
 const SHIP_EE = NF_SHIP_EE.split(":")[1];
 document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
 
@@ -78478,7 +78530,7 @@ function introKindKey(kind) {
 function syncGuardianHeart(m, mesh, now) {
   const heart = mesh.userData.heartMesh;
   if (!heart) return;
-  const st = m.boss ? m.boss.state : "guard";
+  const st = m.boss ? m.boss.state : "patrol";
   let target = 0.16, hs = 1;
   if (st === "exposed") { target = 1; hs = 1.12 + Math.sin(now / 170) * 0.09; }
   else if (st === "telegraph") target = 0.9;
