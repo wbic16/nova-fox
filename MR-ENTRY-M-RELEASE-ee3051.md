@@ -129,3 +129,6 @@ The release lives in `toggleRealms`, so it applies on **every** route. DERIVED e
 - **Stress rung 4:** consumer gate, not run.
 - **No staging, no stamp, no awsbox.**
 - **Platform permission prompts:** none were encountered.
+
+---
+**Commit:** build commit `d19a52c` on `ee3051-m-release` (parent: exo `2e05ec3`). This footer is a follow-up commit.
