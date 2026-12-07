@@ -69298,6 +69298,82 @@ const MENU_MORE = ["btn-dial", "btn-keys", "btn-sound", "btn-extras", "btn-log",
 // The one fold transition: open becomes closed, closed becomes open.
 function nextMenuFold(open) { return !open; }
 
+// ===== keyframed enemy animation: cycle data + the one interpolation law (source: keyframes.js) =====
+// keyframes.js — KEYFRAMED ENEMY ANIMATION (EE 3052; Will, 2026-12-06: "enemies should use keyframe animation to appear more life-like").
+// A cycle is DATA (named keyframes: pose parameters at named beats) plus ONE interpolation law, per kind per state.
+// Pure: no DOM, no THREE, no state, no clock — a function of cycle phase only (the L6 discipline), so every viewer sees the same pose at the same phase.
+// DESIGN-KEYFRAME-ANIM-ee3052.md names every DERIVED number below.
+// Grok 1c's state verbs (SHRINK/FILL/NOTCH/TURN/SPLIT) stay the vocabulary of what a pose change MEANS; keyframes are how poses are sequenced in time.
+
+// THE STILLNESS BOUND (Will, 2026-12-06: "stillness is exiled in all reference frames - stillness is death").
+const KF_STILLNESS_BOUND_MS = 400; // DERIVED: no pose in any cycle holds unchanged beyond this
+const KF_MOTION_EPS = 0.03; // DERIVED: "unchanged" = no parameter moved by >= this fraction of its own declared scale inside any bound-window
+// The scale of each pose parameter (what a "full" change of it is). Poses are plain objects over these names.
+const KF_PARAM_SCALE = { scaleY: 0.1, leanFwd: 0.1, bob: 0.1, swing: 0.5 }; // DERIVED
+const KF_PARAMS = Object.keys(KF_PARAM_SCALE);
+
+// THE ONE INTERPOLATION LAW — "KF-COS": between adjacent keyframes at t0 < t1, with u = (phase - t0)/(t1 - t0), the pose is a + (b - a)*(1 - cos(pi*u))/2, per parameter. The cycle is closed (the last key wraps to the first at t = 1). Pure.
+const KF_LAW = "KF-COS";
+function kfEase(u) { return (1 - Math.cos(Math.PI * u)) / 2; }
+function kfWrapPhase(p) { return p - Math.floor(p); }
+function kfSample(cycle, phase) {
+  const keys = cycle.keys, p = kfWrapPhase(phase);
+  let i = keys.length - 1; // the last key's segment wraps to keys[0] at t = 1
+  for (let k = 0; k < keys.length; k++) { if (keys[k].t > p) { i = k - 1; break; } }
+  if (i < 0) i = keys.length - 1;
+  const a = keys[i], b = keys[(i + 1) % keys.length];
+  const t0 = a.t, t1 = i === keys.length - 1 ? 1 + b.t : b.t;
+  const pp = p < t0 ? p + 1 : p;
+  const e = kfEase(t1 === t0 ? 0 : (pp - t0) / (t1 - t0));
+  const out = {};
+  for (const n of KF_PARAMS) out[n] = a.pose[n] + (b.pose[n] - a.pose[n]) * e;
+  return out;
+}
+// A cycle's phase at a time: the cycle's own period plus a per-creature offset (never in unison). Pure.
+function kfPhaseAt(cycle, nowMs, offsetMs) { return kfWrapPhase(((nowMs || 0) + (offsetMs || 0)) / cycle.periodMs); }
+// A one-shot cycle's phase since its start: null before start or at/after its end.
+function kfOneShotPhase(cycle, ageMs) { return ageMs >= 0 && ageMs < cycle.periodMs ? ageMs / cycle.periodMs : null; }
+
+const P = (scaleY, leanFwd, bob, swing) => ({ scaleY, leanFwd, bob, swing });
+// THE WITHE (the build kind). Three states: locomotion (it hangs in the strands and "comes down them fast"), action (its spit), sleep (by day, nocturnalStateFor .resting).
+// scaleY: multiplier on the body's y (1 = shipped size) · leanFwd: forward lean, rad (the mesh front is +x) · bob: mesh y offset · swing: the strands' sway, rad (each strand lags by its index).
+const KF_CYCLES = {
+  withe: {
+    locomotion: { kind: "loop", periodMs: 840, keys: [ // two stride beats per cycle; the strands sweep once
+      { name: "gather", t: 0.0, pose: P(0.95, 0.10, 0.0, -0.25) },
+      { name: "reach", t: 0.25, pose: P(1.06, 0.02, 0.09, 0.0) },
+      { name: "gather2", t: 0.5, pose: P(0.95, 0.10, 0.0, 0.25) },
+      { name: "reach2", t: 0.75, pose: P(1.06, 0.02, 0.09, 0.0) },
+    ] },
+    action: { kind: "oneshot", additive: true, periodMs: 700, keys: [ // the spit: draw up, whip forward, recover — ADDED to the locomotion pose, which keeps playing underneath (so no frame ever freezes)
+      { name: "rest", t: 0.0, pose: P(0, 0, 0, 0) },
+      { name: "windup", t: 0.3, pose: P(0.10, -0.22, 0.10, 0.5) },
+      { name: "spit", t: 0.5, pose: P(-0.12, 0.30, -0.04, -0.7) },
+      { name: "recover", t: 0.75, pose: P(0.03, 0.05, 0.02, 0.15) },
+    ] }, // the last key (t 0.75) wraps to "rest" at t = 1: the overlay returns to exactly zero
+    sleep: { kind: "loop", periodMs: 5200, keys: [ // breath and sway in quadrature: while the breath turns, the strands are mid-sweep
+      { name: "exhale", t: 0.0, pose: P(0.93, 0.02, -0.03, 0.0) },
+      { name: "drift-in", t: 0.25, pose: P(1.0, 0.0, 0.0, 0.06) },
+      { name: "inhale", t: 0.5, pose: P(1.07, -0.02, 0.02, 0.0) },
+      { name: "drift-out", t: 0.75, pose: P(1.0, 0.0, 0.0, -0.06) },
+    ] },
+  },
+};
+// Which cycles each kind has (the design lists them; the rest of the roster is follow-on work, NOT this item).
+function kfCyclesFor(kind) { return KF_CYCLES[kind] || null; }
+// The pose a kind wears at a moment: the state picks the loop; an action overlay (if any) is ADDED. state: "locomotion" | "sleep".
+function kfPoseFor(kind, state, nowMs, offsetMs, actionAgeMs) {
+  const set = kfCyclesFor(kind); if (!set || !set[state]) return null;
+  const c = set[state];
+  const pose = kfSample(c, kfPhaseAt(c, nowMs, offsetMs));
+  const a = set.action;
+  if (state !== "sleep" && a && actionAgeMs !== undefined && actionAgeMs !== null) {
+    const ph = kfOneShotPhase(a, actionAgeMs);
+    if (ph !== null) { const d = kfSample(a, ph); for (const n of KF_PARAMS) pose[n] += d[n]; }
+  }
+  return pose;
+}
+
 // ===== music core: bus, duck, state order, track map (source: music.js) =====
 // ---------- music core: the realm loops' pure heart (MW-1/MW-2) ----------
 // The wiring design of record is MUSIC-WIRING-DESIGN.md (EE 1323)
@@ -69385,7 +69461,7 @@ function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
 // MUSIC-CORE-END
 
 // ===== game (source: game3.js) =====
-const MUSIC_MANIFEST = {"ee": "3072", "base": "assets/3072/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
+const MUSIC_MANIFEST = {"ee": "3074", "base": "assets/3074/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
 // Nova Fox demo3 — view + input + game loop.
 //
 // Three.js renders a first-person voxel world GENERATED from subspace
@@ -69408,7 +69484,7 @@ const MUSIC_MANIFEST = {"ee": "3072", "base": "assets/3072/music/", "totalBytes"
 // file is hashed after stamping. The stamp stands nowhere on
 // screen — hovering the standing realm title speaks it, as hover
 // text; on touch, a tap on the title toggles it.
-const NF_SHIP_EE = "NF_SHIP_EE:3072";
+const NF_SHIP_EE = "NF_SHIP_EE:3074";
 const SHIP_EE = NF_SHIP_EE.split(":")[1];
 document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
 
@@ -78079,12 +78155,14 @@ function buildMonsterMesh(kind) {
     body.scale.set(0.85, 1.1, 0.85);
     body.position.y = 0.95;
     const strandShades = [0x18220f, 0x1e2a13, 0x121a0b, 0x232f16, 0x1a2610, 0x151f0d];
+    g.userData.witheStrands = []; // KEYFRAME-ANIM (EE 3052): the cycle player poses these (index order = the lag order)
     strandShades.forEach((shade, i) => {
       const strandMat = mat(shade, 0x101f08, 0.3);
       const len = 1.55 - (i % 3) * 0.22;
       const strand = new THREE.Mesh(new THREE.BoxGeometry(0.1, len, 0.1), strandMat);
       strand.position.set(-0.4 + i * 0.16, 1.62 - len / 2, (i % 2 === 0 ? 0.28 : -0.28));
       g.add(strand);
+      g.userData.witheStrands.push(strand);
     });
   }
   if (kind === "bloom") {
@@ -78659,6 +78737,27 @@ function cuteMotion(m, mesh, now, dt) {
 }
 
 
+// KEYFRAME-ANIM-GAME-BEGIN
+// KEYFRAMED ENEMY ANIMATION (EE 3052): the cycle player wired into the render path for the build kind (the withe). The cycle data and the one interpolation law are keyframes.js (pure); this is only how the mesh wears them. Mesh-only: never a write to the monster's sim position, heading, accel or hp. Every term is ADDED to the pose the sync has already composed (strike flinch, stance, recoil), exactly as the stance block composes.
+const kfActionAt = new Map(); // monster id -> performance.now() of its last attack event (the action cycle's start)
+const KF_STRAND_LAG = 0.07; // DERIVED: each strand wears the swing this much of a cycle later than the one before it
+function syncWithe(m, mesh, now, dt) {
+  const u = mesh.userData;
+  const resting = nocturnalStateFor(m.kind, phaseEE).resting;
+  const off = kernels.hash(`kf|${m.id}`) % 10000;
+  const at = kfActionAt.get(m.id);
+  const pose = kfPoseFor("withe", resting ? "sleep" : "locomotion", now, off, at === undefined ? null : now - at);
+  if (!pose) return;
+  mesh.scale.y *= pose.scaleY;
+  mesh.rotation.z -= pose.leanFwd;
+  mesh.position.y += pose.bob;
+  if (u.witheStrands) {
+    const c = KF_CYCLES.withe[resting ? "sleep" : "locomotion"], ph = kfPhaseAt(c, now, off);
+    const over = pose.swing - kfSample(c, ph).swing; // the action overlay's swing (0 outside the action)
+    u.witheStrands.forEach((strand, i) => { strand.rotation.z = (kfSample(c, ph - i * KF_STRAND_LAG).swing + over) * (i % 2 === 0 ? 1 : -1); });
+  }
+}
+// KEYFRAME-ANIM-GAME-END
 // THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker's redesign
 // animation — split blink, held grin, lagging tail chain, absolute
 // stillness, mid-stride re-entry. All timing reads the pure helpers
@@ -79334,7 +79433,7 @@ function syncMonsterMeshes(dt) {
       // A2-MONSTER: the morph shows — each stage stands larger.
       // THE SMALL ONE stands at SMALLONE_BODY_SCALE (0.6) in this ternary — very small in the live view, as in the mesh.
       const sleepT = sleepRenderTerms(m.kind, m.id, restingFor(m), now); // ACTIVE SLEEP (EE 3050): null awake — every sleep term below contributes exactly nothing
-      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : m.kind === "smallone" ? SMALLONE_BODY_SCALE : 1) * (sleepT ? sleepT.breath : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // WHISTLER-REWORK (EE 3044): THE WHISTLER breathes like every figure — the struck "absolute stillness" exemption is gone (Will's ruling: stillness is not something to aspire to); ACTIVE SLEEP composition (EE 3071, ship 26): the ternary's awake branch is the current shipped breath for every kind — the producer's demo325-era flicker exemption inside the ternary was NOT taken, it would revert the shipped rework // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : m.kind === "smallone" ? SMALLONE_BODY_SCALE : 1) * (sleepT ? (m.kind === "withe" ? 1 : sleepT.breath) : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // ACTIVE-SLEEP x KEYFRAME composition (EE 3074, ship 27): for the withe, the sleep breath is the KF sleep cycle's own (pose.scaleY) — the sleepT breath factor is 1 for her, retiring the double rest breath named in DIAGNOSIS-KEYFRAME §5; the pillar keeps sleepT.breath; the stir (yaw/roll/sway) still applies to both // WHISTLER-REWORK (EE 3044): THE WHISTLER breathes like every figure — the struck "absolute stillness" exemption is gone (Will's ruling: stillness is not something to aspire to); ACTIVE SLEEP composition (EE 3071, ship 26): the ternary's awake branch is the current shipped breath for every kind — the producer's demo325-era flicker exemption inside the ternary was NOT taken, it would revert the shipped rework // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
       // THE FLICKER strobe: a brief flare at each stop, dark while it
       // runs — a state flag the mesh reads, never a steady light.
       if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
@@ -79408,6 +79507,7 @@ function syncMonsterMeshes(dt) {
         }
       }
       if (sleepT) { mesh.rotation.y += sleepT.yaw; mesh.rotation.z += sleepT.roll + sleepT.sway; } // ACTIVE SLEEP (EE 3050): the stir — mesh-only, under a second, then the breath goes on
+      if (m.kind === "withe") syncWithe(m, mesh, now, dt); // KEYFRAME-ANIM (EE 3052): the withe's locomotion / action / sleep cycles
       if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
       if (m.kind === "surface") syncHoneybear(m, mesh, now, dt); // THE HONEYBEAR: solid head, tilt, stitch eye, gaze, belly breath, hitch
       if (m.kind === "pillar") syncLongEars(m, mesh, now, dt); // THE LONG-EARS: independent lagged ears, asymmetric eye closes, off-realm face, two-tick voice
@@ -81111,6 +81211,7 @@ function stepFightEvents() {
     }
     if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); m5Seam(28, "own"); /* CAND-LEGS-1 (EE 3007): row 28's So leg IS the roar (M5 "own" rule), recorded, never doubled */ } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
     if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
+    if (ev.kind === "withe") kfActionAt.set(ev.monsterId, performance.now()); // KEYFRAME-ANIM (EE 3052): the withe's attack starts its action cycle
     // EE 1998 (death-band fix, F-GAME-44 sibling): two landing gates
     // beside the height gate, for lunge/spit/shadow-spit only.
     // D2 — horizontal re-check at landing: _fightTick gated the
