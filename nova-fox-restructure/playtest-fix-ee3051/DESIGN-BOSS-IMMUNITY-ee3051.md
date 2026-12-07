@@ -77,8 +77,16 @@ must still get out of the slam), the rush still has to be dodged, the spits and 
 
 ## 6. After-numbers (target, verified in the build by the pins)
 
-Reference A after (the same fox, one charged strike per open window): every immune window ≤ 3 ticks, immune share
-≤ 0.40. Exact numbers are recorded in the MR entry from the instrumented in-suite run.
+Measured on demo335 by the in-suite instrumented fights (`boss-immunity-pins.mjs`):
+
+| fight | immune windows (ticks) | longest | immune share | TTK |
+|---|---|---|---|---|
+| A before → after | 4,4,4,4,4,5,4,4,4,4 → 1,1,1,3,1,3,1,3,1,3,1 | 5 (3250 ms) → **3 (1950 ms)** | 41/66 = 62 % → **19/72 = 26 %** | 65 → 71 ticks (10 → 12 strikes) |
+| B before → after | 4,4,4,4,4,4,3,3,2,3 → 1,1,1,3,1,3,1,2,1,2 | 4 → **3** | 58 % → **27 %** | 59 → 58 |
+| C before → after | 60 (unbounded) → none | 60+ → **0** | 100 % → **0 %** | — (never strikes) |
+
+TTK under reference A does not fall: the charged +1 is now kept for the exposure, so open-but-guarded blows land
+for the weapon's damage alone. He is not weaker. The fox simply stops waiting.
 
 ## 7. Pins (pre-registered, restated)
 
