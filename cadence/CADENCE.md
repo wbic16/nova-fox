@@ -13,7 +13,7 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
 Graph: `cadence-2026-12-06.png`.
 
-Status: updated for 2026-12-06, snapshot at **EE 3065** (previous snapshot EE 2859, 2026-12-05).
+Status: updated for 2026-12-06, snapshot at **EE 3065**, re-run at **EE 3067** with the Total Immersion section (previous snapshot EE 2859, 2026-12-05).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -577,16 +577,25 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2816–2858 entries as cited
 | M2 batch 1 - time carriers (rows 118/95/43/37) (demo325) | 2972* | 3007 | 3051 | 3051 | 35 | 44 | shipped-staged, live where the ship record names it |
 | CAND-LEGS-1 the cheap completions (rows 12/108/111/109, 28/54) (demo326) | 3044* | 3044* | 3052 | 3052 | 0 | 8 | shipped-staged, live where the ship record names it |
 | WATER - oceanic water (demo327) | 3044 | 3044 | 3059 | 3059 | 0 | 15 | shipped-staged, live where the ship record names it |
-| WHISTLER-REWORK - the stop struck, the prowl built (demo328) | 3044 | 3044 | 3064 | - | 0 | 20 | shipped-staged, live where the ship record names it |
+| WHISTLER-REWORK - the stop struck, the prowl built (demo328) | 3044 | 3044 | 3064 | 3064 | 0 | 20 | shipped-staged, deployed live EE 3064 (Ship 23 entry landed after the EE 3065 snapshot) |
+| SCENT-SPACED-REPETITION - pads replay on a spaced-repetition schedule (demo329) | 3044 | 3044 | 3066 | - | 0 | 22 | landed + stamped EE 3066 (ship 24); stage/live legs not yet in DEV-LOOP-LOG at EE 3067 - deploy-ready on the stamp per the EE 3065 precedent, live unverified |
 
 ## Day summary (EE 3065 snapshot)
 
-- **Items tracked: 173** — 170 built, 167 deploy-ready.
-- **Median inception→built: 3 EE** (n=170). Previous pass (EE 2859, 2026-12-05): 3 EE (n=151).
-- **Median inception→deploy-ready: 13 EE** (n=167). Previous pass: 11 EE (n=144). Original baseline EE 1420: 23 EE.
+- **Items tracked: 174** — 171 built, 168 deploy-ready. (EE 3067 re-run: +1 item vs the EE 3065 snapshot — Ship 24 SCENT-SPACED, below.)
+- **Median inception→built: 3 EE** (n=171). Previous pass (EE 2859, 2026-12-05): 3 EE (n=151).
+- **Median inception→deploy-ready: 13 EE** (n=168). Previous pass: 11 EE (n=144). Original baseline EE 1420: 23 EE.
 - **Trend: cumulative medians rose on composition, while the day cleared the entire held stack.** 23 ships in one day (demo306–demo328, NF_SHIP_EE 2887–3064): the 11-ship Total Immersion stack held at EE 2859, the ee2972 remainder (ships 12–15), and the Wave-2 pass (ships 16–23). Today's own items: median inception→built 0 EE, median inception→deploy-ready 71 EE (n=23) — the deploy-ready figure is dominated by the held stack's gate wait (ledger item 1) and by Wave-2 items whose producers were merge-ready at EE 3007/3044 and waited on the serial consumer (25–57 EE built→deploy-ready).
 - **FALSE-READY: none.** No build counted deploy-ready before today was shown to fail on install or in live play. Two install-layer events are named plainly and do NOT reopen a stamp: (1) M5b (demo317) deploy SMOKE FAILED at EE 2974–2976 — an external awsbox nginx vhost change 404'd all static-extension files while the game artifact verified both ends; Ship 12 closed EE 2980 after the vhost fix, stamp unchanged. (2) L1's falsifier (b), FAILED at merge-ready on Dec 5, was resolved by re-basing PIN-L1-b to the sun-true table under Will's EE 2832 ruling before it ever shipped — it was never deploy-ready in its failed form.
-- **In flight at snapshot:** WHISTLER-REWORK (demo328) is stamped EE 3064; its stage/live legs are not yet in DEV-LOOP-LOG at snapshot and are owed by the standing consumer. All other Dec-6 ships are recorded staged and live in their ship entries, PROVISIONAL SHIPPING TRACKED (played verdicts owed).
+- **In flight at snapshot (EE 3065; updated EE 3067):** WHISTLER-REWORK's Ship 23 entry has since landed in DEV-LOOP-LOG (EE 3064–3066: deploy SMOKE PASS, webroot hashes == slot) — demo328 stands live, NF_SHIP_EE:3064. SCENT-SPACED (demo329, Ship 24) is landed + stamped EE 3066; its stage/live legs and ship entry are not yet in DEV-LOOP-LOG at EE 3067 and are owed by the standing consumer. All other Dec-6 ships are recorded staged and live in their ship entries, PROVISIONAL SHIPPING TRACKED (played verdicts owed).
+
+## Immersion status — 2026-12-06 (EE 3067 re-run; Will, 2026-12-06: "cadence must track immersion status")
+
+- **FULLY PRESENT at day end: 62 of 129** shipped-census rows (strict six-channel reading), last verified at **EE 3064–3066** (Ship 23 re-score, +0 verified). Remaining gap: **67 rows**.
+- **Day's movement: +53** (9 at day start, verified EE 2817/2868 → 62 at day end). No count here is estimated or carried forward unverified — every step below is a ship entry's per-row re-score in DEV-LOOP-LOG.
+- **Live build: demo329 landed + stamped on exo (NF_SHIP_EE:3066); the last build with a verified live deploy in a ship entry is demo328 (NF_SHIP_EE:3064).** Ship 24 (SCENT-SPACED) has no ship entry, stage/deploy record, or re-score in DEV-LOOP-LOG at EE 3067, so it books no immersion movement and demo329's live state is unverified at snapshot.
+- Movement by ship (re-score of record): Ship 1 dist fix +0 (9) · Ship 2 M1 +11 → 20 (rows 16, 20, 25, 34, 36, 38, 39, 40, 41, 42, 48) · Ship 3 L2 +0 (20) · Ship 4 L1 +0 (20) · Ship 5 M3 +3 → 23 (rows 12, 108, 111) · Ship 6 M6 +0 at ship time, held pending the pass-end re-score (23) · Ship 7 M4 +1 → 24 (row 47) · Ship 8 M5 +4 → 28 (rows 2, 84, 89, 96; row 117 does NOT complete — no act for its dismissal) · Ship 9 Whistler W-1 +1 → 29 (row 50) · Ship 10 Melt W-2 +1 → 30 (row 105) · Ship 11 L3 +0 itself; the pass-end M6 re-score credited +13 → **43** (rows 18, 33, 44, 45, 55, 56, 57, 58, 83, 88, 93, 124, 127) · Ship 12 M5b: recount deferred by the pass plan, count stands 43 · Ship 13 M4b recount +4 → **47** (rows 51, 59, 79, 125) · Ship 14 L6 +0 (47) · Ship 15 BA-1 +4 → **51** (rows 15, 17, 19, 62; caveats of record: Ta data-only for all four, row 15's To is a DERIVED reading) · Ship 16 BIOLUM +0 (51) · Ship 17 BA-2 +3 → **54** (rows 14, 60, 32) · Ship 18 BA-3 +1 → **55** (row 64) · Ship 19 B-c grains +1 → **56** (row 65) · Ship 20 M2 batch 1 +0 verified (56; rows 118/95/43/37 each still miss a non-Ti leg, named per row in the ship entry) · Ship 21 CAND-LEGS-1 +6 → **62** (rows 12, 108, 111, 109, 28, 54; row 29 does NOT complete — its So leg is unlocatable as designed, a design question for Will) · Ship 22 WATER +0 verified (62) · Ship 23 WHISTLER-REWORK +0 verified (62; the Whistler's row was already FULLY PRESENT from Ship 9 — the rework replaces its Ti carrier).
+- **Contradictions reported plainly (both numbers stand):** (1) M6 was booked at +29 in its design (and +68 was stated earlier on Dec 5); its verified pass-end yield is **+13** — the +29 was conditional on legs that landed partially (M4 wired 38/77, M5 landed 23/55 plus design gaps, M3 left rows 11/13/109's Sm legs unmapped). (2) M5 was booked at +5; its verified yield is **+4** (row 117 does not complete). (3) **Overlap between re-scores:** Ship 5's M3 re-score credited rows 12, 108, 111 as completed (20 → 23), and Ship 21's CAND-LEGS-1 re-score credits the same three rows again inside its +6, stating the day-end total as 62 — its own caveat says those rows' Sm legs in Ship 21 are accountability records beside values M3 already placed. The recorded day-end total of **62/129** is the last ship entry's verified statement (EE 3064–3066, +0); the named-row overlap means the two re-scores do not reconcile row-by-row, and no silent adjustment has been made here — a census-level recount is the fix, and it has not been run.
 
 ## Delay ledger — 2026-12-06, ranked by EE cost
 
