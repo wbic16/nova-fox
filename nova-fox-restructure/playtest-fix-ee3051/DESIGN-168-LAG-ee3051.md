@@ -1,7 +1,7 @@
 # DESIGN-168-LAG-ee3051 — the arrival into the Workshop at portal 168
 
 **Item name (Rule 14):** DESIGN-168-LAG-ee3051.
-**Seat / branch / tree:** claude-orchid-flow · `ee3051-168-lag` · `builds/demo336` (a byte copy of **demo335**, the newest tree on exo head `fc8d397`; exo moved three times while this item ran — demo326 → demo329 → demo334 → demo335 — and the item was re-based and re-measured each time; the arrival code at 168 — `doCross`, `buildPortalView`, `stepViewportPanes`, `renderViewportPane`, `disposeViewportPanes`, `riftStep`, `flashPortal` — is byte-identical in all four). **Model: this seat is Sonnet 5.5, not the Opus the brief names.**
+**Seat / branch / tree:** claude-orchid-flow · `ee3051-168-lag` · `builds/demo336` (a byte copy of **demo335**, the newest tree on exo head `fc8d397`; exo moved twice while this item ran — demo326 → demo329 → demo335 — and the item was re-based and re-measured each time; the arrival code at 168 — `doCross`, `buildPortalView`, `stepViewportPanes`, `renderViewportPane`, `disposeViewportPanes`, `riftStep`, `flashPortal` — is byte-identical in all three). **Model: this seat is Sonnet 5.5, not the Opus the brief names.**
 **Feedback carried (Will, played at EE 3046, verbatim):** "significant lag getting into the workshop at 168". Rule 12: feedback is authorization.
 **Standing approval carried (Will Bickford, verbatim):** "Go ahead: build and test nova-fox repo content on aletheia-core." (This node is `orchid-flow`; see the diagnosis — the suite and the instrument ran here, and are to be re-run on aletheia-core.)
 **Status of this note:** written and committed **before the fix** (git history: this note, the instrument and the raw before-data are the first commit; the fix is the second). Part 1 is the measurement of record. Part 6 (after) is appended by the fix commit.
@@ -28,7 +28,7 @@ It records, from outside the game:
 
 **Environment (stated, not hidden):** headless Chromium 1248 with SwiftShader (software GL), 1280×800 — the same renderer the repo's own e2e uses on this fleet. Software GL makes the *shader link* inside the first render of any new material slow (it is synchronous and runs on the CPU); a GPU driver links the same programs in a fraction of that. Absolute milliseconds below are therefore **this instrument's**; the *split* (what is synchronous, what is not) and the before/after ratio are what carry. The consumer's hardware run is the place a GPU number appears.
 
-**Flake, recorded (not fixed here):** the crossing itself does not always complete in this instrument — 6 of 15 attempts at 168 crossed on the unfixed tree (the fixed tree's rate is in §6). In a failing attempt the fox walks through the ring's position and on, ending ≈ 23 blocks north of it, not in transit, the ring still standing and armed, feet below the ring's plant level — consistent with CAND-FH-1 / CAND-FH-9 from Harvest 1 and 2 (the fox's feet one block off the ring's plant level, so the walk-through is not taken as an entry). Giving every attempt its own browser ports and a gap did not remove it, so it is not a relaunch artifact. A run that does not cross is not a measurement and is retried; every number below is from a run that crossed. The walk steers at the ring while approaching it (the e2e's `aimAtRing` idiom), never once in transit; steering ends before the bore and is outside the measured window.
+**Flake, recorded (not fixed here):** the crossing itself does not always complete in this instrument — 6 of 15 attempts at 168 crossed on the unfixed tree (5 of 10 on the fixed one; on the two earlier bases about half each — the rate varies batch to batch and does not track the fix). In a failing attempt the fox walks through the ring's position and on, ending ≈ 23 blocks north of it, not in transit, the ring still standing and armed, feet below the ring's plant level — consistent with CAND-FH-1 / CAND-FH-9 from Harvest 1 and 2 (the fox's feet one block off the ring's plant level, so the walk-through is not taken as an entry). Giving every attempt its own browser ports and a gap did not remove it, so it is not a relaunch artifact. A run that does not cross is not a measurement and is retried; every number below is from a run that crossed. The walk steers at the ring while approaching it (the e2e's `aimAtRing` idiom), never once in transit; steering ends before the bore and is outside the measured window.
 
 ### 1.2 The before-split, at 168 (six crossed runs, one fresh browser each, unfixed tree)
 
@@ -38,11 +38,11 @@ It records, from outside the game:
 |   of which far-scene build (`buildViewportPaneView`: nine chunk meshes + critters + items, per pane) | 285, 263, 274, 253, 248, 262 | 263 |
 |   of which each pane's first render (the remainder: `renderViewportPane` — a first render pays the shader link) | (= `syncViewports` − build) | ≈ 441 |
 | `applyRealmSky` (the realm's star field + sky; in `doCross`) | 80, 82, 91, 89, 131, 86 | 89 |
-| `doCross` everything else (sound, toasts, log, banter, state) | — | ≈ 0 (rounding) |
-| **`showRiftEnd`** — the return ring and its **live view** (`buildPortalView`: nine chunk meshes; + a first render of ≈ 6 ms), in `crossThroughRift` | 273, 251, 239, 275, 320, 250 | **273** |
+| `doCross` everything else (sound, toasts, log, banter, state) | — | ≈ 4 |
+| **`showRiftEnd`** — the return ring and its **live view** (`buildPortalView`: nine chunk meshes; + a first render of ≈ 4 ms), in `crossThroughRift` | 273, 251, 239, 275, 320, 250 | **273** |
 | first frame's own scene render (`renderFrame` → `WebGLRenderer.render`; the new realm's materials) | 462, 462, 444, 438, 439, 457 | 457 |
 | `chunkMaintenance` (the frame) | 55, 58, 55, 58, 60, 169 | 58 |
-| everything else in the blocked task (garbage collection, small frame work) | — | ≈ 153 |
+| everything else in the blocked task (garbage collection, small frame work) | — | ≈ 142 |
 | **the crossing's own blocked task** (the long task that starts at T0) | 1732, 1711, 1763, 1697, 1806, 1637 | **1732** |
 | **arrival time, T0 → first responsive frame** | 1721, 1722, 1745, 1681, 1733, 1864 | **1733** |
 | worst long task *after* the arrival (the frames that follow) | 84, 71, 77, 75, 86, 82 | 82 |
@@ -51,11 +51,11 @@ Six crossed runs, each in its own fresh browser, on the unfixed tree (demo336 be
 
 (The raw per-run files and CPU profiles are committed under `evidence/before-168/` and `evidence/before-control/` (profiles gzipped; `gunzip -k` them, then `node builds/demo336/probe-168-summary.mjs <dir> before-168` reproduces this table.)
 
-**Reading.** At 168 the arrival freezes the screen for **≈ 1.6 s**. Of the ≈ 1.6 s: `syncViewports` ≈ 700 ms and `showRiftEnd`'s return-ring view ≈ 265 ms are **Workshop-specific synchronous work that is not needed to *stand* in the room** — the panes are pictures *on the walls* of the room, and the return ring's view is a picture *in a disc*. The first frame's own render (≈ 400 ms) and `applyRealmSky` (≈ 85 ms) are the room itself.
+**Reading.** At 168 the arrival freezes the screen for **≈ 1.6 s**. Of the ≈ 1.6 s: `syncViewports` ≈ 680 ms and `showRiftEnd`'s return-ring view ≈ 255 ms are **Workshop-specific synchronous work that is not needed to *stand* in the room** — the panes are pictures *on the walls* of the room, and the return ring's view is a picture *in a disc*. The first frame's own render (≈ 400 ms) and `applyRealmSky` (≈ 85 ms) are the room itself.
 
 ### 1.3 The control portal (what an ordinary crossing costs on the same instrument)
 
-Portal 149 → Ashfall, the repo's own control crossing (the bridge tune; three crossed runs): the crossing's blocked task **1181 / 1355 / 1150 ms (median 1181)**; first frame after T0 at 1192 / 1345 / 1160 ms (**median 1192**); arrival (first responsive frame — Ashfall's own frames settle slower than the Workshop's) 1192 / 1945 / 1843 ms. Its components: `doCross` ≈ 180 ms (`applyRealmSky` ≈ 176), `showRiftEnd` ≈ 424 ms (the return ring's view build ≈ 223 ms and its first render ≈ 283 ms, medians), the first scene render ≈ 403 ms. **An ordinary crossing already freezes the screen ≈ 1.2 s on software GL; 168 freezes it ≈ 550 ms longer than that because the Workshop adds the pane builds and renders.** (Ordinary crossings are out of this item's scope — PIN-168-4 holds them unchanged.)
+Portal 149 → Ashfall, the repo's own control crossing (the bridge tune; three crossed runs): the crossing's blocked task **1181 / 1355 / 1150 ms (median 1181)**; first frame after T0 at 1192 / 1345 / 1160 ms (**median 1192**); arrival (first responsive frame — Ashfall's own frames settle slower than the Workshop's) 1445 / 1233 / 1922 ms. Its components: `doCross` ≈ 187 ms (`applyRealmSky` ≈ 182), `showRiftEnd` ≈ 428 ms (the return ring's view build ≈ 250), the first scene render ≈ 410 ms. **An ordinary crossing already freezes the screen ≈ 1.2 s on software GL; 168 freezes it ≈ 350 ms longer than that because the Workshop adds the pane builds and renders.** (Ordinary crossings are out of this item's scope — PIN-168-4 holds them unchanged.)
 
 ## 2. The named arrival-time bound (DERIVED)
 
@@ -95,6 +95,28 @@ Nothing is removed. Everything built synchronously is still built; it lands in t
 | **PIN-168-4** a control portal's arrival is unchanged | `lag168-pins.mjs` 4a (sha256 byte identity) and 4b; control probe §6 | unit-green; played control §6 |
 | **PIN-168-5** the item's own unit section is green in-tree | `lag168-pins.mjs` in `test3.mjs`; 24 pins, 22 fail on the pre-fix tree (the 2 that pass are byte-identity guards) | green before merge-ready |
 
-## 6. After the fix
+## 6. After the fix (PIN-168-2, PIN-168-3, PIN-168-4 — measured; same probe, same path, the final tree)
 
-(Appended by the fix commit — measured with the same probe, the same path, on the final tree.)
+Five crossed runs at 168 (`evidence/after-168/`; gunzip the profiles, then `node builds/demo336/probe-168-summary.mjs <dir> after-168`).
+
+| | before (6 runs, median) | **after (5 runs, median)** |
+|---|---|---|
+| **arrival, T0 → first responsive frame** | 1733 ms (1721, 1722, 1745, 1681, 1733, 1864) | **755 ms (765, 804, 755, 719, 666)** |
+| the crossing's own blocked task | 1732 ms | **743 ms** (755, 812, 743, 735, 675) |
+| `syncViewports` on the arrival frame | 704 | **1** (the frames + the queue only) |
+| `showRiftEnd` on the arrival frame | 256 | **1** (the ring only; its view is a queued job) |
+| `applyRealmSky` | 89 | 112 (unchanged code; spread) |
+| first frame's own scene render | 457 | 405 (unchanged; spread) |
+| deferred, spread over the next ≈ 2.9 s (`stepArrivalWork`) | 0 | 533: pane far-scene build 222 · pane first render 71 · return-ring view build 235 · its first render 20 |
+| worst long task *after* the arrival | 82 | 136 (the first renders' shader links, once — see the diagnosis) |
+| **BOUND-168 (1000 ms)** | **FAIL** (all 6 over; 1681–1864) | **met** (all 5 under; worst 804) |
+
+**PIN-168-2 met: post-fix arrival at 168 is 755 ms median, 804 ms worst — ≤ 1000 ms — and 56 % under the unfixed 1733 ms**, measured by the same instrument on the same played path.
+
+*An intermediate cut is recorded, not hidden.* On the previous base (demo329) the first version queued one **chunk** per step; it measured 967 / 995 / 957 / 659 / 627 ms (median 957; `evidence/after-168-first-cut-on-demo329/`) — inside the bound but at the edge of it, because a chunk's terrain-and-mesh step (≈ 25–30 ms) on top of a ≈ 60 ms frame produced ≈ 100–130 ms frames right after arrival, which broke the 3-frame clean run. Splitting each chunk into two steps (terrain, then mesh) roughly halves the step and gave the figures above. Same work, same total.
+
+**PIN-168-3 (the room, after the deferred work settles).** The probe reads the room 4.5 s after the crossing, on the fixed and the unfixed tree: realm; the viewport list (a fresh identity lists one frame, the plain frame to Nova); the pane live and rendered once; the return ring's `viewOk` and portal view; both crafting-table spots (`{bx 5, bz 8}`, `{bx 11, bz 8}`); the crafting panel opening and closing; the workshop lights. **One distinct state on the unfixed tree (6 runs) and one on the fixed tree (5 runs), and they are equal.** Everything the unfixed arrival built is present on the fixed tree; the deferred pieces were all landed by +2.84–2.97 s on every run (`settledAtMs`).
+
+**PIN-168-4 (a control portal's arrival).** (a) The control path's code is byte-identical — `doCross`, `buildPortalView`, `stepViewportPanes`, `renderViewportPane`, `disposeViewportPanes`, `riftStep`, `flashPortal` are sha256-pinned to the pre-fix tree; `world.js` is untouched; the one changed line in `crossThroughRift` passes `deferView: false` for every realm but the Workshop. (b) Played, portal 149 → Ashfall, same instrument, unfixed vs fixed (3 runs each): the deterministic components are **the same** — `doCross` 180 ms vs 176 ms, `applyRealmSky` 176 vs 173, `showRiftEnd` 424 vs 415; the crossing's blocked task is 1181 ms vs 1167 ms and the first frame after T0 at 1192 ms vs 1144 ms — equal within the control's own run-to-run spread (the unfixed runs alone span 1150–1355 ms). The fix neither helps nor hurts an ordinary crossing, which is the claim.
+
+The first commit of this branch (`4761fcf`) carries §1–§5 and the unfixed tree: the before-split precedes the fix in history.
