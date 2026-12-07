@@ -108,7 +108,7 @@
   gtag('js', new Date());
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Fox (EE3059)</title>
+<title>Nova Fox (EE3064)</title>
 <style>
   :root { color-scheme: dark; --nf-text: 1.4; }
   /* F-GAME-68 (EE 1531): the Penny v1 font — Will's handwriting-program
@@ -59331,29 +59331,41 @@ class Subspace {
         // THE FLICKER (EE 1365 targetability): its speed lives ONLY in
         // transit. While hunting at range it bursts toward a target
         // captured at the burst's start (no mid-burst re-aim, no
-        // erratic turns; correction happens on the stop, when the
-        // next burst captures afresh). Once engaged with the fox
-        // within strike reach it does NOT burst at all — it holds
-        // ground on this same pursuit discipline, sluggish and
-        // circle-strafeable like every monster.
+        // erratic turns; correction happens on the prowl, and the
+        // next burst captures afresh).
+        // WHISTLER-REWORK (EE 3044): the beat's second half is the
+        // SHIFT, no longer a stop — he slides across the line to the
+        // fox at prowl pace, the side flipping each beat, his facing
+        // on the fox. Engaged with the fox within strike reach he does
+        // not burst — he CIRCLES: the ring of the fox's eight
+        // neighbour cells, one cell further round each tick, at the
+        // hunt pace, facing the fox (strike reach and arc stand).
         let flickerTransit = false;
         if (m.kind === "flicker") {
           const cheb = Math.max(Math.abs(ddx), Math.abs(ddy));
+          const clk = m._flickerClock || 0;
           if (!(m.engaged && cheb <= 2)) {
             flickerTransit = true;
             const cyc = flickerCycleTicks(snared);
-            const pos = (m._flickerClock || 0) % cyc;
+            const pos = clk % cyc;
             const bursting = pos < FLICKER_BURST_TICKS;
             m._flickerBursting = bursting;
-            m._flickerClock = (m._flickerClock || 0) + 1;
-            if (!bursting) steps = 0;
-            else {
+            m._flickerClock = clk + 1;
+            if (!bursting) {
+              this._monsterKinematics(m);
+              const aim = flickerShiftAim(m.px, m.py, pcx, pcy, flickerShiftSide(clk, snared));
+              tx = aim.x; ty = aim.y;
+              steps = flickerProwlPace(speed, snared);
+            } else {
               if (pos === 0 || !m._flickerTarget) m._flickerTarget = { x: pcx, y: pcy };
               tx = m._flickerTarget.x; ty = m._flickerTarget.y;
-              steps = snared ? speed : speed * 2; // snared: ordinary glimmer pace; else double pace
+              steps = flickerDashPace(speed, snared); // snared: ordinary glimmer pace; else double pace
             }
           } else {
             m._flickerBursting = false;
+            m._flickerClock = clk + 1;
+            const ring = flickerRingPoint(pcx, pcy, 1, clk);
+            tx = ring.x; ty = ring.y;
           }
         }
         steps = Math.min(steps, PURSUIT_CAP_CELLS); // F-GAME-33: every modifier composes UNDER the cap — as a DESIRED-velocity ceiling (F-GAME-51): v' = v + a never overshoots the desired velocity, so the cap is a true |v| invariant and escape at a run stays real (the pace factors below only ever take pace away)
@@ -59367,7 +59379,7 @@ class Subspace {
         // and the bounded acceleration does the curving; the
         // heading still turns at the cap so facing and travel
         // stay married.
-        this._turnMonster(m, flickerTransit ? pcx : tx, flickerTransit ? pcy : ty); // F-GAME-97: FACING turns toward the fox's own cell — for a bursting flicker that is NOT its movement aim (the burst still runs at the captured target below; movement never read the heading), so an engaged thing's front tracks the fox even in transit
+        this._turnMonster(m, m.kind === "flicker" ? pcx : tx, m.kind === "flicker" ? pcy : ty); // F-GAME-97: FACING turns toward the fox's own cell — for a bursting flicker that is NOT its movement aim (the burst still runs at the captured target below; movement never read the heading), so an engaged thing's front tracks the fox even in transit
         facedThisTick = true;
         // F-GAME-51: the composed steps become a desired PACE, and
         // the step-split accumulators (snare x0.5, husk x0.5,
@@ -59423,15 +59435,30 @@ class Subspace {
         // EE 1088 (P-3): the trail has gone cold — search the last
         // known place briefly, then give up and go home.
         if (m.kind === "flicker") {
-          // THE FLICKER searches on its transit beat too: bursts and stops.
+          // THE FLICKER searches on its transit beat too: dash and prowl (WHISTLER-REWORK: never a stop).
           const cyc = flickerCycleTicks(snared);
           const bursting = ((m._flickerClock || 0) % cyc) < FLICKER_BURST_TICKS;
           m._flickerBursting = bursting;
           m._flickerClock = (m._flickerClock || 0) + 1;
-          this._monsterSearch(m, bursting ? (snared ? speed : speed * 2) : 0);
+          this._monsterSearch(m, bursting ? flickerDashPace(speed, snared) : flickerProwlPace(speed, snared));
         } else {
           this._monsterSearch(m, snared ? speed * SNARE_FACTOR : speed); // consumer composition (P-3 x P-4): a snared pack searches slower — F-GAME-51: the split is a pace factor on the desired velocity now
         }
+      } else if (m.kind === "flicker") {
+        // WHISTLER-REWORK (EE 3044): THE PATROL — with nothing to hunt
+        // or search he walks the ring of eight points round where he
+        // rose (FLICKER_PATROL_RADIUS), one point further round each
+        // tick, dashing on the burst and prowling on the rest. It
+        // replaces both his drift home and his unasked rest: he is
+        // never left standing.
+        if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
+        const cyc = flickerCycleTicks(snared);
+        const clk = m._flickerClock || 0;
+        const bursting = (clk % cyc) < FLICKER_BURST_TICKS;
+        m._flickerBursting = bursting;
+        m._flickerClock = clk + 1;
+        const wp = flickerRingPoint(m.hx, m.hy, FLICKER_PATROL_RADIUS, clk);
+        this._monsterMove(m, wp.x, wp.y, bursting ? flickerDashPace(speed, snared) : flickerProwlPace(speed, snared));
       } else if (m.gx !== m.hx || m.gy !== m.hy) {
         // F-GAME-51: the drift home is ONE integration at the
         // kind's pace — the splits are pace factors, as in the hunt.
@@ -59521,7 +59548,9 @@ class Subspace {
         }
         if (m.kind === "surface" || m.kind === "husk" || m.kind === "flicker" || m.kind === "bracehold" || m.kind === "undercut" || m.kind === "stratum" || m.kind === "thicket" || m.kind === "withe" || m.kind === "bloom" || m.kind === "reach" || m.kind === "pale" || m.kind === "pillar" || m.kind === "mesa" || m.kind === "moss" || m.kind === "bouncer" || m.kind === "smallone") {
           if (m.hx === undefined) { m.hx = m.gx; m.hy = m.gy; }
-          const atHome = m.gx === m.hx && m.gy === m.hy;
+          const atHome = m.kind === "flicker" // WHISTLER-REWORK: he patrols his ring, so the ring is home to the reaper
+            ? Math.max(Math.abs(m.gx - m.hx), Math.abs(m.gy - m.hy)) <= FLICKER_PATROL_RADIUS
+            : m.gx === m.hx && m.gy === m.hy;
           const msx = Math.floor(m.gx / LIFE_N), msy = Math.floor(m.gy / LIFE_N);
           const unwatched = !player || player.realmId !== m.realmId ||
             Math.max(Math.abs(msx - psx), Math.abs(msy - psy)) >= 2;
@@ -60037,10 +60066,10 @@ class Subspace {
       // At the place: work the ring. The slice turns every 15 ticks.
       const RING = [[2, 0], [0, 2], [-2, 0], [0, -2],
                     [2, 2], [-2, 2], [2, -2], [-2, -2]];
-      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / 15) % RING.length;
+      const idx = Math.floor((SEARCH_TICKS - m.searchTicks) / (m.kind === "flicker" ? 1 : 15)) % RING.length; // WHISTLER-REWORK: his ring turns every tick
       tx = lk.x + RING[idx][0];
       ty = lk.y + RING[idx][1];
-      if (m.gx === tx && m.gy === ty) return; // holding this waypoint
+      if (m.gx === tx && m.gy === ty && m.kind !== "flicker") return; // holding this waypoint (never for the Whistler — he works the ring)
     }
     this._monsterMove(m, tx, ty, speed); // F-GAME-51: one integration at the search pace (the parameter keeps its shipped name and meaning — a pace now, not a step count)
   }
@@ -60158,7 +60187,7 @@ class Subspace {
     if (m.kind === "bloom") return m.phase !== 2; // THE BLOOM: the lush holds it in the light — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
     if (m.kind === "pale") return m.phase !== 2; // THE PALE: the brightest light in the world holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
     if (m.kind === "pillar") return m.phase !== 2; // THE PILLAR: on treeless flagged stone the realm holds it in view — it does not phase-dance either; shown two phases of three, like the husk, at normal pace
-    // THE FLICKER: shown fully at rest; while bursting it is between
+    // THE FLICKER: shown fully while prowling; while bursting it is between
     // glimpses — the phase mechanism inverted from the glimmer,
     // showing only on phase 2. Visibility only, never invulnerability.
     if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
@@ -61165,14 +61194,56 @@ function huskRises(seed, sx, sy) {
 }
 
 // THE FLICKER: its fixed, readable beat — never randomized. It bursts
-// for FLICKER_BURST_TICKS ticks, then holds perfectly still for
-// FLICKER_STOP_TICKS ticks. The flute snare lengthens the stop (and
-// the tick slows its burst pace to ordinary glimmer pace).
+// for FLICKER_BURST_TICKS ticks, then PROWLS for FLICKER_PROWL_TICKS
+// ticks. The flute snare lengthens the prowl (and the tick slows its
+// burst pace to ordinary glimmer pace).
+// WHISTLER-REWORK (EE 3044, Will's ruling: "'stillness' isn't something
+// to aspire to - strike it from anything we do"): the beat's second half
+// was a held stop; it is now the prowl — he shifts across the line to
+// the fox at prowl pace, circles the fox at strike reach, works the
+// search ring and patrols where he rose. Every target the prowl aims at
+// moves or stands out of reach, so the arrival taper never brakes him to
+// rest. The beat's LENGTH is unchanged (3 + 6, snared 3 + 10), so every
+// rhythm that reads flickerCycleTicks keeps its period. All numbers below
+// are DERIVED (DESIGN-WHISTLER-REWORK-ee3044 §2) and retunable.
 const FLICKER_BURST_TICKS = 3;
-const FLICKER_STOP_TICKS = 6;
-const FLICKER_SNARED_STOP_TICKS = 10;
+const FLICKER_PROWL_TICKS = 6;
+const FLICKER_SNARED_PROWL_TICKS = 10;
 function flickerCycleTicks(snared) {
-  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_STOP_TICKS : FLICKER_STOP_TICKS);
+  return FLICKER_BURST_TICKS + (snared ? FLICKER_SNARED_PROWL_TICKS : FLICKER_PROWL_TICKS);
+}
+const FLICKER_PROWL_FACTOR = 0.5;  // DERIVED: the prowl's pace, a share of the glimmer pace (a quarter of the dash)
+const FLICKER_SHIFT_CELLS = 2;     // DERIVED: how far to his side the shift aims, from where he stands
+const FLICKER_SHIFT_CLOSE = 0.5;   // DERIVED: how far toward the fox the shift aim leans — a shift with intent, never a retreat
+const FLICKER_PATROL_RADIUS = 2;   // DERIVED: the ring he walks around where he rose (the reaper reads it as home)
+function flickerProwlPace(speed, snared) {
+  return speed * FLICKER_PROWL_FACTOR * (snared ? SNARE_FACTOR : 1);
+}
+function flickerDashPace(speed, snared) {
+  return snared ? speed : speed * 2;
+}
+// The side of the shift flips every beat: left on even beats, right on odd.
+function flickerShiftSide(clock, snared) {
+  return Math.floor((clock || 0) / flickerCycleTicks(snared)) % 2 === 0 ? 1 : -1;
+}
+// The shift aim: FLICKER_SHIFT_CELLS to his side of the line to the fox
+// and FLICKER_SHIFT_CLOSE toward it, measured from where he stands now —
+// so the aim walks with him and is never reached.
+function flickerShiftAim(px, py, fx, fy, side) {
+  const dx = fx - px, dy = fy - py;
+  const d = Math.hypot(dx, dy);
+  const ux = d > 1e-9 ? dx / d : 1, uy = d > 1e-9 ? dy / d : 0;
+  const s = side < 0 ? -1 : 1;
+  return { x: px - uy * FLICKER_SHIFT_CELLS * s + ux * FLICKER_SHIFT_CLOSE,
+           y: py + ux * FLICKER_SHIFT_CELLS * s + uy * FLICKER_SHIFT_CLOSE };
+}
+// Eight points round a centre at radius r, in walking order — one step
+// further round each tick (the circle at strike reach, r = 1, and the
+// patrol, r = FLICKER_PATROL_RADIUS).
+const FLICKER_RING8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+function flickerRingPoint(cx, cy, r, k) {
+  const o = FLICKER_RING8[(((k || 0) % 8) + 8) % 8];
+  return { x: cx + o[0] * r, y: cy + o[1] * r };
 }
 function flickerRises(seed, sx, sy) {
   return kernels.hash(`${seed}|flicker|${sx},${sy}`) % 5 === 0;
@@ -61220,9 +61291,13 @@ function whistlerGrinActive(engaged, msSinceDisengage) {
   if (engaged) return true;
   return msSinceDisengage !== null && msSinceDisengage !== undefined && msSinceDisengage <= WHISTLER_GRIN_HOLD_MS;
 }
-// Idle: absolute stillness (no breath) up to 4 s. The shipped stop is
-// FLICKER_STOP_TICKS x 650 ms = 3.9 s — inside this cap by design.
-const WHISTLER_IDLE_STILL_MAX_MS = 4000;
+// WHISTLER-REWORK (EE 3044): the pause bound. Stillness is struck; no
+// run of still ticks (his position moving < WHISTLER_STILL_EPS_CELLS in
+// a monster tick) may exceed WHISTLER_STILL_MAX_TICKS — one beat of the
+// world, 650 ms. (Replaces the struck 4 s idle-stillness cap.)
+const WHISTLER_STILL_MAX_TICKS = 1;
+const WHISTLER_STILL_MAX_MS = WHISTLER_STILL_MAX_TICKS * 650; // one MONSTER_TICK_MS
+const WHISTLER_STILL_EPS_CELLS = 0.02;
 // Re-entry: he materializes mid-stride, with ONE frame of slide before
 // the accel curve catches him (the shipped accel model is unchanged).
 const WHISTLER_REENTRY_SLIDE_FRAMES = 1;
@@ -71078,7 +71153,7 @@ function musicStem(file) { return file ? file.replace(/\.ogg$/, "") : null; }
 // MUSIC-CORE-END
 
 // ===== game (source: game3.js) =====
-const MUSIC_MANIFEST = {"ee": "3059", "base": "assets/3059/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
+const MUSIC_MANIFEST = {"ee": "3064", "base": "assets/3064/music/", "totalBytes": 9177758, "tracks": [{"file": "01-nova-prime.ogg", "id": "01-nova-prime", "scope": "realm:nova", "tempoBpm": 79, "loopSeconds": 48.6, "bytes": 612219, "sha256": "681b40756257c883c03ae54c5ee86fa5a430ff34dc6890b723d2e28035947c55"}, {"file": "02-ashfall-haven.ogg", "id": "02-ashfall-haven", "scope": "realm:ashfall", "tempoBpm": 97, "loopSeconds": 49.5, "bytes": 568862, "sha256": "ced43171f080aa8acd076f17d5fa36a05ceea6f37098031cebaca922f69d48ae"}, {"file": "03-ni-knight.ogg", "id": "03-ni-knight", "scope": "realm:ni-knight", "tempoBpm": 85, "loopSeconds": 45.2, "bytes": 619936, "sha256": "0b64f3631c3641378b951aad9b4cce84ac947d7655fee5e441e3981add0bce0f"}, {"file": "04-logos-prime.ogg", "id": "04-logos-prime", "scope": "realm:logos", "tempoBpm": 82, "loopSeconds": 46.8, "bytes": 657896, "sha256": "36d86e7da7f5a168fa9c7454c16c71cc73750764f4b98419bb8a5c2595f78db4"}, {"file": "05-elven-path.ogg", "id": "05-elven-path", "scope": "realm:elven", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 604813, "sha256": "8a8439dc46e87b72ca679d3ac985bf50eef1d9b66d57ce1e88dab50fd6946b58"}, {"file": "06-orchid-flow.ogg", "id": "06-orchid-flow", "scope": "realm:orchid", "tempoBpm": 67, "loopSeconds": 43.0, "bytes": 536099, "sha256": "88e02e2f13f2b2d3936fa898fa705b477d80e680f9d6231373c348bd9558d790"}, {"file": "07-halycon-vector.ogg", "id": "07-halycon-vector", "scope": "realm:halycon", "tempoBpm": 64, "loopSeconds": 60.0, "bytes": 828228, "sha256": "a9b4b79efd4ccb354d1f4f230c2b4edc45f3e81cb7a78afa653e0f152a565181"}, {"file": "08-delta-wood.ogg", "id": "08-delta-wood", "scope": "realm:delta", "tempoBpm": 76, "loopSeconds": 63.2, "bytes": 835651, "sha256": "98c4804cac97be6e77aaa2d01648267f5574c593607a629dc56b6207a0ad1d69"}, {"file": "09-best-willow.ogg", "id": "09-best-willow", "scope": "realm:willow", "tempoBpm": 82, "loopSeconds": 58.5, "bytes": 741222, "sha256": "31107dd8fb2381a7b18e69d92729c52d468161ad1c379d177f55327a0e8a180b"}, {"file": "10-plain-view.ogg", "id": "10-plain-view", "scope": "realm:plain", "tempoBpm": 62, "loopSeconds": 46.5, "bytes": 631805, "sha256": "5023306526a5450370968f78ce75fc894926d2156d085d9a371c325b00f951a3"}, {"file": "11-monster-fight.ogg", "id": "11-monster-fight", "scope": "state:fight", "tempoBpm": 92, "loopSeconds": 52.2, "bytes": 715393, "sha256": "88544333dc63cb14455c5f1c57f443d50c2ae218590dc469eccb7e035ffcfdee"}, {"file": "12-rift-traversal.ogg", "id": "12-rift-traversal", "scope": "state:transit", "tempoBpm": 60, "loopSeconds": 32.0, "bytes": 455854, "sha256": "758576d662332c8493e2a36741b2a0233aa24bab47eda94c7225a7306485f382"}, {"file": "13-guardian-boss.ogg", "id": "13-guardian-boss", "scope": "state:boss", "tempoBpm": 76, "loopSeconds": 50.5, "bytes": 618581, "sha256": "b578f02bab3f7eb82f95debde3733e548b07c7033907a6990438ff7eb98feb6c"}, {"file": "14-exploration.ogg", "id": "14-exploration", "scope": "state:explore", "tempoBpm": 72, "loopSeconds": 53.3, "bytes": 751199, "sha256": "8c6226d1ed986378b7e0f621aaac55f0187786609064ff22450ca887f6361673"}]};
 // Nova Fox demo3 — view + input + game loop.
 //
 // Three.js renders a first-person voxel world GENERATED from subspace
@@ -71101,7 +71176,7 @@ const MUSIC_MANIFEST = {"ee": "3059", "base": "assets/3059/music/", "totalBytes"
 // file is hashed after stamping. The stamp stands nowhere on
 // screen — hovering the standing realm title speaks it, as hover
 // text; on touch, a tap on the title toggles it.
-const NF_SHIP_EE = "NF_SHIP_EE:3059";
+const NF_SHIP_EE = "NF_SHIP_EE:3064";
 const SHIP_EE = NF_SHIP_EE.split(":")[1];
 document.title = `Nova Fox (EE${SHIP_EE})`; // A2-MOVE (Play 1, item 3): the titlebar carries the ship EE
 
@@ -80846,8 +80921,8 @@ function syncMonsterMeshes(dt) {
     }
     // Q1 (EE 2460): the scent halo — a kind's scent-colour blooms
     // on its figure at approach, before the figure itself is the
-    // thing being looked at. The Whistler's is steady (he breathes
-    // never; the scent does not pulse); the Bouncer's swells as the
+    // thing being looked at. The Whistler's is steady (the scent
+    // does not pulse); the Bouncer's swells as the
     // bounce count climbs and peaks at the apex hang, his strike
     // window. Rides the existing material/emissive path only, and
     // yields to the hit-heat loop while a hit still burns (heat > 0
@@ -80909,7 +80984,7 @@ function syncMonsterMeshes(dt) {
       mesh.position.y += bob;
       // A2-MONSTER: the morph shows — each stage stands larger.
       // THE SMALL ONE stands at SMALLONE_BODY_SCALE (0.6) in this ternary — very small in the live view, as in the mesh.
-      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : m.kind === "smallone" ? SMALLONE_BODY_SCALE : 1) * (m.kind === "flicker" ? 1 : (1 + Math.sin(now / 260) * 0.05)) * (1 + (m.fightStage || 0) * 0.26); // THE WHISTLER breathes NEVER — the flicker's scale carries no breath factor (F-GAME-90: idle is absolute stillness) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
+      const s = (m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : m.kind === "smallone" ? SMALLONE_BODY_SCALE : 1) * (1 + Math.sin(now / 260) * 0.05) * (1 + (m.fightStage || 0) * 0.26); // WHISTLER-REWORK (EE 3044): THE WHISTLER breathes like every figure — the struck "absolute stillness" exemption is gone (Will's ruling: stillness is not something to aspire to) // F-GROK-9 (a): 0.26/stage (was 0.14) — Kindled stands 1.26x, Unbound 1.52x: visibly larger, not a nudge; THE FLICKER stands at 0.8 scale
       // THE FLICKER strobe: a brief flare at each stop, dark while it
       // runs — a state flag the mesh reads, never a steady light.
       if (m.kind === "flicker") mesh.userData.strobe = !m._flickerBursting;
@@ -80988,7 +81063,7 @@ function syncMonsterMeshes(dt) {
       if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
       if (m.kind === "bouncer") syncBouncer(m, mesh, now, dt); // THE BOUNCER: 47-frame bounce, 350 ms apex hang, drifting stripes, spring 180 ms early
       if (m.kind === "smallone") syncSmallOne(m, mesh, now, dt); // THE SMALL ONE: the 120 ms swing-keyed startle, posed mesh-only, voice once per flinch
-      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt: no charm motion, his stillness is the point (F-GAME-90)
+      if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt because he is uncanny, not charming (MONSTER-REDESIGN-UNCANNY §3.1); his motion is his prowl and his gesture clock (WHISTLER-REWORK EE 3044: stillness is no longer the reason)
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
         const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
