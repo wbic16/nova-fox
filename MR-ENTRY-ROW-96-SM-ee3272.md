@@ -12,4 +12,4 @@
 - **Not done (by rule):** no staging, no NF_SHIP_EE stamp, no awsbox, no merge, no force-push.
 
 ## Commit
-see branch tip.
+commit 17653d6 (plus this footer's follow-up commit).
