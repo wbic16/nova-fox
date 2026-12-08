@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-06.png`.
+Graph: `cadence-2026-12-07.png`.
 
-Status: updated for 2026-12-06, snapshot at **EE 3065**, re-run at **EE 3067** with the Total Immersion section (previous snapshot EE 2859, 2026-12-05).
+Status: updated for 2026-12-07, snapshot at **EE 3270** (previous snapshot EE 3067, 2026-12-06 re-run).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -614,3 +614,47 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2816–2858 entries as cited
 ## Sources
 
 DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2868–3063 entries as cited per row in `cadence-data.md`; git log on exo (demo306–demo328 stamps, HEAD 1e4ce21 stamp EE 3064); MR-ENTRY files in the repo root (BIOLUM/BA2/BA3/BC-GRAINS/M2B1 ee3007; WATER/WHISTLER-REWORK ee3044); ~/memory/2026-12-06.md statement times. Reconstructed stamps (`*`) are programme/branch EEs as named per row in `cadence-data.md`.
+
+## 2026-12-07 — the table (items completed since the EE 3067 snapshot)
+
+| Item | Inception | Built | Shipped | Live | Inception→Built | Built→Shipped | Status |
+|---|---|---|---|---|---|---|---|
+| GUARDIAN-DORMANCY (demo330) | 3049 | 3049 | 3069 | 3069 | 0 | 20 | shipped-live, PROVISIONAL (Ship 25) |
+| ACTIVE-SLEEP (demo331) | 3050 | 3050 | 3072 | 3072 | 0 | 22 | shipped-live, PROVISIONAL (Ship 26) |
+| KEYFRAME-ANIM (demo332) | 3052 | 3052 | 3074 | 3074 | 0 | 22 | shipped-live, PROVISIONAL (Ship 27) |
+| DARK-BASE (demo333) | 3051 | 3056 | 3076 | 3076 | 5 | 20 | shipped-live, PROVISIONAL (Ship 28) |
+| SLIDE-ON-PICKUP (demo334) | 3051 | 3051* | 3078 | 3078 | 0 | 27 | shipped-live, PROVISIONAL (Ship 29) |
+| SPARKS (demo335) | 3051 | 3051* | - | - | 0 | - | NOT DEPLOY-READY — stamp EE 3086 FALSE-READY (see below) |
+| BOSS-IMMUNITY (demo335→demo341→demo345) | 3051 | 3125 | 3153 | 3153 | 74 | 28 | shipped-live, PROVISIONAL (Ship with FIX-FORWARD-b302) |
+| FIX-FORWARD-b302 (demo342→demo345) | 3130 | 3142 | 3153 | 3153 | 12 | 11 | shipped-live, PROVISIONAL |
+
+## Day summary (EE 3270 snapshot)
+
+- **Items tracked: 182** — 179 built, 175 deploy-ready.
+- **Median inception→built: 3 EE** (n=179). Previous snapshot (EE 3067): 3 EE. Unchanged.
+- **Median inception→deploy-ready: 14 EE** (n=175). Previous snapshot: 13 EE. Trend: +1 EE, a composition effect — BOSS-IMMUNITY entered the deploy-ready set at 102 EE and the five Wave-3 ships at 20–27 EE built→shipped, all above the old median; same-day producer builds still ran 0–5 EE inception→built.
+- **Ships closing in this window:** demo330–demo334 (Ships 25–29, EE 3069–3078, closing after the EE 3065 snapshot) and demo345 (EE 3153, BOSS-IMMUNITY + FIX-FORWARD-b302). No ship closed after EE 3153; the loop ran HARVEST+CHOOSE idle-complete EE 3155–3270 with no choosable item.
+- **FALSE-READY (two, reported plainly):** (1) SPARKS demo335 — stamped NF_SHIP_EE:3086 but never staged or deployed; parked at EE 3103 after five Jenkins FAILURE gates (b289–b293, 322/6/0). Its stamp is marked false in cadence-data.md; delay counts open: 219 EE inception→EE 3270. (2) BOSS-IMMUNITY demo341 — stamped NF_SHIP_EE:3128 but Jenkins b302 FAILED 320/8/0 and nothing was staged; reopened, rebased EE 3125, and counted until its true deploy-ready at demo345, EE 3153 (102 EE inception→deploy-ready).
+
+## Total Immersion status (2026-12-07)
+
+- **FULLY PRESENT: 26 of 129** — last verified at **EE 3080** (immersion-census-ee3080/RESULT.md, sha256 21a57b31…, re-verified unchanged in the loop ticks through EE 3270). No ship closing today carried a verified per-row re-score, so the count stands at that last verified value; it is not carried forward as a new verification.
+- **Day movement: +0 verified.** demo345 (the day's only closing ship) carries no per-row re-score in its ship entry.
+- **Contradiction, reported plainly:** the per-ship re-scores at Ships 16–21 (EE 3032–3059) booked FULLY PRESENT rising to **62 of 129**; the EE 3080 census, verified row-by-row against the live build, found **26 of 129**. The 62 was over-credited by per-ship scores; 26 is the count of record. Difference: −36 rows.
+- **Live build:** demo345, NF_SHIP_EE:3153, staged and deployed live, PROVISIONAL (unverified in play).
+- **Remaining gap: 103 rows** not fully present (129 − 26). Census gap by leg (EE 3080): shape 87, smell 79, time 36, touch 34, sound 27, sight 2; 16 rows miss exactly one leg.
+
+## Delay ledger — 2026-12-07, ranked by EE cost
+
+1. **Consumer-gate failure stack — the day's largest cause.** SPARKS: 219 EE and open (inception EE 3051 → EE 3270, never deploy-ready; the standing 6-name Jenkins failure set held demo335 through b289–b293 and it was parked EE 3103). BOSS-IMMUNITY: 102 EE inception→deploy-ready (3051 → 3153), of which the EE 3051→3125 producer-to-rebase wait is 74 EE and the b302 8-name gate failure (EE 3127–3152) is ~25 EE before FIX-FORWARD-b302 cleared it.
+2. **Wave-3 built→shipped queue wait, 20–27 EE per item** (Ships 25–29): producer builds finished at inception (0–5 EE) and then waited in the single-consumer ship queue — GUARDIAN-DORMANCY 20 EE, ACTIVE-SLEEP 22, KEYFRAME-ANIM 22, DARK-BASE 20, SLIDE-ON-PICKUP 27.
+3. **Idle loop after EE 3153 — 117 EE (EE 3153→3270) with no choosable item:** the census gap list (103 rows) exists as a queue source but no item was selected/scoped from it in any record read; that selection is a CHOOSE act the loop did not take. Named, not absorbed.
+
+## Optimizations enacted
+
+- **EE 3270 (this pass): `cadence/GATE-RULES.md` gains Rule 17 — a stamp is not a ship.** An NF_SHIP_EE stamp alone never counts an item deploy-ready in this tracker: deploy-ready requires the stage leg (awsbox staging, hash-verified both ends) recorded in the same ship window. A stamped-but-unstaged item is marked FALSE-READY in cadence-data.md the same day and its delay keeps counting. Born from SPARKS demo335 (stamp EE 3086, parked EE 3103, never staged) and BOSS-IMMUNITY demo341 (stamp EE 3128, gate-failed, never staged) — two stamps in one window that the old counting would have read as ships.
+- **Ruling needed:** none new. Selecting the first item from the EE 3080 census gap list is the loop's CHOOSE act, not a ruling; played verdicts on the PROVISIONAL ships remain Will's step and are not counted in the metric.
+
+## Sources
+
+DEV-LOOP-LOG.md EE 3066–3270 entries (Ships 25–30, EE 3103 park, EE 3125 rebase, EE 3127/3130–3152 fix-forward, EE 3152 ship, EE 3155–3270 idle ticks, immersion-census-ee3080 re-verifications); git log origin/exo (stamps demo330 86bfa80, demo331 4db3220, demo332 c3b98c8, demo333 8e32ae2, demo334 88e0a9a, demo335 fc8d397, demo345 42e6084); MR-ENTRY files ee3049/ee3050/ee3051/ee3052 at the repo root; ~/memory/2026-12-07.md (EE 3080 census: 26 of 129, superseding 62). Reconstructed stamps (`*`) are the ee3051 producer batch, as named per row in cadence-data.md.

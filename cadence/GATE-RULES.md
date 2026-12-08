@@ -113,3 +113,7 @@ Born from the wave-2 stall (EE 3007→EE 3010): four producer briefs named desig
 ## Rule 16 — a held ship starts its inherited-failure triage in the same consumer window (EE 3065)
 
 When a consumer ship gate holds one or more items, the baseline triage run (the live build's failure set, measured on the identical harness) starts in that same window — it does not wait for the next day's pass. Born EE 2868–2886: the four HELD items (CAND-FH2-1, M1, L2, L1) waited 71–79 EE inception→deploy-ready while the inherited e2e failure set sat untriaged; once triage ran (EE 2869–2886) the whole 11-ship stack cleared in 37 EE. A hold without a triage start in its window is recorded as a consumer delay, not a gate state.
+
+## Rule 17 — A stamp is not a ship (EE 3270 cadence shrink)
+
+Born from two stamps in one window that were not ships: SPARKS demo335 (stamped NF_SHIP_EE:3086, never staged, parked EE 3103 after five Jenkins FAILURE gates) and BOSS-IMMUNITY demo341 (stamped NF_SHIP_EE:3128, Jenkins b302 FAILED, never staged; truly deploy-ready only at demo345, EE 3153). An NF_SHIP_EE stamp alone never counts an item deploy-ready: deploy-ready requires the stage leg — awsbox staging, hash-verified at both ends — recorded in the same ship window. A stamped-but-unstaged item is marked FALSE-READY in cadence-data.md the same day it is found, and its delay keeps counting until it is truly deploy-ready.
