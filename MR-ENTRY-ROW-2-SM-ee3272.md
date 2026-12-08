@@ -77,4 +77,4 @@
 - **Platform permission prompts:** none answered.
 
 ---
-**Commit:** see `git log` on `ee3272-row2-sm`. The build commit carries the tree; this file rides with it.
+**Commit:** build commit `2f7c2b6` on `ee3272-row2-sm` (parent: exo `e52e4d5`). This footer is a follow-up commit.
