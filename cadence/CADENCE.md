@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-07.png`.
+Graph: `cadence-2026-12-08.png`.
 
-Status: updated for 2026-12-07, snapshot at **EE 3270** (previous snapshot EE 3067, 2026-12-06 re-run).
+Status: updated for 2026-12-08, snapshot at **EE 3476** (previous snapshot EE 3270, 2026-12-07).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -658,3 +658,48 @@ DEV-LOOP-LOG (~/workspace/nova-fox-restructure), EE 2868–3063 entries as cited
 ## Sources
 
 DEV-LOOP-LOG.md EE 3066–3270 entries (Ships 25–30, EE 3103 park, EE 3125 rebase, EE 3127/3130–3152 fix-forward, EE 3152 ship, EE 3155–3270 idle ticks, immersion-census-ee3080 re-verifications); git log origin/exo (stamps demo330 86bfa80, demo331 4db3220, demo332 c3b98c8, demo333 8e32ae2, demo334 88e0a9a, demo335 fc8d397, demo345 42e6084); MR-ENTRY files ee3049/ee3050/ee3051/ee3052 at the repo root; ~/memory/2026-12-07.md (EE 3080 census: 26 of 129, superseding 62). Reconstructed stamps (`*`) are the ee3051 producer batch, as named per row in cadence-data.md.
+
+## 2026-12-08 — the table (items completed since the EE 3270 snapshot)
+
+| Item | Inception | Built | Shipped | Live | Inception→Built | Built→Shipped | Status |
+|---|---|---|---|---|---|---|---|
+| SPARKS (demo335) — Ship 30 close | 3051 | 3051* | 3407 | 3407 | 0 | 356 | **truly deploy-ready EE 3407** — stamp EE 3086 was FALSE-READY (see below); staged + webroot-installed, sha-verified both ends, PROVISIONAL |
+| Ship 30 consumer-gate harness fixes #2–#16 (demo346→demo361) | 3300 | 3404 | 3404 | - | 104 | 0 | landed on exo per fix; cleared the Ship 30 gate (b323 SUCCESS 337/0/0) |
+| ROW-47-SM — Row 47 Smell leg (demo357→demo362→demo363) | 3272 | 3408 | 3412 | 3412 | 136 | 4 | shipped-live, PROVISIONAL (Ship Row 47 SM) |
+| Row 95 countdown reader (demo364) | 3285 | 3420 | 3423 | 3423 | 135 | 3 | shipped-live, PROVISIONAL (Ship 31) |
+| TRAVEL-VOCAB — dry Workshop arrival (demo365→demo367→demo368) | 3286 | 3434 | 3436 | 3436 | 148 | 2 | shipped-live, PROVISIONAL (stamp 3436; stage/deploy legs completed EE 3451–3452) |
+| SEAS-IN-EVERY-REALM (demo369) | 3287 | 3454 | 3460 | 3460 | 167 | 6 | shipped-live, PROVISIONAL |
+
+## Day summary (EE 3476 snapshot)
+
+- **Items tracked: 187** — 184 built, 181 deploy-ready. (EE 3270: 182 / 179 / 175.)
+- **Median inception→built: 3 EE** (n=184). Previous snapshot: 3 EE. Unchanged.
+- **Median inception→deploy-ready: 15 EE** (n=181). Previous snapshot: 14 EE. Trend: +1 EE, a composition effect — all six of today's deploy-ready completions ran 104–356 EE inception→deploy-ready (long-waiting items closing), while same-day producer builds still ran 0–5 EE inception→built.
+- **Ships closing today:** demo335 (Ship 30 SPARKS close, EE 3407), demo363 (Row 47 SM, EE 3412), demo364 (Row 95, EE 3423), demo368 (TRAVEL-VOCAB, EE 3436), demo369 (Seas, EE 3460). After EE 3460 the loop stands idle-complete: 35 consecutive verified harvests with player ideas genuinely empty through EE 3489.
+- **FALSE-READY — closed plainly:** SPARKS demo335's EE 3086 stamp, marked false at EE 3103, is now **truly deploy-ready at EE 3407**: Jenkins b323 SUCCESS 337/0/0 (EE 3405–3406), staged hub→awsbox with sha256 verified at both ends, webroot-installed under the retained 3086 stamp, Gumroad PASS. Its delay counts 3051 → 3407 = **356 EE** inception→deploy-ready, the largest single-item delay on the books. Named alongside: deploy.sh exited FATAL on its own packageUrl smoke parse *after* installing the file and passing 5/5 HTTP smokes — a deploy-script defect recorded in the ship entry, not an artifact failure; the artifact verified at both ends, and the FATAL did not recur at EE 3412 under the assets/<EE>/ stamp mechanism. TRAVEL-VOCAB's EE 3436 stamp is **not** a false-ready under Rule 17: its stage/deploy legs were blocked EE 3437–3449 by the hatch-egress-proxy tailnet failure and completed EE 3451–3452 on the unchanged stamp with gates of record intact.
+
+## Total Immersion status (2026-12-08)
+
+- **FULLY PRESENT: 26 of 129** — last verified at **EE 3080** (immersion-census-ee3080/RESULT.md). No ship closing today carried a verified per-row re-score, so the count stands at that last verified value; it is not carried forward as a new verification.
+- **Day movement: +0 verified.** Three candidate completions shipped legs today and are booked as no movement until a strict re-score verifies them: **row 47** (its only census-missing leg, Sm, shipped EE 3412 in demo363), **row 95** (its census defect — a state-only countdown with no reader — shipped its reader EE 3423 in demo364), **row 23** (removed from FULLY PRESENT only by Grok's travel-vocabulary audit; the travel-vocabulary fix shipped EE 3436 in demo368).
+- **Median inception→fully-present: 264 EE** (n=26; every completed row verified at the EE 3080 census on the programme inception EE 2816*, reconstructed — the per-row ledger now stands in `cadence-data.md` under "Immersion ledger").
+- **Oldest open rows:** all 103 not-fully-present rows carry the programme inception EE 2816* in the ledger — age **660 EE** at this snapshot (EE 3476). Nearest completions: the 15 one-leg rows named in the ledger (rows 2, 12, 14, 18, 31, 47, 65, 66, 84, 87, 94, 96, 102, 124, B-1); row 47's missing leg has shipped and awaits only its re-score.
+- **Live build:** demo369, NF_SHIP_EE:3460, staged and deployed live, PROVISIONAL (unverified in play) — verified in the EE 3489 loop tick: awsbox staging == webroot at NF_SHIP_EE:3460, fox.phext.io HTTP 200 byte-identical to the lite artifact.
+- **Remaining gap: 103 rows** not fully present (129 − 26). Census gap by leg (EE 3080): shape 87, smell 79, time 36, touch 34, sound 27, sight 2.
+
+## Delay ledger — 2026-12-08, ranked by EE cost
+
+1. **No re-score on census-row ships — the day's largest delay cause against the headline target.** Three ships landed exactly the legs three census rows were missing (rows 47, 95, 23) and none carried a per-row re-score, so verified FULLY PRESENT movement is +0 and the count's last verification (EE 3080) is 396 EE old at snapshot. The 103 open rows aged 207 EE since the EE 3270 pass with zero verified movement — the delay is in the verification leg of the pipeline, not in building: the three items themselves ran 2–6 EE built→shipped once built.
+2. **Ship 30 consumer-gate marathon — 356 EE inception→deploy-ready (SPARKS, 3051 → 3407), the largest single-item delay on the books.** Today's segment was EE 3270 → 3407 = 137 EE, of which harness fixes #2–#16 (EE 3300–3404, demo346→demo361, fifteen fix builds) cleared a standing Jenkins failure set that was never charged to the SPARKS feature itself; the gate passed only at b323 (337/0/0). The feature was built at inception (0 EE inception→built); the entire delay is gate/harness.
+3. **TRAVEL-VOCAB ship blocked by the hatch egress failure — ~13 EE (EE 3437–3449).** Stamped and gate-green at EE 3436, the ship's stage/deploy legs could not run while hatch-egress-proxy closed every tailnet CONNECT; they completed EE 3451–3452 when the tunnel restored. An infrastructure delay, charged to the surface, not the build.
+4. **Idle queue after the Seas ship — 16 EE at snapshot (EE 3460 → 3476) and counting.** The directed behind-queue is fully consumed (Row 95, TRAVEL-VOCAB, Seas all shipped today; Row 90 was no-build) and player ideas stand genuinely empty across 35 consecutive verified harvests. A queue-emptiness wait, as on 2026-12-07 — smaller today because the queue had work until EE 3460.
+
+## Optimizations enacted
+
+- **EE 3476 (this pass): `cadence/GATE-RULES.md` gains Rule 18 — a census-row ship carries its row's re-score.** A ship whose item names or touches a Total Immersion census row records that row's strict six-channel re-score in its ship entry; without it the ship books no FULLY PRESENT movement and the cadence pass names the unbooked rows. Closes ledger item 1 at the mechanism: the legs are already being built and shipped — the missing step was the re-score riding the same ship entry, which costs one seat-pass per ship instead of a 396-EE-stale census.
+- **Also enacted in this pass's bookkeeping:** the per-row immersion ledger now stands in `cadence-data.md` (26 fully-present rows with fully-present EE 3080 and span 264 EE; 103 open rows with age), so the headline metric is computed from the data file, not re-derived per pass.
+- **Ruling needed:** none new. Played verdicts on the PROVISIONAL ships remain Will's step and are not counted in the metric; the stress rung-4 clean HELD re-run (host-charged at EE 3412/3423/3436/3460) remains owed by the loop.
+
+## Sources
+
+DEV-LOOP-LOG.md EE 3270–3489 entries (Ship 30 gate series EE 3300–3407, Row 47 SM EE 3407–3412, Row 95 EE 3418–3426, TRAVEL-VOCAB EE 3426–3452, Seas EE 3453–3461, idle ticks EE 3461–3489); git log origin/exo (stamps demo363 da78bb9, demo364 7808a3b, demo368 eddcbcb, demo369 ce058ca, HEAD ce058ca); immersion-census-ee3080/RESULT.md + ROWLIST.md (26 fully-present rows, one-leg list, gap by leg); ~/memory/2026-12-08.md ship lines. Reconstructed stamps (`*`) as named per row in `cadence-data.md`.

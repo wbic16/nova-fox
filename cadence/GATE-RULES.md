@@ -117,3 +117,8 @@ When a consumer ship gate holds one or more items, the baseline triage run (the 
 ## Rule 17 — A stamp is not a ship (EE 3270 cadence shrink)
 
 Born from two stamps in one window that were not ships: SPARKS demo335 (stamped NF_SHIP_EE:3086, never staged, parked EE 3103 after five Jenkins FAILURE gates) and BOSS-IMMUNITY demo341 (stamped NF_SHIP_EE:3128, Jenkins b302 FAILED, never staged; truly deploy-ready only at demo345, EE 3153). An NF_SHIP_EE stamp alone never counts an item deploy-ready: deploy-ready requires the stage leg — awsbox staging, hash-verified at both ends — recorded in the same ship window. A stamped-but-unstaged item is marked FALSE-READY in cadence-data.md the same day it is found, and its delay keeps counting until it is truly deploy-ready.
+
+
+## Rule 18 — A census-row ship carries its row's re-score (EE 3476 cadence shrink)
+
+Born from 2026-12-08: three ships landed legs on Total Immersion census rows — Row 47 SM (demo363, EE 3412; the Sm leg was row 47's only missing leg at the EE 3080 census), the Row 95 countdown reader (demo364, EE 3423; the census defect was a state-only countdown with no reader), and TRAVEL-VOCAB (demo368, EE 3436; the travel-vocabulary fix behind row 23's removal from FULLY PRESENT) — and none of the three ship entries carries a per-row six-channel re-score, so the cadence ledger could book zero verified immersion movement for the day. When a shipped item names or touches a census row, its ship entry records that row's strict six-channel re-score against the shipped tree (each leg present/absent, in the census's terms). A ship without the re-score books no FULLY PRESENT movement, and the cadence pass names the unbooked rows.
