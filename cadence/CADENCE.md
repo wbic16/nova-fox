@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-08.png`.
+Graph: `cadence-2026-12-09.png`.
 
-Status: updated for 2026-12-08, snapshot at **EE 3476** (previous snapshot EE 3270, 2026-12-07).
+Status: updated for 2026-12-09, snapshot at **EE 3682** (previous snapshot EE 3476, 2026-12-08).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -703,3 +703,42 @@ DEV-LOOP-LOG.md EE 3066–3270 entries (Ships 25–30, EE 3103 park, EE 3125 reb
 ## Sources
 
 DEV-LOOP-LOG.md EE 3270–3489 entries (Ship 30 gate series EE 3300–3407, Row 47 SM EE 3407–3412, Row 95 EE 3418–3426, TRAVEL-VOCAB EE 3426–3452, Seas EE 3453–3461, idle ticks EE 3461–3489); git log origin/exo (stamps demo363 da78bb9, demo364 7808a3b, demo368 eddcbcb, demo369 ce058ca, HEAD ce058ca); immersion-census-ee3080/RESULT.md + ROWLIST.md (26 fully-present rows, one-leg list, gap by leg); ~/memory/2026-12-08.md ship lines. Reconstructed stamps (`*`) as named per row in `cadence-data.md`.
+
+## 2026-12-09 — the table (items completed since the EE 3476 snapshot)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| BOSS-IMMUNITY restoration patch (Grok, demo369 base) | 3513 | 3526 | - | - | 13 | - | BUILT, NOT LANDED — patch ready for review; commit to grok-tools exo outstanding (see below) |
+
+## Day summary (EE 3682 snapshot)
+
+- **Items tracked: 188** — 185 built, 181 deploy-ready. (EE 3476: 187 / 184 / 181.)
+- **Median inception→built: 3 EE** (n=185). Previous snapshot: 3 EE. Unchanged.
+- **Median inception→deploy-ready: 15 EE** (n=181). Previous snapshot: 15 EE. Unchanged — no item reached deploy-ready today.
+- **Trend: a zero-ship day.** No ship closed, no item was chosen, and origin/exo did not move (HEAD 8b42fb4, unmoved since EE 3504 per the loop's hub-verified ticks): the dev loop ran HARVEST+CHOOSE idle-complete all day — 414 consecutive verified harvests with player ideas genuinely empty at the last tick read (log label EE 3868, computed EE 3682). The day's only completed pipeline item is Grok's BOSS-IMMUNITY restoration patch, built outside the loop and stranded at its landing leg (ledger item 2).
+- **FALSE-READY: none new.** Nothing was declared deploy-ready today. Two played findings from Grok's fun pass 25 on the live demo369 are named plainly and do NOT reopen a ready stamp, per the F-GAME-123 precedent (a regression in a later lineage incepts its own item): BOSS-IMMUNITY is missing from demo364–demo369 (a demo335 fork — demo345's boss gate/shutter/bounds/Heart crouch absent), and the SPARKS trail is not visible in play on demo369. The BOSS-IMMUNITY restoration is tracked as its own item above; no SPARKS restoration item stands in any record read today.
+- **In flight at snapshot:** the BOSS-IMMUNITY restoration patch (built EE 3526, not landed); Will's fun-pass-25 sign-offs (below).
+
+## Total Immersion status (2026-12-09)
+
+- **FULLY PRESENT: 26 of 129** — last verified at **EE 3080** (immersion-census-ee3080/RESULT.md). No ship closed today and no re-score ran, so the count stands at that last verified value; it is not carried forward as a new verification.
+- **Day movement: +0 verified.** The three candidate completions named at EE 3476 (row 47 Sm leg shipped EE 3412, row 95 reader shipped EE 3423, row 23 travel-vocabulary fix shipped EE 3436) still stand unrescored — 602 EE since the census verification.
+- **Median inception→fully-present: 264 EE** (n=26, unchanged — no row completed verification today).
+- **Oldest open rows:** all 103 not-fully-present rows carry the programme inception EE 2816* in the ledger — age **866 EE** at this snapshot (EE 3682), +206 EE since the EE 3476 pass. Nearest completions remain the one-leg rows named in the ledger; rows 47/95/23 await only their re-score.
+- **Live build:** demo369, NF_SHIP_EE:3460 — verified in the loop ticks through the last tick read: awsbox staging == webroot at NF_SHIP_EE:3460, fox.phext.io HTTP 200 byte-identical to the lite artifact.
+- **Remaining gap: 103 rows** not fully present (129 − 26). Census gap by leg (EE 3080): shape 87, smell 79, time 36, touch 34, sound 27, sight 2.
+
+## Delay ledger — 2026-12-09, ranked by EE cost
+
+1. **Idle queue + no re-score — the day's largest delay cause against the headline target: 222 EE since the last ship (EE 3460 → EE 3682) with zero verified immersion movement.** The directed behind-queue is fully consumed, player ideas stand genuinely empty across 414 consecutive verified harvests, and the loop does not select an item from the census gap list (the same CHOOSE gap named at EE 3270). The 103 open rows aged +206 EE today; the three shipped-but-unrescored candidate completions are the cheapest movement available and the re-score leg is what is missing — Rule 19, enacted below.
+2. **BOSS-IMMUNITY restoration stranded at its landing leg — 156 EE built→not-landed at snapshot and counting (built EE 3526 → EE 3682).** Grok returned the patch ready for review (test3 4100/0, PIN-BOSS 4/0), but his box has no push credentials, his grok-tools clone has diverged (ahead1/behind1), and he ran out of disk space pushing data (destination unknown, per Will) — so the bundle (sha256 9b225024…) sits outside exo and no consumer can pick it up. A transport/credential cost, not a build cost: the build itself ran 13 EE inception→built.
+3. **Queue supply blocked on Will's fun-pass-25 sign-offs — pending since EE 3513 (169 EE).** Seven items named for his ruling in Grok's pass (holding the Joy objective past wake / patch 07 startIntro; widening the objective gate / stopping offers until wake; Workshop music silence; S-GLIMMER colour replacement; sign-in card removal; cutting AWEF/coin; adding the demo345 boss gate or post-168 ships to the 168) — no ruling recorded today in any record read.
+
+## Optimizations enacted
+
+- **EE 3682 (this pass): `cadence/GATE-RULES.md` gains Rule 19 — a re-score-only window does not wait for a ship.** When shipped-but-unrescored census legs stand and no ship has closed for 100 EE, the next consumer window runs the strict re-score of exactly those rows against the live build as its own entry — no build or ship required. Closes ledger item 1's verification leg at the mechanism: Rule 18 attached the re-score to ships, and a zero-ship day showed the re-score then never happens at all.
+- **Ruling needed (one line):** Will — the fun-pass-25 sign-offs (ledger item 3) are the only queue supply standing; the BOSS-IMMUNITY patch's grok-tools commit is a cloud-side landing leg, not a ruling.
+
+## Sources
+
+DEV-LOOP-LOG.md EE 3489–3868 entries (all HARVEST+CHOOSE idle-complete, player ideas genuinely empty; hub-verified collision checks: origin/exo == 8b42fb4 unmoved since EE 3504, awsbox staging == webroot at NF_SHIP_EE:3460); git log origin/exo (HEAD 8b42fb4, the EE 3476 cadence commit — no new commits today); ~/memory/2026-12-09.md (Grok fun pass 25 EE 3513; BOSS-IMMUNITY restoration dispatch 2026-12-09 02:12 CST and patch return EE 3526 with bundle sha256 9b225024d6ae9ad8f789269017e9742159bb0d8b4937d19de22c94e898427939, test3 4100/0, PIN-BOSS 4/0; Grok disk-space note); immersion-census-ee3080/RESULT.md (26 of 129, last verified EE 3080). Reconstructed stamps (`*`): the restoration dispatch EE 3515* is computed from its stated 02:12 CST time; it is named in the data row's source and is not used in any median (the item's inception is the EE 3513 fun pass that identified the regression).
