@@ -3348,7 +3348,58 @@ try {
     // and is removed again immediately, so the merge and door
     // sections below still meet the logged-out fox they assert.
     await evalJs("localStorage.setItem('nova-phox-token', JSON.stringify('e2e-console-token'))");
+    // PROBE-TRACE-SERIES (EE 4033, probe-trace-row60-ee4032): harness-only
+    // extension of the EE 3941 PROBE-TRACE for the straight probe. A
+    // read-only in-page sampler ticks every 250 ms while rift-straight
+    // runs and records (along, lat, y) per sample -- along/lat computed
+    // with world.js tunnelProgress's own formula against the live
+    // transit tunnel's near end -- plus the fox's onGround per sample.
+    // It never writes game state, never changes the walk, and no
+    // assertion or threshold changes: the check below is byte-identical.
+    // Pre-stated decision rules for the series: y drops/steps at the
+    // stall => floor/step mechanism; y flat + lat pinned at one value
+    // while along frozen => wall-wedge; along still creeping at exit
+    // => pace re-opened.
+    await evalJs(`(() => {
+      if (window.__ptStraight) clearInterval(window.__ptStraight.timer);
+      const w = { samples: [], timer: null };
+      window.__ptStraight = w;
+      w.timer = setInterval(() => {
+        try {
+          const S = window.NOVA_FOX3, st = S.state, T = st.transit;
+          let along = null, lat = null;
+          if (T && T.tunnel && T.tunnel.ends) {
+            const e = T.tunnel.ends.a.realmId === st.realm ? T.tunnel.ends.a
+              : (T.tunnel.ends.b.realmId === st.realm ? T.tunnel.ends.b : null);
+            if (e) {
+              const rx = st.pos.x - (e.mx + 0.5), rz = st.pos.z - (e.mz + 0.5);
+              along = rx * e.dx + rz * e.dz;
+              lat = rx * e.dz - rz * e.dx;
+            }
+          }
+          w.samples.push([along, lat, st.pos.y, st.onGround ? 1 : 0, T ? 1 : 0]);
+        } catch (e) { /* read-only sampler: a failed sample is skipped */ }
+      }, 250);
+      return true;
+    })()`);
     const straightOut = await conRun("rift-straight");
+    const ptStraight = await evalJs(`(() => {
+      const w = window.__ptStraight;
+      if (!w) return null;
+      clearInterval(w.timer);
+      return { samples: w.samples,
+        onGroundExit: !!window.NOVA_FOX3.state.onGround,
+        inTransitExit: !!window.NOVA_FOX3.state.transit };
+    })()`);
+    if (ptStraight && Array.isArray(ptStraight.samples)) {
+      const f3s = (n) => (typeof n === "number" && isFinite(n)) ? n.toFixed(3) : "na";
+      const inT = ptStraight.samples.filter((s) => s[4] === 1);
+      const triples = inT.map((s) => `${f3s(s[0])},${f3s(s[1])},${f3s(s[2])}`).join(";");
+      const groundBits = inT.map((s) => String(s[3])).join("");
+      console.log(`  .. PROBE-TRACE-SERIES straight: samples=${ptStraight.samples.length} transitSamples=${inT.length} onGroundExit=${ptStraight.onGroundExit} inTransitExit=${ptStraight.inTransitExit} onGroundBits=${groundBits} series=[${triples}]`);
+    } else {
+      console.log("  .. PROBE-TRACE-SERIES straight: samples=none (sampler did not install)");
+    }
     await evalJs("localStorage.removeItem('nova-phox-token')");
     check("console: straight probe crosses dead-center on flat ground",
       straightOut.includes("PASS") && straightOut.includes("crossed"),
