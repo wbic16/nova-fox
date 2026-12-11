@@ -2466,6 +2466,76 @@ function row60ModulesShapeFrame(input) {
 }
 // ROW60SMTA-END
 
+// ROW61SMTA-BEGIN
+// ---------- ROW 61 (EE 4046): F-GAME-98 license-key dialog --
+// the missing smell->colour (Sm) and taste->shape (Ta) legs.
+// Census (PACKET-3, demo333 numbering): Si/So/To/Ti present
+// on the feature's own seams -- the #authprompt card,
+// viewport-centred (Si), uiSound("accept") on the paid
+// answer (So), m4Touch(61) at the same answer (To), and
+// presentLicenseKey re-presented on the standing 20 s poll
+// (Ti, thin as the census found it). Two legs were short:
+//   Sm -- no colour of the key's own stood anywhere at the
+//   answer: the card is neutral chrome and the accept sound
+//   carries no class. The key's own stuff is named by its
+//   own touch: the row's M4 entry names its material
+//   fixed:M4 -- metal (IMPACT_MATERIALS.M4, "the key is
+//   metal", DERIVED in the record itself). GROK-1B's
+//   surface table names the metal purse S-METAL (coin /
+//   credit), and the M4B note holds the subject plainly:
+//   the coin and the license in hand are metal. So the
+//   key resolves that class through
+//   scentSurfaceClass("coin") -- the metal purse's own
+//   entry, no new surface-table row (SCENT_SURFACE_CLASS
+//   stays six, as the shipped rows hold it) -- and wears
+//   the hex from SCENT_CLASSES itself, never hand-written,
+//   never a state-marked class.
+//   Ta -- no shape of the key stood anywhere either: the
+//   dialog carried no M6 assignment. Now the key's own
+//   shape is resolved through the M6 resolver --
+//   shapeRecipe("credit", {twelfths}) -> family ANGULAR,
+//   primitive shield-hex, the facet-ring appendage: the
+//   metal token's own codified shape (the purse token's
+//   grammar, the same stock the key is made of) -- verb
+//   FILL, keyed to the feature's own quantity: the
+//   gateway's paid answer itself. A paid answer takes the
+//   key in hand and the token stands filled (12/12); an
+//   unpaid standing leaves it unfilled (0/12). TURN was
+//   rejected (the key's turn is its sound's own word --
+//   Q3's "the key turns" rides uiSound, and a shape verb
+//   is not a sound), SHRINK (consumed / eaten), NOTCH
+//   (stale / owed), SPLIT (broken / spent). No sixth verb.
+//   The fill is a RENDERING measure only: no license,
+//   session, entitlement or economy number moves -- the
+//   answer is read, never written. Pure (no DOM, no
+//   THREE, no clock): the caller supplies the answer.
+const ROW61_SMTA = { row: 61, legs: "Sm+Ta", kind: "license-key",
+  site: "presentLicenseKey's paid answer, drawn on the #authprompt card by row61RenderLicense; the standing 20 s poll re-presents the key" };
+const ROW61_KEY_SURFACE = "coin"; // the metal purse's surface entry: GROK-1B names coin/credit S-METAL, and the license in hand is metal (M4B)
+function row61LicenseScentClass() {
+  const cls = scentSurfaceClass(ROW61_KEY_SURFACE);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row61LicenseHex() {
+  const cls = row61LicenseScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row61LicenseShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st || typeof st.paid !== "boolean") return null;
+  const cls = row61LicenseScentClass();
+  if (!cls) return null;
+  const twelfths = st.paid ? 12 : 0;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row61LicenseHex(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    paid: st.paid, source: typeof st.source === "string" ? st.source : null };
+}
+// ROW61SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -6772,6 +6842,55 @@ async function backendProbe() {
   updateSyncLabel();
   return BACKEND.online;
 }
+
+// Row 61 Sm+Ta (EE 4046): the license key's drawn shield-hex
+// glyph, in the Row 60 DOM-glyph render idiom. The glyph is
+// the M6 credit token the resolver names for the key (the
+// ROW61SMTA block): a shield-hex outline with its facet
+// ring, whose fill rises by the frame's FILL measure (the
+// gateway's paid answer: taken in hand = filled 12/12),
+// the fill wearing the frame's own scent class at the
+// UI-accent cap (scentUiAccent: a class accent on the
+// glyph's own fill element, never a panel fill). Drawn at
+// the row's own event -- presentLicenseKey's paid answer,
+// beside the shipped accept sound and the M4 touch -- on
+// the #authprompt card itself, the row's Si surface; the
+// card may already have stepped aside (the load-time
+// presentation), in which case the frame is still recorded
+// and the glyph stands on the card when it next shows. The
+// frame is recorded in row61LicenseShapeLast and exposed
+// by the licenseShape61 play hook.
+var row61LicenseShapeLast;
+function row61RenderLicense(ans) {
+  const frame = row61LicenseShapeFrame(ans && typeof ans === "object" ? { paid: ans.paid === true, source: typeof ans.source === "string" ? ans.source : null } : null);
+  if (!frame) return null;
+  row61LicenseShapeLast = frame;
+  const host = typeof document !== "undefined" ? $("authprompt") : null;
+  if (!host || !host.querySelector) return frame;
+  let g = host.querySelector(".ba2-61-glyph");
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-61-glyph";
+    host.appendChild(g);
+  }
+  g.textContent = "";
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  g.style.cssText = "position:relative;width:40px;height:46px;margin:8px 0 2px 2px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);";
+  const fillEl = document.createElement("div");
+  fillEl.className = "ba2-61-fill";
+  fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+  const acc = scentUiAccent(frame.scentClass);
+  if (acc) fillEl.style.background = acc;
+  fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  g.appendChild(fillEl);
+  const ring = document.createElement("div");
+  ring.style.cssText = "position:absolute;inset:3px;border:2px solid rgba(207,224,255,0.9);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);";
+  g.appendChild(ring);
+  return frame;
+}
 // ---------- the license, presented on connect (W-3, build 42) -----------------
 // The global server validates the license key on connect — that
 // validation is the licensing enforcement mechanism (Will, EE
@@ -6815,6 +6934,7 @@ async function presentLicenseKey(explicitKey) {
     if (ans.paid) {
       sfx.uiSound("accept"); // Q3 (EE 2482): the key turns — on the gateway's answer, never on the click
       m4Touch(61, {}); // M4 (EE 2869): row 61 — the key taken in hand, on the same answer
+      row61RenderLicense(ans); // ROW61 (EE 4046): the key taken in hand stands in its own metal colour and token shape, on the same answer
       BACKEND.sessionPaid = true;
       BACKEND.sessionSource = ans.source;
       const wasPendingGift = !!eco.pendingGiftKey && key === eco.pendingGiftKey;
@@ -25165,6 +25285,7 @@ window.NOVA_FOX3 = {
   recoilShape58: (id) => row58RecoilFrameFor(id), // ROW58 (EE 4015): the Sm+Ta frame the monster's current recoil resolves, readable in play
   threatShape59: (id) => row59ThreatFrameFor(id), // ROW59 (EE 4020): the Sm+Ta frame the monster's current threat stance resolves, readable in play
   modulesShape60: () => row60ModulesShapeLast || null, // ROW60 (EE 4025): the Sm+Ta frame the modules section's current render resolves, readable in play
+  licenseShape61: () => row61LicenseShapeLast || null, // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
