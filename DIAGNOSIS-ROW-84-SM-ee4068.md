@@ -18,7 +18,7 @@ Demo369 carried no row-84 scent assignment: the search for `R84 / ROW-84 / row84
   - `row84FlashK(age, dist)` :1069 — `scentHaloK(0.75, dist) × (1 − age/450)²`; 0 before the strike, 0 at/after 450 ms, under M3's distance law and 0.85 cap.
   - `row84StruckScent(m, now)` :1077 — the event: records `ROW84_SEAMS[84]` and arms the flash (`row84StruckAt.set(m.id, now)`); returns the class or null.
 - Event wiring: `m5LandedStrikeRows` game3.js :975 calls `row84StruckScent` on the line after `if (m && m.kind === "bouncer") m5Seam(84, "own");` — one call site in all. `applyStrikeHit` and `tryStrike` call `m5LandedStrikeRows` only inside their landed branch (`(hurtSeq||0) > hurtBefore`), so a glance or dodge never fires it.
-- Runtime block `// ROW84-RUNTIME-BEGIN` game3.js :11018–11073, immediately before the syncBouncer section:
+- Runtime block `// ROW84-RUNTIME-BEGIN` game3.js :11018–11063, immediately before the syncBouncer section:
   - `row84HaloTexture()` :11025 — one shared radial CanvasTexture, made on first use.
   - `row84StepHalo(m, mesh, now)` :11039 — one additive THREE.Sprite per Bouncer mesh (created on first landed strike, parented to the mesh so it rides the bounce arc), colour = class hex, opacity = `row84FlashK`; hidden and record cleared when spent. The sprite lives outside `mesh.userData.mats`, so the S-DANGER heat lerp on the body never touches it and it never touches the body — red body, brass halo, hues never mix (colour must not lie). No light is created.
   - Called at the end of `syncBouncer` :11118, which `syncMonsterMeshes` runs for every visible Bouncer every frame.
