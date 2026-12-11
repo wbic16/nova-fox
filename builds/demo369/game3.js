@@ -2083,6 +2083,77 @@ function row55StrikeShapeFrame(input) {
 }
 // ROW55SMTA-END
 
+// ROW56SMTA-BEGIN
+// ---------- ROW 56 (EE 4000): F-GAME-93, F1 aggro truth -- the
+// missing smell->colour (Sm) and taste->shape (Ta) legs. Census
+// (PACKET-3, demo333 numbering): Si/So/To/Ti present on the
+// row's own seams -- the F1 aggro diagnostic panel and its
+// per-frame renderAggroDiag readout (Si), m5Seam(56,"ui",
+// "press") once per aggro flip (So), m4Touch(56) at
+// hurtPlayer's authored hit in m4HurtContact (To), and the
+// per-frame live distances aggroDiagRowsFor reports (Ti).
+// Two legs were short:
+//   Sm -- the only colour answer at aggro was the shared
+//   S-DANGER hit-heat / danger pulse every aggroed or struck
+//   monster wears (a state, shared by aggro and every hit),
+//   which the census refused as INDIRECT for rows 55-59. This
+//   row's own M4 entry names its material "kind": the aggroed
+//   thing itself. GROK-1B's kind table names that stuff, kind
+//   by kind. So the aggroed body answers in its OWN class,
+//   resolved at the flip, and the halo wears the class hex
+//   from SCENT_CLASSES itself, never a hand-written hex,
+//   never a state-marked class.
+//   Ta -- no M6 assignment existed for aggro: no shapeRecipe
+//   or M6 entry names this row (census). Here the aggro
+//   truth's shape is the aggroed kind's OWN silhouette,
+//   resolved through the M6 resolver at the flip itself,
+//   keyed to the row's own quantity -- the live count of
+//   aggro monsters in the realm at the flip, the same count
+//   the F1 readout's head line reports ("N aggro").
+// Verb choice: FILL, GROK-1C's measure verb (the B-1 / Row 33
+// / Row 55 precedent: a count fills its shape -- here the
+// shape is the kind's own BEAST silhouette, family BEAST, its
+// one-line silhouette key and monster-<kind> primitive,
+// filled in twelfths as the aggro count rises). FILL is not
+// owned at this event: Row 30's bubble admission at the same
+// edge is a touch, not a shape. NOTCH was rejected (Row 124's
+// mark cuts a struck body at a strike, not at an aggro flip),
+// TURN (a value shown on a token), SHRINK (consumed / eaten),
+// SPLIT (broken / spent). No sixth verb. The fill is a
+// RENDERING measure only: no aggro, damage or economy number
+// moves -- the count is read, never written. Pure (no DOM,
+// no THREE, no clock): the caller supplies kind and count.
+const ROW56_SMTA = { row: 56, legs: "Sm+Ta", kind: "aggro-flip",
+  site: "syncMonsterMeshes (the aggro flip beside m5Seam(56)): row56AggroFlip on the line beside the press line; drawn per frame by row56StepHalo from syncMonsterMeshes" };
+function row56AggroScentClass(kind) {
+  const cls = typeof kind === "string" ? scentClassFor(kind) : null;
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row56AggroHex(kind) {
+  const cls = row56AggroScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row56AggroShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const kind = typeof st.kind === "string" ? st.kind : null;
+  if (!kind) return null;
+  const countRaw = Number(st.aggroCount);
+  if (!isFinite(countRaw)) return null;
+  const aggroCount = Math.floor(countRaw);
+  if (aggroCount <= 0) return null;
+  const cls = row56AggroScentClass(kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const filledSegments = Math.min(12, aggroCount);
+  return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row56AggroHex(kind),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    fill: filledSegments / 12, segments: 12, filledSegments, aggroCount, kind };
+}
+// ROW56SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -11876,6 +11947,93 @@ function syncPrince(m, mesh, now, dt) {
   }
 }
 
+// ROW56-RUNTIME-BEGIN
+// ROW 56 (EE 4000): the aggroed body's own-class halo. One shared
+// radial texture, made on first use (the Row 55/84 idiom). One
+// sprite per aggroed mesh, made on that monster's first aggro
+// flip and parented to the mesh. The sprite is tinted with the
+// frame's class hex (Sm) and scaled by the frame's FILL measure
+// (Ta: row56HaloScale), and the frame is recorded on the mesh
+// (userData.aggroShape56) while aggro holds. Hidden whenever
+// aggro drops; at rest the step is one Map read per monster per
+// frame. Separate from the S-DANGER hit-heat: the halo is its
+// own additive sprite, outside mesh.userData.mats, so the heat
+// loop's red lerp never touches it.
+const ROW56_HALO_TIER = 0.6;   // DERIVED: the halo weight while aggro holds (the Row 55 flash tier, held for the state's own length)
+const ROW56_HALO_SIZE = 2.4;   // DERIVED: halo disk diameter, blocks (a body plus a rim, the Row 55/84 measure)
+const ROW56_HALO_Y = 0.9;      // DERIVED: a body's centre, mesh-local
+const ROW56_SEAMS = {};
+const row56AggroFrame = new Map(); // monster id -> the Sm+Ta frame its latest aggro flip resolved
+const row56AggroSeen = new Set();  // monster ids whose current aggro the recorder has already answered (its own rising edge, independent of the M5 line the standing PIN-M5-rows guard pins byte-exact)
+// The row's event: m's aggro flip. Resolves the frame from the
+// flip's own facts (the aggroed kind; the live aggro count in
+// this realm at the flip), records the row. Null: unclassed.
+function row56AggroFlip(m, now) {
+  if (!m || m.id === null || m.id === undefined) return null;
+  if (!m.aggro) { row56AggroSeen.delete(m.id); return null; }
+  if (row56AggroSeen.has(m.id)) return row56AggroFrame.get(m.id) || null;
+  row56AggroSeen.add(m.id);
+  let aggroCount = 0;
+  for (const o of sub.monsters) { if (o && o.alive && o.realmId === state.realm && (o.engaged || o.aggro)) aggroCount++; }
+  const frame = row56AggroShapeFrame({ kind: m.kind, aggroCount });
+  if (!frame) return null;
+  ROW56_SEAMS[56] = (ROW56_SEAMS[56] || 0) + 1;
+  row56AggroFrame.set(m.id, frame);
+  return frame;
+}
+function row56AggroFrameFor(id) { return row56AggroFrame.get(id) || null; }
+// The halo strength while aggro holds, at `distBlocks` from the
+// fox: M3's k = tier x ramp (capped 0.85), held for the state.
+function row56AggroK(distBlocks) {
+  return scentHaloK(ROW56_HALO_TIER, distBlocks);
+}
+// The halo's drawn size for a frame: the FILL measure stands the
+// halo fuller as the aggro count fills its twelfths.
+function row56HaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW56_HALO_SIZE * (0.75 + 0.45 * fill);
+}
+let row56HaloTex = null;
+function row56HaloTexture() {
+  if (row56HaloTex) return row56HaloTex;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const cx = cv.getContext("2d");
+  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  cx.fillStyle = gr;
+  cx.fillRect(0, 0, 64, 64);
+  row56HaloTex = new THREE.CanvasTexture(cv);
+  return row56HaloTex;
+}
+function row56StepHalo(m, mesh, now) {
+  const u = mesh.userData;
+  const frame = (m.aggro || m.engaged) ? (row56AggroFrame.get(m.id) || null) : null;
+  if (!frame) {
+    if (!m.aggro && !m.engaged) row56AggroFrame.delete(m.id);
+    if (u.row56Halo) u.row56Halo.visible = false;
+    u.aggroShape56 = null;
+    return;
+  }
+  const k = row56AggroK(monsterDistFor(m, state.pos, monsterWorldPos));
+  if (!(k > 0)) { if (u.row56Halo) u.row56Halo.visible = false; u.aggroShape56 = null; return; }
+  if (!u.row56Halo) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row56HaloTexture(), color: frame.hex, transparent: true,
+      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, ROW56_HALO_Y, 0);
+    sp.scale.setScalar(row56HaloScale(frame));
+    sp.userData.row56 = true;
+    mesh.add(sp);
+    u.row56Halo = sp;
+  }
+  u.row56Halo.visible = true;
+  u.row56Halo.material.opacity = k;
+  u.aggroShape56 = frame;
+}
+// ROW56-RUNTIME-END
+
 // ROW55-RUNTIME-BEGIN
 // ROW 55 (EE 3996): the struck body's own-class halo. One shared
 // radial texture, made on first use (the Row 84 idiom). One sprite
@@ -12158,6 +12316,7 @@ function syncMonsterMeshes(dt) {
     seen.add(m.id);
     if (m.kind === "flicker") whistlerKeepingTick(m, sub.monsterVisible(m), dt); // THE KEEPING: his age and commit run FIRST, so the whistle, the halo and the rime below all read the stage this frame has settled
     if (m.aggro && !m._m5Aggro) { m._m5Aggro = true; m5Seam(56, "ui", "press"); } else if (!m.aggro) m._m5Aggro = false; // M5 (EE 2869) row 56 (F-GAME-93): the aggro flip has a voice - the press tick, once per flip
+    if (typeof row56AggroFlip === "function") row56AggroFlip(m, typeof performance !== "undefined" ? performance.now() : 0); // ROW56 (EE 4000): the aggro flip answers in the aggroed kind's own scent class and its own silhouette frame (Sm+Ta) - apart from the shared S-DANGER heat; the recorder itself keeps the rising edge (its own seen set), so this line may run every frame // M5 (EE 2869) row 56 (F-GAME-93): the aggro flip has a voice - the press tick, once per flip
     { // M4b (EE 2876): row 30 — the bubble's edge is touched at admission (the engaged/aggro edge)
       const adm = !!(m.engaged || m.aggro);
       if (adm && !m4bAdmitted.has(m.id)) { m4bAdmitted.add(m.id); m4bTouch(30, { kind: m.kind }); }
@@ -12401,6 +12560,7 @@ function syncMonsterMeshes(dt) {
         if (notch124 && notch124.active) wedge124.scale.setScalar(notch124.wedgeScale);
       }
       mesh.userData.strikeNotch = notch124 && notch124.active ? notch124 : null;
+      row56StepHalo(m, mesh, now); // ROW56 (EE 4000): the aggroed body's own-class halo, while aggro holds
       row55StepHalo(m, mesh, now); // ROW55 (EE 3996): the struck body's own-class halo, while a landed strike's flash lasts
       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
       // F-GAME-41: the rendered facing IS the subspace heading —
@@ -24459,6 +24619,7 @@ window.NOVA_FOX3 = {
     lastSet: xsLastSet }),
   sandSet: () => { trySandSet(); return { held: xsSandSkill.held, flux: eco.tokens, lastSet: xsLastSet }; },
   sandSetShape51: () => lastFloaterShape51,
+  aggroShape56: (id) => row56AggroFrameFor(id), // ROW56 (EE 4000): the latest aggro-flip Sm+Ta frame for a monster id, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
