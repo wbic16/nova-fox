@@ -35,7 +35,7 @@ Row 12 was missing exactly Ti (census EE 3080). Not already complete in demo369:
 2. **Fail-on-baseline tree is demo368** (immediate predecessor of demo369) instead of demo345. PIN-R12TI-B's expected set: 1–5 fail by name; GUARDs 6, 7 pass.
 3. **PIN-R12TI-6 restated in self-containment form**: the EE 3272 guard compared world.js byte-for-byte against demo345; demo369's world.js differs from demo368's (sha256 58d8dd73… vs 00d935f8…) by demo369's own shipped delta, so a byte comparison would fail on shipped work, not on this item. The adapted guard proves world.js carries no beat reference on either tree and the base emissive 0.3 stands. The `COLLECT_BEAT_BASE === 0.3` clause moved from PIN-6 into PIN-R12TI-3 (it is leg-dependent, not a guard). Same adaptation class as Row 2's PIN-R2SM-4 (EE 4053).
 4. **PIN-R12TI-7 (GUARD) added** — re-verifies the other five legs at demo369 sites; passes in-tree and on pristine demo368.
-5. game3.js delta is +4/−0 (vs +3 in EE 3272) because the sync beat comment line carries the port tag on its own line, as in the original; collectibles.js +26 matches the original block size.
+5. game3.js delta is +4/−0 and collectibles.js +26 — both match the EE 3272 delta's line counts exactly.
 
 ## Not verified (honest limits)
 - **Not played.** No browser automation at producer level; pins run the pure terms and read the wiring from source. Visibility of the beat on a standing figure is consumer e2e / human-eyes evidence, not claimed here.
