@@ -73570,6 +73570,79 @@ function row56AggroShapeFrame(input) {
 }
 // ROW56SMTA-END
 
+// ROW57SMTA-BEGIN
+// ---------- ROW 57 (EE 4010): F-GAME-94, monsters wear their
+// hits -- the missing smell->colour (Sm) and taste->shape (Ta)
+// legs. Census (PACKET-3, demo333 numbering): Si/So/To/Ti
+// present on the row's own seams -- one HP bar sprite per
+// fighting monster (Si), the A1 landed-strike sound at
+// m5LandedStrikeRows' m5Seam(57,"own") (So), m4Touch(57) in
+// m4StrikeContact (To), and the bar following the fight and
+// clearing with it (Ti). Two legs were short:
+//   Sm -- the only colour answer at a hit was the shared
+//   S-DANGER hit-heat every struck monster wears (a state,
+//   shared by aggro and every hit), which the census refused
+//   as INDIRECT for rows 55-59. This row's own M4 entry names
+//   its material "kind": the fighting thing itself. GROK-1B's
+//   kind table names that stuff, kind by kind. So the bar the
+//   monster wears answers in its OWN class: the fill is tinted
+//   with the class hex from SCENT_CLASSES itself, never a
+//   hand-written hex, never a state-marked class.
+//   Ta -- the HP bar's fill was a measure, but it was not
+//   drawn through the M6 fill grammar (census). Here the
+//   bar's own measure -- the monster's HP fraction, hp/maxHp,
+//   the very fraction monsterHpBar reports -- is resolved
+//   through the M6 resolver at every bar sync: the fighting
+//   kind's OWN silhouette, family BEAST, filled in twelfths
+//   of the fraction that remains.
+// Verb choice: FILL, GROK-1C's measure verb (the Row 55/56
+// precedent: a quantity fills its shape -- here the shape is
+// the kind's own BEAST silhouette and the quantity is the
+// monster's remaining HP, the bar's own measure). NOTCH was
+// rejected (Row 124's mark cuts a struck body at a strike;
+// this row's surface is the bar, not a cut), TURN (a value
+// shown on a token), SHRINK (consumed / eaten), SPLIT
+// (broken / spent). No sixth verb. The fill is a RENDERING
+// measure only: no HP, damage or economy number moves -- hp
+// and maxHp are read, never written. Pure (no DOM, no THREE,
+// no clock): the caller supplies kind, hp and maxHp.
+const ROW57_SMTA = { row: 57, legs: "Sm+Ta", kind: "hp-bar",
+  site: "syncHpBarSprite (the F-GAME-94 HP bar): row57HpShapeFrame resolved from the bar's own hp/maxHp at every sync; drawn by drawHpBarSprite, whose fill wears the frame's class tint; hook hpShape57" };
+function row57HpScentClass(kind) {
+  const cls = typeof kind === "string" ? scentClassFor(kind) : null;
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row57HpHex(kind) {
+  const cls = row57HpScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row57HpTintCss(frame) {
+  return frame && typeof frame.hex === "number" ? "#" + frame.hex.toString(16).padStart(6, "0") : null;
+}
+function row57HpShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const kind = typeof st.kind === "string" ? st.kind : null;
+  if (!kind) return null;
+  const hpRaw = Number(st.hp), maxRaw = Number(st.maxHp);
+  if (!isFinite(hpRaw) || !isFinite(maxRaw)) return null;
+  const maxHp = Math.floor(maxRaw);
+  if (maxHp <= 0) return null;
+  const hp = Math.min(maxHp, Math.floor(hpRaw));
+  if (hp <= 0) return null;
+  const cls = row57HpScentClass(kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const frac = hp / maxHp;
+  const filledSegments = Math.min(12, Math.max(1, Math.round(frac * 12)));
+  return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row57HpHex(kind),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    fill: filledSegments / 12, segments: 12, filledSegments, hp, maxHp, frac, kind };
+}
+// ROW57SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -81589,14 +81662,26 @@ function foxWeaponDamage() {
     : state.weapon === "sword" ? ITEM_DEFS.sword : null;
   return w ? w.damage : 1;
 }
-function drawHpBarSprite(rec, bar, recTicks = 0, recTotal = 0) {
+// ROW57-RUNTIME-BEGIN
+// ROW 57 (EE 4010): the frame the bar currently wears, per
+// monster id -- read off the bar's own record (hpBarSprites),
+// so it clears with the bar itself: no bar standing, no frame.
+function row57HpFrameFor(id) {
+  const rec = hpBarSprites.get(id);
+  return rec ? (rec.hpShape57 || null) : null;
+}
+// ROW57-RUNTIME-END
+
+function drawHpBarSprite(rec, bar, recTicks = 0, recTotal = 0, tintCss57 = null) {
   const { ctx, canvas } = rec;
   const W = canvas.width, H = canvas.height;
   ctx.clearRect(0, 0, W, H);
+  // ROW57 (EE 4010): the fill wears the fighting kind's own GROK-1B class tint (Sm) when a frame resolved; the shipped cyan is the fallback for an unclassed kind only.
+  const fillCss57 = tintCss57 || MONSTER_HP_BAR.fillColor;
   ctx.fillStyle = MONSTER_HP_BAR.emptyColor;
   ctx.fillRect(0, 4, W, H - 8);
   const segW = W / bar.maxHp;
-  ctx.fillStyle = MONSTER_HP_BAR.fillColor;
+  ctx.fillStyle = fillCss57;
   for (let i = 0; i < bar.maxHp; i++) {
     if (!bar.segments[i]) continue;
     ctx.fillRect(i * segW + 1, 5, Math.max(1, segW - 2), H - 10);
@@ -81616,7 +81701,7 @@ function drawHpBarSprite(rec, bar, recTicks = 0, recTotal = 0) {
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = MONSTER_HP_BAR.emptyColor;
     ctx.fillRect(0, 2, W, 14);
-    ctx.fillStyle = MONSTER_HP_BAR.fillColor;
+    ctx.fillStyle = fillCss57;
     for (let i = 0; i < bar.maxHp; i++) {
       if (!bar.segments[i]) continue;
       ctx.fillRect(i * segW + 1, 3, Math.max(1, segW - 2), 12);
@@ -81648,10 +81733,13 @@ function syncHpBarSprite(m) {
     rec = { sprite, canvas, ctx: canvas.getContext("2d"), tex, key: "" };
     hpBarSprites.set(m.id, rec);
   }
+  const frame57 = row57HpShapeFrame({ kind: m.kind, hp: bar.hp, maxHp: bar.maxHp }); // ROW57 (EE 4010): the bar's own measure resolved through the M6 fill grammar (Ta), in the fighting kind's own class (Sm)
   const recTicks = recoveryTicksFor(m, sub.tickCount);
   const recTotal = m._recoveryTotalTicks || recTicks;
-  const key = `${bar.hp}/${bar.maxHp}/${bar.damage}/${recTicks}/${recTotal}`;
-  if (rec.key !== key) { drawHpBarSprite(rec, bar, recTicks, recTotal); rec.key = key; }
+  const key = `${bar.hp}/${bar.maxHp}/${bar.damage}/${recTicks}/${recTotal}/${frame57 ? frame57.filledSegments : 0}/${frame57 ? frame57.hex : "ship"}`; // ROW57 (EE 4010): the frame's FILL measure rides the redraw key, so the bar redraws as the fill grammar's twelfths move
+  if (rec.key !== key) { drawHpBarSprite(rec, bar, recTicks, recTotal, frame57 ? row57HpTintCss(frame57) : null); rec.key = key; }
+  rec.hpShape57 = frame57; // ROW57 (EE 4010): the frame is recorded on the bar's own record
+  rec.sprite.userData.hpShape57 = frame57; // ROW57 (EE 4010): ... and on the bar sprite's own userData, readable in play via the hpShape57 hook
   const p = monsterWorldPos(m);
   rec.sprite.position.set(p.x, p.y + bar.yOffset, p.z);
   rec.sprite.scale.set(bar.width, bar.height, 1);
@@ -96036,6 +96124,7 @@ window.NOVA_FOX3 = {
   sandSet: () => { trySandSet(); return { held: xsSandSkill.held, flux: eco.tokens, lastSet: xsLastSet }; },
   sandSetShape51: () => lastFloaterShape51,
   aggroShape56: (id) => row56AggroFrameFor(id), // ROW56 (EE 4000): the latest aggro-flip Sm+Ta frame for a monster id, readable in play
+  hpShape57: (id) => row57HpFrameFor(id), // ROW57 (EE 4010): the Sm+Ta frame the monster's HP bar currently wears, readable in play (null when no bar stands)
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
