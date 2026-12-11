@@ -71366,6 +71366,71 @@ function row1DoorShapeFrame(input) {
 }
 // ROW1TA-END
 
+// ROW15TATI-BEGIN
+// ---------- ROW 15 (EE 3927): BA-1 proving report, "By hand on the
+// glass" (kind provingtouch) -- the missing taste->shape (Ta) and TIME
+// (Ti) legs. Census (EE 3080, PACKET-1): Si/So/To/Sm present on the
+// section's own seams; Ta was data-only -- BA-1's header says "no
+// family glyph exists in the tree" and ba1RenderProving set
+// sec.dataset.family only; Ti was absent -- ba1CheckRecord answers
+// null (PIN-BA1-5 guards that verbatim: the outside ways keep no
+// record the page may read) and the standing 20 s poll only repainted
+// other features' counters, so the row's own record never changed.
+// Ta: the section now carries a rendered figure glyph. BA-1 names this
+// section's shapeFamily FIGURE; the glyph is the M6 resolver's own
+// figure (shapeRecipe("figure", {id}) -> primitive "figure", the
+// descriptor's proportions and appendages, family FIGURE), drawn in
+// the section as a standing figure whose rise FILLs in twelfths --
+// keyed through the credit resolver, as rows 1 and 14 key their
+// measures -- one twelfth per door crossed this visit, and only once
+// the touch has woken (an unwoken hand has not reached the glass, so
+// the figure stands unfilled). Verb: FILL only; TURN (a token's
+// facing), SHRINK (consumed), NOTCH (stale/owed) and SPLIT (broken)
+// are not this section's states. No sixth verb.
+// Ti: the section keeps its OWN session record (the row 32 slope-log
+// and row 14 renewal idiom: session-only, in memory, never stored):
+// the moment the report is first opened this visit, and one renewal
+// per tick of the standing 20 s poll while it stands open.
+// row15TouchTimeFrame reads that record against the live epoch clock
+// (epochEE, world.js): the record ages, its opening epoch is named,
+// and the seam's phase fills across the 20 s between renewals. It
+// claims no outside check: the descriptor's first line still says
+// the way has not been checked yet this visit.
+// Pure (no DOM, no THREE, no clock of its own): callers supply the
+// facts, the times and the epoch reader.
+const ROW15_TATI = { row: 15, legs: "Ta+Ti", kind: "provingtouch", family: "FIGURE", verb: "FILL",
+  site: "ba1RenderProving draws the figure glyph in the provingtouch section via row15RenderSection from row15ProvingShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1TouchRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as touchTime" };
+const ROW15_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW15_GLYPH_ID = "provingtouch"; // the figure descriptor's own id: this section
+function row15ProvingShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const fig = shapeRecipe("figure", { id: ROW15_GLYPH_ID });
+  if (!fig) return null;
+  let crossings = Math.floor(Number(st.crossings) || 0); if (!(crossings > 0)) crossings = 0;
+  const woke = !!st.touchWoke;
+  const twelfths = woke ? Math.min(12, crossings) : 0;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: fig.family, primitive: fig.primitive,
+    proportions: fig.proportions, appendages: fig.appendages.slice(), archetype: fig.archetype,
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    crossings, touchWoke: woke };
+}
+function row15TouchTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
+  const opened = Number(openedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let ticks = Math.floor(Number(seams) || 0); if (!(ticks > 0)) ticks = 0;
+  const seamAt = Number.isFinite(Number(seamAtMs)) && Number(seamAtMs) > 0 ? Number(seamAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - seamAt) / ROW15_SEAM_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, ticks, phase,
+    nextS: Math.max(0, Math.ceil((ROW15_SEAM_MS - (now - seamAt)) / 1000)) };
+}
+// ROW15TATI-END
+
 // ROWB1-BEGIN
 // ---------- ROW B-1 (EE 4047 sequential): Gameplay #5,
 // dopamine D2+D3 — the missing taste->shape (Ta) leg. Census
@@ -71587,6 +71652,13 @@ function ba1ProvingRecipe(kind, f) {
     else lines.push("No touch has reached the hand controls this visit.");
     const c = f ? ba1Count(f.crossings) : 0;
     lines.push(c > 0 ? `Crossed through a door ${ba1Times(c)} so far.` : "No door crossed yet.");
+    const tt = f && f.touchTime && typeof f.touchTime === "object" ? f.touchTime : null;
+    if (tt) { // Row 15 Ti (EE 3927): the section's own session record, spoken in its numbers
+      const age = ba1Count(tt.ageS), next = ba1Count(tt.nextS), ticks = ba1Count(tt.ticks);
+      const epochBit = Number.isFinite(+tt.openedEE) ? `, in epoch ${Math.floor(+tt.openedEE)},` : "";
+      lines.push(age < 1 ? `This report was opened just now${epochBit} and it ages as you read it.` : `This report was opened ${age} ${age === 1 ? "second" : "seconds"} ago${epochBit} and it ages as you read it.`);
+      lines.push(ticks > 0 ? `The standing re-read has renewed this section ${ba1Times(ticks)}; the next falls in ${next} ${next === 1 ? "second" : "seconds"}.` : `The standing re-read will renew this section; the next falls in ${next} ${next === 1 ? "second" : "seconds"}.`);
+    }
   } else if (kind === "provingladder") {
     if (f && Number.isFinite(+f.credits)) {
       const cr = ba1Count(f.credits), r = ba1Count(f.rungs), rt = ba1Count(f.rungsTotal), sp = ba1Count(f.ladderSpent);
@@ -81777,9 +81849,32 @@ function ba1Crossings() {
   for (const e of snapshotIndex) if (e && e.trigger === "cross") n++;
   return n;
 }
+// Row 15 Ti (EE 3927): the provingtouch section's OWN session record --
+// when this report was first opened this visit, and the standing poll's
+// renewals since. Session-only, in memory, never stored; it is not the
+// outside ways' check record (ba1CheckRecord above still answers null,
+// as PIN-BA1-5 guards). var, no initializer (hoisted, the ba2PartsSeam
+// idiom): the facts reader runs at the menu's first open.
+var ba1TouchOpenedAt, ba1TouchSeamAt, ba1TouchSeams;
+function ba1TouchNoteOpen(now) {
+  if (!Number.isFinite(ba1TouchOpenedAt)) { ba1TouchOpenedAt = now; ba1TouchSeamAt = now; ba1TouchSeams = 0; }
+  return ba1TouchOpenedAt;
+}
+function ba1TouchRenew(now) { // at each tick of the standing 20 s poll: the section's record renews, then the poll re-reads it
+  if (!Number.isFinite(ba1TouchOpenedAt)) return false;
+  ba1TouchSeams = (Number.isFinite(ba1TouchSeams) ? ba1TouchSeams : 0) + 1;
+  ba1TouchSeamAt = now;
+  return true;
+}
+function ba1TouchTime(now) {
+  if (!Number.isFinite(ba1TouchOpenedAt)) return null;
+  return row15TouchTimeFrame(ba1TouchOpenedAt, ba1TouchSeams, ba1TouchSeamAt, now, typeof epochEE === "function" ? epochEE : null);
+}
 function ba1ProvingFacts(kind) {
   if (kind === "provingtouch") {
-    return { checks: ba1CheckRecord("touch"), touchWoke: !!(document.body && document.body.classList.contains("touch")), crossings: ba1Crossings() };
+    const now15 = Date.now();
+    ba1TouchNoteOpen(now15);
+    return { checks: ba1CheckRecord("touch"), touchWoke: !!(document.body && document.body.classList.contains("touch")), crossings: ba1Crossings(), touchTime: ba1TouchTime(now15) };
   }
   if (kind === "provingladder") {
     if (!eco) return { checks: ba1CheckRecord("ladder") };
@@ -81802,7 +81897,8 @@ function ba1RenderProving() {
   if (!host) return;
   host.textContent = "";
   for (const kind of BA1_PROVING_KINDS) {
-    const desc = surfaceRecipe(kind, ba1ProvingFacts(kind));
+    const facts = ba1ProvingFacts(kind);
+    const desc = surfaceRecipe(kind, facts);
     if (!desc) continue;
     const sec = document.createElement("div");
     sec.className = "provsec" + (desc.danger ? " danger" : "");
@@ -81820,9 +81916,63 @@ function ba1RenderProving() {
       d.textContent = line;
       sec.appendChild(d);
     }
+    if (kind === "provingtouch") row15RenderSection(sec, facts);
     host.appendChild(sec);
   }
 }
+
+// Row 15 Ta+Ti (EE 3927): the provingtouch section's rendered figure
+// glyph and seam-phase bar, drawn at every render of the report from
+// the section's own facts. The glyph is the M6 figure the resolver
+// names for this section (the ROW15TATI block): a standing figure --
+// round head, straight body, arms out when the descriptor carries
+// appendages -- whose rise fills from the feet up by the frame's FILL
+// fraction. The bar under it is the Ti seam phase, in the ba2phase
+// idiom (thin, neutral chrome, no class hex).
+var row15ProvingShapeLast;
+function row15RenderSection(sec, facts) {
+  const frame = row15ProvingShapeFrame(facts && typeof facts === "object" ? facts : null);
+  if (frame) {
+    row15ProvingShapeLast = frame;
+    const g = document.createElement("div");
+    g.className = "prov15-glyph";
+    g.dataset.shapeFamily = frame.family;
+    g.dataset.shapeVerb = frame.verb;
+    g.dataset.archetype = frame.archetype || "";
+    g.style.cssText = "position:relative;width:34px;height:44px;margin:4px 0 2px 2px;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "prov15-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;background:rgba(207,224,255,0.30);";
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+    g.appendChild(fillEl);
+    const head = document.createElement("div");
+    head.style.cssText = "position:absolute;left:11px;top:1px;width:10px;height:10px;border:2px solid #cfe0ff;border-radius:50%;";
+    g.appendChild(head);
+    const body = document.createElement("div");
+    body.style.cssText = "position:absolute;left:16px;top:14px;width:2px;height:28px;background:#cfe0ff;";
+    g.appendChild(body);
+    if (frame.appendages && frame.appendages.length) {
+      for (const side of [-1, 1]) {
+        const arm = document.createElement("div");
+        arm.style.cssText = "position:absolute;top:16px;width:2px;height:16px;background:#cfe0ff;";
+        arm.style.left = side < 0 ? "8px" : "24px";
+        arm.style.transform = `rotate(${side * 32}deg)`;
+        g.appendChild(arm);
+      }
+    }
+    sec.appendChild(g);
+  }
+  const tt = facts && facts.touchTime && typeof facts.touchTime === "object" ? facts.touchTime : null;
+  if (tt) {
+    const bar = document.createElement("div");
+    bar.className = "ba1phase";
+    bar.style.cssText = "height:2px;margin:2px 0 2px 0;background:rgba(207,224,255,0.5);";
+    bar.style.width = `${Math.round(tt.phase * 100)}%`;
+    sec.appendChild(bar);
+  }
+  return frame;
+}
+
 // So + To at each section seam, on the player's own act (pressing the
 // report open), one section after another — never on the menu's edge.
 const BA1_SEAM_GAP_MS = 160; // DERIVED: the stagger between section seams
@@ -81846,7 +81996,7 @@ function ba1ProvingChannels() {
 }
 function ba1PollProving() {
   const m = $("menu");
-  if (m && m.style.display === "block") ba1RenderProving();
+  if (m && m.style.display === "block") { ba1TouchRenew(Date.now()); ba1RenderProving(); }
 }
 // Row 62's plaque: the door's own standing render carries the record,
 // re-read at each approach (doorStep's re-arm law: past 4.5 blocks it
