@@ -72388,7 +72388,8 @@ function m5MeltDuration(storedFlux) {
 function m5LandedStrikeRows(m) {
   m5Seam(55, "own"); m5Seam(57, "own"); m5Seam(58, "own");
   if (m && m.kind === "bouncer") m5Seam(84, "own");
-  if (typeof row84StruckScent === "function") row84StruckScent(m, typeof performance !== "undefined" ? performance.now() : 0); // ROW-84-SM (EE 4068): the same landed strike, on a Bouncer, answers in his own scent class (S-METAL) - the row's Sm leg, apart from the shared S-DANGER heat
+  if (typeof row84StruckScent === "function") row84StruckScent(m, typeof performance !== "undefined" ? performance.now() : 0);
+  if (typeof row55StruckStrike === "function") row55StruckStrike(m, typeof performance !== "undefined" ? performance.now() : 0); // ROW55 (EE 3996): the same landed strike answers in the struck kind's own scent class and its own silhouette frame (Sm+Ta) - apart from the shared S-DANGER heat // ROW-84-SM (EE 4068): the same landed strike, on a Bouncer, answers in his own scent class (S-METAL) - the row's Sm leg, apart from the shared S-DANGER heat
 }
 // Row 63 (F-GAME-105): the dance ends in Joy's register - her "complete"
 // voice at the close (danceUntil lapsing, or a step off ending it).
@@ -73422,6 +73423,81 @@ function row51SetShapeFrame(input) {
     fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments, cells };
 }
 // ROW51SMTA-END
+
+// ROW55SMTA-BEGIN
+// ---------- ROW 55 (EE 3996): F-GAME-95, a landed strike visibly
+// lands -- the missing smell->colour (Sm) and taste->shape (Ta)
+// legs. Census (PACKET-3, demo333 numbering): Si/So/To/Ti present
+// on the strike's own seams -- the strikeFlinchPose offset/tilt/
+// pulse on the struck mesh (Si), the Q2 A1 impact sound in the
+// struck kind's material beside m5LandedStrikeRows (So), the
+// m4Touch(55) contact in m4StrikeContact (To), and the
+// strikeFlinchTicks decay to rest (Ti). Two legs were short:
+//   Sm -- the only colour answer at the strike was the shared
+//   S-DANGER hit-heat every struck monster wears (a state, shared
+//   by aggro and every hit), which the census refused as
+//   INDIRECT for rows 55-59. This row's own M4 entry names its
+//   material "kind": the struck thing itself. GROK-1B's kind
+//   table names that stuff, kind by kind. So the struck body
+//   answers in its OWN class, resolved at the strike, and the
+//   halo wears the class hex from SCENT_CLASSES itself, never a
+//   hand-written hex, never a state-marked class. Row 84's
+//   Bouncer flash is this row's kin, kind-gated to one kind;
+//   row 55 is the general landed strike, so it answers for
+//   every classed kind and stays silent (null) for an
+//   unclassed one.
+//   Ta -- no M6 assignment existed for the landed strike: the
+//   flinch tilt and pulse are silhouette changes, but none
+//   routes through the M6 resolver (census). Row 124's NOTCH
+//   now cuts the struck body's top edge at this same event --
+//   that is CX5-1's mark, not this row's. Here the strike's
+//   shape is the struck kind's OWN silhouette, resolved
+//   through the M6 resolver at the strike itself, keyed to
+//   the strike's own quantity -- the consecutive-hit streak
+//   the shipped Q2 recoil line already counts at this event.
+// Verb choice: FILL, GROK-1C's measure verb (the B-1 / Row 33
+// precedent: a count fills its shape -- here the shape is the
+// kind's own BEAST silhouette, family BEAST, its one-line
+// silhouette key and monster-<kind> primitive, filled in
+// twelfths as the streak lands). NOTCH was rejected (Row
+// 124's mark on the same body at the same event; a second
+// claim on it would double-count one cut), TURN (a value
+// shown on a token; the strike shows a count, it does not
+// turn), SHRINK (consumed / eaten), SPLIT (broken / spent).
+// No sixth verb. The fill is a RENDERING measure only: no
+// damage, streak or economy number moves -- the streak is
+// read, never written. Pure (no DOM, no THREE, no clock):
+// the caller supplies the kind and the streak.
+const ROW55_SMTA = { row: 55, legs: "Sm+Ta", kind: "landed-strike",
+  site: "m5LandedStrikeRows (the landed-strike recorder both strike sites call inside their landed branch): row55StruckStrike on the line beside the Row 84 line; drawn per frame by row55StepHalo from syncMonsterMeshes" };
+function row55StruckScentClass(kind) {
+  const cls = typeof kind === "string" ? scentClassFor(kind) : null;
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row55StruckHex(kind) {
+  const cls = row55StruckScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row55StrikeShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const kind = typeof st.kind === "string" ? st.kind : null;
+  if (!kind) return null;
+  const streakRaw = Number(st.streak);
+  if (!isFinite(streakRaw)) return null;
+  const streak = Math.floor(streakRaw);
+  if (streak <= 0) return null;
+  const cls = row55StruckScentClass(kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const filledSegments = Math.min(12, streak);
+  return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row55StruckHex(kind),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    fill: filledSegments / 12, segments: 12, filledSegments, streak, kind };
+}
+// ROW55SMTA-END
 
 
 // ROW1TA-BEGIN
@@ -83216,6 +83292,96 @@ function syncPrince(m, mesh, now, dt) {
   }
 }
 
+// ROW55-RUNTIME-BEGIN
+// ROW 55 (EE 3996): the struck body's own-class halo. One shared
+// radial texture, made on first use (the Row 84 idiom). One sprite
+// per struck mesh, made on that monster's first landed strike and
+// parented to the mesh so it rides the flinch pose. The sprite is
+// tinted with the frame's class hex (Sm) and scaled by the frame's
+// FILL measure (Ta: row55HaloScale), and the frame is recorded on
+// the mesh (userData.strikeShape55) while the flash lives. Hidden
+// whenever the flash is spent; at rest the step is one Map read
+// per monster per frame. Separate from the S-DANGER hit-heat: the
+// halo is its own additive sprite, outside mesh.userData.mats, so
+// the heat loop's red lerp never touches it.
+const ROW55_FLASH_MS = 700;    // DERIVED: the hit-heat window's own length -- the class answer lasts exactly as long as the burn it stands apart from
+const ROW55_FLASH_TIER = 0.6;  // DERIVED: the flash weight at the event (the Small One dodge flash's tier)
+const ROW55_HALO_SIZE = 2.4;   // DERIVED: halo disk diameter, blocks (a body plus a rim, the Row 84 measure)
+const ROW55_HALO_Y = 0.9;      // DERIVED: a body's centre, mesh-local
+const ROW55_SEAMS = {};
+const row55StruckAt = new Map();    // monster id -> the time (ms) its latest landed strike flashed
+const row55StruckFrame = new Map(); // monster id -> the Sm+Ta frame its latest landed strike resolved
+// The row's event: a landed strike on m. Resolves the frame from
+// the strike's own facts (the struck kind; the consecutive-hit
+// streak the Q2 line counted just before this recorder ran),
+// records the row, arms the flash. Null: an unclassed kind.
+function row55StruckStrike(m, now) {
+  if (!m || m.id === null || m.id === undefined) return null;
+  const frame = row55StrikeShapeFrame({ kind: m.kind, streak: m._q2HitStreak || 1 });
+  if (!frame) return null;
+  ROW55_SEAMS[55] = (ROW55_SEAMS[55] || 0) + 1;
+  row55StruckAt.set(m.id, Number(now) || 0);
+  row55StruckFrame.set(m.id, frame);
+  return frame;
+}
+function row55StrikeFrameFor(id) { return row55StruckFrame.get(id) || null; }
+// The flash strength at `ageMs` after the landed strike, at
+// `distBlocks` from the fox: M3's k = tier x ramp (capped 0.85),
+// eased out to 0 at ROW55_FLASH_MS.
+function row55FlashK(ageMs, distBlocks) {
+  const a = Number(ageMs);
+  if (!(a >= 0) || a >= ROW55_FLASH_MS) return 0;
+  const f = 1 - a / ROW55_FLASH_MS;
+  return scentHaloK(ROW55_FLASH_TIER, distBlocks) * f * f;
+}
+// The halo's drawn size for a frame: the FILL measure stands the
+// halo fuller as the streak fills its twelfths.
+function row55HaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW55_HALO_SIZE * (0.75 + 0.45 * fill);
+}
+let row55HaloTex = null;
+function row55HaloTexture() {
+  if (row55HaloTex) return row55HaloTex;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const cx = cv.getContext("2d");
+  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  cx.fillStyle = gr;
+  cx.fillRect(0, 0, 64, 64);
+  row55HaloTex = new THREE.CanvasTexture(cv);
+  return row55HaloTex;
+}
+function row55StepHalo(m, mesh, now) {
+  const u = mesh.userData;
+  const at = row55StruckAt.get(m.id);
+  if (at === undefined) { if (u.row55Halo) u.row55Halo.visible = false; u.strikeShape55 = null; return; }
+  const frame = row55StruckFrame.get(m.id) || null;
+  const k = frame ? row55FlashK(now - at, monsterDistFor(m, state.pos, monsterWorldPos)) : 0;
+  if (!(k > 0)) {
+    if (now - at >= ROW55_FLASH_MS) { row55StruckAt.delete(m.id); row55StruckFrame.delete(m.id); }
+    if (u.row55Halo) u.row55Halo.visible = false;
+    u.strikeShape55 = null;
+    return;
+  }
+  if (!u.row55Halo) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row55HaloTexture(), color: frame.hex, transparent: true,
+      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, ROW55_HALO_Y, 0);
+    sp.scale.setScalar(row55HaloScale(frame));
+    sp.userData.row55 = true;
+    mesh.add(sp);
+    u.row55Halo = sp;
+  }
+  u.row55Halo.visible = true;
+  u.row55Halo.material.opacity = k;
+  u.strikeShape55 = frame;
+}
+// ROW55-RUNTIME-END
+
 // ROW84-RUNTIME-BEGIN
 // ROW-84-SM (EE 4068): the brass halo at the struck Bouncer. One shared
 // radial texture, made on first use. One sprite per Bouncer mesh, made on
@@ -83651,6 +83817,7 @@ function syncMonsterMeshes(dt) {
         if (notch124 && notch124.active) wedge124.scale.setScalar(notch124.wedgeScale);
       }
       mesh.userData.strikeNotch = notch124 && notch124.active ? notch124 : null;
+      row55StepHalo(m, mesh, now); // ROW55 (EE 3996): the struck body's own-class halo, while a landed strike's flash lasts
       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
       // F-GAME-41: the rendered facing IS the subspace heading —
       // the mesh turns as the monster turns (capped), never snaps
@@ -95707,7 +95874,8 @@ window.NOVA_FOX3 = {
     foxInMelt: foxInMelt(xsMeltLayer, xsThermalField, Math.floor(state.pos.x), Math.floor(state.pos.z)),
     lastSet: xsLastSet }),
   sandSet: () => { trySandSet(); return { held: xsSandSkill.held, flux: eco.tokens, lastSet: xsLastSet }; },
-  sandSetShape51: () => lastFloaterShape51, // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
+  sandSetShape51: () => lastFloaterShape51,
+  strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
     // is not in scope here (ReferenceError on every call, TEST
