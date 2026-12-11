@@ -72234,6 +72234,76 @@ function row64SandWorkTimeFrame(openedAtMs, ticks, tickAtMs, nowMs, eeOf) {
 }
 // ROW64TATI-END
 
+// ROW74SMTA-BEGIN
+// ---------- ROW 74 (EE 4057): F-GAME-120 rift crosses from
+// its own cell -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-4): Si/So/To/Ti
+// present on the feature's own seams -- stepTransit reads
+// the walk in the bore frame and the captured approach
+// frame to TUNNEL_LEN-3, T.crossed (Si/Ti); the ARRIVE
+// release sounds on a crossed transit only, named by the
+// M5b row-74 assignedSound record (So); endTransit fires
+// m4Touch(74, {surface: landingSurfaceMaterial()}) at the
+// far-cell landing (To; M4_ROWS[74]: fam M4-F2, action A5,
+// mat "surface", force 0.5). Two legs were short:
+//   Sm -- no scent of the crossing's own stood anywhere:
+//   the bore's S-GLIMMER tint is M3's bore-surface
+//   assignment, applied when the mesh is built for every
+//   transit, not keyed to this row's crossing (census:
+//   INDIRECT, refused). The crossing's own surface is the
+//   rift it crosses, and GROK-1B's surface table names the
+//   rift S-GLIMMER -- so the crossing resolves that class
+//   through scentSurfaceClass("rift") (no new surface-table
+//   row; SCENT_SURFACE_CLASS stays six) and wears the hex
+//   from SCENT_CLASSES itself, never hand-written, never a
+//   state-marked class -- fired at the crossing itself, in
+//   endTransit's crossed branch, beside So/To.
+//   Ta -- no shape of the crossing stood anywhere either.
+//   Now the crossing's own shape is resolved through the
+//   M6 resolver: shapeRecipe("joy", {}) -> family ROUND,
+//   primitive "octahedron-torus", appendage "ring" -- the
+//   ring-bearing codified shape, the rift ring's own form.
+//   The verb is FILL, its measure keyed through the credit
+//   resolver as rows 61/64 key theirs: twelfths of the
+//   feature's own quantity -- the crossing itself. A
+//   crossing made fills the ring (12/12); a crossing
+//   unmade leaves it unfilled (0/12). TURN (a facing),
+//   SHRINK (consumed/eaten), NOTCH (stale/owed), SPLIT
+//   (broken/spent) are not crossing states. No sixth verb.
+//   The frame is a RENDERING measure only: no link, cross
+//   count, carried monster or transit number moves -- the
+//   facts are read, never written. Pure (no DOM, no THREE,
+//   no clock): the caller supplies the crossing's facts.
+const ROW74_SMTA = { row: 74, legs: "Sm+Ta", kind: "rift-crossing",
+  site: "endTransit's crossed branch, drawn on the far ring by row74RenderCrossing" };
+const ROW74_RIFT_SURFACE = "rift"; // GROK-1B's surface entry for the rift itself: S-GLIMMER
+function row74CrossingScentClass() {
+  const cls = scentSurfaceClass(ROW74_RIFT_SURFACE);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row74CrossingHex() {
+  const cls = row74CrossingScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row74Count(v) { const n = Math.floor(Number(v) || 0); return n > 0 ? n : 0; }
+function row74CrossingShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st || typeof st.crossed !== "boolean") return null;
+  const cls = row74CrossingScentClass();
+  if (!cls) return null;
+  const ring = shapeRecipe("joy", {});
+  if (!ring) return null;
+  const twelfths = st.crossed ? 12 : 0;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: ring.family, primitive: ring.primitive,
+    proportions: ring.proportions, appendages: ring.appendages.slice(),
+    scentClass: cls, hex: row74CrossingHex(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    crossed: st.crossed, crosses: row74Count(st.crosses), carried: row74Count(st.carried) };
+}
+// ROW74SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -87230,8 +87300,40 @@ function disposeTransitMeshes() {
   }
 }
 
+// ROW74 (EE 4057): the last crossed transit's Sm+Ta frame,
+// recorded at endTransit's crossed branch and drawn on the
+// far ring itself (see the ROW74SMTA pure block). Session
+// record only, in memory, never stored.
+var row74CrossingLast;
+function row74RenderCrossing() {
+  const T = state.transit;
+  if (!T || !T.crossed) return null;
+  const frame = row74CrossingShapeFrame({ crossed: true,
+    crosses: T.link && typeof T.link.crosses === "number" ? T.link.crosses : 0,
+    carried: Array.isArray(T.carried) ? T.carried.length : 0 });
+  if (!frame) return null;
+  row74CrossingLast = frame;
+  const r = state.rift;
+  if (!r || !r.mesh || typeof THREE === "undefined") return frame;
+  for (let i = r.mesh.children.length - 1; i >= 0; i--) {
+    const ch = r.mesh.children[i];
+    if (ch.userData && ch.userData.row74Glyph) { r.mesh.remove(ch); if (ch.geometry) ch.geometry.dispose(); if (ch.material) ch.material.dispose(); }
+  }
+  if (!(frame.fill > 0)) return frame;
+  const radius = r.geo && Number.isFinite(r.geo.radius) ? r.geo.radius : 1.7;
+  const glyph = new THREE.Mesh(
+    new THREE.TorusGeometry(radius, 0.07, 8, 48, frame.fill * Math.PI * 2),
+    new THREE.MeshBasicMaterial({ color: frame.hex }));
+  glyph.userData.row74Glyph = true;
+  glyph.userData.shapeFamily = frame.family;
+  glyph.userData.shapeVerb = frame.verb;
+  glyph.userData.primitive = frame.primitive;
+  glyph.userData.scentClass = frame.scentClass;
+  r.mesh.add(glyph);
+  return frame;
+}
 function endTransit() {
-  if (state.transit && state.transit.crossed) { m4Touch(74, { surface: landingSurfaceMaterial() }); m4Touch(119, { surface: landingSurfaceMaterial() }); } // M4 (EE 2869): rows 74/119 — the far cell's landing under the fox's feet
+  if (state.transit && state.transit.crossed) { m4Touch(74, { surface: landingSurfaceMaterial() }); m4Touch(119, { surface: landingSurfaceMaterial() }); row74RenderCrossing(); } // M4 (EE 2869): rows 74/119 — the far cell's landing under the fox's feet
   // TRAVEL-VOCAB (EE 3272): the bore's release rush is ARRIVE's now — it sounds in doCross, once per realm change (a same-realm hop crosses nothing and stays silent); an abort still sounds nothing (the walk-back silence, kept)
   motif.onTransitEnd(!!(state.transit && state.transit.crossed)); // MW-3: arrival holds the fold; an abort lets the standing link's motif return fresh
   disposeTransitMeshes();
@@ -95028,6 +95130,7 @@ window.NOVA_FOX3 = {
   modulesShape60: () => row60ModulesShapeLast || null, // ROW60 (EE 4025): the Sm+Ta frame the modules section's current render resolves, readable in play
   licenseShape61: () => row61LicenseShapeLast || null,
   sandWorkShape64: () => row64SandWorkShapeLast || null, // ROW64 (EE 4052): the Ta frame the sand-work panel resolves, readable in play
+  riftCross74: () => row74CrossingLast || null, // ROW74 (EE 4057): the Sm+Ta frame the far ring resolves at a crossing, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
