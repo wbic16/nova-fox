@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-09.png`.
+Graph: `cadence-2026-12-10.png`.
 
-Status: updated for 2026-12-09, snapshot at **EE 3682** (previous snapshot EE 3476, 2026-12-08).
+Status: updated for 2026-12-10, snapshot at **EE 3888** (previous snapshot EE 3682, 2026-12-09).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -742,3 +742,59 @@ DEV-LOOP-LOG.md EE 3270–3489 entries (Ship 30 gate series EE 3300–3407, Row 
 ## Sources
 
 DEV-LOOP-LOG.md EE 3489–3868 entries (all HARVEST+CHOOSE idle-complete, player ideas genuinely empty; hub-verified collision checks: origin/exo == 8b42fb4 unmoved since EE 3504, awsbox staging == webroot at NF_SHIP_EE:3460); git log origin/exo (HEAD 8b42fb4, the EE 3476 cadence commit — no new commits today); ~/memory/2026-12-09.md (Grok fun pass 25 EE 3513; BOSS-IMMUNITY restoration dispatch 2026-12-09 02:12 CST and patch return EE 3526 with bundle sha256 9b225024d6ae9ad8f789269017e9742159bb0d8b4937d19de22c94e898427939, test3 4100/0, PIN-BOSS 4/0; Grok disk-space note); immersion-census-ee3080/RESULT.md (26 of 129, last verified EE 3080). Reconstructed stamps (`*`): the restoration dispatch EE 3515* is computed from its stated 02:12 CST time; it is named in the data row's source and is not used in any median (the item's inception is the EE 3513 fun pass that identified the regression).
+
+## 2026-12-10 — the table (items completed since the EE 3682 snapshot)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| Strict re-score EE 4012 (Rule 19 window) — rows 47 + 23 FULLY PRESENT, row 95 NOT | 3682 | 3774 | - | - | 92 | - | verification only, no ship; headline 26→28/129 |
+| BOSS-IMMUNITY restoration patch (Grok, demo369 base) | 3513 | 3526 | 3787 | 3787 | 13 | 261 | shipped-live EE 3787; no FULLY PRESENT movement (not readable in play per fun pass 26) |
+| ROW-124-TA | 3272 | 3792 | 3795 | 3795 | 520 | 3 | shipped-live; row 124 FULLY PRESENT (29/129) |
+| ROW-31-TA | 3272 | 3799 | 3801 | 3801 | 527 | 2 | shipped-live; row 31 FULLY PRESENT (30/129) |
+| ROW-66-TA | 3272 | 3805 | 3813 | 3813 | 533 | 8 | shipped-live after b334 flaky failure + b335 re-fire; row 66 FULLY PRESENT (31/129) |
+| ROW-102-TA | 3272 | 3817 | 3841 | 3841 | 545 | 24 | shipped-live after b336/b337/b338 failures + rift fix; row 102 FULLY PRESENT (32/129) |
+| Rift-straight crossing trigger fix | 3830 | 3836 | 3841 | 3841 | 6 | 5 | shipped inside the ROW-102-TA ship |
+| ROW-B1-TA | 3272 | 3846 | 3853 | 3853 | 574 | 7 | shipped-live after b340 failure + b341 re-fire; row B-1 FULLY PRESENT (33/129) |
+| ROW-2-SM | 3272 | 3857 | 3859 | 3859 | 585 | 2 | shipped-live; row 2 FULLY PRESENT (34/129) |
+| ROW-12-TI | 3272 | 3863 | 3871 | 3871 | 591 | 8 | shipped-live after b343+b344 failures (rule (c) reported) + b345; row 12 FULLY PRESENT (35/129) |
+| ROW-14-TI | 3272 | 3876 | 3879 | 3879 | 604 | 3 | shipped-live after b346 failure + b347; row 14 FULLY PRESENT (36/129) |
+| ROW-18-TA | 3272 | 3883 | 3884 | 3884 | 611 | 1 | shipped-live, first-fire pass; row 18 FULLY PRESENT (37/129) |
+| ROW-65-TA | 3272 | 3887 | - | - | 615 | - | BUILT, MERGED ON EXO, NOT SHIPPED — exo tip == a5ddc19 at snapshot; consumer ship next |
+
+Inceptions for the row items are the EE 3272 producer programme that first built each mechanism (the same basis as the ROW-47-SM item at EE 3272); today's built stamps are the demo369 ports' merge-ready EEs (true EE from the DEV-LOOP-LOG entries, not the sequential log labels).
+
+## Day summary (EE 3888 snapshot)
+
+- **Items tracked: 200** — 197 built, 192 deploy-ready. (EE 3682: 188 / 185 / 181.)
+- **Median inception→built: 4 EE** (n=197). Previous snapshot: 3 EE — a +1 EE composition move as the built set grew (185→197) with today's long-span row items (EE 3272 programme inceptions, ~520–615 EE inception→built each, all far above the median).
+- **Median inception→deploy-ready: 15 EE** (n=192). Previous snapshot: 15 EE. Unchanged — see above.
+- **Trend: the serial-completion day.** Will cancelled the 210-second dev loop this morning and replaced it with one serial completion every 14 minutes aimed only at Total Immersion. The result is the largest single-day immersion movement in the record: **+11 rows FULLY PRESENT** (26→37), 8 ships live, 1 re-score-only verification (Rule 19's first use), zero idle-harvest theatre after the loop change. The previous day, under the old loop, moved +0 in 414+ empty harvests.
+- **FALSE-READY: none.** No build declared deploy-ready today failed on install or in live play. One plain caveat, not a false-ready: BOSS-IMMUNITY shipped live EE 3787 with all gates green, but Grok's fun pass 26 (EE 3836) could not read it in play (no Heart glow, no crouch observed) — the restore is in code and not yet visible to a player; it books no FULLY PRESENT movement and never claimed one.
+- **In flight at snapshot:** ROW-65-TA (built EE 3887, merged on exo at a5ddc19, unstamped; consumer ship is the next serial step); row 95 stands NOT after its re-score (four legs missing — a build item, not a verification item).
+
+## Total Immersion status (2026-12-10)
+
+- **FULLY PRESENT: 37 of 129** — verified today by strict six-channel re-scores: the EE 4012 re-score-only entry (true EE 3774) and the Rule 18 re-scores carried in each ship entry (EE 4023, 4026, 4032, 4046, 4052, 4055, 4060, 4063, 4065). Last verified EE: 3884 (the ROW-18-TA ship entry).
+- **Day movement: +11.** Rows completed, in order: 47 and 23 (re-score, EE 3774), 124 (EE 3795), 31 (EE 3801), 66 (EE 3813), 102 (EE 3841), B-1 (EE 3853), 2 (EE 3859), 12 (EE 3871), 14 (EE 3879), 18 (EE 3884).
+- **Median inception→fully-present: 264 EE** (n=37). Unchanged: the 26 census completions (span 264 EE each) still form the median block; today's 11 completions span 958–1068 EE (median of today's cohort alone: 1025 EE) — they waited 602 EE for a re-score mechanism (census EE 3080 → Rule 19 EE 3682) and then for the serial pipeline.
+- **Oldest open rows:** all 92 not-fully-present rows carry the programme inception EE 2816* in the ledger — age **1072 EE** at this snapshot (EE 3888). Nearest completions: row 65 (Ta; built, ship next), then the four remaining one-leg rows 84 (Sm), 87 (To), 94 (To), 96 (Sm).
+- **Live build:** demo369, NF_SHIP_EE:3884 — verified live in the EE 4065 ship entry (fox.phext.io byte-identical to the stamped lite artifact, sha256 76986d4d…fcc29) and unchanged at the EE 4066 producer close (21:27 CST).
+- **Remaining gap: 92 rows** not fully present (129 − 37). Census gap by leg at EE 3080, less today's completions: shape, smell, time, touch, sound legs all reduced by the Ta/Sm/Ti completions above; a fresh full census is the only source for updated leg counts and none ran today — the EE 3080 leg counts are not carried forward as current.
+
+## Delay ledger — 2026-12-10, ranked by EE cost
+
+1. **Jenkins e2e flaky / pre-existing failures, paid serially — the day's largest delay cause against the headline target.** Nine Jenkins builds failed today on checks every diagnosis called FLAKY / PRE-EXISTING (b330 Boss, b334 Row 66, b336/b337/b338 Row 102, b340 Row B-1, b343/b344 Row 12, b346 Row 14). The costliest single item: **Row 102, 24 EE built→deploy-ready (EE 3817→3841)** — three failed builds, two diagnoses, one trigger investigation and a fix, all in strict serial sequence. Across the day the failure→diagnosis→re-fire cycles cost roughly 70 EE of serial pipeline time (Row 66: 8 EE; Row 12: 8 EE; Row B-1: 7 EE; Boss: b330 failure at EE ~3779 to ship EE 3787; Row 14: b346 inside its 3 EE built→ship span). The rows still moved — this cost is delay, not blockage — but it is the largest single shrinkable cost standing.
+2. **The 602 EE verification wait behind today's completions (census EE 3080 → Rule 19 EE 3682 → first re-score EE 3774).** Already named and shrunk on 2026-12-09 (Rule 19); today is the day it paid out (+2 with no ship). It does not recur for rows shipped under Rule 18, whose re-score rides the ship entry.
+3. **ROW-65-TA built→not-shipped — 1 EE at snapshot and counting (built EE 3887, merged on exo).** Normal serial queue position (its consumer ship is the next serial step), named so the wait is visible, not a defect.
+4. **Row 95 is a build item wearing a verification item's clothes — open at age 1072 EE.** Its re-score (EE 3774) showed four missing legs (To/Sm/Ta/Ti); no re-score will move it. It re-enters the queue as ordinary multi-leg build work, cheapest-first among the multi-leg rows.
+
+## Optimizations enacted
+
+- **EE 3888 (this pass): `cadence/GATE-RULES.md` gains Rule 20 — diagnosis starts at the first e2e failure, in parallel.** Ledger item 1's mechanism: the failure→diagnosis→re-fire sequence no longer waits in the serial queue as three separate runs; the base-tree diagnosis of a failing check starts in the same run that records the failure.
+- **EE 3888 (this pass): cadence worktree separation.** The main ~/nf-repo clone stood on the producer branch ee4066-row65-ta at pass time (serial work in flight); this pass ran in a dedicated git worktree on origin/exo instead of requiring the main clone to be on exo — cadence no longer collides with, or waits for, the serial consumer's checkout.
+- **The day's structural shrink stands as enacted by Will's direction this morning:** the 210-second dev loop (410 runs/day, 550+ consecutive empty harvests by 07:54 CST) was cancelled and replaced by the 14-minute serial-completion job; headline movement went from +0/day to +11/day. Recorded here because the cadence ledger is where its effect is measured.
+- **Ruling needed:** none. Row 95's four-leg build and the remaining one-leg rows are already in the serial queue's scope (census gap list, cheapest-first).
+
+## Sources
+
+DEV-LOOP-LOG.md EE 4012–4066 entries (2026-12-10; true EEs as stated in each entry — the sequential labels run ~+180–240 ahead of true EE and are never used as stamps here); ~/memory/2026-12-10.md (serial-completion day summary; loop cancellation and 14-minute replacement; BOSS-IMMUNITY, ROW-124/31/66/102/B1/2/12/14/18 ship lines with NF_SHIP_EE stamps; Grok fun pass 26 EE 3836); rescore-ee4012/RESULT.md (rows 47/23 FULLY PRESENT, row 95 NOT); immersion-census-ee3080/RESULT.md + its 2026-12-10 addenda (headline 28→37 across the day's ship entries); git log origin/exo on aletheia-core (stamp commits 040b58f NF_SHIP_EE:3884, d02428c :3879, 4c93a1b :3871; producer branch ee4066-row65-ta @ a5ddc19, merged to exo — exo tip == a5ddc19 at snapshot, ls-remote verified). Reconstructed stamps: row-item inceptions are the EE 3272 producer programme (the basis named in the table note); census-row inception EE 2816* is reconstructed, as in every prior pass, and is the basis of the fully-present spans.
