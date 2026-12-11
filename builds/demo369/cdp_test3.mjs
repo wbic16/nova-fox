@@ -3400,6 +3400,65 @@ try {
     } else {
       console.log("  .. PROBE-TRACE-SERIES straight: samples=none (sampler did not install)");
     }
+    // LIVE-DUMP-ROW60 (EE 4039, live-dump-row60-wedge): harness-only,
+    // read-only dump of the live session world state at the Row 60
+    // wedge box, executed in-page right after the straight probe.
+    // It never writes game state; no assertion/threshold changes and
+    // the straight-probe check below stays byte-identical.
+    try {
+      const ld = await evalJs(`(() => {
+        const S = window.NOVA_FOX3, st = S.state, realm = st.realm;
+        const NAMES = ["AIR","GRASS","DIRT","STONE","WOOD","LEAF","ASH","REDROCK","BASALT","EMBER","BRICK","DEEPSTONE","SCAR","CRYSTAL","VAULT","BEDROCK","SANDSTONE","MOSS","SHALE","GLASS"];
+        const out = { realm, fox: { x: st.pos.x, y: st.pos.y, z: st.pos.z, onGround: !!st.onGround, transit: !!st.transit }, layers: [], tunnels: [], geoBox: [], ovBox: [], chiselBox: [], transit: null, globals: {} };
+        out.globals = {
+          geoBlockAt: typeof S.geoBlockAt, tunnelsState: typeof S.tunnelsState, geoState: typeof S.geoState,
+          sub: typeof S.sub, subTunnels: !!(S.sub && S.sub.tunnels), subGeo: !!(S.sub && S.sub.geo),
+          subOverrides: !!(S.sub && S.sub.overrides), subChisel: !!(S.sub && S.sub.chisel),
+          winGetBlockWorld: typeof window.getBlockWorld, winGenChunk: typeof window.genChunk,
+          winKeys: Object.keys(window).filter((k) => /nova|tunnel|geo|chunk|block/i.test(k)).slice(0, 40)
+        };
+        try {
+          for (let y = 13; y <= 19; y++) {
+            const rows = [];
+            for (let z = -46; z >= -52; z--) {
+              const cells = [];
+              for (let x = -44; x <= -42; x++) {
+                const b = S.geoBlockAt(realm, x, y, z);
+                cells.push(x + "," + z + "=" + (NAMES[b] !== undefined ? NAMES[b] : String(b)));
+              }
+              rows.push(cells.join(" "));
+            }
+            out.layers.push("y" + y + " | " + rows.join(" | "));
+          }
+        } catch (e) { out.layers.push("geoBlockAtError:" + String(e && e.message || e)); }
+        try {
+          if (S.sub && S.sub.tunnels) for (const t of S.sub.tunnels.values()) out.tunnels.push({ key: t.key, crafter: t.crafter, ts: t.ts, ends: t.ends });
+        } catch (e) { out.tunnels.push({ error: String(e && e.message || e) }); }
+        const inBox = (x, y, z) => x >= -44 && x <= -42 && y >= 13 && y <= 19 && z >= -52 && z <= -46;
+        const dumpMap = (m, arr) => { if (!m) return; for (const [k, v] of m) { const q = k.split(",").map(Number); if (q.length === 3 && inBox(q[0], q[1], q[2])) arr.push(k + "=" + (NAMES[v] !== undefined ? NAMES[v] : String(v))); } };
+        try { dumpMap(S.sub && S.sub.geo ? S.sub.geo.get(realm) : null, out.geoBox); } catch (e) { out.geoBox.push("error:" + String(e && e.message || e)); }
+        try { dumpMap(S.sub && S.sub.overrides ? S.sub.overrides.get(realm) : null, out.ovBox); } catch (e) { out.ovBox.push("error:" + String(e && e.message || e)); }
+        try { dumpMap(S.sub && S.sub.chisel ? S.sub.chisel.get(realm) : null, out.chiselBox); } catch (e) { out.chiselBox.push("error:" + String(e && e.message || e)); }
+        try { const T = st.transit; out.transit = T ? { tunnel: T.tunnel || null, keys: Object.keys(T) } : null; } catch (e) { out.transit = { error: String(e && e.message || e) }; }
+        try { out.tunnelsState = S.tunnelsState(); out.geoState = S.geoState(); } catch (e) {}
+        return out;
+      })()`);
+      if (ld) {
+        console.log("  .. LIVE-DUMP-ROW60 realm=" + ld.realm + " fox=" + JSON.stringify(ld.fox));
+        console.log("  .. LIVE-DUMP-ROW60 globals=" + JSON.stringify(ld.globals));
+        for (const row of (ld.layers || [])) console.log("  .. LIVE-DUMP-ROW60 layer " + row);
+        console.log("  .. LIVE-DUMP-ROW60 tunnels=" + JSON.stringify(ld.tunnels));
+        console.log("  .. LIVE-DUMP-ROW60 transit=" + JSON.stringify(ld.transit));
+        console.log("  .. LIVE-DUMP-ROW60 geoBox=" + JSON.stringify(ld.geoBox));
+        console.log("  .. LIVE-DUMP-ROW60 ovBox=" + JSON.stringify(ld.ovBox));
+        console.log("  .. LIVE-DUMP-ROW60 chiselBox=" + JSON.stringify(ld.chiselBox));
+        console.log("  .. LIVE-DUMP-ROW60 tunnelsState=" + JSON.stringify(ld.tunnelsState) + " geoState=" + JSON.stringify(ld.geoState));
+      } else {
+        console.log("  .. LIVE-DUMP-ROW60 dump=null (eval returned nothing)");
+      }
+    } catch (e) {
+      console.log("  .. LIVE-DUMP-ROW60 dumpError=" + String(e && e.message || e));
+    }
     await evalJs("localStorage.removeItem('nova-phox-token')");
     check("console: straight probe crosses dead-center on flat ground",
       straightOut.includes("PASS") && straightOut.includes("crossed"),
