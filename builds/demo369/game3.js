@@ -1877,6 +1877,68 @@ function row45SwingShapeFrame(swing) {
 }
 // ROW45SMTA-END
 
+// ROW49SMTA-BEGIN
+// ---------- ROW 49 (EE 3980): Dopamine D1, the score floater --
+// the missing smell->colour (Sm) and taste->shape (Ta) legs.
+// Census (PACKET-3, demo333 numbering): Si/So/To/Ti present on
+// the floater's own seams -- the D1 floater at the score line
+// in syncHud (Si), the press tick beside it (So, M5b row 49),
+// m4Touch(49) under the same floater condition (To), and the
+// floater's rise/fade over its 2.1 s life (Ti). Two legs short:
+//   Sm -- the D1 floater was called with no class at all: it
+//   wore the stylesheet's fixed gold and no GROK-1B class was
+//   ever resolved for it. The row's own M4 entry names what
+//   the floater's rise is made of: mat blockname:CRYSTAL, its
+//   seam "glimmer, as the collect tick" (DERIVED there). The
+//   block table names that stuff: the CRYSTAL block resolves
+//   S-GLIMMER. So the floater resolves that class and wears
+//   the class hex from SCENT_CLASSES itself, never a
+//   hand-written hex, never a state-marked class.
+//   Ta -- the floater carried no shape assignment: text rose
+//   and faded, shapeless. Here its shape is resolved through
+//   the M6 resolver at the floater itself, keyed to the
+//   floater's own quantity -- the gain it announces.
+// Verb choice: FILL, GROK-1C's measure verb (the B-1 floater
+// precedent: a floater shows a count, and the count fills its
+// shape). The shape is the credit recipe -- the score token's
+// own codified shape, resolved with twelfths = the gain
+// capped at the glyph's 12 segments -- family ANGULAR,
+// primitive shield-hex, appendages facet-ring, fill =
+// twelfths / 12. TURN was rejected (a value shown on a
+// token; the floater does not turn), NOTCH (stale / owed),
+// SPLIT (broken / spent), SHRINK (consumed / eaten). No
+// sixth verb. The fill is a RENDERING measure only: no score
+// number moves -- the score text helper and the score total
+// are untouched. Pure (no DOM, no THREE, no clock): the
+// caller supplies the gain the floater announces.
+const ROW49_SMTA = { row: 49, legs: "Sm+Ta", kind: "score-floater",
+  site: "syncHud score line: the pending frame is keyed on the line before the shipped D1 floater call, and the floater renderer consumes it and wears it (class colour + credit FILL glyph)" };
+const ROW49_SILHOUETTE_KEY = "a shield-hex token, filling in twelfths as the score gain lands"; // DERIVED: the floater's own one-line key, in GROK-1C's silhouette-key idiom
+const ROW49_SCORE_BLOCK = "CRYSTAL"; // the row's own M4 material (blockname:CRYSTAL, the M4_ROWS[49] entry)
+function row49ScoreScentClass() {
+  return scentClassForBlock(ROW49_SCORE_BLOCK);
+}
+function row49ScoreHex() {
+  const cls = row49ScoreScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+function row49ScoreShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const gainRaw = Number(st.gain);
+  if (!isFinite(gainRaw)) return null;
+  const gain = Math.floor(gainRaw);
+  if (gain <= 0) return null;
+  const rec = shapeRecipe("credit", { twelfths: Math.min(12, gain) });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, silhouetteKey: ROW49_SILHOUETTE_KEY,
+    scentClass: row49ScoreScentClass(), hex: row49ScoreHex(),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    proportions: { w: rec.proportions.w, h: rec.proportions.h },
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments, gain };
+}
+// ROW49SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -18022,8 +18084,12 @@ let pursePaidToastShown = false;
 let lastFloaterShapeB1 = null; // ROWB1 (EE 4047): the latest B-1 floater shape frame (defeat or meet), recorded as the glyph is drawn
 let nextFloaterShapeB1 = null; // ROWB1 (EE 4047): the pending seam — a B-1 call site keys its floater's shape on the line before its shipped coinFloater call (the shipped lines stay byte-for-byte, PIN-CL1-12 / PIN-CL1-G2 / PIN-GUARDIAN-9), and coinFloater consumes the pending frame for that one floater
 function setNextFloaterShapeB1(frame) { nextFloaterShapeB1 = frame || null; }
+let lastFloaterShape49 = null; // ROW49 (EE 3980): the latest D1 score floater Sm+Ta frame, recorded as drawn
+let nextFloaterShape49 = null; // ROW49 (EE 3980): the pending seam — syncHud keys its floater's frame on the line before its shipped D1 call (the shipped lines stay byte-for-byte, PIN-M5B-49 / the D1 pins), and the floater renderer consumes the pending frame for that one floater
+function setNextFloaterShape49(frame) { nextFloaterShape49 = frame || null; }
 function coinFloater(text, scentClass = null) {
-  const shapeFrame = nextFloaterShapeB1; nextFloaterShapeB1 = null; // ROWB1 (EE 4047): consume the pending frame the B-1 call site keyed on the line before (null for every other floater — they render exactly as before)
+  const shapeFrame = nextFloaterShapeB1; nextFloaterShapeB1 = null;
+  const shapeFrame49 = nextFloaterShape49; nextFloaterShape49 = null; // ROW49 (EE 3980): consume the pending frame syncHud keyed on the line before its shipped call (null for every other floater) // ROWB1 (EE 4047): consume the pending frame the B-1 call site keyed on the line before (null for every other floater — they render exactly as before)
   const layer = $("coinfloat");
   if (!layer) return;
   const el = document.createElement("div");
@@ -18055,6 +18121,40 @@ function coinFloater(text, scentClass = null) {
     el.appendChild(document.createTextNode(text));
   } else {
     el.textContent = text;
+  }
+  // ROW49 (EE 3980): a keyed score floater wears its Sm+Ta frame —
+  // the text takes the frame's own GROK-1B class colour (a CSS
+  // colour built from the SCENT_CLASSES hex the frame carries,
+  // never a hand-written colour), the class underline rides the
+  // shipped UI-accent rule, and a coinfloat-glyph span drawn from
+  // the M6 family table (the B-1 drawing path) leads the text,
+  // filled from the bottom by the frame's FILL measure and tinted
+  // with the same class hex. The frame is recorded on the element
+  // (dataset) and in lastFloaterShape49 — readable in play.
+  if (shapeFrame49) {
+    lastFloaterShape49 = shapeFrame49;
+    el.dataset.scentClass = shapeFrame49.scentClass || "";
+    el.dataset.shapeFamily = shapeFrame49.family || "";
+    el.dataset.shapeVerb = shapeFrame49.verb || "";
+    el.dataset.silhouetteKey = shapeFrame49.silhouetteKey || "";
+    const cssHex49 = "#" + (shapeFrame49.hex >>> 0).toString(16).padStart(6, "0");
+    el.style.color = cssHex49;
+    const accent49 = scentUiAccent(shapeFrame49.scentClass);
+    if (accent49) el.style.borderBottom = `2px solid ${accent49}`;
+    const g49 = typeof m6FloaterGlyph === "function" ? m6FloaterGlyph(shapeFrame49) : null;
+    if (g49) {
+      const gl49 = document.createElement("span");
+      gl49.className = "coinfloat-glyph";
+      gl49.title = shapeFrame49.silhouetteKey || "";
+      gl49.style.display = "inline-block";
+      gl49.style.width = "11px"; gl49.style.height = "11px";
+      gl49.style.marginRight = "6px"; gl49.style.verticalAlign = "-1px";
+      if (g49.borderRadius !== "none") gl49.style.borderRadius = g49.borderRadius;
+      if (g49.clipPath !== "none") gl49.style.clipPath = g49.clipPath;
+      const r49 = (shapeFrame49.hex >> 16) & 255, gg49 = (shapeFrame49.hex >> 8) & 255, b49 = shapeFrame49.hex & 255;
+      gl49.style.background = `linear-gradient(to top, ${cssHex49} ${g49.fillPct}%, rgba(${r49},${gg49},${b49},0.22) ${g49.fillPct}%)`;
+      el.insertBefore(gl49, el.firstChild);
+    }
   }
   // M3 (EE 2869, GROK-1B UI-accent rule): a floater that is a coin, a
   // credit, a defeat or a collectible meeting wears its class hex as an
@@ -18215,6 +18315,7 @@ function syncHud() {
   $("hatbrim").style.display = sub.hatGranted ? "block" : "none";
   const scoreNowD1 = totalScore(sub);
   const scoreFloatD1 = scoreFloaterText(scoreFloaterPrev, scoreNowD1);
+  if (scoreFloatD1) setNextFloaterShape49(row49ScoreShapeFrame({ gain: scoreNowD1 - scoreFloaterPrev })); // Row 49 Sm+Ta (EE 3980): the D1 score floater's frame, keyed on the line before its shipped call — the gain is the floater's own quantity (scoreNowD1 - scoreFloaterPrev, the very rise the floater text announces)
   if (scoreFloatD1) coinFloater(scoreFloatD1);
   if (scoreFloatD1) sfx.uiSound("press"); // M5b (EE 2875, row 49, DERIVED): the score floater's rise ticks — the score's own tick, only when a floater is shown (a gain), distinct from the pickup's A7
   if (scoreFloatD1) m4Touch(49, {}); // M4 (EE 2869): row 49 — the floater's rise is pickup-born (consumer composition EE 2972: M5b's press sits beside coinFloater per PIN-M5B-49; both legs fire under the same floater condition)

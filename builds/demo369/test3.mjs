@@ -25050,5 +25050,29 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
   } else check("PIN-R45-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW-49-SMTA (EE 3980): PIN-R49-* -- Dopamine D1, the score
+// floater (row 49): smell->colour and taste->shape legs,
+// pre-registered ---
+// The pins live in row49smta-pins.mjs (the row45smta-pins.mjs
+// precedent). They run on this tree (all must pass) and on
+// pristine demo368, the base this item builds on. demo368 gets
+// no added file. There every leg pin (0-4) must FAIL by name
+// and the GUARD must PASS.
+{
+  const { runRow49SmTa } = await import("./row49smta-pins.mjs");
+  const R = await runRow49SmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow49SmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R49-0", "PIN-R49-1", "PIN-R49-2", "PIN-R49-3", "PIN-R49-4"];
+    check("PIN-R49-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R49-BG (guard on baseline): pristine demo368 PASSES PIN-R49-G (the shipped D1 legs are the same on both trees)",
+      !failed.has("PIN-R49-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R49-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
