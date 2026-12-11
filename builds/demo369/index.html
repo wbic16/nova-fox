@@ -73643,6 +73643,81 @@ function row57HpShapeFrame(input) {
 }
 // ROW57SMTA-END
 
+// ROW58SMTA-BEGIN
+// ---------- ROW 58 (EE 4015): F-GAME-96, struck monster
+// recoils -- the missing smell->colour (Sm) and taste->shape
+// (Ta) legs. Census (PACKET-3, demo333 numbering): Si/So/To/Ti
+// present on the recoil's own seams -- the recoil offset +
+// squash syncMonsterMeshes poses from recoilTicks (Si), the
+// Q2 A3 recoil sound at the hit-streak escalation beside
+// m5LandedStrikeRows' m5Seam(58,"own") (So), m4Touch(58) at
+// the streak force in m4StrikeContact (To), and world.js's
+// recoilTicks impulse + per-hit cadence escalation (Ti). Two
+// legs were short:
+//   Sm -- the only colour answer at a hit was the shared
+//   S-DANGER hit-heat every struck monster wears (a state,
+//   shared by aggro and every hit), which the census refused
+//   as INDIRECT for rows 55-59. This row's own M4 entry names
+//   its material "kind": the recoiling thing itself. GROK-1B's
+//   kind table names that stuff, kind by kind. So the
+//   recoiling body answers in its OWN class, resolved while
+//   its recoil lasts, and the halo wears the class hex from
+//   SCENT_CLASSES itself, never a hand-written hex, never a
+//   state-marked class.
+//   Ta -- the recoil squash is a silhouette change, but it
+//   was not routed through Q4/M6 (census, rows 55-59 note):
+//   no shapeRecipe or M6 entry names this row. Here the
+//   recoil's shape is the recoiling kind's OWN silhouette,
+//   resolved through the M6 resolver at the recoil itself,
+//   keyed to the recoil's own quantity -- the streak force
+//   the row's own M4 contact already reports for this recoil,
+//   force = min(1, 0.3 + 0.2 x streak), the very force the
+//   Q2 A3 recoil sound is struck with at the same event.
+// Verb choice: FILL, GROK-1C's measure verb (the Row 55/56/57
+// precedent: a quantity fills its shape -- here the shape is
+// the kind's own BEAST silhouette, family BEAST, its one-line
+// silhouette key and monster-<kind> primitive, filled in
+// twelfths of the recoil force). NOTCH was rejected (Row
+// 124's mark cuts a struck body at a strike; the recoil is
+// not a cut), TURN (a value shown on a token), SHRINK
+// (consumed / eaten -- the shipped squash is this row's Si,
+// not its shape grammar), SPLIT (broken / spent). No sixth
+// verb. The fill is a RENDERING measure only: no recoil,
+// damage or economy number moves -- the streak is read,
+// never written. Pure (no DOM, no THREE, no clock): the
+// caller supplies the kind and the streak.
+const ROW58_SMTA = { row: 58, legs: "Sm+Ta", kind: "recoil",
+  site: "syncMonsterMeshes (the recoil pose from recoilTicks): row58StepRecoilHalo resolves the frame while recoilTicks last; drawn per frame by row58StepRecoilHalo from syncMonsterMeshes" };
+function row58RecoilScentClass(kind) {
+  const cls = typeof kind === "string" ? scentClassFor(kind) : null;
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row58RecoilHex(kind) {
+  const cls = row58RecoilScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row58RecoilShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const kind = typeof st.kind === "string" ? st.kind : null;
+  if (!kind) return null;
+  const streakRaw = Number(st.streak);
+  if (!isFinite(streakRaw)) return null;
+  const streak = Math.floor(streakRaw);
+  if (streak <= 0) return null;
+  const cls = row58RecoilScentClass(kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const force = Math.min(1, 0.3 + 0.2 * streak);
+  const filledSegments = Math.min(12, Math.max(1, Math.round(force * 12)));
+  return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row58RecoilHex(kind),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    fill: filledSegments / 12, segments: 12, filledSegments, streak, force, kind };
+}
+// ROW58SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -81662,6 +81737,83 @@ function foxWeaponDamage() {
     : state.weapon === "sword" ? ITEM_DEFS.sword : null;
   return w ? w.damage : 1;
 }
+// ROW58-RUNTIME-BEGIN
+// ROW 58 (EE 4015): the recoiling body's own-class halo. One
+// shared radial texture, made on first use (the Row 55/84
+// idiom). One sprite per recoiling mesh, made on that monster's
+// first recoil and parented to the mesh, so the halo rides the
+// recoil itself -- the mesh's recoilTicks offset and squash
+// carry it, exactly where the row's Si pose puts the body. The
+// sprite is tinted with the frame's class hex (Sm) and scaled
+// by the frame's FILL measure (Ta: row58HaloScale), and the
+// frame is recorded on the mesh (userData.recoilShape58) while
+// the recoil lasts. Hidden whenever recoilTicks are spent; at
+// rest the step resolves no frame. Separate from the S-DANGER
+// hit-heat: the halo is its own additive sprite, outside
+// mesh.userData.mats, so the heat loop's red lerp never
+// touches it.
+const ROW58_HALO_TIER = 0.6;   // DERIVED: the halo weight while the recoil lasts (the Row 55 flash tier, held for the recoil's own length)
+const ROW58_HALO_SIZE = 2.4;   // DERIVED: halo disk diameter, blocks (a body plus a rim, the Row 55/84 measure)
+const ROW58_HALO_Y = 0.9;      // DERIVED: a body's centre, mesh-local
+const ROW58_SEAMS = {};
+const row58RecoilFrame = new Map(); // monster id -> the Sm+Ta frame its current recoil resolved
+function row58RecoilFrameFor(id) { return row58RecoilFrame.get(id) || null; }
+// The halo strength while the recoil lasts, at `distBlocks`
+// from the fox: M3's k = tier x ramp (capped 0.85).
+function row58RecoilK(distBlocks) {
+  return scentHaloK(ROW58_HALO_TIER, distBlocks);
+}
+// The halo's drawn size for a frame: the FILL measure stands
+// the halo fuller as the recoil force fills its twelfths.
+function row58HaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW58_HALO_SIZE * (0.75 + 0.45 * fill);
+}
+let row58HaloTex = null;
+function row58HaloTexture() {
+  if (row58HaloTex) return row58HaloTex;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const cx = cv.getContext("2d");
+  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  cx.fillStyle = gr;
+  cx.fillRect(0, 0, 64, 64);
+  row58HaloTex = new THREE.CanvasTexture(cv);
+  return row58HaloTex;
+}
+function row58StepRecoilHalo(m, mesh, now) {
+  const u = mesh.userData;
+  const frame = (m.recoilTicks || 0) > 0 ? row58RecoilShapeFrame({ kind: m.kind, streak: m._q2HitStreak || 1 }) : null;
+  if (!frame) {
+    row58RecoilFrame.delete(m.id);
+    if (u.row58Halo) u.row58Halo.visible = false;
+    u.recoilShape58 = null;
+    return;
+  }
+  ROW58_SEAMS[58] = (ROW58_SEAMS[58] || 0) + 1;
+  row58RecoilFrame.set(m.id, frame);
+  const k = row58RecoilK(monsterDistFor(m, state.pos, monsterWorldPos));
+  if (!(k > 0)) { if (u.row58Halo) u.row58Halo.visible = false; u.recoilShape58 = null; return; }
+  if (!u.row58Halo) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row58HaloTexture(), color: frame.hex, transparent: true,
+      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, ROW58_HALO_Y, 0);
+    sp.scale.setScalar(row58HaloScale(frame));
+    sp.userData.row58 = true;
+    mesh.add(sp);
+    u.row58Halo = sp;
+  }
+  u.row58Halo.visible = true;
+  u.row58Halo.material.opacity = k;
+  u.row58Halo.material.color.setHex(frame.hex);
+  u.row58Halo.scale.setScalar(row58HaloScale(frame));
+  u.recoilShape58 = frame;
+}
+// ROW58-RUNTIME-END
+
 // ROW57-RUNTIME-BEGIN
 // ROW 57 (EE 4010): the frame the bar currently wears, per
 // monster id -- read off the bar's own record (hpBarSprites),
@@ -84066,6 +84218,7 @@ function syncMonsterMeshes(dt) {
       mesh.userData.strikeNotch = notch124 && notch124.active ? notch124 : null;
       row56StepHalo(m, mesh, now); // ROW56 (EE 4000): the aggroed body's own-class halo, while aggro holds
       row55StepHalo(m, mesh, now); // ROW55 (EE 3996): the struck body's own-class halo, while a landed strike's flash lasts
+      row58StepRecoilHalo(m, mesh, now); // ROW58 (EE 4015): the recoiling body's own-class halo, while its recoilTicks last
       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
       // F-GAME-41: the rendered facing IS the subspace heading —
       // the mesh turns as the monster turns (capped), never snaps
@@ -96125,6 +96278,7 @@ window.NOVA_FOX3 = {
   sandSetShape51: () => lastFloaterShape51,
   aggroShape56: (id) => row56AggroFrameFor(id), // ROW56 (EE 4000): the latest aggro-flip Sm+Ta frame for a monster id, readable in play
   hpShape57: (id) => row57HpFrameFor(id), // ROW57 (EE 4010): the Sm+Ta frame the monster's HP bar currently wears, readable in play (null when no bar stands)
+  recoilShape58: (id) => row58RecoilFrameFor(id), // ROW58 (EE 4015): the Sm+Ta frame the monster's current recoil resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
