@@ -1803,6 +1803,80 @@ function row43WashShapeFrame(cue) {
 }
 // ROW43SMTA-END
 
+// ROW45SMTA-BEGIN
+// ---------- ROW 45 (EE 3973): F-GAME-83, the attack animation
+// at half size -- the missing smell->colour (Sm) and taste->shape
+// (Ta) legs. Census (PACKET-3, demo333 numbering): Si/So/To/Ti
+// present on the swing's own seams -- the held sword at
+// 0.55 x ATTACK_ANIM_SCALE and the swoosh arc at half size (Si),
+// the swing noise itself beside showSwing with
+// m5Seam(45,"own") (So), m4Touch(45) in m4StrikeContact on the
+// landed swing (To), and the swingT sweep over the 0.26 s clock
+// (Ti). Two legs were short:
+//   Sm -- the swing wore no scent class: the swoosh arc's colour
+//   was a fixed pale blue at its creation and nothing at the
+//   swing ever resolved a class. GROK-1B names no surface row
+//   for "sword" (scentSurfaceClass answers null, and no new
+//   surface row is added -- the Row 43/47 discipline), but the
+//   vocabulary names metal itself: the metal purse surfaces
+//   (coin / credit) resolve S-METAL, and the sword is metal
+//   gear -- Q2's own line sounds its collect tick as M4 metal
+//   ("metal gear M4"). So the swing resolves
+//   scentSurfaceClass("coin") = S-METAL and wears the class hex
+//   from SCENT_CLASSES itself, never a hand-written hex, never
+//   a state-marked class.
+//   Ta -- Q4's "sword" recipe was codified at the table level
+//   (blade + guard + grip) but shapeRecipe("sword") was never
+//   called at the swing (data-only, the census's words); the
+//   swing changed size and nothing more. Here the recipe is
+//   resolved at the swing itself, keyed to the swing's own
+//   clock.
+// Verb choice: TURN, and only TURN. The swing IS a turn: the
+// swoosh arc's shipped sweep rotates it from -0.7 through
+// +1.2 rad as swingT runs its 0.26 s clock, and the frame's
+// turn is that sweep, read from the clock. The shape the turn
+// carries is the sword's own: shapeRecipe("sword", {swingT})
+// through the M6 resolver supplies family POINTED (harm,
+// reach, speed -- GROK-1C), primitive blade-guard-grip and
+// appendages guard/grip; its proportions are drawn at the
+// swing's own half-size scale (ATTACK_ANIM_SCALE x the arc's
+// in-swing growth 0.8 -> 1.3, x 1.35 when charged -- the
+// shipped scale expression, factored through the frame).
+// FILL was rejected (a measure shown on a token; the swing
+// holds no measure), SHRINK (consumed / eaten), NOTCH (the
+// cut a blow leaves -- row 124's mark, on the struck body,
+// not the swing), SPLIT (broken / spent). No sixth verb.
+// Pure (no DOM, no THREE, no clock): the caller supplies the
+// swing's own record (swingT, charged, the anim scale in force).
+const ROW45_SMTA = { row: 45, legs: "Sm+Ta", kind: "attack-animation",
+  site: "showSwing start edge: row45SwingFire() beside m5Seam(45) wears the S-METAL class on the swoosh arc; swing frame loop (swingT sweep): row45StepSwingArc() draws the sword recipe's TURN frame from state.swingT at the half-size scale" };
+const ROW45_SILHOUETTE_KEY = "blade, guard and grip, turning through the half-size arc as the swing runs"; // DERIVED: the swing's own one-line key, in GROK-1C's silhouette-key idiom
+function row45SwingScentClass() {
+  return scentSurfaceClass("coin");
+}
+function row45SwingHex() {
+  const cls = row45SwingScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+function row45SwingShapeFrame(swing) {
+  const s = swing && typeof swing === "object" ? swing : null;
+  if (!s) return null;
+  const tRaw = Number(s.t);
+  const aRaw = Number(s.animScale);
+  if (!isFinite(tRaw) || !isFinite(aRaw)) return null;
+  const t = Math.max(0, Math.min(1, tRaw));
+  const rec = shapeRecipe("sword", { swingT: t });
+  if (!rec) return null;
+  const arcScale = aRaw * (0.8 + t * 0.5) * (s.charged ? 1.35 : 1);
+  return { verb: "TURN", family: rec.family, silhouetteKey: ROW45_SILHOUETTE_KEY,
+    scentClass: row45SwingScentClass(), hex: row45SwingHex(),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    proportions: { w: rec.proportions.w * arcScale, h: rec.proportions.h * arcScale },
+    swingT: t, turn: -0.7 + t * 1.9, arcScale,
+    lift: Math.sin(t * Math.PI), opacity: 0.75 * (1 - t) };
+}
+// ROW45SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -14332,6 +14406,58 @@ function toggleAggroDiag(force) {
 function showSwing() {
   state.swingT = 0; // the frame loop sweeps the arc (see animate)
   m5Seam(45, "own"); // M5 (EE 2869) row 45 (F-GAME-83, the half-size swing): its own cadence site - the strike sound is the shipped one
+  row45SwingFire(); // Row 45 Sm+Ta (EE 3973): the swing starts wearing its S-METAL class on the swoosh arc
+}
+
+// ---------- ROW 45 wiring (EE 3973): the swing's Sm+Ta frame --
+// The legs rendered on the shipped swoosh arc itself (the swing's
+// Si site). row45SwingFire (showSwing, the start edge) reads the
+// frame at swingT = 0 and sets the arc's colour from the frame's
+// S-METAL hex; row45StepSwingArc (the frame loop, every frame of
+// the 0.26 s sweep) re-reads the frame from the swing's own
+// clock and draws it: the arc's rotation.z is the frame's turn,
+// its scale is the frame's arcScale (x the shipped lance 1.5
+// when the lance is in hand), its opacity is the frame's, its
+// colour is re-set from the frame's hex, and the frame is
+// recorded in swingShape45 and on the arc's userData -- readable
+// in play, the Row 43 recording idiom. When the sword is in hand
+// the shipped sword view stands in for the arc (the arc hides,
+// as shipped); the frame still records and the colour still
+// sets, ready for the arc's next swing. No gameplay state, no
+// economy number: the frame only displays what the swing holds.
+let swingShape45 = null; // Row 45 (EE 3973): the latest Sm+Ta frame, recorded as drawn
+function row45SwingFire() {
+  const frame = row45SwingShapeFrame({ t: state.swingT, charged: state.swingCharged, animScale: ATTACK_ANIM_SCALE });
+  if (!frame) return null;
+  swingShape45 = frame;
+  if (typeof swoosh !== "undefined" && swoosh) {
+    swoosh.material.color.setHex(frame.hex);
+    swoosh.userData.scentClass = frame.scentClass;
+    swoosh.userData.shapeFamily = frame.family;
+    swoosh.userData.shapeVerb = frame.verb;
+    swoosh.userData.silhouetteKey = frame.silhouetteKey;
+    swoosh.userData.primitive = frame.primitive;
+  }
+  return frame;
+}
+function row45StepSwingArc() {
+  const frame = row45SwingShapeFrame({ t: state.swingT, charged: state.swingCharged, animScale: ATTACK_ANIM_SCALE });
+  if (!frame) return null;
+  swingShape45 = frame;
+  if (typeof swoosh !== "undefined" && swoosh) {
+    swoosh.material.color.setHex(frame.hex);
+    swoosh.userData.scentClass = frame.scentClass;
+    swoosh.userData.shapeFamily = frame.family;
+    swoosh.userData.shapeVerb = frame.verb;
+    swoosh.userData.silhouetteKey = frame.silhouetteKey;
+    swoosh.userData.primitive = frame.primitive;
+    if (state.weapon !== "sword") {
+      swoosh.rotation.z = frame.turn;
+      swoosh.material.opacity = frame.opacity;
+      swoosh.scale.setScalar(frame.arcScale * (state.weapon === "lance" ? 1.5 : 1));
+    }
+  }
+  return frame;
 }
 let dmgPopupOwner = null; // F-GROK-9 (d): the creature a status popup belongs to, if any
 function damagePopup(text, color = "#aee6ff", ownerId = null) {
@@ -22458,6 +22584,7 @@ function animate() {
         const sc = (state.weapon === "lance" ? 1.5 : 1) * (state.swingCharged ? 1.35 : 1);
         swoosh.scale.setScalar(sc * ATTACK_ANIM_SCALE * (0.8 + state.swingT * 0.5)); // F-GAME-83: the arc at half size
       }
+      row45StepSwingArc(); // Row 45 Sm+Ta (EE 3973): the sword recipe's TURN frame drawn on the arc from the swing's own clock
     } else {
       swoosh.visible = false;
       if (swordView) swordView.visible = false;
