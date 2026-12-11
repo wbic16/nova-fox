@@ -1939,6 +1939,74 @@ function row49ScoreShapeFrame(input) {
 }
 // ROW49SMTA-END
 
+// ROW51SMTA-BEGIN
+// ---------- ROW 51 (EE 3987): ExoSand XS-2, the sand skill --
+// the missing smell->colour (Sm) and taste->shape (Ta) legs.
+// Census (PACKET-3, demo333 numbering): Si/So/To/Ti present on
+// the skill's own seams -- the set: sand->glass override +
+// remesh in trySandSet (Si), uiSound("fold") on the set's
+// success path (So, M5b row 51), m4Touch(51) on a placed
+// SANDSTONE in tryPlace (To), and melt warmth on the thermal
+// field / the flux-scaled melt length m5MeltDuration (Ti).
+// Two legs short:
+//   Sm -- at the set itself no GROK-1B class was ever resolved:
+//   the only scent near the row was row 111's placement glow
+//   (S-EARTH for sandstone at tryPlace), which the census
+//   refused as INDIRECT for this row. The set's own product
+//   is named in world.js XS-3: the molten surface BECOMES
+//   GLASS. The block table names that stuff: the GLASS block
+//   resolves S-COLD. So the set floater resolves that class
+//   and wears the class hex from SCENT_CLASSES itself, never
+//   a hand-written hex, never a state-marked class.
+//   Ta -- no M6 assignment existed for the sand skill: the
+//   only shape verb near the row was tryPlace's generic
+//   m6VoxelBurst("place"), which fires for every placed block
+//   and belongs to row 111's placement site (INDIRECT, census).
+//   Here the set's shape is resolved through the M6 resolver
+//   at the set itself, keyed to the set's own quantity --
+//   the number of cells that set into glass.
+// Verb choice: FILL, GROK-1C's measure verb (the B-1 / Row 49
+// floater precedent: a floater shows a count, and the count
+// fills its shape). The shape is the credit recipe -- the
+// measure token's own codified shape, resolved with twelfths
+// = the cells set capped at the glyph's 12 segments -- family
+// ANGULAR, primitive shield-hex, appendages facet-ring, fill =
+// twelfths / 12. TURN was rejected (a value shown on a token;
+// the set does not turn), NOTCH (stale / owed), SPLIT (broken /
+// spent -- the set is the opposite of a break), SHRINK
+// (consumed / eaten). No sixth verb. The fill is a RENDERING
+// measure only: no flux, glass or economy number moves --
+// applySet, the spend and the powerup are untouched. Pure
+// (no DOM, no THREE, no clock): the caller supplies the count
+// of cells that set.
+const ROW51_SMTA = { row: 51, legs: "Sm+Ta", kind: "sand-set",
+  site: "trySandSet success: the pending frame is keyed on the line before the set floater call in trySandSet, and the floater renderer consumes it and wears it (class colour + credit FILL glyph)" };
+const ROW51_SILHOUETTE_KEY = "a shield-hex token, filling in twelfths as the melt sets into glass"; // DERIVED: the set's own one-line key, in GROK-1C's silhouette-key idiom
+const ROW51_SET_BLOCK = "GLASS"; // the set's own product (world.js XS-3: the surface becomes GLASS)
+function row51SetScentClass() {
+  return scentClassForBlock(ROW51_SET_BLOCK);
+}
+function row51SetHex() {
+  const cls = row51SetScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+function row51SetShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const cellsRaw = Number(st.cells);
+  if (!isFinite(cellsRaw)) return null;
+  const cells = Math.floor(cellsRaw);
+  if (cells <= 0) return null;
+  const rec = shapeRecipe("credit", { twelfths: Math.min(12, cells) });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, silhouetteKey: ROW51_SILHOUETTE_KEY,
+    scentClass: row51SetScentClass(), hex: row51SetHex(),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    proportions: { w: rec.proportions.w, h: rec.proportions.h },
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments, cells };
+}
+// ROW51SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -14980,6 +15048,8 @@ function trySandSet() {
     caps: caps.map((c) => [c.x, c.y, c.z]),
     refused: r.refused.map((c) => [c.x, c.z, c.refusal]),
     powerup: { kind: "muffin", bx: pcx, bz: pcz } };
+  if (typeof setNextFloaterShape51 === "function" && typeof coinFloater === "function") setNextFloaterShape51(row51SetShapeFrame({ cells: r.set.length })); // ROW51 (EE 3987): the set's Sm+Ta frame, keyed to the cells that set (typeof-guarded, the Row 84 harness idiom — the melt-pins scope carries no floater seam)
+  if (typeof setNextFloaterShape51 === "function" && typeof coinFloater === "function") coinFloater(`glass ×${r.set.length}`, row51SetScentClass()); // ROW51 (EE 3987): the set announced in its own S-COLD colour, leading with its FILL glyph
   damagePopup("the melt sets — glass, and it will stand", "#aee6ff");
   if (typeof xsSandWork !== "undefined") { xsSandWork.setPresses++; xsSandWork.lastPress = "set"; } // BA-3: a press made
   sfx.setVoice({ cells: r.set.length }); // Row 105 (W-2): the glass answers — picks the melt's glide up at 190 Hz and lands the ping (replaces the 0.2 s noise puff)
@@ -18087,9 +18157,13 @@ function setNextFloaterShapeB1(frame) { nextFloaterShapeB1 = frame || null; }
 let lastFloaterShape49 = null; // ROW49 (EE 3980): the latest D1 score floater Sm+Ta frame, recorded as drawn
 let nextFloaterShape49 = null; // ROW49 (EE 3980): the pending seam — syncHud keys its floater's frame on the line before its shipped D1 call (the shipped lines stay byte-for-byte, PIN-M5B-49 / the D1 pins), and the floater renderer consumes the pending frame for that one floater
 function setNextFloaterShape49(frame) { nextFloaterShape49 = frame || null; }
+let lastFloaterShape51 = null; // ROW51 (EE 3987): the latest sand-set Sm+Ta frame, recorded as drawn
+let nextFloaterShape51 = null; // ROW51 (EE 3987): the pending seam — trySandSet keys its set floater's frame on the line before its floater call, and coinFloater consumes the pending frame for that one floater
+function setNextFloaterShape51(frame) { nextFloaterShape51 = frame || null; }
 function coinFloater(text, scentClass = null) {
   const shapeFrame = nextFloaterShapeB1; nextFloaterShapeB1 = null;
-  const shapeFrame49 = nextFloaterShape49; nextFloaterShape49 = null; // ROW49 (EE 3980): consume the pending frame syncHud keyed on the line before its shipped call (null for every other floater) // ROWB1 (EE 4047): consume the pending frame the B-1 call site keyed on the line before (null for every other floater — they render exactly as before)
+  const shapeFrame49 = nextFloaterShape49; nextFloaterShape49 = null;
+  const shapeFrame51 = nextFloaterShape51; nextFloaterShape51 = null; // ROW51 (EE 3987): consume the pending frame trySandSet keyed on the line before its set floater call (null for every other floater) // ROW49 (EE 3980): consume the pending frame syncHud keyed on the line before its shipped call (null for every other floater) // ROWB1 (EE 4047): consume the pending frame the B-1 call site keyed on the line before (null for every other floater — they render exactly as before)
   const layer = $("coinfloat");
   if (!layer) return;
   const el = document.createElement("div");
@@ -18154,6 +18228,40 @@ function coinFloater(text, scentClass = null) {
       const r49 = (shapeFrame49.hex >> 16) & 255, gg49 = (shapeFrame49.hex >> 8) & 255, b49 = shapeFrame49.hex & 255;
       gl49.style.background = `linear-gradient(to top, ${cssHex49} ${g49.fillPct}%, rgba(${r49},${gg49},${b49},0.22) ${g49.fillPct}%)`;
       el.insertBefore(gl49, el.firstChild);
+    }
+  }
+  // ROW51 (EE 3987): a keyed set floater wears its Sm+Ta frame —
+  // the text takes the frame's own GROK-1B class colour (a CSS
+  // colour built from the SCENT_CLASSES hex the frame carries,
+  // never a hand-written colour), the class underline rides the
+  // shipped UI-accent rule, and a coinfloat-glyph span drawn from
+  // the M6 family table (the B-1 drawing path) leads the text,
+  // filled from the bottom by the frame's FILL measure and tinted
+  // with the same class hex. The frame is recorded on the element
+  // (dataset) and in lastFloaterShape51 — readable in play.
+  if (shapeFrame51) {
+    lastFloaterShape51 = shapeFrame51;
+    el.dataset.scentClass = shapeFrame51.scentClass || "";
+    el.dataset.shapeFamily = shapeFrame51.family || "";
+    el.dataset.shapeVerb = shapeFrame51.verb || "";
+    el.dataset.silhouetteKey = shapeFrame51.silhouetteKey || "";
+    const cssHex51 = "#" + (shapeFrame51.hex >>> 0).toString(16).padStart(6, "0");
+    el.style.color = cssHex51;
+    const accent51 = scentUiAccent(shapeFrame51.scentClass);
+    if (accent51) el.style.borderBottom = `2px solid ${accent51}`;
+    const g51 = typeof m6FloaterGlyph === "function" ? m6FloaterGlyph(shapeFrame51) : null;
+    if (g51) {
+      const gl51 = document.createElement("span");
+      gl51.className = "coinfloat-glyph";
+      gl51.title = shapeFrame51.silhouetteKey || "";
+      gl51.style.display = "inline-block";
+      gl51.style.width = "11px"; gl51.style.height = "11px";
+      gl51.style.marginRight = "6px"; gl51.style.verticalAlign = "-1px";
+      if (g51.borderRadius !== "none") gl51.style.borderRadius = g51.borderRadius;
+      if (g51.clipPath !== "none") gl51.style.clipPath = g51.clipPath;
+      const r51 = (shapeFrame51.hex >> 16) & 255, gg51 = (shapeFrame51.hex >> 8) & 255, b51 = shapeFrame51.hex & 255;
+      gl51.style.background = `linear-gradient(to top, ${cssHex51} ${g51.fillPct}%, rgba(${r51},${gg51},${b51},0.22) ${g51.fillPct}%)`;
+      el.insertBefore(gl51, el.firstChild);
     }
   }
   // M3 (EE 2869, GROK-1B UI-accent rule): a floater that is a coin, a
@@ -24183,6 +24291,7 @@ window.NOVA_FOX3 = {
     foxInMelt: foxInMelt(xsMeltLayer, xsThermalField, Math.floor(state.pos.x), Math.floor(state.pos.z)),
     lastSet: xsLastSet }),
   sandSet: () => { trySandSet(); return { held: xsSandSkill.held, flux: eco.tokens, lastSet: xsLastSet }; },
+  sandSetShape51: () => lastFloaterShape51, // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
     // is not in scope here (ReferenceError on every call, TEST
