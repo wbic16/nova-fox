@@ -67,5 +67,20 @@ export async function probeTracePins(treeUrl) {
       rs.includes("if (dist2 < r.geo.disc * r.geo.disc && Math.abs(dy) < 2.4)");
   }), "GUARD: probe behaviour surface unchanged (forward key, finish conditions, cancel, 24 s patience) and transitStep/beginTransit/riftStep conditions stand verbatim — the trace reads state, it never writes it");
 
+  pin("PIN-TRACE-3", safe(() => {
+    // TRACE-VERDICT (EE 3945): the trace rides the leg verdict lines.
+    if (!game.includes("function nfTraceSuffix(w)")) return false;
+    if (!game.includes('String(w.trace).replace(/\\n/g, " ")')) return false;
+    // helper definition + 3 nfWalkFailLine returns + 3 leg PASS prints +
+    // the slope gates line (that leg's last printed line) = 8 occurrences
+    if (game.split("nfTraceSuffix(w)").length - 1 < 8) return false;
+    const fl = slice("function nfWalkFailLine(w, disc) {", "// S-2b (EE 1105)");
+    if (!fl || fl.split("nfTraceSuffix(w)").length - 1 < 3) return false;
+    const slope = slice("async function nfLegSlope() {", "async function nfRunAll()");
+    const gi = slope.indexOf("the two gates, measured:");
+    if (gi < 0 || !slope.slice(gi).includes("nfTraceSuffix(w)")) return false;
+    return true;
+  }), "EE 3945 named change: nfTraceSuffix appends w.trace (newlines flattened) to every leg verdict print \u2014 all three nfWalkFailLine returns, the straight/veer/slope PASS prints, and the slope gates line (that leg's last printed line) \u2014 so the harness's last-line detail carries the PROBE-TRACE");
+
   return { pins, failed: pins.filter((p) => !p.ok).map((p) => p.id) };
 }

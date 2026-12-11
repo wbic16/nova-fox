@@ -23678,10 +23678,10 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
   check("PIN-BA2-3b (FAIL on baseline): the slope-record wrapper behaves — a pass and a fail are recorded, a not-run leg records nothing, and every verdict is returned unchanged",
     wrapRes === true);
 
-  check("PIN-BA2-4 (GUARD): PART_NAMES producer output, the module files' behaviour (music.js) and the slope-walk console code are byte-identical to the baseline (build3.py: EE 3052 named re-pin — the keyframes.js bundling lines are the named changer; PIN-KF-10 proves they are the only change; EE 3430 named re-pin — the nfWalkProbe patience change (NF_WALK_PROBE_MS = 24000, the b327 straight-probe diagnosis) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); EE 3941 named re-pin — the nfWalkProbe PROBE-TRACE trace sampling (investigate-row17-probe-ee3940 §7: transit/armed/mouth-offset/progress-frame recording, one trace line at exit, no behaviour change) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); 1b's music-tint bar is honoured — the modules descriptor carries no class hex and no music tint, the section chrome only takes S-GLIMMER",
+  check("PIN-BA2-4 (GUARD): PART_NAMES producer output, the module files' behaviour (music.js) and the slope-walk console code are byte-identical to the baseline (build3.py: EE 3052 named re-pin — the keyframes.js bundling lines are the named changer; PIN-KF-10 proves they are the only change; EE 3430 named re-pin — the nfWalkProbe patience change (NF_WALK_PROBE_MS = 24000, the b327 straight-probe diagnosis) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); EE 3941 named re-pin — the nfWalkProbe PROBE-TRACE trace sampling (investigate-row17-probe-ee3940 §7: transit/armed/mouth-offset/progress-frame recording, one trace line at exit, no behaviour change) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); EE 3945 named re-pin — the leg verdict trace-append (nfTraceSuffix: w.trace rides the straight/veer/slope PASS prints, all nfWalkFailLine returns, and the slope gates line; no behaviour change) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); 1b's music-tint bar is honoured — the modules descriptor carries no class hex and no music tint, the section chrome only takes S-GLIMMER",
     (() => {
       const a = gameBA2.indexOf("function nfOpenBridgeRift()"), b = gameBA2.indexOf("const NF_COMMANDS = {");
-      const probeOk = a >= 0 && b > a && sha(gameBA2.slice(a, b)) === "67b25d83137cde114a742bcd79e901cf165248db4e57619bff2a970a41d5eb6a";
+      const probeOk = a >= 0 && b > a && sha(gameBA2.slice(a, b)) === "e5fc477dc88fe1bbf06163b04422f07aafc22204d91344f65e09dae08323b738";
       const musicOk = sha(readFileSync(new URL("./music.js", import.meta.url))) === "481cdcb0bbe356ba31ae35019658d9422af1b1317b803fa1ca2569b23e544f0c";
       const bp = readFileSync(new URL("./build3.py", import.meta.url));
       const prodOk = sha(restorePartTable(bp.toString("utf8"))) === "e18c2ff99d3b993276d47c173ccda56111029017c55e675f2e77888788347647" && bp.toString("utf8").includes('PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",'); // RE-PINNED EE 4061 (ROW-14-TI): measured with the NF-PART-TABLE hoist + write lifted and the literal restored (row14-pins.mjs restorePartTable) — the sha constant is unchanged
@@ -24676,6 +24676,8 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
       failed.has("PIN-TRACE-1"), [...failed].join(","));
     check("PIN-TRACE-BG (guard on baseline): pristine demo368 PASSES the PIN-TRACE-2 guard",
       !failed.has("PIN-TRACE-2"), [...failed].join(","));
+    check("PIN-TRACE-B3 (fail-on-baseline): pristine demo368 FAILS PIN-TRACE-3 by name (EE 3945 trace-on-verdict pin)",
+      failed.has("PIN-TRACE-3"), [...failed].join(","));
   } else check("PIN-TRACE-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 

@@ -22861,10 +22861,18 @@ function nfWalkProbe(timeoutMs) {
   });
 }
 
+function nfTraceSuffix(w) {
+  // TRACE-VERDICT (EE 3945): the e2e harness prints only the LAST line of a
+  // leg's captured console output (cdp_test3.mjs straight check), so the
+  // EE 3941 PROBE-TRACE line printed by nfWalkProbe just before the verdict
+  // was discarded (b358). The trace therefore rides the verdict line itself:
+  // every leg PASS/FAIL print ends with it, single-line (newlines flattened).
+  return w && w.trace ? " | " + String(w.trace).replace(/\n/g, " ") : "";
+}
 function nfWalkFailLine(w, disc) {
-  if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
-  if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.`;
-  return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.`;
+  if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured." + nfTraceSuffix(w);
+  if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.` + nfTraceSuffix(w);
+  return `  FAIL  no crossing in ${(w.ms / 1000).toFixed(1)}s — closest approach ${w.minD.toFixed(3)} against a trigger radius of ${Math.sqrt(NF_TRIGGER2).toFixed(3)} and a visible disc of ${disc.toFixed(3)}${w.minD < disc ? " — he passed through the visible portal and it did not take him" : ""}; |dy| at closest ${Math.abs(w.dyAtMin).toFixed(2)} against a gate of 2.4.` + nfTraceSuffix(w);
 }
 // S-2b (EE 1105): the gate stands at the LEG, not only at the
 // command. S-2 gated the rift-straight command in the runner,
@@ -22891,7 +22899,7 @@ async function nfLegStraight() {
   const w = await nfWalkProbe(NF_WALK_PROBE_MS);
   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
   if (w.crossed) {
-    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)}.`, "pass");
+    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)}.` + nfTraceSuffix(w), "pass");
     return "pass";
   }
   nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
@@ -22909,7 +22917,7 @@ async function nfLegVeer(deg) {
   const w = await nfWalkProbe(NF_WALK_PROBE_MS);
   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
   if (w.crossed) {
-    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)} of a ${disc.toFixed(3)} disc.`, "pass");
+    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s; closest approach ${w.minD.toFixed(3)} of a ${disc.toFixed(3)} disc.` + nfTraceSuffix(w), "pass");
     return "pass";
   }
   nfPrint(nfWalkFailLine(w, disc), "fail");
@@ -22944,11 +22952,11 @@ async function nfLegSlope() {
   const w = await nfWalkProbe(NF_WALK_PROBE_MS);
   if (w.cancelled) { nfPrint("  STOPPED  the walk was cancelled from the console.", "fail"); return "notrun"; }
   if (w.crossed) {
-    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s up a ${spot.rise.toFixed(2)}-block rise; closest approach ${w.minD.toFixed(3)}, |dy| there ${Math.abs(w.dyAtMin).toFixed(2)}.`, "pass");
+    nfPrint(`  PASS  crossed to ${realmName(w.realm)} in ${(w.ms / 1000).toFixed(1)}s up a ${spot.rise.toFixed(2)}-block rise; closest approach ${w.minD.toFixed(3)}, |dy| there ${Math.abs(w.dyAtMin).toFixed(2)}.` + nfTraceSuffix(w), "pass");
     return "pass";
   }
   nfPrint(nfWalkFailLine(w, r.geo.disc), "fail");
-  nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.`, "dim");
+  nfPrint(`  the two gates, measured: distance ${w.minD.toFixed(3)} vs trigger ${Math.sqrt(NF_TRIGGER2).toFixed(3)} — ${w.minD < Math.sqrt(NF_TRIGGER2) ? "met" : "NOT met"} · height |dy| ${Math.abs(w.dyAtMin).toFixed(2)} vs 2.4 — ${Math.abs(w.dyAtMin) < 2.4 ? "met" : "NOT met"}.` + nfTraceSuffix(w), "dim");
   return "fail";
 }
 async function nfRunAll() {
