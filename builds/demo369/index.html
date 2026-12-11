@@ -73796,6 +73796,92 @@ function row59ThreatShapeFrame(input) {
 }
 // ROW59SMTA-END
 
+// ROW60SMTA-BEGIN
+// ---------- ROW 60 (EE 4025): Modularization step 1 -- the
+// missing smell->colour (Sm) and taste->shape (Ta) legs.
+// Census (PACKET-3, demo333 numbering): Si/So/To/Ti present
+// on the feature's own seams -- BA2_MODULE_TABLE (23 pieces,
+// liveness-checked at open) rendered by ba2RenderWorld in
+// the Esc menu -> #menu-world (Si), uiSound("open") on
+// opening (So), the impactSound M8/A8 at the same site
+// (To), and setInterval(ba2PollWorld, 250) advancing the
+// marker and phase bar on music.barGrid() while open (Ti).
+// Two legs were short:
+//   Sm -- the only colour was a fixed S-GLIMMER border on
+//   the menu section's chrome (the section accent), which
+//   the census refused: it is not the feature's scent, and
+//   the descriptor routes around GROK-1B's music-tint bar
+//   (musicTint: null, F-BA-3). The feature's own stuff is
+//   named by its own touch: the modules recipe's touch
+//   material is M8, "glimmer" (Q2). Touch and smell agree
+//   on what a thing is in this tree: IMPACT_BLOCK_MATERIAL
+//   names CRYSTAL as the M8 block, and GROK-1B's block
+//   table (SCENT_BLOCK_CLASS) names CRYSTAL S-GLIMMER. So
+//   each module row now resolves that class through
+//   scentClassForBlock("CRYSTAL") and wears it per row --
+//   the class name rides the descriptor (never a hex: the
+//   music-tint bar stands, musicTint stays null), the
+//   renderer resolves the name through scentUiAccent /
+//   SCENT_CLASSES, and the hex comes from SCENT_CLASSES
+//   itself, never hand-written, never a state-marked class.
+//   Ta -- shapeFamily: "FIGURE" landed only as
+//   sec.dataset.family; no glyph was drawn for the module
+//   rows (the census: the marks were only for row 14's
+//   part rows). Now the section's own FIGURE shape is
+//   resolved through the M6 resolver -- shapeRecipe(
+//   "figure", {id: "modules"}), the Row 15 idiom -- and
+//   drawn in the section, its rise FILLing in twelfths
+//   keyed to the feature's own liveness measure: the
+//   pieces standing of the pieces listed (23 at full
+//   standing). Each module row also carries its shape-
+//   state mark through BA2_VERB_GLYPH, the parts rows'
+//   own idiom: standing = place/FILL, not found =
+//   break/SPLIT. TURN was rejected (a value shown on a
+//   token; the table has no facing), SHRINK (consumed /
+//   eaten), NOTCH (stale / owed -- the build's age mark,
+//   row 14's, not a piece's standing). No sixth verb.
+//   The fill is a RENDERING measure only: no liveness
+//   check, module, marker or economy number moves -- the
+//   facts are read, never written. Pure (no DOM, no
+//   THREE, no clock): the caller supplies the facts.
+const ROW60_SMTA = { row: 60, legs: "Sm+Ta", kind: "modules",
+  site: "ba2RenderWorld in the Esc menu -> #menu-world (ba2AppendSection, modules section): row60RenderSection draws the figure glyph from row60ModulesShapeFrame(ba2ModulesFacts); ba2PollWorld re-renders while open" };
+const ROW60_MODULE_BLOCK = "CRYSTAL"; // the M8 block: the modules' own touch material (M8, glimmer) names this stuff in GROK-1B's block table
+function row60ModulesScentClass() {
+  const cls = scentClassForBlock(ROW60_MODULE_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row60ModulesHex() {
+  const cls = row60ModulesScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row60ModulesShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const mods = Array.isArray(st.modules) ? st.modules : (Array.isArray(st.rows) ? st.rows : null);
+  if (!mods || !mods.length) return null;
+  let total = 0, present = 0;
+  for (const m of mods) {
+    if (!m || typeof m !== "object") continue;
+    total++;
+    if (m.present) present++;
+  }
+  if (!total) return null;
+  const cls = row60ModulesScentClass();
+  if (!cls) return null;
+  const fig = shapeRecipe("figure", { id: "modules" });
+  if (!fig) return null;
+  const twelfths = Math.round(present / total * 12);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: fig.family, primitive: fig.primitive,
+    proportions: fig.proportions, appendages: fig.appendages.slice(), archetype: fig.archetype,
+    scentClass: cls, hex: row60ModulesHex(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    total, present };
+}
+// ROW60SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -74496,8 +74582,9 @@ function ba2ModulesRecipe(f) {
   }
   if (!mods.length) lines.push("No piece of this build is listed where this page can read it.");
   if (!marker) lines.push("The music has not begun — the marker waits for its first bar.");
+  const rows = mods.map((m) => ({ scent: "S-GLIMMER", verb: m.present ? "place" : "break", glyph: m.present ? BA2_VERB_GLYPH.place : BA2_VERB_GLYPH.break, present: !!m.present, module: typeof m.name === "string" ? m.name : null })); // ROW60 (EE 4025): each piece's own row — the resolved class name (Sm) and its shape-state mark (Ta)
   return { kind: "surface", family: "modules", surface: "menu", section: "modules", row: 60, title: "The pieces the world is made from",
-    lines, marker, accent: "S-GLIMMER", musicTint: null, shapeFamily: "FIGURE",
+    lines, rows, marker, accent: "S-GLIMMER", musicTint: null, shapeFamily: "FIGURE",
     sound: { family: "ui", arg: "open" }, touch: { material: "M8", action: "A8", force: 0.2 } };
 }
 function ba2SlopeRecipe(f) {
@@ -84810,7 +84897,61 @@ function ba2AppendSection(host, desc) {
     bar.style.width = `${Math.round(desc.marker.frac * 100)}%`;
     sec.appendChild(bar);
   }
+  if (desc.section === "modules") row60RenderSection(sec, desc); // ROW60 (EE 4025): the modules section's own Sm+Ta glyph, drawn at render
   host.appendChild(sec);
+}
+
+// Row 60 Sm+Ta (EE 4025): the modules section's drawn figure
+// glyph, in the Row 15 render idiom. The glyph is the M6
+// figure the resolver names for this section (the
+// ROW60SMTA block): a standing figure -- round head,
+// straight body, arms out when the descriptor carries
+// appendages -- whose rise fills from the feet up by the
+// frame's FILL fraction (the pieces standing of the
+// pieces listed), the fill wearing the frame's own scent
+// class at the UI-accent cap (scentUiAccent: a class
+// accent, never a panel fill, never on a music frame --
+// the phase bar above stays neutral chrome as shipped).
+// Drawn at every render of the world page, so the 250 ms
+// poll (the row's Ti) re-draws it while the menu stands
+// open. The frame is recorded in row60ModulesShapeLast
+// and exposed by the modulesShape60 play hook.
+var row60ModulesShapeLast;
+function row60RenderSection(sec, desc) {
+  const frame = row60ModulesShapeFrame(desc && typeof desc === "object" ? { modules: desc.rows } : null);
+  if (!frame) return null;
+  row60ModulesShapeLast = frame;
+  const g = document.createElement("div");
+  g.className = "ba2-60-glyph";
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.archetype = frame.archetype || "";
+  g.dataset.scent = frame.scentClass;
+  g.style.cssText = "position:relative;width:34px;height:44px;margin:4px 0 2px 2px;";
+  const fillEl = document.createElement("div");
+  fillEl.className = "ba2-60-fill";
+  fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+  const acc = scentUiAccent(frame.scentClass);
+  if (acc) fillEl.style.background = acc;
+  fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  g.appendChild(fillEl);
+  const head = document.createElement("div");
+  head.style.cssText = "position:absolute;left:11px;top:1px;width:10px;height:10px;border:2px solid rgba(207,224,255,0.9);border-radius:50%;";
+  g.appendChild(head);
+  const body = document.createElement("div");
+  body.style.cssText = "position:absolute;left:16px;top:14px;width:2px;height:28px;background:rgba(207,224,255,0.9);";
+  g.appendChild(body);
+  if (frame.appendages && frame.appendages.length) {
+    for (const side of [-1, 1]) {
+      const arm = document.createElement("div");
+      arm.style.cssText = "position:absolute;top:16px;width:2px;height:16px;background:rgba(207,224,255,0.9);";
+      arm.style.left = side < 0 ? "8px" : "24px";
+      arm.style.transform = `rotate(${side * 32}deg)`;
+      g.appendChild(arm);
+    }
+  }
+  sec.appendChild(g);
+  return frame;
 }
 function ba2RenderWorld() {
   const host = $("world-lines");
@@ -96439,6 +96580,7 @@ window.NOVA_FOX3 = {
   hpShape57: (id) => row57HpFrameFor(id), // ROW57 (EE 4010): the Sm+Ta frame the monster's HP bar currently wears, readable in play (null when no bar stands)
   recoilShape58: (id) => row58RecoilFrameFor(id), // ROW58 (EE 4015): the Sm+Ta frame the monster's current recoil resolves, readable in play
   threatShape59: (id) => row59ThreatFrameFor(id), // ROW59 (EE 4020): the Sm+Ta frame the monster's current threat stance resolves, readable in play
+  modulesShape60: () => row60ModulesShapeLast || null, // ROW60 (EE 4025): the Sm+Ta frame the modules section's current render resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that

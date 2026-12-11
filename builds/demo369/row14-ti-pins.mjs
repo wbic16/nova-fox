@@ -154,6 +154,9 @@ export async function row14Pins(treeUrl, baseUrl) {
   // PIN-R14-4 (GUARD): nothing else moved — the producer is the pre-item build3.py with the hoist and the
   // write as its only change; the modules recipe, the module table, the slope record and the page are untouched;
   // the section renderer gains only the NOTCH mark and the part's name as data; the stamp is inherited, once.
+  // EE 4025 named re-pin (ROW-60-SMTA): the modules recipe gains row 60's own rows field and
+  // ba2AppendSection gains row 60's one modules-section call — normalized in normQ6 / strip
+  // above, exactly those two changes and nothing else.
   pin("PIN-R14-4", () => {
     const bb = rd(baseUrl, "build3.py"), gb = rd(baseUrl, "game3.js");
     if (!bb || !gb) { notes["PIN-R14-4"] = "baseline absent"; return false; }
@@ -162,11 +165,15 @@ export async function row14Pins(treeUrl, baseUrl) {
     // EE 4061 port restatement (same adaptation class as Row 12's PIN-R12TI-6): demo369's Q6 block differs from
     // demo368's by the shipped Row 31 deathrecord hardcoreShape lines (EE 3451-3452) — normalized on both sides;
     // page3.html and the stamp differ only by each tree's own EE number — normalized likewise. Nothing of row 14's is excused.
-    const normQ6 = (s) => s === null ? null : s.replace('      const hs31 = f && f.hardcoreShape ? f.hardcoreShape : null;\n      if (hs31 && hs31.verb === "SPLIT") lines.push("The golden frame stands split across its top — the burn took the chosen home.");\n      else if (hs31) lines.push("The golden frame stands whole across its top — the rescue burned nothing.");\n      return { kind: "surface", family: "deathrecord", surface: "viewports", title: "Where the fox has fallen", lines,\n        ...(hs31 ? { shapeFamily: hs31.family, shapeVerb: hs31.verb, silhouetteKey: hs31.silhouetteKey } : {}) };', '      return { kind: "surface", family: "deathrecord", surface: "viewports", title: "Where the fox has fallen", lines };');
+    const normQ6 = (s) => s === null ? null : s
+      .replace('  const rows = mods.map((m) => ({ scent: "S-GLIMMER", verb: m.present ? "place" : "break", glyph: m.present ? BA2_VERB_GLYPH.place : BA2_VERB_GLYPH.break, present: !!m.present, module: typeof m.name === "string" ? m.name : null })); // ROW60 (EE 4025): each piece\'s own row — the resolved class name (Sm) and its shape-state mark (Ta)\n', '')
+      .replace('    lines, rows, marker, accent: "S-GLIMMER", musicTint: null, shapeFamily: "FIGURE",', '    lines, marker, accent: "S-GLIMMER", musicTint: null, shapeFamily: "FIGURE",')
+      .replace('      const hs31 = f && f.hardcoreShape ? f.hardcoreShape : null;\n      if (hs31 && hs31.verb === "SPLIT") lines.push("The golden frame stands split across its top — the burn took the chosen home.");\n      else if (hs31) lines.push("The golden frame stands whole across its top — the rescue burned nothing.");\n      return { kind: "surface", family: "deathrecord", surface: "viewports", title: "Where the fox has fallen", lines,\n        ...(hs31 ? { shapeFamily: hs31.family, shapeVerb: hs31.verb, silhouetteKey: hs31.silhouetteKey } : {}) };', '      return { kind: "surface", family: "deathrecord", surface: "viewports", title: "Where the fox has fallen", lines };');
     const q6same = (() => { const x = slice(game, "function ba2ModulesRecipe(f) {", "// Q6-END"), y = slice(gb, "function ba2ModulesRecipe(f) {", "// Q6-END"); return x !== null && normQ6(x) === normQ6(y); })();
     const regions = q6same && same("// Row 60: the standing module table.", "// BA2-WIRE-END") &&
       same("// BA2-WIRE-END", "function ba2AppendSection(") && same("function ba2RenderWorld() {", "// ---------- BA-3 (EE 3007) wiring");
     const strip = (t) => t.replace(', NOTCH: "◪" }; // Ta: the shape-state mark (data attribute carries the verb name); NOTCH (EE 4061, row 14): the build behind the live epoch', " }; // Ta: the shape-state mark (data attribute carries the verb name)")
+      .replace('  if (desc.section === "modules") row60RenderSection(sec, desc); // ROW60 (EE 4025): the modules section\'s own Sm+Ta glyph, drawn at render\n', "")
       .replace("      if (row.part) d.dataset.part = row.part; // row 14 (EE 4061): the package's own name for the part\n", "");
     const sect = strip(funcBody(game, "ba2AppendSection")) === funcBody(gb, "ba2AppendSection");
     const normPage = (s) => s.replace(/Nova Fox \(EE\d+\)/, "Nova Fox (EE)");
