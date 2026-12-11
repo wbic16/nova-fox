@@ -2054,7 +2054,6 @@ function row33ContactShapeFrame(kind) {
     notchDeg: degree * 10, arc: Math.PI * 2 - degree * (Math.PI / 18) };
 }
 // ROW33SMTA-END
-
 // ROWB1-BEGIN
 // ---------- ROW B-1 (EE 4047 sequential): Gameplay #5,
 // dopamine D2+D3 — the missing taste->shape (Ta) leg. Census
@@ -20841,6 +20840,93 @@ document.addEventListener("contextmenu", (e) => {
   if (e.target === renderer.domElement || (dragCap.active && dragCap.canvasOrigin && dragCap.buttonsHeld[2])) e.preventDefault();
 });
 
+// ROW37TOSM-BEGIN
+// ---------- ROW 37 (EE 3963): the classifyStroke seam fix -- the
+// missing touch->sound (To) and smell->colour (Sm) legs. Census
+// (PACKET-2, demo333 numbering): Si/So/Ta/Ti present on the stroke's
+// own seams -- the #stroke-trail overlay draws the drawn shape, the
+// M5b press sounds at resolveGestureShape when a stroke classifies,
+// the classifier's corner walk is the row's shape, and the M2 fade
+// law (strokeTrailOpacity over STROKE_FADE_MS) is its time. Two legs
+// were short:
+//   Sm -- the trail drew in one fixed pale blue for every stroke: a
+//   literal in the wiring, not a scent class. Here the trail answers
+//   in the stroke's own class: the stroke is the act that draws a
+//   rift (the triangle opens the bridge, the circle portals home),
+//   and GROK-1B names the rift surface "small bright magic" --
+//   scentSurfaceClass("rift") = S-GLIMMER, the hex from the class
+//   table itself, never a hand-written hex and never a new surface
+//   row (SCENT_SURFACE_CLASS stays six). The shipped per-point fade
+//   alpha rides the class colour, so the trail's colour now says
+//   what the stroke is while its fade still says how old it is.
+//   To -- M4_ROWS[37] records seam:null, and its why stands: a drawn
+//   stroke has no material source among the shipped resolvers (no
+//   kind, block or surface at the stroke). This row therefore takes
+//   the TV_TOUCH_ROWS precedent (rows 87/94): a table of its own in
+//   the shipped impact vocabulary, the pinned M4 set untouched.
+//   The material is DERIVED and named: M8 "glimmer", the shipped
+//   impact material for bright magic -- the same stuff the Sm leg
+//   smells (touch and smell agree on what a thing is, the row 51
+//   read) -- at A7 "pickup", force 0.4 (the glimmer seams' own
+//   force: rows 47/49). It sounds at resolveGestureShape, the one
+//   site every classified stroke reaches on both draw paths (mouse
+//   and touch), beside the row's So press; an unclassified stroke
+//   never reaches that function and stays silent, and a garbage
+//   shape resolves null here (the whiff rule).
+// Pure (no DOM, no THREE, no clock): callers supply the shape; the
+// vocabulary functions are the tree's own. row37Touch is the one
+// wiring function: typeof-guarded like tvTouch, it records the
+// seam and the frame, then plays through the shipped impactSound.
+// PLACEMENT (deviation, named): this block stands with the gesture
+// section it wires, NOT inside the Q4/M6 region -- the Q4 boundary
+// guard (P12 Q4) bars Q2/Q3 resolver and sfx calls from the Q4
+// blocks, and this row's To leg is exactly an impactRecipe call;
+// the TV_TOUCH_ROWS precedent likewise stands outside Q4.
+const ROW37_TOSM = { row: 37, legs: "To+Sm", kind: "stroke",
+  site: "resolveGestureShape (the classified stroke's resolve, both draw paths): row37Touch(shape) sounds the glimmer touch beside the M5b press; stepStrokeTrail (the #stroke-trail overlay): row37TrailStrokeStyle(a) colours every segment from the stroke's scent class at the shipped fade alpha" };
+const ROW37_TRAIL_SURFACE = "rift";
+function row37ScentClass() {
+  return scentSurfaceClass(ROW37_TRAIL_SURFACE);
+}
+function row37TrailHex() {
+  const cls = row37ScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+function row37TrailRgb() {
+  const hex = row37TrailHex();
+  return hex === null ? null : [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+}
+function row37TrailStrokeStyle(alpha) {
+  const rgb = row37TrailRgb();
+  if (!rgb) return null;
+  const a = Math.max(0, Math.min(1, Number(alpha) || 0));
+  return "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + a.toFixed(3) + ")";
+}
+const ROW37_TOUCH = { row: 37, material: "M8", action: "A7", force: 0.4,
+  why: "DERIVED: no shipped resolver has a stroke subject (M4_ROWS[37]'s recorded why stands); M8 glimmer is the shipped impact material for the bright magic the stroke is drawn in -- the same class the Sm leg smells" };
+const ROW37_SEAMS = {};
+var row37TouchLast; // Row 37 (EE 3963): the latest touch frame, recorded at the resolve
+function row37TouchResolve(shape) {
+  if (shape !== "triangle" && shape !== "circle" && shape !== "diamond") return null;
+  const recipe = impactRecipe(ROW37_TOUCH.material, ROW37_TOUCH.action, ROW37_TOUCH.force, {});
+  if (!recipe) return null;
+  return { row: String(ROW37_TOUCH.row), material: ROW37_TOUCH.material, action: ROW37_TOUCH.action, force: ROW37_TOUCH.force, shape, recipe };
+}
+function row37Touch(shape) {
+  const a = row37TouchResolve(shape);
+  if (!a) return null;
+  ROW37_SEAMS[37] = (ROW37_SEAMS[37] || 0) + 1;
+  row37TouchLast = a;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) {
+    sfx.stats.r37TouchRows = sfx.stats.r37TouchRows || {};
+    sfx.stats.r37TouchRows[a.row] = (sfx.stats.r37TouchRows[a.row] || 0) + 1;
+  }
+  return r;
+}
+// ROW37TOSM-END
+
 // ---------- mouse gestures: the second instrument (feedback #5) ---------------
 // Hold the right mouse button and draw. Three shapes, taught by the
 // guide, deliberately coarse so a shaky hand still lands them:
@@ -20903,7 +20989,7 @@ function stepStrokeTrail(now) {
   for (let i = 1; i < pts.length; i++) {
     const a = strokeTrailOpacity(ages[i]);
     if (a <= 0) continue;
-    ctx.strokeStyle = "rgba(174,230,255," + a.toFixed(3) + ")";
+    ctx.strokeStyle = row37TrailStrokeStyle(a); // Row 37 Sm (EE 3963): the trail wears the stroke's own scent class (S-GLIMMER), at the shipped fade alpha
     ctx.beginPath(); ctx.moveTo(ox + pts[i - 1].x, oy + pts[i - 1].y); ctx.lineTo(ox + pts[i].x, oy + pts[i].y); ctx.stroke();
   }
 }
@@ -20936,6 +21022,7 @@ document.addEventListener("mouseup", (e) => {
 function resolveGestureShape(shape) {
   state.gestureUsed = true;
   sfx.uiSound("press"); // M5b (EE 2875, row 37, DERIVED): the classified stroke resolves — the classifier's act ticks; unrecognised strokes (null shape) never reach here and stay silent
+  row37Touch(shape); // Row 37 To (EE 3963)
   if (shape === "triangle") {
     toast("You drew the bridge tune: 1, 4, 9.", 4000);
     playChord([...BRIDGE_CHORD]);
