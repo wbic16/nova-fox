@@ -1850,6 +1850,78 @@ function row15TouchTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
 }
 // ROW15TATI-END
 
+// ROW17TATI-BEGIN
+// ---------- ROW 17 (EE 3933): BA-1 proving report, "The ladder and
+// the purse" (kind provingladder) -- the missing taste->shape (Ta)
+// and TIME (Ti) legs. Census (EE 3080, PACKET-1): Si/So/To/Sm present
+// on the section's own seams; Ta was data-only -- BA-1's header says
+// "no family glyph exists in the tree" and ba1RenderProving set
+// sec.dataset.family only; Ti was absent -- ba1CheckRecord answers
+// null (PIN-BA1-5 guards that verbatim: the outside ways keep no
+// record the page may read) and the standing 20 s poll only repainted
+// other features' counters, so the row's own record never changed.
+// Ta: the section now carries a rendered ladder glyph. BA-1 names
+// this section's shapeFamily ANGULAR; the glyph is the M6 resolver's
+// own ANGULAR shape -- shapeRecipe("credit", {twelfths}) -> family
+// ANGULAR (hold, guard, MEASURE), primitive "shield-hex", the
+// descriptor's proportions {w:1, h:1.15} and its facet-ring
+// appendage: the credit token IS the ladder's measure made shape,
+// and the section's own subject is the purse laid on the ladder.
+// The ladder drawn in the section (two rails, rungs across) FILLs
+// from the feet up in twelfths of the ladder climbed: one twelfth
+// per twelfth of the rungs that are yours (rungs of LADDER_RUNGS,
+// the count the section itself displays), keyed through the credit
+// resolver as rows 1, 15 and 66 key their measures -- and only once
+// a rung is yours (nothing earned fills nothing: the ladder's own
+// earned gate, this section's analogue of touchWoke). Verb: FILL
+// only; TURN (a token's facing), SHRINK (consumed), NOTCH
+// (stale/owed) and SPLIT (broken) are not this section's states.
+// No sixth verb.
+// Ti: the section keeps its OWN session record (the row 32 slope-log
+// and row 14/15 renewal idiom: session-only, in memory, never
+// stored): the moment the report is first opened this visit, and
+// one renewal per tick of the standing 20 s poll while it stands
+// open. row17LadderTimeFrame reads that record against the live
+// epoch clock (epochEE, world.js): the record ages, its opening
+// epoch is named, and the seam's phase fills across the 20 s
+// between renewals. It claims no outside check: the descriptor's
+// first line still says the way has not been checked yet this visit.
+// Pure (no DOM, no THREE, no clock of its own): callers supply the
+// facts, the times and the epoch reader.
+const ROW17_TATI = { row: 17, legs: "Ta+Ti", kind: "provingladder", family: "ANGULAR", verb: "FILL",
+  site: "ba1RenderProving draws the ladder glyph in the provingladder section via row17RenderSection from row17LadderShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1LadderRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as ladderTime" };
+const ROW17_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW17_GLYPH_ID = "provingladder"; // this section, named on the frame for the record
+function row17LadderShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  let total = Math.floor(Number(st.rungsTotal) || 0); if (!(total > 0)) total = 0;
+  let rungs = Math.floor(Number(st.rungs) || 0); if (!(rungs > 0)) rungs = 0;
+  if (total > 0 && rungs > total) rungs = total;
+  let spent = Math.floor(Number(st.ladderSpent) || 0); if (!(spent > 0)) spent = 0;
+  const earned = rungs > 0;
+  const twelfths = earned && total > 0 ? Math.max(0, Math.min(12, Math.round(12 * rungs / total))) : 0;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    rungs, rungsTotal: total, ladderSpent: spent, earned };
+}
+function row17LadderTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
+  const opened = Number(openedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let ticks = Math.floor(Number(seams) || 0); if (!(ticks > 0)) ticks = 0;
+  const seamAt = Number.isFinite(Number(seamAtMs)) && Number(seamAtMs) > 0 ? Number(seamAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - seamAt) / ROW17_SEAM_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, ticks, phase,
+    nextS: Math.max(0, Math.ceil((ROW17_SEAM_MS - (now - seamAt)) / 1000)) };
+}
+// ROW17TATI-END
+
 // ROWB1-BEGIN
 // ---------- ROW B-1 (EE 4047 sequential): Gameplay #5,
 // dopamine D2+D3 — the missing taste->shape (Ta) leg. Census
@@ -2086,6 +2158,13 @@ function ba1ProvingRecipe(kind, f) {
       lines.push(sp > 0 ? `${sp} ${sp === 1 ? "credit" : "credits"} laid on the ladder in all.` : "Nothing laid on the ladder yet.");
     } else {
       lines.push("The purse is not where this report can read it yet.");
+    }
+    const lt = f && f.ladderTime && typeof f.ladderTime === "object" ? f.ladderTime : null;
+    if (lt) { // Row 17 Ti (EE 3933): the section's own session record, spoken in its numbers
+      const age = ba1Count(lt.ageS), next = ba1Count(lt.nextS), ticks = ba1Count(lt.ticks);
+      const epochBit = Number.isFinite(+lt.openedEE) ? `, in epoch ${Math.floor(+lt.openedEE)},` : "";
+      lines.push(age < 1 ? `This report was opened just now${epochBit} and it ages as you read it.` : `This report was opened ${age} ${age === 1 ? "second" : "seconds"} ago${epochBit} and it ages as you read it.`);
+      lines.push(ticks > 0 ? `The standing re-read has renewed this section ${ba1Times(ticks)}; the next falls in ${next} ${next === 1 ? "second" : "seconds"}.` : `The standing re-read will renew this section; the next falls in ${next} ${next === 1 ? "second" : "seconds"}.`);
     }
   } else if (kind === "proving24") {
     if (f && f.soundAwake === false) lines.push("The sound has not woken yet — a played note wakes it.");
@@ -12289,6 +12368,27 @@ function ba1TouchTime(now) {
   if (!Number.isFinite(ba1TouchOpenedAt)) return null;
   return row15TouchTimeFrame(ba1TouchOpenedAt, ba1TouchSeams, ba1TouchSeamAt, now, typeof epochEE === "function" ? epochEE : null);
 }
+// Row 17 Ti (EE 3933): the provingladder section's OWN session record --
+// when this report was first opened this visit, and the standing poll's
+// renewals since. Session-only, in memory, never stored; it is not the
+// outside ways' check record (ba1CheckRecord above still answers null,
+// as PIN-BA1-5 guards). var, no initializer (hoisted, the ba2PartsSeam
+// idiom): the facts reader runs at the menu's first open.
+var ba1LadderOpenedAt, ba1LadderSeamAt, ba1LadderSeams;
+function ba1LadderNoteOpen(now) {
+  if (!Number.isFinite(ba1LadderOpenedAt)) { ba1LadderOpenedAt = now; ba1LadderSeamAt = now; ba1LadderSeams = 0; }
+  return ba1LadderOpenedAt;
+}
+function ba1LadderRenew(now) { // at each tick of the standing 20 s poll: the section's record renews, then the poll re-reads it
+  if (!Number.isFinite(ba1LadderOpenedAt)) return false;
+  ba1LadderSeams = (Number.isFinite(ba1LadderSeams) ? ba1LadderSeams : 0) + 1;
+  ba1LadderSeamAt = now;
+  return true;
+}
+function ba1LadderTime(now) {
+  if (!Number.isFinite(ba1LadderOpenedAt)) return null;
+  return row17LadderTimeFrame(ba1LadderOpenedAt, ba1LadderSeams, ba1LadderSeamAt, now, typeof epochEE === "function" ? epochEE : null);
+}
 function ba1ProvingFacts(kind) {
   if (kind === "provingtouch") {
     const now15 = Date.now();
@@ -12296,9 +12396,11 @@ function ba1ProvingFacts(kind) {
     return { checks: ba1CheckRecord("touch"), touchWoke: !!(document.body && document.body.classList.contains("touch")), crossings: ba1Crossings(), touchTime: ba1TouchTime(now15) };
   }
   if (kind === "provingladder") {
-    if (!eco) return { checks: ba1CheckRecord("ladder") };
+    const now17 = Date.now();
+    ba1LadderNoteOpen(now17);
+    if (!eco) return { checks: ba1CheckRecord("ladder"), ladderTime: ba1LadderTime(now17) };
     return { checks: ba1CheckRecord("ladder"), credits: eco.credits, rungs: Object.keys(eco.ladder || {}).length,
-      rungsTotal: LADDER_RUNGS.length, ladderSpent: eco.lifetime ? eco.lifetime.ladderSpent : 0 };
+      rungsTotal: LADDER_RUNGS.length, ladderSpent: eco.lifetime ? eco.lifetime.ladderSpent : 0, ladderTime: ba1LadderTime(now17) };
   }
   if (kind === "proving24") {
     const awake = typeof sfx !== "undefined" && !!sfx && !!sfx.ctx;
@@ -12336,6 +12438,7 @@ function ba1RenderProving() {
       sec.appendChild(d);
     }
     if (kind === "provingtouch") row15RenderSection(sec, facts);
+    if (kind === "provingladder") row17RenderSection(sec, facts);
     host.appendChild(sec);
   }
 }
@@ -12413,9 +12516,59 @@ function ba1ProvingChannels() {
     }, i * BA1_SEAM_GAP_MS);
   });
 }
+
+// Row 17 Ta+Ti (EE 3933): the provingladder section's rendered ladder
+// glyph and seam-phase bar, drawn at every render of the report from
+// the section's own facts. The glyph is the M6 ANGULAR shape the
+// resolver names for this section (the ROW17TATI block): a ladder --
+// two rails, rungs across -- whose rise fills from the feet up by the
+// frame's FILL fraction (the share of the ladder that is yours). The
+// bar under it is the Ti seam phase, in the ba2phase idiom (thin,
+// neutral chrome, no class hex).
+var row17LadderShapeLast;
+function row17RenderSection(sec, facts) {
+  const frame = row17LadderShapeFrame(facts && typeof facts === "object" ? facts : null);
+  if (frame) {
+    row17LadderShapeLast = frame;
+    const g = document.createElement("div");
+    g.className = "prov17-glyph";
+    g.dataset.shapeFamily = frame.family;
+    g.dataset.shapeVerb = frame.verb;
+    g.dataset.primitive = frame.primitive || "";
+    g.style.cssText = "position:relative;width:34px;height:44px;margin:4px 0 2px 2px;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "prov17-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;background:rgba(207,224,255,0.30);";
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+    g.appendChild(fillEl);
+    for (const left of ["7px", "25px"]) {
+      const rail = document.createElement("div");
+      rail.style.cssText = "position:absolute;top:0;width:2px;height:44px;background:#cfe0ff;";
+      rail.style.left = left;
+      g.appendChild(rail);
+    }
+    for (let i = 0; i < 4; i++) {
+      const rung = document.createElement("div");
+      rung.style.cssText = "position:absolute;left:7px;width:20px;height:2px;background:#cfe0ff;";
+      rung.style.top = `${6 + i * 10}px`;
+      g.appendChild(rung);
+    }
+    sec.appendChild(g);
+  }
+  const lt = facts && facts.ladderTime && typeof facts.ladderTime === "object" ? facts.ladderTime : null;
+  if (lt) {
+    const bar = document.createElement("div");
+    bar.className = "ba1phase";
+    bar.style.cssText = "height:2px;margin:2px 0 2px 0;background:rgba(207,224,255,0.5);";
+    bar.style.width = `${Math.round(lt.phase * 100)}%`;
+    sec.appendChild(bar);
+  }
+  return frame;
+}
+
 function ba1PollProving() {
   const m = $("menu");
-  if (m && m.style.display === "block") { ba1TouchRenew(Date.now()); ba1RenderProving(); }
+  if (m && m.style.display === "block") { ba1TouchRenew(Date.now()); ba1LadderRenew(Date.now()); ba1RenderProving(); }
 }
 // Row 62's plaque: the door's own standing render carries the record,
 // re-read at each approach (doorStep's re-arm law: past 4.5 blocks it
