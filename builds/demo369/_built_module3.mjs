@@ -71883,6 +71883,84 @@ function row58RecoilShapeFrame(input) {
 }
 // ROW58SMTA-END
 
+// ROW59SMTA-BEGIN
+// ---------- ROW 59 (EE 4020): F-GAME-97, threat presentation
+// (first form) -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-3, demo333 numbering):
+// Si/So/To/Ti present on the stance's own seams -- the
+// monsterThreatStance lean/crouch/shift syncMonsterMeshes poses
+// (Si), signatureVoice at the stance's rising edge in the M5b
+// 59+125 seam (So), m4Touch(59) at the first authored hit per
+// monster id in m4HurtContact (To), and world.js's committed
+// approach line + stalker's pause (Ti). Two legs were short:
+//   Sm -- the only colour answer at a threat was the shared
+//   S-DANGER hit-heat every aggroed or struck monster wears (a
+//   state, shared by aggro and every hit), which the census
+//   refused as INDIRECT for rows 55-59. This row's own M4 entry
+//   (M4_ROWS[59], fam M4-F1) names its material "kind": the
+//   threatening thing itself, at the seam "the first authored
+//   hit from each monster id". GROK-1B's kind table names that
+//   stuff, kind by kind. So the presenting body answers in its
+//   OWN class, resolved while its stance holds, and the halo
+//   wears the class hex from SCENT_CLASSES itself, never a
+//   hand-written hex, never a state-marked class.
+//   Ta -- the stance lean and crouch are silhouette changes,
+//   but they were not routed through Q4/M6 (census, rows 55-59
+//   note): no shapeRecipe or M6 entry names this row. Here the
+//   stance's shape is the threatening kind's OWN silhouette,
+//   resolved through the M6 resolver at the stance itself,
+//   keyed to the stance's own quantity -- the threat
+//   commitment, leanRad / THREAT_LEAN_RAD (0.18, world.js's own
+//   stance constant): a full stance commits 1, the guardian's
+//   rooted half stance (THREAT_STANCE_BOSS_FACTOR 0.5) commits
+//   0.5, and the crouch and shift ratios agree, because the
+//   stance scales all three terms by the same factor.
+// Verb choice: FILL, GROK-1C's measure verb (the Row 55/56/57/58
+// precedent: a quantity fills its shape -- here the shape is
+// the kind's own BEAST silhouette, family BEAST, its one-line
+// silhouette key and monster-<kind> primitive, filled in
+// twelfths of the stance commitment). NOTCH was rejected (Row
+// 124's mark cuts a struck body at a strike; a threat stance
+// is not a cut), TURN (a value shown on a token), SHRINK
+// (consumed / eaten -- the shipped crouch is this row's Si,
+// not its shape grammar), SPLIT (broken / spent). No sixth
+// verb. The fill is a RENDERING measure only: no stance,
+// damage or economy number moves -- the stance is read, never
+// written. Pure (no DOM, no THREE, no clock): the caller
+// supplies the kind and the stance read.
+const ROW59_SMTA = { row: 59, legs: "Sm+Ta", kind: "threat-stance",
+  site: "syncMonsterMeshes (the threat stance pose from monsterThreatStance): row59StepThreatHalo resolves the frame while the stance holds; drawn per frame by row59StepThreatHalo from syncMonsterMeshes" };
+function row59ThreatScentClass(kind) {
+  const cls = typeof kind === "string" ? scentClassFor(kind) : null;
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row59ThreatHex(kind) {
+  const cls = row59ThreatScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row59ThreatShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const kind = typeof st.kind === "string" ? st.kind : null;
+  if (!kind) return null;
+  const stance = st.stance && typeof st.stance === "object" ? st.stance : null;
+  if (!stance || stance.active !== true) return null;
+  const leanRaw = Number(stance.leanRad);
+  if (!isFinite(leanRaw)) return null;
+  const commitment = Math.max(0, Math.min(1, leanRaw / 0.18));
+  if (commitment <= 0) return null;
+  const cls = row59ThreatScentClass(kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const filledSegments = Math.min(12, Math.max(1, Math.round(commitment * 12)));
+  return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row59ThreatHex(kind),
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    fill: filledSegments / 12, segments: 12, filledSegments, commitment, kind };
+}
+// ROW59SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -79902,6 +79980,86 @@ function foxWeaponDamage() {
     : state.weapon === "sword" ? ITEM_DEFS.sword : null;
   return w ? w.damage : 1;
 }
+// ROW59-RUNTIME-BEGIN
+// ROW 59 (EE 4020): the presenting body's own-class halo. One
+// shared radial texture, made on first use (the Row 55/84
+// idiom). One sprite per presenting mesh, made on that monster's
+// first stance and parented to the mesh, so the halo rides the
+// stance itself -- the mesh's lean, crouch and heading shift
+// carry it, exactly where the row's Si pose puts the body. The
+// sprite is tinted with the frame's class hex (Sm) and scaled
+// by the frame's FILL measure (Ta: row59HaloScale), and the
+// frame is recorded on the mesh (userData.threatShape59) while
+// the stance lasts. Hidden whenever the stance ends; at rest
+// the step resolves no frame. Separate from the S-DANGER
+// hit-heat: the halo is its own additive sprite, outside
+// mesh.userData.mats, so the heat loop's red lerp never
+// touches it. The stance is read fresh inside the step (the
+// pure monsterThreatStance read syncMonsterMeshes itself makes
+// a few lines later for the pose), so no shipped line moves.
+const ROW59_HALO_TIER = 0.6;   // DERIVED: the halo weight while the stance lasts (the Row 55 flash tier, held for the stance's own length)
+const ROW59_HALO_SIZE = 2.4;   // DERIVED: halo disk diameter, blocks (a body plus a rim, the Row 55/84 measure)
+const ROW59_HALO_Y = 0.9;      // DERIVED: a body's centre, mesh-local
+const ROW59_SEAMS = {};
+const row59ThreatFrame = new Map(); // monster id -> the Sm+Ta frame its current stance resolved
+function row59ThreatFrameFor(id) { return row59ThreatFrame.get(id) || null; }
+// The halo strength while the stance lasts, at `distBlocks`
+// from the fox: M3's k = tier x ramp (capped 0.85).
+function row59ThreatK(distBlocks) {
+  return scentHaloK(ROW59_HALO_TIER, distBlocks);
+}
+// The halo's drawn size for a frame: the FILL measure stands
+// the halo fuller as the stance commitment fills its twelfths.
+function row59HaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW59_HALO_SIZE * (0.75 + 0.45 * fill);
+}
+let row59HaloTex = null;
+function row59HaloTexture() {
+  if (row59HaloTex) return row59HaloTex;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const cx = cv.getContext("2d");
+  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  cx.fillStyle = gr;
+  cx.fillRect(0, 0, 64, 64);
+  row59HaloTex = new THREE.CanvasTexture(cv);
+  return row59HaloTex;
+}
+function row59StepThreatHalo(m, mesh, now) {
+  const u = mesh.userData;
+  const stance = monsterThreatStance(m);
+  const frame = stance.active ? row59ThreatShapeFrame({ kind: m.kind, stance }) : null;
+  if (!frame) {
+    row59ThreatFrame.delete(m.id);
+    if (u.row59Halo) u.row59Halo.visible = false;
+    u.threatShape59 = null;
+    return;
+  }
+  ROW59_SEAMS[59] = (ROW59_SEAMS[59] || 0) + 1;
+  row59ThreatFrame.set(m.id, frame);
+  const k = row59ThreatK(monsterDistFor(m, state.pos, monsterWorldPos));
+  if (!(k > 0)) { if (u.row59Halo) u.row59Halo.visible = false; u.threatShape59 = null; return; }
+  if (!u.row59Halo) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row59HaloTexture(), color: frame.hex, transparent: true,
+      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, ROW59_HALO_Y, 0);
+    sp.scale.setScalar(row59HaloScale(frame));
+    sp.userData.row59 = true;
+    mesh.add(sp);
+    u.row59Halo = sp;
+  }
+  u.row59Halo.visible = true;
+  u.row59Halo.material.opacity = k;
+  u.row59Halo.material.color.setHex(frame.hex);
+  u.row59Halo.scale.setScalar(row59HaloScale(frame));
+  u.threatShape59 = frame;
+}
+// ROW59-RUNTIME-END
+
 // ROW58-RUNTIME-BEGIN
 // ROW 58 (EE 4015): the recoiling body's own-class halo. One
 // shared radial texture, made on first use (the Row 55/84
@@ -82384,6 +82542,7 @@ function syncMonsterMeshes(dt) {
       row56StepHalo(m, mesh, now); // ROW56 (EE 4000): the aggroed body's own-class halo, while aggro holds
       row55StepHalo(m, mesh, now); // ROW55 (EE 3996): the struck body's own-class halo, while a landed strike's flash lasts
       row58StepRecoilHalo(m, mesh, now); // ROW58 (EE 4015): the recoiling body's own-class halo, while its recoilTicks last
+      row59StepThreatHalo(m, mesh, now); // ROW59 (EE 4020): the presenting body's own-class halo, while its threat stance holds
       if (m.kind === "guardian") syncGuardianHeart(m, mesh, now);
       // F-GAME-41: the rendered facing IS the subspace heading —
       // the mesh turns as the monster turns (capped), never snaps
@@ -94444,6 +94603,7 @@ window.NOVA_FOX3 = {
   aggroShape56: (id) => row56AggroFrameFor(id), // ROW56 (EE 4000): the latest aggro-flip Sm+Ta frame for a monster id, readable in play
   hpShape57: (id) => row57HpFrameFor(id), // ROW57 (EE 4010): the Sm+Ta frame the monster's HP bar currently wears, readable in play (null when no bar stands)
   recoilShape58: (id) => row58RecoilFrameFor(id), // ROW58 (EE 4015): the Sm+Ta frame the monster's current recoil resolves, readable in play
+  threatShape59: (id) => row59ThreatFrameFor(id), // ROW59 (EE 4020): the Sm+Ta frame the monster's current threat stance resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
