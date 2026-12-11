@@ -1153,6 +1153,75 @@ function scatterDodgeScent(m, now) {
   return scatterPopupCss(m.kind);
 }
 // ROW96SM-END
+
+// ROW1SM-BEGIN
+// ---------- ROW-1-SM (EE 3921): In-game idea door -- the smell->colour
+// leg at the row's own event ------------------------------------------------
+// The census (EE 3080, PACKET-1) found row 1 short two legs: Sm, Ta. For
+// Sm: the door's warm glow (0xffb84d / 0xffc37a) pre-dates M3 and is not an
+// M3 class assignment; the only S-GLIMMER accent near the door was BA-1's
+// plaque record (row 62), not row 1's. This is the row's own: BA-1's record
+// for THIS door (BA1_PROVING_SPEC.provingdoor) names its accent S-GLIMMER,
+// and the door is a frame -- scentSurfaceClass("frame") = S-GLIMMER in
+// GROK-1B's table ("small bright magic", anchor #b8a0ff). When the ideas
+// panel opens at the door (toggleIdeas' show edge, beside the row's own
+// So record m5Seam(1,"ui","door")), the door's glow pane answers in that
+// class: its colour becomes the shipped warm pane lerped toward the class
+// anchor by scentSurfaceTint at the <=0.35 accent cap, and it brightens
+// under M3's distance law, fading over ROW1_FLASH_MS (row1StepDoorGlow,
+// at doorStep). At rest the pane is byte-as-shipped (warm base, 0.5).
+//   - A state class (S-DANGER) is never used: an opening is not a danger.
+//   - No light is added: the shipped lamp stands untouched; the pane is
+//     a MeshBasicMaterial colour/opacity change only.
+//   - No new vocabulary: no class, sound, shape or verb added here;
+//     world.js untouched; the hover line and lifecycle words unchanged.
+// Pure: no DOM, no THREE, no clock read (the caller passes now).
+const ROW1_SM = { row: 1, leg: "Sm", feature: "In-game idea door", surface: "frame",
+  site: "toggleIdeas panel-open edge beside m5Seam(1,\"ui\",\"door\"): row1DoorOpened arms the flash; drawn per frame by row1StepDoorGlow from doorStep on tellingDoorGlow" };
+const ROW1_FLASH_MS = 900;      // DERIVED: the opening flash's life -- a door opening is a held moment, longer than a strike beat
+const ROW1_FLASH_TIER = 0.6;    // DERIVED: the flash weight at the event
+const ROW1_GLOW_BASE = 0xffb84d; // the shipped warm pane colour, KEPT as the tint base and the resting colour
+const ROW1_SEAMS = {};
+let row1DoorScentAt = null; // ms of the latest panel opening at the door; null = resting
+// The class the door answers in: its own surface class from GROK-1B's table.
+function row1DoorScentClass() {
+  return scentSurfaceClass(ROW1_SM.surface);
+}
+function row1DoorScentHex() {
+  const cls = row1DoorScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+// The glow pane's colour while the flash lives, from the table: the shipped
+// warm lerped toward the class anchor (scentSurfaceTint, <=0.35 cap).
+function row1GlowHex() {
+  const cls = row1DoorScentClass();
+  if (!cls) return null;
+  return scentSurfaceTint(ROW1_GLOW_BASE, cls);
+}
+function row1GlowCss() {
+  const hex = row1GlowHex();
+  return hex === null ? null : "#" + (hex >>> 0).toString(16).padStart(6, "0");
+}
+// The flash strength at `ageMs` after the opening, at `distBlocks` from
+// the fox: M3's k = tier x ramp (capped 0.85), eased out to 0 at
+// ROW1_FLASH_MS. It is 0 before the opening and from the end on.
+function row1FlashK(ageMs, distBlocks) {
+  const a = Number(ageMs);
+  if (!(a >= 0) || a >= ROW1_FLASH_MS) return 0;
+  const f = 1 - a / ROW1_FLASH_MS;
+  return scentHaloK(ROW1_FLASH_TIER, distBlocks) * f * f;
+}
+// The row's event: the ideas panel opens at the door. Records the row,
+// arms the pane flash, and returns the class glow colour (null: no class).
+function row1DoorOpened(now) {
+  const cls = row1DoorScentClass();
+  if (!cls) return null;
+  ROW1_SEAMS[1] = (ROW1_SEAMS[1] || 0) + 1;
+  row1DoorScentAt = Number(now) || 0;
+  return row1GlowCss();
+}
+function row1DoorScentAtMs() { return row1DoorScentAt; }
+// ROW1SM-END
 // ROW2SM-BEGIN
 // ROW-2-SM (EE 4053): row 2 (customizable player forms), the missing Sm
 // leg. A worn form wears the GROK-1B class S-GLIMMER ("crystal, rift,
@@ -1668,6 +1737,53 @@ function m6HazeShapeFrame(input, breath) {
     fogDrift: wx.fogDrift, airKind: wx.airKind || null, breath: b };
 }
 // ROW102-END
+
+
+// ROW1TA-BEGIN
+// ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
+// taste->shape (Ta) leg. Census (EE 3080, PACKET-1): Si/So/To/Sm/Ti all
+// present at the door and its panel; Ta was absent -- BA-1's record named
+// the door's shapeFamily "POINTED" but said itself "no family glyph
+// exists -- data only" (sec.dataset.family only), and the shipped door
+// frame is plain box geometry (two posts, a flat lintel, a step). This
+// makes the named family rendered: buildTellingDoor raises a pointed
+// gable -- two slanted bars meeting over the lintel -- in the door's own
+// frame material, from this frame's proportions.
+// Verb choice: FILL, and only FILL. GROK-1C's FILL is a measure (the
+// credit's twelfths), and the door's own measure is its lifecycle (Ti's
+// carrier): told -> taken up -> in the world. The gable's rise fills in
+// twelfths of the share of tellings read back at the door that are in
+// the world: an untold chart leaves the gable at its rest rise, and as
+// tellings land the apex rises to whole. Keyed through the M6 resolver
+// itself: shapeRecipe("credit", {twelfths}) supplies the twelfths
+// measure, its fill fraction and its segment count. TURN was rejected
+// (a value shown on a token; the door has no facing to turn beyond its
+// shipped aim at Arrival); SHRINK (consumed/eaten), NOTCH (stale/owed)
+// and SPLIT (broken/spent) are not door states. No sixth verb. Pure
+// (no DOM, no THREE, no clock): the caller supplies the chart's counts.
+const ROW1_TA = { row: 1, leg: "Ta", feature: "In-game idea door", family: "POINTED",
+  site: "buildTellingDoor builds the pointed gable (tellingDoorGable) from this frame's proportions; doorStep re-reads the frame from BACKEND.ideaRows (told vs shipped) and scales the gable's rise" };
+const ROW1_SILHOUETTE_KEY = "pointed gable over a flat lintel, two posts and a step -- the telling door, standing"; // DERIVED: the door's own one-line key, in GROK-1C's idiom
+const ROW1_APEX_H = 0.52;       // DERIVED: the gable's rise over the lintel, blocks
+const ROW1_GABLE_HALF = 1.08;   // the lintel's half-span (2.16 wide), KEPT from the shipped frame
+const ROW1_GABLE_ANG = Math.atan2(ROW1_APEX_H, ROW1_GABLE_HALF); // the bars' slant, from the proportions
+const ROW1_APEX_REST = 0.55;    // DERIVED: the gable's rise share when nothing told is in the world yet -- the point stands, unfilled
+function row1DoorShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  let told = Math.floor(Number(st.told) || 0); if (!(told > 0)) told = 0;
+  let inWorld = Math.floor(Number(st.inWorld) || 0); if (!(inWorld > 0)) inWorld = 0;
+  if (inWorld > told) inWorld = told;
+  const twelfths = told > 0 ? Math.round(12 * inWorld / told) : 0;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: "POINTED", silhouetteKey: ROW1_SILHOUETTE_KEY,
+    primitive: "pointed-gable-frame", proportions: { w: 2.16, h: 3.1, apex: ROW1_APEX_H },
+    appendages: ["gable-left", "gable-right", "posts", "lintel", "step"],
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    apexScale: ROW1_APEX_REST + (1 - ROW1_APEX_REST) * rec.fill, told, inWorld };
+}
+// ROW1TA-END
 
 // ROWB1-BEGIN
 // ---------- ROW B-1 (EE 4047 sequential): Gameplay #5,
@@ -8648,7 +8764,7 @@ function closeIntroViewer() {
 // warm light in it. Walking up to it offers the telling panel;
 // looking at it and clicking opens the panel too, and its hover
 // line speaks its name in the game's hover idiom.
-let tellingDoor = null, tellingDoorGlow = null;
+let tellingDoor = null, tellingDoorGlow = null, tellingDoorGable = null;
 function buildTellingDoor() {
   tellingDoor = new THREE.Group();
   const bx = 13, bz = 10; // blocks, Nova Prime scroll (0,0), east of Arrival
@@ -8663,6 +8779,20 @@ function buildTellingDoor() {
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.26, 0.26), frameMat);
   lintel.position.set(0, 3.1, 0);
   tellingDoor.add(lintel);
+  // ROW-1-TA (EE 3921): the pointed gable BA-1 named for this door
+  // (shapeFamily POINTED, data-only until now), rendered in the door's
+  // own frame material from row1DoorShapeFrame's proportions: two
+  // slanted bars meeting over the lintel. Its rise is doorStep's FILL.
+  tellingDoorGable = new THREE.Group();
+  const gableGeo = new THREE.BoxGeometry(1.24, 0.18, 0.26);
+  for (const side of [-1, 1]) {
+    const bar = new THREE.Mesh(gableGeo, frameMat);
+    bar.position.set(side * (ROW1_GABLE_HALF / 2), ROW1_APEX_H / 2, 0);
+    bar.rotation.z = -side * ROW1_GABLE_ANG;
+    tellingDoorGable.add(bar);
+  }
+  tellingDoorGable.position.set(0, 3.23, 0);
+  tellingDoor.add(tellingDoorGable);
   const step = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.12, 0.7), frameMat);
   step.position.set(0, 0.06, 0);
   tellingDoor.add(step);
@@ -8691,10 +8821,29 @@ function tellingDoorAimed() {
   const hit = _doorRay.intersectObject(tellingDoor, true);
   return hit.length > 0 && hit[0].distance < 7;
 }
+// ROW-1-SM (EE 3921): the opening flash on the door's own glow pane.
+// While the flash lives the pane wears the class-tinted colour
+// (row1GlowHex) and brightens by the flash strength; when it is spent
+// the pane returns to the shipped warm base at its shipped 0.5 opacity
+// and the record clears. No light is touched.
+function row1StepDoorGlow(dist, now) {
+  if (!tellingDoorGlow) return;
+  if (row1DoorScentAt === null) return;
+  const k = row1FlashK(now - row1DoorScentAt, dist);
+  if (!(k > 0)) {
+    tellingDoorGlow.material.color.setHex(ROW1_GLOW_BASE);
+    tellingDoorGlow.material.opacity = 0.5;
+    row1DoorScentAt = null;
+    return;
+  }
+  tellingDoorGlow.material.color.setHex(row1GlowHex());
+  tellingDoorGlow.material.opacity = 0.5 + 0.35 * k;
+}
 // The door's nearness, polled from animate(): the first approach
 // carries the teaching as a toast (once, ever, on this machine);
 // walking up to the door offers the panel, once per approach —
 // stepping away and back offers it again.
+let row1DoorShapeLast = null; // ROW-1-TA (EE 3921): the door's last shape frame, read in doorStep
 let doorArmed = true, doorToastDone = LS.get("nova-phox-idea-door-met", false);
 function doorStep() {
   const line = $("doorline");
@@ -8702,6 +8851,12 @@ function doorStep() {
   tellingDoor.visible = state.realm === "nova";
   if (state.realm !== "nova") { if (line) line.style.display = "none"; return; }
   const d = camera.position.distanceTo(tellingDoor.position);
+  // ROW-1-TA (EE 3921): the gable's rise re-reads the chart read back
+  // (told vs in the world) -- the FILL frame on the door itself.
+  const r1rows = (typeof BACKEND !== "undefined" && BACKEND && Array.isArray(BACKEND.ideaRows)) ? BACKEND.ideaRows : [];
+  const r1frame = row1DoorShapeFrame({ told: r1rows.length, inWorld: r1rows.filter((r) => r.status === "shipped").length });
+  if (r1frame) { row1DoorShapeLast = r1frame; if (tellingDoorGable) tellingDoorGable.scale.y = r1frame.apexScale; }
+  row1StepDoorGlow(d, performance.now()); // ROW-1-SM (EE 3921): the opening flash, drawn on the glow pane
   // Hover: the door names itself while it is what you are looking at.
   const aimed = d < 7 && tellingDoorAimed();
   if (line) {
@@ -18115,6 +18270,7 @@ function toggleIdeas(force) {
   const m5DoorWas = el.style.display === "block";
   el.style.display = show ? "block" : "none";
   if (show && !m5DoorWas) m5Seam(1, "ui", "door"); // M5 (EE 2869) row 1: the telling door sounds as it opens for an idea (the act), not on the click that asked
+  if (show && !m5DoorWas) row1DoorOpened(performance.now()); // ROW-1-SM (EE 3921): the door answers in its class at the same closed-to-open edge
   if (show) {
     renderIdeas();
     if (document.exitPointerLock) document.exitPointerLock();
