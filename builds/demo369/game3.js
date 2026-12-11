@@ -22766,19 +22766,83 @@ function nfWalkProbe(timeoutMs) {
     const ring = { x: r.x, z: r.z, feetY: r.feetY };
     let minD = Infinity, dyAtMin = null, done = false;
     const t0 = performance.now();
+    // PROBE-TRACE (EE 3941, investigate-row17-probe-ee3940 §7): read-only
+    // trace sampling inside this probe only — it never writes game state,
+    // never changes the walk, the keys, or the finish conditions below;
+    // it records what the verdict line could not say (transit seen or
+    // not, the served tunnel's mouth against the ring, armed
+    // transitions, both progress frames at transit start/end) and
+    // prints ONE PROBE-TRACE line at exit.
+    const tr = { ticks: 0, samples: 0, lastSampleAt: -1e9, sawTransit: false,
+      firstTransitTick: -1, firstTransitMs: -1, prevArmed: !!r.armed,
+      armedLog: [], startSnap: null, endSnap: null, lastPA: null,
+      endInfo: null, walked: 0, lastPos: { x: state.pos.x, z: state.pos.z },
+      startPos: { x: state.pos.x, z: state.pos.z } };
+    const f3 = (n) => (typeof n === "number" && isFinite(n)) ? n.toFixed(3) : "na";
+    const paSnap = () => {
+      const T = state.transit;
+      if (!T || !T.tunnel) return null;
+      const end = tunnelEndAt(T.tunnel, state.realm);
+      if (!end) return null;
+      const p = tunnelProgress(end, state.pos.x, state.pos.z);
+      const a = approachProgress(end, T.approach, state.pos.x, state.pos.z);
+      return { end, p, a, appr: T.approach || null };
+    };
+    const fmtPA = (s) => s ? `p.along=${f3(s.p.along)} p.lat=${f3(s.p.lat)} a.along=${s.a ? f3(s.a.along) : "na"} a.lat=${s.a ? f3(s.a.lat) : "na"}` : "pa=none";
+    const observe = (now) => {
+      const rr = state.rift;
+      if (rr && rr.armed !== tr.prevArmed) {
+        tr.armedLog.push(`${Math.round(now - t0)}ms:armed->${rr.armed}`);
+        tr.prevArmed = !!rr.armed;
+      }
+      const inT = !!state.transit;
+      if (inT && !tr.sawTransit) {
+        tr.sawTransit = true; tr.firstTransitTick = tr.ticks; tr.firstTransitMs = Math.round(now - t0);
+        tr.startSnap = paSnap();
+      }
+      if (inT) { const s = paSnap(); if (s) tr.lastPA = s; }
+      if (!inT && tr.sawTransit && !tr.endSnap && tr.endInfo === null && tr.lastPA) {
+        // first tick after a transit ended: keep the last in-transit
+        // frame reading plus where the fox stands now
+        tr.endSnap = tr.lastPA;
+        tr.endInfo = { ms: Math.round(now - t0), x: state.pos.x, z: state.pos.z, armed: rr ? !!rr.armed : null };
+      }
+      if (now - tr.lastSampleAt >= 250) {
+        tr.lastSampleAt = now; tr.samples++;
+      }
+    };
+    const traceLine = (flags) => {
+      const s = tr.startSnap;
+      let endPart = "end=none", offPart = "mouthOff=none mouthAlong=na";
+      if (s) {
+        endPart = `end={mx:${s.end.mx},mz:${s.end.mz},dx:${s.end.dx},dz:${s.end.dz}}`;
+        const ox = (s.end.mx + 0.5) - ring.x, oz = (s.end.mz + 0.5) - ring.z;
+        const ax = s.appr ? s.appr.x : s.end.dx, az = s.appr ? s.appr.z : s.end.dz;
+        offPart = `mouthOff={dx:${f3(ox)},dz:${f3(oz)}} mouthAlong=${f3(ox * ax + oz * az)}`;
+      }
+      const endAt = tr.endInfo ? `transitEnd={ms:${tr.endInfo.ms} ${fmtPA(tr.endSnap)} pos=${f3(tr.endInfo.x)},${f3(tr.endInfo.z)} armed:${tr.endInfo.armed}}` : "transitEnd=none";
+      const livePA = state.transit ? fmtPA(paSnap()) : "pa=none";
+      return `PROBE-TRACE transitSeen=${tr.sawTransit ? 1 : 0} firstTransitTick=${tr.firstTransitTick} firstTransitMs=${tr.firstTransitMs} ring={x:${f3(ring.x)},z:${f3(ring.z)}} ${endPart} ${offPart} armed=[${tr.armedLog.join(";")}] armedNow=${state.rift ? !!state.rift.armed : "norift"} transitStart={${fmtPA(tr.startSnap)} pos=${f3(tr.startPos.x)},${f3(tr.startPos.z)}} ${endAt} liveAtExit={${livePA}} finalPos=${f3(state.pos.x)},${f3(state.pos.z)} walked=${f3(tr.walked)} samples=${tr.samples} ticks=${tr.ticks} crossed=${!!flags.crossed} folded=${!!flags.folded} dead=${!!flags.dead}`;
+    };
     const finish = (flags) => {
       if (done) return;
       done = true;
       keys.delete(fwdCode);
-      resolve({ ...flags, minD, dyAtMin,
+      const trace = traceLine(flags);
+      nfPrint(trace);
+      resolve({ ...flags, minD, dyAtMin, trace,
         ms: Math.round(performance.now() - t0), realm: state.realm });
     };
     const tick = () => {
       if (done) return;
       if (nfCon.cancel) { finish({ cancelled: true }); return; }
+      tr.ticks++;
       const dx = state.pos.x - ring.x, dz = state.pos.z - ring.z;
       const d = Math.hypot(dx, dz);
       if (d < minD) { minD = d; dyAtMin = (state.pos.y - 1.01) - ring.feetY; }
+      tr.walked += Math.hypot(state.pos.x - tr.lastPos.x, state.pos.z - tr.lastPos.z);
+      tr.lastPos = { x: state.pos.x, z: state.pos.z };
+      observe(performance.now());
       const crossed = state.realm !== startRealm ||
         (state.riftLink && state.riftLink.crosses > crosses0);
       const folded = !state.rift && !crossed;
@@ -22796,6 +22860,7 @@ function nfWalkProbe(timeoutMs) {
     }, 100);
   });
 }
+
 function nfWalkFailLine(w, disc) {
   if (w.dead) return "  FAIL  the fox went down mid-probe — no crossing measured.";
   if (w.folded) return `  FAIL  the rift folded (leash) before any crossing — closest approach ${w.minD.toFixed(3)}.`;

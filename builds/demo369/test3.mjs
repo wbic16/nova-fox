@@ -23678,10 +23678,10 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
   check("PIN-BA2-3b (FAIL on baseline): the slope-record wrapper behaves — a pass and a fail are recorded, a not-run leg records nothing, and every verdict is returned unchanged",
     wrapRes === true);
 
-  check("PIN-BA2-4 (GUARD): PART_NAMES producer output, the module files' behaviour (music.js) and the slope-walk console code are byte-identical to the baseline (build3.py: EE 3052 named re-pin — the keyframes.js bundling lines are the named changer; PIN-KF-10 proves they are the only change; EE 3430 named re-pin — the nfWalkProbe patience change (NF_WALK_PROBE_MS = 24000, the b327 straight-probe diagnosis) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); 1b's music-tint bar is honoured — the modules descriptor carries no class hex and no music tint, the section chrome only takes S-GLIMMER",
+  check("PIN-BA2-4 (GUARD): PART_NAMES producer output, the module files' behaviour (music.js) and the slope-walk console code are byte-identical to the baseline (build3.py: EE 3052 named re-pin — the keyframes.js bundling lines are the named changer; PIN-KF-10 proves they are the only change; EE 3430 named re-pin — the nfWalkProbe patience change (NF_WALK_PROBE_MS = 24000, the b327 straight-probe diagnosis) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); EE 3941 named re-pin — the nfWalkProbe PROBE-TRACE trace sampling (investigate-row17-probe-ee3940 §7: transit/armed/mouth-offset/progress-frame recording, one trace line at exit, no behaviour change) is the named changer inside the slope-walk slice and its hash is re-pinned to exactly that change); 1b's music-tint bar is honoured — the modules descriptor carries no class hex and no music tint, the section chrome only takes S-GLIMMER",
     (() => {
       const a = gameBA2.indexOf("function nfOpenBridgeRift()"), b = gameBA2.indexOf("const NF_COMMANDS = {");
-      const probeOk = a >= 0 && b > a && sha(gameBA2.slice(a, b)) === "bafbb71e40f95640b20428c43ad3bef67208130075969684159c7b5c1691af9c";
+      const probeOk = a >= 0 && b > a && sha(gameBA2.slice(a, b)) === "67b25d83137cde114a742bcd79e901cf165248db4e57619bff2a970a41d5eb6a";
       const musicOk = sha(readFileSync(new URL("./music.js", import.meta.url))) === "481cdcb0bbe356ba31ae35019658d9422af1b1317b803fa1ca2569b23e544f0c";
       const bp = readFileSync(new URL("./build3.py", import.meta.url));
       const prodOk = sha(restorePartTable(bp.toString("utf8"))) === "e18c2ff99d3b993276d47c173ccda56111029017c55e675f2e77888788347647" && bp.toString("utf8").includes('PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",'); // RE-PINNED EE 4061 (ROW-14-TI): measured with the NF-PART-TABLE hoist + write lifted and the literal restored (row14-pins.mjs restorePartTable) — the sha constant is unchanged
@@ -24653,6 +24653,30 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
     check("PIN-RIFT-BG (guard on baseline): pristine demo368 PASSES the PIN-RIFT-T2 guard",
       !failed.has("PIN-RIFT-T2"), [...failed].join(","));
   } else check("PIN-RIFT-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- PROBE-TRACE (EE 3941): nfWalkProbe trace sampling pins ---
+// The pins live in probe-trace-pins.mjs (the rift-retreat-pins.mjs
+// precedent): the trace block is present and complete, the probe's
+// behaviour surface is unchanged, and transitStep/beginTransit/
+// riftStep stand byte-identical. Fail-on-baseline against pristine
+// demo368: PIN-TRACE-1 must FAIL there by name; PIN-TRACE-2 is a
+// GUARD and passes on both trees.
+{
+  console.log("\n== EE 3941 PROBE-TRACE nfWalkProbe trace sampling ==");
+  const { probeTracePins } = await import("./probe-trace-pins.mjs");
+  const PT = await probeTracePins(new URL("./", import.meta.url));
+  for (const p of PT.pins) check(p.id, p.ok, p.note);
+  check("PIN-TRACE-9: the PROBE-TRACE unit section is green in-tree", PT.failed.length === 0, PT.failed.join(","));
+  const bUrl = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("./game3.js", bUrl))) {
+    const B = await probeTracePins(bUrl);
+    const failed = new Set(B.failed);
+    check("PIN-TRACE-B (fail-on-baseline): pristine demo368 FAILS PIN-TRACE-1 by name",
+      failed.has("PIN-TRACE-1"), [...failed].join(","));
+    check("PIN-TRACE-BG (guard on baseline): pristine demo368 PASSES the PIN-TRACE-2 guard",
+      !failed.has("PIN-TRACE-2"), [...failed].join(","));
+  } else check("PIN-TRACE-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 // --- ROW-2-SM (EE 4053, port of the EE 3272 producer delta): PIN-R2SM-* ---
