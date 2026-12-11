@@ -1,0 +1,25 @@
+# DIAGNOSIS — ROW 96 SM — The Scatter's smell→color leg — EE 3911
+
+**Base / tree / branch:** origin/exo `65e8ad72bdf403673e8df46a58c43c6bf42ff47d` (live demo369, NF_SHIP_EE:3896) → producer branch `ee3911-row96-sm`, working in `builds/demo369` on aletheia-core.
+
+## Is the row already complete in demo369? No — Sm was missing exactly as the census said
+Searched demo369 `game3.js`/`test3.mjs`: both dodge sites called `damagePopup(SMALLONE_DODGE_POPUP, "#d8f4ff")` — a literal; no `ROW96`/`row96`/`scatterScent` anywhere; `scentClassFor` is read at the resting halo and the defeat floater, never at the dodge event. Census verdict (NOT, missing Sm only) held. Row 96's other five legs stand (Si popup, So `m5Seam(96,"ui","dodge")`, To `m4Touch(96,{kind})`, Ta `syncSmallOne` startle + ×0.6 body, Ti timed pose + fight stages) and are untouched except as named below.
+
+## Port source — named
+The brief's old producer branch `ee3272-row96-sm` @ `25e7a7161120dbdc17df4a5390d4f2c2ae1766dd` exists on origin, but its mechanism commit `3d20667` contains only the DIAGNOSIS/MR docs — no `builds/` tree exists on that branch or on `ee3274-row96-smell` (git-verified this run). The mechanism was re-implemented from the brief + that diagnosis's spec, in the current tree's ROW-84-SM idiom. Deviations from the EE 3272 form, all named: (1) `damagePopup` keeps its shipped 3-arg signature — the class colour is passed as its existing colour argument (the 3272 form added a 4th glow param; not taken, no signature change); (2) the body flash is an additive halo sprite stepped from `syncSmallOne` (the 3272 form lerped body emissive in `syncMonsterMeshes`; the sprite form is the current tree's ROW-84-SM precedent and never touches the body's mats or the S-DANGER heat); (3) comment tags read EE 3911.
+
+## The leg (per-leg evidence: site, symbol, player path)
+- **Class lookup, not a literal.** Pure block `ROW96SM-BEGIN…END` in game3.js (after ROW84-SM-END): `scatterScentClass(kind)` = `scentClassFor("smallone")` → **S-GLIMMER** (GROK-1B "small bright magic", the kind's own resting class — the same smell means the same kind of thing); `scatterScentHex` = `SCENT_CLASSES[cls].hex` (#b8a0ff), never a state class; `scatterPopupCss(kind)` = the shipped pale `0xd8f4ff` lerped toward the class anchor by `scentSurfaceTint` at the ≤0.35 cap, as a CSS string; `scatterFlashK(age, dist)` = `scentHaloK(0.6, dist) × (1 − age/600)²`; `scatterDodgeScent(m, now)` records `ROW96_SEAMS[96]`, arms `row96ScatterAt`, returns the popup colour. Other kinds / unknown / null → null (popup falls back to the shipped pale, no flash).
+- **Player path (popup):** Small One swing → `applyStrikeHit` / `tryStrike` → `swing.outcome === "dodge"` → `m5Seam(96,"ui","dodge")` (sound, unchanged) → `scatterDodgeScent(m|best, performance.now())` → `damagePopup(word, classColour || shipped pale)` → `m4Touch(96,…)` (touch, unchanged). Both sites wired identically.
+- **Player path (body):** the same helper stamps `row96ScatterAt[m.id]`; `row96StepScatter` (ROW96-RUNTIME block, after ROW84-RUNTIME-END) is called at the head of `syncSmallOne` (per frame for the Small One, from `syncMonsterMeshes`) — one additive sprite per mesh in the class hex, opacity = `scatterFlashK`, outside `mesh.userData.mats`, no light; the record clears on spend and on mesh removal.
+- **No new vocabulary:** no class, sound, shape or verb added; world.js byte-identical to the base tree; the word "he scatters — the blow finds air" unchanged.
+
+## Evidence
+Unit suite: baseline pristine demo369 **4200 passed / 0 failed**; ported **4209 passed / 0 failed ×2** on the final tree (+9: PIN-R96-0..5, -G, -B, -BG). Fail-on-baseline vs demo368: PIN-R96-0..5 FAIL by name, PIN-R96-G GUARD PASS (standalone pins 1/7 on demo368, 7/7 on the ported tree). `node --check` clean on game3.js, test3.mjs, row96sm-pins.mjs, _built_module3.mjs. `python3 build3.py --lite` rc=0. `NF_SHIP_EE:3896` exactly once in game3.js / index.html / _built_module3.mjs / lite.html, unstamped.
+
+## Named re-pin (one) and one placement fix
+- **PIN-GUARDIAN-3 (named re-pin):** its tryStrike byte-compare (demo330 stack vs current tree) now normalises this item's single dodge line in tryStrike back to the shipped literal `damagePopup(SMALLONE_DODGE_POPUP, "#d8f4ff");` before comparing — exactly the treatment the EE 3272 diagnosis prescribed for this pin. Every other byte of tryStrike must still match; the check passes on the final tree.
+- **Placement fix:** the runtime block was first spliced before `syncSmallOne`, which lies inside the bouncer slice-check range (`function syncBouncer` → `function syncMonsterMeshes`, asserted scale-free); its `sp.scale.setScalar` failed that check. The block was moved beside ROW84-RUNTIME (before the slice); the bouncer check passes unmodified. No check was edited for this.
+
+## Limits (stated plainly)
+Unplayed: no browser/play pass at producer level (producer rule); the popup's colour shift is a ≤0.35 blend toward violet — small by the accent-cap rule; the body flash is the larger read but unseen on screen. Jenkins e2e + stress are the consumer's gate.
