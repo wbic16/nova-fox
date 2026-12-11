@@ -20152,7 +20152,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const page143 = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
   // DARK-BASE (EE 3051) named re-pin: the DARKBASE block (world.js, after L6-WORLD-END) is stripped before the hash; the rest of world.js must still stand byte-exact.
   const restoreBoss143 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block is restored to the shipped gate before the hash (P10)
-  const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(readFileSync(new URL("./world.js", import.meta.url), "utf8")));
+  const stripBore143 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
+const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(stripBore143(readFileSync(new URL("./world.js", import.meta.url), "utf8"))));
   const html143 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const slice143 = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
   const openRift143 = slice143(game143, "function openRift", "function carryMonsterThrough");
@@ -21429,9 +21430,10 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
       return true;
     })(),
     comp ? `${compRealm}` : "no component found");
-    const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block restored to the shipped gate before the hash (P9)
-  check("P9 EE2448 worldgen: the named re-pins landed and nothing else moved — world.js sha is the standing re-pinned value (F-GAME-143 P10; EE 2460 Q1 scent module re-pin rides it, EE 2462 scent-table completion re-pin rides that; EE 2869 M3 class-atlas re-pin rides that; EE 3007 Row 65 grain-carrier re-pin rides that (PIN-GRAIN-10); EE 3007 M2 batch-1 carriers re-pin rides that), the Ashfall/Nova column hashes carry this item's re-pinned values (sub-surface carve), and every GOLDEN_HEIGHTS entry and Ashfall's surface golden stand at their pre-item values",
-    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(readFileSync(new URL("./world.js", import.meta.url), "utf8")))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
+    const stripBore2448 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
+const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block restored to the shipped gate before the hash (P9)
+  check("P9 EE2448 worldgen: the named re-pins landed and nothing else moved — world.js sha is the standing re-pinned value (F-GAME-143 P10; EE 2460 Q1 scent module re-pin rides it, EE 2462 scent-table completion re-pin rides that; EE 2869 M3 class-atlas re-pin rides that; EE 3007 Row 65 grain-carrier re-pin rides that (PIN-GRAIN-10); EE 3007 M2 batch-1 carriers re-pin rides that), the Ashfall/Nova column hashes carry this item's re-pinned values (sub-surface carve), and every GOLDEN_HEIGHTS entry and Ashfall's surface golden stand at their pre-item values (EE 4041 named re-pin: the marked BORE block is stripped before this hash; PIN-BORE-1..3)",
+    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(stripBore2448(readFileSync(new URL("./world.js", import.meta.url), "utf8"))))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
       "1faba2e126534f2f4f6eba730865c7e4c337111c8653429fa89590a3a2c41997" &&
     columnHashW("ashfall") === "5bf91969" && columnHashExclSurfaceW("nova") === "51749f2c" &&
     REALMS.every((r) => realmFingerprint(r.id).heights === ORIG_GOLDEN_HEIGHTS[r.id]) &&
@@ -24230,13 +24232,14 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
     })());
 
   const gd8 = haveStack ? await (async () => {
-    const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); });
+    const stripBoreGD = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
+const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); });
     // Producer re-pin (EE 3454): the scope surplus is also measured modulo the two
     // EE 3454 SEAS-IN-EVERY-REALM sea-list lines (normalized on both sides) — the
     // guardian delta is unchanged; the sea extension is accounted by PIN-WATER-SEA-SET.
     const normSea3454 = (t) => t.replace(/export const SEA_REALMS = \[[^\n]*\];[^\n]*/, "export const SEA_REALMS = <EE3454-SEA-LIST>;").replace(/return realmId === "delta" \|\| realmId === "willow"[^\n]*;[^\n]*/, "return <EE3454-SEA-CHAIN>;");
     const restoreBossGD = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane)
-    const worldGDx = normSea3454(restoreBossGD(stripDarkGD(worldGD))); // ship 28: the guardian scope surplus is measured modulo the DARKBASE block (EE 3051's named world.js addition, composed after this guard); BOSS-IMMUNITY restore: also modulo the marked BOSS-IMMUNITY block restored to the shipped gate — the recorded 7-removed / 59-added surplus stands
+    const worldGDx = normSea3454(restoreBossGD(stripDarkGD(stripBoreGD(worldGD)))); // ship 28: the guardian scope surplus is measured modulo the DARKBASE block (EE 3051's named world.js addition, composed after this guard); BOSS-IMMUNITY restore: also modulo the marked BOSS-IMMUNITY block restored to the shipped gate — the recorded 7-removed / 59-added surplus stands
     const stackWorldN = normSea3454(stackWorld);
     const rem = surplus(stackWorldN.split("\n"), worldGDx.split("\n")), add = surplus(worldGDx.split("\n"), stackWorldN.split("\n"));
     const scopeOk = (rem.length === 0 && add.length === 0) || rem.length === 7 && shaGD(rem.join("\n")) === "8708c0dd5ee4a8733ff0a3a50967c400d4bbae576b3fb56aa3644e729e595633" && add.length === 59 && shaGD(add.join("\n")) === "787442aa5f85fe4f1c62bab93c9380e3b53c24e618a024a66c083e6af9c43619";
@@ -24249,7 +24252,7 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
     for (let i = 0; i < 200; i++) { s.tick(FAR); if (!(g.px >= 20.5 && g.px <= 30.6 && g.py >= 13.5 && g.py <= 21.6) || !s._guardianBodyClearAt(g, g.px, g.py)) inside = false; }
     return { scopeOk, same, inside };
   })() : { scopeOk: false, same: false, inside: false };
-  check("PIN-GUARDIAN-8 (GUARD, scope): this item changes his pre-engagement behaviour and nothing else's — world.js differs from the baseline in exactly the seven recorded lines removed and the 59 recorded lines added (all guardian rounds), and no other kind's ticks move (a husk, a surface thing and a bouncer follow identical tracks on the baseline and on this tree) — consumer re-pin EE 3069, ship 25: the scope surplus and the tracks are measured against the demo329 stack this item composes onto; the recorded seven-removed / fifty-nine-added surplus hashes are unchanged — producer re-pin EE 3454: surplus measured modulo the two EE 3454 sea-list lines, normalized on both sides",
+  check("PIN-GUARDIAN-8 (GUARD, scope): this item changes his pre-engagement behaviour and nothing else's — world.js differs from the baseline in exactly the seven recorded lines removed and the 59 recorded lines added (all guardian rounds), and no other kind's ticks move (a husk, a surface thing and a bouncer follow identical tracks on the baseline and on this tree) — consumer re-pin EE 3069, ship 25: the scope surplus and the tracks are measured against the demo329 stack this item composes onto; the recorded seven-removed / fifty-nine-added surplus hashes are unchanged — producer re-pin EE 3454: surplus measured modulo the two EE 3454 sea-list lines, normalized on both sides — producer re-pin EE 4041: surplus also measured modulo the marked BORE block, stripped on the current side (PIN-BORE-1..3)",
     gd8.scopeOk && gd8.same);
   check("PIN-GUARDIAN-8b (GUARD, scope): the rounds stay inside the Hall on ground his body clears — 200 ticks, every sampled position within the aisles and body-clear",
     gd8.inside);
@@ -25243,6 +25246,30 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
     check("PIN-R60-BG (guard on baseline): pristine demo368 PASSES PIN-R60-G (the shipped module legs are the same on both trees)",
       !failed.has("PIN-R60-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R60-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- BORE-INTERIOR RE-ASSERTION (EE 4041): PIN-BORE-* ---
+// The Row 60 wedge fix: genChunk re-asserts bore-interior AIR cells
+// of standing tunnels after the geo + inscribed-override passes, so
+// an override (e.g. a monster-death SCAR) can no longer re-seal a
+// bore. Pins in bore-pins.mjs. Fail-on-baseline against pristine
+// demo368: PIN-BORE-1 must FAIL there by name; PIN-BORE-2 and
+// PIN-BORE-3 are GUARDs and pass on both trees.
+{
+  console.log("\n== EE 4041 BORE-INTERIOR re-assertion (PIN-BORE) ==");
+  const { borePins } = await import("./bore-pins.mjs");
+  const BP = await borePins(new URL("./", import.meta.url));
+  for (const p of BP.pins) check(p.id, p.ok, p.note);
+  check("PIN-BORE-9: the BORE unit section is green in-tree", BP.failed.length === 0, BP.failed.join(","));
+  const bUrl = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("./world.js", bUrl))) {
+    const B = await borePins(bUrl);
+    const failed = new Set(B.failed);
+    check("PIN-BORE-B (fail-on-baseline): pristine demo368 FAILS PIN-BORE-1 by name",
+      failed.has("PIN-BORE-1"), [...failed].join(","));
+    check("PIN-BORE-BG (guard on baseline): pristine demo368 PASSES the PIN-BORE-2 and PIN-BORE-3 guards",
+      !failed.has("PIN-BORE-2") && !failed.has("PIN-BORE-3"), [...failed].join(","));
+  } else check("PIN-BORE-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

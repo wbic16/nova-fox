@@ -96,14 +96,15 @@ export async function sleepPins(check, treeUrl, baselineUrl) {
     safe(() => game.split("// SLEEP-RENDER-BEGIN").length === 2 && game.split("// SLEEP-RENDER-END").length === 2 &&
       fnBody(game, "function syncMonsterMeshes(dt)").includes("sleepRenderTerms(") && fnBody(game, "function syncLongEars(m, mesh, now, dt)").includes("sleepRenderTerms(") && fnBody(game, "function cuteMotion(m, mesh, now, dt)").includes("restingFor(m)")));
 
-  check("PIN-SLEEP-7 (GUARD, mesh-only and nothing else moved): world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin), and the sleep block writes no m.gx/m.gy/m.vx/m.vy/m.hp/m.heading/m.accel (no sim write)",
+  check("PIN-SLEEP-7 (GUARD, mesh-only and nothing else moved): world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin; modulo the marked EE 4041 BORE block, stripped on the current side, EE 4041 re-pin), and the sleep block writes no m.gx/m.gy/m.vx/m.vy/m.hp/m.heading/m.accel (no sim write)",
     safe(() => {
       const wa = readFileSync(new URL("./world.js", treeUrl), "utf8"), wb = baselineUrl && existsSync(fileURLToPath(new URL("./world.js", baselineUrl))) ? readFileSync(new URL("./world.js", baselineUrl), "utf8") : null;
       // Consumer re-pin (EE 3076, ship 28): byte-identity is measured modulo the
       // DARKBASE block — DARK-BASE (EE 3051) added that named, delimited block to
       // world.js after this guard was written; the sleep delta still touches no
       // world.js line, and with the block stripped the bytes must stand identical.
-      const stripDark = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); });
+      const stripBore = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
+const stripDark = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); });
       // Producer re-pin (EE 3454): byte-identity is also measured modulo the two
       // EE 3454 SEAS-IN-EVERY-REALM sea-list lines (SEA_REALMS + the isSeaRealm
       // chain, normalized on both sides) — the sleep delta still touches no
@@ -112,7 +113,7 @@ export async function sleepPins(check, treeUrl, baselineUrl) {
       // BOSS-IMMUNITY restore (Grok/xAI lane): byte-identity is also measured modulo the marked
       // BOSS-IMMUNITY block restored to the shipped gate (restoreBoss), composed after the EE 3454 sea normalization.
       const restoreBoss = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); };
-      const same = !wb || createHash("sha256").update(normSea3454(stripDark(restoreBoss(wa)))).digest("hex") === createHash("sha256").update(normSea3454(wb)).digest("hex");
+      const same = !wb || createHash("sha256").update(normSea3454(stripDark(restoreBoss(stripBore(wa))))).digest("hex") === createHash("sha256").update(normSea3454(wb)).digest("hex");
       const code = blk.replace(/\/\/.*$/gm, "");
       return same && blk.length > 0 && !/\bm\.(gx|gy|vx|vy|hp|heading|accel)\s*[-+*]?=[^=]/.test(code);
     }));

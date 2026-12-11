@@ -200,8 +200,10 @@ export async function ba3Pins(treeUrl, baseUrl) {
     // BOSS-IMMUNITY restore (Grok/xAI lane): the marked BOSS-IMMUNITY block is restored to the shipped
     // gate (restoreBoss) between the DARK-BASE strip and the grain strip; the six-state enumeration stands.
     const restoreBoss = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); };
-    const darkStripped = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(readFileSync(new URL("world.js", treeUrl), "utf8"));
-    const strippedSha = createHash("sha256").update(stripGrain(restoreBoss(darkStripped))).digest("hex");
+    const stripBore = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
+const darkStripped = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(readFileSync(new URL("world.js", treeUrl), "utf8"));
+    const boreStripped = stripBore(darkStripped); // EE 4041 BORE re-pin composed here
+    const strippedSha = createHash("sha256").update(stripGrain(restoreBoss(boreStripped))).digest("hex");
     worldSame = strippedSha === "2380a051341e82ec2960290a8e20ad7d3070061520aef54c8ef6b7d7cf4b80b9" ||
       strippedSha === "73187fed76d5b548a019e71b1c1d93784cccae544e10b644bc8e2c58c8732acd" ||
       strippedSha === "61806109a36b67d3762affc5010f13aeb7638b5a0a8e83a525f80dd9a3957cbb" ||

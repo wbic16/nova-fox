@@ -7718,6 +7718,40 @@ export function genChunk(sub, realmId, cx, cz) {
       }
     }
   }
+
+  // BORE-BEGIN (EE 4041)
+  // BORE-INTERIOR RE-ASSERTION (EE 4041): a standing tunnel's passage
+  // itself is guaranteed open. An inscribed override stamped after
+  // the bore carve (e.g. a monster-death SCAR, world.js scar writer)
+  // could re-seal the bore interior and wedge transit (the Row 60
+  // straight-probe wedge, live-dump-row60-wedge-ee4039). After the
+  // geo and inscribed-override passes, re-assert ONLY the bore-
+  // interior AIR cells of standing tunnels (cells where
+  // tunnelBlockAt === BLOCK.AIR). Shell/lining cells are untouched,
+  // so hand carves through the lining and geo carves still stand.
+  // This narrows the standing "overrides last" rule for bore
+  // interiors only.
+  if (sub.tunnels && sub.tunnels.size) {
+    for (const t of sub.tunnels.values()) {
+      const end = tunnelEndAt(t, realmId);
+      if (!end) continue;
+      const bx1 = end.mx + end.dx * TUNNEL_LEN, bz1 = end.mz + end.dz * TUNNEL_LEN;
+      const minx = Math.min(end.mx, bx1) - 2, maxx = Math.max(end.mx, bx1) + 2;
+      const minz = Math.min(end.mz, bz1) - 2, maxz = Math.max(end.mz, bz1) + 2;
+      if (x0 + CHUNK - 1 < minx || x0 > maxx || z0 + CHUNK - 1 < minz || z0 > maxz) continue;
+      const y0 = end.gdir > 0 ? end.floorY : end.floorY - 5;
+      for (let lz = 0; lz < CHUNK; lz++) {
+        for (let lx = 0; lx < CHUNK; lx++) {
+          const x = x0 + lx, z = z0 + lz;
+          if (x < minx || x > maxx || z < minz || z > maxz) continue;
+          for (let y = y0; y <= y0 + 5; y++) {
+            if (tunnelBlockAt(t, realmId, x, y, z) === BLOCK.AIR) put(lx, y, lz, BLOCK.AIR);
+          }
+        }
+      }
+    }
+  }
+  // BORE-END
   return data;
 }
 
