@@ -1738,6 +1738,71 @@ function m6HazeShapeFrame(input, breath) {
 }
 // ROW102-END
 
+// ROW43SMTA-BEGIN
+// ---------- ROW 43 (EE 3968): F-GAME-85, the water cue -- the
+// missing smell->colour (Sm) and taste->shape (Ta) legs. Census
+// (PACKET-3, demo333 numbering): Si/So/To/Ti present on the cue's
+// own seams -- Joy's BEAT-wash toast at the river-entry latch
+// (riverEntryStep), the beat itself, the entry touches the latch
+// fires (rows 66/102, thin, credited), and the wade pulse
+// (washCueWade on WADE_PULSE_MS = 960) re-firing the ripple while
+// wading. Two legs were short:
+//   Sm -- the WATER feature's S-WATER halo (stepWaterLife) is the
+//   water's presence, spillover the census refused: the cue itself
+//   wore no class. GROK-1B names no surface row for water or river
+//   (scentSurfaceClass answers null for both, and no new surface
+//   row is added -- the Row 47 discipline), but the vocabulary's
+//   block table names the stuff itself: WATER is S-WATER, "the
+//   sea and Delta's river are its source" (world.js's own words).
+//   So the cue resolves scentClassForBlock("WATER") = S-WATER and
+//   wears the class hex from SCENT_CLASSES itself, never a
+//   hand-written hex, never a state-marked class.
+//   Ta -- never assigned; the cue's strength (the M2 carrier:
+//   set to 1 by washCueEnter / a wade pulse, stepped down on
+//   every 120 ms thermalTick by washCueTick) was data-only, read
+//   only by the washCue debug accessor. Here the strength becomes
+//   a rendered shape through the M6 resolver itself.
+// Verb choice: FILL, and only FILL. GROK-1C's FILL is a measure
+// (the credit's twelfths), and the wash strength IS the cue's
+// measure: full at the entry and at each wade pulse, ebbing as
+// it cools. Keyed through the M6 resolver itself:
+// shapeRecipe("credit", {twelfths}) supplies family ANGULAR
+// (hold, guard, MEASURE -- the ring measures the wash), the
+// twelfths measure, its fill fraction and its segment count;
+// the ripple ring at the fox's feet fills its arc in those
+// twelfths and widens with the fill. TURN was rejected (a value
+// shown on a token; a ripple has no facing); SHRINK (consumed /
+// eaten), NOTCH (stale / owed) and SPLIT (broken / spent) are
+// not wash states. No sixth verb. Pure (no DOM, no THREE, no
+// clock): the caller supplies the cue's own record (xsWashCue).
+const ROW43_SMTA = { row: 43, legs: "Sm+Ta", kind: "water-cue",
+  site: "riverEntryStep latch fire (the cue's entry edge): row43WashFire() beside washCueEnter wears the S-WATER class on the ripple ring; stepWater frame loop: row43StepWashRipple(now) re-fires the ring on each wade pulse and draws its FILL arc from the cue's cooling strength" };
+const ROW43_WASH_BLOCK = "WATER"; // the cue's stuff, named in GROK-1B's block table (SCENT_BLOCK_CLASS.WATER)
+const ROW43_SILHOUETTE_KEY = "a ring on the river at the fox's feet, filling as the wash cue runs strong"; // DERIVED: the cue's own one-line key, in GROK-1C's silhouette-key idiom
+function row43WashScentClass() {
+  return scentClassForBlock(ROW43_WASH_BLOCK);
+}
+function row43WashHex() {
+  const cls = row43WashScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+function row43WashShapeFrame(cue) {
+  const c = cue && typeof cue === "object" ? cue : null;
+  if (!c) return null;
+  const s = Number(c.strength);
+  if (!isFinite(s)) return null;
+  const strength = Math.max(0, Math.min(1, s));
+  const twelfths = Math.round(strength * 12);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, silhouetteKey: ROW43_SILHOUETTE_KEY,
+    scentClass: row43WashScentClass(), hex: row43WashHex(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    strength, arc: rec.fill * Math.PI * 2,
+    rippleScale: 0.7 + 0.8 * rec.fill };
+}
+// ROW43SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -13577,6 +13642,7 @@ function updatePlayer(dt) {
       playBeat("BEAT-wash");
       toast(BEAT_LINES["BEAT-wash"], 4000);
       washCueEnter(xsWashCue, performance.now()); // M2 row 43 (EE 3007, DERIVED): the entry is the first cue; the wade clock starts
+      row43WashFire(); // Row 43 Sm+Ta (EE 3968): the entry wears its S-WATER class and its FILL shape on the ripple ring at the fox's feet
     }
     // M2 row 43 (EE 3007, DERIVED): the river keeps cueing while you wade — a pulse
     // on the fixed cadence re-fires the water contact's ripple (the same row-66 touch
@@ -22533,6 +22599,68 @@ function renderFrame(now, dt) {
 // EE 1659 comment claimed and the code never had, now real.
 let fogBaseNear = null, fogBaseFar = null;
 let hazeShape102 = null; // ROW102 (EE 4033): the haze's live FILL frame, recorded by stepAtmosphere
+
+// ---------- ROW 43 wiring (EE 3968): the wash cue's ripple ring --
+// The Sm+Ta legs rendered: one ring mesh on the river at the fox's
+// feet. row43WashFire (the entry edge, and each wade pulse via the
+// step's pulse watch) builds it in the frame's own S-WATER class
+// colour and places it on the water plane; row43StepWashRipple
+// (stepWater, every frame) re-reads the frame from the cue's own
+// record: the ring's arc is the FILL measure drawn (thetaLength =
+// the frame's arc, rebuilt when filledSegments moves), its scale
+// is the frame's rippleScale, its opacity rides the cooling
+// strength, and when the cue has cooled out the ring hides -- the
+// M2 carrier's ebb, made visible at last. No gameplay state, no
+// economy number: the ring only displays what the cue holds.
+let washRipple43 = null; // Row 43 (EE 3968): the cue's ripple ring, built on first entry
+let washShape43 = null; // Row 43 (EE 3968): the latest Sm+Ta frame, recorded as drawn
+let washPulses43 = 0; // Row 43 (EE 3968): the cue's pulse count the ring last answered
+let washSeg43 = -1; // Row 43 (EE 3968): the filledSegments the ring's geometry was built for
+function row43WashFire() {
+  const frame = row43WashShapeFrame(xsWashCue);
+  if (!frame) return null;
+  washShape43 = frame;
+  washPulses43 = xsWashCue.pulses;
+  if (typeof THREE === "undefined" || typeof scene === "undefined" || !scene) return frame;
+  if (!washRipple43) {
+    washRipple43 = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 48, 1, 0, Math.max(0.0001, frame.arc)),
+      new THREE.MeshBasicMaterial({ color: frame.hex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }));
+    washRipple43.rotation.x = -Math.PI / 2;
+    washRipple43.visible = false;
+    scene.add(washRipple43);
+    washSeg43 = frame.filledSegments;
+  }
+  washRipple43.material.color.setHex(frame.hex);
+  washRipple43.userData.scentClass = frame.scentClass;
+  washRipple43.userData.shapeFamily = frame.family;
+  washRipple43.userData.shapeVerb = frame.verb;
+  washRipple43.userData.silhouetteKey = frame.silhouetteKey;
+  washRipple43.userData.filledSegments = frame.filledSegments;
+  const wy = waterSurfaceY(state.realm, Math.floor(state.pos.x), Math.floor(state.pos.z));
+  washRipple43.position.set(state.pos.x, (wy === null || wy === undefined ? state.pos.y : wy + 1) + 0.06, state.pos.z);
+  washRipple43.visible = true;
+  return frame;
+}
+function row43StepWashRipple(now) {
+  if (xsWashCue.pulses !== washPulses43) row43WashFire(); // Row 43 (EE 3968): a wade pulse re-fires the ripple at the fox, as the entry did
+  if (!washRipple43) return;
+  const frame = row43WashShapeFrame(xsWashCue);
+  if (!frame || frame.strength <= 0.02) { washRipple43.visible = false; washShape43 = frame; return; }
+  washShape43 = frame;
+  if (frame.filledSegments !== washSeg43) {
+    washSeg43 = frame.filledSegments;
+    const old = washRipple43.geometry;
+    washRipple43.geometry = new THREE.RingGeometry(0.42, 0.52, 48, 1, 0, Math.max(0.0001, frame.arc));
+    if (old && old.dispose) old.dispose();
+    washRipple43.userData.filledSegments = frame.filledSegments;
+    washRipple43.userData.shapeVerb = frame.verb;
+    washRipple43.userData.shapeFamily = frame.family;
+    washRipple43.userData.silhouetteKey = frame.silhouetteKey;
+  }
+  washRipple43.material.opacity = 0.6 * frame.strength;
+  washRipple43.scale.setScalar(frame.rippleScale);
+  washRipple43.visible = true;
+}
 function stepWater(now) {
   if (!waterMeshes.size) return;
   const t = now / 1000;
@@ -22545,6 +22673,7 @@ function stepWater(now) {
     wm.position.y = 0.045 * wx.waterCalm * (1 + 0.6 * w.strength) * Math.sin(t * 1.3 + flowPhase);
   }
   stepWaterLife(now, w, wx); // WATER (EE 3044): scent, night sheen, the moving face
+  row43StepWashRipple(now); // Row 43 Sm+Ta (EE 3968): the wash cue's ripple ring rides the same frame
 }
 // WATER (EE 3044): S-WATER's live source, L6 night sheen and the moving
 // face. Scent samples at 4 Hz (waterScentAt: null away from water);
