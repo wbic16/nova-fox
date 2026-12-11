@@ -73986,6 +73986,89 @@ function row61LicenseShapeFrame(input) {
 }
 // ROW61SMTA-END
 
+// ROW64TATI-BEGIN
+// ---------- ROW 64 (EE 4052): ExoSand micro-optimizations,
+// "The sand, kept quick" (BA-3) -- the missing taste->shape
+// (Ta) and TIME (Ti) legs. Census (PACKET-4): Si/So/To/Sm
+// present on the panel's own seams -- the panel stands at
+// the Workshop look (Si), warmBreath + the M6/A8 step tick
+// sound at its opening (So/To), its border wears
+// scentUiAccent(S-EARTH, S-EMBER at melt) (Sm). Two legs
+// were short, both on the panel itself:
+//   Ta -- the descriptor carried shapeVerb only as data
+//   (el.dataset.verb; BA-3's own header: "no DOM verb glyph
+//   exists in the tree"), so no shape of the sand work stood
+//   anywhere. Now the work's own shape is resolved through
+//   the M6 resolver: shapeRecipe("block") -> family ANGULAR,
+//   primitive "cube" -- the sand block's own codified shape
+//   (a cube of sand is what the passes work on) -- and the
+//   verb is BA-3's own codified assignment, kept verbatim:
+//   the latest press decides it (a melt breaks the sand:
+//   SPLIT; a set places glass: FILL; no press yet: no verb).
+//   The FILL measure is keyed through the credit resolver,
+//   as rows 15/61 key theirs: twelfths of the feature's own
+//   quantity -- the share of the faces the thermal/tint
+//   passes reached this visit that the optimizations LEFT
+//   AS THEY WERE (unwritten / (warmed+cooled+unwritten)),
+//   the work the micro-optimizations saved. TURN (a token's
+//   facing), SHRINK (consumed/eaten), NOTCH (stale/owed)
+//   are not sand-work states. No sixth verb. The frame is a
+//   RENDERING measure only: no counter, field cell or tint
+//   number moves -- the counts are read, never written.
+//   Ti -- ba3SandWorkTick re-read the panel on the standing
+//   120 ms thermal tick, but the panel stands only in the
+//   Workshop, whose floor is stone: the thermal field is
+//   cleared there, no sand work is possible while it is
+//   visible, and its counts stood frozen -- a re-read of a
+//   frozen record is not a time leg (Ship 18 F-BA-3, census
+//   confirmed). Now the panel keeps its OWN session record
+//   (the row 15 / row 32 idiom: session-only, in memory,
+//   never stored): the moment it was opened this visit and
+//   one renewal per 120 ms thermal tick while it stands.
+//   row64SandWorkTimeFrame reads that record against the
+//   live epoch clock (epochEE, world.js): the panel ages,
+//   its opening epoch is named, and its phase fills across
+//   the 120 ms between renewals -- time moves on the
+//   panel's own surface even where no sand can be worked.
+// Pure (no DOM, no THREE, no clock of its own): callers
+// supply the facts, the times and the epoch reader.
+const ROW64_TATI = { row: 64, legs: "Ta+Ti", kind: "sandwork",
+  site: "ba3RenderSandWork draws the cube glyph on the #sandwork panel via row64RenderSandWork; ba3SandWorkTick renews the panel's own record on the standing 120 ms thermal tick" };
+const ROW64_TICK_MS = 120; // stepThermal's own cadence (the tick that has always re-read this panel)
+function row64Count(v) { const n = Math.floor(Number(v) || 0); return n > 0 ? n : 0; }
+function row64SandWorkShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const warmed = row64Count(st.warmed), cooled = row64Count(st.cooled), unwritten = row64Count(st.unwritten);
+  const melts = row64Count(st.meltPresses), sets = row64Count(st.setPresses);
+  const total = warmed + cooled + unwritten;
+  const savedShare = total > 0 ? unwritten / total : 0;
+  const twelfths = Math.round(12 * savedShare);
+  const blk = shapeRecipe("block", {});
+  if (!blk) return null;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const lastPress = st.lastPress === "melt" || st.lastPress === "set" ? st.lastPress : null;
+  const verb = lastPress === "melt" ? "SPLIT" : lastPress === "set" ? "FILL" : null;
+  return { verb, family: blk.family, primitive: blk.primitive,
+    proportions: blk.proportions, appendages: blk.appendages.slice(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    counts: { presses: melts + sets, warmed, cooled, unwritten }, total, savedShare, lastPress,
+    melting: !!st.melting };
+}
+function row64SandWorkTimeFrame(openedAtMs, ticks, tickAtMs, nowMs, eeOf) {
+  const opened = Number(openedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let n = Math.floor(Number(ticks) || 0); if (!(n > 0)) n = 0;
+  const tickAt = Number.isFinite(Number(tickAtMs)) && Number(tickAtMs) > 0 ? Number(tickAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - tickAt) / ROW64_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, ticks: n, phase, seamMs: ROW64_TICK_MS };
+}
+// ROW64TATI-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -85148,6 +85231,47 @@ function ba2SlopeLook() { // at the look seam: re-read, stand beside the held lo
 // Reads xsSandWork and the thermal field only; adds no check, no emit,
 // no stored state. The element is made here, in the #deathrecord idiom
 // (overlay hudpanel + q6lines), mirrored to the right edge.
+// ROW64 (EE 4052): the sand-work panel's OWN session record --
+// when it was opened this visit, and the 120 ms thermal tick's
+// renewals while it stands (see the ROW64TATI pure block). The
+// Workshop's stone floor freezes the sand counts while the
+// panel is visible; this record is what still moves there.
+// Session-only, in memory, never stored. var, no initializer
+// race (the ba3SandWorkFacts reader may run first).
+var ba3SandWorkOpenedAt = null, ba3SandWorkTicks = 0, ba3SandWorkTickAt = null;
+var row64SandWorkShapeLast, row64SandWorkTimeLast;
+function row64RenderSandWork(el, desc) {
+  if (!el || !desc) return null;
+  const frame = row64SandWorkShapeFrame(ba3SandWorkFacts());
+  if (!frame) return null;
+  const time = row64SandWorkTimeFrame(ba3SandWorkOpenedAt, ba3SandWorkTicks, ba3SandWorkTickAt, Date.now(), typeof epochEE === "function" ? epochEE : null);
+  row64SandWorkShapeLast = frame;
+  row64SandWorkTimeLast = time;
+  if (typeof document === "undefined" || !el.appendChild) return frame;
+  let gly = el.querySelector ? el.querySelector(".ba3-64-glyph") : null;
+  if (!gly) { gly = document.createElement("div"); gly.className = "ba3-64-glyph"; el.appendChild(gly); }
+  gly.dataset.shapeFamily = frame.family;
+  gly.dataset.shapeVerb = frame.verb || "";
+  gly.dataset.primitive = frame.primitive;
+  gly.style.cssText = "position:relative;width:36px;height:36px;margin:8px 0 2px 2px;border:2px solid rgba(207,224,255,0.9);";
+  let fillEl = gly.querySelector ? gly.querySelector(".ba3-64-fill") : null;
+  if (!fillEl) { fillEl = document.createElement("div"); fillEl.className = "ba3-64-fill"; gly.appendChild(fillEl); }
+  fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+  const acc = scentUiAccent(desc.accent);
+  if (acc) fillEl.style.background = acc;
+  fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  let t = el.querySelector ? el.querySelector(".ba3-64-time") : null;
+  if (!t) { t = document.createElement("div"); t.className = "ba3-64-time"; el.appendChild(t); }
+  if (time) {
+    t.textContent = `Opened in EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - re-read ${time.ticks} ${time.ticks === 1 ? "time" : "times"} on the 120 ms thermal tick while it stands.`;
+    const bar = document.createElement("div");
+    bar.className = "ba3-64-phase";
+    bar.style.cssText = "height:3px;background:rgba(207,224,255,0.9);";
+    bar.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(bar);
+  }
+  return frame;
+}
 function ba3SandWorkFacts() {
   if (typeof xsSandWork === "undefined" || !xsSandWork) return null;
   let melting = false;
@@ -85182,17 +85306,19 @@ function ba3RenderSandWork() {
   el.dataset.verb = desc.shapeVerb || ""; // Ta: the M6 voxel verb as data (no DOM verb glyph exists in the tree)
   const accent = scentUiAccent(desc.accent); // Sm: the class accent at <= 0.35 alpha — a border, never a fill
   if (accent) el.style.borderLeft = `3px solid ${accent}`;
+  row64RenderSandWork(el, desc); // ROW64 (EE 4052): Ta+Ti rendered on the panel itself (cube glyph + the panel's own aging record)
   return desc;
 }
 function ba3SandWorkTick() {
   const el = $("sandwork");
-  if (el && el.style.display === "block") ba3RenderSandWork();
+  if (el && el.style.display === "block") { ba3SandWorkTicks++; ba3SandWorkTickAt = Date.now(); ba3RenderSandWork(); } // ROW64 (EE 4052): each 120 ms tick renews the panel's own record before the re-read
 }
 function ba3ShowSandWork(on) {
   const el = on ? ba3SandWorkHost() : $("sandwork");
   if (!el) return;
   el.style.display = on ? "block" : "none";
-  if (!on) return;
+  if (!on) { ba3SandWorkOpenedAt = null; ba3SandWorkTicks = 0; ba3SandWorkTickAt = null; return; } // ROW64 (EE 4052): the panel's own record rests with the look
+  if (ba3SandWorkOpenedAt == null) { ba3SandWorkOpenedAt = Date.now(); ba3SandWorkTicks = 0; ba3SandWorkTickAt = ba3SandWorkOpenedAt; } // ROW64 (EE 4052): the panel's own record opens with the look
   const desc = ba3RenderSandWork();
   // So + To at the seam, on the player's own act (the look opening).
   if (desc && typeof sfx !== "undefined" && sfx) {
@@ -96735,7 +96861,9 @@ window.NOVA_FOX3 = {
   recoilShape58: (id) => row58RecoilFrameFor(id), // ROW58 (EE 4015): the Sm+Ta frame the monster's current recoil resolves, readable in play
   threatShape59: (id) => row59ThreatFrameFor(id), // ROW59 (EE 4020): the Sm+Ta frame the monster's current threat stance resolves, readable in play
   modulesShape60: () => row60ModulesShapeLast || null, // ROW60 (EE 4025): the Sm+Ta frame the modules section's current render resolves, readable in play
-  licenseShape61: () => row61LicenseShapeLast || null, // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
+  licenseShape61: () => row61LicenseShapeLast || null,
+  sandWorkShape64: () => row64SandWorkShapeLast || null, // ROW64 (EE 4052): the Ta frame the sand-work panel resolves, readable in play
+  sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
     // EE 2220 fix: the EE 2214 handle called a bare geoBlockAt that
