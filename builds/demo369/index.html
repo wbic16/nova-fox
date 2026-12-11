@@ -73407,6 +73407,70 @@ function row19ContactTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
 }
 // ROW19TATI-END
 
+// ROW33SMTA-BEGIN
+// ---------- ROW 33 (EE 3957): the contact tell -- the missing
+// smell->colour (Sm) and taste->shape (Ta) legs. Census (PACKET-2,
+// demo333 numbering): Si/So/To/Ti present on the Q5 contact tell's
+// own seams -- flashContactTell rings the monster at the point of
+// contact, the contact noise sounds beside it, the impact sound
+// rides the contacting kind's material, and q5StepContactFlashes
+// expands the ring and fades it over the recipe's 260 ms. Two legs
+// were short:
+//   Sm -- the ring's colour was one fixed pale gold for every kind:
+//   a constant in the wiring, not the contacting kind's GROK-1B
+//   scent class. Here the ring answers in the kind's own class: the
+//   class comes from the vocabulary's kind table and the hex from
+//   the class table itself -- never a hand-written hex, and never
+//   the danger state (the kind table holds no state class, and a
+//   class marked as a state answers null here, the row 84 read).
+//   Ta -- the contact recipe carries the contacting kind as its
+//   register and nothing read it: the ring was the same torus for
+//   every kind, and the decay step read the recipe for one fixed
+//   kind whatever touched the fox. Here row33ContactShapeFrame
+//   reads the register through the M6 resolver -- the kind's own
+//   shape (family BEAST, its one-line silhouette key, its
+//   monster-<kind> primitive, the rows 124 / B-1 read) -- and the
+//   ring's drawn form is keyed to that frame: its segment count
+//   counts the silhouette key's own traits (twelve per trait), its
+//   scale takes the key's own size mark where the key carries one
+//   (the husk's x1.3, the smallone's x0.6), and its arc leaves a
+//   notch keyed to the kind's scent-class degree (ten degrees of
+//   arc per degree). The decay step now reads the recipe for the
+//   flash's own kind, recorded on the ring at the flash, so the
+//   260 ms span is the touching kind's own; the expand-and-fade
+//   itself is untouched, turned around the frame's own scale.
+// Pure (no DOM, no THREE, no clock): callers supply the kind; the
+// vocabulary functions are the tree's own.
+const ROW33_SMTA = { row: 33, legs: "Sm+Ta", kind: "contact",
+  site: "flashContactTell (the Q5 contact tell at the contact seam): row33ContactShapeFrame(m.kind) colours and shapes the ring at its creation and records the frame on the ring's userData; q5StepContactFlashes reads the contact recipe for the ring's recorded kind" };
+function row33ContactScentClass(kind) {
+  const cls = typeof kind === "string" ? scentClassFor(kind) : null;
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row33ContactHex(kind) {
+  const cls = row33ContactScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row33ContactShapeFrame(kind) {
+  const d = typeof kind === "string" ? tellRecipe("contact", kind) : null;
+  if (!d || d.register !== kind) return null;
+  const rec = shapeRecipe("monster:" + d.register);
+  if (!rec || !rec.silhouetteKey) return null;
+  const cls = row33ContactScentClass(kind);
+  if (!cls) return null;
+  const traits = rec.silhouetteKey.split(",").map((s) => s.trim()).filter(Boolean);
+  const mark = /×([0-9]+(?:\.[0-9]+)?)/.exec(rec.silhouetteKey);
+  const degree = SCENT_CLASSES[cls].degree;
+  return { verb: String(d.treatment || "").toUpperCase(), family: rec.family,
+    silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    kind, register: d.register, decayMs: d.decayMs,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex,
+    segments: 12 * traits.length, traits: traits.length,
+    ringScale: mark ? Number(mark[1]) : 1,
+    notchDeg: degree * 10, arc: Math.PI * 2 - degree * (Math.PI / 18) };
+}
+// ROW33SMTA-END
+
 // ROWB1-BEGIN
 // ---------- ROW B-1 (EE 4047 sequential): Gameplay #5,
 // dopamine D2+D3 — the missing taste->shape (Ta) leg. Census
@@ -83514,6 +83578,7 @@ function q5ApplyMusicTint(st) {
     : d.pulse === "sweep" ? "q5musictintsweep 3.6s linear infinite" : "";
 }
 const q5ChirpAt = new Map(); // bouncer monster id -> chirp start (ms) — view-only (§4.3)
+var row33ContactShapeLast; // Row 33 (EE 3957): the latest contact frame, recorded at the flash
 const q5ContactAt = new Map(); // monster id -> contact flash start (ms) — view-only (§4.4)
 function flashContactTell(m) {
   const d = tellRecipe("contact", m.kind);
@@ -83521,25 +83586,43 @@ function flashContactTell(m) {
   q5ContactAt.set(m.id, performance.now());
   const mesh = monsterMeshes.get(m.id);
   if (!mesh) return;
+  const frame33 = row33ContactShapeFrame(m.kind); // Row 33 Sm+Ta (EE 3957): the ring answers in the contacting kind's own scent class and shape
   let ring = mesh.userData.q5ContactRing;
+  if (ring && frame33 && ring.userData.row33Kind !== frame33.kind) { // another kind wears this mesh now: a ring shaped for the old kind is not its own
+    mesh.remove(ring);
+    if (ring.geometry && ring.geometry.dispose) ring.geometry.dispose();
+    if (ring.material && ring.material.dispose) ring.material.dispose();
+    ring = null;
+    mesh.userData.q5ContactRing = null;
+  }
   if (!ring) {
-    ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, 24),
-      new THREE.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0 }));
+    ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 8, frame33 ? frame33.segments : 24, frame33 ? frame33.arc : Math.PI * 2),
+      new THREE.MeshBasicMaterial(frame33 ? { color: frame33.hex, transparent: true, opacity: 0 } : { transparent: true, opacity: 0 }));
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.9;
     mesh.add(ring);
     mesh.userData.q5ContactRing = ring;
   }
+  if (frame33) { // the frame rides the ring, readable in play
+    ring.material.color.setHex(frame33.hex);
+    ring.userData.row33Kind = frame33.kind;
+    ring.userData.scentClass = frame33.scentClass;
+    ring.userData.shapeFamily = frame33.family;
+    ring.userData.silhouetteKey = frame33.silhouetteKey;
+    ring.userData.shapeVerb = frame33.verb;
+    ring.userData.row33Scale = frame33.ringScale;
+    row33ContactShapeLast = frame33;
+  }
   ring.visible = true;
   ring.material.opacity = 0.95;
-  ring.scale.setScalar(1);
+  ring.scale.setScalar(frame33 ? frame33.ringScale : 1);
 }
 function q5StepContactFlashes(now) {
   for (const [id, at] of q5ContactAt) {
     const mesh = monsterMeshes.get(id);
     const ring = mesh && mesh.userData.q5ContactRing;
     if (!ring) { q5ContactAt.delete(id); continue; }
-    const d = tellRecipe("contact", "husk");
+    const d = tellRecipe("contact", ring.userData.row33Kind || "husk"); // Row 33 Ta (EE 3957): the flash's own kind's recipe, not one fixed kind
     const span = d ? d.decayMs : 260;
     const age = now - at;
     if (age < 0 || age >= span) {
@@ -83549,7 +83632,7 @@ function q5StepContactFlashes(now) {
     } else {
       const k = 1 - age / span;
       ring.material.opacity = 0.95 * k;
-      ring.scale.setScalar(1 + (1 - k) * 0.6);
+      ring.scale.setScalar((ring.userData.row33Scale || 1) * (1 + (1 - k) * 0.6)); // Row 33 Ta: the shipped x1.6 expansion, around the frame's own scale
     }
   }
 }
