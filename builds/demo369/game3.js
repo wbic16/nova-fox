@@ -377,6 +377,7 @@ const M4_ROWS = {
   96: { fam: "M4-F1", feature: "The Scatter (touch leg)", action: "A5", mat: "kind", force: 0.5, seam: "applyStrikeHit + tryStrike: the Small One's dodge outcome (DERIVED)" },
   79: { fam: "M4-F1", feature: "Prince ear-flick trigger wiring", action: "A7", mat: "kind", force: 0.3, seam: "syncPrince: the flick trigger (a new sound seen)" },
   83: { fam: "M4-F4", feature: "F-GAME-121 Bouncer chirp retune", action: "A1", mat: "kind", force: 0.5, seam: "syncBouncer: the spring-due contact (DERIVED)" },
+  80: { fam: "M4-F1", feature: "Bouncer bounce arc", action: "A5", mat: "kind", force: 0.35, seam: "syncBouncer: the hang edge of the bounce arc — the body meets the top of its own arc (not the spring)" },
   // ---- F2 traversal & world contact
   74: { fam: "M4-F2", feature: "F-GAME-120 rift crosses from its own cell", action: "A5", mat: "surface", force: 0.5, seam: "endTransit: the far-cell landing of a crossed transit" },
   113: { fam: "M4-F2", feature: "F-GAME-136+137 Sliders crossing", action: "A5", mat: "surface", force: 0.6, seam: "slidersPullCross: the slide's landing contact" },
@@ -16605,10 +16606,42 @@ function row96StepScatter(m, mesh, now) {
 // no movement, velocity, accel, position or fight code reads the
 // arc, ever.
 const bouncerSpringAt = new Map(); // monster id -> last bounce cycle whose spring sounded
+// ROW80-BEGIN
+// Row 80 — the Bouncer's bounce arc. The spring and m4Touch(83) stay
+// the chirp (row 83). This row's own event is the hang: the rising
+// edge of arc.hanging, when the body meets the top of its own arc.
+// So is the held material hum (A10), not the spring twang. To is
+// m4Touch(80) through M4_ROWS[80] (A5, the bouncer's own kind).
+const ROW80_HANG = { row: 80, legs: "So+To", feature: "Bouncer bounce arc",
+  site: "syncBouncer: rising edge of arc.hanging. The spring and m4Touch(83) are untouched." };
+const ROW80_SO = { action: "A10", force: 0.22 };
+function row80HangEdge(wasHanging, hanging) {
+  return hanging === true && wasHanging !== true;
+}
+function row80HangSound(kind) {
+  return impactRecipe(materialForKind(kind || "bouncer"), ROW80_SO.action, ROW80_SO.force, {});
+}
+function row80HangFire(m, arc) {
+  if (!m || !arc) return null;
+  const edge = row80HangEdge(m._row80Hung, arc.hanging);
+  m._row80Hung = arc.hanging === true;
+  if (!edge) return null;
+  const sound = row80HangSound("bouncer");
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  if (sound && kit && typeof kit.impactSound === "function") {
+    kit.impactSound(sound.material, sound.action, sound.force, {});
+    if (kit.stats && kit.ctx && !kit.muted) kit.stats.arcHangs80 = (kit.stats.arcHangs80 || 0) + 1;
+  }
+  if (typeof m5Seam === "function") m5Seam(80, "own");
+  if (typeof m4Touch === "function") m4Touch(80, { kind: "bouncer", force: 0.35 });
+  return { hanging: true, sound: sound ? sound.action : null };
+}
+// ROW80-END
 function syncBouncer(m, mesh, now, dt) {
   const u = mesh.userData;
   const arc = bouncerArcAt(now);
   mesh.position.y += bouncerMeshYOffsetAt(now); // the arc: rise, hang, fall — view only
+  if (typeof row80HangFire === "function") row80HangFire(m, arc); // ROW80: the hang's own sound and touch
   if (u.bouncerStripes) {
     for (let i = 0; i < u.bouncerStripes.length; i++) {
       u.bouncerStripes[i].position.x = bouncerStripeOffsetAt(i, arc.cycle); // the count stands; the spacing drifts

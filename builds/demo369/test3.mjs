@@ -26021,5 +26021,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R75-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW80 (audit follow-up): PIN-R80-* -- the Bouncer bounce arc's
+// own hang sound and touch, distinct from the chirp (row 83) ---
+{
+  const { runRow80Hang } = await import("./row80hang-pins.mjs");
+  const R = await runRow80Hang(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow80Hang(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R80-0", "PIN-R80-1", "PIN-R80-2", "PIN-R80-3"];
+    check("PIN-R80-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R80-BG (guard on baseline): pristine demo368 PASSES PIN-R80-G (the chirp's spring and m4Touch(83) are the same on both trees)",
+      !failed.has("PIN-R80-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R80-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
