@@ -1226,8 +1226,43 @@
     .splash-panel { height: 92dvh; }
   }
 </style>
+<style>
+#sense-hud { position:fixed; pointer-events:none; left:4vw; top:36%; width:clamp(88px,10vw,140px); z-index:95 }
+#sense-lab { box-sizing:border-box; width:min(94vw,500px); max-height:92dvh; overflow:auto; padding:18px; border:1px solid #647f98; border-radius:18px; background:#0a1726; color:#f1f6ff; font:15px/1.4 system-ui; }
+#sense-lab::backdrop { background:#020915dc }
+#sense-lab button,#sense-lab select { margin:3px 0; background:#192d43; border:1px solid #52718e; border-radius:8px; color:inherit; padding:8px; font:inherit; cursor:pointer }
+#sense-lab button:disabled { opacity:.5 }
+#sense-lab #sense-start,#sense-lab #sense-check { background:#94ead8; color:#071722 }
+#sense-lab label { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap }
+#sense-sample { width:124px; display:block; margin:auto }
+#sense-message,#sense-status { color:#94ead8; margin:6px 0 }
+#sense-lab h2 { margin:0; font:600 22px system-ui }
+#sense-close { float:right }
+</style>
 </head>
 <body>
+<canvas hidden id="sense-hud" width="300" height="300" aria-hidden="true"></canvas>
+<dialog id="sense-lab" aria-labelledby="sense-title">
+  <button id="sense-close">Close</button>
+  <h2 id="sense-title">Sense trials</h2>
+  <select aria-label="Feature" id="sense-feature"></select>
+  <div id="sense-status" role="status"></div>
+  Recognize each signal in 4 of the last 5 trials to unlock this effect. Headphones help.
+  <details><summary>Read the dial</summary>
+    The diamond counts events clockwise. Listen for a low thud, dry tap or bright ping, then two notes tracking change.
+    Read scent from the colored ring and amount from the fill. The outer sweep lasts 0.8, 1.5 or 2.4 seconds depending on the gap between events.
+    Choose any signals below to practice them. Leave others blank for a surprise. Blind trials randomize all six. Scores stay in this browser.
+  </details>
+  <canvas id="sense-sample" width="300" height="300"></canvas>
+  <button id="sense-practice">Practice</button>
+  <button id="sense-start">Blind trial</button>
+  <button id="sense-replay">Replay</button>
+  <div id="sense-message" role="status"></div>
+  <form id="sense-form"><div id="sense-fields"></div><button id="sense-check">Check all six</button></form>
+  <label>Show in play <input type="checkbox" id="sense-enabled"></label>
+  <button id="sense-reset">Reset this effect</button>
+</dialog>
+
 <div id="splash">
   <div class="splash-panel">
     <svg width="92" height="92" viewBox="0 0 92 92" fill="none" aria-label="phext logo">
@@ -1748,6 +1783,7 @@
     <button class="menuitem" id="menu-ideas">Tell an idea <span class="st">I</span></button>
     <button class="menuitem" id="menu-log">Demo log <span class="st">L</span></button>
     <button class="menuitem" id="menu-visualbar">The visual bar <span class="st" id="menu-visualbar-state"></span></button>
+    <button class="menuitem" id="menu-senses">Sense trials</button>
     <button class="menuitem" id="menu-report">Where you have been</button>
     <button class="menuitem" id="menu-proving">How the way was checked</button>
     <button class="menuitem" id="menu-world">What the world is made of</button>
