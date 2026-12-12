@@ -14,12 +14,17 @@ export async function runRow96Sm(gameUrl) {
 
   // --- the pure block, extracted and run against the real world.js vocabulary ---
   const pure = block("// ROW96SM-BEGIN", "// ROW96SM-END");
+  let shapeRecipe = null;
+  try {
+    const qi = g.indexOf("const Q4_MUFFIN_STAGES"), qj = g.indexOf("// Q4-END");
+    if (qi >= 0 && qj > qi) shapeRecipe = new Function(g.slice(qi, qj) + "; return shapeRecipe;")();
+  } catch (err) { shapeRecipe = null; }
   let P = null;
   if (pure) {
     try {
-      P = new Function("scentClassFor", "SCENT_CLASSES", "scentHaloK", "scentSurfaceTint",
-        pure + "\nreturn { ROW96_SM, ROW96_FLASH_MS, ROW96_FLASH_TIER, ROW96_HALO_Y, ROW96_SEAMS, row96ScatterAt, scatterScentClass, scatterScentHex, scatterPopupCss, scatterFlashK, scatterDodgeScent };")(
-        W.scentClassFor, W.SCENT_CLASSES, W.scentHaloK, W.scentSurfaceTint);
+      P = new Function("scentClassFor", "SCENT_CLASSES", "scentHaloK", "scentSurfaceTint", "shapeRecipe",
+        pure + "\nreturn { ROW96_SM, ROW96_FLASH_MS, ROW96_FLASH_TIER, ROW96_HALO_Y, ROW96_HALO_SIZE, ROW96_SEAMS, row96ScatterAt, scatterScentClass, scatterScentHex, scatterPopupCss, scatterFlashK, scatterDodgeScent, row96ScatterShapeFrame: typeof row96ScatterShapeFrame === \"function\" ? row96ScatterShapeFrame : null, row96ScatterHaloScale: typeof row96ScatterHaloScale === \"function\" ? row96ScatterHaloScale : null };")(
+        W.scentClassFor, W.SCENT_CLASSES, W.scentHaloK, W.scentSurfaceTint, shapeRecipe);
     } catch (err) { P = null; }
   }
   pin("PIN-R96-0: game3.js carries the ROW96SM block; its record names row 96, leg Sm, kind smallone, and a dodge site",
@@ -86,8 +91,8 @@ export async function runRow96Sm(gameUrl) {
       const document = { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, set fillStyle(v) {} }) }) };
       const state = { pos: { x: 0, y: 0, z: 0 } };
       const monsterDistFor = () => 10, monsterWorldPos = () => ({ x: 10, y: 0, z: 0 });
-      const R = new Function("THREE", "document", "state", "monsterDistFor", "monsterWorldPos", "row96ScatterAt", "scatterFlashK", "scatterScentHex", "ROW96_FLASH_MS", "ROW96_HALO_Y", "ROW96_HALO_SIZE",
-        rt + "\nreturn { row96StepScatter };")(THREE, document, state, monsterDistFor, monsterWorldPos, P.row96ScatterAt, P.scatterFlashK, P.scatterScentHex, P.ROW96_FLASH_MS, P.ROW96_HALO_Y, 2.0);
+      const R = new Function("THREE", "document", "state", "monsterDistFor", "monsterWorldPos", "row96ScatterAt", "scatterFlashK", "scatterScentHex", "ROW96_FLASH_MS", "ROW96_HALO_Y", "ROW96_HALO_SIZE", "row96ScatterShapeFrame", "row96ScatterHaloScale",
+        rt + "\nreturn { row96StepScatter };")(THREE, document, state, monsterDistFor, monsterWorldPos, P.row96ScatterAt, P.scatterFlashK, P.scatterScentHex, P.ROW96_FLASH_MS, P.ROW96_HALO_Y, P.ROW96_HALO_SIZE, P.row96ScatterShapeFrame, P.row96ScatterHaloScale);
       const mats = [{ tag: "body" }];
       const kids = [];
       const mesh = { userData: { mats }, add: (o) => kids.push(o) };
@@ -98,11 +103,19 @@ export async function runRow96Sm(gameUrl) {
       P.scatterDodgeScent(m, 1000);
       R.row96StepScatter(m, mesh, 1000);
       const h = mesh.userData.row96Halo;
+      const frame0 = P.row96ScatterShapeFrame(0);
+      const scale0 = frame0 ? P.row96ScatterHaloScale(frame0) : null;
       const lit = !!h && kids.length === 1 && h.visible === true && Math.abs(h.material.opacity - 0.6) < 1e-9 &&
         h.material.color === 0xb8a0ff && h.material.blending === THREE.AdditiveBlending && h.material.depthWrite === false &&
-        h.p && h.p[1] === P.ROW96_HALO_Y && mats.length === 1;
+        h.p && h.p[1] === P.ROW96_HALO_Y && mats.length === 1 &&
+        !!frame0 && frame0.verb === "SHRINK" && scale0 !== null && Math.abs(h.s - scale0) < 1e-9 &&
+        mesh.userData.scatterShape96 && mesh.userData.scatterShape96.fill === frame0.fill;
       R.row96StepScatter(m, mesh, 1000 + P.ROW96_FLASH_MS / 2);
-      const mid = h && h.visible && h.material.opacity > 0 && h.material.opacity < 0.6;
+      const frameMid = P.row96ScatterShapeFrame(P.ROW96_FLASH_MS / 2);
+      const scaleMid = frameMid ? P.row96ScatterHaloScale(frameMid) : null;
+      const mid = h && h.visible && h.material.opacity > 0 && h.material.opacity < 0.6 &&
+        scaleMid !== null && scaleMid < scale0 && Math.abs(h.s - scaleMid) < 1e-9 &&
+        mesh.userData.scatterShape96 && mesh.userData.scatterShape96.filledSegments === frameMid.filledSegments;
       R.row96StepScatter(m, mesh, 1000 + P.ROW96_FLASH_MS);
       const spent = h && h.visible === false && !P.row96ScatterAt.has(m.id);
       P.scatterDodgeScent(m, 5000);
@@ -114,7 +127,7 @@ export async function runRow96Sm(gameUrl) {
       runNote = JSON.stringify({ quiet, lit, mid, spent, again });
     } catch (err) { run = false; runNote = String(err && err.message); }
   }
-  pin("PIN-R96-5: in the runtime (fake THREE), nothing is drawn before a dodge; a dodge shows a S-GLIMMER (#b8a0ff) additive halo at the body centre at k 0.6, outside the body's mats; it fades mid-flash, hides and clears its record at ROW96_FLASH_MS, re-uses its one sprite on the next dodge, and makes no light", run, runNote);
+  pin("PIN-R96-5: in the runtime (fake THREE), nothing is drawn before a dodge; a dodge shows a S-GLIMMER (#b8a0ff) additive halo at the body centre at k 0.6, outside the body's mats; the harness supplies row96ScatterShapeFrame and row96ScatterHaloScale, so the disk's scale is that frame (full at the dodge, smaller at half the flash) rather than the constant fallback; it fades mid-flash, hides and clears its record at ROW96_FLASH_MS, re-uses its one sprite on the next dodge, and makes no light", run, runNote);
 
   // --- GUARD: the row's shipped legs and the popup word are unchanged ---
   pin("PIN-R96-G (GUARD): row 96's shipped legs stand as shipped — the dodge word is exact, both sites record So m5Seam(96,\"ui\",\"dodge\") and To m4Touch(96,...), and syncSmallOne's swing-keyed startle stands",

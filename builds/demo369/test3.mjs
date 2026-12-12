@@ -1,5 +1,6 @@
 // Nova Fox demo3 — headless playtest of the world module.
 // Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
@@ -5355,6 +5356,20 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     })());
 }
 
+
+// The per-epoch package is build output (GATE-RULES rule 6). build3.py
+// --lite writes assets/<EE>/ from the committed sources and git-guard
+// refuses a commit of that directory. A fresh checkout has no manifest
+// until that run. The checks below still read the files; this only
+// asks the producer to write them when they are absent.
+{
+  const liteNow = readFileSync(new URL("./lite.html", import.meta.url), "utf8");
+  const eeNow = (liteNow.match(/"ee":\s*"(\d+)"/) || [])[1];
+  if (eeNow && !existsSync(new URL(`./assets/${eeNow}/manifest.json`, import.meta.url))) {
+    const built = spawnSync("python3", ["build3.py", "--lite"], { cwd: new URL("./", import.meta.url).pathname, stdio: "inherit" });
+    if (built.status !== 0) throw new Error("build3.py --lite failed (" + built.status + "); assets/" + eeNow + "/manifest.json is still absent");
+  }
+}
 
 // ---------- T-3: Lite is a loader + a .phext.gz package ----------
 {
@@ -22562,7 +22577,7 @@ const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n")
   const mkTouch = (sfx) => new Function("sfx", "m4Resolve", touchSrc + "; return m4Touch;")(sfx, V && V.m4Resolve);
   const strikeSrc = between("function m4StrikeContact(", "function applyStrikeHit(");
   const hurtSrc = between("function m4HurtContact(", "function q2HurtSound(");
-  const DESIGN_ROWS = [55,57,58,45,56,59,92,125,24,77,79,96, 5,66,101,102,103,104,161,74,113,119,23,10, 51,89,117,49,18,118, 1,47,61,63,46,83,120,7, 90,99,100,114,115,116,106,109,85,107,110,126, 95,27,28,54,29,31,26,9,2,11,13,35,37,53,67,70,72,68,82,97,98,121,122,123,"D-2"].map(String);
+  const DESIGN_ROWS = [55,57,58,45,56,59,92,125,24,77,79,96, 5,66,101,102,103,104,161,74,113,119,23,10, 51,89,117,49,18,118, 1,47,61,63,46,83,80,84,120,7, 90,99,100,114,115,116,106,109,85,107,110,126, 95,27,28,54,29,31,26,9,2,11,13,35,37,53,67,70,72,68,82,97,98,121,122,123,"D-2"].map(String);
   const wired = V ? Object.keys(V.M4_ROWS).filter((k) => V.M4_ROWS[k].seam) : [];
   const unseamed = V ? Object.keys(V.M4_ROWS).filter((k) => !V.M4_ROWS[k].seam) : [];
 
@@ -22576,8 +22591,8 @@ const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n")
     !!V && (() => { const m = V.IMPACT_MATERIALS.M9; const r = V.impactRecipe("M9", "A5", 0.5, { pitchIndex: 3 }); return !!m && m.name === "water" && m.filterType === "bandpass" && m.baseFreq === 900 && m.bodyHz === 300 && m.noiseShare === 1.0 && m.toneType === "sine" && m.lowBody === 0.4 && m.brightnessBase === 0.25 && m.brightnessSpan === 0.45 && m.pitched === false && !!r && r.pitchHz === null; })());
   check("PIN-M4-recipe-unknown: an unknown material or action still resolves null (the vocabulary grew by exactly A8-A10 and M9)",
     !!V && V.impactRecipe("M10", "A1", 0.5) === null && V.impactRecipe("M1", "A11", 0.5) === null && Object.keys(V.IMPACT_ACTIONS).length === 10 && Object.keys(V.IMPACT_MATERIALS).length === 9);
-  check("PIN-M4-rows: every design-enumerated row has exactly one record (75 ids enumerated by the design's family lists; its header says 77 — reported in the MR), none extra",
-    !!V && DESIGN_ROWS.length === 75 && DESIGN_ROWS.every((r) => Object.prototype.hasOwnProperty.call(V.M4_ROWS, r)) && Object.keys(V.M4_ROWS).length === DESIGN_ROWS.length, V ? String(Object.keys(V.M4_ROWS).length) : "no block");
+  check("PIN-M4-rows: M4_ROWS holds exactly the 77 records named here (the earlier list of 75, plus row 80 the hang and row 84 the landed strike), none missing and none extra",
+    !!V && DESIGN_ROWS.length === 77 && DESIGN_ROWS.every((r) => Object.prototype.hasOwnProperty.call(V.M4_ROWS, r)) && Object.keys(V.M4_ROWS).length === DESIGN_ROWS.length, V ? String(Object.keys(V.M4_ROWS).length) : "no block");
   check("PIN-M4-unseamed: a row with no honest seam resolves null, carries its reason, and never sounds — and every wired row names its seam",
     !!V && unseamed.length > 0 && unseamed.every((k) => V.m4Resolve(k, { kind: "guardian", force: 0.9, surface: "M3" }) === null && typeof V.M4_ROWS[k].why === "string" && V.M4_ROWS[k].why.length > 10) && wired.every((k) => V.M4_ROWS[k].seam.length > 10));
   // RE-PINNED at Melt's ship (consumer, EE 2919): row 118's seam call stood in trySandMelt,
@@ -24728,19 +24743,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   const failBefore = fail;
   const { row14Pins } = await import("./row14-ti-pins.mjs");
   const here = new URL("./", import.meta.url), base368 = new URL("../demo368/", import.meta.url);
-  if (existsSync(new URL("game3.js", base368))) {
-    const T = await row14Pins(here, base368);
+  const basePresent = existsSync(new URL("game3.js", base368));
+  {
+    const T = await row14Pins(here, basePresent ? base368 : base368);
     const say = {
       "PIN-R14-1": "PIN-R14-1 (FAIL on baseline): the surface presents the PART_NAMES fix itself — the built Full module and the Lite package carry the package's own 27-part table (equal to manifest.json's moduleNames), the facts read it (not the registry), each part is a row in package order in player words with its name as data; honest-empty and unreadable entries",
       "PIN-R14-2": "PIN-R14-2 (FAIL on baseline): Ti on the live epoch clock — the facts read epochEE at each render; the reading, the age class (S-COLD -> S-GROWTH -> S-EARTH -> S-STONE) and the NOTCH change as the world's epochs turn",
       "PIN-R14-3": "PIN-R14-3 (FAIL on baseline): Ti on the 20 s seam — the renewal mark walks one part per tick (wrapping), the phase bar fills between ticks on the 250 ms poll, the open page re-reads and sounds one M6/A4 tick; closed, nothing sounds",
-      "PIN-R14-4": "PIN-R14-4 (GUARD): build3.py is the pre-item producer plus only the marked hoist + write; the modules recipe, module table, slope record, renderer (bar the NOTCH mark and part data) and page3.html are byte-identical to demo368 (EE 4061 port restatement: demo369 shipped Row 31 hs31 lines, page title EE and each tree own stamp normalized — nothing of row 14 excused); NF_SHIP_EE once, inherited, unstamped",
+      "PIN-R14-4": "PIN-R14-4 (GUARD): build3.py is the pre-item producer plus only the marked hoist + write; the modules recipe, module table, slope record, renderer (bar the NOTCH mark and part data) and page3.html are byte-identical to demo368 (EE 4061 port restatement: demo369 shipped Row 31 hs31 lines, page title EE and each tree own stamp normalized; the parts-section call row14RenderSection is lifted out of this compare — PIN-R14G-3 runs that draw); NF_SHIP_EE once, inherited, unstamped",
     };
     for (const pn of T.pins) check(say[pn.id] || pn.id, pn.ok, T.notes[pn.id] || "");
-    const B = await row14Pins(base368, base368);
-    check("PIN-R14-FB (fail-on-baseline): pristine demo368 FAILS PIN-R14-1, -2 and -3 and HOLDS the PIN-R14-4 guard",
-      ["PIN-R14-1", "PIN-R14-2", "PIN-R14-3"].every((n) => B.failed.includes(n)) && !B.failed.includes("PIN-R14-4"), B.failed.join(","));
-  } else check("PIN-R14: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+    if (basePresent) {
+      const B = await row14Pins(base368, base368);
+      check("PIN-R14-FB (fail-on-baseline): pristine demo368 FAILS PIN-R14-1, -2 and -3 and HOLDS the PIN-R14-4 guard",
+        ["PIN-R14-1", "PIN-R14-2", "PIN-R14-3"].every((n) => B.failed.includes(n)) && !B.failed.includes("PIN-R14-4"), B.failed.join(","));
+    } else check("PIN-R14: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+  }
   check("PIN-R14-5: the item's own unit section is green in-tree (no failure inside the ROW-14-TI section)", fail === failBefore);
 }
 
@@ -26119,8 +26137,8 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   if (existsSync(bPath)) {
     const B = await runRow14Glyph(bPath);
     const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
-    const LEGS = ["PIN-R14G-0", "PIN-R14G-1", "PIN-R14G-2"];
-    check("PIN-R14G-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-2)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    const LEGS = ["PIN-R14G-0", "PIN-R14G-1", "PIN-R14G-2", "PIN-R14G-3"];
+    check("PIN-R14G-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
     check("PIN-R14G-BG (guard on baseline): pristine demo368 PASSES PIN-R14G-G (the parts recipe's glyphs and classes are the same on both trees)",
       !failed.has("PIN-R14G-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R14G-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);

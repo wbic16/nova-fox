@@ -164,7 +164,8 @@ export async function row14Pins(treeUrl, baseUrl) {
     const same = (a, z) => { const x = slice(game, a, z), y = slice(gb, a, z); return x !== null && x === y; };
     // EE 4061 port restatement (same adaptation class as Row 12's PIN-R12TI-6): demo369's Q6 block differs from
     // demo368's by the shipped Row 31 deathrecord hardcoreShape lines (EE 3451-3452) — normalized on both sides;
-    // page3.html and the stamp differ only by each tree's own EE number — normalized likewise. Nothing of row 14's is excused.
+    // page3.html and the stamp differ only by each tree's own EE number — normalized likewise.
+    // The parts-section call row14RenderSection is lifted out of this renderer compare. PIN-R14G-3 runs that draw. The rest of the renderer is compared.
     const normQ6 = (s) => s === null ? null : s
       .replace('  const rows = mods.map((m) => ({ scent: "S-GLIMMER", verb: m.present ? "place" : "break", glyph: m.present ? BA2_VERB_GLYPH.place : BA2_VERB_GLYPH.break, present: !!m.present, module: typeof m.name === "string" ? m.name : null })); // ROW60 (EE 4025): each piece\'s own row — the resolved class name (Sm) and its shape-state mark (Ta)\n', '')
       .replace('    lines, rows, marker, accent: "S-GLIMMER", musicTint: null, shapeFamily: "FIGURE",', '    lines, marker, accent: "S-GLIMMER", musicTint: null, shapeFamily: "FIGURE",')

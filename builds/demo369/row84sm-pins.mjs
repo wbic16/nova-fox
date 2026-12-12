@@ -14,12 +14,17 @@ export async function runRow84Sm(gameUrl) {
 
   // --- the pure block, extracted and run against the real world.js vocabulary ---
   const pure = block("// ROW84-SM-BEGIN", "// ROW84-SM-END");
+  let shapeRecipe = null;
+  try {
+    const qi = g.indexOf("const Q4_MUFFIN_STAGES"), qj = g.indexOf("// Q4-END");
+    if (qi >= 0 && qj > qi) shapeRecipe = new Function(g.slice(qi, qj) + "; return shapeRecipe;")();
+  } catch (err) { shapeRecipe = null; }
   let P = null;
   if (pure) {
     try {
-      P = new Function("scentClassFor", "SCENT_CLASSES", "scentHaloK",
-        pure + "\nreturn { ROW84_SM, ROW84_FLASH_MS, ROW84_FLASH_TIER, ROW84_HALO_Y, ROW84_SEAMS, row84StruckAt, row84ScentClass, row84FlashHex, row84FlashK, row84StruckScent };")(
-        W.scentClassFor, W.SCENT_CLASSES, W.scentHaloK);
+      P = new Function("scentClassFor", "SCENT_CLASSES", "scentHaloK", "shapeRecipe",
+        pure + "\nreturn { ROW84_SM, ROW84_FLASH_MS, ROW84_FLASH_TIER, ROW84_HALO_Y, ROW84_HALO_SIZE, ROW84_SEAMS, row84StruckAt, row84ScentClass, row84FlashHex, row84FlashK, row84StruckScent, row84StrikeShapeFrame: typeof row84StrikeShapeFrame === \"function\" ? row84StrikeShapeFrame : null, row84StrikeHaloScale: typeof row84StrikeHaloScale === \"function\" ? row84StrikeHaloScale : null };")(
+        W.scentClassFor, W.SCENT_CLASSES, W.scentHaloK, shapeRecipe);
     } catch (err) { P = null; }
   }
   pin("PIN-R84-0: game3.js carries the ROW84-SM block; its record names row 84, leg Sm, kind bouncer, and a landed-strike site",
@@ -83,8 +88,8 @@ export async function runRow84Sm(gameUrl) {
       const document = { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, set fillStyle(v) {} }) }) };
       const state = { pos: { x: 0, y: 0, z: 0 } };
       const monsterDistFor = () => 10, monsterWorldPos = () => ({ x: 10, y: 0, z: 0 });
-      const R = new Function("THREE", "document", "state", "monsterDistFor", "monsterWorldPos", "row84StruckAt", "row84FlashK", "row84FlashHex", "ROW84_FLASH_MS", "ROW84_HALO_Y", "ROW84_HALO_SIZE",
-        rt + "\nreturn { row84StepHalo };")(THREE, document, state, monsterDistFor, monsterWorldPos, P.row84StruckAt, P.row84FlashK, P.row84FlashHex, P.ROW84_FLASH_MS, P.ROW84_HALO_Y, 2.4);
+      const R = new Function("THREE", "document", "state", "monsterDistFor", "monsterWorldPos", "row84StruckAt", "row84FlashK", "row84FlashHex", "ROW84_FLASH_MS", "ROW84_HALO_Y", "ROW84_HALO_SIZE", "row84StrikeShapeFrame", "row84StrikeHaloScale",
+        rt + "\nreturn { row84StepHalo };")(THREE, document, state, monsterDistFor, monsterWorldPos, P.row84StruckAt, P.row84FlashK, P.row84FlashHex, P.ROW84_FLASH_MS, P.ROW84_HALO_Y, P.ROW84_HALO_SIZE, P.row84StrikeShapeFrame, P.row84StrikeHaloScale);
       const mats = [{ tag: "body" }];
       const kids = [];
       const mesh = { userData: { mats }, add: (o) => kids.push(o) };
@@ -95,11 +100,19 @@ export async function runRow84Sm(gameUrl) {
       P.row84StruckScent(m, 1000);
       R.row84StepHalo(m, mesh, 1000);
       const h = mesh.userData.row84Halo;
+      const frame0 = P.row84StrikeShapeFrame(0);
+      const scale0 = frame0 ? P.row84StrikeHaloScale(frame0) : null;
       const lit = !!h && kids.length === 1 && h.visible === true && Math.abs(h.material.opacity - 0.75) < 1e-9 &&
         h.material.color === 0xffa726 && h.material.blending === THREE.AdditiveBlending && h.material.depthWrite === false &&
-        h.p && h.p[1] === P.ROW84_HALO_Y && mats.length === 1;
+        h.p && h.p[1] === P.ROW84_HALO_Y && mats.length === 1 &&
+        !!frame0 && frame0.verb === "SHRINK" && scale0 !== null && Math.abs(h.s - scale0) < 1e-9 &&
+        mesh.userData.strikeShape84 && mesh.userData.strikeShape84.fill === frame0.fill;
       R.row84StepHalo(m, mesh, 1000 + P.ROW84_FLASH_MS / 2);
-      const mid = h && h.visible && h.material.opacity > 0 && h.material.opacity < 0.75;
+      const frameMid = P.row84StrikeShapeFrame(P.ROW84_FLASH_MS / 2);
+      const scaleMid = frameMid ? P.row84StrikeHaloScale(frameMid) : null;
+      const mid = h && h.visible && h.material.opacity > 0 && h.material.opacity < 0.75 &&
+        scaleMid !== null && scaleMid < scale0 && Math.abs(h.s - scaleMid) < 1e-9 &&
+        mesh.userData.strikeShape84 && mesh.userData.strikeShape84.filledSegments === frameMid.filledSegments;
       R.row84StepHalo(m, mesh, 1000 + P.ROW84_FLASH_MS);
       const spent = h && h.visible === false && !P.row84StruckAt.has(m.id);
       P.row84StruckScent(m, 5000);
@@ -111,7 +124,7 @@ export async function runRow84Sm(gameUrl) {
       runNote = JSON.stringify({ quiet, lit, mid, spent, again });
     } catch (err) { run = false; runNote = String(err && err.message); }
   }
-  pin("PIN-R84-5: in the runtime (fake THREE), nothing is drawn before a strike; a landed strike shows a brass (#ffa726) additive halo at the body centre at k 0.75, outside the body's mats (the danger loop never sees it); it fades mid-flash, hides and clears its record at ROW84_FLASH_MS, re-uses its one sprite on the next strike, and makes no light", run, runNote);
+  pin("PIN-R84-5: in the runtime (fake THREE), nothing is drawn before a strike; a landed strike shows a brass (#ffa726) additive halo at the body centre at k 0.75, outside the body's mats (the danger loop never sees it); the harness supplies row84StrikeShapeFrame and row84StrikeHaloScale, so the disk's scale is that frame (full at the strike, smaller at half the flash) rather than the constant fallback; it fades mid-flash, hides and clears its record at ROW84_FLASH_MS, re-uses its one sprite on the next strike, and makes no light", run, runNote);
 
   // --- GUARD: the shared S-DANGER heat and the row's So record are unchanged ---
   const m5 = block("// M5-BEGIN", "// M5-END") || "";
