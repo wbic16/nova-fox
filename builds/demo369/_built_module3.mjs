@@ -70050,7 +70050,7 @@ const M4_ROWS = {
   28: { fam: "M4-F6", feature: "F-GAME-61 Hall boss challenge", seam: null, why: "no boss-specific first-hit site separable from hurtPlayer's generic one" },
   54: { fam: "M4-F6", feature: "F-GAME-92 post-boss sequence", seam: null, why: "no sequence contact beat located" },
   95: { fam: "M4-F6", feature: "Death-band mechanism fix", seam: null, why: "no death-band crossing event located" },
-  35: { fam: "M4-F6", feature: "crossHomeToNova timeout follow-up", seam: null, why: "no timeout-landing event located" },
+  35: { fam: "M4-F6", feature: "crossHomeToNova timeout follow-up", action: "A4", mat: "block", force: 0.4, seam: "row35StepRetry: the home crossing's retry fires at crossingRetryAt (M2 §2.4) and re-arms the home ring -- the door set down again on the ground block it stands on (ROW35 EE 4193, DERIVED: A4 placement)" },
   37: { fam: "M4-F6", feature: "classifyStroke seam fix", seam: null, why: "a drawn stroke has no material source among the shipped resolvers (no kind, block or surface at the stroke)" },
   53: { fam: "M4-F6", feature: "Presence fix (other foxes)", seam: null, why: "no remote-fox landing event on the client" },
   97: { fam: "M4-F6", feature: "F-GAME-127 enemies walk", seam: null, why: "enemy steps are a per-frame pose, with no step-contact event" },
@@ -77753,6 +77753,144 @@ function row10PortalRecord(startedAtMs, crossings, crossAtMs, nowMs) {
   return { openedAt: opened, crossings: n + 1, crossAt: now };
 }
 // ROW10SMTATI-END
+// ROW35ALL6-BEGIN
+// ---------- ROW 35 (EE 4193): crossHomeToNova timeout
+// follow-up -- ALL SIX legs (Si, So, To, Sm, Ta, Ti).
+// Census (EE 3080, PACKET-2, demo333): "none in the
+// game: the follow-up exists only in the e2e harness
+// (cdp_test3.mjs crossHomeToNova); M4_ROWS[35] seam null;
+// the M2 §2.4 in-game carrier (crossingRetryAt) is
+// absent". This block builds that carrier to M2 §2.4
+// (DESIGN-M2-TIME-ee2972.md: "A failed or timed-out home
+// crossing arms an in-game crossing state
+// (crossingRetryAt) in game3.js's travel seam: the
+// travelline's approach progress decays back toward the
+// origin cell over ticks instead of vanishing, and the
+// retry fires on a gated cadence in the frame loop -- the
+// auto-capture retry law (1300 ms cooldown / 500 ms
+// retry, rows 85/107) applied to the crossing verb").
+// The stall: a walk HOME (the link's far end is Nova
+// Prime, the fox stands elsewhere) unmade in the bore --
+// transitStep's walked-back-out / strayed branch, the
+// in-game event the harness's failed attempt stands for.
+// At the stall the walk's best progress (the bore frame
+// or the approach frame, whichever went further) is
+// kept in twelfths and crossingRetryAt arms at stall +
+// ROW35_COOLDOWN_MS. The kept progress drains one
+// twelfth per ROW35_RETRY_MS tick (the decay toward the
+// origin cell). When crossingRetryAt passes and the
+// home ring still stands on the same link, the retry
+// FIRES: the ring re-arms on the clock (no step-clear
+// needed -- the crossing itself retries) and the retry
+// sounds. If the ring folded first, the retry lapses
+// silently and the record says so.
+//   Si -- the retry state drawn: the ba2-35 glyph + the
+//   ba2-35-time line in #topleft, and the kept progress
+//   as an arc on the home ring itself, draining.
+//   So -- the retry's own voice at the fire: the held
+//   A10 envelope on the rift's material
+//   (materialForBlockName("CRYSTAL") = M8 glimmer).
+//   To -- M4_ROWS[35] wired: m4Touch(35, {block}) at the
+//   fire, A4 placement on the material of the ground the
+//   re-armed ring stands on -- the door set down again.
+//   Sm -- that same ground block's GROK-1B class through
+//   scentClassForBlock, hex from SCENT_CLASSES (touch
+//   and smell agree on the block; Row 10/119 derivation).
+//   Ta -- shapeRecipe("credit", {twelfths}) -> ANGULAR
+//   shield-hex, verb FILL, the kept walk progress as the
+//   measure; it drains with the decay.
+//   Ti -- the follow-up's own session record: opens at
+//   the first home stall, renews per stall and per
+//   retry, read against epochEE -- its age, the stall
+//   and retry counts, the countdown to crossingRetryAt.
+// The abort itself stays silent (TRAVEL-VOCAB EE 3272's
+// walk-back silence): both voices sound at the retry.
+// Pure (no DOM, no THREE, no clock of its own): callers
+// supply the walk's facts, the record, the times and the
+// epoch reader.
+const ROW35_ALL6 = { row: 35, legs: "Si+So+To+Sm+Ta+Ti",
+  site: "the home crossing's timeout follow-up: transitStep's walked-back-out branch on a walk home to Nova calls row35CrossingStall, which keeps the walk's progress and arms crossingRetryAt (M2 §2.4); row35StepRetry in animate() drains the progress per ROW35_RETRY_MS tick and fires the retry at crossingRetryAt -- the home ring re-arms, m4Touch(35) and playRow35Voice sound -- and row35RenderRetry draws the ba2-35 glyph, the ba2-35-time line and the ring's progress arc" };
+const ROW35_HOME = "nova"; // the realm crossHomeToNova crosses to: Nova Prime
+const ROW35_COOLDOWN_MS = 1300; // DERIVED (M2 §2.4): AUTO_CAPTURE_COOLDOWN_MS, the auto-capture retry law's cooldown applied to the crossing verb -- crossingRetryAt = stall + 1300
+const ROW35_RETRY_MS = 500; // DERIVED (M2 §2.4): AUTO_CAPTURE_RETRY_MS, the law's retry floor -- one tick of the kept progress's decay
+const ROW35_SO = { action: "A10", force: 0.35 }; // DERIVED: the held envelope (the re-armed ring hums on), at the glimmer seams' neighbourhood force
+function row35IsHomeCrossing(fromRealm, toRealm) {
+  return typeof fromRealm === "string" && !!fromRealm && toRealm === ROW35_HOME && fromRealm !== ROW35_HOME;
+}
+function row35StallTwelfths(along, approachAlong, span) {
+  const s = Number(span);
+  if (!Number.isFinite(s) || !(s > 0)) return null;
+  const a = along == null ? NaN : Number(along), b = approachAlong == null ? NaN : Number(approachAlong);
+  const best = Math.max(Number.isFinite(a) ? a : -Infinity, Number.isFinite(b) ? b : -Infinity);
+  if (!Number.isFinite(best)) return null;
+  return Math.max(0, Math.min(12, Math.floor(12 * best / s)));
+}
+function row35TwelfthsAt(twelfths0, stallAtMs, nowMs) {
+  const t0 = Math.floor(Number(twelfths0)), at = Number(stallAtMs), now = Number(nowMs);
+  if (!Number.isFinite(t0) || !Number.isFinite(at) || !Number.isFinite(now) || now < at) return null;
+  return Math.max(0, Math.min(12, t0) - Math.floor((now - at) / ROW35_RETRY_MS));
+}
+function row35CrossingRetryAt(stallAtMs) {
+  const at = Number(stallAtMs);
+  return Number.isFinite(at) && at > 0 ? at + ROW35_COOLDOWN_MS : null;
+}
+function row35RetryDue(retryAtMs, nowMs) {
+  const r = Number(retryAtMs), now = Number(nowMs);
+  return retryAtMs != null && Number.isFinite(r) && Number.isFinite(now) && now >= r;
+}
+function row35ScentClass(block) {
+  if (typeof block !== "string" || !block) return null;
+  const cls = scentClassForBlock(block);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row35Hex(block) {
+  const cls = row35ScentClass(block);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row35ShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const cls = row35ScentClass(st.block);
+  if (!cls) return null;
+  const tw = Math.floor(Number(st.twelfths));
+  if (!Number.isFinite(tw) || tw < 0) return null;
+  const twelfths = Math.min(12, tw);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row35Hex(st.block),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, block: st.block };
+}
+function row35RetryRecord(prev, nowMs, kind) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  if (kind !== "stall" && kind !== "retry" && kind !== "lapse") return null;
+  const p = prev && typeof prev === "object" ? prev : null;
+  if (!p && kind !== "stall") return null; // only a stall opens the record
+  const rec = p ? { openedAt: p.openedAt, stalls: p.stalls, retries: p.retries, lapses: p.lapses, stallAt: p.stallAt, retryAt: p.retryAt, lastAt: p.lastAt }
+    : { openedAt: now, stalls: 0, retries: 0, lapses: 0, stallAt: null, retryAt: null, lastAt: now };
+  if (kind === "stall") { rec.stalls += 1; rec.stallAt = now; rec.retryAt = row35CrossingRetryAt(now); }
+  else if (kind === "retry") { rec.retries += 1; rec.retryAt = null; }
+  else { rec.lapses += 1; rec.retryAt = null; }
+  rec.lastAt = now;
+  return rec;
+}
+function row35TimeFrame(rec, nowMs, eeOf) {
+  const r = rec && typeof rec === "object" ? rec : null;
+  const now = Number(nowMs);
+  if (!r || !Number.isFinite(now) || !(r.openedAt > 0) || now < r.openedAt) return null;
+  const pending = r.retryAt != null;
+  const ageS = Math.floor((now - r.openedAt) / 1000);
+  const phase = pending ? Math.max(0, Math.min(1, (now - r.stallAt) / ROW35_COOLDOWN_MS)) : 1;
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(r.openedAt) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, stalls: r.stalls, retries: r.retries, lapses: r.lapses,
+    pending, phase, nextMs: pending ? Math.max(0, r.retryAt - now) : 0, sinceS: Math.floor((now - r.lastAt) / 1000),
+    seamMs: ROW35_COOLDOWN_MS, tickMs: ROW35_RETRY_MS };
+}
+// ROW35ALL6-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -90538,6 +90676,7 @@ function transitStep(now, dt) {
     // Walked back out, or strayed out of the bore's line: the
     // crossing is unmade by the fox's own feet. The ring disarms,
     // so stepping back in is a fresh decision, not a hair trigger.
+    row35CrossingStall(T, p.along, a ? a.along : null); // ROW35 (EE 4193): a walk HOME unmade arms crossingRetryAt (M2 §2.4) -- silent here, the retry sounds in row35StepRetry
     endTransit();
     if (state.rift) state.rift.armed = false;
     toast("You step back out of the tunnel — the crossing unmade.", 2200);
@@ -91145,6 +91284,166 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW35-RUNTIME-BEGIN
+// ROW 35 (EE 4193): the home crossing's timeout follow-up,
+// in game. crossingRetryAt is M2 §2.4's carrier: null
+// until a walk home stalls, then the moment the retry is
+// due. row35CrossingStall is called from transitStep's
+// walked-back-out branch (before endTransit clears the
+// transit) and only acts on a walk home; it keeps the
+// walk's progress, reads the ground block the home ring
+// stands on, opens/renews the record and arms
+// crossingRetryAt -- silently (the walk-back silence).
+// row35StepRetry rides animate() beside row10StepPortal:
+// it drains the kept progress per ROW35_RETRY_MS tick and,
+// once crossingRetryAt passes with no walk under way,
+// fires the retry -- the home ring (the same link) re-arms
+// on the clock, m4Touch(35) sounds the door set down on
+// its ground (To) and playRow35Voice sounds the retry's
+// held glimmer hum (So); a folded ring lapses the retry,
+// silent. row35RenderRetry draws the ba2-35 glyph (FILL
+// of the kept progress, the ground class's accent) and
+// the ba2-35-time line into #topleft, and the kept
+// progress as an arc on the home ring's own mesh. Frames
+// are recorded in row35ShapeLast / row35TimeLast and
+// exposed by the crossRetryShape35 / crossRetryTime35 /
+// crossingRetryAt35 play hooks. Session memory only.
+var crossingRetryAt = null;
+var row35Record = null, row35ShapeLast, row35TimeLast;
+var row35Twelfths0 = 0, row35Block = null, row35LinkId = null;
+var row35Glyph = null, row35Arc = null, row35ArcKey = "";
+function row35RingBlockName() {
+  const r = state.rift;
+  if (!r) return null;
+  try {
+    const gx = Math.floor(r.x), gz = Math.floor(r.z);
+    const gy = sub.groundHeightAt(state.realm, gx, gz);
+    const id = baseBlockAt(sub, state.realm, gx, gy, gz);
+    return Object.keys(BLOCK).find((k) => BLOCK[k] === id) || null;
+  } catch (e) { return null; }
+}
+function playRow35Voice(kit) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const r = kit.impactSound(materialForBlockName("CRYSTAL"), ROW35_SO.action, ROW35_SO.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.crossRetries35 = (kit.stats.crossRetries35 || 0) + 1;
+  return r;
+}
+function row35RenderArc(frame) {
+  const r = state.rift;
+  const key = frame && r && r.mesh && row35LinkId != null && state.riftLink && state.riftLink.id === row35LinkId && frame.fill > 0 ? `${frame.twelfths}|${frame.hex}` : "";
+  if (key === row35ArcKey && (!key || (row35Arc && row35Arc.parent === r.mesh))) return;
+  if (row35Arc) {
+    if (row35Arc.parent) row35Arc.parent.remove(row35Arc);
+    if (row35Arc.geometry) row35Arc.geometry.dispose();
+    if (row35Arc.material) row35Arc.material.dispose();
+    row35Arc = null;
+  }
+  row35ArcKey = key;
+  if (!key || typeof THREE === "undefined") return;
+  const radius = r.geo && Number.isFinite(r.geo.radius) ? r.geo.radius : 1.7;
+  const arc = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 0.86, 0.06, 8, 48, frame.fill * Math.PI * 2),
+    new THREE.MeshBasicMaterial({ color: frame.hex }));
+  arc.userData.row35Arc = true;
+  arc.userData.shapeFamily = frame.family;
+  arc.userData.shapeVerb = frame.verb;
+  arc.userData.scentClass = frame.scentClass;
+  arc.userData.twelfths = frame.twelfths;
+  r.mesh.add(arc);
+  row35Arc = arc;
+}
+function row35RenderRetry(frame, time) {
+  row35ShapeLast = frame;
+  row35TimeLast = time;
+  row35RenderArc(frame);
+  if (!frame || typeof document === "undefined") return frame;
+  const el = typeof $ === "function" ? $("topleft") : null;
+  if (!el || !el.appendChild) return frame;
+  el.dataset.row35scent = frame.scentClass;
+  let g = row35Glyph;
+  if (!g || g.parentNode !== el) {
+    g = document.createElement("div");
+    g.className = "ba2-35-glyph";
+    g.style.cssText = "position:relative;width:26px;height:26px;margin-top:6px;pointer-events:none;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-35-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    el.appendChild(g);
+    const t = document.createElement("div");
+    t.className = "ba2-35-time";
+    el.appendChild(t);
+    row35Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  g.dataset.scentClass = frame.scentClass;
+  g.dataset.retry = time && time.pending ? "pending" : "settled";
+  const fillEl = g.querySelector ? g.querySelector(".ba2-35-fill") : null;
+  if (fillEl) {
+    const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  const t = el.querySelector ? el.querySelector(".ba2-35-time") : null;
+  if (t && time) {
+    const plural = (n, w) => `${n} ${n === 1 ? w : w + "s"}`;
+    t.textContent = time.pending
+      ? `The way home stalled - retrying in ${(time.nextMs / 1000).toFixed(1)} s (${plural(time.stalls, "stall")} since EE ${time.openedEE == null ? "-" : time.openedEE}).`
+      : `Home crossing follow-up since EE ${time.openedEE == null ? "-" : time.openedEE}, ${plural(time.ageS, "second")} ago - ${plural(time.stalls, "stall")}, ${plural(time.retries, "retry")}${time.lapses ? `, ${plural(time.lapses, "lapse")}` : ""}.`;
+    const bar = document.createElement("div");
+    bar.className = "ba2-35-phase";
+    bar.style.cssText = "height:3px;background:rgba(207,224,255,0.9);";
+    bar.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(bar);
+  }
+  return frame;
+}
+function row35CrossingStall(T, along, approachAlong) {
+  if (!T || !T.other || !row35IsHomeCrossing(state.realm, T.other.realmId)) return null;
+  const tw = row35StallTwelfths(along, approachAlong, TUNNEL_LEN - 3);
+  const block = row35RingBlockName();
+  if (tw === null || !block) return null;
+  const nowMs = Date.now();
+  const rec = row35RetryRecord(row35Record, nowMs, "stall");
+  if (!rec) return null;
+  row35Record = rec;
+  crossingRetryAt = rec.retryAt;
+  row35Twelfths0 = tw;
+  row35Block = block;
+  row35LinkId = T.link ? T.link.id : null;
+  const frame = row35ShapeFrame({ block, twelfths: tw });
+  row35RenderRetry(frame, row35TimeFrame(rec, nowMs, typeof epochEE === "function" ? epochEE : null));
+  return frame;
+}
+function row35StepRetry(now) {
+  if (!row35Record || !row35Block) return null;
+  const nowMs = Date.now();
+  if (crossingRetryAt !== null && !state.transit && row35RetryDue(crossingRetryAt, nowMs)) {
+    const r = state.rift, link = state.riftLink;
+    const home = !!(r && link && link.id === row35LinkId && link[r.end === "a" ? "b" : "a"] && link[r.end === "a" ? "b" : "a"].realmId === ROW35_HOME);
+    row35Record = row35RetryRecord(row35Record, nowMs, home ? "retry" : "lapse");
+    crossingRetryAt = row35Record.retryAt;
+    if (home) {
+      r.armed = true; // the crossing itself retries on the clock (M2 §2.4) -- no step-clear needed
+      m4Touch(35, { block: row35RingBlockName() || row35Block }); // To: the door set down again on its ground
+      if (typeof sfx !== "undefined") playRow35Voice(sfx); // So: the retry's own held hum
+    }
+  }
+  const tw = row35TwelfthsAt(row35Twelfths0, row35Record.stallAt, nowMs);
+  const frame = row35ShapeFrame({ block: row35Block, twelfths: tw === null ? 0 : tw });
+  const time = row35TimeFrame(row35Record, nowMs, typeof epochEE === "function" ? epochEE : null);
+  if (!frame || !time) return null;
+  row35RenderRetry(frame, time);
+  return frame;
+}
+// ROW35-RUNTIME-END
 
 function doCross(target, opts = {}) {
   flashPortal();
@@ -97102,6 +97401,7 @@ function animate() {
   row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
   row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
+  row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -98696,6 +98996,9 @@ window.NOVA_FOX3 = {
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
+  crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
+  crossRetryTime35: () => row35TimeLast || null, // ROW35 (EE 4193): the Ti frame -- the follow-up's own session record, readable in play
+  crossingRetryAt35: () => crossingRetryAt, // ROW35 (EE 4193): M2 §2.4's carrier -- the moment the retry is due, null when none is armed
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
