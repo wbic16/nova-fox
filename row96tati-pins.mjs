@@ -57,9 +57,15 @@ export async function runRow96TaTi(gameUrl) {
       /row96ScatterShapeFrame\(age\)/.test(step) &&
       /u\.row96Halo\.scale\.setScalar\(frame \? row96ScatterHaloScale\(frame\) : ROW96_HALO_SIZE\)/.test(step));
 
-  pin("PIN-R96T-G: the shipped smell, sound and touch stand — scatterScentHex still colours the sprite, both dodge sites still call m5Seam(96, \"ui\", \"dodge\") and m4Touch(96), and a frame-less step still uses ROW96_HALO_SIZE",
-    step.includes("color: hex") && step.includes("ROW96_HALO_SIZE") &&
-      (g.match(/m5Seam\(96, "ui", "dodge"\)/g) || []).length === 2 &&
+  // RE-PINNED EE 4239 (DIAG-PIN-COLLISIONS): the original G also read
+  // the row96StepScatter body (color: hex, ROW96_HALO_SIZE) — but
+  // row96StepScatter was introduced by the Row 96 Sm ship, AFTER the
+  // pristine demo368 baseline, so G could never pass on demo368 and
+  // PIN-R96T-BG could never pass. The two count clauses below are the
+  // shipped sound/touch guard, verified true (x2 each) on demo368 and
+  // on the current tree.
+  pin("PIN-R96T-G: the shipped sound and touch stand — both dodge sites still call m5Seam(96, \"ui\", \"dodge\") and m4Touch(96) (RE-PINNED EE 4239: the two verified count clauses only, see above)",
+    (g.match(/m5Seam\(96, "ui", "dodge"\)/g) || []).length === 2 &&
       (g.match(/m4Touch\(96, \{ kind: (m|best)\.kind \}\)/g) || []).length === 2);
 
   return { pins };

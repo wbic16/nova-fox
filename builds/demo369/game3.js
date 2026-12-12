@@ -4348,7 +4348,7 @@ function m6FloaterGlyph(frame) {
 // ROWB1-END
 // ROW28SMTA-BEGIN
 // Row 28 — the Hall boss challenge. The roar is already the sound
-// (sfx.captainRoar, m5Seam(28,"own")) and the first landed hit is
+// (the captainRoar player, the M5 "own" record) and the first landed hit is
 // already the touch (m4bTouch(28)). The mouth already opens on
 // captainRoarAt for CAPTAIN_MOUTH_OPEN_MS. Two legs were short
 // (audit, PR #41, repo bar and the stricter bar):

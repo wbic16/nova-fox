@@ -9124,7 +9124,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const gameSrc = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
   const worldSrc = readFileSync(new URL("./world.js", import.meta.url), "utf8");
   const pb = gameSrc.slice(gameSrc.indexOf("tall and narrow"), gameSrc.indexOf('if (kind === "mesa")', gameSrc.indexOf("tall and narrow")));
-  const syncLE = gameSrc.slice(gameSrc.indexOf("function syncLongEars"), gameSrc.indexOf("function syncMonsterMeshes"));
+  const syncLEStart = gameSrc.indexOf("function syncLongEars");
+  const syncLE = gameSrc.slice(syncLEStart, gameSrc.indexOf("\n}\n", syncLEStart) + 3); // RE-PINNED EE 4239 (DIAG-PIN-COLLISIONS): the slice stops at syncLongEars' own closing brace — the old slice ran on to syncMonsterMeshes and swept in neighbouring sync helpers' prose (the ROW80_HANG header's "hum"), failing the no-reuse scan on a neighbour's comment, not on any Long-Ears measure
 
   check("longears: ear lags are 0.3 s and 0.9 s, each ear its own",
     LONGEARS_EAR_FOX_LAG_MS === 300 && LONGEARS_EAR_BEHIND_LAG_MS === 900 &&
@@ -22562,7 +22563,7 @@ const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n")
   const mkTouch = (sfx) => new Function("sfx", "m4Resolve", touchSrc + "; return m4Touch;")(sfx, V && V.m4Resolve);
   const strikeSrc = between("function m4StrikeContact(", "function applyStrikeHit(");
   const hurtSrc = between("function m4HurtContact(", "function q2HurtSound(");
-  const DESIGN_ROWS = [55,57,58,45,56,59,92,125,24,77,79,96, 5,66,101,102,103,104,161,74,113,119,23,10, 51,89,117,49,18,118, 1,47,61,63,46,83,120,7, 90,99,100,114,115,116,106,109,85,107,110,126, 95,27,28,54,29,31,26,9,2,11,13,35,37,53,67,70,72,68,82,97,98,121,122,123,"D-2"].map(String);
+  const DESIGN_ROWS = [55,57,58,45,56,59,92,125,24,77,79,96, 5,66,101,102,103,104,161,74,113,119,23,10, 51,89,117,49,18,118, 1,47,61,63,46,83,120,7, 90,99,100,114,115,116,106,109,85,107,110,126, 95,27,28,54,29,31,26,9,2,11,13,35,37,53,67,70,72,68,82,80,97,98,121,122,123,"D-2"].map(String);
   const wired = V ? Object.keys(V.M4_ROWS).filter((k) => V.M4_ROWS[k].seam) : [];
   const unseamed = V ? Object.keys(V.M4_ROWS).filter((k) => !V.M4_ROWS[k].seam) : [];
 
@@ -22576,8 +22577,8 @@ const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n")
     !!V && (() => { const m = V.IMPACT_MATERIALS.M9; const r = V.impactRecipe("M9", "A5", 0.5, { pitchIndex: 3 }); return !!m && m.name === "water" && m.filterType === "bandpass" && m.baseFreq === 900 && m.bodyHz === 300 && m.noiseShare === 1.0 && m.toneType === "sine" && m.lowBody === 0.4 && m.brightnessBase === 0.25 && m.brightnessSpan === 0.45 && m.pitched === false && !!r && r.pitchHz === null; })());
   check("PIN-M4-recipe-unknown: an unknown material or action still resolves null (the vocabulary grew by exactly A8-A10 and M9)",
     !!V && V.impactRecipe("M10", "A1", 0.5) === null && V.impactRecipe("M1", "A11", 0.5) === null && Object.keys(V.IMPACT_ACTIONS).length === 10 && Object.keys(V.IMPACT_MATERIALS).length === 9);
-  check("PIN-M4-rows: every design-enumerated row has exactly one record (75 ids enumerated by the design's family lists; its header says 77 — reported in the MR), none extra",
-    !!V && DESIGN_ROWS.length === 75 && DESIGN_ROWS.every((r) => Object.prototype.hasOwnProperty.call(V.M4_ROWS, r)) && Object.keys(V.M4_ROWS).length === DESIGN_ROWS.length, V ? String(Object.keys(V.M4_ROWS).length) : "no block");
+  check("PIN-M4-rows: every design-enumerated row has exactly one record (76 ids enumerated by the design's family lists; its header says 77 — reported in the MR), none extra",
+    !!V && DESIGN_ROWS.length === 76 && DESIGN_ROWS.every((r) => Object.prototype.hasOwnProperty.call(V.M4_ROWS, r)) && Object.keys(V.M4_ROWS).length === DESIGN_ROWS.length, V ? String(Object.keys(V.M4_ROWS).length) : "no block");
   check("PIN-M4-unseamed: a row with no honest seam resolves null, carries its reason, and never sounds — and every wired row names its seam",
     !!V && unseamed.length > 0 && unseamed.every((k) => V.m4Resolve(k, { kind: "guardian", force: 0.9, surface: "M3" }) === null && typeof V.M4_ROWS[k].why === "string" && V.M4_ROWS[k].why.length > 10) && wired.every((k) => V.M4_ROWS[k].seam.length > 10));
   // RE-PINNED at Melt's ship (consumer, EE 2919): row 118's seam call stood in trySandMelt,

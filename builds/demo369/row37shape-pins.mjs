@@ -53,9 +53,17 @@ export async function runRow37Shape(gameUrl) {
       /ctx\.lineWidth = frame \? frame\.lineWidth : 4/.test(step) &&
       g.includes("strokeTrailShape = shape || null;"));
 
-  pin("PIN-R37-G: the shipped smell and touch stand — row37TrailStrokeStyle still colours the segment, row37Touch still sounds at the resolve, and uiSound(\"press\") still ticks the classifier",
-    step.includes("ctx.strokeStyle = row37TrailStrokeStyle(a);") &&
-      g.includes("row37Touch(shape);") &&
+  // RE-PINNED EE 4239 (DIAG-PIN-COLLISIONS): the original G asserted
+  // row37TrailStrokeStyle / row37Touch — surfaces introduced by the
+  // ROW-37-TOSM ship (EE 3963), AFTER the pristine demo368 baseline —
+  // so G could never pass on demo368 and PIN-R37-BG could never pass.
+  // Rewritten to demo368-true shipped surfaces only (the same surfaces
+  // the sibling tosm G guards): the STROKE_FADE_MS = 1800 fade law,
+  // the M4_ROWS[37] seam:null record, and the M5b press. Each clause
+  // verified identical on demo368 and on the current tree.
+  pin("PIN-R37-G: the shipped legs stand — the fade law still runs to STROKE_FADE_MS = 1800, M4_ROWS[37] still records seam:null, and uiSound(\"press\") still ticks the classifier (RE-PINNED EE 4239: baseline-true clauses, see above)",
+    g.includes("const STROKE_FADE_MS = 1800;") &&
+      g.includes('37: { fam: "M4-F6", feature: "classifyStroke seam fix", seam: null') &&
       g.includes('sfx.uiSound("press");'));
 
   return { pins };
