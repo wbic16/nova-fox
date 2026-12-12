@@ -82,3 +82,15 @@ Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio and 
 Harness: 207 passed, 5 failed, 118 not run. Three are the veer-probe WALL-WEDGE trio and one is the CDP timeout that truncates the straight probe, both matching the unmodified index.html. The fifth, "G again is refused", also failed on the unmodified index.html in the baseline run. No new failure name.
 
 **Ranked gaps after this pass.** Quiet recovery, generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
+
+## Iteration 6 — the recovery window drops
+
+**Change.** The shipped ease (lean given back, crouch halved) stays byte-for-byte. After it, `recoverySpentFrame` adds a further drop through `shapeRecipe` FILL, strongest while the window is full. The flicker is skipped. The Captain drops at half.
+
+**Before / after.** A missed lunge's punish window now reads as a body that has spent itself, not only a slightly straighter stance. Timing of the next action is unchanged.
+
+**Tests.** `node test3.mjs`: 4460 passed, 80 failed. The three extra failures against the pre-rebase count are the new row 13/35/62 baseline checks (`demo368` is not in this checkout). `PIN-RSPENT-1` and `PIN-RSPENT-2` passed. Rebased onto exo at `NF_SHIP_EE:4208` before this iteration.
+
+Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio and CDP timeout as the unmodified build. No new failure name.
+
+**Ranked gaps after this pass.** Generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.

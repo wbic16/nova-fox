@@ -26065,5 +26065,11 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   await contactDwellPins(check, import.meta.url);
 }
 
+// --- AAA recovery drop (minion quality): PIN-RSPENT-* ---
+{
+  const { recoverySpentPins } = await import("./recovery-spent-pins.mjs");
+  await recoverySpentPins(check, import.meta.url);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

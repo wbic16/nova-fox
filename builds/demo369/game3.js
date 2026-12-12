@@ -4455,6 +4455,24 @@ function applyContactDwell(m, mesh, now) {
 }
 // CONTACT-DWELL-END
 
+// RECOVERY-SPENT-BEGIN
+// The recovery window already eases the threat lean. That ease is
+// easy to miss. This adds a further drop, FILL through shapeRecipe,
+// strongest at the start of the window and gone when the ticks hit 0.
+// The shipped ease lines above are untouched. The flicker stays still.
+function recoverySpentFrame(kind, remaining, total) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  const left = Number(remaining);
+  if (!rec || !(left > 0)) return null;
+  const tot = Math.max(1, Number(total) || left);
+  const k = Math.max(0, Math.min(1, left / tot));
+  return {
+    verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    fill: 1 - k, drop: 0.22 * k,
+  };
+}
+// RECOVERY-SPENT-END
+
 // HIT-STOP-BEGIN
 // A landed strike already flinches, recoils, heats and notches. What
 // it did not do is HOLD. hitStopActive is the hold: 72 ms, about four
@@ -17236,6 +17254,13 @@ function syncMonsterMeshes(dt) {
       if (recTicksR95 > 0 && stance97.active) {
         mesh.rotation.z += stance97.leanRad * 0.8;
         mesh.scale.y *= (1 + stance97.crouchFrac * 0.5);
+      }
+      if (recTicksR95 > 0 && m.kind !== "flicker") {
+        const spent = recoverySpentFrame(m.kind, recTicksR95, m._recoveryTotalTicks);
+        if (spent) {
+          mesh.rotation.z += spent.drop * (m.kind === "guardian" ? 0.5 : 1);
+          mesh.userData.recoverySpent = spent;
+        }
       }
       if (sleepT) { mesh.rotation.y += sleepT.yaw; mesh.rotation.z += sleepT.roll + sleepT.sway; } // ACTIVE SLEEP (EE 3050): the stir — mesh-only, under a second, then the breath goes on
       if (m.kind === "withe") syncWithe(m, mesh, now, dt); // KEYFRAME-ANIM (EE 3052): the withe's locomotion / action / sleep cycles
