@@ -27,6 +27,21 @@ function isUniformScale(a, b) {
   const k = B.h / A.h;
   return a.every((p, i) => Math.abs(B.x0 + (p[0] - A.x0) * k - b[i][0]) < 0.6 && Math.abs(B.y0 + (p[1] - A.y0) * k - b[i][1]) < 0.6);
 }
+function segmentsCross(pts) {
+  if (!pts || pts.length < 4) return false;
+  const cross = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const hit = (a, b, c, d) => {
+    const c1 = cross(a, b, c), c2 = cross(a, b, d), c3 = cross(c, d, a), c4 = cross(c, d, b);
+    if (c1 === 0 || c2 === 0 || c3 === 0 || c4 === 0) return false;
+    return (c1 > 0) !== (c2 > 0) && (c3 > 0) !== (c4 > 0);
+  };
+  const n = pts.length;
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    if ((j + n - i) % n <= 1 || (i + n - j) % n <= 1) continue;
+    if (hit(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return true;
+  }
+  return false;
+}
 function radiusSpread(pts) {
   let cx = 0, cy = 0;
   for (const p of pts) { cx += p[0]; cy += p[1]; }
@@ -56,7 +71,7 @@ export async function runRow28Silhouette(gameUrl) {
   if (pure && shapeRecipe) {
     try {
       P = new Function("scentClassFor", "SCENT_CLASSES", "shapeRecipe",
-        pure + "\nreturn { row28RoarOutline: typeof row28RoarOutline === \"function\" ? row28RoarOutline : null, row28RoarShapeFrame, row28RoarHaloScale };")(
+        pure + "\nreturn { row28RoarOutline: typeof row28RoarOutline === \"function\" ? row28RoarOutline : null, row28RoarShapeFrame, row28RoarHaloScale, row28Project: typeof row28Project === \"function\" ? row28Project : null, row28PaintOutline: typeof row28PaintOutline === \"function\" ? row28PaintOutline : null, row28ProfileAspect: typeof row28ProfileAspect === \"function\" ? row28ProfileAspect : null };")(
         W.scentClassFor, W.SCENT_CLASSES, shapeRecipe);
     } catch (err) { P = null; }
   }
@@ -107,24 +122,25 @@ export async function runRow28Silhouette(gameUrl) {
   pin("PIN-R28S-2: the outline is the captain at play size — peg, boot, brim past the face, belly the widest part of the trunk — and it is not a circle",
     !!peg && !!brim && !!boot && !!belly && has(peg) && has(brim) && has(boot) && has(belly) &&
       peg[1] === Math.min(...pts.map((p) => p[1])) && peg[0] < boot[0] && brim[0] > 70 &&
-      bellyIsWidest && radiusSpread(pts) > 1.8,
-    pts.length ? `spread ${radiusSpread(pts).toFixed(2)}` : "no points");
+      bellyIsWidest && radiusSpread(pts) > 1.8 && !segmentsCross(full.points) && !segmentsCross(quarter.points),
+    pts.length ? `spread ${radiusSpread(pts).toFixed(2)} cross ${full && segmentsCross(full.points)}` : "no points");
 
   const rt = block("// ROW28-RUNTIME-BEGIN", "// ROW28-RUNTIME-END");
   let drawn = false, drawNote = "no runtime";
   if (outline && rt && full) {
     try {
       const calls = { radial: 0, line: 0, move: 0 };
-      class Sprite { constructor(mt) { this.material = mt; this.position = { set() {} }; this.scale = { setScalar(s) { this.s = s; } }; this.visible = true; this.userData = {}; } }
-      class SpriteMaterial { constructor(o) { Object.assign(this, o); this.color = { setHex(h) { this.hex = h; } }; } }
-      const THREE = { Sprite, SpriteMaterial, CanvasTexture: class { constructor(c) { this.c = c; } }, AdditiveBlending: 2 };
+      class Mesh { constructor(g, m) { this.geometry = g; this.material = m; this.position = { set() {} }; this.rotation = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }; this.scale = { setScalar(s) { this.s = s; } }; this.visible = true; this.userData = {}; this.renderOrder = 0; } }
+      class PlaneGeometry { constructor(w, h) { this.w = w; this.h = h; } }
+      class MeshBasicMaterial { constructor(o) { Object.assign(this, o); this.color = { setHex(h) { this.hex = h; } }; } }
+      const THREE = { Mesh, PlaneGeometry, MeshBasicMaterial, CanvasTexture: class { constructor(c) { this.c = c; } }, DoubleSide: 2, NormalBlending: 1 };
       const document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({
         createRadialGradient() { calls.radial++; return { addColorStop() {} }; },
         clearRect() {}, beginPath() {}, moveTo() { calls.move++; }, lineTo() { calls.line++; }, closePath() {},
-        fill() {}, stroke() {}, set fillStyle(v) {}, set strokeStyle(v) {}, set lineWidth(v) {},
+        fill() {}, stroke() {}, set fillStyle(v) {}, set strokeStyle(v) {}, set lineWidth(v) {}, set lineJoin(v) {},
       }) }) };
-      const R = new Function("THREE", "document", "row28RoarShapeFrame", "row28RoarOutline", "row28RoarHaloScale",
-        rt + "\nreturn { row28StepRoar };")(THREE, document, P.row28RoarShapeFrame, outline, P.row28RoarHaloScale);
+      const R = new Function("THREE", "document", "row28RoarShapeFrame", "row28RoarOutline", "row28RoarHaloScale", "row28PaintOutline", "row28ProfileAspect",
+        rt + "\nreturn { row28StepRoar };")(THREE, document, P.row28RoarShapeFrame, outline, P.row28RoarHaloScale, P.row28PaintOutline, P.row28ProfileAspect);
       const mesh = { userData: {}, add() {} };
       R.row28StepRoar({ id: 7 }, mesh, 1);
       const rec = mesh.userData.roarShape28;
@@ -136,5 +152,107 @@ export async function runRow28Silhouette(gameUrl) {
   pin("PIN-R28S-3: the roar sprite is that outline, not a radial disk, and the shape record on the mesh is the same outline",
     drawn, drawNote);
 
+  const mask = (P && P.row28PaintOutline && full) ? paintMask(P.row28PaintOutline, full, 160) : null;
+  const disk = mask ? equalAreaDisk(mask.alpha, mask.size) : null;
+  const profileOk = mask ? profilePixels(mask, full) : false;
+  const diskBreak = disk ? profilePixels({ alpha: disk, size: mask.size, pix: mask.pix }, full) : true;
+  pin("PIN-R28S-4: a rendered pixel mask shows the brim past the face and the peg and boot below the belly, and it is not a disk of equal area — a scaled disk fails this, and so does a tree with no outline",
+    !!mask && profileOk && !diskBreak && mask.differs > 0.25,
+    mask ? `differs ${mask.differs.toFixed(3)} profile ${profileOk} disk ${diskBreak}` : "no mask");
+
   return { pins };
+}
+
+function paintMask(paint, outline, size) {
+  const alpha = new Uint8Array(size * size);
+  let path = [];
+  let lineWidth = 1;
+  let fillA = 230;
+  const ctx = {
+    clearRect() { alpha.fill(0); },
+    beginPath() { path = []; },
+    moveTo(x, y) { path.push([x, y]); },
+    lineTo(x, y) { path.push([x, y]); },
+    closePath() { if (path.length) path.push(path[0].slice()); },
+    set fillStyle(v) { fillA = String(v).indexOf("0.72") >= 0 ? 180 : 230; },
+    set strokeStyle(v) {},
+    set lineWidth(v) { lineWidth = Number(v) || 1; },
+    set lineJoin(v) {},
+    fill() { fillPoly(alpha, size, path, fillA); },
+    stroke() { strokePoly(alpha, size, path, lineWidth); },
+  };
+  const pix = paint(ctx, outline, size);
+  const disk = equalAreaDisk(alpha, size);
+  let diff = 0, union = 0;
+  for (let i = 0; i < alpha.length; i++) {
+    const A = alpha[i] > 40, B = disk[i] > 40;
+    if (A || B) union++;
+    if (A !== B) diff++;
+  }
+  return { alpha, size, pix, differs: union ? diff / union : 0 };
+}
+function profilePixels(mask, outline) {
+  const { alpha, size, pix } = mask;
+  if (!pix || !outline) return false;
+  const at = (p) => {
+    const x = Math.round(p[0]), y = Math.round(p[1]);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx >= 0 && yy >= 0 && xx < size && yy < size && alpha[yy * size + xx] > 40) return true;
+    }
+    return false;
+  };
+  const idx = (pt) => outline.points.findIndex((q) => q[0] === pt[0] && q[1] === pt[1]);
+  const brim = pix[idx(outline.brim)], peg = pix[idx(outline.peg)], boot = pix[idx(outline.boot)], belly = pix[idx(outline.belly)];
+  const lip = pix[outline.lip[0]];
+  if (!brim || !peg || !boot || !belly || !lip) return false;
+  return at(brim) && at(peg) && at(boot) && at(belly) &&
+    brim[0] > lip[0] + 4 && peg[1] > belly[1] + 4 && boot[1] > belly[1] + 4 && boot[0] > peg[0] + 4;
+}
+function equalAreaDisk(alpha, size) {
+  let n = 0, cx = 0, cy = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (alpha[y * size + x] > 40) { n++; cx += x; cy += y; }
+  const out = new Uint8Array(size * size);
+  if (!n) return out;
+  cx /= n; cy /= n;
+  const r = Math.sqrt(n / Math.PI);
+  const r2 = r * r;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r2) out[y * size + x] = 255;
+  }
+  return out;
+}
+function fillPoly(alpha, size, pts, a) {
+  const poly = pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1] ? pts.slice(0, -1) : pts;
+  if (poly.length < 3) return;
+  for (let y = 0; y < size; y++) {
+    const ys = y + 0.5, xs = [];
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      if ((p[1] <= ys && q[1] > ys) || (q[1] <= ys && p[1] > ys)) {
+        const t = (ys - p[1]) / (q[1] - p[1]);
+        xs.push(p[0] + t * (q[0] - p[0]));
+      }
+    }
+    xs.sort((u, v) => u - v);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const x0 = Math.max(0, Math.ceil(xs[i])), x1 = Math.min(size - 1, Math.floor(xs[i + 1]));
+      for (let x = x0; x <= x1; x++) alpha[y * size + x] = a;
+    }
+  }
+}
+function strokePoly(alpha, size, pts, width) {
+  const r = Math.max(1, width / 2), r2 = r * r;
+  const stamp = (x, y) => {
+    const x0 = Math.max(0, Math.floor(x - r)), x1 = Math.min(size - 1, Math.ceil(x + r));
+    const y0 = Math.max(0, Math.floor(y - r)), y1 = Math.min(size - 1, Math.ceil(y + r));
+    for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
+      if ((xx - x) * (xx - x) + (yy - y) * (yy - y) <= r2) alpha[yy * size + xx] = 255;
+    }
+  };
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let s = 0; s <= steps; s++) stamp(a[0] + (b[0] - a[0]) * s / steps, a[1] + (b[1] - a[1]) * s / steps);
+  }
 }

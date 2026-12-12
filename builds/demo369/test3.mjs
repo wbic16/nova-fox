@@ -26173,8 +26173,8 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   if (existsSync(bPath)) {
     const B = await runRow28Silhouette(bPath);
     const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
-    const LEGS = ["PIN-R28S-0", "PIN-R28S-1", "PIN-R28S-2", "PIN-R28S-3"];
-    check("PIN-R28S-B (fail-on-baseline): pristine demo368 FAILS every silhouette pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    const LEGS = ["PIN-R28S-0", "PIN-R28S-1", "PIN-R28S-2", "PIN-R28S-3", "PIN-R28S-4"];
+    check("PIN-R28S-B (fail-on-baseline): pristine demo368 FAILS every silhouette pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
