@@ -4387,12 +4387,11 @@ function m6FloaterGlyph(frame) {
 //   Sm — no class colour at the roar. The body answers in the
 //   guardian's own class, scentClassFor("guardian") = S-METAL,
 //   the hex read from SCENT_CLASSES, never a hand-written hex.
-//   Ta — no shape at the roar. The roar's own quantity is how
-//   open the mouth is (0..1, the same clock that scales the
-//   mouth). shapeRecipe("monster:guardian") fills that silhouette
-//   in twelfths of the openness. Verb FILL: a count of the open
-//   mouth fills the beast. SHRINK was rejected (the mouth is not
-//   eaten), NOTCH and SPLIT belong to other rows' cuts.
+//   Ta — the roar draws the captain's own profile: bulk, cap
+//   brim, belly, boot and peg. The mouth in that profile opens
+//   with the same 0..1 clock that opens his mouth. It is not a
+//   resized disk. shapeRecipe("monster:guardian") still names the
+//   beast, and the fill is the openness in twelfths. Verb FILL.
 // Drawn by row28StepRoar from syncCaptain. The mouth lines, the
 // roar sound and m4bTouch(28) are untouched.
 const ROW28_SMTA = { row: 28, legs: "Sm+Ta", kind: "roar",
@@ -4402,6 +4401,82 @@ function row28RoarScentClass() {
   const cls = scentClassFor("guardian");
   return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
 }
+// The captain's profile, in the same units from peg to cap. The body
+// stays put. The lower lip drops as the mouth opens, so two roar
+// states are not one drawing resized.
+function row28RoarOutline(open) {
+  const o = Number(open);
+  if (!(o > 0) || o > 1) return null;
+  const mouth = 4 + o * 18;
+  const upper = 112;
+  const lower = upper - mouth;
+  // The chin stays below the lower lip, so the open mouth is a notch
+  // and the profile does not cross itself.
+  const peg = [30, 0], brim = [100, 122], boot = [58, 0], belly = [92, 62];
+  const points = [
+    peg,
+    [38, 16],
+    [28, 42],
+    [22, 70],
+    [30, 102],
+    [42, 116],
+    [56, 128],
+    brim,
+    [72, 114],
+    [78, upper],
+    [78, lower],
+    [66, lower - 4],
+    belly,
+    [74, 32],
+    [86, 8],
+    boot,
+    [44, 14],
+  ];
+  return { points, mouthGap: mouth, open: o, lip: [9, 10], peg, brim, boot, belly };
+}
+function row28Project(outline, size) {
+  const pts = outline.points;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of pts) {
+    if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+  }
+  const pad = 10;
+  const span = Math.max(maxX - minX, maxY - minY) || 1;
+  const scale = (size - pad * 2) / span;
+  const drawW = (maxX - minX) * scale, drawH = (maxY - minY) * scale;
+  const ox = (size - drawW) / 2, oy = (size - drawH) / 2;
+  return pts.map((p) => [
+    ox + (p[0] - minX) * scale,
+    size - (oy + (p[1] - minY) * scale),
+  ]);
+}
+function row28PaintOutline(cx, outline, size) {
+  const pix = row28Project(outline, size);
+  cx.clearRect(0, 0, size, size);
+  cx.beginPath();
+  for (let i = 0; i < pix.length; i++) {
+    if (i) cx.lineTo(pix[i][0], pix[i][1]); else cx.moveTo(pix[i][0], pix[i][1]);
+  }
+  cx.closePath();
+  cx.fillStyle = "rgba(255,255,255,0.72)";
+  cx.fill();
+  cx.lineWidth = Math.max(6, size / 11);
+  cx.strokeStyle = "#ffffff";
+  cx.lineJoin = "round";
+  cx.stroke();
+  return pix;
+}
+function row28ProfileAspect(outline) {
+  const pts = outline && outline.points;
+  if (!pts || !pts.length) return 0.5;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of pts) {
+    if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+  }
+  return (maxX - minX) / ((maxY - minY) || 1);
+}
 function row28RoarShapeFrame(open) {
   const o = Number(open);
   if (!(o > 0) || o > 1) return null;
@@ -4409,15 +4484,18 @@ function row28RoarShapeFrame(open) {
   if (!cls) return null;
   const rec = shapeRecipe("monster:guardian");
   if (!rec || !rec.silhouetteKey) return null;
+  const outline = row28RoarOutline(o);
+  if (!outline) return null;
   const filledSegments = Math.max(1, Math.min(12, Math.round(o * 12)));
   return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
     scentClass: cls, hex: SCENT_CLASSES[cls].hex,
     primitive: rec.primitive, appendages: rec.appendages.slice(),
-    fill: filledSegments / 12, segments: 12, filledSegments, open: o };
+    fill: filledSegments / 12, segments: 12, filledSegments, open: o, outline };
 }
 function row28RoarHaloScale(frame) {
   const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
-  return ROW28_HALO_SIZE * (0.7 + 0.5 * fill);
+  // Secondary only. The profile's lip is the shape; this barely grows.
+  return ROW28_HALO_SIZE * (0.96 + 0.04 * fill);
 }
 // ROW28SMTA-END
 // Q4-END
@@ -16122,23 +16200,29 @@ function syncWhistler(m, mesh, now, dt) {
 // offsets at all, so the recoil/flinch offsets stand untouched.
 const captainRoarAt = new Map(); // monster id -> last roar (ms)
 // ROW28-RUNTIME-BEGIN
-// The roar's halo. One shared radial texture. One sprite per
-// captain mesh, parented to the mesh, tinted with the frame's
-// class hex and scaled by the frame's FILL. Hidden when the
-// mouth is shut. The mouth's own scale line is not this sprite.
+// The roar's mark. One plane per captain mesh, parented to the
+// mesh so it turns with his heading, tinted with the frame's class
+// hex. It stands beside the chest, not over the Heart. The picture
+// keeps the profile's own proportions and is redrawn when the mouth
+// gap changes. Hidden when the mouth is shut. The mouth's own
+// scale line is not this plane.
 let row28HaloTex = null;
-function row28HaloTexture() {
-  if (row28HaloTex) return row28HaloTex;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = 64;
+function row28HaloTexture(open) {
+  const outline = typeof row28RoarOutline === "function" ? row28RoarOutline(open) : null;
+  if (!outline) return row28HaloTex;
+  const gap = Math.round(outline.mouthGap * 10);
+  if (row28HaloTex && row28HaloTex._gap === gap) return row28HaloTex;
+  const cv = row28HaloTex && row28HaloTex._cv ? row28HaloTex._cv : document.createElement("canvas");
+  const size = 160;
+  cv.width = cv.height = size;
   const cx = cv.getContext("2d");
-  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, "rgba(255,255,255,1)");
-  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
-  gr.addColorStop(1, "rgba(255,255,255,0)");
-  cx.fillStyle = gr;
-  cx.fillRect(0, 0, 64, 64);
-  row28HaloTex = new THREE.CanvasTexture(cv);
+  row28PaintOutline(cx, outline, size);
+  if (!row28HaloTex) {
+    row28HaloTex = new THREE.CanvasTexture(cv);
+    row28HaloTex._cv = cv;
+  }
+  row28HaloTex.needsUpdate = true;
+  row28HaloTex._gap = gap;
   return row28HaloTex;
 }
 function row28StepRoar(m, mesh, open) {
@@ -16149,19 +16233,29 @@ function row28StepRoar(m, mesh, open) {
     u.roarShape28 = null;
     return null;
   }
-  if (!u.row28Halo && typeof THREE !== "undefined") {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row28HaloTexture(), color: frame.hex, transparent: true,
-      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sp.position.set(0, 1.4, 0);
+  if (!u.row28Halo && typeof THREE !== "undefined" && typeof THREE.Mesh === "function") {
+    const aspect = frame.outline ? row28ProfileAspect(frame.outline) : 0.5;
+    // Body height in the captain's own mesh, before the secondary scale.
+    // A taller card becomes a flare at five and nine blocks.
+    const geo = new THREE.PlaneGeometry(aspect * 0.8, 0.8);
+    const mat = new THREE.MeshBasicMaterial({ map: row28HaloTexture(frame.open), color: frame.hex, transparent: true,
+      opacity: 1, depthWrite: false, depthTest: true, side: THREE.DoubleSide, blending: THREE.NormalBlending });
+    const sp = new THREE.Mesh(geo, mat);
+    sp.rotation.y = Math.PI / 2; // local +Z normal turns to local +X, the captain's face, so the profile turns with his heading
+    sp.position.set(0.78, 1.05, 1.15); // in front of the chest, on the peg side, clear of the Heart at local (0.5, 1.12, 0)
+    sp.renderOrder = 3;
     sp.userData.row28 = true;
     mesh.add(sp);
     u.row28Halo = sp;
   }
   if (!u.row28Halo) return null;
   u.row28Halo.visible = true;
+  u.row28Halo.material.map = row28HaloTexture(frame.open);
   u.row28Halo.material.color.setHex(frame.hex);
-  u.row28Halo.material.opacity = Math.max(0.12, Math.min(0.35, frame.fill * 0.35));
+  u.row28Halo.material.opacity = 1;
   u.row28Halo.scale.setScalar(row28RoarHaloScale(frame));
+  u.row28Halo.position.set(0.78, 1.05, 1.15);
+  u.row28Halo.rotation.set(0, Math.PI / 2, 0);
   u.roarShape28 = frame;
   return frame;
 }
