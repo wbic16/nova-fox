@@ -1,8 +1,110 @@
 # Shelly — Total Immersion audit, 2026-12-12
 
-**FULLY PRESENT: 18 of 129**, at **NF_SHIP_EE:4200**, build **builds/demo369**, commit **829c17357aa1301bfae01ad5c2749a23e8396b11** ("consumer merge ee4193-row62-all6", 2026-12-12 10:14 -0600).
+Follow-up pass, re-pinned. The first-pass headline (18/129 at EE 4200) is superseded by the two counts below. The per-row sections further down are the first pass; where this follow-up names a row, the follow-up wins.
 
-The cadence ledger in `cadence/cadence-data.md` still says **66 of 129**, last updated for 2026-12-11 at EE 4093. This audit does not use that verdict. It re-scored the shipped page.
+## Follow-up pin
+
+**Commit `9060e3e1c35df3d622e9b3a620d39405fbe2b71a`**, 2026-12-12 10:44 -0600, "consumer merge ee4193-row13-sotosmtati". **Build `builds/demo369`.** **Stamp `NF_SHIP_EE:4204`** (in `index.html`, `game3.js`, and `lite.html`).
+
+There is no `builds/demo413` directory on exo. `demo413` is the archive name in the EE 3080 census addendum for the row-35 ship at `NF_SHIP_EE:4200` (stamp commit `6d723ef`). That commit is an ancestor of this HEAD. The working tree stayed `builds/demo369` and was restamped 4200 → 4204. The only game delta after the first pin (`829c173`, stamp 4200) is that restamp plus row 13's five new legs.
+
+The attached census (`sha256` prefix `a1614e1f`) was used for row identity and for the symbols later ships claim. Its verdicts were not copied.
+
+## The two bars
+
+A row is fully present on a bar only when all six channels pass that bar. Rows 6 and 8 stay resolved and are on neither count. PARTIAL fails both.
+
+| Channel | Repo bar (census convention, EE 3080 RESULT plus its addenda) | Stricter bar (this audit) |
+|---|---|---|
+| Si | A mesh, canvas, or DOM node for the row is created or updated from the game loop or an input handler. | Same. |
+| So | A sound plays on that path: `uiSound`, `impactSound`, `tone`, `travelDepart` / `travelSound`, `signatureVoice`, `chime`, the music engine, or a grain/melt voice. `m5Seam(n, "own")` counts only beside a real sound on the same path. | Same. |
+| To | `m4Touch`, `m4bTouch`, `tvTouch`, `impactSound`, or `monsterHurt` on a player path. A `seam: null` record with no other call fails. | Same. A call tagged to a different row does not transfer. |
+| Sm | A color the player sees comes from `scentClassFor`, `scentClassForBlock`, `scentSurfaceClass`, or `SCENT_CLASSES`. The census's own "thin" credits count: a pane-frame `S-GLIMMER` tint, the kind's class at the row's own event, `S-DANGER` only when the addendum credits it at that event. A hand hex that never consults the class table fails. | The class has to be resolved for this row's own event and applied to this row's own draw. A thin tint that belongs to a neighboring surface fails. A fixed hex fails. The kind's resting halo is the creature's smell, not a second feature's, unless the feature's own flash uses the class. |
+| Ta | A `shapeRecipe` verb (`FILL`, `TURN`, `NOTCH`, `SHRINK`, `SPLIT`) changes a drawn measure, or the row's own geometry is built (a creature's parts, the form sprite's frames, the rift ring — the census's operative reading). An unread `shapeFamily` field fails. | A verb or the row's own geometry must change the draw. Ring geometry counts only when this row is the ring. An unread field fails. |
+| Ti | Something that changes while the row is active is drawn or heard: a phase bar, a fade window, a floater's timed rise and removal (the 2.1 s life the addenda credit), `swingT`, recoil ticks, the collectible beat, grain cadence, a per-frame distance ramp the census named (row 56), the music bar, the shared breath on a monster mesh, the L6 phase step inside the palette (row 101, the census's named judgment). A timestamp that is stored and never drawn fails. | The row's own age, phase, or decay changes its own draw or sound. A one-shot `performance.now()` fails. A floater that is removed on a fixed timer without the glyph changing during that life fails. A distance ramp fails. The shared breath counts only for the monster rows that wear it. The L6 phase inside `applyRealmPalette` does not count as the palette's clock. |
+
+## Both counts, at `9060e3e` / demo369 / `NF_SHIP_EE:4204`
+
+- **Repo bar: 31 of 129.**
+- **Stricter bar: 26 of 129.**
+
+The five rows that pass the repo bar and fail the stricter bar:
+
+| Row | What the repo bar accepts | Why the stricter bar fails |
+|---|---|---|
+| 18 | Workshop pane frame wears `scentSurfaceTint(..., scentSurfaceClass("frame"))` = S-GLIMMER (`game3.js:22151`). The EE 4065 addendum called this smell "thin, as census-scored." | The crafting plates themselves are still the fixed hexes `0xcfc8b8` and `0x8a7f6c` (`game3.js:12825`). That is not this row's own class. **Sm fails.** |
+| 23 | `sfx.travelDepart` at the transit (`game3.js:21810`), the rift ring's S-GLIMMER tint (`game3.js:21606`), the ring mesh, and the bore's pitch over the walk. | **Ta fails.** The ring is geometry. It is not a `shapeRecipe` verb. The census named this exact caveat and still counted the ring. |
+| 56 | `row56AggroScentClass` exists (`game3.js:2128`) and `row56StepHalo` runs from `syncMonsterMeshes` (`game3.js:16457`). Halo opacity is `row56AggroK(distance)` every frame. The addendum's time leg is "per-frame live distances." | **Ti fails.** Distance is not a clock. The halo does not age, pulse, or decay on its own. |
+| 59 | `row59ThreatScentClass` exists (`game3.js:2352`) and `row59StepThreatHalo` runs from the same mesh sync (`game3.js:16460`). Sound is `signatureVoice` on the stance's rising edge. The addendum's time leg is the stalker's pause. | **Ti fails.** The halo holds at a constant strength for the whole stance. Nothing of the presentation itself changes with time. |
+| 82 | The snapshot glyph is drawn and removed after 2100 ms (`game3.js:9087`). The addenda count that same 2.1 s floater life as time for rows 49 and B-1. | **Ti fails.** The glyph does not change during those 2100 ms. It appears, then it is deleted. |
+
+Rows moved to fully present on **both** bars in this pass, because the first pass missed a player-path mechanism that meets the stricter bar too. Each is called from `animate` or from an input handler in the 4204 file:
+
+- **2** — `formStep` (`game3.js:25222`, called from `animate`) advances `formAnimT` and redraws the authored sprite. That is shape and time.
+- **12** — `collectMeet` chimes, impacts M8, and floats S-GLIMMER; `syncCollectMeshes` writes `beatMat.emissiveIntensity` from `collectEncounterBeat` every frame (`game3.js:10484`).
+- **13** — new since the first pin. `row13StepXFactor` is in `animate` (`game3.js:28703`). The grant plays `sfx.tone` from `scentPadHz` (`game3.js:11048`), `row13Touch` runs on a multiplier application, and the glyph and time line are drawn.
+- **35** — `row35RenderRetry` (`game3.js:22651`) draws the arc and the HUD line; `playRow35Voice` runs at the retry (`game3.js:22731`); `row35StepRetry` is in `animate`.
+- **57** — `row57HpScentClass` tints the HP bar; the fill is the HP fraction; `drawHpBarSprite` runs from the mesh sync.
+- **58** — `row58StepRecoilHalo` draws the class halo only while `recoilTicks > 0` (`game3.js:13796`), from the mesh sync.
+- **60** — `row60ModulesScentClass` paints the modules glyph; opening the world page plays sound and touch (`game3.js:26621`); `setInterval(ba2PollWorld, 250)` moves the marker (`game3.js:26622`).
+- **65** — `stepGrains` and `stepGrainPlates` are in `animate`. Gust and packing play `playGrainVoice`; plates FILL and SHRINK; the carrier uses `grainScentWeights()` (S-EARTH); the cadence is 120 ms.
+
+## Row identity for 3, 4, 52, 71, 73, 76, 78, 80, 81
+
+The EE 3080 RESULT marks all nine FULLY PRESENT and does not print a feature title for any of them. Packets: 3 and 4 are PACKET-1, 52 is PACKET-3, and 71, 73, 76, 78, 80, 81 are PACKET-4. They are the rows the EE 2816 gap table also leaves unnamed, because that table only listed rows that were not fully present.
+
+The 4204 tree has no `row3`, `row4`, `row52`, `row71`, `row73`, `row76`, `row78`, or `row81` symbol. They stay **not fully present on both bars**. The failing legs are all six: there is no player-path mechanism to score. Guessing that they are the husk, the moss, or the wisp would be inventing the mapping the census file does not contain.
+
+**Row 80** is the one the shipped code names. `game3.js:2858` says the Bouncer's bounce-arc halo is row 80, and refuses to let that halo count as row 83's smell. `syncBouncer` (`game3.js:16128`, from the mesh sync inside `animate`) draws the arc (`bouncerMeshYOffsetAt`), drifts the stripes, and wags the tail on `bouncerArcAt(now)`. That is sight, shape, and time. The spring sound and `m4Touch(83)` on the next lines are tagged to row 83. **Both bars: not fully present. Failing legs: So and To.**
+
+## Where this audit disagrees with the 85, under the repo bar
+
+The attached RESULT's last addendum says the headline became **85/129** at the row-35 ship (`NF_SHIP_EE:4200`, archive name demo413). The same file prints the starting 26 and 33 later completions, which is 59 rows, and does not include the addenda for the other 26. The disagreement list below is those 59, minus the rows that pass the repo bar on the 4204 tree. It is not a silent adoption of 85.
+
+Passing the repo bar, inside that named 59: 1, 2, 12, 16, 18, 20, 23, 25, 34, 35, 36, 38, 39, 40, 41, 42, 48, 50, 55, 56, 57, 58, 59, 60, 65.
+
+Still not fully present under the repo bar, with the leg that fails:
+
+| Row | Failing leg under the repo bar | Why |
+|---|---|---|
+| 3 | all six | No feature title in the census, no symbol in the tree. |
+| 4 | all six | Same. |
+| 14 | Sm, Ta, Ti | The parts list is drawn. A class glyph and a phase that moves the mark were not found on a player path in the first pass, and row 14's code did not change in the 4204 delta. |
+| 15 | So, To, Sm | The proving-touch section's sound, impact, and class border were not found as this row's own. |
+| 17 | So, To, Sm | Same, for the ladder section. |
+| 19 | So, To, Sm | Same, for the contact section. |
+| 28 | Sm, Ta | Hall-boss challenge. No class and no shape frame of its own. Time is only partial. |
+| 33 | So, To, Sm, Ta | Contact ring. Smell and shape are partial (a class or a verb is named and not shown driving the ring). No sound or touch tagged to row 33 was found. |
+| 37 | Sm, Ta | Stroke trail. The class tint is partial. No shape verb is drawn. |
+| 43 | So, To, Sm | Water cue. Smell is partial. The wash sound and the row's own touch were not found separate from rows 66 and 102. |
+| 45 | So, Sm, Ta | Attack arc. All three are partial: the swing sound is `m5Seam(45, "own")` without a confirmed beside-sound in the 4204 re-read, and the class and TURN frame were not confirmed drawn. |
+| 47 | Sm, Ta | Giver voice and `m4Touch(47)` are real (touch fired in the play session). The halo class is computed and not confirmed on the giver mesh. No shape frame. |
+| 49 | Si, Sm, Ta, Ti | Score floater. Smell and shape are partial. No draw of the class glyph was confirmed, so time has nothing to change. |
+| 51 | Si, Sm, Ta, Ti | Sand set. Same pattern as 49. |
+| 52 | all six | No feature title, no symbol. |
+| 66 | So, Sm, Ta | Atmosphere. Shape is partial (mote count). No row-66 sound or class apply was confirmed beyond the shared wind bed. |
+| 71 | all six | No feature title, no symbol. |
+| 73 | all six | Same. |
+| 76 | all six | Same. |
+| 78 | all six | Same. |
+| 80 | So, To | The arc is drawn and timed. The spring and the impact are `m4Touch(83)`. |
+| 81 | all six | No feature title, no symbol. |
+| 84 | To, Ta, Ti | Bouncer strike smell is the class halo. Touch is not a row-84 call. Shape is partial. No decay of that halo was confirmed as this row's clock. |
+| 87 | Si, So, Sm, Ta, Ti | `tvTouch(87)` may be the touch. The other five were not confirmed as this row's own rather than the shared portal. |
+| 89 | Si, Sm, Ta, Ti | Token economy. Sound and touch were found in the first pass. No class, shape, time, or own drawing. |
+| 93 | So, To, Ti | `row93StrikeScentClass` exists at `game3.js:3237` and `row93StepStrike` is in `animate` (`game3.js:28877`), so smell and shape are the claimed ones. Sound, touch, and a clock of the proximity strike were not confirmed. |
+| 94 | Si, So, Sm, Ta, Ti | Same split as row 87. Touch may be `tvTouch(94)`. The rest is the shared portal. |
+| 96 | Ta, Ti | Dodge sound, touch, and S-GLIMMER popup are real. The startle pose is not a shape verb, and the 120 ms window is not drawn as this row's clock. |
+| 102 | So, Sm, Ta | Haze. Shape is partial. No row-102 sound or class apply confirmed beyond the shared fog. |
+| 105 | Si, To, Sm, Ta, Ti | `playMeltVoice` is the sound. The melt has no confirmed class color, shape, touch, or drawn clock of its own. |
+| 108 | all six | Coin and credit. No row-tagged draw, sound, touch, class, shape, or clock was found. The collection surface is row 12. |
+| 111 | So, Sm, Ta, Ti | Place-block. Smell is partial. No sound, shape verb, or clock confirmed for the placement itself. |
+| 124 | all six | Blow. `m6StrikeNotch` exists. It was not confirmed as this row's drawn notch on a player path in this pass, so none of the six is booked. |
+| B-1 | Si, So, To, Sm, Ti | `setNextFloaterShapeB1` runs before the meeting floater. The glyph draw, the chime, the impact, the class, and the 2.1 s life were not confirmed as B-1's own rather than row 12's. Shape stays partial. |
+
+Claimed symbols, all present in the 4204 file and reached from `animate` or an input handler: `row55StruckScentClass`, `row56AggroScentClass`, `row57HpScentClass`, `row58RecoilScentClass`, `row59ThreatScentClass`, `row60ModulesScentClass`, `row93StrikeScentClass`, `row35RenderRetry`, and `shapeRecipe("monster:"+kind)` (66 call sites). Existing and reached is not the same as all six legs. The failing leg, where there is one, is in the table above.
+
+The first-pass sections below were scored at commit `829c173` / `NF_SHIP_EE:4200`. Use them for the per-channel cites. Where they disagree with this follow-up, this follow-up wins.
 
 Rows 6 and 8 stay RESOLVED and are not in the fully-present count. Lettered rows B-1 and D-2 are inside the 129. B-1 is not fully present. D-2 is not fully present.
 
