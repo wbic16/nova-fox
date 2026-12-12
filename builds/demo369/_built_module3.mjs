@@ -74002,12 +74002,11 @@ function m6FloaterGlyph(frame) {
 //   Sm — no class colour at the roar. The body answers in the
 //   guardian's own class, scentClassFor("guardian") = S-METAL,
 //   the hex read from SCENT_CLASSES, never a hand-written hex.
-//   Ta — no shape at the roar. The roar's own quantity is how
-//   open the mouth is (0..1, the same clock that scales the
-//   mouth). shapeRecipe("monster:guardian") fills that silhouette
-//   in twelfths of the openness. Verb FILL: a count of the open
-//   mouth fills the beast. SHRINK was rejected (the mouth is not
-//   eaten), NOTCH and SPLIT belong to other rows' cuts.
+//   Ta — the roar draws the captain's own profile: bulk, cap
+//   brim, belly, boot and peg. The mouth in that profile opens
+//   with the same 0..1 clock that opens his mouth. It is not a
+//   resized disk. shapeRecipe("monster:guardian") still names the
+//   beast, and the fill is the openness in twelfths. Verb FILL.
 // Drawn by row28StepRoar from syncCaptain. The mouth lines, the
 // roar sound and m4bTouch(28) are untouched.
 const ROW28_SMTA = { row: 28, legs: "Sm+Ta", kind: "roar",
@@ -74017,6 +74016,36 @@ function row28RoarScentClass() {
   const cls = scentClassFor("guardian");
   return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
 }
+// The captain's profile, in the same units from peg to cap. The body
+// stays put. The lower lip drops as the mouth opens, so two roar
+// states are not one drawing resized.
+function row28RoarOutline(open) {
+  const o = Number(open);
+  if (!(o > 0) || o > 1) return null;
+  const mouth = 4 + o * 18;
+  const upper = 112;
+  const lower = upper - mouth;
+  const peg = [36, 0], brim = [84, 122], boot = [58, 0], belly = [74, 78];
+  const points = [
+    peg,
+    [40, 22],
+    [34, 48],
+    [30, 70],
+    [38, 108],
+    [46, 128],
+    brim,
+    [64, 116],
+    [70, upper],
+    [70, lower],
+    [60, 96],
+    belly,
+    [68, 40],
+    [76, 8],
+    boot,
+    [48, 16],
+  ];
+  return { points, mouthGap: mouth, open: o, lip: [8, 9], peg, brim, boot, belly };
+}
 function row28RoarShapeFrame(open) {
   const o = Number(open);
   if (!(o > 0) || o > 1) return null;
@@ -74024,11 +74053,13 @@ function row28RoarShapeFrame(open) {
   if (!cls) return null;
   const rec = shapeRecipe("monster:guardian");
   if (!rec || !rec.silhouetteKey) return null;
+  const outline = row28RoarOutline(o);
+  if (!outline) return null;
   const filledSegments = Math.max(1, Math.min(12, Math.round(o * 12)));
   return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
     scentClass: cls, hex: SCENT_CLASSES[cls].hex,
     primitive: rec.primitive, appendages: rec.appendages.slice(),
-    fill: filledSegments / 12, segments: 12, filledSegments, open: o };
+    fill: filledSegments / 12, segments: 12, filledSegments, open: o, outline };
 }
 function row28RoarHaloScale(frame) {
   const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
@@ -85737,23 +85768,46 @@ function syncWhistler(m, mesh, now, dt) {
 // offsets at all, so the recoil/flinch offsets stand untouched.
 const captainRoarAt = new Map(); // monster id -> last roar (ms)
 // ROW28-RUNTIME-BEGIN
-// The roar's halo. One shared radial texture. One sprite per
-// captain mesh, parented to the mesh, tinted with the frame's
-// class hex and scaled by the frame's FILL. Hidden when the
-// mouth is shut. The mouth's own scale line is not this sprite.
+// The roar's mark. One sprite per captain mesh, parented to the
+// mesh, tinted with the frame's class hex. The picture is the
+// captain's profile from row28RoarOutline, redrawn when the mouth
+// gap changes. Hidden when the mouth is shut. The mouth's own
+// scale line is not this sprite.
 let row28HaloTex = null;
-function row28HaloTexture() {
-  if (row28HaloTex) return row28HaloTex;
-  const cv = document.createElement("canvas");
-  cv.width = cv.height = 64;
+function row28HaloTexture(open) {
+  const outline = typeof row28RoarOutline === "function" ? row28RoarOutline(open) : null;
+  if (!outline) return row28HaloTex;
+  const gap = Math.round(outline.mouthGap * 10);
+  if (row28HaloTex && row28HaloTex._gap === gap) return row28HaloTex;
+  const cv = row28HaloTex && row28HaloTex._cv ? row28HaloTex._cv : document.createElement("canvas");
+  cv.width = cv.height = 128;
   const cx = cv.getContext("2d");
-  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, "rgba(255,255,255,1)");
-  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
-  gr.addColorStop(1, "rgba(255,255,255,0)");
-  cx.fillStyle = gr;
-  cx.fillRect(0, 0, 64, 64);
-  row28HaloTex = new THREE.CanvasTexture(cv);
+  cx.clearRect(0, 0, 128, 128);
+  const pts = outline.points;
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of pts) {
+    if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+  }
+  const pad = 8, sx = (maxX - minX) || 1, sy = (maxY - minY) || 1;
+  cx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    const x = pad + (pts[i][0] - minX) / sx * (128 - pad * 2);
+    const y = 128 - pad - (pts[i][1] - minY) / sy * (128 - pad * 2);
+    if (i) cx.lineTo(x, y); else cx.moveTo(x, y);
+  }
+  cx.closePath();
+  cx.fillStyle = "#ffffff";
+  cx.fill();
+  cx.lineWidth = 6;
+  cx.strokeStyle = "#ffffff";
+  cx.stroke();
+  if (!row28HaloTex) {
+    row28HaloTex = new THREE.CanvasTexture(cv);
+    row28HaloTex._cv = cv;
+  }
+  row28HaloTex.needsUpdate = true;
+  row28HaloTex._gap = gap;
   return row28HaloTex;
 }
 function row28StepRoar(m, mesh, open) {
@@ -85765,7 +85819,7 @@ function row28StepRoar(m, mesh, open) {
     return null;
   }
   if (!u.row28Halo && typeof THREE !== "undefined") {
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row28HaloTexture(), color: frame.hex, transparent: true,
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row28HaloTexture(frame.open), color: frame.hex, transparent: true,
       opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     sp.position.set(0, 1.4, 0);
     sp.userData.row28 = true;
@@ -85774,6 +85828,7 @@ function row28StepRoar(m, mesh, open) {
   }
   if (!u.row28Halo) return null;
   u.row28Halo.visible = true;
+  u.row28Halo.material.map = row28HaloTexture(frame.open);
   u.row28Halo.material.color.setHex(frame.hex);
   u.row28Halo.material.opacity = Math.max(0.12, Math.min(0.35, frame.fill * 0.35));
   u.row28Halo.scale.setScalar(row28RoarHaloScale(frame));
