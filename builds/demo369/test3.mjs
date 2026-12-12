@@ -25951,5 +25951,29 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R62-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW13SOTOSMTATI (EE 4193): PIN-R13-* -- X-factor
+// game surfaces (row 13): sound, touch->sound,
+// smell->colour, taste->shape and TIME legs,
+// pre-registered ---
+// The pins live in row13sotosmtati-pins.mjs (the
+// row10smtati-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-6) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow13SoToSmTaTi } = await import("./row13sotosmtati-pins.mjs");
+  const R = await runRow13SoToSmTaTi(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow13SoToSmTaTi(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R13-0", "PIN-R13-1", "PIN-R13-2", "PIN-R13-3", "PIN-R13-4", "PIN-R13-5", "PIN-R13-6"];
+    check("PIN-R13-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-6)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R13-BG (guard on baseline): pristine demo368 PASSES PIN-R13-G (the shipped x-factor surface is the same on both trees)",
+      !failed.has("PIN-R13-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R13-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

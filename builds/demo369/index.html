@@ -80002,6 +80002,199 @@ function row62DoorFlashK(sinceMs) {
   return 1 - t / ROW62_FLASH_MS;
 }
 // ROW62ALL6-END
+// ROW13SOTOSMTATI-BEGIN
+// ---------- ROW 13 (EE 4193): X-factor game surfaces --
+// the missing sound (So), touch->sound (To), smell->colour
+// (Sm), taste->shape (Ta) and TIME (Ti) legs. Census (EE
+// 3080, PACKET-1): Si xFactorLogin -> toast(welcome beat,
+// 12 s) on the granting login and the status board's
+// 'Word' copy line (xCopyLineNow); both gateway-answer-
+// dependent. Row 8 (X Factor Part A) is RESOLVED as a
+// record; its surface is scored here. Five legs were
+// short, all on the x-factor surface itself, and each
+// now fires at that surface's OWN events -- the granted
+// answer landing on the surface (the copy line turning
+// present), the board's Word line presented, and the
+// credit multiplier applied (ecoTick's accrual and the
+// daily prize draw, the two D-5 read points):
+//   So -- the grant was silent: the toast and the line
+//   carried no voice. Now the granted answer's landing
+//   sounds the grant's own figure (row13XFactorVoice):
+//   a rising figure on the Sm class's own pitch
+//   (scentPadHz -- the class degree on the realm table,
+//   GROK-1B), root and fifth on every granted login,
+//   the octave added on the granting login ("beat"),
+//   and the twelfth added when the read-back's
+//   multiplier is 2. It plays through the shipped
+//   oscillator (sfx.tone) -- a sound of the row's own,
+//   never the credit fanfare (rows 89/108) or the
+//   M5 accept ring (row 9's).
+//   To -- M4_ROWS[13] ("no surface contact event") and
+//   M4B_ASSIGN[13] ("no hand contact point exists, and
+//   the grant's arrival is row 9's seam") both stand
+//   null and are NOT forced. The row's own contact
+//   sites are the two places the gift meets the player
+//   on this surface and no other row's: the board's
+//   Word line presented when the player opens the
+//   board, and the multiplier's application -- a whole
+//   multiplied credit set into the purse at accrual,
+//   or a multiplied daily prize. There row13Touch
+//   sounds ROW13_TOUCH through the shipped impact
+//   vocabulary at the row's own record (the ROW7_TOUCH
+//   / ROW37_TOSM precedent): M4 metal, the material
+//   the Sm class smells (credit = S-METAL; touch and
+//   smell agree on what a thing is), at A4 "placement"
+//   (the gift set in place -- distinct from row 89's
+//   M4 A7 coin pickup), force 0.4.
+//   Sm -- no scent class touched the grant. The
+//   grant's own subject is credit: its only effect on
+//   play is the credit multiplier (D-5: 2x ONLY at
+//   generator accrual and the daily prize). GROK-1B's
+//   surface table already names that subject:
+//   scentSurfaceClass("credit") = S-METAL. The board's
+//   Word line and the HUD glyph wear that class, hex
+//   from SCENT_CLASSES itself, state-marked classes
+//   refused, no new surface row (SCENT_SURFACE_CLASS
+//   stays as shipped). Colour does not lie: the same
+//   S-METAL the credit floaters wear (scentSurface
+//   Class("credit") in ecoTick) marks the thing that
+//   multiplies those credits. Rejected: S-GLIMMER
+//   ("small bright magic" -- the copy line's poetry,
+//   not the grant's effect) and S-SWEET (a reward
+//   feeling, not a smell of the thing).
+//   Ta -- nothing about the grant had a shape. Now the
+//   surface's own quantity, the read-back multiplier,
+//   resolves through the M6 resolver itself:
+//   shapeRecipe("credit", {twelfths}) -> family
+//   ANGULAR, primitive shield-hex, verb FILL, six
+//   twelfths per multiple (the gateway's 2 fills the
+//   measure; an unknown-era grant's 1 stands half),
+//   DRAWN as the ba2-13 glyph in #topleft and beside
+//   the board's Word line, never data-only.
+//   Ti -- the toast is one-shot (12 s, census-refused
+//   as a carrier). Now the surface keeps its OWN
+//   session record (the row 109 / 64 / 9 / 10 idiom:
+//   session-only, in memory, never stored): opened when
+//   the granted answer lands on the surface, renewed at
+//   each application of the multiplier (an accrual tick
+//   whose spew rode the doubled credit rate, or a won
+//   multiplied prize). row13XFactorTimeFrame reads it
+//   against the live epoch clock (epochEE): opening EE,
+//   age, applications, the last renewal's source, and
+//   a phase filling across ROW13_TICK_MS since the last
+//   renewal -- rendered on the HUD beside the glyph.
+// Pure (no DOM, no THREE, no clock of its own): callers
+// supply the read-back facts, the record, the times, the
+// pad pitch and the epoch reader. The gateway answer flow
+// (xFactorLogin / parseXFactorAnswer / applyXFactorAnswer)
+// and every eco number stand as shipped -- read, never
+// written.
+const ROW13_SOTOSMTATI = { row: 13, legs: "So+To+Sm+Ta+Ti",
+  site: "the X-factor surface itself: the granted xfactor read-back landing on the surface (xCopyLineNow turning present, watched by row13StepXFactor in animate()), the status board's Word line (renderBoard -> row13DecorateBoard), and the credit multiplier's application (xCreditMultiplier in ecoTick's accrue and the daily prize draw -> row13XFactorApply); row13XFactorFire sounds row13XFactorVoice (So), row13Touch sounds ROW13_TOUCH at the Word line and the multiplied credit (To), the surface wears scentSurfaceClass('credit') = S-METAL (Sm), row13RenderXFactor draws the ba2-13 FILL glyph keyed to the multiplier (Ta) and the ba2-13-time line from the grant's session record (Ti)" };
+const ROW13_SURFACE = "credit"; // the grant's own subject: its only play effect is the credit multiplier (D-5)
+const ROW13_TICK_MS = 12000; // DERIVED: the x-factor surface's own window -- the 12000 ms the welcome beat stands in xFactorLogin's toast: one renewal's first reading stands for one window, and the phase fills across it (the row 109 / 9 / 10 derivation)
+const ROW13_TWELFTHS_PER_MULTIPLE = 6; // DERIVED: the gateway's multiplier span is 1..2 (D-5); six twelfths per multiple fills the M6 measure exactly at 2
+function row13XFactorScentClass() {
+  const cls = scentSurfaceClass(ROW13_SURFACE);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row13XFactorHex() {
+  const cls = row13XFactorScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row13XFactorGranted(copyLine) {
+  return typeof copyLine === "string" && copyLine.length > 0;
+}
+function row13XFactorShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st || !row13XFactorGranted(st.copyLine)) return null;
+  const multiplier = st.multiplier === 2 ? 2 : 1;
+  const cls = row13XFactorScentClass();
+  if (!cls) return null;
+  const twelfths = Math.min(12, multiplier * ROW13_TWELFTHS_PER_MULTIPLE);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row13XFactorHex(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, multiplier };
+}
+function row13XFactorVoice(welcomeState, multiplier, padHz) {
+  if (welcomeState !== "beat" && welcomeState !== "standing") return null;
+  const root = Number(padHz);
+  if (!Number.isFinite(root) || !(root > 0)) return null;
+  const ratios = welcomeState === "beat" ? [1, 1.5, 2] : [1, 1.5];
+  if (multiplier === 2) ratios.push(3);
+  return ratios.map((r, i) => ({ hz: root * r, delay: i * 0.11, peak: 0.12, decay: 0.5 }));
+}
+const ROW13_TOUCH = { row: 13, material: "M4", action: "A4", force: 0.4,
+  why: "DERIVED: M4_ROWS[13] and M4B_ASSIGN[13] stand null (their recorded whys stand); M4 metal is the material the Sm class smells (scentSurfaceClass('credit') = S-METAL), at A4 placement -- the gift set in place: the Word line presented on the board, a multiplied credit set into the purse" };
+const ROW13_TOUCH_SITES = ["word", "accrue", "draw"];
+const ROW13_SEAMS = {};
+var row13XFactorTouchLast; // Row 13 (EE 4193): the latest touch frame, recorded at the contact
+function row13TouchResolve(site) {
+  if (ROW13_TOUCH_SITES.indexOf(site) < 0) return null;
+  const recipe = impactRecipe(ROW13_TOUCH.material, ROW13_TOUCH.action, ROW13_TOUCH.force, {});
+  if (!recipe) return null;
+  return { row: String(ROW13_TOUCH.row), material: ROW13_TOUCH.material, action: ROW13_TOUCH.action, force: ROW13_TOUCH.force, site, recipe };
+}
+function row13Touch(site) {
+  const a = row13TouchResolve(site);
+  if (!a) return null;
+  ROW13_SEAMS[13] = (ROW13_SEAMS[13] || 0) + 1;
+  row13XFactorTouchLast = a;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) {
+    sfx.stats.r13TouchRows = sfx.stats.r13TouchRows || {};
+    sfx.stats.r13TouchRows[a.row] = (sfx.stats.r13TouchRows[a.row] || 0) + 1;
+  }
+  return r;
+}
+// The multiplier's application, read from the economy's own
+// answer: an accrual tick renews when spew rode the doubled
+// credit rate (accrue multiplies only spew -> credit), a draw
+// renews when a multiplied prize was won; the touch sounds
+// only when a whole multiplied credit actually lands.
+function row13XFactorApplication(source, multiplier, facts) {
+  if (multiplier !== 2 || !facts || typeof facts !== "object") return null;
+  if (source === "accrue") {
+    if (!(Number(facts.tokensSpewed) > 0)) return null;
+    return { source, renew: true, touch: Number(facts.creditsMinted) > 0 };
+  }
+  if (source === "draw") {
+    if (facts.won !== true || !(Number(facts.credits) > 0) || facts.already === true) return null;
+    return { source, renew: true, touch: true };
+  }
+  return null;
+}
+function row13XFactorRecord(rec, nowMs, source) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  if (source === "grant") {
+    if (rec && rec.openedAt > 0) return rec; // a landed answer is final for the boot: the record opens once
+    return { openedAt: now, applications: 0, renewAt: now, source: "grant" };
+  }
+  if (source !== "accrue" && source !== "draw") return null;
+  if (!rec || !(rec.openedAt > 0)) return null; // no grant, no record: an application never opens one
+  return { openedAt: rec.openedAt, applications: (Math.floor(Number(rec.applications) || 0)) + 1, renewAt: now, source };
+}
+function row13XFactorTimeFrame(rec, nowMs, eeOf) {
+  if (!rec || typeof rec !== "object") return null;
+  const opened = Number(rec.openedAt), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  const renewAt = Number.isFinite(Number(rec.renewAt)) && Number(rec.renewAt) >= opened ? Number(rec.renewAt) : opened;
+  let n = Math.floor(Number(rec.applications) || 0); if (!(n > 0)) n = 0;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - renewAt) / ROW13_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, applications: n,
+    source: typeof rec.source === "string" ? rec.source : "grant", phase,
+    nextS: Math.max(0, Math.ceil((ROW13_TICK_MS - (now - renewAt)) / 1000)), seamMs: ROW13_TICK_MS };
+}
+// ROW13SOTOSMTATI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -82165,6 +82358,179 @@ function xCreditMultiplier() { return xfState.creditMultiplier; }
 function xCopyLineNow() { return xWelcomeCopyLine(xfState); }
 function xSurfaceStringsNow() { return xGameSurfaceStrings(xfState); }
 // X-SURFACES-END
+// ROW13-RUNTIME-BEGIN
+// ROW 13 (EE 4193): the X-factor surface's own sound,
+// touch, scent, shape and time, on the surface itself.
+// row13StepXFactor rides animate() beside row10StepPortal
+// and watches the surface's own standing fact -- the
+// board copy line xCopyLineNow() turning present is the
+// granted read-back landing on the surface (granting and
+// standing logins alike; a landed answer is final for the
+// boot, so the edge fires once per boot). That edge is
+// row13XFactorFire("grant"): it opens the grant's session
+// record, sounds the grant's own figure (row13XFactorVoice
+// on the S-METAL class pitch, through sfx.tone), resolves
+// the Ta frame from the read-back multiplier and draws it.
+// xFactorLogin itself is untouched -- the step reads the
+// state applyXFactorAnswer folded, the same read the board
+// line makes (the row 9 precedent: animate() tracks the
+// standing fact rather than editing the shipped gate).
+// row13XFactorApply is called from the economy's two
+// multiplier read points (ecoTick's accrue answer and the
+// daily prize draw's answer), each on its own added line
+// beside the shipped lines: an application renews the
+// record and, when a whole multiplied credit lands,
+// sounds the row's touch. row13DecorateBoard is called
+// from renderBoard after the status lines are built: the
+// Word line wears the class accent (a <=0.35 left rule,
+// dataset.row13scent) and the ba2-13 glyph, and its first
+// presentation per board opening sounds the row's touch.
+// row13RenderXFactor draws the ba2-13 glyph (dataset
+// shapeFamily / shapeVerb / primitive / twelfths /
+// scentClass, fill height = the FILL measure, fill in the
+// class accent through scentUiAccent) and the ba2-13-time
+// line into #topleft; the panel's dataset.row13scent
+// names the class. Frames are recorded in
+// row13XFactorShapeLast / row13XFactorTimeLast /
+// row13XFactorVoiceLast and exposed by the xfactorShape13
+// / xfactorTime13 / xfactorVoice13 play hooks. Session
+// memory only; no gateway, eco or license number moves.
+// The multiplier is read from xfState.creditMultiplier (the
+// folded read-back, the same word xCreditMultiplier returns)
+// so the economy's read points of the xCreditMultiplier call stay
+// exactly the shipped five -- this row displays the word,
+// it never applies it.
+var row13XFactorShapeLast, row13XFactorTimeLast, row13XFactorVoiceLast;
+var row13XFactorRec = null, row13XFactorFrameNow = null, row13XFactorGlyph = null, row13XFactorWordShown = false;
+function row13XFactorFacts() {
+  return { copyLine: xCopyLineNow(), multiplier: xfState.creditMultiplier,
+    welcomeState: xfState.welcome && typeof xfState.welcome.state === "string" ? xfState.welcome.state : null };
+}
+function row13GlyphEl(cls, size) {
+  const g = document.createElement("div");
+  g.className = cls;
+  g.style.cssText = `position:relative;width:${size}px;height:${size}px;pointer-events:none;`;
+  const fillEl = document.createElement("div");
+  fillEl.className = "ba2-13-fill";
+  fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+  g.appendChild(fillEl);
+  const ring = document.createElement("div");
+  ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);";
+  g.appendChild(ring);
+  return g;
+}
+function row13PaintGlyph(g, frame) {
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  g.dataset.scentClass = frame.scentClass;
+  const fillEl = g.querySelector ? g.querySelector(".ba2-13-fill") : null;
+  if (fillEl) {
+    const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+}
+function row13RenderXFactor(frame, time) {
+  row13XFactorShapeLast = frame;
+  row13XFactorTimeLast = time;
+  if (!frame || typeof document === "undefined") return frame;
+  const el = typeof $ === "function" ? $("topleft") : null;
+  if (!el || !el.appendChild) return frame;
+  el.dataset.row13scent = frame.scentClass;
+  let g = row13XFactorGlyph;
+  if (!g || g.parentNode !== el) {
+    g = row13GlyphEl("ba2-13-glyph", 26);
+    g.style.marginTop = "6px";
+    el.appendChild(g);
+    const t = document.createElement("div");
+    t.className = "ba2-13-time";
+    el.appendChild(t);
+    row13XFactorGlyph = g;
+  }
+  row13PaintGlyph(g, frame);
+  const t = el.querySelector ? el.querySelector(".ba2-13-time") : null;
+  if (t && time) {
+    const src = time.source === "accrue" ? "accrual" : time.source === "draw" ? "prize" : "grant";
+    t.textContent = `X factor since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - x${frame.multiplier}, ${time.applications} ${time.applications === 1 ? "application" : "applications"}, last ${src}.`;
+    const bar = document.createElement("div");
+    bar.className = "ba2-13-phase";
+    bar.style.cssText = "height:3px;background:rgba(207,224,255,0.9);";
+    bar.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(bar);
+  }
+  return frame;
+}
+function row13DecorateBoard(bsEl) {
+  if (!bsEl || !bsEl.querySelectorAll) return null;
+  const frame = row13XFactorShapeFrame(row13XFactorFacts());
+  if (!frame) { row13XFactorWordShown = false; return null; }
+  let wordRow = null;
+  for (const r of bsEl.querySelectorAll(".bstat")) {
+    const lab = r.querySelector ? r.querySelector(".bstat-label") : null;
+    if (lab && lab.textContent === "Word — ") { wordRow = r; break; }
+  }
+  if (!wordRow) { row13XFactorWordShown = false; return null; }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  wordRow.dataset.row13scent = frame.scentClass;
+  wordRow.style.display = "flex";
+  wordRow.style.alignItems = "center";
+  wordRow.style.gap = "6px";
+  if (acc) { wordRow.style.borderLeft = `3px solid ${acc}`; wordRow.style.paddingLeft = "4px"; }
+  const g = row13GlyphEl("ba2-13-word-glyph", 14);
+  row13PaintGlyph(g, frame);
+  wordRow.appendChild(g);
+  if (!row13XFactorWordShown) { row13XFactorWordShown = true; row13Touch("word"); }
+  return frame;
+}
+function row13XFactorFire(source) {
+  const facts = row13XFactorFacts();
+  const frame = row13XFactorShapeFrame(facts);
+  if (!frame) return null;
+  const nowMs = Date.now();
+  const rec = row13XFactorRecord(row13XFactorRec, nowMs, source);
+  if (!rec) return null;
+  const opening = !row13XFactorRec;
+  row13XFactorRec = rec;
+  row13XFactorFrameNow = frame;
+  if (source === "grant" && opening) {
+    const notes = row13XFactorVoice(facts.welcomeState, facts.multiplier, typeof scentPadHz === "function" ? scentPadHz(frame.scentClass) : null);
+    row13XFactorVoiceLast = notes ? { welcomeState: facts.welcomeState, multiplier: facts.multiplier, notes } : null;
+    if (notes && typeof sfx !== "undefined" && sfx && typeof sfx.tone === "function") {
+      for (const n of notes) sfx.tone(n.hz, { type: "sine", peak: n.peak, decay: n.decay, delay: n.delay });
+      if (sfx.stats && sfx.ctx && !sfx.muted) sfx.stats.r13Voice = (sfx.stats.r13Voice || 0) + 1;
+    }
+  }
+  const time = row13XFactorTimeFrame(row13XFactorRec, nowMs, typeof epochEE === "function" ? epochEE : null);
+  row13RenderXFactor(frame, time);
+  return frame;
+}
+function row13XFactorApply(source, facts) {
+  const a = row13XFactorApplication(source, xfState.creditMultiplier, facts);
+  if (!a || !row13XFactorRec) return null;
+  const frame = row13XFactorFire(source);
+  if (frame && a.touch) row13Touch(source);
+  return frame;
+}
+function row13StepXFactor(now) {
+  if (!row13XFactorRec) {
+    if (row13XFactorGranted(xCopyLineNow())) return row13XFactorFire("grant");
+    return null;
+  }
+  if (typeof document !== "undefined") {
+    const b = document.getElementById("board");
+    if (!b || b.style.display === "none") row13XFactorWordShown = false;
+  }
+  const frame = row13XFactorShapeFrame(row13XFactorFacts()) || row13XFactorFrameNow;
+  if (!frame) return null;
+  row13XFactorFrameNow = frame;
+  const time = row13XFactorTimeFrame(row13XFactorRec, Date.now(), typeof epochEE === "function" ? epochEE : null);
+  if (!time) return null;
+  row13RenderXFactor(frame, time);
+  return frame;
+}
+// ROW13-RUNTIME-END
 
 async function enterRealmGravity(realmId) {
   state.realmSince = performance.now(); // entry restarts the warp dwell (demo18)
@@ -89541,6 +89907,7 @@ function updatePlayer(dt) {
     if (prize.won && prize.credits > 0) { sfx.creditFanfare(); showCreditGet(prize.credits); } // EE 2249 (item 9): the prize credits land as an event
     if (prize.won) m5Seam(89, "ui", "accept"); // M5 (EE 2869) row 89: the draw's award is a seating - the key's ring, at the award
     if (prize.won && prize.credits > 0) m4bTouch(89, {}); // M4b (EE 2876): row 89 — the draw's prize claimed, beside the shipped fanfare
+    row13XFactorApply("draw", prize); // ROW13 (EE 4193): the x-factor multiplier's own application at the daily prize -- renews the grant's session record (Ti) and sounds the row's touch on a multiplied prize (To)
     toast(prize.won
       ? `You found the place of the day — and the day's prize is yours: ${prize.credits} credit${prize.credits === 1 ? "" : "s"}, in your purse.`
       : "You found the place of the day — it's on the board.", 7000);
@@ -95461,6 +95828,7 @@ function renderBoard() {
       rowEl.append(lab, v);
       return rowEl;
     }));
+    row13DecorateBoard(bsEl); // ROW13 (EE 4193): the Word line wears the grant's class (Sm) and glyph (Ta); its presentation sounds the row's touch (To)
   }
   const row = (r, me) =>
     `<div class="realmrow ${me ? "here" : ""}"><span class="realmname2">${r.name}</span>` +
@@ -99782,6 +100150,7 @@ function animate() {
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
+  row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -100353,6 +100722,7 @@ function ecoTick() {
   if (minted.creditsMinted) { coinFloater(`+${minted.creditsMinted} credit${minted.creditsMinted === 1 ? "" : "s"}`, scentSurfaceClass("credit")); sfx.creditFanfare(); showCreditGet(minted.creditsMinted); }
   if (minted.tokensMinted) candLegsSm(108, scentSurfaceClass("coin")); // CAND-LEGS-1 (EE 3007): row 108's Sm leg at the coin's arrival (the floater + coinDrop line above)
   if (minted.creditsMinted) candLegsSm(108, scentSurfaceClass("credit")); // CAND-LEGS-1 (EE 3007): row 108's Sm leg at the credit's arrival (the floater + creditFanfare line above)
+  row13XFactorApply("accrue", minted); // ROW13 (EE 4193): the x-factor multiplier's own application at accrual -- renews the grant's session record (Ti) and, when a whole multiplied credit lands, sounds the row's touch (To)
   if (minted.tokensMinted || minted.tokensSpewed || minted.creditsMinted) syncHud();
   // The ladder's one grant: the Deep Stone quest gives the hat in
   // the world (sub.hatGranted); the ladder writes it down so it
@@ -101379,6 +101749,10 @@ window.NOVA_FOX3 = {
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
   crossRetryTime35: () => row35TimeLast || null, // ROW35 (EE 4193): the Ti frame -- the follow-up's own session record, readable in play
   crossingRetryAt35: () => crossingRetryAt, // ROW35 (EE 4193): M2 §2.4's carrier -- the moment the retry is due, null when none is armed
+  xfactorShape13: () => row13XFactorShapeLast || null, // ROW13 (EE 4193): the Sm+Ta frame the x-factor surface last drew, readable in play
+  xfactorTime13: () => row13XFactorTimeLast || null, // ROW13 (EE 4193): the Ti frame -- the grant's own session record, readable in play
+  xfactorVoice13: () => row13XFactorVoiceLast || null, // ROW13 (EE 4193): the So figure the granted read-back sounded, readable in play
+  xfactorTouch13: () => row13XFactorTouchLast || null, // ROW13 (EE 4193): the To frame the last Word-line / multiplied-credit contact resolved, readable in play
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
