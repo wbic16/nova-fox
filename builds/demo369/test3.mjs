@@ -26083,5 +26083,11 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   await leashCoolPins(check, import.meta.url);
 }
 
+// --- AAA stalker pause crouch (minion quality): PIN-STALK-* ---
+{
+  const { stalkCrouchPins } = await import("./stalk-crouch-pins.mjs");
+  await stalkCrouchPins(check, import.meta.url);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

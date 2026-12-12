@@ -17290,6 +17290,12 @@ function syncMonsterMeshes(dt) {
           mesh.userData.recoverySpent = spent;
         }
       }
+      // A stalker's planted pause used to be invisible: pace 0, same
+      // silhouette. The crouch is mesh-only. The flicker stays still.
+      if ((m.stalkPauseTicks || 0) > 0 && m.kind !== "flicker") {
+        mesh.scale.y *= 0.84;
+        mesh.userData.stalkCrouch = true;
+      } else mesh.userData.stalkCrouch = false;
       if (sleepT) { mesh.rotation.y += sleepT.yaw; mesh.rotation.z += sleepT.roll + sleepT.sway; } // ACTIVE SLEEP (EE 3050): the stir — mesh-only, under a second, then the breath goes on
       if (m.kind === "withe") syncWithe(m, mesh, now, dt); // KEYFRAME-ANIM (EE 3052): the withe's locomotion / action / sleep cycles
       if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
