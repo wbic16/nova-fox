@@ -46,3 +46,15 @@ Harness `cdp_test3.mjs` on a rebuild of this tree: 208 passed, 4 failed, 118 not
 Harness on a rebuild: 333 passed, 4 failed, 0 not run. Three are the veer-probe WALL-WEDGE trio, identical to the unmodified index.html (closest 1.175, lat 1.200). The fourth, "crossing applies Ashfall's own palette", passed on the iteration-1 rebuild of this branch and on the unmodified index.html; hit-stop does not touch palettes. Recorded as a one-run harness flake.
 
 **Ranked gaps after this pass.** Death collapse, lunge ground ring, invisible contact dwell, quiet recovery, generic strike noise, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
+
+## Iteration 3 — death collapse
+
+**Change.** When `alive` flips false the mesh used to leave the same frame. `poseDeathCollapse` holds it for 640 ms and plays GROK-1C's SHRINK through `shapeRecipe` and `m6VoxelVerbFrame`, tilted as it shrinks, opacity falling with the scale. One class-pad note at half pitch, flicker exempt. The fight clock is not read. After the window the existing mesh cleanup removes it.
+
+**Before / after.** Every kind that can die (the whole cast except a wisp that is never struck out — the wisp still collapses if it is) now shrinks out instead of popping. The scar block is unchanged.
+
+**Tests.** `node test3.mjs`: 4430 passed, 77 failed, the same missing-baseline set. `PIN-DCOLL-1` and `PIN-DCOLL-2` passed.
+
+Harness: 208 passed, 4 failed, 118 not run. The four are the veer-probe WALL-WEDGE trio (closest 1.175, lat 1.200) and the CDP timeout that truncates the straight probe — the same set as the unmodified index.html and as iteration 1. No new failure name.
+
+**Ranked gaps after this pass.** Lunge ground ring, invisible contact dwell, quiet recovery, generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
