@@ -77644,6 +77644,115 @@ function row9FlightRecord(startedAtMs, flights, flightAtMs, nowMs) {
   return { openedAt: opened, flights: n + 1, flightAt: now };
 }
 // ROW9SMTATI-END
+
+// ROW10SMTATI-BEGIN
+// ---------- ROW 10 (EE 4186): Portal codes --
+// the missing smell->colour (Sm), taste->shape (Ta) and
+// TIME (Ti) legs. Census (EE 3080, PACKET-1): Si the
+// crossing is logged and announced at doCross; So the
+// code's key-in ticks sound at OPEN (sfx.travelOpen in
+// openRift, TRAVEL-VOCAB EE 3272) and the crossing's
+// travel sound rides it; To m4Touch(10) at doCross --
+// M4_ROWS[10] A4 / surface, "the keyed code's entry
+// contact". Three legs were short, all on the code
+// crossing itself:
+//   Sm -- the rift ring and bore tints are S-GLIMMER
+//   but belong to the rift machinery (row 23 / rift
+//   rows); the code crossing added no class of its
+//   own. Now the crossing resolves the class of the
+//   ground it lands on: the landing's own ground
+//   block, read at the landing by row10GroundBlockName
+//   (the Row 119 read), through GROK-1B's block table
+//   (scentClassForBlock) -- and wears the hex from
+//   SCENT_CLASSES itself, never hand-written, never a
+//   state-marked class, no new block-table row (the
+//   Row 88/106/112/113/119 derivation: the ground under
+//   the event names its scent). Rejected: crediting
+//   the rift's S-GLIMMER (the census refused it as the
+//   rift machinery's, not the code's), and a fixed
+//   block picked by hand (a choice, not a read).
+//   Ta -- per-kind effects were toasts/powerup text
+//   and a realm change; no per-code shape stood. Now
+//   the code's own shape resolves through the M6
+//   resolver itself: shapeRecipe("credit", {twelfths})
+//   -> family ANGULAR, primitive shield-hex, verb
+//   FILL, its twelfths keyed to the code's own
+//   quantity -- the sum of the code's digits (314 ->
+//   8, 666 -> 18, 867 -> 21, 539 -> 17, 168 -> 15:
+//   the codes the census names stay distinct), capped
+//   at twelve twelfths with the sum itself riding the
+//   frame uncapped. The frame is DRAWN on the HUD by
+//   row10RenderPortal (the runtime block below) as
+//   the ba2-10 glyph in #topleft, never data-only.
+//   Ti -- the arrival effects are one-shot events;
+//   no time carrier existed. Now the code crossings
+//   keep their OWN session record (the row 109 / row
+//   64 / row 9 idiom: session-only, in memory, never
+//   stored): the moment the first code crossing lands
+//   this visit, and one renewal per later code
+//   crossing, fired by row10PortalFire in doCross
+//   beside state.lastPortal's own write.
+//   row10PortalTimeFrame reads that record against
+//   the live epoch clock (epochEE, world.js): the
+//   record ages, its opening epoch is named, its
+//   crossing count stands, and its phase fills across
+//   ROW10_TICK_MS since the last code crossing. The
+//   time frame is rendered on the HUD beside the
+//   glyph, as row 9's line renders its own.
+// Pure (no DOM, no THREE, no clock of its own): the
+// callers supply the crossing's facts, the record, the
+// times and the epoch reader. No portal, realm, eco or
+// travel number moves -- the facts are read, never written.
+const ROW10_SMTATI = { row: 10, legs: "Sm+Ta+Ti",
+  site: "the portal-code crossing itself: doCross converts a portal target to a realm crossing carrying code+kind, writes state.lastPortal and sounds m4Touch(10); row10PortalFire fires on the line after that contact line, row10RenderPortal draws the ba2-10 glyph and the ba2-10-time line into #topleft from row10PortalShapeFrame (the landing block's class, the code's digit sum) and row10PortalTimeFrame (the code-crossing session record); row10StepPortal in animate() ages the time line" };
+const ROW10_TICK_MS = 8000; // DERIVED: the portal crossing's own arrival window -- the 8000 ms toast window doCross speaks its arrival and portal-kind lines in: one crossing's first reading stands for one window, and the phase fills across it (the row 109 / row 9 derivation)
+function row10PortalScentClass(block) {
+  if (typeof block !== "string" || !block) return null;
+  const cls = scentClassForBlock(block);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row10PortalHex(block) {
+  const cls = row10PortalScentClass(block);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row10PortalShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.block !== "string" || !st.block) return null;
+  const code = Number(st.code);
+  if (!Number.isFinite(code) || code < 0 || Math.floor(code) !== code) return null;
+  const cls = row10PortalScentClass(st.block);
+  if (!cls) return null;
+  const digitSum = String(code).split("").reduce((a, d) => a + (d.charCodeAt(0) - 48), 0);
+  const twelfths = Math.min(12, digitSum);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row10PortalHex(st.block),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, digitSum, code, block: st.block, kind: typeof st.kind === "string" ? st.kind : null };
+}
+function row10PortalTimeFrame(startedAtMs, crossings, crossAtMs, nowMs, eeOf) {
+  const opened = Number(startedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let n = Math.floor(Number(crossings) || 0); if (!(n > 0)) n = 0;
+  const crossAt = Number.isFinite(Number(crossAtMs)) && Number(crossAtMs) > 0 ? Number(crossAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - crossAt) / ROW10_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, crossings: n, phase,
+    nextS: Math.max(0, Math.ceil((ROW10_TICK_MS - (now - crossAt)) / 1000)), seamMs: ROW10_TICK_MS };
+}
+function row10PortalRecord(startedAtMs, crossings, crossAtMs, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  const opened = Number.isFinite(Number(startedAtMs)) && Number(startedAtMs) > 0 ? Number(startedAtMs) : now;
+  let n = Math.floor(Number(crossings) || 0); if (!(n > 0)) n = 0;
+  return { openedAt: opened, crossings: n + 1, crossAt: now };
+}
+// ROW10SMTATI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -90923,6 +91032,120 @@ function viewportStep(now) {
   }
 }
 
+// ROW10-RUNTIME-BEGIN
+// ROW 10 (EE 4186): the portal code crossing's own
+// scent, shape and time, drawn on the HUD.
+// row10PortalFire is called from doCross itself -- on
+// the line after the shipped m4Touch(10) contact line,
+// inside the branch that writes state.lastPortal, the
+// seam the crossing's own legs pass. It opens (or
+// renews) the code crossings' session record through
+// row10PortalRecord, resolves the shape frame from the
+// landing's ground block and the code's digit sum, and
+// row10RenderPortal draws both frames into #topleft
+// (the standing HUD panel): the ba2-10 glyph (dataset
+// shapeFamily / shapeVerb / primitive / twelfths /
+// scentClass, fill height = the frame's FILL measure,
+// the fill wearing the landing class's own accent
+// through scentUiAccent, at the <=0.35 UI-accent cap)
+// and the ba2-10-time line (the record's opening EE,
+// its age, its crossing count, and a phase bar across
+// the arrival window), and the panel's
+// dataset.row10scent names the class it wears.
+// row10StepPortal rides animate() beside
+// row9StepFlight and re-reads the record each frame so
+// the time line ages in play. Both frames are recorded
+// in row10PortalShapeLast / row10PortalTimeLast and
+// exposed by the portalShape10 / portalTime10 play
+// hooks. Session memory only: no portal, realm, eco or
+// travel state reads the record except the HUD's own
+// rendering. The ground block is the landing's own
+// read at the landing: the block on the fox's ground
+// column (WATER when wet), the same read the travel
+// landing's glyph makes (row 119).
+var row10PortalShapeLast, row10PortalTimeLast;
+var row10PortalStartedAt = null, row10PortalCrossings = 0, row10PortalCrossAt = null;
+var row10PortalGlyph = null, row10PortalFrame = null;
+function row10GroundBlockName() {
+  if (typeof waterNow !== "undefined" && waterNow && waterNow.wet) return "WATER";
+  try {
+    const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
+    const gy = sub.groundHeightAt(state.realm, gx, gz);
+    const id = baseBlockAt(sub, state.realm, gx, gy, gz);
+    const name = Object.keys(BLOCK).find((k) => BLOCK[k] === id);
+    return name || null;
+  } catch (e) { return null; }
+}
+function row10RenderPortal(frame, time) {
+  row10PortalShapeLast = frame;
+  row10PortalTimeLast = time;
+  if (!frame || typeof document === "undefined") return frame;
+  const el = typeof $ === "function" ? $("topleft") : null;
+  if (!el || !el.appendChild) return frame;
+  el.dataset.row10scent = frame.scentClass;
+  let g = row10PortalGlyph;
+  if (!g || g.parentNode !== el) {
+    g = document.createElement("div");
+    g.className = "ba2-10-glyph";
+    g.style.cssText = "position:relative;width:26px;height:26px;margin-top:6px;pointer-events:none;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-10-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    el.appendChild(g);
+    const t = document.createElement("div");
+    t.className = "ba2-10-time";
+    el.appendChild(t);
+    row10PortalGlyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  g.dataset.scentClass = frame.scentClass;
+  const fillEl = g.querySelector ? g.querySelector(".ba2-10-fill") : null;
+  if (fillEl) {
+    const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  const t = el.querySelector ? el.querySelector(".ba2-10-time") : null;
+  if (t && time) {
+    t.textContent = `Portal codes since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - ${time.crossings} ${time.crossings === 1 ? "crossing" : "crossings"}, last code ${frame.code}.`;
+    const bar = document.createElement("div");
+    bar.className = "ba2-10-phase";
+    bar.style.cssText = "height:3px;background:rgba(207,224,255,0.9);";
+    bar.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(bar);
+  }
+  return frame;
+}
+function row10PortalFire(code, kind, now) {
+  const block = row10GroundBlockName();
+  if (!block) return null;
+  const frame = row10PortalShapeFrame({ block, code, kind });
+  if (!frame) return null;
+  const nowMs = Date.now();
+  const rec = row10PortalRecord(row10PortalStartedAt, row10PortalCrossings, row10PortalCrossAt, nowMs);
+  if (rec) { row10PortalStartedAt = rec.openedAt; row10PortalCrossings = rec.crossings; row10PortalCrossAt = rec.crossAt; }
+  row10PortalFrame = frame;
+  const time = row10PortalTimeFrame(row10PortalStartedAt, row10PortalCrossings, row10PortalCrossAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  row10RenderPortal(frame, time);
+  return frame;
+}
+function row10StepPortal(now) {
+  if (row10PortalStartedAt === null || !row10PortalFrame) return null;
+  const nowMs = Date.now();
+  const time = row10PortalTimeFrame(row10PortalStartedAt, row10PortalCrossings, row10PortalCrossAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  if (!time) return null;
+  row10RenderPortal(row10PortalFrame, time);
+  return row10PortalFrame;
+}
+// ROW10-RUNTIME-END
+
 function doCross(target, opts = {}) {
   flashPortal();
   // Portal codes (the EE ~1395 Workshop seam, generalized
@@ -90954,7 +91177,8 @@ function doCross(target, opts = {}) {
     if (target.code) {
       state.lastPortal = { code: target.code, kind: target.kind };
       // TRAVEL-VOCAB (EE 3272): the code's key-in ticks sound at OPEN (openRift), and the crossing lands in ARRIVE below — no portal sound on the crossing itself
-      m4Touch(10, { surface: landingSurfaceMaterial() }); m4Touch(23, { surface: landingSurfaceMaterial() }); m4Touch(119, { surface: landingSurfaceMaterial() }); // M4 (EE 2869): rows 10 (the keying hand), 23 (the far-end landing), 119 (a travel landing) — contact beside Q3's travel sound
+      m4Touch(10, { surface: landingSurfaceMaterial() }); m4Touch(23, { surface: landingSurfaceMaterial() }); m4Touch(119, { surface: landingSurfaceMaterial() });
+      row10PortalFire(target.code, target.kind, performance.now()); // ROW10 (EE 4186): the code crossing's own Sm+Ta+Ti legs fire at its own crossing, beside state.lastPortal's write // M4 (EE 2869): rows 10 (the keying hand), 23 (the far-end landing), 119 (a travel landing) — contact beside Q3's travel sound
       sub.log("portal", realmName(state.realm),
         `portal code ${target.code} (${target.kind}) crossed`);
     }
@@ -96877,6 +97101,7 @@ function animate() {
   stepThermal(now); // XS-1 (F-GAME-77): the thermal field rides the frame
   row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
   row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
+  row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -98470,7 +98695,9 @@ window.NOVA_FOX3 = {
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
-  flightTime9: () => row9FlightTimeLast || null, // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  flightTime9: () => row9FlightTimeLast || null,
+  portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
+  portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
