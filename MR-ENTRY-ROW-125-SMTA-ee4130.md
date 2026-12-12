@@ -1,0 +1,17 @@
+# MR-ENTRY — Row 125 Sm+Ta (EE 4130, producer)
+
+Branch `ee4130-row125-smta` — ONE commit, 9 files (the Row 119 file set mirrored): builds/demo369/game3.js, builds/demo369/test3.mjs, builds/demo369/row125smta-pins.mjs, builds/demo369/_built_module3.mjs, builds/demo369/index.html, builds/demo369/lite.html, row125smta-pins.mjs (branch root), MR-ENTRY-ROW-125-SMTA-ee4130.md, DIAGNOSIS-ROW-125-SMTA-ee4130.md. Base: origin/exo aeccf8ce2bf1affaaaaf0fc180f126a352f70ec9 (NF_SHIP_EE:4128). Producer only: not merged, not stamped, not staged/deployed.
+
+## What lands
+- **Sm (NEW):** `row125ThreatScentClass(kind)` = `scentClassFor(kind)` through GROK-1B's kind table, hex from `SCENT_CLASSES`, state-marked refused, no hand hex, no new table row. The kind is the presenting monster's own, fired at the threat-presentation first edge — NOT the aggro danger lerp (the census's failed partial: it follows aggro heat and recent hits, and a merely engaged thing presents with no colour change). Drawn as the threat glyph's fill via `scentUiAccent`.
+- **Ta (NEW):** `row125ThreatShapeFrame({kind, presenting})` via `shapeRecipe("monster:"+kind)` through the M6 resolver — family BEAST, primitive monster-<kind>, the kind's own silhouetteKey (the Row 56/59 precedent; the M6_SILHOUETTE_KEYS strings alone were data-only) — verb FILL keyed to the row's own quantity: the number of monsters currently presenting threat, counted from the threatPresented record the threat code itself keeps (twelfths = min(12, max(1, floor(presenting))); the count rides the frame uncapped). Drawn as a DOM glyph (`ba2-125-glyph`, top:12% — the bottom slots are taken in order through travel119 at 84% and a bottom:94% glyph would crowd the canvas edge; named deviation) by `row125RenderThreat`/`row125StepThreat`, fading over ROW125_FLASH_MS=600, recorded in `row125ThreatLast` + glyph dataset + `threat125` play hook beside travel119.
+- **Fire seam:** one following line after the shipped signatureVoice line at the stance's first edge in syncMonsterMeshes (`row125ThreatFire(m.kind, performance.now())`, guarded by `typeof row125ThreatFire === "function"`, inside the same first-edge branch) — once per presentation, re-armed when the stance ends; shipped lines byte-identical, guard-pinned (PIN-R125-G).
+- **Scope:** Sm+Ta only. Si/So/To/Ti mechanisms untouched (the stance pose per frame, the signature voice at the first edge, m4Touch(125) at the first authored hit, and the stance's engaged/aggro following stand byte-identical in behaviour). world.js untouched.
+
+## Pins
+PIN-R125-0..4 (legs), PIN-R125-G (guard: shipped threat legs stand), PIN-R125-B/BG (fail-on-baseline vs demo368: legs FAIL by name, guard PASS). +8 pins over baseline.
+
+## Consumer notes
+- Merge FF from aeccf8c if exo has not moved. Unit gate expect baseline+8. Rule 18: strict six-channel re-score of Row 125 in the ship entry — Sm NEW + Ta NEW as above; Si/So/To/Ti re-verify standing at their shipped seams. Expected headline 73/129 → 74/129 if both legs hold strict.
+- Known cosmetic class (prior rows): the `threat125` hook line may carry the earlier rows' hook comments after its own — comment-only, no code effect.
+- Two TEST-stage fixes are baked into the single commit and named in DIAGNOSIS deviations 3–4: the presenting count uses Map.forEach (a literal `for (` in the runtime block breaks the smallone-dodge source pin's slice scan), and the pure block's comments name the seam "signatureVoice" without the `sfx.` prefix (the P12 Q4 guard scans the Q4 block for that token).

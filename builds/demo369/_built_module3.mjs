@@ -73274,6 +73274,94 @@ function row119TravelShapeFrame(input) {
 }
 // ROW119SMTA-END
 
+// ROW125SMTA-BEGIN
+// ---------- ROW 125 (EE 4130): Gameplay #2, CX5-2
+// The Threat Presents -- the missing smell->colour
+// (Sm) and taste->shape (Ta) legs. Census
+// (PACKET-6): Si/So/To/Ti present on the feature's
+// own seams -- monsterThreatStance lean/crouch/shift
+// applied per frame in syncMonsterMeshes (Si),
+// signatureVoice at the stance's first edge
+// (So), m4Touch(125) on the first authored hit per
+// monster id in m4HurtContact (To), and the stance
+// following engaged/aggro and reengageTicks over
+// the fight (Ti). Two legs were short:
+//   Sm -- the only colour at a presentation was the
+//   danger lerp, which follows m.aggro (heat) and
+//   recent hits only: a thing that is merely engaged
+//   shows the threat stance with no colour change,
+//   and the lerp's S-DANGER is a state, shared by
+//   aggro and every hit -- the census refused it as
+//   the failed partial. This row's own subject is
+//   the presenting monster itself, and its own stuff
+//   is its kind: GROK-1B's kind table names that
+//   stuff, kind by kind. So the presenting body
+//   answers in its OWN class at the presentation
+//   itself: row125ThreatScentClass(kind) =
+//   scentClassFor(kind), the hex from SCENT_CLASSES
+//   itself, never hand-written, never a state-marked
+//   class, no new kind-table row. NOT the aggro
+//   danger lerp. Rejected: the danger class itself
+//   (a state, not the kind's own class), a block
+//   class (the threat presents no ground), and a
+//   surface class (no presentation surface stands
+//   in that table).
+//   Ta -- M6_SILHOUETTE_KEYS are strings, data-only,
+//   and the stance crouch/lean is Si. Now the
+//   presenting kind's own silhouette is resolved
+//   through the M6 resolver itself:
+//   shapeRecipe("monster:"+kind) -> family BEAST,
+//   primitive monster-<kind>, the kind's own
+//   silhouette key (the Row 56/59 precedent), with
+//   verb FILL whose twelfths measure is keyed to
+//   the feature's own quantity: the number of
+//   monsters currently presenting threat, the count
+//   the threat record itself keeps (threatPresented,
+//   the M5b rows 59+125 record: one twelfth per
+//   presenting monster, capped at twelve; the count
+//   itself rides the frame uncapped, and never
+//   below one twelfth, because the presenting
+//   monster being framed is itself presenting).
+//   TURN (a token's facing), SHRINK (consumed/eaten),
+//   NOTCH (stale/owed), SPLIT (broken/spent) are not
+//   threat states. No sixth verb. The frame is a
+//   RENDERING measure only: no stance, damage or
+//   economy number moves -- the facts are read,
+//   never written. Pure (no DOM, no THREE, no
+//   clock): the caller supplies the kind and the
+//   presenting count.
+const ROW125_SMTA = { row: 125, legs: "Sm+Ta",
+  site: "the threat presentation in syncMonsterMeshes (monsterThreatStance's first edge, beside signatureVoice): row125ThreatFire fires on the line after the shipped signatureVoice line; drawn by row125StepThreat beside row119StepTravel" };
+const ROW125_FLASH_MS = 600; // DERIVED: the threat glyph's fade -- longer than the presentation's own voice edge, short enough to clear before the next presentation crowds it
+function row125ThreatScentClass(kind) {
+  if (typeof kind !== "string" || !kind) return null;
+  const cls = scentClassFor(kind);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row125ThreatHex(kind) {
+  const cls = row125ThreatScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row125ThreatShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.kind !== "string" || !st.kind) return null;
+  if (typeof st.presenting !== "number" || !isFinite(st.presenting) || st.presenting < 0) return null;
+  const cls = row125ThreatScentClass(st.kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + st.kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const presenting = Math.floor(st.presenting);
+  const filledSegments = Math.min(12, Math.max(1, presenting));
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row125ThreatHex(st.kind),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    presenting, kind: st.kind };
+}
+// ROW125SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -84099,6 +84187,7 @@ function syncMonsterMeshes(dt) {
       if (stance97.active && !threatPresented.get(m.id)) {
         threatPresented.set(m.id, true);
         sfx.signatureVoice(m.kind, Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI);
+        if (typeof row125ThreatFire === "function") row125ThreatFire(m.kind, performance.now()); // ROW125 (EE 4130): the threat presentation's own Sm+Ta legs fire at its own first edge
       } else if (!stance97.active && threatPresented.get(m.id)) threatPresented.set(m.id, false);
       if (stance97.active) {
         mesh.rotation.z -= stance97.leanRad;
@@ -87715,6 +87804,89 @@ function row119StepTravel(now) {
   g.style.opacity = String(1 - age / ROW119_FLASH_MS);
 }
 // ROW119-RUNTIME-END
+
+// ROW125-RUNTIME-BEGIN
+// ROW 125 (EE 4130): the threat presentation's own-class
+// glyph. Fired from the presentation itself -- on the line
+// after its shipped signatureVoice line at the stance's
+// first edge in syncMonsterMeshes, the seam the row's own
+// legs pass (the stance pose, the signature voice, the
+// threat record) -- keyed to the presenting monster's own
+// kind and to the number of monsters currently presenting
+// threat, the count the threat record (threatPresented)
+// itself keeps, and drawn over the canvas as a glyph
+// wearing that class's hex as its fill (Sm) with the fill
+// height the frame's FILL measure (Ta). The glyph stands
+// at a top slot: the bottom slots are taken in order
+// (stride88 14%, swing92 24%, strike93 34%, fold100 44%,
+// touch106 54%, fall112 64%, cross113 74%, travel119 84%)
+// and a bottom:94% glyph would crowd the canvas edge, so
+// this row's glyph sits at top:12% where no glyph stands.
+// The glyph fades over ROW125_FLASH_MS and
+// row125StepThreat, called beside row119StepTravel in the
+// frame loop, fades it. The frame is recorded in
+// row125ThreatLast and on the glyph's dataset, exposed by
+// the threat125 play hook. Session memory only: nothing
+// persists; no stance or combat state reads it except the
+// frame's fill.
+const ROW125_SEAMS = {};
+let row125ThreatAt = null;
+var row125ThreatLast;
+let row125Glyph = null;
+function row125PresentingCount() {
+  let n = 0;
+  try { threatPresented.forEach((v) => { if (v) n++; }); } catch (e) { return 0; }
+  return n;
+}
+function row125RenderThreat(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row125Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-125-glyph";
+    g.style.cssText = "position:fixed;left:50%;top:12%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-125-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row125Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-125-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row125ThreatFire(kind, now) {
+  const presenting = Math.max(1, row125PresentingCount());
+  const frame = row125ThreatShapeFrame({ kind, presenting });
+  if (!frame) return null;
+  ROW125_SEAMS[125] = (ROW125_SEAMS[125] || 0) + 1;
+  row125ThreatAt = Number(now) || 0;
+  row125ThreatLast = frame;
+  row125RenderThreat(frame);
+  return frame;
+}
+function row125StepThreat(now) {
+  const g = row125Glyph;
+  if (!g || row125ThreatAt === null) return;
+  const age = (Number(now) || 0) - row125ThreatAt;
+  if (!(age >= 0) || age >= ROW125_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW125_FLASH_MS);
+}
+// ROW125-RUNTIME-END
 
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
@@ -95634,6 +95806,7 @@ function animate() {
   row112StepFall(now); // ROW112 (EE 4113): the landing glyph fades over its own landing window
   row113StepCross(now); // ROW113 (EE 4119): the crossing glyph fades over its own crossing window
   row119StepTravel(now); // ROW119 (EE 4124): the travel glyph fades over its own travel window
+  row125StepThreat(now); // ROW125 (EE 4130): the threat glyph fades over its own threat window
   renderFrame(now, dt);
 }
 
@@ -97034,7 +97207,8 @@ window.NOVA_FOX3 = {
   touch106: () => row106TouchLast || null,
   fall112: () => row112FallLast || null,
   cross113: () => row113CrossLast || null,
-  travel119: () => row119TravelLast || null, // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  travel119: () => row119TravelLast || null,
+  threat125: () => row125ThreatLast || null, // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
