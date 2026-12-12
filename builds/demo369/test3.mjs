@@ -25957,6 +25957,13 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
 // pre-registered ---
 // The pins live in row13sotosmtati-pins.mjs (the
 // row10smtati-pins.mjs precedent). They run on this tree
+
+// --- ROW69SOTOSMTATI (EE 4193): PIN-R69-* -- F-GAME-119
+// mobile presentation, first form (row 69): sound, touch->
+// sound, smell->colour, taste->shape and TIME legs,
+// pre-registered ---
+// The pins live in row69sotosmtati-pins.mjs (the
+// row11tosmti-pins.mjs precedent). They run on this tree
 // (all must pass) and on pristine demo368, the base
 // this item builds on. demo368 gets no added file.
 // There every leg pin (0-6) must FAIL by name and the
@@ -25975,5 +25982,20 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
       !failed.has("PIN-R13-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R13-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
+{
+  const { runRow69SoToSmTaTi } = await import("./row69sotosmtati-pins.mjs");
+  const R = await runRow69SoToSmTaTi(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow69SoToSmTaTi(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R69-0", "PIN-R69-1", "PIN-R69-2", "PIN-R69-3", "PIN-R69-4", "PIN-R69-5", "PIN-R69-6"];
+    check("PIN-R69-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-6)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R69-BG (guard on baseline): pristine demo368 PASSES PIN-R69-G (the shipped first-form CSS, the touch latch and row 75's record are the same on both trees)",
+      !failed.has("PIN-R69-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R69-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

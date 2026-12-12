@@ -78360,6 +78360,168 @@ function row13XFactorTimeFrame(rec, nowMs, eeOf) {
     nextS: Math.max(0, Math.ceil((ROW13_TICK_MS - (now - renewAt)) / 1000)), seamMs: ROW13_TICK_MS };
 }
 // ROW13SOTOSMTATI-END
+// ROW69SOTOSMTATI-BEGIN
+// ---------- ROW 69 (EE 4193): F-GAME-119 mobile
+// presentation, FIRST form (the coarse-pointer phone
+// presentation) -- the missing sound (So), touch->sound
+// (To), smell->colour (Sm), taste->shape (Ta) and TIME
+// (Ti) legs. Census (EE 3080, PACKET-4, demo333): Si
+// LOCATED -- page3.html's (pointer: coarse) gating of
+// #help / #actionbar / the pads' key sublabels (and the
+// body.touch twins of those rules) and the
+// @media (max-width: 680px), (pointer: coarse) phone
+// block (console top sheet, panel restack, wrapped
+// button row), built into index.html. "CSS layout only
+// -- no sound, contact, accent, shape or time mechanism
+// of its own." Si stands as shipped, guard-pinned,
+// never re-booked. Row 75 (the landscape + viewport-grid
+// form, the short-heights block) is a different row and
+// is NOT touched here: this block reads only the first
+// form's two conditions.
+// The form's own state is the two conditions its CSS
+// engages on, read as the stylesheet reads them:
+//   stack -- the phone block's condition, verbatim
+//     ROW69_FORM_Q.stack === MOBILE_PANEL_Q, the query
+//     F-GAME-130/131 already reuse in game3.js;
+//   gate  -- the key-wall gate's condition: a coarse
+//     pointer, OR body.touch latched (exactly the two
+//     selectors that hide #help, #actionbar and
+//     .notepad .key).
+// The form is ENGAGED when either part stands; its own
+// events are the edges of that state: engage (the form
+// puts its dress on), disengage (it takes it off), and
+// restate (both stand engaged, the parts differ).
+//   So -- one sound of the form's own at engage and at
+//   disengage: the shipped held envelope A10 (E-HOLD,
+//   "the held material hums on past the contact") on
+//   the form's own material -- the dress holds -- at
+//   0.3 on engage, 0.15 on disengage. Never per frame.
+//   To -- the form is touch-first: the first real touch
+//   contact after each engagement (a touchstart, the
+//   very contact the body.touch half of the gate reads)
+//   sounds the placement envelope A4 at 0.4 on the same
+//   material -- the finger placed on the form's glass.
+//   Once per engagement, never per tap; a mouse or pen
+//   never sounds it.
+//   Material (both): the form's own substance through
+//   the shipped Q2 block table -- the presentation is
+//   the touch glass, materialForBlockName("GLASS") = M5
+//   glass; no new material, no hand pitch (M5 is
+//   unpitched in Q2).
+//   Sm -- the same glass through the GROK-1B table:
+//   scentClassForBlock("GLASS") = S-COLD ("cold air,
+//   steel, glass"; GROK-1B's alignment rule: glass ->
+//   S-COLD), hex only from SCENT_CLASSES, state-marked
+//   refused. Touch and smell agree on what the form is,
+//   as 1b requires: one material, one colour family.
+//   Worn by the form's chrome (the ba69 chip) at the
+//   <=0.35 UI-accent cap -- a border, never a fill.
+//   Ta -- GROK-1C: the form is a frame that HOLDS the
+//   game's controls in its dress -- family ANGULAR
+//   ("hold, guard, measure"). Its shape is keyed to its
+//   own state with two of 1c's five verbs, on the same
+//   frame in the same place: FILL -- two bands, the
+//   gate band and the stack band, filled by the parts
+//   that stand (0, 1/2, 1); SHRINK -- on disengage the
+//   frame shrinks to nothing across ROW69_SHRINK_MS,
+//   the shipped M6 verb window. No sixth verb, no
+//   swapped primitive. The form is a fixture, not a Q4
+//   item class, so the frame names its family itself
+//   (the ROW-18-TA precedent); Q4_CLASSES and
+//   M6_FAMILIES stand untouched.
+//   Ti -- the form's engagements keep their OWN session
+//   record (the row 109 / 64 / 9 / 10 / 11 idiom:
+//   session-only, never stored): opened at the first
+//   engagement this visit, renewed at each later one.
+//   row69FormTimeFrame reads it against the live epoch
+//   clock (epochEE): opening EE named, age in seconds,
+//   engagement count, and a phase filling across
+//   ROW69_TICK_MS since the last engagement. CSS
+//   transitions are not the carrier; the record is.
+// Pure (no DOM, no THREE, no clock of its own): callers
+// supply the media matches, the latch, the record, the
+// times and the epoch reader. No layout, panel, guide,
+// dock or sheet state is written -- the form's facts are
+// read, never moved.
+const ROW69_SOTOSMTATI = { row: 69, legs: "So+To+Sm+Ta+Ti",
+  site: "the F-GAME-119 first form itself: page3.html's (pointer: coarse) / body.touch gating of #help, #actionbar and .notepad .key and the (max-width: 680px), (pointer: coarse) phone block engage on two conditions; row69FormFire reads them (ROW69_FORM_Q, MOBILE_PANEL_Q's own string) at their matchMedia change events, at the touch contact and each animate() frame (row69StepForm), and on each engage / disengage edge sounds the form's own So (A10 on M5 glass), on the first touch contact of each engagement its own To (A4 on M5 glass), and row69RenderForm draws the ba69 chip -- the S-COLD border (Sm), the ANGULAR FILL / SHRINK frame (Ta) and the engagement record's time line (Ti)" };
+const ROW69_FORM_Q = { stack: "(max-width: 680px), (pointer: coarse)", gate: "(pointer: coarse)" }; // stack: the phone block's own condition (page3.html, MOBILE_PANEL_Q verbatim); gate: the coarse half of the #help / #actionbar / .notepad .key rules (their body.touch half is the latch, read beside it)
+const ROW69_TICK_MS = 420000; // DERIVED: EE_SECONDS (420) x 1000 -- the record is read against epochEE, and the epoch is the clock's own measure; the phase fills across one epoch since the last engagement
+const ROW69_SHRINK_MS = 260; // DERIVED: M6_VOXEL_VERB_MS -- the shipped window a GROK-1C verb plays across; the disengaging frame shrinks across it
+const ROW69_VOICE = { row: 69,
+  so: { action: "A10", engage: 0.3, disengage: 0.15 },
+  to: { action: "A4", force: 0.4 },
+  why: "DERIVED: no M4/M4B row exists for the first form and its CSS has no event; the form's own edges are the events -- engage/disengage hold (A10, E-HOLD: the dress holds, softer as it lifts), the first touch of an engagement placed (A4) -- on the form's own glass through materialForBlockName, never a hand pitch" };
+const ROW69_VERBS = ["SHRINK", "FILL", "NOTCH", "TURN", "SPLIT"]; // GROK-1C's five, the only shape changes; this form uses FILL and SHRINK
+function row69FormState(stackMatch, coarseMatch, touchLatched) {
+  const stack = !!stackMatch, gate = !!coarseMatch || !!touchLatched;
+  const parts = (stack ? 1 : 0) + (gate ? 1 : 0);
+  return { stack, gate, engaged: parts > 0, parts,
+    state: stack && gate ? "full" : stack ? "stack" : gate ? "gate" : "off" };
+}
+function row69FormEdge(prev, cur) {
+  if (!cur || typeof cur !== "object") return null;
+  const was = !!(prev && prev.engaged);
+  if (!was && cur.engaged) return "engage";
+  if (was && !cur.engaged) return "disengage";
+  if (was && cur.engaged && prev.state !== cur.state) return "restate";
+  return null;
+}
+function row69FormScentClass() {
+  const cls = scentClassForBlock("GLASS");
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row69FormHex() {
+  const cls = row69FormScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row69FormMaterial() {
+  return materialForBlockName("GLASS");
+}
+function row69FormVoice(edge) {
+  if (edge !== "engage" && edge !== "disengage") return null;
+  const material = row69FormMaterial();
+  if (!material) return null;
+  return { row: String(ROW69_VOICE.row), leg: "So", edge, material, action: ROW69_VOICE.so.action, force: ROW69_VOICE.so[edge] };
+}
+function row69FormTouchResolve(engaged, touchedThisEngagement, pointerType) {
+  if (!engaged || touchedThisEngagement || pointerType !== "touch") return null;
+  const material = row69FormMaterial();
+  if (!material) return null;
+  return { row: String(ROW69_VOICE.row), leg: "To", material, action: ROW69_VOICE.to.action, force: ROW69_VOICE.to.force };
+}
+function row69FormShapeFrame(st, shrinkElapsedMs) {
+  if (!st || typeof st !== "object") return null;
+  const base = { kind: "shape", family: "ANGULAR", primitive: "form-frame", segments: 2 };
+  if (st.engaged) {
+    const parts = Math.max(0, Math.min(2, Math.floor(Number(st.parts) || 0)));
+    return { ...base, verb: "FILL", filledSegments: parts, fill: parts / 2, bands: { gate: !!st.gate, stack: !!st.stack }, scale: 1, done: false };
+  }
+  const ms = Number(shrinkElapsedMs);
+  if (shrinkElapsedMs == null || !Number.isFinite(ms) || ms < 0) return null;
+  const k = Math.max(0, Math.min(1, ms / ROW69_SHRINK_MS));
+  return { ...base, verb: "SHRINK", filledSegments: 0, fill: 0, bands: { gate: false, stack: false }, scale: 1 - k, done: k >= 1 };
+}
+function row69FormRecord(startedAtMs, engagements, engagedAtMs, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  const opened = Number.isFinite(Number(startedAtMs)) && Number(startedAtMs) > 0 ? Number(startedAtMs) : now;
+  let n = Math.floor(Number(engagements) || 0); if (!(n > 0)) n = 0;
+  return { openedAt: opened, engagements: n + 1, engagedAt: now };
+}
+function row69FormTimeFrame(startedAtMs, engagements, engagedAtMs, nowMs, eeOf) {
+  const opened = Number(startedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let n = Math.floor(Number(engagements) || 0); if (!(n > 0)) n = 0;
+  const at = Number.isFinite(Number(engagedAtMs)) && Number(engagedAtMs) > 0 ? Number(engagedAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - at) / ROW69_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, engagements: n, phase,
+    nextS: Math.max(0, Math.ceil((ROW69_TICK_MS - (now - at)) / 1000)), seamMs: ROW69_TICK_MS };
+}
+// ROW69SOTOSMTATI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -84715,6 +84877,181 @@ function row11StepPortrait(now) {
   return scent;
 }
 // ROW11-RUNTIME-END
+// ROW69-RUNTIME-BEGIN
+// ROW 69 (EE 4193): the F-GAME-119 first form's own sound,
+// touch, scent, shape and time, at the form's own events.
+// row69FormFire(reason, latched) re-reads the form's state
+// (row69FormRead: the ROW69_FORM_Q matchMedia lists -- the
+// phone block's condition, MOBILE_PANEL_Q verbatim, and the
+// coarse half of the key-wall gate -- plus the body.touch
+// latch) and compares it with the last state read. It is
+// called at the form's own events: the two media lists'
+// "change" events (the form engaging or disengaging as the
+// viewport or pointer changes), the touchstart contact
+// (row69FormContact -- the contact the body.touch half of
+// the gate latches on), and once per animate() frame by
+// row69StepForm (which catches the latch and the opening
+// read; a repeated read with no edge is a no-op). On an
+// edge: engage opens or renews the engagements' session
+// record (row69FormRecord) and queues the form's So voice
+// (A10 hold on M5 glass, 0.3); disengage queues the softer
+// hold (0.15) and starts the frame's SHRINK; restate only
+// redraws the FILL. The first real touch contact after
+// each engagement queues the form's To (A4 placement on M5
+// glass, 0.4) -- once per engagement, never per tap.
+// Queued voices play from row69StepForm at the first frame
+// the shipped kit can sound (sfx.ctx running: audio unlocks
+// on the first gesture), through sfx.impactSound, counted
+// in sfx.stats.r69FormRows (So) and r69TouchRows (To).
+// row69RenderForm draws the ba69 chip (fixed, top-right,
+// pointer-events none, shown only while the form is
+// engaged or shrinking away): its border wears the S-COLD
+// accent through scentUiAccent at the <=0.35 cap (Sm; the
+// chip's dataset.row69scent names the class), a 22 px
+// canvas carries the ANGULAR frame -- gate band over stack
+// band, FILLed by the parts that stand, SHRINKing on
+// disengage (Ta; dataset.row69verb names the verb) -- and
+// the ba69-time line reads the record against epochEE with
+// a phase bar across ROW69_TICK_MS (Ti). The frames are
+// recorded in row69Form*Last and exposed by the touchFormState69
+// / touchFormScent69 / touchFormShape69 / touchFormTime69 / touchFormVoice69 /
+// touchFormTouch69 play hooks. Session memory only: no layout,
+// guide, dock, sheet or panel state reads or writes the
+// record; the stylesheet's rules stand byte-identical.
+var row69FormLast = null, row69FormScentLast, row69FormShapeLast, row69FormTimeLast, row69FormVoiceLast, row69FormTouchLast;
+var row69FormStartedAt = null, row69FormEngagements = 0, row69FormEngagedAt = null;
+var row69FormTouched = false, row69FormShrinkAt = null, row69FormQueue = [];
+var row69FormMq = null, row69FormDrawKey = "";
+function row69FormEnqueue(a) {
+  row69FormQueue.push(a);
+  if (row69FormQueue.length > 4) row69FormQueue.shift(); // a silent page (audio never unlocked) keeps only the latest edges, never a growing backlog
+}
+function row69FormRead(latched) {
+  if (typeof window === "undefined" || !window.matchMedia) return null;
+  if (!row69FormMq) {
+    row69FormMq = { stack: window.matchMedia(ROW69_FORM_Q.stack), gate: window.matchMedia(ROW69_FORM_Q.gate) };
+    for (const k of ["stack", "gate"]) {
+      const mq = row69FormMq[k];
+      if (mq && mq.addEventListener) mq.addEventListener("change", () => row69FormFire("media"));
+      else if (mq && mq.addListener) mq.addListener(() => row69FormFire("media"));
+    }
+  }
+  const touched = !!latched || !!(document.body && document.body.classList.contains("touch"));
+  return row69FormState(row69FormMq.stack.matches, row69FormMq.gate.matches, touched);
+}
+function row69FormFire(reason, latched) {
+  const cur = row69FormRead(latched);
+  if (!cur) return null;
+  const edge = row69FormEdge(row69FormLast, cur);
+  row69FormLast = cur;
+  if (!edge) return null;
+  if (edge === "engage") {
+    const rec = row69FormRecord(row69FormStartedAt, row69FormEngagements, row69FormEngagedAt, Date.now());
+    if (rec) { row69FormStartedAt = rec.openedAt; row69FormEngagements = rec.engagements; row69FormEngagedAt = rec.engagedAt; }
+    row69FormTouched = false;
+    row69FormShrinkAt = null;
+  } else if (edge === "disengage") {
+    row69FormShrinkAt = performance.now();
+  }
+  const v = row69FormVoice(edge);
+  if (v) { row69FormVoiceLast = { ...v, reason: String(reason || "") }; row69FormEnqueue(v); }
+  row69FormDrawKey = "";
+  row69RenderForm(performance.now());
+  return edge;
+}
+function row69FormContact(e) {
+  const pt = e && e.pointerType ? e.pointerType : "touch"; // a touchstart is a touch contact by definition
+  row69FormFire("touch", true); // this very contact latches body.touch (the shipped once-listener runs after this one)
+  const a = row69FormTouchResolve(!!(row69FormLast && row69FormLast.engaged), row69FormTouched, pt);
+  if (!a) return null;
+  row69FormTouched = true;
+  row69FormTouchLast = a;
+  row69FormEnqueue(a);
+  return a;
+}
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("touchstart", row69FormContact, { capture: true, passive: true });
+}
+function row69FormSound(a) {
+  if (!a || typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) {
+    const key = a.leg === "To" ? "r69TouchRows" : "r69FormRows";
+    sfx.stats[key] = sfx.stats[key] || {};
+    sfx.stats[key][a.row] = (sfx.stats[key][a.row] || 0) + 1;
+  }
+  return r;
+}
+function row69RenderForm(now) {
+  const st = row69FormLast;
+  const shrinkMs = row69FormShrinkAt === null ? null : now - row69FormShrinkAt;
+  const shape = st ? row69FormShapeFrame(st, shrinkMs) : null;
+  const cls = row69FormScentClass();
+  const scent = cls ? { scentClass: cls, hex: row69FormHex(), state: st ? st.state : null } : null;
+  const time = row69FormTimeFrame(row69FormStartedAt, row69FormEngagements, row69FormEngagedAt, Date.now(), typeof epochEE === "function" ? epochEE : null);
+  row69FormShapeLast = shape; row69FormScentLast = scent; row69FormTimeLast = time;
+  if (typeof document === "undefined" || !document.body) return shape;
+  const key = shape ? `${shape.verb}|${shape.filledSegments}|${shape.scale.toFixed(2)}|${time ? time.ageS : "-"}|${time ? Math.round(time.phase * 100) : "-"}` : "none";
+  if (key === row69FormDrawKey) return shape;
+  row69FormDrawKey = key;
+  let chip = typeof $ === "function" ? $("ba69-form") : null;
+  if (!shape || shape.done) { if (chip) chip.style.display = "none"; return shape; }
+  if (!chip) {
+    chip = document.createElement("div");
+    chip.id = "ba69-form";
+    chip.className = "ba69-form";
+    chip.style.cssText = "position:fixed;top:6px;right:6px;z-index:12;display:flex;align-items:center;gap:6px;padding:3px 7px;border-radius:2px;background:rgba(0,8,20,0.72);color:#e8f6ff;font-size:calc(10.5px * var(--nf-text, 1));line-height:1.2;pointer-events:none;max-width:60vw;";
+    const cv = document.createElement("canvas");
+    cv.className = "ba69-shape"; cv.width = 22; cv.height = 22;
+    cv.style.cssText = "width:22px;height:22px;flex:0 0 22px;";
+    const t = document.createElement("div");
+    t.className = "ba69-time";
+    chip.appendChild(cv); chip.appendChild(t);
+    document.body.appendChild(chip);
+  }
+  chip.style.display = "flex";
+  if (scent) {
+    const acc = typeof scentUiAccent === "function" ? scentUiAccent(scent.scentClass) : null;
+    if (acc) chip.style.border = `1px solid ${acc}`;
+    chip.dataset.row69scent = scent.scentClass;
+  }
+  chip.dataset.row69state = st ? st.state : "off";
+  chip.dataset.row69verb = shape.verb;
+  const cv = chip.querySelector(".ba69-shape");
+  const g = cv && cv.getContext ? cv.getContext("2d") : null;
+  if (g) {
+    g.clearRect(0, 0, 22, 22);
+    g.save();
+    g.translate(11, 11); g.scale(shape.scale, shape.scale); g.translate(-11, -11);
+    g.strokeStyle = "#cfe0ff"; g.fillStyle = "#cfe0ff"; g.lineWidth = 1.5;
+    g.strokeRect(3.5, 2.5, 15, 17); // the frame: square-cornered (ANGULAR -- it holds)
+    g.lineWidth = 1;
+    g.strokeRect(6, 5, 10, 5); g.strokeRect(6, 12, 10, 5); // gate band over stack band
+    if (shape.bands.gate) g.fillRect(6, 5, 10, 5);
+    if (shape.bands.stack) g.fillRect(6, 12, 10, 5);
+    g.restore();
+  }
+  const t = chip.querySelector(".ba69-time");
+  if (t && time) {
+    t.textContent = `Touch form since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} - ${time.engagements} ${time.engagements === 1 ? "engagement" : "engagements"}`;
+    const ph = document.createElement("div");
+    ph.className = "ba69-phase";
+    ph.style.cssText = "height:2px;margin-top:2px;background:rgba(207,224,255,0.9);";
+    ph.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(ph);
+  }
+  return shape;
+}
+function row69StepForm(now) {
+  row69FormFire("frame");
+  if (row69FormQueue.length && typeof sfx !== "undefined" && sfx && sfx.ctx && sfx.ctx.state === "running") {
+    const q = row69FormQueue; row69FormQueue = [];
+    for (const a of q) row69FormSound(a);
+  }
+  if (row69FormStartedAt === null && row69FormShrinkAt === null) return null;
+  return row69RenderForm(now);
+}
+// ROW69-RUNTIME-END
 
 function startIntro(kind) {
   if (state.introduced.has(kind)) return;
@@ -98316,6 +98653,7 @@ function animate() {
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
+  row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -99925,6 +100263,12 @@ window.NOVA_FOX3 = {
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
   portraitTouch11: () => row11PortraitTouchLast || null, // ROW11 (EE 4193): the To frame -- the last portrait showing's own impact resolution, readable in play
+  touchFormState69: () => row69FormLast || null, // ROW69 (EE 4193): the F-GAME-119 first form's own engage state (stack / gate / parts), readable in play
+  touchFormScent69: () => row69FormScentLast || null, // ROW69 (EE 4193): the Sm frame the form's chrome wears (S-COLD, the glass), readable in play
+  touchFormShape69: () => row69FormShapeLast || null, // ROW69 (EE 4193): the Ta frame -- ANGULAR FILL by the parts that stand, SHRINK on disengage, readable in play
+  touchFormTime69: () => row69FormTimeLast || null, // ROW69 (EE 4193): the Ti frame -- the form's engagements' own session record, readable in play
+  touchFormVoice69: () => row69FormVoiceLast || null, // ROW69 (EE 4193): the So frame -- the last engage / disengage voice resolved, readable in play
+  touchFormTouch69: () => row69FormTouchLast || null, // ROW69 (EE 4193): the To frame -- the last engagement's first touch contact resolved, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
