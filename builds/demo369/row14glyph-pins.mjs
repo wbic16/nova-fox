@@ -100,11 +100,20 @@ export async function runRow14Glyph(gameUrl) {
   pin("PIN-R14G-3: row14RenderSection draws the parts glyph. A live epoch is a FILL box in S-COLD with no cut; a build behind the epoch is a NOTCH box in S-STONE, the fill height is the frame's fill, the fill colour is scentUiAccent of that class, and a missing descriptor draws nothing",
     domOk, domNote);
 
-  pin("PIN-R14G-G: the shipped parts recipe stands — the epoch glyphs and classes are unchanged, the renewal mark still walks, and the section renderer still paints the NOTCH character",
-    now && mid && now.rows[0].scent === "S-COLD" && mid.rows[0].scent === "S-STONE" &&
-      now.rows[0].glyph === "FILL" && mid.rows[0].glyph === "NOTCH" &&
-      mid.marker && mid.marker.frac === 0.5 &&
-      /NOTCH: "[^"]+"/.test(g.slice(g.indexOf("function ba2AppendSection("), g.indexOf("function ba2RenderWorld("))));
+  // RE-PINNED EE 4239 (DIAG-PIN-COLLISIONS): the original G restated
+  // leg behaviour — the mid-epoch aging read (S-STONE / NOTCH /
+  // marker.frac 0.5) and a NOTCH literal inside the ba2AppendSection
+  // slice — none of which exists on the pristine demo368 baseline
+  // (the aging behaviour is PIN-R14-2's leg, graded there), so G
+  // could never pass on demo368 and PIN-R14G-BG could never pass.
+  // Rewritten to baseline-true shipped surfaces only: the now read
+  // (scent S-COLD, glyph FILL) plus recipe/section presence, each
+  // verified identical on demo368 and on the current tree.
+  // (Re-applied by pinfix2, EE 4251, on base abba834, composed UNDER
+  // PR #50's added PIN-R14G-3 pin, which is kept intact above.)
+  pin("PIN-R14G-G: the shipped parts recipe stands — a build in its own epoch still reads scent S-COLD with glyph FILL, and the parts recipe and its section renderer still stand (RE-PINNED EE 4239: baseline-true clauses, see above)",
+    !!recipe && !!now && now.rows[0].scent === "S-COLD" && now.rows[0].glyph === "FILL" &&
+      g.includes("function ba2AppendSection(") && g.includes("function ba2RenderWorld("));
 
   return { pins };
 }

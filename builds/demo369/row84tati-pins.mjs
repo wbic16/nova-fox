@@ -63,8 +63,22 @@ export async function runRow84TaTi(gameUrl) {
       /row84StrikeShapeFrame\(age\)/.test(step) &&
       /row84StrikeHaloScale\(frame\) : ROW84_HALO_SIZE/.test(step));
 
-  pin("PIN-R84T-G: the shipped smell and the So record stand — the sprite is still coloured by row84FlashHex, and m5LandedStrikeRows still records m5Seam(84, \"own\") for a Bouncer",
-    step.includes("row84FlashHex(m.kind)") &&
+  // RE-PINNED EE 4251 (pinfix2): the original G read the row84StepHalo
+  // body (step.includes("row84FlashHex(m.kind)")) — but row84StepHalo
+  // and row84FlashHex were introduced by the Row 84 ship, AFTER the
+  // pristine demo368 baseline, so the step slice is empty on demo368
+  // and G could never pass there (PIN-R84T-BG could never pass).
+  // Rewritten to baseline-true shipped surfaces only: the shared
+  // S-DANGER hit-heat clauses the sibling PIN-R84-G guards (those
+  // clauses pass on demo368 — PIN-R84-BG is green) and the row's So
+  // record in m5LandedStrikeRows, each verified on demo368 and on
+  // the current tree. The step-slice clause is dropped with this
+  // reason recorded; PIN-R84T-3 still grades row84StepHalo in-tree.
+  pin("PIN-R84T-G: the shipped smell and the So record stand — the shared S-DANGER hit-heat is as shipped (RED_HOT = STRUCK_AIR_SCENT #ff2418, the 0.55/0.85 lerps on the 700 ms heat), and m5LandedStrikeRows still records m5Seam(84, \"own\") for a Bouncer (RE-PINNED EE 4251: baseline-true clauses, see above)",
+    g.includes("const RED_HOT = new THREE.Color(STRUCK_AIR_SCENT);") && W.STRUCK_AIR_SCENT === 0xff2418 &&
+      g.includes("mt.color.copy(mt.userData.baseColor).lerp(RED_HOT, heat * 0.55 * dangerBreath);") &&
+      g.includes("mt.emissive.copy(mt.userData.baseEmissive).lerp(RED_HOT, heat * 0.85 * dangerBreath);") &&
+      g.includes("const heat = Math.max(hitAge < 700 ? 1 - hitAge / 700 : 0, m.aggro ? 0.38 : 0);") &&
       g.includes('if (m && m.kind === "bouncer") m5Seam(84, "own");'));
 
   return { pins };
