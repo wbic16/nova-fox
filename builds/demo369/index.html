@@ -74454,6 +74454,100 @@ function row85CaptureShapeFrame(input) {
 }
 // ROW85SMTA-END
 
+// ROW88SMTA-BEGIN
+// ---------- ROW 88 (EE 4085): Character audio set
+// (F-GAME-34..39) -- the missing smell->colour (Sm)
+// and taste->shape (Ta) legs. Census (PACKET-5):
+// Si/So/To/Ti present on the kit's own seams -- the
+// synthesized sfx kit step/jump/land/hurt (So); the
+// hurt flash and fox body (Si); the footfall and
+// land are the fox's contact sounds, the water-wet
+// footstep re-keyed to M9 at the stride (To); the
+// stride cadence rides state.bobPhase (Ti). The
+// briefs note names the row's identity as loose:
+// the fixture tags appear nowhere in source, and
+// the audit mapped the row to the fox's synthesized
+// sfx kit -- judged and named here as that kit.
+// Two legs were short:
+//   Sm -- the fox is player-form, outside M3's kind
+//   classes and M6's families ("it is the player"),
+//   so no kind or surface class can name the fox
+//   himself. The honest carrier is what the
+//   footfall itself touches: the ground block under
+//   the stride, read on the same column the shipped
+//   landingSurfaceMaterial reads (WATER when wet).
+//   GROK-1B's block table names that block's class
+//   -- so the step resolves that class through the
+//   block resolver (no new block-table row) and
+//   wears the hex from SCENT_CLASSES itself, never
+//   hand-written, never a state-marked class --
+//   fired at the stride edge itself, in
+//   updatePlayer, beside the kit's step sound. Rejected: a
+//   kind-table class (no kind is the fox), a
+//   surface-table class (no surface entry names a
+//   footfall), the worn form's S-GLIMMER (that is
+//   row 2's form class, a different row's leg), and
+//   firing at jump or hurt (neither is a ground
+//   contact; the land's surface already sounds
+//   through its own shipped seam).
+//   Ta -- the player-form shape record was
+//   "sprite-frames" only, with no per-sound shape
+//   leg. Now the step's own shape is resolved
+//   through the M6 resolver: the credit recipe ->
+//   family ANGULAR, primitive "shield-hex", the
+//   twelfths measure, verb FILL -- the Rows 66/102
+//   precedent for a measure frame on a subject that
+//   is not a purse token -- and the frame also
+//   carries the player-form recipe's own primitive
+//   ("sprite-frames") as playerPrimitive, so the
+//   fox's own codified shape stands on the frame
+//   beside the measure. The verb's measure is keyed
+//   through that resolver to the feature's own
+//   quantity: this session's own stride count (one
+//   twelfth per stride-edge step, capped at twelve;
+//   the count itself rides the frame uncapped).
+//   TURN (a token's facing), SHRINK (consumed/
+//   eaten), NOTCH (stale/owed), SPLIT (broken/
+//   spent) are not stride states. No sixth verb.
+//   The frame is a RENDERING measure only: no
+//   stride, bob or kit number moves -- the facts
+//   are read, never written. Pure (no DOM, no
+//   THREE, no clock): the caller supplies the
+//   step's facts.
+const ROW88_SMTA = { row: 88, legs: "Sm+Ta",
+  site: "updatePlayer: the bobPhase stride edge fires row88StepFire beside the kit's step sound, keyed to the ground block under the fox read by row88GroundBlockName; drawn by row88StepGlyph beside autoCaptureStep" };
+const ROW88_FLASH_MS = 600; // DERIVED: the step glyph's fade -- longer than the kit step's own noise, short enough to clear before the next strides crowd it
+const ROW88_SILHOUETTE_KEY = "the fox's stride, filling in twelfths of its steps"; // DERIVED: the stride's own one-line key, in GROK-1C's silhouette-key idiom
+function row88StepScentClass(block) {
+  if (typeof block !== "string" || !block) return null;
+  const cls = scentClassForBlock(block);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row88StepHex(block) {
+  const cls = row88StepScentClass(block);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row88StepShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.block !== "string" || !st.block) return null;
+  if (typeof st.steps !== "number" || !isFinite(st.steps) || Math.floor(st.steps) !== st.steps || st.steps < 1) return null;
+  const cls = row88StepScentClass(st.block);
+  if (!cls) return null;
+  const twelfths = Math.min(12, st.steps);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const recP = shapeRecipe("player-form");
+  if (!recP) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    silhouetteKey: ROW88_SILHOUETTE_KEY, playerPrimitive: recP.primitive,
+    scentClass: cls, hex: row88StepHex(st.block),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    steps: st.steps, block: st.block };
+}
+// ROW88SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -86754,6 +86848,93 @@ function moveHorizontal(axis, delta) {
 }
 
 const keys = new Set();
+// ROW88-RUNTIME-BEGIN
+// ROW 88 (EE 4085): the stride's own-class glyph.
+// Fired from updatePlayer's bobPhase stride edge --
+// the row's own step event, beside sfx.step -- keyed
+// to the ground block under the fox at that stride,
+// and drawn low over the canvas, where the fox's
+// feet fall on the screen, as a shield-hex glyph
+// (the credit recipe's own primitive, the frame's
+// measure shape) wearing the ground class's hex as
+// its fill (Sm) with the fill height the frame's
+// FILL measure (Ta). The glyph stands for
+// ROW88_FLASH_MS and row88StepGlyph, called beside
+// autoCaptureStep in the frame loop, fades and hides
+// it. The frame is recorded in row88StepLast and on
+// the glyph's dataset, exposed by the stride88 play
+// hook. Session memory only: the count lives beside
+// the stride's own discipline and nothing persists;
+// no stride, bob or kit state reads it except the
+// frame's fill.
+const ROW88_SEAMS = {};
+let row88StepCount = 0; // this session's own stride count (the frame's FILL quantity)
+let row88StepAt = null;
+var row88StepLast;
+let row88Glyph = null;
+function row88GroundBlockName() {
+  if (typeof waterNow !== "undefined" && waterNow && waterNow.wet) return "WATER";
+  try {
+    const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
+    const gy = sub.groundHeightAt(state.realm, gx, gz);
+    const id = baseBlockAt(sub, state.realm, gx, gy, gz);
+    const name = Object.keys(BLOCK).find((k) => BLOCK[k] === id);
+    return name || null;
+  } catch (e) { return null; }
+}
+function row88RenderStep(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row88Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-88-glyph";
+    g.style.cssText = "position:fixed;left:50%;bottom:14%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-88-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row88Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-88-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row88StepFire(now) {
+  const block = row88GroundBlockName();
+  if (!block) return null;
+  const steps = row88StepCount + 1;
+  const frame = row88StepShapeFrame({ block, steps });
+  if (!frame) return null;
+  row88StepCount = steps;
+  ROW88_SEAMS[88] = (ROW88_SEAMS[88] || 0) + 1;
+  row88StepAt = Number(now) || 0;
+  row88StepLast = frame;
+  row88RenderStep(frame);
+  return frame;
+}
+function row88StepGlyph(now) {
+  const g = row88Glyph;
+  if (!g || row88StepAt === null) return;
+  const age = (Number(now) || 0) - row88StepAt;
+  if (!(age >= 0) || age >= ROW88_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW88_FLASH_MS);
+}
+// ROW88-RUNTIME-END
+
 function updatePlayer(dt) {
   const { sx, sy } = playerScroll();
   const g = sub.gravityOf(state.realm, sx, sy);
@@ -86936,7 +87117,7 @@ function updatePlayer(dt) {
   if (state.onGround && moving > 0.6) {
     const prevPhase = state.bobPhase;
     state.bobPhase += dt * moving * 1.9;
-    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); }
+    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); if (typeof row88StepFire === "function") row88StepFire(performance.now()); }
     if (waterNow.wet && Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) sfx.impactSound(materialForBlockName("WATER"), "A8", 0.22); // WATER (EE 3044): a wading footfall touches water (M9 x A8)
     state.movedTotal += moving * dt;
     if (state.movedTotal - state.dialWalkMark >= 48) {
@@ -96133,6 +96314,7 @@ function animate() {
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
+  row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   renderFrame(now, dt);
 }
 
@@ -97525,7 +97707,8 @@ window.NOVA_FOX3 = {
   princeFlick79: () => row79FlickLast || null,
   snapshot82: () => row82SnapshotLast || null,
   chirp83: () => row83ChirpLast || null,
-  capture85: () => row85CaptureLast || null, // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  capture85: () => row85CaptureLast || null,
+  stride88: () => row88StepLast || null, // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
