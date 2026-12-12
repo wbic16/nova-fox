@@ -4677,6 +4677,37 @@ function ba2PartsRecipe(f) {
     lines, rows, marker, renewals: seam, accent: "S-GLIMMER", shapeFamily: "FIGURE", readable,
     sound: { family: "ui", arg: "open" }, touch: { material: "M6", action: "A4", force: 0.25 } };
 }
+// ROW14-GLYPH-BEGIN
+// Row 14's class glyph, shape measure and moving phase (audit,
+// PR #41). The parts list is already drawn. The age class was a
+// border, the verb was a character, and the seam phase waited in
+// a dataset. This frame is the parts section's own draw: the
+// colour is the head row's class read from SCENT_CLASSES, the
+// measure is shapeRecipe("credit") filled in twelfths of the
+// seam phase, and the verb is NOTCH when the build stands behind
+// the live epoch and FILL when it stands in it. ba2PollWorld
+// re-renders the section every 250 ms while it is open, so the
+// fill moves with the seam. The recipe's lines, glyphs and
+// classes are unchanged.
+const ROW14_GLYPH = { row: 14, legs: "Sm+Ta+Ti",
+  site: "ba2AppendSection: row14RenderSection on the parts section. ba2PollWorld redraws it while the section is open." };
+function row14PartShapeFrame(desc) {
+  const d = desc && typeof desc === "object" ? desc : null;
+  if (!d || d.row !== 14) return null;
+  const head = d.rows && d.rows[0];
+  if (!head || typeof head.scent !== "string") return null;
+  const cls = head.scent;
+  if (!Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state) return null;
+  const phase = d.marker && Number.isFinite(+d.marker.frac) ? Math.max(0, Math.min(1, +d.marker.frac)) : 0;
+  const twelfths = Math.max(0, Math.min(12, Math.round(phase * 12)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const behind = head.glyph === "NOTCH";
+  return { verb: behind ? "NOTCH" : "FILL", family: rec.family, primitive: rec.primitive,
+    fill: rec.fill, filledSegments: rec.filledSegments, segments: 12,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, phase, twelfths };
+}
+// ROW14-GLYPH-END
 function ba2ModulesRecipe(f) {
   const mods = f && Array.isArray(f.modules) ? f.modules.filter((m) => m && typeof m === "object" && typeof m.label === "string" && m.label) : [];
   const lines = mods.map((m) => `${m.label} — ${m.present ? "standing in this build" : "not found in this build"}`);
@@ -17553,6 +17584,7 @@ function ba2AppendSection(host, desc) {
     sec.appendChild(bar);
   }
   if (desc.section === "modules") row60RenderSection(sec, desc); // ROW60 (EE 4025): the modules section's own Sm+Ta glyph, drawn at render
+  if (desc.section === "parts") row14RenderSection(sec, desc); // ROW14: the parts section's own class glyph, shape fill and seam phase
   host.appendChild(sec);
 }
 
@@ -17572,6 +17604,33 @@ function ba2AppendSection(host, desc) {
 // open. The frame is recorded in row60ModulesShapeLast
 // and exposed by the modulesShape60 play hook.
 var row60ModulesShapeLast;
+var row14PartShapeLast;
+function row14RenderSection(sec, desc) {
+  const frame = typeof row14PartShapeFrame === "function" ? row14PartShapeFrame(desc) : null;
+  if (!frame) return null;
+  row14PartShapeLast = frame;
+  const g = document.createElement("div");
+  g.className = "ba2-14-glyph";
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.scent = frame.scentClass;
+  g.dataset.phase = frame.phase.toFixed(3);
+  g.style.cssText = "position:relative;width:28px;height:16px;margin:4px 0 2px 2px;border:1px solid rgba(207,224,255,0.35);";
+  const fillEl = document.createElement("div");
+  fillEl.className = "ba2-14-fill";
+  fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+  const acc = scentUiAccent(frame.scentClass);
+  if (acc) fillEl.style.background = acc;
+  fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  g.appendChild(fillEl);
+  if (frame.verb === "NOTCH") {
+    const notch = document.createElement("div");
+    notch.className = "ba2-14-notch";
+    notch.style.cssText = "position:absolute;left:10px;top:0;width:8px;height:4px;background:rgba(8,10,16,0.85);";
+    g.appendChild(notch);
+  }
+  sec.appendChild(g);
+  return frame;
+}
 function row60RenderSection(sec, desc) {
   const frame = row60ModulesShapeFrame(desc && typeof desc === "object" ? { modules: desc.rows } : null);
   if (!frame) return null;

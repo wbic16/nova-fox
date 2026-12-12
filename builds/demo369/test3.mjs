@@ -26108,5 +26108,23 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R96T-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW14 (audit follow-up): PIN-R14G-* -- the parts section's
+// own class glyph, shape measure and seam phase. PIN-R14-1..3
+// still grade the recipe. ---
+{
+  const { runRow14Glyph } = await import("./row14glyph-pins.mjs");
+  const R = await runRow14Glyph(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow14Glyph(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R14G-0", "PIN-R14G-1", "PIN-R14G-2"];
+    check("PIN-R14G-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-2)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R14G-BG (guard on baseline): pristine demo368 PASSES PIN-R14G-G (the parts recipe's glyphs and classes are the same on both trees)",
+      !failed.has("PIN-R14G-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R14G-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

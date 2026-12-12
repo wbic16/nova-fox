@@ -174,6 +174,7 @@ export async function row14Pins(treeUrl, baseUrl) {
       same("// BA2-WIRE-END", "function ba2AppendSection(") && same("function ba2RenderWorld() {", "// ---------- BA-3 (EE 3007) wiring");
     const strip = (t) => t.replace(', NOTCH: "◪" }; // Ta: the shape-state mark (data attribute carries the verb name); NOTCH (EE 4061, row 14): the build behind the live epoch', " }; // Ta: the shape-state mark (data attribute carries the verb name)")
       .replace('  if (desc.section === "modules") row60RenderSection(sec, desc); // ROW60 (EE 4025): the modules section\'s own Sm+Ta glyph, drawn at render\n', "")
+      .replace('  if (desc.section === "parts") row14RenderSection(sec, desc); // ROW14: the parts section\'s own class glyph, shape fill and seam phase\n', "")
       .replace("      if (row.part) d.dataset.part = row.part; // row 14 (EE 4061): the package's own name for the part\n", "");
     const sect = strip(funcBody(game, "ba2AppendSection")) === funcBody(gb, "ba2AppendSection");
     const normPage = (s) => s.replace(/Nova Fox \(EE\d+\)/, "Nova Fox (EE)");
