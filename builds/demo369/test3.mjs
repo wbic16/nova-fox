@@ -23465,7 +23465,8 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
       const bi = gameBA1.indexOf("// ---------- BA-1 (EE 2972) wiring"), be = bi >= 0 ? gameBA1.indexOf("// ---------- placed things in the view", bi) : -1;
       const wiring = bi >= 0 && be > bi ? gameBA1.slice(bi, be) : "";
       const okWiring = !/localStorage|LS\.set|recordSnapshot|m5Seam\(|m4Touch\(|contactNoise\(|NF_TELEM|\bemit\w*\(|\beco\.\w+\s*[+\-*/]?=[^=]|stats\.\w+\s*(\+\+|[+\-]?=[^=])|sendBeacon|fetch\(/.test(wiring) &&
-        !/function ba1CheckRecord\(system\) \{ return [^n]/.test(wiring);
+        (/function ba1CheckRecord\(system\) \{ return null; \}/.test(wiring) || // demo368 and before: every way answers null
+         /function ba1CheckRecord\(system\) \{ return system === "door" \? row62DoorCheckRecord\(Date\.now\(\)\) : null; \}/.test(wiring)); // ROW62 (EE 4193): only the door's way routes to its own record (kept outside this block); the three outside ways still answer null
       return okSystems && okWiring;
     })());
 
@@ -25925,6 +25926,29 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-R35-BG (guard on baseline): pristine demo368 PASSES PIN-R35-G (the shipped crossing legs are the same on both trees)",
       !failed.has("PIN-R35-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R35-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- ROW62ALL6 (EE 4193): PIN-R62-* -- Door-harness fix
+// (row 62): the telling door's check made real, all six legs,
+// pre-registered ---
+// The pins live in row62all6-pins.mjs (the row10smtati-pins.mjs
+// precedent). They run on this tree (all must pass) and on
+// pristine demo368, the base this item builds on. demo368 gets
+// no added file. There every leg pin (0-6) must FAIL by name and
+// the GUARD must PASS.
+{
+  const { runRow62All6 } = await import("./row62all6-pins.mjs");
+  const R = await runRow62All6(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow62All6(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R62-0", "PIN-R62-1", "PIN-R62-2", "PIN-R62-3", "PIN-R62-4", "PIN-R62-5", "PIN-R62-6"];
+    check("PIN-R62-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-6)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R62-BG (guard on baseline): pristine demo368 PASSES PIN-R62-G (the door's shipped neighbours are the same on both trees)",
+      !failed.has("PIN-R62-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R62-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
