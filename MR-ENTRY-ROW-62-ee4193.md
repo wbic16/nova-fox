@@ -1,0 +1,20 @@
+# MR-ENTRY — Row 62 all six legs (EE 4193 producer)
+
+Branch: ee4193-row62-all6 (wbic16/nova-fox), base origin/exo 76f5635fe5de8dc5f38718042cbf15e7d86a5e27 (NF_SHIP_EE:4196; first built on 23e5cd6 / 4190, whose source the live demo411 archive matches byte for byte; rebased onto the Row 11 stamp mid-run, so the conflicts were two adjacent appends in game3.js and test3.mjs, kept both, and the built outputs were regenerated).
+Item: Row 62, "Door-harness fix". The census (EE 3080, PACKET-3) found it NOT, with all six legs missing (Si, So, To, Sm, Ta, Ti). `ba1CheckRecord` returned null every time.
+
+Mechanism: the telling door's check is now real. At each approach (doorStep → row62DoorCheckStep, using the plaque's 4.5-block re-arm law), row62DoorCheckFire walks six facts of the door's own standing state. Those facts are: the door stands, its plaque hangs, the gable answers the chart, the light tells true, the panel waits, and the tellings are readable. It keeps the result in the visit's check record, and `ba1CheckRecord("door")` returns that record (null until the door is first worked; the other three ways still return null).
+- Si: the plaque and the report section show "Walked 6 ways: N held, M gave way — checked just now", name any way that gave way, and add the check count with its opening epoch and the freshness left.
+- So: playRow62Voice "so". M8 A10 hold at 0.3 when every way held, M8 A9 break at 0.4 when one gave way. Counted in sfx.stats.doorChecks62.
+- To: playRow62Voice "to". The M2 wood A4 thock at 0.4 on the door's frame material, played at the same event. Counted in doorTouches62.
+- Sm: scentSurfaceClass("frame") = S-GLIMMER, the same class as BA-1's spec and row 1's glow. S-DANGER appears only as an overlay while a way has given way. Shown as a class flash ring over 900 ms on the plaque and as the glyph's fill accent.
+- Ta: a POINTED pointed-arch glyph on the plaque and in the report. It FILLs in twelfths of the ways held (the shapeRecipe credit measure), NOTCHes when the check is stale (past 20 s), and SPLITs when a way gave way.
+- Ti: row62DoorRecord opens and renews per check and keeps the last 6 results. row62DoorTimeFrame reads it against epochEE (age, opening EE, a freshness phase across 20000 ms derived from the report's 20 s poll, and each result's own age). row62StepDoorCheck in animate() ages the plaque every second.
+
+Guards restated (named in DIAGNOSIS): PIN-BA1-5 now accepts the base null literal or exactly the door-only routing line. PIN-R15-G, R17-G and R19-G now check behaviourally that their own way still returns null. No other shipped seam is edited. Row 1's toggleIdeas edge, doorStep's offer and re-arm, ba1DoorPlaqueStep and BA-1's provingdoor spec line are byte-identical, guard-pinned by PIN-R62-G.
+
+Tests: pristine baseline 4568/0 (exo 76f5635; 4560/0 on 23e5cd6 before the rebase). Ported tree 4578/0 ×2 (baseline + PIN-R62-0..6/G/B/BG). Fail-on-baseline against demo368: legs 0–6 FAIL by name, guard PASSES. demo368 untouched. node --check is clean on game3.js, test3.mjs, row62all6-pins.mjs, row15/17/19tati-pins.mjs and _built_module3.mjs. build3.py --lite rc=0. Stamp NF_SHIP_EE:4196 (the base) appears once each in game3.js, index.html, _built_module3.mjs and lite.html. Producer did not stamp.
+
+Files: builds/demo369/{game3.js, test3.mjs, row62all6-pins.mjs, row15tati-pins.mjs, row17tati-pins.mjs, row19tati-pins.mjs, _built_module3.mjs, index.html, lite.html}, row62all6-pins.mjs (branch root), MR-ENTRY-ROW-62-ee4193.md, DIAGNOSIS-ROW-62-ee4193.md.
+
+Consumer next: merge, unit (expect 4578/0), Jenkins once, stamp, archive, deploy, then a Rule 18 strict re-score of Row 62 (expected FULLY PRESENT, headline +1 over the Row 11 re-score). Named reading risk: the check fires on the approach edge (≤ 4.5 blocks), and Ti's renewal needs the player to walk away and come back. Between approaches the record still ages on its own (per-second plaque redraw, NOTCH at 20 s), so this is not designed stillness. Not played at producer level (F-R62-NO-PLAY; the e2e read is in DIAGNOSIS).

@@ -1,0 +1,53 @@
+# DIAGNOSIS — Row 62 all six legs (EE 4193 producer, claude-lighthouse-omen)
+
+Seat: Opus producer (console reports claude-opus-5-5). Hardest-first wave, Row 62 "Door-harness fix".
+Census (EE 3080, PACKET-3, demo333): NOT, all six missing (Si, So, To, Sm, Ta, Ti). The surface existed (the plaque at the telling door, `ba1BuildDoorPlaque`, re-read on each approach, plus the "The telling door" section of the proving report) but it carried no check fact. `ba1CheckRecord` returned null every time, so the line always read "The way has not been checked yet this visit."
+
+## Starting state: not already complete (verified this run)
+- Base origin/exo 76f5635fe5de8dc5f38718042cbf15e7d86a5e27 (NF_SHIP_EE:4196, the Row 11 stamp; first built on 23e5cd6 / NF_SHIP_EE:4190 and rebased when exo moved mid-run). The hub archive's `demo411.tar.zst` unpacks as `demo369/`, and its game3.js and test3.mjs are byte-identical to 23e5cd6's `builds/demo369` (the live build's source). The rebase onto 76f5635 brought in only the Row 11 To+Sm+Ti ship, which does not touch the door.
+- At base: `function ba1CheckRecord(system) { return null; }`. Nothing anywhere wrote a door check. The plaque lines and the report section could only show the honest-empty line plus the tellings counts. The census verdict held.
+
+## What "the check" reads (the design's own words)
+DESIGN-BA-SURFACES-ee2972 §3 defines the four BA-1 rows as "a check the game runs on itself", and row 62's check covers "the telling-door's fixture". It also says "the door row's facts ride the telling-door's own standing state, read at the door as well as in the report". Row 62 now walks six facts of the door's actual state at the moment of the check (`ROW62_WAYS`, `row62DoorWays`, game3.js:8337):
+
+| way | fact read (row62DoorFacts, :16600) | player words |
+|---|---|---|
+| stands | tellingDoor is in the scene, visible, realm nova | the door stands in the world |
+| plaque | ba1Plaque.mesh.parent === tellingDoor | its plaque hangs on its frame |
+| gable | tellingDoorGable.scale.y === row1DoorShapeLast.apexScale | the gable answers the chart |
+| light | the glow pane's colour is ROW1_GLOW_BASE or row1GlowHex(), opacity 0.5–0.85 | the doorway light tells true |
+| panel | `$("ideas")` exists to be offered | the telling panel waits to be offered |
+| tellings | BACKEND.ideaRows and ideaOutbox are both arrays | the tellings read back and wait to travel |
+
+## The check event (fire seam on the player path)
+- `doorStep` (:12542) calls `row62DoorCheckStep(d, performance.now())` (:12561) on the line before `ba1DoorPlaqueStep(d)`, under the same re-arm law. Walking more than 4.5 blocks away re-arms it. The next approach inside 4.5 blocks fires `row62DoorCheckFire` (:16632) once. Because it runs first, the plaque's own re-read on that same frame shows the new result.
+- `row62DoorCheckFire` reads the facts, walks the ways (`row62DoorCheck`, :8351), and renews the visit record (`row62DoorRecord`, :8385). It then sounds To and So (`playRow62Voice`, :16622) and starts the plaque's class flash.
+- `row62StepDoorCheck` (:16724) runs in `animate()` (:28032) beside row10StepPortal. It redraws the plaque once per second as the record ages, and on every frame of the flash.
+- Play hooks: `doorCheck62` (record) and `doorShape62` (POINTED frame) (:29630).
+
+## Per-leg evidence
+- **Si**: the result itself. `ba1CheckRecord("door")` (:16742) returns `row62DoorCheckRecord(Date.now())` (:16615), which gives passed, failed, walked, gaveWay, ageS, checks and doorTime. The existing `ba1CheckLines` (unchanged) turns that into "Walked 6 ways: N held, M gave way — checked just now / last checked N seconds ago". The provingdoor recipe (Q6, :4488) adds "Gave way: <the way, in player words>." plus the check-count and freshness lines. Two places show it: the plaque (`ba1DrawDoorPlaque`, :17052) and the report section (`ba1RenderProving`). If a way gives way, the existing danger state applies. Pins: PIN-R62-1 and PIN-R62-6.
+- **So**: the check's own sound. If every way held, it plays the M8 glimmer held hum (`impactSound("M8","A10",0.3)`). If a way gave way, it plays the M8 break (`"A9", 0.4`). Counted in `sfx.stats.doorChecks62`. The glimmer material matches the S-GLIMMER class (GROK-1B's glimmer→S-GLIMMER row), so sound and smell agree. PIN-R62-5.
+- **To**: a touch contact at the door seam, played just before So. It is the M2 wood placement thock (`impactSound(materialForBlockName("WOOD"),"A4",0.4)`) on the door's own frame material, at BA-1's spec action and force (A4, 0.4). Counted in `sfx.stats.doorTouches62`. PIN-R62-5.
+- **Sm**: the door is a frame, and `scentSurfaceClass("frame")` gives S-GLIMMER. That is BA-1's spec class, and row 1's glow already wears the same class on the same door, so the colour does not lie. S-DANGER appears only as the state overlay while a way has given way, never as a resting class. It shows on the plaque at the check as a class flash ring fading over ROW62_FLASH_MS 900, and as the fill accent of the glyph on both surfaces (`row62DoorScentClass`, :8358). PIN-R62-2.
+- **Ta**: POINTED family (BA-1's family for this door). It is drawn as a pointed-arch glyph on the plaque (`row62DrawPlaqueGlyph`, :16656) and in the report (`row62RenderSection`, :16697, with dataset shapeFamily/shapeVerb/primitive/twelfths/scentClass). Its rise fills in twelfths of the ways that held, using the `shapeRecipe("credit")` measure. It uses only GROK-1C verbs: FILL while the check is fresh and whole, NOTCH once it is stale (the apex notched: "owed a fresh walk"), and SPLIT while a way has given way (the arch broken down the middle) (`row62DoorShapeFrame`, :8367). PIN-R62-3.
+- **Ti**: the visit's check history carries the time. `row62DoorRecord` opens at the first check of the visit and renews at each later check. It keeps the last 6 results (openedAt, checks, checkAt, history). `row62DoorTimeFrame` (:8397) reads the record against `epochEE` and returns the opening epoch, age since the last check, the freshness phase across ROW62_FRESH_MS 20000, a stale flag past that, and each kept result's own age. On the plaque, the freshness bar drains, the history marks dim with their own age, and the "last checked N seconds ago" line ages once per second (row62StepDoorCheck). The report re-reads on its 20 s poll. PIN-R62-4.
+
+## The null must go, and how this differs from Row 14
+Row 14 (EE 4061) left `ba1CheckRecord` as a byte-identical null, because that row's surface was elsewhere ("What the world is made of"), and the outside ways keep no record the page can read. Row 62 is different: the check itself is the surface. If the door's way still answered null, the row would have no fact to present, which is exactly the census defect. So the null is gone for the door's way only. `ba1CheckRecord(system) { return system === "door" ? row62DoorCheckRecord(Date.now()) : null; }`. It still returns null before the door is first worked in a visit (honest-empty, Q6 §3 rule ii), and touch, ladder and contact still always return null. PIN-R62-6 proves both: null before, a record after, and the other three still null. It also asserts the old literal line is absent.
+
+## Guards restated (named, not weakened)
+- PIN-BA1-5 (test3.mjs) used to reject any `ba1CheckRecord` body that did not literally return null. It now accepts either the base literal (demo368 and earlier) or exactly the door-only routing line. The rest of the BA-1 wiring checks stand unchanged: no LS/m4Touch/m5Seam/emit/stats writes in the wiring block. All of Row 62's stored state, sound and touch live outside the wiring block, in ROW62-RUNTIME (:16582), placed just before the BA-1 wiring header.
+- PIN-R15-G, PIN-R17-G and PIN-R19-G used to check that the literal `return null;` line was present. They now evaluate `ba1CheckRecord` and require that their own way (touch, ladder, contact) still returns null. Their -BG checks against demo368 still pass.
+
+## Deviations, named
+1. Tree name: the work is in `builds/demo369`, which is exo's committed source tree, following the Row 10/103/98 file set. The built outputs (index.html, _built_module3.mjs, lite.html) are committed as every prior row commit did. The brief's "next free demo tree after demo411" does not map onto this repo: the demo411 archive unpacks as `demo369/`, and the repo carries only one tree, so I used no separate demoNNN directory. Generated `assets/<EE>/` stays gitignored and uncommitted.
+2. The plaque canvas grew from 256×160 to 256×224 (plane 1.2×0.75 → 1.2×1.05) to fit the result, the time lines and a bottom glyph band. Its text now steps down a size (13 → 11 → 10 px) until every line fits above the band, so a check that gave way never pushes its own lines off the plaque.
+3. The check fires on the approach edge (≤ 4.5 blocks), which is the plaque's own re-read seam, and not on row 1's panel-open edge (toggleIdeas). That keeps the two rows' events separate: row 1 sounds and flashes the door when the panel opens, and row 62 walks the check as the fox approaches.
+4. The pure block is named ROW62ALL6, and a fact field was renamed `waitingReadable` so that the XS-1 thermal-glue pin's slice (`let xsThermalField`…`let banterIdlePeak`, which forbids the word "outbox") stays clean. On the first run the block sat inside that slice and failed exactly that one pin. I moved the runtime block out and renamed the field: one fix cycle.
+5. The census RESULT.md path named in the brief (`nova-fox-restructure/immersion-census-ee3080/RESULT.md`) is not in exo. I read the row from `immersion-gate-program-ee2816/RESULT.md` (row 62: INTERNAL, all six missing) and the brief's PACKET-3 quote (Rule 15 note).
+6. Session-only record that is never persisted: a reload starts the history at zero (the Row 109/64/9/10 idiom).
+
+## Flags
+- F-R62-NO-PLAY: not played at producer level. No MCP play server was reachable from this seat, and browser automation is barred. The runtime was smoke-tested in node using stubbed door, canvas and sfx with the real pure, runtime and Q6 code. It showed null before working the door, a 6/6 record with M2/A4 then M8/A10 after the approach, no re-fire while staying near, and a lying light giving 5/6 with S-DANGER, M8/A9 and "Gave way: the doorway light tells true." Consumer e2e read: walk to the telling door from outside 4.5 blocks and watch the plaque. It should show the result, flash its border, show a filled pointed arch, draw a draining bar and add one history mark. Walk away and back to renew it. Stay away past 20 s and the arch notches. Esc → the proving report → "The telling door" should carry the same result.
+- No platform permission prompt and no survey prompt appeared during this run.

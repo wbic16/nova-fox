@@ -74099,6 +74099,15 @@ function ba1ProvingRecipe(kind, f) {
     const rd = f ? ba1Count(f.tellingsRead) : 0, wt = f ? ba1Count(f.tellingsWaiting) : 0;
     lines.push(rd > 0 ? `${rd} ${rd === 1 ? "telling" : "tellings"} read back at the door.` : "No telling read back at the door yet.");
     if (wt > 0) lines.push(`${wt} of yours ${wt === 1 ? "waits" : "wait"} to be carried to the world.`);
+    const gw = f && f.checks && Array.isArray(f.checks.gaveWay) ? f.checks.gaveWay.filter((x) => typeof x === "string" && x) : [];
+    if (gw.length) lines.push(`Gave way: ${gw.join("; ")}.`); // ROW62 (EE 4193): the way that gave way, named
+    const dt = f && f.doorTime && typeof f.doorTime === "object" ? f.doorTime : null;
+    if (dt) { // ROW62 (EE 4193): the visit's check history, spoken in its numbers
+      const n = ba1Count(dt.checks), next = ba1Count(dt.nextS);
+      const epochBit = Number.isFinite(+dt.openedEE) ? `, first in epoch ${Math.floor(+dt.openedEE)}` : "";
+      lines.push(`Checked ${ba1Times(n)} this visit${epochBit}.`);
+      lines.push(dt.stale ? "The check has gone stale — the door is owed a fresh walk." : `The check stays fresh ${next} more ${next === 1 ? "second" : "seconds"}.`);
+    }
   }
   const danger = chk.failed > 0;
   return { kind: "surface", family: "proving", surface: "menu", section: kind, row: spec.row, title: spec.title, lines,
@@ -77870,6 +77879,156 @@ function row11PortraitRecord(startedAtMs, showings, shownAtMs, nowMs) {
   return { openedAt: opened, showings: n + 1, shownAt: now };
 }
 // ROW11TOSMTI-END
+// ROW62ALL6-BEGIN
+// ---------- ROW 62 (EE 4193): Door-harness fix -- the telling
+// door's check made real, all six legs. Census (EE 3080,
+// PACKET-3, demo333): NOT, all six missing -- the surface stood
+// (the plaque at the telling door, ba1BuildDoorPlaque, re-read
+// per approach, and the "The telling door" section of the
+// proving report) but carried no check fact: ba1CheckRecord
+// answered null unconditionally, so the line was always "The way
+// has not been checked yet this visit."
+// The check this row makes real is the one BA-1 designed (DESIGN
+// -BA-SURFACES-ee2972 sec. 3: "the telling-door's fixture",
+// "the door row's facts ride the telling-door's own standing
+// state, read at the door"): at each approach to the door (the
+// plaque's own re-read edge, d <= 4.5 after a re-arm past 4.5)
+// the check walks ROW62_WAYS -- six facts of the door's actual
+// standing state this visit -- and keeps the result:
+//   stands   the door stands in the world, seen, in Nova Prime
+//   plaque   its plaque still hangs on its own frame
+//   gable    the gable's rise answers the chart read back (row 1's frame)
+//   light    the doorway light tells true (rest or its class flash, nothing else)
+//   panel    the telling panel is there for the door to offer
+//   tellings the read-back chart and the tellings waiting to travel both stand readable
+// Legs, all at the check event, on the row's own surface:
+//   Si -- the result itself on the plaque and in the report:
+//   "Walked 6 ways: N held, M gave way -- checked just now",
+//   naming any way that gave way (ba1CheckLines, unchanged).
+//   So -- a sound of its own: the M8 glimmer held hum (A10) when
+//   every way held, the M8 break (A9) when one gave way --
+//   playRow62Voice, counted sfx.stats.doorChecks62.
+//   To -- the touch contact at the door seam: the M2 wood
+//   placement thock (A4, BA-1's spec force 0.4) on the door's own
+//   frame material (materialForBlockName("WOOD")) --
+//   counted sfx.stats.doorTouches62.
+//   Sm -- the door is a frame: scentSurfaceClass("frame") =
+//   S-GLIMMER (GROK-1B, the class BA-1's spec named; row 1's
+//   glow wears the same class, the same door -- colour does not
+//   lie). S-DANGER only as the state overlay while a way gave way,
+//   never resting. Drawn as a class flash ring on the plaque that
+//   fades over ROW62_FLASH_MS, and as the glyph's fill accent.
+//   Ta -- POINTED (BA-1's family for this door; GROK-1C: the
+//   door's arch), drawn as a pointed-arch glyph whose rise FILLs
+//   in twelfths of the ways that held (shapeRecipe("credit")'s
+//   measure). Verbs, only GROK-1C's: FILL while the check is
+//   fresh and whole; NOTCH once it is older than ROW62_FRESH_MS
+//   ("stale, behind, owed" -- the door is owed a fresh walk);
+//   SPLIT while a way gave way ("broken"). Row 1 named NOTCH and
+//   SPLIT "not door states" -- they are not; they are states of
+//   the door's CHECK RECORD, which is this row's surface.
+//   Ti -- the visit's check history is the carrier: row62DoorRecord
+//   opens at the first check this visit and renews at each later
+//   one, keeping the last ROW62_HISTORY results; row62DoorTimeFrame
+//   reads it against the live epoch clock (epochEE): age since the
+//   last check, opening epoch, check count, the freshness phase
+//   across ROW62_FRESH_MS, and each kept result's own age.
+// Pure (no DOM, no THREE, no clock of its own): callers supply the
+// door's facts, the record, the times and the epoch reader. No
+// door, idea, chart or panel state is written -- facts are read.
+const ROW62_ALL6 = { row: 62, legs: "Si+So+To+Sm+Ta+Ti",
+  site: "the telling door's approach re-read: doorStep calls row62DoorCheckStep(d, now) on the line before ba1DoorPlaqueStep(d); at the re-arm edge (d <= 4.5 after d > 4.5) row62DoorCheckFire walks the door's ways, renews the visit's check record, sounds playRow62Voice so/to and flashes the plaque; ba1CheckRecord(\"door\") answers the record; ba1DrawDoorPlaque and the report's provingdoor section present it (row62DrawPlaqueGlyph / row62RenderSection); row62StepDoorCheck in animate() ages it" };
+const ROW62_WAYS = [
+  { id: "stands", words: "the door stands in the world" },
+  { id: "plaque", words: "its plaque hangs on its frame" },
+  { id: "gable", words: "the gable answers the chart" },
+  { id: "light", words: "the doorway light tells true" },
+  { id: "panel", words: "the telling panel waits to be offered" },
+  { id: "tellings", words: "the tellings read back and wait to travel" },
+];
+const ROW62_FRESH_MS = 20000; // DERIVED: one standing re-read of the proving report (ba1PollProving's 20 s poll) -- a check is fresh for one seam, then the door is owed a fresh walk
+const ROW62_FLASH_MS = 900;   // DERIVED: the check's class flash on the plaque -- the door's held-moment length (ROW1_FLASH_MS, the same door)
+const ROW62_HISTORY = 6;      // DERIVED: one kept result per way walked -- the history shows as many marks as a check has ways
+function row62DoorWays(facts) {
+  const f = facts && typeof facts === "object" ? facts : null;
+  if (!f) return null;
+  const gs = Number(f.gableScale), ge = Number(f.gableExpect);
+  const held = {
+    stands: f.standing === true,
+    plaque: f.plaqueBound === true,
+    gable: Number.isFinite(gs) && Number.isFinite(ge) && Math.abs(gs - ge) < 1e-6,
+    light: f.lightTrue === true,
+    panel: f.panelReady === true,
+    tellings: f.chartReadable === true && f.waitingReadable === true,
+  };
+  return ROW62_WAYS.map((w) => ({ id: w.id, words: w.words, held: held[w.id] === true }));
+}
+function row62DoorCheck(facts) {
+  const ways = row62DoorWays(facts);
+  if (!ways) return null;
+  const passed = ways.filter((w) => w.held).length;
+  return { passed, failed: ways.length - passed, walked: ways.length, ways,
+    gaveWay: ways.filter((w) => !w.held).map((w) => w.words) };
+}
+function row62DoorScentClass(failed) {
+  if (Number(failed) > 0) return SCENT_CLASSES["S-DANGER"] && SCENT_CLASSES["S-DANGER"].state ? "S-DANGER" : null; // the state overlay, only while a way gave way
+  const cls = scentSurfaceClass("frame");
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row62DoorHex(failed) {
+  const cls = row62DoorScentClass(failed);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row62DoorShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  let walked = Math.floor(Number(st.walked)); if (!(walked > 0)) return null;
+  let passed = Math.floor(Number(st.passed)); if (!(passed >= 0)) passed = 0;
+  if (passed > walked) passed = walked;
+  const failed = walked - passed;
+  const twelfths = Math.round(12 * passed / walked);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const verb = failed > 0 ? "SPLIT" : st.stale === true ? "NOTCH" : "FILL";
+  const cls = row62DoorScentClass(failed);
+  return { verb, family: "POINTED", primitive: "pointed-arch",
+    silhouetteKey: "a pointed arch over two posts -- the telling door's check, standing",
+    proportions: { w: 1, h: 1.4, apex: 0.4 }, appendages: ["arch-left", "arch-right", "posts"],
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, passed, failed, walked, scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null };
+}
+function row62DoorRecord(rec, check, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  if (!check || typeof check !== "object" || !(Number(check.walked) > 0)) return null;
+  const prev = rec && typeof rec === "object" && Number(rec.openedAt) > 0 ? rec : null;
+  const history = prev && Array.isArray(prev.history) ? prev.history.slice() : [];
+  history.push({ at: now, passed: Math.floor(Number(check.passed)) || 0, failed: Math.floor(Number(check.failed)) || 0 });
+  while (history.length > ROW62_HISTORY) history.shift();
+  return { openedAt: prev ? prev.openedAt : now, checks: (prev ? Math.floor(Number(prev.checks)) || 0 : 0) + 1, checkAt: now,
+    passed: Math.floor(Number(check.passed)) || 0, failed: Math.floor(Number(check.failed)) || 0,
+    walked: Math.floor(Number(check.walked)) || 0, gaveWay: Array.isArray(check.gaveWay) ? check.gaveWay.slice() : [], history };
+}
+function row62DoorTimeFrame(rec, nowMs, eeOf) {
+  const r = rec && typeof rec === "object" ? rec : null;
+  const now = Number(nowMs);
+  if (!r || !(Number(r.openedAt) > 0) || !(Number(r.checkAt) > 0) || !Number.isFinite(now) || now < Number(r.checkAt)) return null;
+  const since = now - Number(r.checkAt);
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(Number(r.openedAt)) : null; } catch (e) { openedEE = null; }
+  const history = (Array.isArray(r.history) ? r.history : []).map((h) => ({
+    ageS: Math.max(0, Math.floor((now - Number(h.at)) / 1000)), held: !(Number(h.failed) > 0) }));
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS: Math.floor(since / 1000),
+    sinceOpenS: Math.floor((now - Number(r.openedAt)) / 1000), checks: Math.floor(Number(r.checks)) || 0,
+    phase: Math.max(0, Math.min(1, since / ROW62_FRESH_MS)), stale: since >= ROW62_FRESH_MS,
+    nextS: Math.max(0, Math.ceil((ROW62_FRESH_MS - since) / 1000)), seamMs: ROW62_FRESH_MS, history };
+}
+function row62DoorFlashK(sinceMs) {
+  const t = Number(sinceMs);
+  if (!Number.isFinite(t) || t < 0 || t >= ROW62_FLASH_MS) return 0;
+  return 1 - t / ROW62_FLASH_MS;
+}
+// ROW62ALL6-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -82014,6 +82173,7 @@ function doorStep() {
     if (aimed) line.textContent = "the telling door — leave an idea for the world";
   }
   if (d > 4.5) doorArmed = true;
+  row62DoorCheckStep(d, performance.now()); // ROW62 (EE 4193): the door's check walks at each approach (the same re-arm law), before the plaque re-reads it
   ba1DoorPlaqueStep(d); // BA-1 (EE 2972): the plaque re-reads at each approach (the same re-arm law)
   if (d < 3.4 && !doorToastDone) {
     doorToastDone = true;
@@ -86034,13 +86194,167 @@ function ba3ShowSandWork(on) {
     sfx.impactSound(desc.touch.material, desc.touch.action, desc.touch.force);
   }
 }
+// ROW62-RUNTIME-BEGIN
+// ROW 62 (EE 4193): the telling door's check, walked at the door.
+// row62DoorCheckStep is called from doorStep on the line before
+// ba1DoorPlaqueStep(d), under the same re-arm law (past 4.5 blocks
+// it re-arms; the next approach inside 4.5 walks the check), so the
+// plaque's own re-read on that frame presents the fresh result.
+// row62DoorCheckFire reads the door's standing state (row62DoorFacts),
+// walks the ways (row62DoorCheck), renews the visit's record
+// (row62DoorRecord), sounds the check's own voice and the touch at
+// the door's frame (playRow62Voice), and arms the plaque's class
+// flash. ba1CheckRecord("door") answers row62DoorCheckRecord(now):
+// null until the door is first worked this visit, the record after.
+// row62StepDoorCheck rides animate() beside row10StepPortal and
+// redraws the plaque each second the record ages (and each flash
+// frame), so the line "last checked N seconds ago", the freshness
+// bar and the history marks age in play. Session memory only.
+var row62DoorRec = null, row62DoorShapeLast = null, row62DoorTimeLast = null;
+var row62DoorArmed, row62DoorFlashAt = null, row62DoorDrawnS = null; // undefined armed reads as armed (ba1PlaqueArmed's idiom)
+function row62DoorFacts() {
+  const glowHex = tellingDoorGlow && tellingDoorGlow.material && tellingDoorGlow.material.color ? tellingDoorGlow.material.color.getHex() : null;
+  const glowOp = tellingDoorGlow && tellingDoorGlow.material ? Number(tellingDoorGlow.material.opacity) : NaN;
+  const trueHexes = [ROW1_GLOW_BASE, typeof row1GlowHex === "function" ? row1GlowHex() : ROW1_GLOW_BASE];
+  return {
+    standing: !!tellingDoor && tellingDoor.parent === scene && tellingDoor.visible === true && state.realm === "nova",
+    plaqueBound: !!ba1Plaque && !!ba1Plaque.mesh && ba1Plaque.mesh.parent === tellingDoor,
+    gableScale: tellingDoorGable ? tellingDoorGable.scale.y : NaN,
+    gableExpect: row1DoorShapeLast ? row1DoorShapeLast.apexScale : (tellingDoorGable ? 1 : NaN),
+    lightTrue: glowHex !== null && trueHexes.indexOf(glowHex) >= 0 && glowOp >= 0.5 - 1e-9 && glowOp <= 0.85 + 1e-9,
+    panelReady: typeof $ === "function" && !!$("ideas"),
+    chartReadable: typeof BACKEND !== "undefined" && !!BACKEND && Array.isArray(BACKEND.ideaRows),
+    waitingReadable: Array.isArray(ideaOutbox),
+  };
+}
+function row62DoorCheckRecord(nowMs) {
+  const r = row62DoorRec;
+  if (!r) return null;
+  const t = row62DoorTimeFrame(r, nowMs, typeof epochEE === "function" ? epochEE : null);
+  return { passed: r.passed, failed: r.failed, walked: r.walked, gaveWay: r.gaveWay.slice(),
+    ageS: t ? t.ageS : 0, checks: r.checks, doorTime: t };
+}
+function playRow62Voice(kit, leg, held) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const r = leg === "so" ? kit.impactSound("M8", held ? "A10" : "A9", held ? 0.3 : 0.4, {})
+    : leg === "to" ? kit.impactSound(materialForBlockName("WOOD"), "A4", 0.4, {}) : null;
+  if (r && kit.stats && kit.ctx && !kit.muted) {
+    if (leg === "so") kit.stats.doorChecks62 = (kit.stats.doorChecks62 || 0) + 1;
+    if (leg === "to") kit.stats.doorTouches62 = (kit.stats.doorTouches62 || 0) + 1;
+  }
+  return r;
+}
+function row62DoorCheckFire(now) {
+  const check = row62DoorCheck(row62DoorFacts());
+  if (!check) return null;
+  const nowMs = Date.now();
+  const rec = row62DoorRecord(row62DoorRec, check, nowMs);
+  if (!rec) return null;
+  row62DoorRec = rec;
+  row62DoorFlashAt = Number.isFinite(now) ? now : performance.now();
+  row62DoorDrawnS = null;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  playRow62Voice(kit, "to", check.failed === 0); // the touch at the door's frame first, then the check's own voice
+  playRow62Voice(kit, "so", check.failed === 0);
+  row62DoorTimeLast = row62DoorTimeFrame(rec, nowMs, typeof epochEE === "function" ? epochEE : null);
+  row62DoorShapeLast = row62DoorShapeFrame({ walked: rec.walked, passed: rec.passed, stale: !!(row62DoorTimeLast && row62DoorTimeLast.stale) });
+  return check;
+}
+function row62DoorCheckStep(d, now) {
+  if (d > 4.5) { row62DoorArmed = true; return null; }
+  if (row62DoorArmed === false) return null;
+  row62DoorArmed = false;
+  return row62DoorCheckFire(now);
+}
+// The plaque's glyph, time line, history marks and flash, drawn on the
+// plaque canvas by ba1DrawDoorPlaque after its lines (bottom band).
+function row62DrawPlaqueGlyph(c, cv, now) {
+  const r = row62DoorRec;
+  if (!r || !c || !cv) return null;
+  const nowMs = Date.now();
+  const time = row62DoorTimeFrame(r, nowMs, typeof epochEE === "function" ? epochEE : null);
+  const frame = row62DoorShapeFrame({ walked: r.walked, passed: r.passed, stale: !!(time && time.stale) });
+  row62DoorTimeLast = time; row62DoorShapeLast = frame;
+  if (!frame || !time) return null;
+  const accent = scentUiAccent(frame.scentClass) || "rgba(184, 160, 255, 0.35)";
+  // Ta: the pointed arch, its rise filled by the frame's FILL measure.
+  const x0 = cv.width - 46, yb = cv.height - 10, w = 30, h = 42;
+  const arch = () => { c.beginPath(); c.moveTo(x0, yb); c.lineTo(x0, yb - h * 0.6); c.lineTo(x0 + w / 2, yb - h);
+    c.lineTo(x0 + w, yb - h * 0.6); c.lineTo(x0 + w, yb); c.closePath(); };
+  c.save();
+  arch(); c.clip();
+  c.fillStyle = accent;
+  const fh = Math.round(h * frame.fill);
+  c.fillRect(x0, yb - fh, w, fh);
+  c.restore();
+  c.strokeStyle = "rgba(255, 226, 176, 0.9)"; c.lineWidth = 2;
+  arch(); c.stroke();
+  if (frame.verb === "NOTCH") { c.clearRect(x0 + w / 2 - 3, yb - h - 1, 6, 7); } // NOTCH: the apex notched -- owed a fresh walk
+  if (frame.verb === "SPLIT") { c.beginPath(); c.moveTo(x0 + w / 2, yb - h); c.lineTo(x0 + w / 2, yb); c.stroke(); } // SPLIT: the arch broken down its middle
+  // Ti: the freshness bar and the history marks, each aged by its own age.
+  c.fillStyle = "rgba(207, 224, 255, 0.6)";
+  c.fillRect(12, cv.height - 8, Math.round((cv.width - 70) * (1 - time.phase)), 3);
+  time.history.forEach((hh, i) => {
+    const a = Math.max(0.2, 1 - hh.ageS / (ROW62_FRESH_MS / 1000 * ROW62_HISTORY));
+    c.fillStyle = hh.held ? `rgba(255, 226, 176, ${a.toFixed(3)})` : scentUiAccent("S-DANGER", a);
+    c.fillRect(12 + i * 10, cv.height - 18, 6, 6);
+  });
+  // Sm: the check's class flash ring, fading over ROW62_FLASH_MS.
+  const k = row62DoorFlashAt === null ? 0 : row62DoorFlashK((Number.isFinite(now) ? now : performance.now()) - row62DoorFlashAt);
+  if (k > 0) {
+    c.strokeStyle = scentUiAccent(frame.scentClass, 0.35 * k) || accent;
+    c.lineWidth = 10;
+    c.strokeRect(5, 5, cv.width - 10, cv.height - 10);
+  }
+  return frame;
+}
+// The report's provingdoor section: the same glyph and bar, in the DOM.
+function row62RenderSection(sec, facts) {
+  const chk = facts && facts.checks && typeof facts.checks === "object" ? facts.checks : null;
+  if (!sec || !chk || !(chk.walked > 0)) return null;
+  const t = chk.doorTime || null;
+  const frame = row62DoorShapeFrame({ walked: chk.walked, passed: chk.passed, stale: !!(t && t.stale) });
+  if (!frame) return null;
+  const g = document.createElement("div");
+  g.className = "ba1-62-glyph";
+  g.style.cssText = "position:relative;width:22px;height:30px;margin:4px 0;clip-path:polygon(0 100%,0 40%,50% 0,100% 40%,100% 100%);background:rgba(255,226,176,0.18);";
+  g.dataset.shapeFamily = frame.family; g.dataset.shapeVerb = frame.verb; g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths); g.dataset.scentClass = frame.scentClass || "";
+  const fill = document.createElement("div");
+  fill.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+  fill.style.height = `${Math.round(frame.fill * 100)}%`;
+  const acc = scentUiAccent(frame.scentClass);
+  if (acc) fill.style.background = acc;
+  g.appendChild(fill);
+  sec.appendChild(g);
+  if (t) {
+    const bar = document.createElement("div");
+    bar.className = "ba1phase";
+    bar.style.cssText = "height:2px;margin:2px 0;background:rgba(207,224,255,0.5);";
+    bar.style.width = `${Math.round((1 - t.phase) * 100)}%`;
+    sec.appendChild(bar);
+  }
+  return frame;
+}
+function row62StepDoorCheck(now) {
+  if (!row62DoorRec || !ba1Plaque) return null;
+  const s = Math.floor((Date.now() - row62DoorRec.checkAt) / 1000);
+  const flashing = row62DoorFlashAt !== null && row62DoorFlashK(now - row62DoorFlashAt) > 0;
+  const flashEnded = !flashing && row62DoorFlashAt !== null;
+  if (s === row62DoorDrawnS && !flashing && !flashEnded) return null;
+  if (flashEnded) row62DoorFlashAt = null;
+  row62DoorDrawnS = s;
+  ba1DrawDoorPlaque();
+  return row62DoorTimeLast;
+}
+// ROW62-RUNTIME-END
 // ---------- BA-1 (EE 2972) wiring: the proving report ----------------------
 // Reads facts the game already holds, at the moment the report is
 // opened (no cached copy); adds no check, no emit, no stored state.
 // The page holds NO last-run record for any of the four checked ways
 // (they run in the outside browser suite — DIAGNOSIS-BA1 s.3), so this
 // one named reader answers null and the descriptor says so honestly.
-function ba1CheckRecord(system) { return null; }
+function ba1CheckRecord(system) { return system === "door" ? row62DoorCheckRecord(Date.now()) : null; } // ROW62 (EE 4193): the door's way now keeps a real record (null until the door is first worked this visit); the three outside ways still answer null
 function ba1Crossings() {
   let n = 0;
   for (const e of snapshotIndex) if (e && e.trigger === "cross") n++;
@@ -86133,7 +86447,8 @@ function ba1ProvingFacts(kind) {
   return null;
 }
 function ba1DoorFacts() {
-  return { checks: ba1CheckRecord("door"), tellingsRead: (BACKEND.ideaRows || []).length, tellingsWaiting: ideaOutbox.length };
+  const chk62 = ba1CheckRecord("door"); // ROW62 (EE 4193): the check's own time frame rides the record
+  return { checks: chk62, tellingsRead: (BACKEND.ideaRows || []).length, tellingsWaiting: ideaOutbox.length, doorTime: chk62 ? chk62.doorTime : null };
 }
 function ba1RenderProving() {
   const host = $("proving-lines");
@@ -86162,6 +86477,7 @@ function ba1RenderProving() {
     if (kind === "provingtouch") row15RenderSection(sec, facts);
     if (kind === "provingladder") row17RenderSection(sec, facts);
     if (kind === "proving24") row19RenderSection(sec, facts);
+    if (kind === "provingdoor") row62RenderSection(sec, facts); // ROW62 (EE 4193): the door check's pointed-arch glyph and freshness bar
     host.appendChild(sec);
   }
 }
@@ -86339,9 +86655,9 @@ function ba1PollProving() {
 var ba1Plaque, ba1PlaqueArmed; // undefined armed reads as armed
 function ba1BuildDoorPlaque(door) {
   const cv = document.createElement("canvas");
-  cv.width = 256; cv.height = 160;
+  cv.width = 256; cv.height = 224; // ROW62 (EE 4193): taller, for the check's result, time line and glyph band (was 160)
   const tex = new THREE.CanvasTexture(cv);
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75),
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.05),
     new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
   mesh.position.set(1.45, 1.2, 0.05);
   door.add(mesh);
@@ -86364,19 +86680,21 @@ function ba1DrawDoorPlaque() {
   c.fillStyle = "#ffe2b0";
   c.font = canvasFont(700, 18, "sans-serif"); // F-GAME-138: the text-scale law, as every canvas site
   c.fillText(desc.title, 12, 26);
-  c.font = canvasFont("", 13, "sans-serif");
   c.fillStyle = "#e8dcc8";
   // Word-wrapped to the plaque's width; every line stands whole.
+  // ROW62 (EE 4193): the text steps down a size (13 -> 11 -> 10) until
+  // every line fits above the check's glyph band (bottom 46 px), so a
+  // check that gave way never pushes its own lines off the plaque.
+  const wrap62 = (px, lh) => { c.font = canvasFont("", px, "sans-serif"); const out = [];
+    for (const l of desc.lines) { let row = ""; for (const w of l.split(" ")) { const next = row ? row + " " + w : w;
+      if (c.measureText(next).width > cv.width - 24 && row) { out.push([row, lh - 2]); row = w; } else row = next; }
+      if (row) out.push([row, lh]); }
+    return out; };
+  let rows62 = null;
+  for (const [px, lh] of [[13, 18], [11, 15], [10, 13]]) { rows62 = wrap62(px, lh); if (46 + rows62.reduce((a, r) => a + r[1], 0) - rows62[rows62.length - 1][1] <= cv.height - 46) break; }
   let y = 46;
-  for (const l of desc.lines) {
-    let row = "";
-    for (const w of l.split(" ")) {
-      const next = row ? row + " " + w : w;
-      if (c.measureText(next).width > cv.width - 24 && row) { c.fillText(row, 12, y); y += 16; row = w; }
-      else row = next;
-    }
-    if (row) { c.fillText(row, 12, y); y += 18; }
-  }
+  for (const [row, step] of rows62) { c.fillText(row, 12, y); y += step; }
+  row62DrawPlaqueGlyph(c, cv, performance.now()); // ROW62 (EE 4193): the check's glyph, freshness bar, history marks and class flash
   tex.needsUpdate = true;
 }
 function ba1DoorPlaqueStep(d) {
@@ -97326,6 +97644,7 @@ function animate() {
   stepThermal(now); // XS-1 (F-GAME-77): the thermal field rides the frame
   row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
   row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
+  row62StepDoorCheck(now); // ROW62 (EE 4193): the door check's record ages on the plaque
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
@@ -98923,6 +99242,8 @@ window.NOVA_FOX3 = {
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
+  doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
+  doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
