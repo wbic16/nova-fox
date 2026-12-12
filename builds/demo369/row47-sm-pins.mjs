@@ -45,7 +45,7 @@ function makeThree() {
   class SphereGeometry { constructor(r) { this.r = r; } dispose() { disposed.push(this); } }
   class BoxGeometry { constructor(w) { this.w = w; } dispose() { disposed.push(this); } }
   class MeshBasicMaterial { constructor(o) { Object.assign(this, o); } dispose() { disposed.push(this); } }
-  class Mesh { constructor(g, m) { this.geometry = g; this.material = m; this.position = new Vector3(); } }
+  class Mesh { constructor(g, m) { this.geometry = g; this.material = m; this.position = new Vector3(); this.userData = {}; } }
   return { THREE: { Vector3, Box3, SphereGeometry, BoxGeometry, MeshBasicMaterial, Mesh }, disposed };
 }
 function makeGroup(name, pos, h) {

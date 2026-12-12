@@ -23979,8 +23979,8 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
   const R = await row47SmPins(new URL("./", import.meta.url));
   for (const p of R.pins) check(p.id, p.ok, p.note);
   const g47 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
-  check("PIN-R47SM-sites: each of the four m4Touch(47) giver sites is followed by giverScentHalo(giver) — voice, touch and smell at the same event — and animate steps the halo beside the M3 block glow",
-    (g47.match(/sfx\.giverVoice\(giver\.id, "(offer|complete)"\);[^\n]*\n\s*m4Touch\(47, \{\}\);[^\n]*\n\s*giverScentHalo\(giver\);/g) || []).length === 4 &&
+  check("PIN-R47SM-sites: each of the four m4Touch(47) giver sites is followed by giverScentHalo(giver, \"offer\"|\"complete\") — voice, touch and smell at the same event — and animate steps the halo beside the M3 block glow",
+    (g47.match(/sfx\.giverVoice\(giver\.id, "(offer|complete)"\);[^\n]*\n\s*m4Touch\(47, \{\}\);[^\n]*\n\s*giverScentHalo\(giver, "(offer|complete)"\);/g) || []).length === 4 &&
     (g47.match(/giverScentHalo\(/g) || []).length === 5 &&
     g47.includes("  stepScentGlows(performance.now()); // M3 (EE 2869): the placed-block class glow fades\n  stepGiverScentHalos(performance.now());"));
   const bUrl = new URL("../demo345/", import.meta.url);
@@ -26071,6 +26071,23 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-R37-BG (guard on baseline): pristine demo368 PASSES PIN-R37-G (the scent colour and the touch are the same on both trees)",
       !failed.has("PIN-R37-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R37-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- ROW47 (audit follow-up): PIN-R47-* -- the giver's halo
+// takes her own figure and fills with the beat. ---
+{
+  const { runRow47Shape } = await import("./row47shape-pins.mjs");
+  const R = await runRow47Shape(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow47Shape(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R47-0", "PIN-R47-1", "PIN-R47-2"];
+    check("PIN-R47-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-2)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R47-BG (guard on baseline): pristine demo368 PASSES PIN-R47-G (the scent shell, the touch and the fade are the same on both trees)",
+      !failed.has("PIN-R47-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R47-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

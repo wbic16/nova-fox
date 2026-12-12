@@ -80682,7 +80682,7 @@ function qgJoiTick() {
     playBeat(giver.completeBeat);
     sfx.giverVoice(giver.id, "complete"); // Q3 (EE 2482): Joy sounds, in her own register, as her quest completes
     m4Touch(47, {}); // M4 (EE 2869): row 47 — the hand takes what the giver hands over, beside the voice (the Sm leg is M3's)
-    giverScentHalo(giver); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
+    giverScentHalo(giver, "complete"); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
     toast(BEAT_LINES[giver.completeBeat], 9000);
     updateObjective();
     return "complete";
@@ -80697,7 +80697,7 @@ function qgJoiTick() {
   playBeat(giver.offerBeat);
   sfx.giverVoice(giver.id, "offer"); // Q3 (EE 2482): Joy sounds, in her own register, as she offers
   m4Touch(47, {}); // M4 (EE 2869): row 47 — the offered token taken, beside the voice
-  giverScentHalo(giver); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
+  giverScentHalo(giver, "offer"); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
   toast(BEAT_LINES[giver.offerBeat], 9000);
   updateObjective();
   return "offer";
@@ -80717,7 +80717,32 @@ function qgJoiTick() {
 // itself is untouched). View-only: no block, no light, no silhouette change.
 const QG_SCENT_HALO_MS = 1600;
 const qgScentHalos = []; // { mesh, born, parent }
-function giverScentHalo(giver) {
+// Row 47's missing taste->shape leg (audit, PR #41). The halo
+// already wears S-GLIMMER and already fades over QG_SCENT_HALO_MS.
+// It was one sphere for every giver and both beats. The offer
+// fills six twelfths of the credit; the thank-you fills all
+// twelve. The silhouette is the giver's own figure
+// (shapeRecipe("giver:"+id)), so two givers do not stand the
+// same shape. Verb FILL.
+const ROW47_SHAPE = { row: 47, leg: "Ta",
+  site: "giverScentHalo: the offer and the complete. The S-GLIMMER shell and m4Touch(47) are untouched." };
+function row47GiverShapeFrame(action, giverId) {
+  const act = action === "complete" ? "complete" : action === "offer" ? "offer" : null;
+  if (!act) return null;
+  const id = typeof giverId === "string" && giverId ? giverId : "";
+  if (!id) return null;
+  const fig = shapeRecipe("giver:" + id);
+  const twelfths = act === "complete" ? 12 : 6;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!fig || fig.primitive !== "figure" || !fig.proportions || !rec || rec.fill == null) return null;
+  const stance = (Number(fig.proportions.w) + Number(fig.proportions.h)) / 2;
+  if (!(stance > 0)) return null;
+  return { verb: "FILL", family: fig.family, primitive: fig.primitive, archetype: fig.archetype,
+    proportions: { w: fig.proportions.w, h: fig.proportions.h },
+    fill: rec.fill, filledSegments: rec.filledSegments, segments: 12,
+    action: act, giverId: id, radiusScale: stance * (0.85 + 0.3 * rec.fill) };
+}
+function giverScentHalo(giver, action) {
   const cls = candLegsSm(47, scentSurfaceClass("collectible"));
   const target = giver && giver.realm ? qgMeshes.get(giver.id) : joyMesh;
   if (!cls || !target || typeof THREE === "undefined") return null;
@@ -80725,9 +80750,11 @@ function giverScentHalo(giver) {
   const box = new THREE.Box3().setFromObject(target);
   if (box.isEmpty()) return null;
   const size = box.getSize(new THREE.Vector3());
-  const r = Math.max(0.35, 0.62 * Math.max(size.x, size.y, size.z));
+  const frame = typeof row47GiverShapeFrame === "function" ? row47GiverShapeFrame(action, giver && giver.id) : null;
+  const r = Math.max(0.35, 0.62 * Math.max(size.x, size.y, size.z)) * (frame ? frame.radiusScale : 1);
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 12),
     new THREE.MeshBasicMaterial({ color: SCENT_CLASSES[cls].hex, transparent: true, opacity: SCENT_UI_ALPHA_MAX, depthWrite: false }));
+  if (mesh.userData) mesh.userData.giverShape47 = frame;
   mesh.position.copy(target.worldToLocal(box.getCenter(new THREE.Vector3())));
   target.add(mesh);
   qgScentHalos.push({ mesh, born: performance.now(), parent: target });
@@ -80765,7 +80792,7 @@ function giverTick() {
     playBeat(giver.offerBeat);
     sfx.giverVoice(giver.id, "offer"); // Q3 (EE 2482): the giver sounds at the approach edge, beside their words
     m4Touch(47, {}); // M4 (EE 2869): row 47 — the offered token taken, beside the voice
-    giverScentHalo(giver); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
+    giverScentHalo(giver, "offer"); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
     toast(BEAT_LINES[giver.offerBeat] || qgComposedBeatText(giver, "offer"), 9000);
     updateObjective();
     return "offer";
@@ -80778,7 +80805,7 @@ function giverTick() {
     playBeat(giver.completeBeat);
     sfx.giverVoice(giver.id, "complete"); // Q3 (EE 2482): the same voice, resolving — a thank-you completed
     m4Touch(47, {}); // M4 (EE 2869): row 47 — the thank-you taken, beside the voice
-    giverScentHalo(giver); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
+    giverScentHalo(giver, "complete"); // ROW-47-SM (EE 3272): row 47's Sm leg — the giver's own mesh wears S-GLIMMER at this event
     toast(BEAT_LINES[giver.completeBeat] || qgComposedBeatText(giver, "complete"), 9000);
     updateObjective();
     return "complete";
