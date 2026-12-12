@@ -78886,6 +78886,108 @@ function row98DriftStep(now) {
   return f;
 }
 // ROW98SOTO-END
+
+// ROW103SOTO-BEGIN
+// ---------- ROW 103 (EE 4156): Graphics #3 -- the sky
+// & galaxies -- the missing sound (So) and
+// touch->sound (To) legs. Census (PACKET-5): Si sky
+// dome/stars/galaxies (buildSky); Sm starTint/
+// galaxyTint from the realm palette (updateSkyFor-
+// Palette); Ta structured spiral glow discs per
+// galaxy (arms, spin); Ti drift + phased sky
+// (viewLight). Two legs were short:
+//   So/To -- the only sky-adjacent sound was
+//   windsOfChange, the guardian's, and M4_ROWS[103]
+//   stands seam:null ("design-named weakest: no
+//   sky-facing surface set exists at the landing
+//   seam"): the M4 pass searched for a landing
+//   contact and found none, because the sky is
+//   presented, not landed on. This row's own
+//   carrier is the presentation itself, read on its
+//   own measures -- the GRAIN-CARRIER precedent
+//   (Row 65, W-6) and Row 98's drift carrier: a
+//   continuous field got its So+To from the shipped
+//   impact envelopes at the field's own edges, with
+//   NO new table row, material, class or envelope.
+//   The sky's own presentation edges are its two
+//   re-presentations, both at the sky's own sites:
+//     To -- the shipped step envelope A8 on the
+//     sky's own material at each presentation of a
+//     new realm's sky: refreshSkyForRealm
+//     re-projects every star and galaxy from the
+//     new viewpoint and re-scales every glow disc
+//     -- a new sky is set before the player, and
+//     the setting takes one step. The material is
+//     starstuff through the shipped resolver:
+//     materialForBlockName("CRYSTAL") = M8 glimmer
+//     (the stars and galaxies the sky presents are
+//     made of it; pitched only from the realm
+//     musical table inside impactRecipe -- never a
+//     hand pitch, never a hand hex).
+//     So -- the shipped held-hum envelope A10 on
+//     the same material at each advance of the
+//     phased sky: stepPhase re-derives the realm's
+//     light from lightPhaseFor at each EE rollover
+//     (the phase measure c, dawn/day/dusk/night)
+//     and the dome is re-graded under the new
+//     phase -- the new sky holds, and its holding
+//     is sounded. A10 is M4's DERIVED E-HOLD: "the
+//     held material hums on past the contact"
+//     (grain's So was likewise A10, at its gust
+//     onset edge; Row 98's So likewise, at its
+//     twelfth-of-a-turn edge).
+//   Both voices play through the shipped
+//   kit.impactSound and count in sfx.stats under
+//   their own counters (skyPresents103 /
+//   skyPhases103), exactly as playGrainVoice counts
+//   grainTouches / grainGusts. The first read only
+//   records the standing sky (the M4b row 9
+//   precedent: the first board read records, never
+//   fires) -- a page load is not a sky presented.
+//   Session memory only: no palette, phase, star or
+//   galaxy number moves -- the facts are read,
+//   never written. Pure (no DOM, no THREE): the
+//   caller supplies the realm, the EE and the kit.
+//   Row 98's drift voices are NOT this row's: they
+//   fire on the drift's degree/twelfth edges in the
+//   frame loop; nothing here fires there, and
+//   nothing of Row 98 fires here.
+const ROW103_SOTO = { row: 103, legs: "So+To",
+  site: "the sky presentation in refreshSkyForRealm (a new realm's sky re-projected: To) and in stepPhase (the phased sky re-derived at the EE rollover: So): row103SkyStep fires at both sky presentation sites, on the presentation (To) and phase (So) edges" };
+function row103SkyMaterial() {
+  return materialForBlockName("CRYSTAL"); // starstuff -> M8 glimmer, through the shipped block table
+}
+function row103SkyFrame(realmId, ee) {
+  if (typeof realmId !== "string" || !realmId) return null;
+  if (typeof ee !== "number" || !isFinite(ee)) return null;
+  return { realm: realmId, stars: starField(realmId).length,
+    galaxies: SKY_GALAXIES.length, glows: SKY_GALAXIES.length,
+    phase: lightPhaseFor(ee).c, material: row103SkyMaterial() };
+}
+function playRow103Voice(kit, leg) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const spec = leg === "to" ? { action: "A8", force: 0.2, counter: "skyPresents103" }
+    : leg === "so" ? { action: "A10", force: 0.3, counter: "skyPhases103" } : null;
+  if (!spec) return null;
+  const mat = row103SkyMaterial();
+  if (!mat) return null;
+  const r = kit.impactSound(mat, spec.action, spec.force);
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats[spec.counter] = (kit.stats[spec.counter] || 0) + 1;
+  return r;
+}
+let row103Realm = null, row103Phase = null;
+var row103SkyLast;
+function row103SkyStep(realmId, ee) {
+  const f = row103SkyFrame(realmId, ee);
+  if (!f) return null;
+  if (row103Realm === null) { row103Realm = f.realm; row103Phase = f.phase; row103SkyLast = f; return f; }
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  if (f.phase !== row103Phase) playRow103Voice(kit, "so");
+  if (f.realm !== row103Realm) playRow103Voice(kit, "to");
+  row103Realm = f.realm; row103Phase = f.phase; row103SkyLast = f;
+  return f;
+}
+// ROW103SOTO-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -82206,6 +82308,7 @@ function stepPhase(now) {
   applyRealmPalette(state.realm); // re-derives the phase (l6SyncPhase) and applies the phased record
   l6RemeshAll();
   applyLamp();
+  row103SkyStep(state.realm, epochEE(now)); // ROW103 (EE 4156): the phased sky's advance sounds its own So held hum
 }
 // ---------- BIOLUM (EE 3007): bioluminescence at night ----------
 // Will (2026-12-06 14:43 CST, verbatim): "at night, render
@@ -82725,6 +82828,7 @@ function refreshSkyForRealm(realmId) {
       glow.lookAt(0, 0, 0);
     });
   }
+  row103SkyStep(realmId, epochEE()); // ROW103 (EE 4156): a newly presented sky sounds its own To step (and So if the phase also turned)
 }
 // F-GAME-75: galaxy density applies on slider release by REBUILDING
 // the galaxy cloud — mkPoints/setPts buffers are fixed-size, so a
@@ -99456,7 +99560,8 @@ window.NOVA_FOX3 = {
   threat125: () => row125ThreatLast || null,
   hit127: () => row127HitLast || null,
   hitD2: () => rowD2FlashLast || null,
-  galaxy98: () => row98DriftLast || null, // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  galaxy98: () => row98DriftLast || null,
+  sky103: () => row103SkyLast || null, // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
