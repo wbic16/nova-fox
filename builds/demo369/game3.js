@@ -4420,7 +4420,14 @@ function applyAttackTell(m, mesh, heat) {
     attackTellHeard.set(m.id, m.nextActionTick);
     const hz = scentPadHz(scentClassFor(m.kind));
     if (hz && typeof sfx !== "undefined" && sfx && typeof sfx.noise === "function") {
-      sfx.noise({ peak: 0.05, decay: 0.18, freq: hz, type: "sine" });
+      // Same class pitch, a different envelope per verb: a lunge snaps,
+      // a spit gathers, a guard settles. Identity in the ear without a
+      // new instrument.
+      const env = (tell.action === "lunge" || tell.action === "shadow-spit") ? { peak: 0.07, decay: 0.08 }
+        : tell.action === "spit" ? { peak: 0.045, decay: 0.28 }
+        : tell.action === "roar" ? { peak: 0.06, decay: 0.22 }
+        : { peak: 0.03, decay: 0.42 };
+      sfx.noise({ peak: env.peak, decay: env.decay, freq: hz, type: "sine" });
     }
   }
 }

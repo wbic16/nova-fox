@@ -111,6 +111,13 @@ export async function attackTellPins(check, treeUrl) {
     block.includes("ring.visible = false") &&
     block.includes("syncAttackTellRing(mesh, m.kind,"));
 
+  check("PIN-ATELL-8: the tell note keeps the class pad pitch and wears a different envelope per verb",
+    block.includes("scentPadHz(scentClassFor(m.kind))") &&
+    block.includes('tell.action === "lunge"') &&
+    block.includes('tell.action === "spit"') &&
+    block.includes('tell.action === "roar"') &&
+    block.includes("decay: 0.08") && block.includes("decay: 0.28") && block.includes("decay: 0.42"));
+
   check("PIN-ATELL-6 (GUARD): the action still lands on nextActionTick — damage, the arc gate, and the minimum interval of 3 are the shipped fight clock",
     fight.includes('if (this.tickCount < m.nextActionTick) return;') &&
     fight.includes("facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD") &&
