@@ -77547,6 +77547,103 @@ function row7Touch(state) {
   return r;
 }
 // ROW7TOSMTA-END
+
+// ROW9SMTATI-BEGIN
+// ---------- ROW 9 (EE 4179): Flight gate (grant = license) --
+// the missing smell->colour (Sm), taste->shape (Ta) and
+// TIME (Ti) legs. Census (EE 3080, PACKET-1): Si toggleFlight
+// toasts and the fox lifts (the updatePhysics flying branch);
+// So m5Seam(9,"ui","accept") on the grant at toggleFlight;
+// To m4bTouch(9) (M4B_ASSIGN[9] A7 / fixed:M4 0.5) in the
+// purchase-board read when the gate turns true. Three legs
+// were short, all on the flight itself:
+//   Sm -- no scent class touched the gate or the license.
+//   The gate's own subject is the license in hand, and its
+//   own touch names its stuff: M4B_ASSIGN[9] names its
+//   material fixed:M4 -- metal (Row 61's derivation, held
+//   in the M4B note itself: the coin and the license in
+//   hand are metal). GROK-1B's surface table names the
+//   metal purse S-METAL, so the flight resolves that class
+//   through scentSurfaceClass("coin") -- the metal purse's
+//   own entry, no new surface-table row (SCENT_SURFACE_CLASS
+//   stays six) -- and wears the hex from SCENT_CLASSES
+//   itself, never hand-written, never a state-marked class.
+//   Ta -- no shape state stood anywhere for the flight.
+//   Now the flight's own shape resolves through the M6
+//   resolver itself: shapeRecipe("credit", {twelfths}) ->
+//   family ANGULAR, primitive shield-hex, verb FILL, its
+//   twelfths keyed to the feature's own quantity -- the
+//   seconds the fox has spent airborne this visit (one
+//   twelfth per second, the measure full at twelve). The
+//   frame is DRAWN on the HUD by row9RenderFlight (the
+//   runtime block below) as the ba2-9 glyph in #topleft,
+//   never left as a data-only record.
+//   Ti -- no time carrier existed (the census, verbatim:
+//   flight's jump-hold/hover is a physics response to
+//   input, not a feature-owned change over time). Now the
+//   flight keeps its OWN session record (the row 109 /
+//   row 64 idiom: session-only, in memory, never stored):
+//   the moment the first flight begins this visit, and
+//   one renewal per later flight, tracked by
+//   row9StepFlight in animate() from state.flying itself.
+//   row9FlightTimeFrame reads that record against the
+//   live epoch clock (epochEE, world.js): the record ages,
+//   its opening epoch is named, its flight count stands,
+//   and its phase fills across ROW9_TICK_MS since the
+//   last flight began. The time frame is rendered on the
+//   HUD beside the glyph, as row 109's bar renders its own.
+// Pure (no DOM, no THREE, no clock of its own): the
+// callers supply the flight's facts, the record, the
+// times and the epoch reader. No gate, physics, eco or
+// license number moves -- the facts are read, never written.
+const ROW9_SMTATI = { row: 9, legs: "Sm+Ta+Ti",
+  site: "the flight gate itself: toggleFlight grants flight and state.flying carries it; row9StepFlight in animate() tracks state.flying through row9FlightRecord, row9RenderFlight draws the ba2-9 glyph and the ba2-9-time line into #topleft from row9FlightShapeFrame (the airborne seconds) and row9FlightTimeFrame (the flight session record); the license the gate answers to wears scentSurfaceClass('coin') = S-METAL (Sm)" };
+const ROW9_FLIGHT_SURFACE = "coin"; // the metal purse's surface entry: GROK-1B names coin/credit S-METAL, and the license in hand is metal (M4B row 9, fixed:M4)
+const ROW9_TICK_MS = 3200; // DERIVED: the flight's own grant window -- the 3200 ms toast window toggleFlight speaks its grant in ("the sky is yours" / "your key bought the sky too"): one flight's first reading stands for one window, and the phase fills across it (the row 109 derivation)
+function row9FlightScentClass() {
+  return scentSurfaceClass(ROW9_FLIGHT_SURFACE);
+}
+function row9FlightHex() {
+  const cls = row9FlightScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+function row9FlightShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const ms = Number(st.airborneMs);
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const cls = row9FlightScentClass();
+  const hex = row9FlightHex();
+  if (!cls || hex === null) return null;
+  const twelfths = Math.max(0, Math.min(12, Math.floor(ms / 1000)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex,
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, airborneMs: Math.floor(ms) };
+}
+function row9FlightTimeFrame(startedAtMs, flights, flightAtMs, nowMs, eeOf) {
+  const opened = Number(startedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let n = Math.floor(Number(flights) || 0); if (!(n > 0)) n = 0;
+  const flightAt = Number.isFinite(Number(flightAtMs)) && Number(flightAtMs) > 0 ? Number(flightAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - flightAt) / ROW9_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, flights: n, phase,
+    nextS: Math.max(0, Math.ceil((ROW9_TICK_MS - (now - flightAt)) / 1000)), seamMs: ROW9_TICK_MS };
+}
+function row9FlightRecord(startedAtMs, flights, flightAtMs, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  const opened = Number.isFinite(Number(startedAtMs)) && Number(startedAtMs) > 0 ? Number(startedAtMs) : now;
+  let n = Math.floor(Number(flights) || 0); if (!(n > 0)) n = 0;
+  return { openedAt: opened, flights: n + 1, flightAt: now };
+}
+// ROW9SMTATI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -87562,6 +87659,102 @@ function equipWeapon() {
     : "You take the Star Lance in hand.", 1800);
 }
 
+// ROW9-RUNTIME-BEGIN
+// ROW 9 (EE 4179): the flight's own scent, shape and
+// time, drawn on the HUD. row9StepFlight rides
+// animate() beside row104StepPresence: it watches
+// state.flying itself -- the flight's own standing
+// fact. The first frame a flight stands, the record
+// opens (or renews) through row9FlightRecord; while
+// the fox is airborne the airborne measure grows in
+// real time; when the flight settles the measure is
+// banked and the final frame stands. row9RenderFlight
+// draws both frames into #topleft (the standing HUD
+// panel): the ba2-9 glyph (dataset shapeFamily /
+// shapeVerb / primitive / twelfths / scentClass, fill
+// height = the frame's FILL measure, the fill wearing
+// the license's own S-METAL accent through
+// scentUiAccent, at the <=0.35 UI-accent cap) and the
+// ba2-9-time line (the record's opening EE, its age,
+// its flight count, and a phase bar across the grant
+// window), and the panel's dataset.row9scent names
+// the class it wears. Both frames are recorded in
+// row9FlightShapeLast / row9FlightTimeLast and exposed
+// by the flightShape9 / flightTime9 play hooks.
+// Session memory only: no gate, physics, eco or
+// license state reads the record except the HUD's
+// own rendering.
+var row9FlightShapeLast, row9FlightTimeLast;
+var row9FlightStartedAt = null, row9Flights = 0, row9FlightAt = null;
+var row9AirborneBankMs = 0, row9FlyingSeen = false, row9FlightGlyph = null;
+function row9RenderFlight(frame, time) {
+  row9FlightShapeLast = frame;
+  row9FlightTimeLast = time;
+  if (!frame || typeof document === "undefined") return frame;
+  const el = typeof $ === "function" ? $("topleft") : null;
+  if (!el || !el.appendChild) return frame;
+  el.dataset.row9scent = frame.scentClass;
+  let g = row9FlightGlyph;
+  if (!g || g.parentNode !== el) {
+    g = document.createElement("div");
+    g.className = "ba2-9-glyph";
+    g.style.cssText = "position:relative;width:26px;height:26px;margin-top:6px;pointer-events:none;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-9-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    el.appendChild(g);
+    const t = document.createElement("div");
+    t.className = "ba2-9-time";
+    el.appendChild(t);
+    row9FlightGlyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  g.dataset.scentClass = frame.scentClass;
+  const fillEl = g.querySelector ? g.querySelector(".ba2-9-fill") : null;
+  if (fillEl) {
+    const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  const t = el.querySelector ? el.querySelector(".ba2-9-time") : null;
+  if (t && time) {
+    t.textContent = `Flying since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - ${time.flights} ${time.flights === 1 ? "flight" : "flights"}, ${Math.floor(frame.airborneMs / 1000)} ${Math.floor(frame.airborneMs / 1000) === 1 ? "second" : "seconds"} airborne.`;
+    const bar = document.createElement("div");
+    bar.className = "ba2-9-phase";
+    bar.style.cssText = "height:3px;background:rgba(207,224,255,0.9);";
+    bar.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(bar);
+  }
+  return frame;
+}
+function row9StepFlight(now) {
+  const flying = typeof state !== "undefined" && !!state && !!state.flying;
+  const nowMs = Date.now();
+  if (flying && !row9FlyingSeen) {
+    const rec = row9FlightRecord(row9FlightStartedAt, row9Flights, row9FlightAt, nowMs);
+    if (rec) { row9FlightStartedAt = rec.openedAt; row9Flights = rec.flights; row9FlightAt = rec.flightAt; }
+    row9FlyingSeen = true;
+  } else if (!flying && row9FlyingSeen) {
+    if (row9FlightAt !== null) row9AirborneBankMs += Math.max(0, nowMs - row9FlightAt);
+    row9FlyingSeen = false;
+  }
+  if (row9FlightStartedAt === null) return null;
+  const airborneMs = row9AirborneBankMs + (flying && row9FlightAt !== null ? Math.max(0, nowMs - row9FlightAt) : 0);
+  const frame = row9FlightShapeFrame({ airborneMs });
+  if (!frame) return null;
+  const time = row9FlightTimeFrame(row9FlightStartedAt, row9Flights, row9FlightAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  row9RenderFlight(frame, time);
+  return frame;
+}
+// ROW9-RUNTIME-END
+
 // EE 1034 (item 5), RE-RULED EE 1338 (Will, verbatim):
 // "purchase unlocks flight". The predicate is economy.js
 // flightUnlocked, bound to the entitlement surfaces that
@@ -96683,6 +96876,7 @@ function animate() {
   banterObserveTick(now);
   stepThermal(now); // XS-1 (F-GAME-77): the thermal field rides the frame
   row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
+  row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -98274,7 +98468,9 @@ window.NOVA_FOX3 = {
   presence104: () => row104PresenceLast || null,
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
-  musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
+  flightTime9: () => row9FlightTimeLast || null, // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
