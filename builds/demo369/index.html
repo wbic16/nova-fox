@@ -74714,6 +74714,84 @@ function row93StrikeShapeFrame(input) {
 }
 // ROW93SMTA-END
 
+// ROW100SMTA-BEGIN
+// ---------- ROW 100 (EE 4102): F-GAME-130 mobile panels
+// behind menus -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-5): Si/So/To/Ti
+// present on the feature's own seams -- the phone CSS
+// parks the panels and the Menu rows open them (Si);
+// the fold's own uiSound(open/close) (So);
+// m4Touch(100) beside it at the same click (To); the
+// parked guide's lesson advances underneath (Ti, thin).
+// Two legs were short:
+//   Sm -- no colour of the fold's own stood anywhere.
+//   The fold's own stuff is named by its own touch:
+//   M4_ROWS[100] names its material blockname:WOOD --
+//   the panel surface (its seam: "the more-menu fold
+//   click (DERIVED: panel surface M2)"). Touch and
+//   smell agree on what a thing is in this tree, so
+//   the fold resolves that block through GROK-1B's
+//   block table -- scentClassForBlock("WOOD") =
+//   S-GROWTH -- and wears the hex from SCENT_CLASSES
+//   itself, never hand-written, never a state-marked
+//   class, no new block-table row (the Row 60
+//   derivation: the row's codified touch material
+//   names its scent). Rejected: the menu chrome's
+//   fixed colours (not the feature's scent, the
+//   census's own refusal on Row 60), a surface-table
+//   class (SCENT_SURFACE_CLASS names no panel), and
+//   a kind class (the fold strikes at no kind).
+//   Ta -- no shape of the fold stood anywhere either.
+//   Now the fold's own shape is resolved through the
+//   M6 resolver: shapeRecipe("block") -> the panel's
+//   own family (ANGULAR), primitive (cube) and
+//   proportions, with verb FILL whose twelfths
+//   measure is keyed through the credit recipe to
+//   the feature's own quantity: the folded verbs the
+//   fold stages -- the seven verbs of #menu-more
+//   (menufold.js MENU_MORE), staged of total (all
+//   seven staged fills the frame; folded away, none
+//   staged, the frame stands empty). TURN (a token's
+//   facing), SHRINK (consumed/eaten), NOTCH (stale/
+//   owed), SPLIT (broken/spent) are not fold states.
+//   No sixth verb. The frame is a RENDERING measure
+//   only: no fold, panel, guide or economy number
+//   moves -- the facts are read, never written.
+//   Pure (no DOM, no THREE, no clock): the caller
+//   supplies the fold's facts.
+const ROW100_SMTA = { row: 100, legs: "Sm+Ta",
+  site: "btn-moremenu more-menu fold: the fold handler fires row100FoldFire at its own fold, beside its shipped uiSound and m4Touch(100); drawn by row100StepFold beside row93StepStrike" };
+const ROW100_PANEL_BLOCK = "WOOD"; // the panel surface: M4_ROWS[100]'s own codified material (blockname:WOOD) names this stuff in GROK-1B's block table
+function row100FoldScentClass() {
+  const cls = scentClassForBlock(ROW100_PANEL_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row100FoldHex() {
+  const cls = row100FoldScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row100FoldShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.open !== "boolean") return null;
+  if (typeof st.staged !== "number" || !isFinite(st.staged) || st.staged < 0) return null;
+  if (typeof st.total !== "number" || !isFinite(st.total) || st.total <= 0) return null;
+  if (st.staged > st.total) return null;
+  const cls = row100FoldScentClass();
+  if (!cls) return null;
+  const rec = shapeRecipe("block");
+  if (!rec || !rec.primitive) return null;
+  const twelfths = Math.round(12 * st.staged / st.total);
+  const fillRec = shapeRecipe("credit", { twelfths });
+  if (!fillRec) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row100FoldHex(),
+    fill: fillRec.fill, segments: fillRec.segments, filledSegments: fillRec.filledSegments,
+    open: st.open, staged: st.staged, total: st.total };
+}
+// ROW100SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -88728,6 +88806,81 @@ function row93StepStrike(now) {
 }
 // ROW93-RUNTIME-END
 
+// ROW100-RUNTIME-BEGIN
+// ROW 100 (EE 4102): the fold's own-class glyph. Fired
+// from the btn-moremenu fold handler -- the row's own
+// event, the fold itself, beside its shipped uiSound
+// and m4Touch(100) -- keyed to the fold's panel class
+// and to the folded verbs it stages, and drawn over
+// the canvas as a glyph wearing that class's hex as
+// its fill (Sm) with the fill height the frame's FILL
+// measure (Ta). The glyph stands while the fold is
+// open -- the fold's own duration, no flash window
+// invented -- and row100StepFold, called beside
+// row93StepStrike in the frame loop, keeps it standing
+// or hides it as the fold closes. The frame is
+// recorded in row100FoldLast and on the glyph's
+// dataset, exposed by the fold100 play hook. Session
+// memory only: nothing persists; no fold, panel or
+// guide state reads it except the frame's fill. The
+// staged count is the fold's own read at the click:
+// the buttons standing in #menu-more (menufold.js's
+// MENU_MORE, seven), all staged when the fold opens,
+// none when it folds away.
+const ROW100_SEAMS = {};
+var row100FoldLast;
+let row100Glyph = null;
+function row100RenderFold(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row100Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-100-glyph";
+    g.style.cssText = "position:fixed;left:50%;bottom:44%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-100-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row100Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-100-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = frame.open ? "block" : "none";
+  g.style.opacity = "1";
+  return frame;
+}
+function row100FoldFire(open) {
+  let total = 7;
+  if (typeof document !== "undefined" && document.querySelectorAll) {
+    const n = document.querySelectorAll("#menu-more button").length;
+    if (n > 0) total = n;
+  }
+  const frame = row100FoldShapeFrame({ open: !!open, staged: open ? total : 0, total });
+  if (!frame) return null;
+  ROW100_SEAMS[100] = (ROW100_SEAMS[100] || 0) + 1;
+  row100FoldLast = frame;
+  row100RenderFold(frame);
+  return frame;
+}
+function row100StepFold(now) {
+  const g = row100Glyph;
+  if (!g || !row100FoldLast) return;
+  g.style.display = row100FoldLast.open ? "block" : "none";
+}
+// ROW100-RUNTIME-END
+
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
   m4Touch(55, c); m4Touch(45, c);
@@ -94352,6 +94505,7 @@ $("btn-moremenu").addEventListener("click", () => {
   m4Touch(100, {}); // M4 (EE 2869): row 100 — the menu button that opens the hidden panels
   br.classList.toggle("on", open);
   $("btn-moremenu").setAttribute("aria-expanded", open ? "true" : "false");
+  if (typeof row100FoldFire === "function") row100FoldFire(open); // ROW100 (EE 4102): the fold's own Sm+Ta legs fire at its own fold
 });
 // ---------- Q3 (EE 2482) UI wiring: presses, the era shade, locked refusals
 // Presses ride the buttons' own click events (the same event as the act —
@@ -96636,6 +96790,7 @@ function animate() {
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
   row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
+  row100StepFold(now); // ROW100 (EE 4102): the fold glyph stands while the fold is open
   renderFrame(now, dt);
 }
 
@@ -98031,7 +98186,8 @@ window.NOVA_FOX3 = {
   capture85: () => row85CaptureLast || null,
   stride88: () => row88StepLast || null,
   swing92: () => row92SwingLast || null,
-  strike93: () => row93StrikeLast || null, // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  strike93: () => row93StrikeLast || null,
+  fold100: () => row100FoldLast || null, // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
