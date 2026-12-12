@@ -3498,6 +3498,85 @@ function row112FallShapeFrame(input) {
 }
 // ROW112SMTA-END
 
+// ROW113SMTA-BEGIN
+// ---------- ROW 113 (EE 4119): F-GAME-136+137
+// Sliders first crossing + infinite world -- the
+// missing smell->colour (Sm) and taste->shape (Ta)
+// legs. Census (PACKET-6): Si/So/To/Ti present on
+// the feature's own seams -- the crossing itself
+// crosses to Best Willow and speaks its toast (Si);
+// the pull rises and the crossing lands its thump
+// (So); m4Touch(113) lands its contact with the
+// shipped landing surface at the crossing (To);
+// the pull matures over PULL_DELAY_MS with the
+// rising sound for its whole length (Ti). Two legs
+// short:
+//   Sm -- no scent class stood at the crossing.
+//   This row's own stuff is named by its own
+//   landing: the shipped landing read resolves
+//   the ground block at the fox's column, and the
+//   crossing's own contact carries that surface --
+//   so the crossing resolves the ground block it
+//   lands on through GROK-1B's block table, and
+//   wears the hex from SCENT_CLASSES itself,
+//   never hand-written, never a state-marked
+//   class, no new block-table row (the Row
+//   88/106/112 derivation: the ground under the
+//   event names its scent). Rejected: a fixed
+//   earth block picked by hand (a choice, not a
+//   read), a surface-table class (no crossing
+//   entry stands there), and a kind class (the
+//   crossing strikes at no kind -- it lands on
+//   ground, in the hall it leaves).
+//   Ta -- no shape of the crossing stood anywhere.
+//   Now the crossing's own shape is resolved
+//   through the M6 resolver: the credit recipe ->
+//   family ANGULAR, primitive shield-hex and the
+//   twelfths measure, verb FILL -- the Rows
+//   66/88/102/106/112 precedent for a measure
+//   frame on a subject that is not a purse token
+//   -- keyed to the feature's own quantity: the
+//   pull's maturing length, PULL_DELAY_MS (one
+//   twelfth per whole second of the pull, capped
+//   at twelve; the pull length itself rides the
+//   frame uncapped). TURN (a token's facing),
+//   SHRINK (consumed/eaten), NOTCH (stale/owed),
+//   SPLIT (broken/spent) are not crossing states.
+//   No sixth verb. The frame is a RENDERING
+//   measure only: no crossing, realm or economy
+//   number moves -- the facts are read, never
+//   written. Pure (no DOM, no THREE, no clock):
+//   the caller supplies the crossing's facts.
+const ROW113_SMTA = { row: 113, legs: "Sm+Ta",
+  site: "the sliders crossing in slidersPullCross: row113CrossFire fires on the line after the shipped m4Touch(113) landing-contact line, beside the land thump, the toast and doCross; drawn by row113StepCross beside row112StepFall" };
+const ROW113_FLASH_MS = 600; // DERIVED: the crossing glyph's fade -- longer than the crossing's own thump, short enough to clear before the next crossing crowds it
+function row113CrossScentClass(block) {
+  if (typeof block !== "string" || !block) return null;
+  const cls = scentClassForBlock(block);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row113CrossHex(block) {
+  const cls = row113CrossScentClass(block);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row113CrossShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.block !== "string" || !st.block) return null;
+  if (typeof st.pullMs !== "number" || !isFinite(st.pullMs) || st.pullMs < 1) return null;
+  const cls = row113CrossScentClass(st.block);
+  if (!cls) return null;
+  const twelfths = Math.min(12, Math.max(1, Math.floor(st.pullMs / 1000)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row113CrossHex(st.block),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    pullMs: st.pullMs, block: st.block };
+}
+// ROW113SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -17052,6 +17131,7 @@ function slidersPullCross() {
   sfx.travelStop(); // Q3: the crossing itself cuts the rise
   sfx.travelSound("sliders", { phase: "land" }); // Q3: ...and lands with the thump at greater force
   m4Touch(113, { surface: landingSurfaceMaterial() }); m4Touch(119, { surface: landingSurfaceMaterial() }); // M4 (EE 2869): rows 113/119 — the slide's landing contact, beside Q3's travel sound
+  if (typeof row113CrossFire === "function") row113CrossFire(PULL_DELAY_MS, performance.now()); // ROW113 (EE 4119): the crossing's own Sm+Ta legs fire at its own crossing
   toast("The hall lets go. Something in Best Willow has hold of you \u2014 and pulls.", 8000);
   doCross({ type: "realm", realmId: "willow" }, {});
   m4bTouch(27, {}); // M4b (EE 2876): row 27 — the Hall lets go (the exit beat)
@@ -17762,6 +17842,95 @@ function row112StepFall(now) {
   g.style.opacity = String(1 - age / ROW112_FLASH_MS);
 }
 // ROW112-RUNTIME-END
+
+// ROW113-RUNTIME-BEGIN
+// ROW 113 (EE 4119): the crossing's own-class glyph.
+// Fired from the crossing itself -- on the line after
+// its shipped landing-contact line in slidersPullCross,
+// the seam the crossing's own legs pass (the land
+// thump, m4Touch(113), the toast and doCross), and
+// only on the crossing path: the dead/transit early
+// return never reaches it -- keyed to the ground
+// block the slide lands on and to the pull's
+// maturing length, and drawn over the canvas as a
+// glyph wearing that class's hex as its fill (Sm)
+// with the fill height the frame's FILL measure
+// (Ta). The glyph fades over ROW113_FLASH_MS and
+// row113StepCross, called beside row112StepFall in
+// the frame loop, fades it. The frame is recorded
+// in row113CrossLast and on the glyph's dataset,
+// exposed by the cross113 play hook. Session memory
+// only: nothing persists; no crossing or realm
+// state reads it except the frame's fill. The
+// ground block is the crossing's own read at the
+// crossing: the block on the fox's ground column
+// (WATER when wet), the same read the crossing's
+// own surface read and the landing glyph's ground
+// read make.
+const ROW113_SEAMS = {};
+let row113CrossAt = null;
+var row113CrossLast;
+let row113Glyph = null;
+function row113GroundBlockName() {
+  if (typeof waterNow !== "undefined" && waterNow && waterNow.wet) return "WATER";
+  try {
+    const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
+    const gy = sub.groundHeightAt(state.realm, gx, gz);
+    const id = baseBlockAt(sub, state.realm, gx, gy, gz);
+    const name = Object.keys(BLOCK).find((k) => BLOCK[k] === id);
+    return name || null;
+  } catch (e) { return null; }
+}
+function row113RenderCross(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row113Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-113-glyph";
+    g.style.cssText = "position:fixed;left:50%;bottom:74%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-113-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row113Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-113-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row113CrossFire(pullMs, now) {
+  const block = row113GroundBlockName();
+  if (!block) return null;
+  const frame = row113CrossShapeFrame({ block, pullMs });
+  if (!frame) return null;
+  ROW113_SEAMS[113] = (ROW113_SEAMS[113] || 0) + 1;
+  row113CrossAt = Number(now) || 0;
+  row113CrossLast = frame;
+  row113RenderCross(frame);
+  return frame;
+}
+function row113StepCross(now) {
+  const g = row113Glyph;
+  if (!g || row113CrossAt === null) return;
+  const age = (Number(now) || 0) - row113CrossAt;
+  if (!(age >= 0) || age >= ROW113_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW113_FLASH_MS);
+}
+// ROW113-RUNTIME-END
 
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
@@ -25678,6 +25847,7 @@ function animate() {
   row100StepFold(now); // ROW100 (EE 4102): the fold glyph stands while the fold is open
   row106StepTouch(now); // ROW106 (EE 4108): the press glyph fades over its own press window
   row112StepFall(now); // ROW112 (EE 4113): the landing glyph fades over its own landing window
+  row113StepCross(now); // ROW113 (EE 4119): the crossing glyph fades over its own crossing window
   renderFrame(now, dt);
 }
 
@@ -27076,7 +27246,8 @@ window.NOVA_FOX3 = {
   strike93: () => row93StrikeLast || null,
   fold100: () => row100FoldLast || null,
   touch106: () => row106TouchLast || null,
-  fall112: () => row112FallLast || null, // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  fall112: () => row112FallLast || null,
+  cross113: () => row113CrossLast || null, // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
