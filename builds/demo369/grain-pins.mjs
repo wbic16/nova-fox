@@ -119,7 +119,8 @@ export async function grainPins(check, treeUrl, baselineUrl) {
     safe(() => {
       const restoreBoss = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block is restored to the shipped 7-line gate before the guard reads
       const stripBore = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
-const w0 = restoreBoss(stripBore(world));
+      const stripTell = (t) => { const mark = "\n// ATTACK-TELL-BEGIN\n", i = t.indexOf(mark), e = "\n// ATTACK-TELL-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i + 1) + t.slice(j + e.length); }; // AAA wind-up named re-pin: the marked tell is stripped before this hash
+const w0 = restoreBoss(stripBore(stripTell(world)));
       const i = w0.indexOf("\n// GRAIN-WORLD-BEGIN"), e = "// GRAIN-WORLD-END\n", j = w0.indexOf(e);
       if (i < 0 || j < i) return false;
       const stripped = w0.slice(0, i) + w0.slice(j + e.length);

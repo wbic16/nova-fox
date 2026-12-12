@@ -1594,6 +1594,40 @@ function m6StrikeNotchFrame(kind, elapsedMs) {
 }
 // ROW124-END
 
+// ATTACK-TELL-GAME-BEGIN
+// AAA wind-up, the shape half. The fight clock's tell (world.js
+// monsterAttackTell) names the action and how far the wind-up has
+// filled. This frame keys that action through the M6 resolver:
+// shapeRecipe("monster:"+kind) supplies family BEAST, the kind's
+// silhouette key and its primitive, and the action wears one of
+// GROK-1C's verbs — TURN for a strike that coils (lunge, spit,
+// shadow-spit, roar), FILL for a guard that spreads (guard, brace).
+// Pure: no THREE, no clock, no sound. The mesh apply is
+// applyAttackTell, called from syncMonsterMeshes after the kind
+// syncs so the coil composes on top of them and writes nothing
+// back to the monster record.
+const ATTACK_TELL_VERBS = {
+  lunge: "TURN", spit: "TURN", "shadow-spit": "TURN", roar: "TURN",
+  guard: "FILL", brace: "FILL",
+};
+function attackTellShapeFrame(kind, action, frac) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  if (!rec || typeof action !== "string" || !Object.prototype.hasOwnProperty.call(ATTACK_TELL_VERBS, action)) return null;
+  const verb = ATTACK_TELL_VERBS[action];
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  // Lunge and spit rear AWAY from the fox (positive z, opposite the
+  // threat lean). The roar opens toward him. FILL has no turn.
+  const turn = verb !== "TURN" ? 0
+    : action === "lunge" ? 0.34 * f
+    : action === "roar" ? -0.18 * f
+    : 0.30 * f;
+  return {
+    verb, family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    action, frac: f, turn, fill: verb === "FILL" ? f : 0,
+  };
+}
+// ATTACK-TELL-GAME-END
+
 // ROW31-BEGIN
 // ---------- ROW 31 (EE 4024 sequential): Hardcore suite
 // (F-GAME-54..58) — the missing taste->shape (Ta) leg. Census
@@ -4318,6 +4352,233 @@ function m6FloaterGlyph(frame) {
 }
 // ROWB1-END
 // Q4-END
+
+// ATTACK-TELL-APPLY-BEGIN
+// The wind-up's mesh, scent and sound. Kept outside the Q4 resolver
+// block: that block may not call a sound player. The shape frame
+// above is pure; this is the view. Mesh-only — no write to the
+// monster record. One class-pad note per scheduled action. The
+// flicker exemption is kept (his whistle is his cue).
+const attackTellHeard = new Map();
+function syncAttackTellRing(mesh, kind, tell) {
+  // A lunge or spit draws a ring at the feet in the kind's own scent
+  // colour, growing across the tell. Guard and roar do not: the body
+  // itself is their read. Hidden the moment the tell ends.
+  const show = !!(tell && tell.active && (tell.action === "lunge" || tell.action === "spit" || tell.action === "shadow-spit"));
+  let ring = mesh.userData.attackTellRing;
+  if (!show) { if (ring) ring.visible = false; return; }
+  if (!ring) {
+    ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.78, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.06;
+    mesh.add(ring);
+    mesh.userData.attackTellRing = ring;
+  }
+  const hex = scentColorFor(kind);
+  if (hex !== null) ring.material.color.setHex(hex);
+  ring.visible = true;
+  ring.scale.setScalar(0.7 + tell.frac);
+  ring.material.opacity = 0.28 + 0.5 * tell.frac;
+}
+function applyAttackTell(m, mesh, heat) {
+  const tell = monsterAttackTell(m, sub.tickCount);
+  const frame = tell.active ? attackTellShapeFrame(m.kind, tell.action, tell.frac) : null;
+  mesh.userData.attackTell = (tell.active && frame) ? { action: tell.action, frac: tell.frac, motion: tell.motion, frame } : null;
+  syncAttackTellRing(mesh, m.kind, (tell.active && frame) ? tell : null);
+  if (!tell.active || !frame) return;
+  const motion = tell.motion;
+  if (motion > 0) {
+    if (frame.verb === "TURN") {
+      mesh.rotation.z += frame.turn * motion;
+      if (tell.action === "lunge" && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+        const pull = 0.22 * tell.frac * motion;
+        mesh.position.x -= Math.cos(m.heading) * pull;
+        mesh.position.z -= Math.sin(m.heading) * pull;
+        mesh.scale.y *= (1 - 0.14 * tell.frac * motion);
+      } else if (tell.action === "roar") {
+        mesh.scale.y *= (1 + 0.08 * tell.frac * motion);
+      }
+    } else if (frame.verb === "FILL") {
+      const w = 1 + 0.16 * frame.fill * motion;
+      mesh.scale.x *= w;
+      mesh.scale.z *= w;
+    }
+  }
+  if (!(heat > 0) && mesh.userData.mats) {
+    const hex = scentColorFor(m.kind);
+    if (hex !== null) {
+      const boost = 0.4 * tell.frac;
+      for (const mt of mesh.userData.mats) {
+        if (!mt.userData || !mt.userData.baseEmissive || typeof mt.emissive.lerp !== "function") continue;
+        mt.emissive.lerp(SCENT_TMP.set(hex), boost);
+      }
+    }
+  }
+  if (m.kind !== "flicker" && attackTellHeard.get(m.id) !== m.nextActionTick) {
+    attackTellHeard.set(m.id, m.nextActionTick);
+    const hz = scentPadHz(scentClassFor(m.kind));
+    if (hz && typeof sfx !== "undefined" && sfx && typeof sfx.noise === "function") {
+      // Same class pitch, a different envelope per verb: a lunge snaps,
+      // a spit gathers, a guard settles. Identity in the ear without a
+      // new instrument.
+      const env = (tell.action === "lunge" || tell.action === "shadow-spit") ? { peak: 0.07, decay: 0.08 }
+        : tell.action === "spit" ? { peak: 0.045, decay: 0.28 }
+        : tell.action === "roar" ? { peak: 0.06, decay: 0.22 }
+        : { peak: 0.03, decay: 0.42 };
+      sfx.noise({ peak: env.peak, decay: env.decay, freq: hz, type: "sine" });
+    }
+  }
+}
+// ATTACK-TELL-APPLY-END
+
+// CONTACT-DWELL-BEGIN
+// Contact already waits 350 ms before it can land. The body did not
+// show that wait. The rear is the same positive-z coil as a lunge's
+// TURN, keyed through shapeRecipe, and it peaks at the moment the
+// dwell can land. The 350 in checkMonsterContact stays the gate.
+// The flicker does not move. The Captain rears at half.
+const CONTACT_DWELL_MS = 350;
+function contactDwellFrame(kind, elapsedMs) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  if (!rec) return null;
+  const e = Number(elapsedMs);
+  if (!isFinite(e) || e < 0) return null;
+  const k = Math.max(0, Math.min(1, e / CONTACT_DWELL_MS));
+  const motion = kind === "flicker" ? 0 : kind === "guardian" ? 0.5 : 1;
+  return {
+    verb: "TURN", family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    frac: k, turn: 0.32 * k * motion, motion,
+  };
+}
+function applyContactDwell(m, mesh, now) {
+  const since = contactDwell.get(m.id);
+  if (since === undefined) return;
+  const frame = contactDwellFrame(m.kind, now - since);
+  if (!frame || !frame.turn) return;
+  mesh.rotation.z += frame.turn;
+  mesh.userData.contactDwell = frame;
+}
+// CONTACT-DWELL-END
+
+// RECOVERY-SPENT-BEGIN
+// The recovery window already eases the threat lean. That ease is
+// easy to miss. This adds a further drop, FILL through shapeRecipe,
+// strongest at the start of the window and gone when the ticks hit 0.
+// The shipped ease lines above are untouched. The flicker stays still.
+function recoverySpentFrame(kind, remaining, total) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  const left = Number(remaining);
+  if (!rec || !(left > 0)) return null;
+  const tot = Math.max(1, Number(total) || left);
+  const k = Math.max(0, Math.min(1, left / tot));
+  return {
+    verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    fill: 1 - k, drop: 0.22 * k,
+  };
+}
+// RECOVERY-SPENT-END
+
+// LEASH-COOL-BEGIN
+// Engagement already ends after DISENGAGE_TICKS beyond the familiar
+// radius. The body did not show the letting-go. The scent pulls back
+// toward the resting material across those ticks. No movement write.
+function leashCoolFrac(beyondTicks, span) {
+  const n = Number(beyondTicks) || 0;
+  const s = Number(span) > 0 ? Number(span) : 10;
+  if (!(n > 0)) return 0;
+  return Math.max(0, Math.min(1, n / s));
+}
+function applyLeashCool(m, mesh) {
+  const k = leashCoolFrac(m.beyondTicks, DISENGAGE_TICKS);
+  mesh.userData.leashCool = k || null;
+  if (!(k > 0) || !mesh.userData.mats) return;
+  for (const mt of mesh.userData.mats) {
+    if (!mt.userData || !mt.userData.baseEmissive || typeof mt.emissive.lerp !== "function") continue;
+    mt.emissive.lerp(mt.userData.baseEmissive, k * 0.65);
+  }
+}
+// LEASH-COOL-END
+
+// HIT-STOP-BEGIN
+// A landed strike already flinches, recoils, heats and notches. What
+// it did not do is HOLD. hitStopActive is the hold: 72 ms, about four
+// frames, far inside one 650 ms fight tick, so the sim is never paused
+// and a straight probe cannot stall on it. The view freezes the mesh
+// where the flinch pose put it for that window, then lets interpolation
+// catch up. Pure predicate; the apply writes only the mesh.
+const HIT_STOP_MS = 72;
+function hitStopActive(elapsedMs) {
+  const e = Number(elapsedMs);
+  return isFinite(e) && e >= 0 && e < HIT_STOP_MS;
+}
+function applyHitStop(m, mesh, now) {
+  const at = monsterHitAt.get(m.id);
+  if (at == null || !hitStopActive(now - at)) {
+    mesh.userData.hitStop = null;
+    return;
+  }
+  const held = mesh.userData.hitStop;
+  if (!held || held.key !== at) {
+    mesh.userData.hitStop = { key: at, x: mesh.position.x, y: mesh.position.y, z: mesh.position.z, rz: mesh.rotation.z, sx: mesh.scale.x, sy: mesh.scale.y, sz: mesh.scale.z };
+    return;
+  }
+  mesh.position.set(held.x, held.y, held.z);
+  mesh.rotation.z = held.rz;
+  mesh.scale.set(held.sx, held.sy, held.sz);
+}
+// HIT-STOP-END
+
+// DEATH-COLLAPSE-BEGIN
+// A kill used to drop the mesh the frame alive flipped. The record
+// already lingers (diedAt). This holds the mesh through GROK-1C's
+// SHRINK — the consumed verb — keyed by shapeRecipe for that kind,
+// over DEATH_COLLAPSE_MS. Mesh and one class-pad note only. The
+// flicker keeps the whistle exemption. The fight clock is not read.
+const DEATH_COLLAPSE_MS = 640;
+const deathCollapseAt = new Map();
+function deathCollapseFrame(kind, elapsedMs) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  if (!rec) return null;
+  const e = Number(elapsedMs);
+  const active = isFinite(e) && e >= 0 && e < DEATH_COLLAPSE_MS;
+  const k = active ? e / DEATH_COLLAPSE_MS : 1;
+  const verb = m6VoxelVerbFrame("SHRINK", k * M6_VOXEL_VERB_MS);
+  if (!verb) return null;
+  return {
+    verb: "SHRINK", family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    active, scale: verb.scale, tilt: 0.7 * k, opacity: active ? 1 - k : 0,
+  };
+}
+function poseDeathCollapse(m, now) {
+  if (!deathCollapseAt.has(m.id)) deathCollapseAt.set(m.id, now);
+  const frame = deathCollapseFrame(m.kind, now - deathCollapseAt.get(m.id));
+  if (!frame || !frame.active) return false;
+  let mesh = monsterMeshes.get(m.id);
+  if (!mesh) {
+    mesh = buildMonsterMesh(m.kind);
+    monsterMeshes.set(m.id, mesh);
+    scene.add(mesh);
+  }
+  const p = monsterWorldPos(m);
+  const base = m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : m.kind === "smallone" ? SMALLONE_BODY_SCALE : 1;
+  mesh.position.set(p.x, p.y, p.z);
+  mesh.rotation.z = frame.tilt;
+  mesh.scale.setScalar(Math.max(0.001, base * frame.scale));
+  mesh.visible = frame.opacity > 0.03;
+  mesh.userData.opacity = frame.opacity;
+  mesh.userData.deathCollapse = frame;
+  for (const mt of mesh.userData.mats || []) mt.opacity = frame.opacity;
+  if (deathCollapseAt.get(m.id) === now && m.kind !== "flicker") {
+    const hz = scentPadHz(scentClassFor(m.kind));
+    if (hz && typeof sfx !== "undefined" && sfx && typeof sfx.noise === "function") {
+      sfx.noise({ peak: 0.04, decay: 0.45, freq: hz * 0.5, type: "sine" });
+    }
+  }
+  return true;
+}
+// DEATH-COLLAPSE-END
 
 // Q5-BEGIN
 // ---------- Presence Rectification Q5 (EE 2508): visual tells for
@@ -16719,7 +16980,11 @@ function syncMonsterMeshes(dt) {
   const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
   const now = performance.now();
   for (const m of sub.monsters) {
-    if (!m.alive || m.realmId !== state.realm) continue;
+    if (!m.alive) {
+      if (m.realmId === state.realm && poseDeathCollapse(m, now)) seen.add(m.id);
+      continue;
+    }
+    if (m.realmId !== state.realm) continue;
     seen.add(m.id);
     if (m.kind === "flicker") whistlerKeepingTick(m, sub.monsterVisible(m), dt); // THE KEEPING: his age and commit run FIRST, so the whistle, the halo and the rime below all read the stage this frame has settled
     if (m.aggro && !m._m5Aggro) { m._m5Aggro = true; m5Seam(56, "ui", "press"); } else if (!m.aggro) m._m5Aggro = false; // M5 (EE 2869) row 56 (F-GAME-93): the aggro flip has a voice - the press tick, once per flip
@@ -17018,6 +17283,19 @@ function syncMonsterMeshes(dt) {
         mesh.rotation.z += stance97.leanRad * 0.8;
         mesh.scale.y *= (1 + stance97.crouchFrac * 0.5);
       }
+      if (recTicksR95 > 0 && m.kind !== "flicker") {
+        const spent = recoverySpentFrame(m.kind, recTicksR95, m._recoveryTotalTicks);
+        if (spent) {
+          mesh.rotation.z += spent.drop * (m.kind === "guardian" ? 0.5 : 1);
+          mesh.userData.recoverySpent = spent;
+        }
+      }
+      // A stalker's planted pause used to be invisible: pace 0, same
+      // silhouette. The crouch is mesh-only. The flicker stays still.
+      if ((m.stalkPauseTicks || 0) > 0 && m.kind !== "flicker") {
+        mesh.scale.y *= 0.84;
+        mesh.userData.stalkCrouch = true;
+      } else mesh.userData.stalkCrouch = false;
       if (sleepT) { mesh.rotation.y += sleepT.yaw; mesh.rotation.z += sleepT.roll + sleepT.sway; } // ACTIVE SLEEP (EE 3050): the stir — mesh-only, under a second, then the breath goes on
       if (m.kind === "withe") syncWithe(m, mesh, now, dt); // KEYFRAME-ANIM (EE 3052): the withe's locomotion / action / sleep cycles
       if (m.kind === "guardian") syncCaptain(m, mesh, now, dt); // THE CAPTAIN: head lag, still phase, grip, fog, peg, roar-mouth
@@ -17027,6 +17305,10 @@ function syncMonsterMeshes(dt) {
       if (m.kind === "bouncer") syncBouncer(m, mesh, now, dt); // THE BOUNCER: 47-frame bounce, 350 ms apex hang, drifting stripes, spring 180 ms early
       if (m.kind === "smallone") syncSmallOne(m, mesh, now, dt); // THE SMALL ONE: the 120 ms swing-keyed startle, posed mesh-only, voice once per flinch
       if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt because he is uncanny, not charming (MONSTER-REDESIGN-UNCANNY §3.1); his motion is his prowl and his gesture clock (WHISTLER-REWORK EE 3044: stillness is no longer the reason)
+      applyAttackTell(m, mesh, heat); // AAA wind-up: coil / widen on the ticks before the action; mesh-only
+      applyContactDwell(m, mesh, now); // AAA contact dwell: the body rears across the 350 ms before a touch can land
+      applyHitStop(m, mesh, now); // AAA hit-stop: hold the struck pose for HIT_STOP_MS; mesh-only, sim keeps ticking
+      applyLeashCool(m, mesh); // AAA leash: the scent cools across the disengage count; no movement write
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
         const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
@@ -17040,6 +17322,8 @@ function syncMonsterMeshes(dt) {
       monsterMeshes.delete(id);
       row84StruckAt.delete(id); // ROW-84-SM (EE 4068): a flash never outlives its Bouncer's mesh
       row96ScatterAt.delete(id); // ROW-96-SM (EE 3911): a flash never outlives its Small One's mesh
+      attackTellHeard.delete(id); // AAA wind-up: a tell note never outlives its mesh
+      deathCollapseAt.delete(id);
     }
   }
   // F-GAME-94: a bar clears with its fight — death, disengage, or
@@ -19405,7 +19689,29 @@ function stepGuardianSlam(now) {
       hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.", { id: g.id, kind: g.kind });
     }
   }
-  if (slamRing && slamRing.visible) {
+  // SLAM-TELL-BEGIN
+  // The slam ring used to appear as the blow landed. During the
+  // telegraph it now stands and grows, so the rear has a floor.
+  // No sound and no hurt here: those stay on slamTick.
+  const telegraphing = !!(g && g.boss && g.boss.state === "telegraph");
+  if (telegraphing) {
+    const p = monsterWorldPos(g);
+    if (!slamRing) {
+      slamRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.7, 1.05, 40),
+        new THREE.MeshBasicMaterial({ color: 0xf9dd74, transparent: true,
+          opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+      slamRing.rotation.x = -Math.PI / 2;
+      scene.add(slamRing);
+    }
+    slamRing.position.set(p.x, DUNGEON.floorY + 1.06, p.z);
+    slamRing.visible = true;
+    const k = Math.min(1, (g.boss.t || 1) / 2);
+    slamRing.scale.setScalar(0.45 + k * 1.1);
+    slamRing.material.opacity = 0.4 + 0.35 * k;
+  }
+  // SLAM-TELL-END
+  if (slamRing && slamRing.visible && !telegraphing) {
     if (now > slamRingUntil) slamRing.visible = false;
     else {
       const k = 1 - (slamRingUntil - now) / 420;
