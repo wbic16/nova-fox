@@ -26162,5 +26162,21 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R84T-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW28 silhouette: the roar draws the captain's profile.
+// PIN-R28S-* . A constant shape, a missing record, and a shape
+// that ignores the mouth each fail. ---
+{
+  const { runRow28Silhouette } = await import("./row28silhouette-pins.mjs");
+  const R = await runRow28Silhouette(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow28Silhouette(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R28S-0", "PIN-R28S-1", "PIN-R28S-2", "PIN-R28S-3"];
+    check("PIN-R28S-B (fail-on-baseline): pristine demo368 FAILS every silhouette pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+  } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
