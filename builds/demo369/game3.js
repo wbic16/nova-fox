@@ -4360,10 +4360,33 @@ function m6FloaterGlyph(frame) {
 // monster record. One class-pad note per scheduled action. The
 // flicker exemption is kept (his whistle is his cue).
 const attackTellHeard = new Map();
+function syncAttackTellRing(mesh, kind, tell) {
+  // A lunge or spit draws a ring at the feet in the kind's own scent
+  // colour, growing across the tell. Guard and roar do not: the body
+  // itself is their read. Hidden the moment the tell ends.
+  const show = !!(tell && tell.active && (tell.action === "lunge" || tell.action === "spit" || tell.action === "shadow-spit"));
+  let ring = mesh.userData.attackTellRing;
+  if (!show) { if (ring) ring.visible = false; return; }
+  if (!ring) {
+    ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.78, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.06;
+    mesh.add(ring);
+    mesh.userData.attackTellRing = ring;
+  }
+  const hex = scentColorFor(kind);
+  if (hex !== null) ring.material.color.setHex(hex);
+  ring.visible = true;
+  ring.scale.setScalar(0.7 + tell.frac);
+  ring.material.opacity = 0.28 + 0.5 * tell.frac;
+}
 function applyAttackTell(m, mesh, heat) {
   const tell = monsterAttackTell(m, sub.tickCount);
   const frame = tell.active ? attackTellShapeFrame(m.kind, tell.action, tell.frac) : null;
   mesh.userData.attackTell = (tell.active && frame) ? { action: tell.action, frac: tell.frac, motion: tell.motion, frame } : null;
+  syncAttackTellRing(mesh, m.kind, (tell.active && frame) ? tell : null);
   if (!tell.active || !frame) return;
   const motion = tell.motion;
   if (motion > 0) {
