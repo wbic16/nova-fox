@@ -19654,7 +19654,29 @@ function stepGuardianSlam(now) {
       hurtPlayer(monsterActionDamage(g, 4), p, "The Shadow's slam catches you.", { id: g.id, kind: g.kind });
     }
   }
-  if (slamRing && slamRing.visible) {
+  // SLAM-TELL-BEGIN
+  // The slam ring used to appear as the blow landed. During the
+  // telegraph it now stands and grows, so the rear has a floor.
+  // No sound and no hurt here: those stay on slamTick.
+  const telegraphing = !!(g && g.boss && g.boss.state === "telegraph");
+  if (telegraphing) {
+    const p = monsterWorldPos(g);
+    if (!slamRing) {
+      slamRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.7, 1.05, 40),
+        new THREE.MeshBasicMaterial({ color: 0xf9dd74, transparent: true,
+          opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+      slamRing.rotation.x = -Math.PI / 2;
+      scene.add(slamRing);
+    }
+    slamRing.position.set(p.x, DUNGEON.floorY + 1.06, p.z);
+    slamRing.visible = true;
+    const k = Math.min(1, (g.boss.t || 1) / 2);
+    slamRing.scale.setScalar(0.45 + k * 1.1);
+    slamRing.material.opacity = 0.4 + 0.35 * k;
+  }
+  // SLAM-TELL-END
+  if (slamRing && slamRing.visible && !telegraphing) {
     if (now > slamRingUntil) slamRing.visible = false;
     else {
       const k = 1 - (slamRingUntil - now) / 420;

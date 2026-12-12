@@ -26071,5 +26071,11 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   await recoverySpentPins(check, import.meta.url);
 }
 
+// --- AAA slam telegraph ring (minion quality): PIN-SLAMTELL-* ---
+{
+  const { slamTellPins } = await import("./slam-tell-pins.mjs");
+  await slamTellPins(check, import.meta.url);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
