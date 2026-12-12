@@ -101,6 +101,16 @@ export async function attackTellPins(check, treeUrl) {
     !fight.includes("monsterAttackTell") &&
     !fight.includes("ATTACK_TELL"));
 
+  check("PIN-ATELL-7: a lunge or spit draws a ground ring in the kind's own scent colour and hides it when the tell ends; guard and roar do not",
+    block.includes("function syncAttackTellRing") &&
+    block.includes("new THREE.RingGeometry(0.55, 0.78, 28)") &&
+    block.includes('tell.action === "lunge"') &&
+    block.includes('tell.action === "spit"') &&
+    block.includes('tell.action === "shadow-spit"') &&
+    block.includes("scentColorFor(kind)") &&
+    block.includes("ring.visible = false") &&
+    block.includes("syncAttackTellRing(mesh, m.kind,"));
+
   check("PIN-ATELL-6 (GUARD): the action still lands on nextActionTick — damage, the arc gate, and the minimum interval of 3 are the shipped fight clock",
     fight.includes('if (this.tickCount < m.nextActionTick) return;') &&
     fight.includes("facingErrorRad(m, pcx, pcy) <= MONSTER_STRIKE_ARC_RAD") &&

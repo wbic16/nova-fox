@@ -58,3 +58,15 @@ Harness on a rebuild: 333 passed, 4 failed, 0 not run. Three are the veer-probe 
 Harness: 208 passed, 4 failed, 118 not run. The four are the veer-probe WALL-WEDGE trio (closest 1.175, lat 1.200) and the CDP timeout that truncates the straight probe — the same set as the unmodified index.html and as iteration 1. No new failure name.
 
 **Ranked gaps after this pass.** Lunge ground ring, invisible contact dwell, quiet recovery, generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
+
+## Iteration 4 — strike ring on the ground
+
+**Change.** During a lunge, spit or shadow-spit tell, a ring at the feet wears `scentColorFor` and grows with the tell fraction. Guard and roar do not get one: the body is their read. The ring hides when the tell ends. No sim write.
+
+**Before / after.** A closing lunge or spit is now a ring in that kind's colour for the 1300 ms before it lands, including the flicker, whose body stays still. The Captain's shadow-spit gets the same ring. Guard, brace and roar stay body-only.
+
+**Tests.** `node test3.mjs`: 4431 passed, 77 failed, the same missing-baseline set. `PIN-ATELL-7` passed.
+
+Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio and the same CDP timeout as the unmodified build. No new failure name.
+
+**Ranked gaps after this pass.** Invisible contact dwell, quiet recovery, generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
