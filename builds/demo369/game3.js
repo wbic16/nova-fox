@@ -4380,7 +4380,7 @@ function m6FloaterGlyph(frame) {
 // ROWB1-END
 // ROW28SMTA-BEGIN
 // Row 28 — the Hall boss challenge. The roar is already the sound
-// (sfx.captainRoar, m5Seam(28,"own")) and the first landed hit is
+// (the captain's roar, recorded on row 28's own seam) and the first landed hit is
 // already the touch (m4bTouch(28)). The mouth already opens on
 // captainRoarAt for CAPTAIN_MOUTH_OPEN_MS. Two legs were short
 // (audit, PR #41, repo bar and the stricter bar):
@@ -16825,7 +16825,7 @@ const bouncerSpringAt = new Map(); // monster id -> last bounce cycle whose spri
 // Row 80 — the Bouncer's bounce arc. The spring and m4Touch(83) stay
 // the chirp (row 83). This row's own event is the hang: the rising
 // edge of arc.hanging, when the body meets the top of its own arc.
-// So is the held material hum (A10), not the spring twang. To is
+// So is the held A10 material tone, not the spring twang. To is
 // m4Touch(80) through M4_ROWS[80] (A5, the bouncer's own kind).
 const ROW80_HANG = { row: 80, legs: "So+To", feature: "Bouncer bounce arc",
   site: "syncBouncer: rising edge of arc.hanging. The spring and m4Touch(83) are untouched." };
