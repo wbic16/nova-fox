@@ -46,7 +46,11 @@ test("practice, replay, scoring, reset, mute, restore and live dispatch", t => {
   const get = id => el("sense-"+id);
   const audio={ctx:{state:"running"},master:{gain:{value:1}},unlock(){},tone(hz){tones.push(hz)}};
   const frame={scentClass:"S-EMBER",fill:0.5};
+  let opened=0;
+  let clock = 100;
+  t.mock.method(performance,"now",()=>clock);
   const mocks={
+    SHIP_EE:"4200",openFeedbackDoor:()=>opened++,
     document:{getElementById:el,createElement:element},window:{addEventListener(){}},
     Option:class {constructor(name,value){this.value=value}},
     Path2D:class {constructor(d){this.d=d}},
@@ -62,6 +66,46 @@ test("practice, replay, scoring, reset, mute, restore and live dispatch", t => {
   const boot=()=>installFoxSenses(audio,SCENT_CLASSES,"test.");
   const fire=boot();
   const open=()=>el("menu-senses").onclick();
+  open();
+  // Live preview bypasses only the chosen dial and cannot earn blind credit.
+  assert.equal(get("preview").checked,false);
+  get("feature").value="88";
+  get("preview").checked=true;
+  get("preview").onchange();
+  assert.equal(get("training").hidden,true);
+  assert.equal(fire(88,frame),false);
+  get("close").onclick();
+  assert.equal(fire(92,frame),false);
+  audio.muted=true;
+  assert.equal(fire(88,frame),false);
+  audio.muted=false;
+  assert.equal(fire(88,frame),true);
+  assert.equal(get("response").hidden,false);
+  clock += 3000;
+  assert.equal(fire(88,{scentClass:"S-WATER",fill:1}),false);
+  open();
+  const answers=get("live-fields").children.map(line=>line.children[0]);
+  get("response").onsubmit({preventDefault(){}});
+  assert.equal(get("sharing").hidden,true);
+  answers.forEach(f=>f.value="miss");
+  get("response").onsubmit({preventDefault(){}});
+  const report=get("report").value;
+  assert.match(report,/EE 4200 · preview row 88/);
+  assert.equal(report.match(/unnoticed/g).length,6);
+  assert.match(report,/Ember → unnoticed/);
+  assert.doesNotMatch(report,/test\./);
+  assert.equal(storage.size,0);
+  assert.equal(opened,0);
+  get("feedback").onclick();
+  assert.equal(opened,1);
+  get("erase").onclick();
+  assert.equal(get("report").value,"");
+  get("preview").checked=false;
+  get("preview").onchange();
+  assert.equal(get("feature").disabled,false);
+  assert.equal(get("training").hidden,false);
+  get("close").onclick();
+  assert.equal(fire(88,frame),false);
   open();
   const fields=get("fields").children.map(line=>line.children[0]);
   for(const [id,[,path]] of Object.entries(gate.features)){

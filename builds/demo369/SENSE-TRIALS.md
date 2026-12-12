@@ -1,6 +1,6 @@
 # Can the fox read the world?
 
-Open **Esc → Sense trials**. Select an event, pick any signals you want to
+Open **Esc → Sense trials & previews**. Select an event, pick any signals you want to
 rehearse, and choose **Practice**. Try contrasting Earth, Stone and Metal,
 then listen to the difference between the first knock and the two later notes.
 Leave fields blank to randomize them.
@@ -11,6 +11,22 @@ changes the score. A miss reveals the expected value. Each effect turns on
 when every channel has at least four hits in its latest five rounds. Two
 misses on the same channel in that window close the gate again. You can
 also turn off a recognized effect or reset its history.
+
+## Playtest an unreleased effect
+
+Pick one effect and check **Preview this unreleased effect for this session**.
+For a quick test, pick Stride and walk with sound on. When the preview
+indicator changes, reopen the panel. The first delivered cue stays pending
+until you record or discard it. Answer each question from memory. Choose
+**Didn't notice** for any signal you missed. There is no replay or unlock
+credit for live observations.
+
+Uncheck preview to stop, discard an unanswered cue and restore the normal
+gate. Reloading also clears the mode and report. The report holds at most
+20 observations, including build, event and presented versus perceived
+signals. **Copy report** and **Open feedback** are separate actions. Paste
+the report into the game's feedback page to share it, or copy it elsewhere
+if that page is unavailable. No player name or automatic upload is included.
 
 ## What changed in demo369
 
@@ -45,7 +61,7 @@ fill bands. Time follows the interval between events. Reduced motion
 suppresses the icon movement while retaining the clock. Muted or unavailable
 game audio holds back the entire enhancement. Existing gameplay remains
 available. Scores are local to the browser, player name and trial module
-revision. No answers leave the device.
+revision. Only the player can share the preview report.
 
 ## Adding a feature
 
@@ -66,7 +82,7 @@ function row200BloomFire(frame) {
 Run `python3 build3.py --lite` with Node 24. Both build modes run
 `node --test sense-trials.test.mjs`. The check compares hooks with the
 registry, exercises all scent classes, and checks new numbered row handlers,
-M4 material entries and F-GAME tags against the original demo369 inventory.
+M4 material entries and F-GAME tags against the demo369 inventory including the upstream EE 4200 row 35 release.
 Unmarked code outside those conventions still needs review. Keep the
 original inventory fixed. The existing ten hooks leave pre-existing actions
 intact. The separate producer hash checks reverse only the exact bundling

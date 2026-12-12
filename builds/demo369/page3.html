@@ -108,7 +108,7 @@
   gtag('js', new Date());
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Fox (EE4196)</title>
+<title>Nova Fox (EE4200)</title>
 <style>
   :root { color-scheme: dark; --nf-text: 1.4; }
   /* F-GAME-68 (EE 1531): the Penny v1 font — Will's handwriting-program
@@ -1238,14 +1238,38 @@
 #sense-message,#sense-status { color:#94ead8; margin:6px 0 }
 #sense-lab h2 { margin:0; font:600 22px system-ui }
 #sense-close { float:right }
+#sense-preview-panel { margin:8px 0; border-block:1px solid #395367; padding:8px 0; font-size:14px }
+#sense-preview { width:20px; height:20px; accent-color:#94ead8 }
+#sense-preview-state,#sense-copy-state { color:#94ead8 }
+#sense-report { width:100%; min-height:110px; background:#07111d; color:inherit; padding:8px }
+#sense-beacon { position:fixed; pointer-events:none; z-index:96; left:4vw; top:29%; max-width:80vw; background:#07111ded; color:#94ead8; border-radius:8px; padding:6px 10px; font:14px system-ui }
 </style>
 </head>
 <body>
 <canvas hidden id="sense-hud" width="300" height="300" aria-hidden="true"></canvas>
+<div id="sense-beacon" hidden role="status"></div>
 <dialog id="sense-lab" aria-labelledby="sense-title">
   <button id="sense-close">Close</button>
   <h2 id="sense-title">Sense trials</h2>
   <select aria-label="Feature" id="sense-feature"></select>
+  <section id="sense-preview-panel">
+    <label>Preview this unreleased effect for this session <input type="checkbox" autocomplete="off" id="sense-preview"></label>
+    <div id="sense-preview-state" role="status"></div>
+    <form id="sense-response" hidden>
+      <div id="sense-live-fields"></div>
+      <button>Record observation</button>
+      <button type="button" id="sense-discard">Discard</button>
+    </form>
+    <div id="sense-sharing" hidden>
+      <p>Last 20 observations, stored in memory until reload. Copy and paste into feedback to share.</p>
+      <textarea aria-label="Preview report" readonly id="sense-report"></textarea>
+      <button id="sense-copy">Copy report</button>
+      <button id="sense-feedback">Open feedback ↗</button>
+      <button id="sense-erase">Clear report</button>
+      <div id="sense-copy-state" role="status"></div>
+    </div>
+  </section>
+  <section id="sense-training">
   <div id="sense-status" role="status"></div>
   Recognize each signal in 4 of the last 5 trials to unlock this effect. Headphones help.
   <details><summary>Read the dial</summary>
@@ -1261,6 +1285,7 @@
   <form id="sense-form"><div id="sense-fields"></div><button id="sense-check">Check all six</button></form>
   <label>Show in play <input type="checkbox" id="sense-enabled"></label>
   <button id="sense-reset">Reset this effect</button>
+  </section>
 </dialog>
 
 <div id="splash">
@@ -1783,7 +1808,7 @@
     <button class="menuitem" id="menu-ideas">Tell an idea <span class="st">I</span></button>
     <button class="menuitem" id="menu-log">Demo log <span class="st">L</span></button>
     <button class="menuitem" id="menu-visualbar">The visual bar <span class="st" id="menu-visualbar-state"></span></button>
-    <button class="menuitem" id="menu-senses">Sense trials</button>
+    <button class="menuitem" id="menu-senses">Sense trials &amp; previews</button>
     <button class="menuitem" id="menu-report">Where you have been</button>
     <button class="menuitem" id="menu-proving">How the way was checked</button>
     <button class="menuitem" id="menu-world">What the world is made of</button>

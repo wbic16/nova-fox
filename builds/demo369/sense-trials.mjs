@@ -171,6 +171,87 @@ export function installFoxSenses(audio, palette, key) {
     get("fields").append(line);
     return field;
   });
+  // One session-only preview at a time. Freeze the first delivered cue so
+  // another stride cannot replace the player's observation before review.
+  const preview = get("preview"), beacon = get("beacon"), response = get("response");
+  const hints = {
+    88:"Walk until you hear a step.", 92:"Let auto-attack land a swing.",
+    93:"Strike a target in range.", 100:"Toggle the More menu.",
+    106:"Press the Run or Recall control.", 112:"Land after a fall that deals damage.",
+    113:"Follow the Hall crossing to Best Willow.", 119:"Complete a rift transit.",
+    10:"Travel using a portal code.", 11:"Encounter a new monster for its intro portrait."
+  };
+  const observations = [];
+  let previewId = null, pending = null, previewPrevious = null, cancelPreview;
+  const liveFields = labels.map((name,i) => {
+    const line = document.createElement("label");
+    line.append(name);
+    const select = document.createElement("select");
+    select.required = true;
+    select.add(new Option("Choose…",""));
+    select.add(new Option("Didn't notice","miss"));
+    options[i].forEach((value,j) => select.add(new Option(value,String(j))));
+    line.append(select);
+    get("live-fields").append(line);
+    return select;
+  });
+  function showPreview() {
+    preview.checked = !!previewId;
+    picker.disabled = !!previewId;
+    get("training").hidden = !!previewId;
+    response.hidden = !pending;
+    beacon.hidden = !previewId;
+    beacon.textContent = pending ? "Preview ready · Menu → Sense trials" :
+      previewId ? "Preview · " + features[previewId][0] : "";
+    get("preview-state").textContent = pending ?
+      "What did you notice in play? Your answers won’t change unlock scores." :
+      previewId ? "Play with sound on. " + (hints[previewId] || "") +
+        " Return here after the first cue. Uncheck to stop or switch." :
+      "Try a locked effect in play. No automatic sharing or score changes.";
+    get("sharing").hidden = !observations.length;
+    get("report").value = observations.join("\n\n");
+    get("copy-state").textContent = "";
+  }
+  preview.onchange = () => {
+    previewId = preview.checked ? picker.value : null;
+    pending = previewPrevious = null;
+    cancelPreview?.();
+    cancelPreview = null;
+    response.reset();
+    clear();
+    showPreview();
+  };
+  get("discard").onclick = () => {
+    pending = null;
+    response.reset();
+    showPreview();
+  };
+  response.onsubmit = e => {
+    e.preventDefault();
+    if (!pending || !previewId || liveFields.some(f => !f.value)) return;
+    const rows = liveFields.map((field,i) => {
+      const seen = field.value === "miss" ? "unnoticed" : options[i][Number(field.value)];
+      return labels[i] + " · " + options[i][pending[i]] + " → " + seen;
+    });
+    observations.push(["Nova Fox EE " + SHIP_EE + " · preview row " + previewId +
+      " · " + features[previewId][0] + " · presented → perceived", ...rows].join("\n"));
+    if (observations.length > 20) observations.shift();
+    get("discard").onclick();
+    get("copy-state").textContent = "Recorded locally. Return to play for another sample.";
+  };
+  get("copy").onclick = async () => {
+    const report = get("report");
+    try {
+      await navigator.clipboard.writeText(report.value);
+      get("copy-state").textContent = "Copied. Paste it on the feedback page.";
+    } catch {
+      report.select();
+      get("copy-state").textContent = "Copy the selected report manually.";
+    }
+  };
+  get("feedback").onclick = () => openFeedbackDoor();
+  get("erase").onclick = () => { observations.length = 0; showPreview(); };
+  showPreview();
   let trial, stop, readyTimer, liveTimer, liveUntil = 0;
   function refresh() {
     const id = picker.value, history = histories.get(id);
@@ -236,7 +317,7 @@ export function installFoxSenses(audio, palette, key) {
   get("replay").onclick = () => present(false);
   form.onsubmit = event => {
     event.preventDefault();
-    if (!trial || get("check").disabled) return;
+    if (previewId || !trial || get("check").disabled) return;
     if (!audible()) { clear(); message.textContent = "Audio unavailable. Try again."; return; }
     const id = picker.value;
     const before = histories.get(id);
@@ -265,6 +346,7 @@ export function installFoxSenses(audio, palette, key) {
   };
   document.getElementById("menu-senses").onclick = () => {
     clear();
+    showPreview();
     dialog.showModal();
   };
   get("close").onclick = () => dialog.close();
@@ -277,19 +359,32 @@ export function installFoxSenses(audio, palette, key) {
   window.addEventListener("keydown", e => { if (dialog.open) e.stopImmediatePropagation(); }, true);
   return (row, frame) => {
     const id = String(row);
-    if (dialog.open || !enabled.has(id) || !passed(histories.get(id)) || !audible()) return false;
+    if (dialog.open || !audible()) return false;
+    const testing = id === previewId;
+    if (testing ? pending : !enabled.has(id) || !passed(histories.get(id))) return false;
     const now = performance.now();
-    const event = encode(id, frame, previous.get(id), now);
+    const event = encode(id, frame, testing ? previewPrevious : previous.get(id), now);
     if (!event) return false;
-    previous.set(id,event);
+    if (testing) previewPrevious = event;
+    else previous.set(id,event);
     // A single dial owns the mix until its sweep ends.
     if (now < liveUntil) return false;
     const duration = durations[event.cue[5]];
     liveUntil = now + duration;
     hud.hidden = false;
-    play(hud,id,event.cue,audio,palette);
+    const stopDrawing = play(hud,id,event.cue,audio,palette);
+    if (testing) {
+      pending = event.cue;
+      cancelPreview = () => {
+        stopDrawing();
+        clearTimeout(liveTimer);
+        hud.hidden = true;
+        liveUntil = 0;
+      };
+      showPreview();
+    }
     clearTimeout(liveTimer);
-    liveTimer = setTimeout(() => { hud.hidden = true; },duration);
+    liveTimer = setTimeout(() => { hud.hidden = true; cancelPreview = null; },duration);
     return true;
   };
 }

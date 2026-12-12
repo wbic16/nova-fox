@@ -23,6 +23,7 @@ for (const id of ids) {
 // Frozen identifiers in demo369 at 454402d. New features use their numeric
 // row as the gate key. A separate F-GAME number can map via a tag in its handler.
 const legacy = new Set([
+  "row35", // Already released upstream in EE 4200 before this PR landed.
   "F-GAME-105", "F-GAME-110", "F-GAME-111", "F-GAME-112", "F-GAME-113", "F-GAME-114",
   "F-GAME-119", "F-GAME-120", "F-GAME-121", "F-GAME-122", "F-GAME-123", "F-GAME-125",
   "F-GAME-126", "F-GAME-127", "F-GAME-128", "F-GAME-129", "F-GAME-130", "F-GAME-131",
