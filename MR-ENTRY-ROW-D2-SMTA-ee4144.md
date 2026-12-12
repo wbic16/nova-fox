@@ -1,0 +1,16 @@
+# MR-ENTRY — Row D-2 Sm+Ta (EE 4144, producer)
+
+Branch `ee4144-rowd2-smta` — ONE commit, 9 files (the Row 127 file set mirrored): builds/demo369/game3.js, builds/demo369/test3.mjs, builds/demo369/rowd2smta-pins.mjs, builds/demo369/_built_module3.mjs, builds/demo369/index.html, builds/demo369/lite.html, rowd2smta-pins.mjs (branch root), MR-ENTRY-ROW-D2-SMTA-ee4144.md, DIAGNOSIS-ROW-D2-SMTA-ee4144.md. Base: origin/exo 31a049f194da6c69a0b9d857c5f926ef188f2b88 (NF_SHIP_EE:4142). Producer only: not merged, not stamped, not staged/deployed.
+
+## What lands
+- **Sm (NEW):** `rowD2FlashScentClass(kind)` = `scentClassFor(kind)` through GROK-1B's kind table, hex from `SCENT_CLASSES`, state-marked refused, no hand hex, no new table row. The kind is the off-screen hit author's own, fired at the flash event itself — NOT the flash's orange information hue (the census's failure: orange says the author was not on screen, never what the author is; it is no scent class). Drawn as the flash glyph's fill via `scentUiAccent`.
+- **Ta (NEW):** `rowD2FlashShapeFrame({kind, amount})` via `shapeRecipe("monster:"+kind)` through the M6 resolver — family BEAST, primitive monster-<kind>, the kind's own silhouetteKey — verb FILL keyed to the row's own quantity: the hit amount, the force the row's own touch leg sounds for this very hit (m4Touch("D-2", {kind, force: amount}); twelfths = min(12, max(1, round(amount))); the amount rides the frame uncapped). Drawn as a DOM glyph (`ba2-d2-glyph`, top:32% — the bottom slots are taken in order through travel119 at 84%, threat125 sits at top:12%, hit127 at top:22% and capture85 at top:50%; named deviation) by `rowD2RenderFlash`/`rowD2StepFlash`, fading over ROWD2_FLASH_MS=600, recorded in `rowD2FlashLast` + glyph dataset + `hitD2` play hook beside hit127.
+- **Fire seam:** one line inside q2HurtSound, after its shipped impact lines and Row 127's fire line (`if (typeof rowD2FlashFire === "function" && lastIncomingHit && (lastIncomingHit.offscreen || lastIncomingHit.occluded)) rowD2FlashFire(author ? author.kind : null, amount, performance.now())`) — gated on the row's own classification, the exact condition that chooses flashOffscreenHit over flashDamage in hurtPlayer and that m4Touch("D-2") fires under; once per off-screen/occluded landed hit; shipped lines byte-identical, guard-pinned (PIN-RD2-G). flashOffscreenHit itself takes no parameters and carries neither kind nor amount — the q2HurtSound seam carries all three facts; named in DIAGNOSIS rejected alternative 7.
+- **Scope:** Sm+Ta only. Si/So/To/Ti mechanisms untouched (the orange #offhit wash, the D-2 thud, the D-2 touch, and the 0.7 s fade stand byte-identical in behaviour). world.js untouched.
+
+## Pins
+PIN-RD2-0..4 (legs), PIN-RD2-G (guard: shipped flash legs stand), PIN-RD2-B/BG (fail-on-baseline vs demo368: legs FAIL by name, guard PASS). +8 pins over baseline.
+
+## Consumer notes
+- Merge FF from 31a049f if exo has not moved. Unit gate expect baseline+8 (4504/0). Rule 18: strict six-channel re-score of Row D-2 in the ship entry — Sm NEW + Ta NEW as above; Si/So/To/Ti re-verify standing at their shipped seams. Expected headline 75/129 → 76/129 if both legs hold strict.
+- Known cosmetic class (prior rows): the `hitD2` hook line may carry the earlier rows' hook comments after its own — comment-only, no code effect.
