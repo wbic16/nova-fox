@@ -79588,6 +79588,149 @@ function row10PortalRecord(startedAtMs, crossings, crossAtMs, nowMs) {
   return { openedAt: opened, crossings: n + 1, crossAt: now };
 }
 // ROW10SMTATI-END
+
+// ROW75SOTOSMTATI-BEGIN
+// ---------- ROW 75 (EE 4193): F-GAME-119 landscape +
+// viewport grid -- the missing sound (So), touch->sound
+// (To), smell->colour (Sm), taste->shape (Ta) and TIME
+// (Ti) legs. Census (EE 3080, PACKET-4): Si the
+// page3.html EE 1725 grid rules -- the (max-width:680px),
+// (pointer:coarse) condition, the short-height block
+// (max-height:560px) and the panels-answer-to-height
+// block (max-height:700px); M4B_ASSIGN[75] seam:null; no
+// Ti carrier. Row 69 is the FIRST form of F-GAME-119
+// (the mobile stack and its own query) and is not this
+// row: every leg here fires at the LANDSCAPE + GRID form's
+// own two conditions, never at the mobile stack's query.
+//   The form's own events: ROW75_LAND_Q is the short-
+//   height block's condition VERBATIM (the landscape
+//   dock engaging or releasing); ROW75_GRID_Q is the
+//   panels-answer-to-height block's condition VERBATIM
+//   (the grid re-laying the panels to height, at any
+//   pointer). The stylesheet already changes the layout
+//   at exactly these edges; the runtime block reads the
+//   same conditions through matchMedia change listeners
+//   (the fire seam) so the edges the player sees are the
+//   edges the legs answer.
+//   Material (So, To, Sm agree): the grid lays its
+//   panels out on the screen's own glass -- the pane
+//   the player holds and turns. GLASS through the
+//   shipped tables: materialForBlockName("GLASS") = M5
+//   glass (touch), scentClassForBlock("GLASS") = S-COLD
+//   ("cold air, steel, glass", GROK-1B) (smell): touch
+//   and smell agree on what the thing is; no new
+//   material, class or table row, hex only from
+//   SCENT_CLASSES, never a state-marked class.
+//   So -- the landscape dock's own sound: the A10 held
+//   envelope (E-HOLD, "the held material hums on past
+//   the contact") on M5 glass at each engage/release of
+//   ROW75_LAND_Q -- the dock holds its new zones.
+//   To -- the grid's own contact: the A4 placement
+//   envelope on M5 glass at each edge of ROW75_GRID_Q --
+//   the panels are set down into their height-bound
+//   zones. Own record (the Row 7 / 37 / 103 route);
+//   M4B_ASSIGN[75] stands seam:null, its recorded why
+//   (no grid-cell focus/select handler) standing true.
+//   Ta -- the panels-answer-to-height re-lay is the
+//   row's own quantity: the share of the panel block's
+//   700 px measure the viewport supplies, in twelfths
+//   (12 when the condition is released -- the panels
+//   keep their designed height), through the M6
+//   resolver itself: shapeRecipe("credit", {twelfths})
+//   -> ANGULAR shield-hex, verb FILL.
+//   Ti -- the form keeps its OWN session record: opened
+//   at the first edge of either condition this visit,
+//   renewed at each later edge (engagements / releases
+//   counted), read against the live epoch clock with
+//   its phase across ROW75_TICK_MS = one EE (DERIVED:
+//   the epoch clock's own unit, EE_SECONDS) -- the
+//   standing layout is measured in the clock it stands
+//   in. CSS transitions are not the carrier; the
+//   record is.
+// Pure (no DOM, no matchMedia, no clock of its own):
+// the runtime supplies the condition states, the height,
+// the record, the times and the epoch reader.
+const ROW75_SOTOSMTATI = { row: 75, legs: "So+To+Sm+Ta+Ti",
+  site: "the landscape + viewport grid form's own conditions: matchMedia change listeners on ROW75_LAND_Q (the page3.html short-height block, verbatim) and ROW75_GRID_Q (the panels-answer-to-height block, verbatim) call row75GridFire; it sounds So (A10 hold, M5 glass) at a landscape engage/release and To (A4 placement, M5 glass) at a grid re-lay, renews the form's session record, and row75RenderGrid draws the ba2-75 glyph (S-COLD accent, FILL keyed to the panel-height share) and the ba2-75-time line in the landscape dock's reserved right strip; row75StepGrid in animate() ages the time line" };
+const ROW75_LAND_Q = "(max-width: 680px) and (max-height: 560px), (pointer: coarse) and (max-height: 560px)";
+const ROW75_GRID_Q = "(max-height: 700px)";
+const ROW75_PANEL_PX = 700; // the panels-answer-to-height block's own threshold (page3.html, EE 1725)
+const ROW75_TICK_MS = 420000; // DERIVED: one EE (world.js EE_SECONDS 420 x 1000 ms, PIN-R75-4 holds them equal), the epoch clock's own unit -- the record is read against epochEE and its phase fills across the clock's own measure; a literal so the carrier region evaluates with no world binding at load
+function row75GridMaterial() {
+  return materialForBlockName("GLASS"); // the screen's glass -> M5, through the shipped block table
+}
+function row75GridScentClass() {
+  const cls = scentClassForBlock("GLASS"); // the same glass -> S-COLD, through GROK-1B's block table
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row75GridHex() {
+  const cls = row75GridScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row75GridTwelfths(grid, heightPx) {
+  if (typeof grid !== "boolean") return null;
+  const h = Number(heightPx);
+  if (!Number.isFinite(h) || !(h > 0)) return null;
+  if (!grid) return 12;
+  return Math.max(1, Math.min(12, Math.round(12 * Math.min(h, ROW75_PANEL_PX) / ROW75_PANEL_PX)));
+}
+function row75GridFrame(land, grid, heightPx) {
+  if (typeof land !== "boolean" || typeof grid !== "boolean") return null;
+  const twelfths = row75GridTwelfths(grid, heightPx);
+  if (twelfths == null) return null;
+  const cls = row75GridScentClass();
+  if (!cls) return null;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, heightPx: Math.round(Number(heightPx)), land, grid,
+    scentClass: cls, hex: row75GridHex(), material: row75GridMaterial() };
+}
+function row75GridEdge(prev, cur) {
+  if (!cur || typeof cur.land !== "boolean" || typeof cur.grid !== "boolean") return null;
+  if (!prev || typeof prev.land !== "boolean" || typeof prev.grid !== "boolean") return { so: false, to: false, first: true };
+  return { so: prev.land !== cur.land, to: prev.grid !== cur.grid, first: false };
+}
+function playRow75Voice(kit, leg) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const spec = leg === "so" ? { action: "A10", force: 0.3, counter: "gridLands75" }
+    : leg === "to" ? { action: "A4", force: 0.4, counter: "gridRelays75" } : null;
+  if (!spec) return null;
+  const mat = row75GridMaterial();
+  if (!mat) return null;
+  const r = kit.impactSound(mat, spec.action, spec.force);
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats[spec.counter] = (kit.stats[spec.counter] || 0) + 1;
+  return r;
+}
+function row75GridRecord(startedAtMs, engages, releases, cur, edge, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  if (!cur || typeof cur.land !== "boolean" || typeof cur.grid !== "boolean") return null;
+  if (!edge || !(edge.so || edge.to)) return null;
+  const opened = Number.isFinite(Number(startedAtMs)) && Number(startedAtMs) > 0 ? Number(startedAtMs) : now;
+  let e = Math.floor(Number(engages) || 0); if (!(e > 0)) e = 0;
+  let r = Math.floor(Number(releases) || 0); if (!(r > 0)) r = 0;
+  if (edge.so) { if (cur.land) e += 1; else r += 1; }
+  if (edge.to) { if (cur.grid) e += 1; else r += 1; }
+  return { openedAt: opened, engages: e, releases: r, edges: e + r, edgeAt: now };
+}
+function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeOf) {
+  const opened = Number(startedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let e = Math.floor(Number(engages) || 0); if (!(e > 0)) e = 0;
+  let r = Math.floor(Number(releases) || 0); if (!(r > 0)) r = 0;
+  const edgeAt = Number.isFinite(Number(edgeAtMs)) && Number(edgeAtMs) > 0 ? Number(edgeAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const sinceS = Math.max(0, Math.floor((now - edgeAt) / 1000));
+  const phase = Math.max(0, Math.min(1, (now - edgeAt) / ROW75_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (err) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, sinceS, engages: e, releases: r,
+    edges: e + r, phase, seamMs: ROW75_TICK_MS };
+}
+// ROW75SOTOSMTATI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -82902,6 +83045,7 @@ function initThree() {
   buildSky();
   applyRealmSky();
   window.addEventListener("resize", onResize);
+  row75GridInit(); // ROW75 (EE 4193): the landscape + viewport grid form's own conditions get their change listeners (first read records only)
   onResize();
   renderer.setAnimationLoop(animate);
 }
@@ -92981,6 +93125,158 @@ function row10StepPortal(now) {
 }
 // ROW10-RUNTIME-END
 
+// ROW75-RUNTIME-BEGIN
+// ROW 75 (EE 4193): the landscape + viewport grid form's
+// own sound, touch, scent, shape and time, on the form's
+// own surface. row75GridInit runs once at boot beside the
+// shipped resize listener: it opens one MediaQueryList
+// for each of the form's two stylesheet conditions
+// (ROW75_LAND_Q, the short-height block; ROW75_GRID_Q,
+// the panels-answer-to-height block) and registers
+// row75GridFire as each list's change listener -- the
+// fire seam is the very edge at which the stylesheet
+// re-lays the grid. Its first read only records the
+// standing form (a page load is not an engagement; the
+// M4b row 9 / Row 104 first-read rule). Thereafter each
+// edge re-reads BOTH conditions (a turn that crosses
+// both fires both, once each; the second change event
+// finds nothing new): So (playRow75Voice "so", A10 hold
+// on M5 glass) when the landscape dock engages or
+// releases, To ("to", A4 placement on M5 glass) when the
+// grid re-lays the panels to height; the form's session
+// record opens or renews; row75RenderGrid draws the
+// ba2-75 glyph (dataset shapeFamily / shapeVerb /
+// primitive / twelfths / scentClass, fill height = the
+// FILL measure, the ring and fill wearing S-COLD's own
+// accent through scentUiAccent at the <=0.35 UI-accent
+// cap) and the ba2-75-time line (the record's opening
+// EE, its age, its engagements and releases, the time
+// since the last edge, and a phase bar across one EE).
+// The element stands in the landscape dock's reserved
+// right strip (right:8px, under the strip's menu button
+// at top:136px -- the R3 reservation the short-height
+// block keeps for exactly this column; #topright is
+// parked on phones) and is shown only while the dock is
+// engaged: the row's surface is the landscape form's own.
+// row75StepGrid rides animate() beside row10StepPortal
+// and re-reads the record so the time line ages in play
+// (DOM written only when the shown second or phase step
+// changes). Frames are recorded in row75GridShapeLast /
+// row75GridTimeLast and exposed by the gridShape75 /
+// gridTime75 play hooks. Session memory only: no layout,
+// panel, touch-dock or HUD state reads the record except
+// this element's own rendering; row 69's mobile-stack
+// query is never read here.
+var row75GridShapeLast, row75GridTimeLast;
+var row75LandMql = null, row75GridMql = null, row75Seen = null;
+var row75StartedAt = null, row75Engages = 0, row75Releases = 0, row75EdgeAt = null;
+var row75GridFrameNow = null, row75GridEl = null, row75RenderKey = "";
+function row75GridRead() {
+  if (!row75LandMql || !row75GridMql || typeof window === "undefined") return null;
+  return { land: !!row75LandMql.matches, grid: !!row75GridMql.matches, h: window.innerHeight };
+}
+function row75GridInit() {
+  if (typeof window === "undefined" || !window.matchMedia || row75LandMql) return null;
+  try {
+    row75LandMql = window.matchMedia(ROW75_LAND_Q);
+    row75GridMql = window.matchMedia(ROW75_GRID_Q);
+  } catch (err) { row75LandMql = row75GridMql = null; return null; }
+  for (const mql of [row75LandMql, row75GridMql]) {
+    if (mql.addEventListener) mql.addEventListener("change", row75GridFire);
+    else if (mql.addListener) mql.addListener(row75GridFire);
+  }
+  row75Seen = row75GridRead(); // the first read only records the standing form
+  return row75Seen;
+}
+function row75RenderGrid(frame, time) {
+  row75GridShapeLast = frame;
+  row75GridTimeLast = time;
+  if (!frame || typeof document === "undefined" || !document.body) return frame;
+  let el = row75GridEl;
+  if (!el || !el.parentNode) {
+    el = document.createElement("div");
+    el.className = "ba2-75-grid";
+    el.style.cssText = "position:fixed;z-index:5;right:8px;top:184px;max-width:250px;display:none;pointer-events:none;color:#d6ecff;font-size:11px;line-height:1.3;text-align:right;";
+    const g = document.createElement("div");
+    g.className = "ba2-75-glyph";
+    g.style.cssText = "position:relative;width:26px;height:26px;margin-left:auto;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-75-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.className = "ba2-75-ring";
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    el.appendChild(g);
+    const t = document.createElement("div");
+    t.className = "ba2-75-time";
+    el.appendChild(t);
+    const bar = document.createElement("div");
+    bar.className = "ba2-75-phase";
+    bar.style.cssText = "height:3px;margin-left:auto;background:rgba(207,224,255,0.9);";
+    el.appendChild(bar);
+    document.body.appendChild(el);
+    row75GridEl = el;
+    row75RenderKey = "";
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  const key = [frame.land, frame.twelfths, frame.scentClass, time ? time.ageS : "-", time ? time.edges : "-", time ? Math.round(time.phase * 100) : "-"].join("|");
+  if (key === row75RenderKey) return frame;
+  row75RenderKey = key;
+  el.style.display = frame.land ? "block" : "none";
+  el.dataset.row75scent = frame.scentClass;
+  const g = el.querySelector(".ba2-75-glyph");
+  if (g) {
+    g.dataset.shapeFamily = frame.family;
+    g.dataset.shapeVerb = frame.verb;
+    g.dataset.primitive = frame.primitive;
+    g.dataset.twelfths = String(frame.twelfths);
+    g.dataset.scentClass = frame.scentClass;
+    const fillEl = g.querySelector(".ba2-75-fill");
+    if (fillEl) {
+      if (acc) fillEl.style.background = acc;
+      fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+    }
+    const ring = g.querySelector(".ba2-75-ring");
+    if (ring && acc) ring.style.boxShadow = `0 0 6px ${acc}`;
+  }
+  const t = el.querySelector(".ba2-75-time");
+  const bar = el.querySelector(".ba2-75-phase");
+  if (t && time) {
+    t.textContent = `Landscape grid since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - ${time.engages} engaged, ${time.releases} released, last re-lay ${time.sinceS} s ago; panels at ${frame.twelfths}/12 height.`;
+  }
+  if (bar && time) bar.style.width = `${Math.round(time.phase * 100)}%`;
+  return frame;
+}
+function row75GridFire() {
+  const cur = row75GridRead();
+  if (!cur) return null;
+  const edge = row75GridEdge(row75Seen, cur);
+  row75Seen = cur;
+  if (!edge || edge.first || !(edge.so || edge.to)) return null;
+  const frame = row75GridFrame(cur.land, cur.grid, cur.h);
+  if (!frame) return null;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  if (edge.so) playRow75Voice(kit, "so");
+  if (edge.to) playRow75Voice(kit, "to");
+  const nowMs = Date.now();
+  const rec = row75GridRecord(row75StartedAt, row75Engages, row75Releases, cur, edge, nowMs);
+  if (rec) { row75StartedAt = rec.openedAt; row75Engages = rec.engages; row75Releases = rec.releases; row75EdgeAt = rec.edgeAt; }
+  row75GridFrameNow = frame;
+  const time = row75GridTimeFrame(row75StartedAt, row75Engages, row75Releases, row75EdgeAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  row75RenderGrid(frame, time);
+  return frame;
+}
+function row75StepGrid(now) {
+  if (row75StartedAt === null || !row75GridFrameNow) return null;
+  const time = row75GridTimeFrame(row75StartedAt, row75Engages, row75Releases, row75EdgeAt, Date.now(), typeof epochEE === "function" ? epochEE : null);
+  if (!time) return null;
+  row75RenderGrid(row75GridFrameNow, time);
+  return row75GridFrameNow;
+}
+// ROW75-RUNTIME-END
+
 function doCross(target, opts = {}) {
   flashPortal();
   // Portal codes (the EE ~1395 Workshop seam, generalized
@@ -98937,6 +99233,7 @@ function animate() {
   row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
   row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
+  row75StepGrid(now); // ROW75 (EE 4193): the landscape grid form's own step -- ages its session record's time line in the reserved strip
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -100532,6 +100829,8 @@ window.NOVA_FOX3 = {
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
+  gridShape75: () => row75GridShapeLast || null, // ROW75 (EE 4193): the So+To+Sm+Ta frame the last landscape/grid edge resolved, readable in play
+  gridTime75: () => row75GridTimeLast || null, // ROW75 (EE 4193): the Ti frame -- the landscape grid form's own session record, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
