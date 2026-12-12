@@ -72304,6 +72304,81 @@ function row74CrossingShapeFrame(input) {
 }
 // ROW74SMTA-END
 
+// ROW79SMTA-BEGIN
+// ---------- ROW 79 (EE 4062): Prince ear-flick trigger
+// wiring -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-4): Si/So/To/Ti
+// present on the feature's own seams -- syncPrince reads
+// the mesa's _lastSoundAt (spit/hurt), sets princeEarFlickAt
+// +0.5 s, and the ears stand at rotation.x 0.55 for 220 ms
+// (Si/Ti); the signatureVoice("mesa") snap sounds once per
+// flick (So, M5b); m4Touch(79, {kind: "prince"}) fires at
+// the trigger (To; M4_ROWS[79]: fam M4-F1, action A7, mat
+// "kind", force 0.3 -- its kind-name defect is named in the
+// producer DIAGNOSIS and deliberately NOT fixed here).
+// Two legs were short:
+//   Sm -- no scent of the flick's own stood anywhere: no
+//   row-79 assignment exists. The flick's own subject is
+//   the Prince, and the Prince is the mesa; GROK-1B's kind
+//   table names the mesa S-STONE -- so the flick resolves
+//   that class through scentClassFor("mesa") (no new
+//   kind-table row) and wears the hex from SCENT_CLASSES
+//   itself, never hand-written, never a state-marked
+//   class -- fired at the flick itself, in syncPrince,
+//   beside So.
+//   Ta -- no shape of the flick stood anywhere either.
+//   Now the flick's own shape is resolved through the M6
+//   resolver: shapeRecipe("monster:mesa", {}) -> family
+//   BEAST, primitive "monster-mesa", silhouette key "low,
+//   wide, flat-topped cap" -- the mesa's own codified
+//   silhouette. The verb is TURN, its measure keyed
+//   through the credit resolver as rows 61/64/74 key
+//   theirs: the flick's own quantity -- the shipped ear
+//   angle itself (flicking -> turn 0.55 rad, the ears'
+//   standing rotation.x; at rest -> turn 0). FILL (a
+//   quantity held), SHRINK (consumed/eaten), NOTCH
+//   (stale/owed), SPLIT (broken/spent) are not flick
+//   states. No sixth verb. The frame is a RENDERING
+//   measure only: no sound, stance, position or session
+//   number moves -- the facts are read, never written.
+//   Pure (no DOM, no THREE, no clock): the caller
+//   supplies the flick's facts.
+const ROW79_SMTA = { row: 79, legs: "Sm+Ta", kind: "prince-ear-flick",
+  site: "syncPrince: the flick itself, drawn on the Prince's mesh by row79StepFlick" };
+const ROW79_PRINCE_KIND = "mesa"; // the Prince IS the mesa (M4_ROWS[79] mat "kind"; syncPrince runs on mesa only)
+const ROW79_FLICK_ANGLE = 0.55; // DERIVED: the shipped ear rotation.x while a flick stands (syncPrince)
+const ROW79_FLICK_MS = 220; // DERIVED: the shipped flick window in syncPrince
+function row79FlickScentClass() {
+  const cls = scentClassFor(ROW79_PRINCE_KIND);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row79FlickHex() {
+  const cls = row79FlickScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row79FlickShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st || typeof st.flicking !== "boolean") return null;
+  let earAngle = ROW79_FLICK_ANGLE;
+  if (st.earAngle != null) {
+    if (typeof st.earAngle !== "number" || !isFinite(st.earAngle) || st.earAngle < 0) return null;
+    earAngle = st.earAngle;
+  }
+  const cls = row79FlickScentClass();
+  if (!cls) return null;
+  const beast = shapeRecipe("monster:" + ROW79_PRINCE_KIND, {});
+  if (!beast) return null;
+  const turn = st.flicking ? earAngle : 0;
+  const rec = shapeRecipe("credit", { turn });
+  if (!rec) return null;
+  return { verb: "TURN", family: beast.family, primitive: beast.primitive,
+    silhouetteKey: beast.silhouetteKey,
+    scentClass: cls, hex: row79FlickHex(),
+    turn: rec.turn, foreshorten: rec.foreshorten,
+    flicking: st.flicking, flickMs: ROW79_FLICK_MS };
+}
+// ROW79SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -82283,6 +82358,39 @@ function syncLongEars(m, mesh, now, dt) {
 // as shipped for the mesa. His repositioning is world's decision
 // (princeRepositionAllowed), never a mesh movement.
 const princeSnapAt = new Map(); // monster id -> snap time (ms)
+// ROW79 (EE 4062): the last flick's Sm+Ta frame, recorded
+// in syncPrince at the flick itself and drawn on the
+// Prince's own mesh (see the ROW79SMTA pure block). One
+// flat-cap glyph per Prince mesh, made on its first
+// syncPrince step, standing turned only while a flick
+// stands. Session record only, in memory, never stored.
+var row79FlickLast;
+function row79StepFlick(m, mesh, flick) {
+  if (!mesh || !mesh.userData) return null;
+  const frame = row79FlickShapeFrame({ flicking: !!flick });
+  if (!frame) return null;
+  const u = mesh.userData;
+  if (flick) { row79FlickLast = frame; u.row79Shape = frame; }
+  if (typeof THREE === "undefined") return frame;
+  let glyph = u.row79Glyph;
+  if (!glyph) {
+    glyph = new THREE.Mesh(
+      new THREE.BoxGeometry(0.52, 0.07, 0.4),
+      new THREE.MeshBasicMaterial({ color: frame.hex }));
+    glyph.userData.row79Glyph = true;
+    glyph.userData.shapeFamily = frame.family;
+    glyph.userData.shapeVerb = frame.verb;
+    glyph.userData.primitive = frame.primitive;
+    glyph.userData.scentClass = frame.scentClass;
+    glyph.position.set(0.72, 1.58, 0);
+    glyph.visible = false;
+    mesh.add(glyph);
+    u.row79Glyph = glyph;
+  }
+  glyph.visible = !!flick;
+  if (flick) glyph.rotation.x = frame.turn;
+  return frame;
+}
 function syncPrince(m, mesh, now, dt) {
   const u = mesh.userData;
   if (!u.princeHead) return;
@@ -82300,6 +82408,7 @@ function syncPrince(m, mesh, now, dt) {
   if (snd && snd !== u.princeSoundSeen) { u.princeSoundSeen = snd; u.princeEarFlickAt = princeEarFlickAt(snd); m4Touch(79, { kind: "prince" }); } // M4 (EE 2869): row 79 — the flick trigger's contact, light (force 0.3)
   const flick = princeEarFlickDue(u.princeSoundSeen === undefined ? null : u.princeSoundSeen, now) && now - (u.princeEarFlickAt || 0) < 220;
   if (u.princeEars) { const f = flick ? 0.55 : 0; u.princeEars.left.rotation.x = f; u.princeEars.right.rotation.x = f; }
+  row79StepFlick(m, mesh, flick); // ROW79 (EE 4062): the flick's own Sm+Ta, drawn on the Prince's mesh at the flick itself
   // M5b (EE 2875, row 79, DERIVED): the ear-flick trigger — when a flick begins (0.5 s after its causing sound), the Prince's own snap sounds once for that flick, via the signature path, panned off his bearing like the engagement snap.
   if (flick && u.princeFlickSounded !== u.princeEarFlickAt) {
     u.princeFlickSounded = u.princeEarFlickAt;
@@ -95131,6 +95240,7 @@ window.NOVA_FOX3 = {
   licenseShape61: () => row61LicenseShapeLast || null,
   sandWorkShape64: () => row64SandWorkShapeLast || null, // ROW64 (EE 4052): the Ta frame the sand-work panel resolves, readable in play
   riftCross74: () => row74CrossingLast || null, // ROW74 (EE 4057): the Sm+Ta frame the far ring resolves at a crossing, readable in play
+  princeFlick79: () => row79FlickLast || null, // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
