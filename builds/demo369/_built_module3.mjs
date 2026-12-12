@@ -77753,6 +77753,123 @@ function row10PortalRecord(startedAtMs, crossings, crossAtMs, nowMs) {
   return { openedAt: opened, crossings: n + 1, crossAt: now };
 }
 // ROW10SMTATI-END
+
+// ROW11TOSMTI-BEGIN
+// ---------- ROW 11 (EE 4193): G-12 portraits --
+// the missing touch->sound (To), smell->colour (Sm)
+// and TIME (Ti) legs. Census (EE 3080, PACKET-1):
+// Si drawPortraitFor (fox HUD #portrait, Joy
+// joy-portrait/banter-portrait, monster intro card
+// #intro-portrait via startIntro); So startIntro:
+// sfx.uiSound("preview",{value:0.16}) when the intro
+// portrait is shown (M5b, DERIVED); Ta per-character/
+// per-kind silhouettes authored in the 72x72 box
+// (_portraitBody/_portraitPoly/_portraitStuds) --
+// Ta stands as shipped and is guard-pinned by this
+// item, never re-booked. Three legs were short, all
+// on the portrait showing itself:
+//   To -- no selection/click handler on any portrait
+//   (M4_ROWS[11] and M4B_ASSIGN[11] both seam:null).
+//   The showing itself is the event: when startIntro
+//   places a monster's portrait on its card, the
+//   showing sounds ONE impact through the shipped
+//   machinery -- row11PortraitTouchResolve takes the
+//   subject's OWN material through materialForKind
+//   (the kind's own record: bouncer M4 spring-metal,
+//   stratum/pillar/mesa M3, moss/thicket M6, every
+//   other living kind M1 -- never a hand pitch) with
+//   the DERIVED placement action A4 at force 0.4
+//   (ROW11_TOUCH: the portrait is placed on its card
+//   at the showing), played by row11PortraitTouch
+//   through sfx.impactSound and counted in
+//   sfx.stats.r11TouchRows. Once per showing (the
+//   introduced-set gate in startIntro), never per
+//   frame. Rejected: inventing a click/selection
+//   handler the design never named (both tables
+//   record its absence), and a fixed material (the
+//   subject's own kind names its material).
+//   Sm -- the plate uses the realm palette (fog fill,
+//   accent frame) -- realm tint, not an M3 scent
+//   class; character colours are fixed by design.
+//   Now the showing resolves the SUBJECT's own
+//   GROK-1B class: the monster whose portrait is
+//   shown, through scentClassFor (guardian S-METAL,
+//   husk S-EMBER, wisp S-COLD, surface S-SWEET --
+//   the kind table itself) -- and wears the hex from
+//   SCENT_CLASSES itself, never hand-written, never
+//   a state-marked class, no new kind-table row.
+//   Drawn where the portrait is seen: the intro
+//   card's scent bar (row11RenderPortrait, the
+//   runtime block below) wearing scentUiAccent(cls)
+//   at the <=0.35 UI-accent cap, and the card's
+//   dataset.row11scent naming the class. Rejected:
+//   crediting the realm plate tint (the census
+//   refused it -- the realm's, not the subject's).
+//   Ti -- Joy's portrait redraws on speaking/fight
+//   STATE and the worn-form fox portrait steps with
+//   the form's frame clock -- both are other rows'
+//   mechanisms (the census counted them indirect);
+//   the default fox and monster portraits are still.
+//   Now the portrait showings keep their OWN session
+//   record (the row 109 / row 64 / row 9 / row 10
+//   idiom: session-only, in memory, never stored):
+//   the moment the first portrait is shown this
+//   visit, and one renewal per later showing, fired
+//   by row11PortraitFire in startIntro beside the
+//   shipped preview sound. row11PortraitTimeFrame
+//   reads that record against the live epoch clock
+//   (epochEE, world.js): the record ages, its
+//   opening epoch is named, its showing count
+//   stands, and its phase fills across
+//   ROW11_TICK_MS since the last showing. The time
+//   frame is rendered on the card beside the scent
+//   bar, as row 10's line renders its own.
+// Pure (no DOM, no THREE, no clock of its own): the
+// callers supply the subject, the record, the times
+// and the epoch reader. No portrait, intro, eco or
+// fight number moves -- the facts are read, never
+// written.
+const ROW11_TOSMTI = { row: 11, legs: "To+Sm+Ti",
+  site: "the G-12 portrait showing itself: startIntro shows a monster's intro portrait through drawPortraitFor(introKindKey(kind)) and sounds sfx.uiSound('preview'); row11PortraitFire fires on the line after that preview line, row11RenderPortrait draws the ba11-scent bar and the ba11-time line into #introcard from row11PortraitScentClass (the subject kind's own class) and row11PortraitTimeFrame (the portrait-showing session record), and row11PortraitTouch sounds the showing's own impact through materialForKind; row11StepPortrait in animate() ages the time line" };
+const ROW11_TICK_MS = 2100; // DERIVED: the intro card's own window -- startIntro sets state.introUntil = performance.now() + 2100, the card's .show animation runs 2.1 s and its setTimeout hides it at 2100 ms: one showing stands for one window, and the phase fills across it (the row 109 / row 9 derivation)
+const ROW11_TOUCH = { row: 11, action: "A4", force: 0.4,
+  why: "DERIVED: M4_ROWS[11] and M4B_ASSIGN[11] both stand seam:null (no portrait selection event exists); the showing is the event -- the portrait is PLACED on its card (A4 placement), and its material is the subject kind's own through materialForKind, never a fixed material or a hand pitch" };
+function row11PortraitScentClass(key) {
+  if (typeof key !== "string" || !key) return null;
+  const cls = scentClassFor(key);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row11PortraitHex(key) {
+  const cls = row11PortraitScentClass(key);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row11PortraitTouchResolve(key) {
+  if (typeof key !== "string" || !key) return null;
+  if (!row11PortraitScentClass(key)) return null;
+  const material = materialForKind(key);
+  if (!material) return null;
+  return { row: String(ROW11_TOUCH.row), material, action: ROW11_TOUCH.action, force: ROW11_TOUCH.force, kind: key };
+}
+function row11PortraitTimeFrame(startedAtMs, showings, shownAtMs, nowMs, eeOf) {
+  const opened = Number(startedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let n = Math.floor(Number(showings) || 0); if (!(n > 0)) n = 0;
+  const shownAt = Number.isFinite(Number(shownAtMs)) && Number(shownAtMs) > 0 ? Number(shownAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - shownAt) / ROW11_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, showings: n, phase,
+    nextS: Math.max(0, Math.ceil((ROW11_TICK_MS - (now - shownAt)) / 1000)), seamMs: ROW11_TICK_MS };
+}
+function row11PortraitRecord(startedAtMs, showings, shownAtMs, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  const opened = Number.isFinite(Number(startedAtMs)) && Number(startedAtMs) > 0 ? Number(startedAtMs) : now;
+  let n = Math.floor(Number(showings) || 0); if (!(n > 0)) n = 0;
+  return { openedAt: opened, showings: n + 1, shownAt: now };
+}
+// ROW11TOSMTI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -83828,6 +83945,113 @@ const MONSTER_INTROS = {
   bouncer: { name: "THE BOUNCER", epithet: "a glimmer that learned to bounce in Nova Prime — he hangs at the top of the bounce too long, lands without bending, and his spring sounds before he lands; strike on the hang, never on the rise" },
   smallone: { name: "THE SMALL ONE", epithet: "a glimmer that stayed small in Nova Prime — very small, very fast, and not a threat: he flinches before your blow lands, as if he heard it first, and his voice never becomes a word; not everything in subspace is a threat — the fight verbs are a choice, and the book remembers" },
 };
+// ROW11-RUNTIME-BEGIN
+// ROW 11 (EE 4193): the portrait showing's own touch,
+// scent and time, drawn on the intro card.
+// row11PortraitFire is called from startIntro itself --
+// on the line after the shipped sfx.uiSound("preview")
+// line, beside the drawPortraitFor call that shows the
+// portrait, the seam the showing's own legs pass. It
+// sounds the showing's ONE touch through
+// row11PortraitTouch (the subject kind's own material
+// through materialForKind, played by sfx.impactSound,
+// counted in sfx.stats.r11TouchRows -- once per
+// showing, at the showing, never per frame), opens (or
+// renews) the portrait showings' session record through
+// row11PortraitRecord, and row11RenderPortrait draws
+// both frames into #introcard (the card that carries
+// the portrait): the ba11-scent bar (the subject's own
+// class accent through scentUiAccent, at the <=0.35
+// UI-accent cap; the card's dataset.row11scent names
+// the class) and the ba11-time line (the record's
+// opening EE, its age, its showing count, the last
+// subject, and a phase bar across the card window).
+// row11StepPortrait rides animate() beside
+// row10StepPortal and re-reads the record each frame
+// so the time line ages while the card stands. The
+// frames are recorded in row11PortraitScentLast /
+// row11PortraitTimeLast / row11PortraitTouchLast and
+// exposed by the portraitScent11 / portraitTime11 /
+// portraitTouch11 play hooks. Session memory only: no
+// portrait, intro, eco or fight state reads the record
+// except the card's own rendering. The subject is the
+// portrait's own: startIntro's kind read through
+// introKindKey, the same key drawPortraitFor draws.
+var row11PortraitScentLast, row11PortraitTimeLast, row11PortraitTouchLast;
+var row11PortraitStartedAt = null, row11PortraitShowings = 0, row11PortraitShownAt = null;
+var row11PortraitKind = null;
+function row11PortraitTouch(key) {
+  const a = row11PortraitTouchResolve(key);
+  if (!a) return null;
+  row11PortraitTouchLast = a;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) {
+    sfx.stats.r11TouchRows = sfx.stats.r11TouchRows || {};
+    sfx.stats.r11TouchRows[a.row] = (sfx.stats.r11TouchRows[a.row] || 0) + 1;
+  }
+  return r;
+}
+function row11RenderPortrait(scent, time) {
+  row11PortraitScentLast = scent;
+  row11PortraitTimeLast = time;
+  if (!scent || typeof document === "undefined") return scent;
+  const card = typeof $ === "function" ? $("introcard") : null;
+  if (!card || !card.appendChild) return scent;
+  card.dataset.row11scent = scent.scentClass;
+  let bar = card.querySelector ? card.querySelector(".ba11-scent") : null;
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "ba11-scent";
+    bar.style.cssText = "height:4px;margin-top:8px;pointer-events:none;";
+    card.appendChild(bar);
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(scent.scentClass) : null;
+  if (acc) bar.style.background = acc;
+  bar.dataset.scentClass = scent.scentClass;
+  let t = card.querySelector ? card.querySelector(".ba11-time") : null;
+  if (!t) {
+    t = document.createElement("div");
+    t.className = "ba11-time";
+    card.appendChild(t);
+  }
+  if (t && time) {
+    t.textContent = `Portraits since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - ${time.showings} ${time.showings === 1 ? "showing" : "showings"}, last ${scent.kind}.`;
+    const ph = document.createElement("div");
+    ph.className = "ba11-phase";
+    ph.style.cssText = "height:3px;background:rgba(207,224,255,0.9);";
+    ph.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(ph);
+  }
+  return scent;
+}
+function row11PortraitFire(kind, now) {
+  const key = typeof introKindKey === "function" ? introKindKey(kind) : kind;
+  const cls = row11PortraitScentClass(key);
+  if (!cls) return null;
+  const scent = { kind: key, scentClass: cls, hex: row11PortraitHex(key) };
+  row11PortraitTouch(key);
+  const nowMs = Date.now();
+  const rec = row11PortraitRecord(row11PortraitStartedAt, row11PortraitShowings, row11PortraitShownAt, nowMs);
+  if (rec) { row11PortraitStartedAt = rec.openedAt; row11PortraitShowings = rec.showings; row11PortraitShownAt = rec.shownAt; }
+  row11PortraitKind = key;
+  const time = row11PortraitTimeFrame(row11PortraitStartedAt, row11PortraitShowings, row11PortraitShownAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  row11RenderPortrait(scent, time);
+  return scent;
+}
+function row11StepPortrait(now) {
+  if (row11PortraitStartedAt === null || !row11PortraitKind) return null;
+  const cls = row11PortraitScentClass(row11PortraitKind);
+  if (!cls) return null;
+  const nowMs = Date.now();
+  const time = row11PortraitTimeFrame(row11PortraitStartedAt, row11PortraitShowings, row11PortraitShownAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  if (!time) return null;
+  const scent = { kind: row11PortraitKind, scentClass: cls, hex: row11PortraitHex(row11PortraitKind) };
+  row11RenderPortrait(scent, time);
+  return scent;
+}
+// ROW11-RUNTIME-END
+
 function startIntro(kind) {
   if (state.introduced.has(kind)) return;
   state.introduced.add(kind);
@@ -83840,7 +84064,8 @@ function startIntro(kind) {
   $("intro-epithet").textContent = intro.epithet;
   const ic = $("intro-portrait");
   if (ic) drawPortraitFor(introKindKey(kind), ic, { heartOpacity: 0.16 });
-  if (ic) sfx.uiSound("preview", { value: 0.16 }); // M5b (EE 2875, row 11, DERIVED): the G-12 portrait is shown — its held tone, brightness by the portrait's own value (the heart's 0.16 opacity here); once per kind (introduced-set gate above). The banter portrait is not assigned: Joy's recorded voice already sounds there.
+  if (ic) sfx.uiSound("preview", { value: 0.16 });
+  row11PortraitFire(kind, performance.now()); // ROW11 (EE 4193): the portrait showing's own To+Sm+Ti legs fire at its own showing, beside the shipped preview sound // M5b (EE 2875, row 11, DERIVED): the G-12 portrait is shown — its held tone, brightness by the portrait's own value (the heart's 0.16 opacity here); once per kind (introduced-set gate above). The banter portrait is not assigned: Joy's recorded voice already sounds there.
   card.style.display = "block";
   card.classList.remove("show");
   void card.offsetWidth;
@@ -97102,6 +97327,7 @@ function animate() {
   row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
   row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
+  row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -98698,6 +98924,9 @@ window.NOVA_FOX3 = {
   flightTime9: () => row9FlightTimeLast || null,
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
+  portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
+  portraitTouch11: () => row11PortraitTouchLast || null, // ROW11 (EE 4193): the To frame -- the last portrait showing's own impact resolution, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
