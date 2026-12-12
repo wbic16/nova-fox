@@ -97567,6 +97567,29 @@ function row37Touch(shape) {
   }
   return r;
 }
+// Row 37's missing taste->shape leg (audit, PR #41). The trail
+// already fades (strokeTrailOpacity over STROKE_FADE_MS) and
+// already wears S-GLIMMER (row37TrailStrokeStyle). It was one
+// width for every shape. A classified stroke now shrinks in its
+// own silhouette: circle is the joy ring, triangle the lance,
+// diamond the credit filled in twelfths of the fade still left.
+// Verb SHRINK — the stroke is consumed by its own fade. An
+// unclassified stroke keeps the shipped width of 4.
+const ROW37_SHAPE = { row: 37, leg: "Ta",
+  site: "stepStrokeTrail: a classified stroke's fading trail. row37TrailStrokeStyle and row37Touch are untouched." };
+function row37StrokeShapeFrame(shape, alpha) {
+  const a = Number(alpha);
+  if (!(a > 0) || a > 1) return null;
+  let rec = null;
+  if (shape === "circle") rec = shapeRecipe("joy");
+  else if (shape === "triangle") rec = shapeRecipe("lance");
+  else if (shape === "diamond") rec = shapeRecipe("credit", { twelfths: Math.max(1, Math.min(12, Math.round(a * 12))) });
+  else return null;
+  if (!rec || !rec.family || !rec.primitive) return null;
+  const base = shape === "circle" ? 8 : shape === "triangle" ? 3 : (4 + 4 * (Number(rec.fill) || 0));
+  return { verb: "SHRINK", family: rec.family, primitive: rec.primitive,
+    fill: rec.fill, scale: a, lineWidth: base * a, shape };
+}
 // ROW37TOSM-END
 
 // ---------- mouse gestures: the second instrument (feedback #5) ---------------
@@ -97601,13 +97624,14 @@ function strokeDurationMs(points) {
 const gesture = { active: false, pts: [], acc: { x: 0, y: 0 } };
 function gestureBegin(e) {
   gesture.active = true;
+  strokeTrailShape = null; // a new stroke has no shape until it is classified
   gesture.pts = [pointerLocked ? { x: 0, y: 0, t: performance.now() } : { x: e.clientX, y: e.clientY, t: performance.now() }];
   gesture.acc = { x: 0, y: 0 };
 }
 // The trail's own surface: one 2D overlay, created on first use, never
 // pointer-active. A released stroke is handed here (strokeRelease) and
 // fades by point age; strokes with no live trail leave the overlay hidden.
-let strokeTrailEl = null, strokeGhost = null;
+let strokeTrailEl = null, strokeGhost = null, strokeTrailShape = null;
 function strokeRelease(pts) { strokeGhost = pts && pts.length > 1 ? pts.slice() : null; }
 function stepStrokeTrail(now) {
   const live = gesture.active ? gesture.pts : null;
@@ -97622,15 +97646,18 @@ function stepStrokeTrail(now) {
   const W = window.innerWidth, H = window.innerHeight;
   if (strokeTrailEl.width !== W || strokeTrailEl.height !== H) { strokeTrailEl.width = W; strokeTrailEl.height = H; }
   const ages = strokeAgeAt(pts, now);
-  if (!live && ages.every((a) => strokeTrailOpacity(a) <= 0)) { strokeGhost = null; strokeTrailEl.style.display = "none"; return; }
+  if (!live && ages.every((a) => strokeTrailOpacity(a) <= 0)) { strokeGhost = null; strokeTrailShape = null; strokeTrailEl.style.display = "none"; strokeTrailEl._row37Frame = null; return; }
   strokeTrailEl.style.display = "block";
   const ctx = strokeTrailEl.getContext("2d");
   ctx.clearRect(0, 0, W, H);
   const ox = pointerLocked ? W / 2 : 0, oy = pointerLocked ? H / 2 : 0; // locked strokes are accumulated relative to the centre
-  ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.lineCap = "round";
   for (let i = 1; i < pts.length; i++) {
     const a = strokeTrailOpacity(ages[i]);
     if (a <= 0) continue;
+    const frame = typeof row37StrokeShapeFrame === "function" ? row37StrokeShapeFrame(strokeTrailShape, a) : null;
+    ctx.lineWidth = frame ? frame.lineWidth : 4; // Row 37 Ta: the classified shape's own measure, shrinking with the fade; 4 is the unclassified stroke
+    strokeTrailEl._row37Frame = frame;
     ctx.strokeStyle = row37TrailStrokeStyle(a); // Row 37 Sm (EE 3963): the trail wears the stroke's own scent class (S-GLIMMER), at the shipped fade alpha
     ctx.beginPath(); ctx.moveTo(ox + pts[i - 1].x, oy + pts[i - 1].y); ctx.lineTo(ox + pts[i].x, oy + pts[i].y); ctx.stroke();
   }
@@ -97653,6 +97680,7 @@ document.addEventListener("mouseup", (e) => {
   if (e.button !== 2 || !gesture.active) return;
   gesture.active = false;
   const shape = classifyStroke(gesture.pts, strokeDurationMs(gesture.pts)); // M2 row 37 (EE 3007): the classifier receives the stroke's duration
+  strokeTrailShape = shape || null; // Row 37 Ta: the fading trail wears the shape it just became
   strokeRelease(gesture.pts); // M2 row 37 (EE 3007): the stroke fades after release
   gesture.pts = [];
   if (!shape) return;
