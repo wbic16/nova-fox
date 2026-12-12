@@ -28222,7 +28222,149 @@ function row37StrokeShapeFrame(shape, alpha) {
   if (!rec || !rec.family || !rec.primitive) return null;
   const base = shape === "circle" ? 8 : shape === "triangle" ? 3 : (4 + 4 * (Number(rec.fill) || 0));
   return { verb: "SHRINK", family: rec.family, primitive: rec.primitive,
+    appendages: (rec.appendages || []).slice(),
     fill: rec.fill, scale: a, lineWidth: base * a, shape };
+}
+// The stroke's width eases from the unclassified 4 up to the frame's
+// width, so a release does not pop from 4 to 8 in one frame. The
+// figure below is the shape; this width is not it.
+function row37EasedWidth(frame, ageMs) {
+  if (!frame || !(Number(frame.lineWidth) > 0)) return 4;
+  const u = Math.max(0, Math.min(1, (Number(ageMs) || 0) / 220));
+  const t = u * u * (3 - 2 * u);
+  return 4 + (Number(frame.lineWidth) - 4) * t;
+}
+// A classified gesture's own figure, read from the shape record
+// (family, primitive, appendages, fill). Joy is a ring, the lance
+// is a shaft plus a head, the credit is a diamond whose fill drains
+// by twelfths. The outline is the class. The width is not consulted.
+function row37PaintFrame(ctx, frame, x, y, size) {
+  if (!ctx || !frame || !frame.primitive || !frame.family) return false;
+  const apps = frame.appendages || [];
+  const s = (Number(size) || 0) / 2;
+  if (!(s > 0)) return false;
+  const fade = Math.max(0, Math.min(1, frame.scale == null ? 1 : Number(frame.scale) || 0));
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = "#ffffff";
+  ctx.fillStyle = "#efe8ff";
+  let drawn = false;
+  if (frame.family === "ROUND" && frame.primitive === "octahedron-torus" && apps.indexOf("ring") >= 0) {
+    ctx.beginPath();
+    row37PolyCircle(ctx, x, y, s * 0.62);
+    ctx.lineWidth = Math.max(10, s * 0.34);
+    ctx.stroke();
+    drawn = true;
+  } else if (frame.family === "POINTED" && frame.primitive === "shaft-cone-beam" && apps.indexOf("cone-tip") >= 0) {
+    const sw = s * 0.14;
+    ctx.beginPath();
+    ctx.moveTo(x - sw, y + s * 0.88);
+    ctx.lineTo(x + sw, y + s * 0.88);
+    ctx.lineTo(x + sw, y - s * 0.02);
+    ctx.lineTo(x - sw, y - s * 0.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = Math.max(4, s * 0.08);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y - s * 0.92);
+    ctx.lineTo(x + s * 0.58, y + s * 0.02);
+    ctx.lineTo(x - s * 0.58, y + s * 0.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    drawn = true;
+  } else if (frame.family === "ANGULAR" && frame.primitive === "shield-hex" && apps.indexOf("facet-ring") >= 0) {
+    const top = y - s * 0.9, bot = y + s * 0.9, right = x + s * 0.72, left = x - s * 0.72;
+    const diamond = [[x, top], [right, y], [x, bot], [left, y]];
+    ctx.beginPath();
+    ctx.moveTo(diamond[0][0], diamond[0][1]);
+    for (let i = 1; i < diamond.length; i++) ctx.lineTo(diamond[i][0], diamond[i][1]);
+    ctx.closePath();
+    ctx.lineWidth = Math.max(4, s * 0.09);
+    ctx.stroke();
+    const fill = Math.max(0, Math.min(1, Number(frame.fill) || 0));
+    const cut = bot - (bot - top) * fill;
+    const part = row37ClipYMin(diamond, cut);
+    if (part.length >= 3) {
+      ctx.beginPath();
+      ctx.moveTo(part[0][0], part[0][1]);
+      for (let i = 1; i < part.length; i++) ctx.lineTo(part[i][0], part[i][1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+    drawn = true;
+  }
+  ctx.restore();
+  return drawn;
+}
+function row37PolyCircle(ctx, x, y, r) {
+  const n = 40;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+    if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+  }
+}
+// Keep the part of a polygon at or below a horizontal cut (screen y grows downward).
+function row37ClipYMin(poly, cut) {
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const ain = a[1] >= cut - 1e-6, bin = b[1] >= cut - 1e-6;
+    if (ain && bin) out.push(b);
+    else if (ain && !bin) {
+      const t = (cut - a[1]) / (b[1] - a[1] || 1e-9);
+      out.push([a[0] + (b[0] - a[0]) * t, cut]);
+    } else if (!ain && bin) {
+      const t = (cut - a[1]) / (b[1] - a[1] || 1e-9);
+      out.push([a[0] + (b[0] - a[0]) * t, cut]);
+      out.push(b);
+    }
+  }
+  return out;
+}
+// The last classified figure. A new press does not clear it; it
+// fades on its own clock for STROKE_FADE_MS. row37Frame() is the
+// readback. sfx.stats.row37Frames counts each classification.
+let row37Held = null;
+let row37Last = null;
+function row37NoteClassified(shape, pts, now, source) {
+  const frame = row37StrokeShapeFrame(shape, 1);
+  if (!frame) return null;
+  let sx = 0, sy = 0, n = 0;
+  for (const p of pts || []) { if (!p) continue; sx += p.x; sy += p.y; n++; }
+  row37Held = { shape, at: now, x: n ? sx / n : 0, y: n ? sy / n : 0, source: source || "" };
+  row37Last = { class: shape, family: frame.family, primitive: frame.primitive,
+    appendages: frame.appendages.slice(), fill: frame.fill, verb: frame.verb, source: source || "" };
+  if (typeof sfx !== "undefined" && sfx) {
+    sfx.stats = sfx.stats || {};
+    sfx.stats.row37Frames = (sfx.stats.row37Frames || 0) + 1;
+    sfx.stats.row37Last = row37Last;
+  }
+  return row37Frame();
+}
+function row37Frame() {
+  if (!row37Last) return null;
+  return { class: row37Last.class, family: row37Last.family, primitive: row37Last.primitive,
+    appendages: row37Last.appendages.slice(), fill: row37Last.fill, verb: row37Last.verb, source: row37Last.source };
+}
+function row37HeldAlive(now) {
+  if (!row37Held) return null;
+  const age = Math.max(0, now - row37Held.at);
+  const a = strokeTrailOpacity(age);
+  if (!(a > 0)) { row37Held = null; return null; }
+  const frame = row37StrokeShapeFrame(row37Held.shape, a);
+  if (!frame) return null;
+  return { shape: row37Held.shape, frame, x: row37Held.x, y: row37Held.y, alpha: a, age, source: row37Held.source };
+}
+// Mouse and touch releases share this. An unclassified stroke notes nothing.
+function row37FinishClassified(shape, pts, source) {
+  if (!shape) return null;
+  const now = typeof performance !== "undefined" ? performance.now() : 0;
+  return row37NoteClassified(shape, pts, now, source);
 }
 // ROW37TOSM-END
 
@@ -28258,7 +28400,7 @@ function strokeDurationMs(points) {
 const gesture = { active: false, pts: [], acc: { x: 0, y: 0 } };
 function gestureBegin(e) {
   gesture.active = true;
-  strokeTrailShape = null; // a new stroke has no shape until it is classified
+  // A new press does not clear a classified figure that is still fading.
   gesture.pts = [pointerLocked ? { x: 0, y: 0, t: performance.now() } : { x: e.clientX, y: e.clientY, t: performance.now() }];
   gesture.acc = { x: 0, y: 0 };
 }
@@ -28270,31 +28412,40 @@ function strokeRelease(pts) { strokeGhost = pts && pts.length > 1 ? pts.slice() 
 function stepStrokeTrail(now) {
   const live = gesture.active ? gesture.pts : null;
   const pts = live && live.length > 1 ? live : strokeGhost;
-  if (!pts || pts.length < 2) { if (strokeTrailEl && strokeTrailEl.style.display !== "none") strokeTrailEl.style.display = "none"; return; }
+  const held = typeof row37HeldAlive === "function" ? row37HeldAlive(now) : null;
+  if ((!pts || pts.length < 2) && !held) { if (strokeTrailEl && strokeTrailEl.style.display !== "none") strokeTrailEl.style.display = "none"; return; }
   if (!strokeTrailEl) {
     strokeTrailEl = document.createElement("canvas");
     strokeTrailEl.id = "stroke-trail";
-    strokeTrailEl.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6;";
+    strokeTrailEl.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:999;";
     document.body.appendChild(strokeTrailEl);
   }
   const W = window.innerWidth, H = window.innerHeight;
   if (strokeTrailEl.width !== W || strokeTrailEl.height !== H) { strokeTrailEl.width = W; strokeTrailEl.height = H; }
-  const ages = strokeAgeAt(pts, now);
-  if (!live && ages.every((a) => strokeTrailOpacity(a) <= 0)) { strokeGhost = null; strokeTrailShape = null; strokeTrailEl.style.display = "none"; strokeTrailEl._row37Frame = null; return; }
+  const ages = pts && pts.length ? strokeAgeAt(pts, now) : [];
+  if (!live && pts && pts.length >= 2 && ages.every((a) => strokeTrailOpacity(a) <= 0) && !held) { strokeGhost = null; strokeTrailShape = null; strokeTrailEl.style.display = "none"; strokeTrailEl._row37Frame = null; return; }
   strokeTrailEl.style.display = "block";
   const ctx = strokeTrailEl.getContext("2d");
   ctx.clearRect(0, 0, W, H);
   const ox = pointerLocked ? W / 2 : 0, oy = pointerLocked ? H / 2 : 0; // locked strokes are accumulated relative to the centre
   ctx.lineCap = "round";
-  for (let i = 1; i < pts.length; i++) {
-    const a = strokeTrailOpacity(ages[i]);
-    if (a <= 0) continue;
-    const frame = typeof row37StrokeShapeFrame === "function" ? row37StrokeShapeFrame(strokeTrailShape, a) : null;
-    ctx.lineWidth = frame ? frame.lineWidth : 4; // Row 37 Ta: the classified shape's own measure, shrinking with the fade; 4 is the unclassified stroke
-    strokeTrailEl._row37Frame = frame;
-    ctx.strokeStyle = row37TrailStrokeStyle(a); // Row 37 Sm (EE 3963): the trail wears the stroke's own scent class (S-GLIMMER), at the shipped fade alpha
-    ctx.beginPath(); ctx.moveTo(ox + pts[i - 1].x, oy + pts[i - 1].y); ctx.lineTo(ox + pts[i].x, oy + pts[i].y); ctx.stroke();
+  if (pts && pts.length >= 2) {
+    for (let i = 1; i < pts.length; i++) {
+      const a = strokeTrailOpacity(ages[i]);
+      if (a <= 0) continue;
+      const frame = !live && typeof row37StrokeShapeFrame === "function" ? row37StrokeShapeFrame(strokeTrailShape, a) : null;
+      ctx.lineWidth = frame ? frame.lineWidth : 4; // Row 37 Ta: the classified shape's own measure, shrinking with the fade; 4 is the unclassified stroke
+      ctx.lineWidth = row37EasedWidth(frame, held ? held.age : 0);
+      strokeTrailEl._row37Frame = frame;
+      ctx.strokeStyle = row37TrailStrokeStyle(a); // Row 37 Sm (EE 3963): the trail wears the stroke's own scent class (S-GLIMMER), at the shipped fade alpha
+      ctx.beginPath(); ctx.moveTo(ox + pts[i - 1].x, oy + pts[i - 1].y); ctx.lineTo(ox + pts[i].x, oy + pts[i].y); ctx.stroke();
+    }
   }
+  if (held && typeof row37PaintFrame === "function") {
+    row37PaintFrame(ctx, held.frame, ox + held.x, oy + held.y, 168);
+    strokeTrailEl._row37Frame = held.frame;
+  }
+  if (strokeTrailEl.parentNode) strokeTrailEl.parentNode.appendChild(strokeTrailEl);
 }
 document.addEventListener("mousemove", (e) => {
   if (!gesture.active) return;
@@ -28316,9 +28467,11 @@ document.addEventListener("mouseup", (e) => {
   const shape = classifyStroke(gesture.pts, strokeDurationMs(gesture.pts)); // M2 row 37 (EE 3007): the classifier receives the stroke's duration
   strokeTrailShape = shape || null; // Row 37 Ta: the fading trail wears the shape it just became
   strokeRelease(gesture.pts); // M2 row 37 (EE 3007): the stroke fades after release
+  const committed = gesture.pts.slice();
   gesture.pts = [];
   if (!shape) return;
   resolveGestureShape(shape);
+  row37FinishClassified(shape, committed, "mouse");
 });
 // What a drawn shape DOES — one path for the right mouse and for
 // the touch draw (2026-11-26), so a shape means the same thing
@@ -29567,10 +29720,13 @@ document.addEventListener("touchend", (e) => {
     if (touch.mode === "draw" && gesture.active) {
       gesture.active = false;
       const shape = classifyStroke(gesture.pts, strokeDurationMs(gesture.pts)); // M2 row 37 (EE 3007): the classifier receives the stroke's duration
+      strokeTrailShape = shape || null; // Row 37 Ta: the fading trail wears the shape it just became
       strokeRelease(gesture.pts); // M2 row 37 (EE 3007): the stroke fades after release
+      const committed = gesture.pts.slice();
       gesture.pts = [];
       setTouchMode(null);
       if (shape) resolveGestureShape(shape);
+      if (shape) row37FinishClassified(shape, committed, "touch");
     } else if (touch.mode === "flute") {
       state.flute = null;
       setTouchMode(null);
@@ -31387,7 +31543,7 @@ window.NOVA_FOX3 = {
   ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
   waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
     hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
-  isWarded, classifyStroke, boardData, scoreNow: () => totalScore(sub),
+  isWarded, classifyStroke, row37Frame: () => row37Frame(), boardData, scoreNow: () => totalScore(sub),
   narration: {
     ready: (id) => narration.ready(id),
     play: (id) => narration.play(id),

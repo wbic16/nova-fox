@@ -26091,6 +26091,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R37-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW37 silhouette: a classified gesture draws its own figure.
+// PIN-R37S-* . The figure is the ring, the lance, or the diamond,
+// not a wider copy of the player's stroke. ---
+{
+  const { runRow37Silhouette } = await import("./row37silhouette-pins.mjs");
+  const R = await runRow37Silhouette(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow37Silhouette(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R37S-0", "PIN-R37S-1", "PIN-R37S-2", "PIN-R37S-3"];
+    check("PIN-R37S-B (fail-on-baseline): pristine demo368 FAILS every silhouette pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+  } else check("PIN-R37S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 // --- ROW47 (audit follow-up): PIN-R47-* -- the giver's halo
 // takes her own figure and fills with the beat. ---
 {
