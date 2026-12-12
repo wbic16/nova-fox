@@ -60,6 +60,46 @@ export async function runRow14Glyph(gameUrl) {
       g.includes('if (desc.section === "parts") row14RenderSection(sec, desc);') &&
       /function ba2PollWorld\(\)[\s\S]{0,240}ba2RenderWorld\(\)/.test(g));
 
+  let domOk = false, domNote = "no render";
+  if (P && render && W.scentUiAccent) {
+    try {
+      const made = [];
+      function el() {
+        const e = { children: [], style: {}, dataset: {}, className: "", appendChild(c) { this.children.push(c); return c; } };
+        made.push(e);
+        return e;
+      }
+      const document = { createElement: el };
+      const renderFn = g.slice(renderAt, g.indexOf("\n}\n", renderAt) + 2);
+      const api = new Function("document", "scentUiAccent", "row14PartShapeFrame",
+        "var row14PartShapeLast;\n" + renderFn + "\nreturn { row14RenderSection, last: () => row14PartShapeLast };")(
+        document, W.scentUiAccent, P.row14PartShapeFrame);
+      const empty = api.row14RenderSection(el(), null);
+      const secFill = el();
+      const drawnFill = api.row14RenderSection(secFill, now);
+      const secNotch = el();
+      const drawnNotch = api.row14RenderSection(secNotch, mid);
+      const fillBox = secFill.children[0];
+      const fillEl = fillBox && fillBox.children.find((c) => c.className === "ba2-14-fill");
+      const notchBox = secNotch.children[0];
+      const notchFill = notchBox && notchBox.children.find((c) => c.className === "ba2-14-fill");
+      const notchCut = notchBox && notchBox.children.find((c) => c.className === "ba2-14-notch");
+      const fillHasCut = fillBox && fillBox.children.some((c) => c.className === "ba2-14-notch");
+      domOk = empty === null && drawnFill && drawnNotch &&
+        fillBox.className === "ba2-14-glyph" && fillBox.dataset.scent === "S-COLD" && fillBox.dataset.shapeVerb === "FILL" &&
+        fillEl && fillEl.style.height === "0%" && fillEl.style.background === W.scentUiAccent("S-COLD") && !fillHasCut &&
+        notchBox.dataset.scent === "S-STONE" && notchBox.dataset.shapeVerb === "NOTCH" &&
+        notchFill && notchFill.style.height === "50%" && notchFill.style.background === W.scentUiAccent("S-STONE") && !!notchCut &&
+        api.last() && api.last().verb === "NOTCH";
+      domNote = JSON.stringify({
+        empty: empty === null, fillH: fillEl && fillEl.style.height, notchH: notchFill && notchFill.style.height,
+        fillBg: fillEl && fillEl.style.background, notch: !!notchCut,
+      });
+    } catch (err) { domOk = false; domNote = String(err && err.message); }
+  }
+  pin("PIN-R14G-3: row14RenderSection draws the parts glyph. A live epoch is a FILL box in S-COLD with no cut; a build behind the epoch is a NOTCH box in S-STONE, the fill height is the frame's fill, the fill colour is scentUiAccent of that class, and a missing descriptor draws nothing",
+    domOk, domNote);
+
   pin("PIN-R14G-G: the shipped parts recipe stands — the epoch glyphs and classes are unchanged, the renewal mark still walks, and the section renderer still paints the NOTCH character",
     now && mid && now.rows[0].scent === "S-COLD" && mid.rows[0].scent === "S-STONE" &&
       now.rows[0].glyph === "FILL" && mid.rows[0].glyph === "NOTCH" &&

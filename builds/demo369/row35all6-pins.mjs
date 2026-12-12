@@ -205,12 +205,12 @@ export async function runRow35All6(gameUrl) {
     !!beh && beh.fired.armed === true && beh.nonHomeOk && !!P && P.row35IsHomeCrossing("ashfall", "nova") && !P.row35IsHomeCrossing("nova", "nova") && !P.row35IsHomeCrossing("ashfall", "trust");
   pin("PIN-R35-7 (fire seam on the player path): transitStep's walked-back-out branch calls row35CrossingStall(T, p.along, a.along) BEFORE endTransit clears the walk, and it acts only on a walk HOME (far end Nova Prime, fox elsewhere) — silently; row35StepRetry (animate) fires the retry once crossingRetryAt passes with no walk under way and the same home link still standing: the ring re-arms on the clock (the crossing itself retries, no step-clear), a walk elsewhere arms nothing", fire, beh ? `armed after fire ${beh.fired.armed}` : "no runtime");
 
-  pin("PIN-R35-G (GUARD): the shipped crossing legs stand as shipped — the walked-back-out branch still disarms the ring and speaks its own line ('You step back out of the tunnel — the crossing unmade.'), riftStep still re-arms the ring once the fox steps clear (dist2 > 4) and still begins the walk at the disc, the bore still carries its pitch (transitPitchFor in transitStep, TRAVEL-VOCAB's named row-35 carrier — untouched, not credited), endTransit's abort still sounds no release, and every other M4 row stands (75 records)",
+  pin("PIN-R35-G (GUARD): the shipped crossing legs stand as shipped — the walked-back-out branch still disarms the ring and speaks its own line ('You step back out of the tunnel — the crossing unmade.'), riftStep still re-arms the ring once the fox steps clear (dist2 > 4) and still begins the walk at the disc, the bore still carries its pitch (transitPitchFor in transitStep, TRAVEL-VOCAB's named row-35 carrier — untouched, not credited), endTransit's abort still sounds no release, and every other M4 row stands (77 records)",
     g.includes('    if (state.rift) state.rift.armed = false;\n    toast("You step back out of the tunnel — the crossing unmade.", 2200);') &&
       g.includes("    if (dist2 > 4) r.armed = true;") && g.includes("    beginTransit(); // EE 995 (items 5+6): the rift is walked through now") &&
       slice("function transitStep(", "function disposeTransitMeshes").includes("transitPitchFor(") &&
       !slice("function endTransit()", "function pulseRift").includes('travelSound("rift"') &&
-      !!V && Object.keys(V.M4_ROWS).length === 75);
+      !!V && Object.keys(V.M4_ROWS).length === 77);
 
   return { pins };
 }
