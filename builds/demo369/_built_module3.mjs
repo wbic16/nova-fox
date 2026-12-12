@@ -70722,8 +70722,9 @@ function row84StruckScent(m, now) {
 //     returns null and the popup keeps the shipped pale. A state class
 //     (S-DANGER) is never used: a dodge is not a danger.
 //   - No light: a sprite is not a PointLight, so the L3 derate is untouched.
-//   - No new vocabulary: no class, sound, shape or verb added; world.js
-//     untouched; the popup word is unchanged.
+//   - No new class and no new sound. world.js is untouched and the
+//     popup word is unchanged. Taste and the flash clock are
+//     ROW96_TATI, added below this smell block.
 // Pure: no DOM, no THREE, no clock read (the caller passes now).
 const ROW96_SM = { row: 96, leg: "Sm", feature: "The Scatter (Small One dodge)", kind: "smallone",
   site: "the dodge branch of applyStrikeHit and tryStrike: scatterDodgeScent on the dodge event beside m5Seam(96,\"ui\",\"dodge\"), its colour feeding damagePopup; drawn per frame by row96StepScatter from syncSmallOne" };
@@ -70768,6 +70769,34 @@ function scatterDodgeScent(m, now) {
   ROW96_SEAMS[96] = (ROW96_SEAMS[96] || 0) + 1;
   row96ScatterAt.set(m.id, Number(now) || 0);
   return scatterPopupCss(m.kind);
+}
+// Row 96's missing taste and time (audit, PR #41). The startle pose
+// is not a shape verb, and the 120 ms startle window is not this
+// row's clock. The drawn clock is the flash: scatterFlashK falls
+// from the dodge to 0 at ROW96_FLASH_MS, and the halo's opacity is
+// that k. The taste is the Small One's own silhouette,
+// shapeRecipe("monster:smallone"), verb SHRINK, filled in twelfths
+// of the flash still left. The halo's scale is that fill. Smell,
+// sound and touch are untouched.
+const ROW96_TATI = { row: 96, legs: "Ta+Ti",
+  site: "row96StepScatter: the flash age sets opacity through scatterFlashK and the halo scale through row96ScatterHaloScale." };
+function row96ScatterShapeFrame(ageMs) {
+  const a = Number(ageMs);
+  if (!(a >= 0) || a >= ROW96_FLASH_MS) return null;
+  const rec = shapeRecipe("monster:smallone");
+  if (!rec || !rec.silhouetteKey) return null;
+  const cls = scatterScentClass("smallone");
+  if (!cls) return null;
+  const remain = 1 - a / ROW96_FLASH_MS;
+  const filledSegments = Math.max(1, Math.min(12, Math.round(remain * 12)));
+  return { verb: "SHRINK", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    primitive: rec.primitive, scentClass: cls, hex: scatterScentHex("smallone"),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    ageMs: a, phase: a / ROW96_FLASH_MS, remain };
+}
+function row96ScatterHaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW96_HALO_SIZE * (0.55 + 0.45 * fill);
 }
 // ROW96SM-END
 
@@ -86298,11 +86327,13 @@ function row96HaloTexture() {
 function row96StepScatter(m, mesh, now) {
   const u = mesh.userData;
   const at = row96ScatterAt.get(m.id);
-  if (at === undefined) { if (u.row96Halo) u.row96Halo.visible = false; return; }
-  const k = scatterFlashK(now - at, monsterDistFor(m, state.pos, monsterWorldPos));
+  if (at === undefined) { if (u.row96Halo) u.row96Halo.visible = false; u.scatterShape96 = null; return; }
+  const age = now - at;
+  const k = scatterFlashK(age, monsterDistFor(m, state.pos, monsterWorldPos));
   if (!(k > 0)) {
     if (now - at >= ROW96_FLASH_MS) row96ScatterAt.delete(m.id); // spent: back to the one-read rest
     if (u.row96Halo) u.row96Halo.visible = false;
+    u.scatterShape96 = null;
     return;
   }
   if (!u.row96Halo) {
@@ -86311,13 +86342,15 @@ function row96StepScatter(m, mesh, now) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row96HaloTexture(), color: hex, transparent: true,
       opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     sp.position.set(0, ROW96_HALO_Y, 0);
-    sp.scale.setScalar(ROW96_HALO_SIZE);
     sp.userData.row96 = true;
     mesh.add(sp);
     u.row96Halo = sp;
   }
+  const frame = typeof row96ScatterShapeFrame === "function" ? row96ScatterShapeFrame(age) : null;
   u.row96Halo.visible = true;
-  u.row96Halo.material.opacity = k;
+  u.row96Halo.material.opacity = k; // Ti: the flash age is the opacity
+  u.row96Halo.scale.setScalar(frame ? row96ScatterHaloScale(frame) : ROW96_HALO_SIZE); // Ta: the silhouette's remaining twelfths, else the shipped disk
+  u.scatterShape96 = frame;
 }
 // ROW96-RUNTIME-END
 

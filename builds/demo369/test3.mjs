@@ -26090,5 +26090,23 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R47-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW96 (audit follow-up): PIN-R96T-* -- the Scatter's own
+// shape and its own flash clock. Smell, sound and touch already
+// land in PIN-R96-*. ---
+{
+  const { runRow96TaTi } = await import("./row96tati-pins.mjs");
+  const R = await runRow96TaTi(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow96TaTi(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R96T-0", "PIN-R96T-1", "PIN-R96T-2"];
+    check("PIN-R96T-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-2)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R96T-BG (guard on baseline): pristine demo368 PASSES PIN-R96T-G (the scent, the dodge sound and the touch are the same on both trees)",
+      !failed.has("PIN-R96T-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R96T-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
