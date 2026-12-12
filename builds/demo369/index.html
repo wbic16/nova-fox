@@ -78800,6 +78800,92 @@ function playGrainVoice(kit, leg) {
   return r;
 }
 // GRAIN-CARRIER-END
+
+// ROW98SOTO-BEGIN
+// ---------- ROW 98 (EE 4150): F-GAME-128 galaxies move
+// slowly -- the missing sound (So) and touch->sound
+// (To) legs. Census (PACKET-5): Si/Ti skyGalaxies +
+// skyGalaxyGlows rotation.y = galaxyDriftAngle(now/1000)
+// every frame (0.1 deg/s, one full turn in 3600 s);
+// Sm skyGalaxies.material.color from atmo.galaxyTint;
+// Ta each galaxy a canvas spiral glow disc with its
+// own arm count and spin. Two legs were short:
+//   So/To -- no sky sound at all, and M4_ROWS[98]
+//   stands seam:null ("design-named at-risk: no touch
+//   seam exists"): the M4 pass found no contact event,
+//   because the drift is a turning, not a touching.
+//   This row's own carrier is the drift itself, read
+//   on its own integer measures -- the GRAIN-CARRIER
+//   precedent (Row 65, W-6): a continuous field got
+//   its So+To from the shipped impact envelopes at
+//   the field's own integer edges (grainShiftEdge:
+//   an integer-cell edge), with NO new table row,
+//   material, class or envelope. The drift's integer
+//   measures are its degrees and its twelfths of a
+//   turn (30 degrees -- the tree's own twelfths
+//   measure, as the credit fill reads it):
+//     To -- the shipped step envelope A8 on the
+//     galaxies' own material at each whole-degree
+//     edge: the turning sky takes one step. The
+//     material is starstuff through the shipped
+//     resolver: materialForBlockName("CRYSTAL") = M8
+//     glimmer (pitched only from the realm musical
+//     table inside impactRecipe -- never a hand
+//     pitch, never a hand hex).
+//     So -- the shipped held-hum envelope A10 on
+//     the same material at each twelfth-of-a-turn
+//     edge: the turn's held note, sounded as the
+//     sky completes each twelfth of its circle
+//     (grain's So was likewise A10, at its gust
+//     onset edge). A10 is M4's DERIVED E-HOLD: "the
+//     held material hums on past the contact".
+//   Both voices play through the shipped
+//   kit.impactSound and count in sfx.stats under
+//   their own counters (galaxySteps98 /
+//   galaxyHolds98), exactly as playGrainVoice counts
+//   grainTouches / grainGusts. The first read only
+//   records the standing state (the M4b row 9
+//   precedent: the first board read records, never
+//   fires) -- a page load is not a degree turned.
+//   Session memory only: no drift, palette, eco or
+//   galaxy number moves -- the facts are read,
+//   never written. Pure (no DOM, no THREE): the
+//   caller supplies elapsed seconds / the kit.
+const ROW98_SOTO = { row: 98, legs: "So+To",
+  site: "the galaxy drift presentation in the frame loop (skyGalaxies/skyGalaxyGlows rotation.y = galaxyDriftAngle(now/1000)): row98DriftStep fires on the line after the shipped rotation lines, on the drift's own degree (To) and twelfth-of-a-turn (So) edges" };
+function row98GalaxyMaterial() {
+  return materialForBlockName("CRYSTAL"); // starstuff -> M8 glimmer, through the shipped block table
+}
+function row98DriftFrame(tSeconds) {
+  if (typeof tSeconds !== "number" || !isFinite(tSeconds) || tSeconds < 0) return null;
+  const degrees = galaxyDriftAngle(tSeconds) * 180 / Math.PI;
+  return { degrees, degree: Math.floor(degrees), twelfth: Math.floor(degrees / 30),
+    material: row98GalaxyMaterial() };
+}
+function playRow98Voice(kit, leg) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const spec = leg === "to" ? { action: "A8", force: 0.2, counter: "galaxySteps98" }
+    : leg === "so" ? { action: "A10", force: 0.3, counter: "galaxyHolds98" } : null;
+  if (!spec) return null;
+  const mat = row98GalaxyMaterial();
+  if (!mat) return null;
+  const r = kit.impactSound(mat, spec.action, spec.force);
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats[spec.counter] = (kit.stats[spec.counter] || 0) + 1;
+  return r;
+}
+let row98Degree = null, row98Twelfth = null;
+var row98DriftLast;
+function row98DriftStep(now) {
+  const f = row98DriftFrame((Number(now) || 0) / 1000);
+  if (!f) return null;
+  if (row98Degree === null) { row98Degree = f.degree; row98Twelfth = f.twelfth; row98DriftLast = f; return f; }
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  if (f.twelfth > row98Twelfth) playRow98Voice(kit, "so");
+  if (f.degree > row98Degree) playRow98Voice(kit, "to");
+  row98Degree = f.degree; row98Twelfth = f.twelfth; row98DriftLast = f;
+  return f;
+}
+// ROW98SOTO-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -97931,6 +98017,7 @@ function animate() {
   // world.js galaxyView/galaxyViewAt is untouched.
   if (skyGalaxies) skyGalaxies.rotation.y = galaxyDriftAngle(now / 1000);
   if (skyGalaxyGlows) skyGalaxyGlows.rotation.y = galaxyDriftAngle(now / 1000);
+  row98DriftStep(now); // ROW98 (EE 4150): the turning sky's own So+To voices sound on its degree/twelfth edges
   const roll = (state._lean || 0) + Math.sin(state.bobPhase) * 0.004 +
     (state.gravDir < 0 ? Math.PI : 0);
   // EE 2249: in third person or mid-look-back the camera block
@@ -99368,7 +99455,8 @@ window.NOVA_FOX3 = {
   travel119: () => row119TravelLast || null,
   threat125: () => row125ThreatLast || null,
   hit127: () => row127HitLast || null,
-  hitD2: () => rowD2FlashLast || null, // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  hitD2: () => rowD2FlashLast || null,
+  galaxy98: () => row98DriftLast || null, // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
