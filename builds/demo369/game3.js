@@ -6054,6 +6054,7 @@ const music = {
     else if (this.pendingSwap && sfx.ctx &&
         sfx.ctx.currentTime >= this.pendingSwap.executeAt) this._executeSwap();
     q5ApplyMusicTint(this.curState); // Q5 (EE 2508): the frame wears the music (§4.1) — applied on this transition seam, reading the resolved curState (after the if/else chain: tick()'s chain is brace-less, so the call cannot sit between its arms)
+    if (typeof row7MusicTransition === "function") row7MusicTransition(this.curState); // ROW7 (EE 4173): the transition touch + scent + shape on the same seam (typeof-guarded, the shipped idiom)
     const active = (typeof narration !== "undefined") && !!narration &&
       (!!narration.speakingId ||
         (narration.queue && narration.queue.length > 0));
@@ -6109,6 +6110,80 @@ const music = {
   },
 };
 function musicState() { return music.state(); }
+
+// ROW7-RUNTIME-BEGIN
+// ROW 7 (EE 4173): the music's own touch, scent and
+// shape, drawn on the music's own surface.
+// row7MusicTransition stands at the music state
+// transition in tick() beside q5ApplyMusicTint (the
+// tint application site, typeof-guarded): it resolves
+// row7MusicFrame for the resolved curState exactly
+// once per change of state. The first standing state
+// only records (a page load is not a transition -- the
+// row 104 first-read precedent); each later change
+// sounds row7Touch (the transition's own glimmer
+// touch, counted in sfx.stats.r7TouchRows) and draws
+// the frame through row7RenderMusic: the ba2-7 glyph
+// inside the #musictint frame itself -- dataset
+// shapeFamily/shapeVerb/primitive/twelfths/scentClass,
+// fill height = the frame's FILL measure, the fill
+// wearing the frame's own S-GLIMMER accent through
+// scentUiAccent (the Sm leg, at the <=0.35 UI-accent
+// cap), and the frame element's dataset.row7scent
+// naming the class it wears. Both frames are recorded
+// in row7MusicShapeLast / row7MusicTouchLast and the
+// shape frame is exposed by the musicShape7 play
+// hook. Session memory only: no music state, loop or
+// bus number reads the record except the frame's own
+// rendering.
+var row7MusicShapeLast;
+let row7MusicStateSeen = null;
+let row7MusicGlyph = null;
+function row7RenderMusic(frame) {
+  row7MusicShapeLast = frame;
+  if (!frame || typeof document === "undefined") return frame;
+  const el = typeof $ === "function" ? $("musictint") : null;
+  if (!el || !el.appendChild) return frame;
+  el.dataset.row7scent = frame.scentClass;
+  let g = row7MusicGlyph;
+  if (!g || g.parentNode !== el) {
+    g = document.createElement("div");
+    g.className = "ba2-7-glyph";
+    g.style.cssText = "position:absolute;left:10px;bottom:10px;width:26px;height:26px;pointer-events:none;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-7-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    el.appendChild(g);
+    row7MusicGlyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  g.dataset.scentClass = frame.scentClass;
+  const fillEl = g.querySelector ? g.querySelector(".ba2-7-fill") : null;
+  if (fillEl) {
+    const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  return frame;
+}
+function row7MusicTransition(st) {
+  if (typeof st !== "string" || !st || st === row7MusicStateSeen) return null;
+  const frame = row7MusicFrame(st);
+  if (!frame) return null;
+  const first = row7MusicStateSeen === null;
+  row7MusicStateSeen = st;
+  if (!first) row7Touch(st);
+  row7RenderMusic(frame);
+  return frame;
+}
+// ROW7-RUNTIME-END
 
 // ================= MUSIC SHIFT (MW-3, EE 1327; ported onto the
 // loop's canonical 969e9c3 engine, EE 1329+) =================
@@ -7739,6 +7814,124 @@ function row109PressRecord(openedAtMs, presses, pressAtMs, nowMs) {
   return { openedAt: opened, presses: n + 1, pressAt: now };
 }
 // ROW109TATI-END
+
+// ROW7TOSMTA-BEGIN
+// ---------- ROW 7 (EE 4173): Music wiring MW-1..MW-4 --
+// the missing touch->sound (To), smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (EE 3080, PACKET-1):
+// Si q5ApplyMusicTint paints the #musictint frame per
+// state at the music state transition; So the music
+// engine itself (realm loops, bus, narration duck); Ti
+// the state machine BASE/TRANSIT/FIGHT with equal-power
+// crossfades, the bar/beat clock and the frame's
+// pulse/sweep. Three legs were short, all on the music
+// itself:
+//   To -- M4_ROWS[7] and M4B_ASSIGN[7] both record seam
+//   null: no contact event of its own, the controller
+//   never touches impactSound. The row's own contact
+//   site is the one event the controller itself owns:
+//   the state transition in music tick(), the seam where
+//   q5ApplyMusicTint already reads the resolved
+//   curState. There row7Touch sounds the transition
+//   through the shipped impact vocabulary at the row's
+//   own record (the ROW37_TOSM / TV_TOUCH_ROWS
+//   precedent: a table of its own in the shipped
+//   vocabulary, the pinned M4/M4B null records
+//   untouched). The material is DERIVED and named: M8
+//   "glimmer", the shipped impact material for bright
+//   magic -- the same stuff the Sm leg smells (touch
+//   and smell agree on what a thing is, the row 51
+//   read) -- at A7 "pickup", force 0.4 (the glimmer
+//   seams' own force: rows 47/49). The first standing
+//   state records without sounding (a page load is not
+//   a transition -- the row 104 first-read precedent);
+//   a state that is not a music state resolves null
+//   and stays silent (the whiff rule).
+//   Sm -- the 1b bar was honoured by absence: no scent
+//   class touched the music, and the BA-2 musicTint
+//   descriptor field stands null. The music's own
+//   surface is named by its own descriptor: every Q5
+//   music state in Q5_MUSIC_TABLE names surface
+//   "frame" -- and GROK-1B names the frame surface
+//   "small bright magic": scentSurfaceClass("frame")
+//   = S-GLIMMER. The frame the tint paints now wears
+//   that class: row7RenderMusic (the runtime block
+//   beside musicState) draws the glyph's fill in the
+//   class accent through scentUiAccent (the <=0.35
+//   UI-accent rule), and the hex is read from
+//   SCENT_CLASSES itself -- never a hand-written hex,
+//   never a new surface row (SCENT_SURFACE_CLASS
+//   stays six), state-marked classes refused. The
+//   BA-2 musicTint descriptor field is a different
+//   surface's record and stands null, untouched.
+//   Ta -- nothing about the music had a shape. Now
+//   the music's own shape resolves through the M6
+//   resolver itself: shapeRecipe("credit", {twelfths})
+//   -> family ANGULAR, primitive shield-hex, verb
+//   FILL, its twelfths keyed to the feature's own
+//   quantity -- the state's own Q5 weight
+//   (tellRecipe("music", state).weight: BASE 0,
+//   EXPLORE/TRANSIT 1, FIGHT 2, BOSS 3, the P2-pinned
+//   span), four twelfths per weight. The frame is
+//   DRAWN on the music's own surface by
+//   row7RenderMusic as the ba2-7 glyph inside the
+//   #musictint frame, never left as a data-only
+//   record.
+// Pure (no DOM, no THREE, no clock of its own): the
+// callers supply the state; the vocabulary functions
+// are the tree's own. No loop, bus, duck or crossfade
+// number moves -- the facts are read, never written.
+const ROW7_TOSMTA = { row: 7, legs: "To+Sm+Ta",
+  site: "the music state transition in music tick() beside q5ApplyMusicTint(this.curState), and the #musictint frame it paints: row7MusicTransition resolves row7MusicFrame(state) once per change of state -- row7Touch sounds the glimmer touch on the transition (To), the frame wears scentSurfaceClass('frame') = S-GLIMMER (Sm), and row7RenderMusic draws the ba2-7 FILL glyph into #musictint (Ta)" };
+const ROW7_MUSIC_SURFACE = "frame"; // the Q5 music descriptor's own surface for every state (Q5_MUSIC_TABLE)
+const ROW7_MUSIC_WEIGHT_MAX = 3; // DERIVED: the Q5 weight span -- BASE 0 .. BOSS 3, BOSS strictly greatest (P2-pinned); four twelfths per weight fills the M6 measure exactly at BOSS
+function row7MusicScentClass() {
+  return scentSurfaceClass(ROW7_MUSIC_SURFACE);
+}
+function row7MusicHex() {
+  const cls = row7MusicScentClass();
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? SCENT_CLASSES[cls].hex : null;
+}
+function row7MusicFrame(state) {
+  const d = tellRecipe("music", state);
+  if (!d) return null;
+  const cls = row7MusicScentClass();
+  const hex = row7MusicHex();
+  if (!cls || hex === null) return null;
+  const weight = Math.max(0, Math.min(ROW7_MUSIC_WEIGHT_MAX, Math.floor(Number(d.weight) || 0)));
+  const twelfths = weight * 4;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { state, weight, hue: d.hue, pulse: d.pulse, scentClass: cls, hex,
+    verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments, twelfths };
+}
+const ROW7_TOUCH = { row: 7, material: "M8", action: "A7", force: 0.4,
+  why: "DERIVED: no shipped resolver has a music subject (M4_ROWS[7]'s and M4B_ASSIGN[7]'s recorded whys stand); M8 glimmer is the shipped impact material for the bright magic the music frame is -- the same class the Sm leg smells (scentSurfaceClass('frame') = S-GLIMMER)" };
+const ROW7_SEAMS = {};
+var row7MusicTouchLast; // Row 7 (EE 4173): the latest touch frame, recorded at the transition
+function row7TouchResolve(state) {
+  const f = row7MusicFrame(state);
+  if (!f) return null;
+  const recipe = impactRecipe(ROW7_TOUCH.material, ROW7_TOUCH.action, ROW7_TOUCH.force, {});
+  if (!recipe) return null;
+  return { row: String(ROW7_TOUCH.row), material: ROW7_TOUCH.material, action: ROW7_TOUCH.action, force: ROW7_TOUCH.force, state, recipe };
+}
+function row7Touch(state) {
+  const a = row7TouchResolve(state);
+  if (!a) return null;
+  ROW7_SEAMS[7] = (ROW7_SEAMS[7] || 0) + 1;
+  row7MusicTouchLast = a;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) {
+    sfx.stats.r7TouchRows = sfx.stats.r7TouchRows || {};
+    sfx.stats.r7TouchRows[a.row] = (sfx.stats.r7TouchRows[a.row] || 0) + 1;
+  }
+  return r;
+}
+// ROW7TOSMTA-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -28465,7 +28658,8 @@ window.NOVA_FOX3 = {
   sky103: () => row103SkyLast || null,
   presence104: () => row104PresenceLast || null,
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
-  barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
+  musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
