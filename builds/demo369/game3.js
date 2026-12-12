@@ -3098,6 +3098,88 @@ function row88StepShapeFrame(input) {
 }
 // ROW88SMTA-END
 
+// ROW92SMTA-BEGIN
+// ---------- ROW 92 (EE 4091): Auto-attack preference
+// -- the missing smell->colour (Sm) and taste->shape
+// (Ta) legs. Census (PACKET-5): Si/So/To/Ti present
+// on the preference's own seams -- the setting toggle
+// in the menu/settings (Si); the seam tick at the
+// toggle's answer (So); the row's own touch at the
+// proximity tick's own swing, in m4StrikeContact's
+// auto branch, carrying the struck kind (To); the
+// preference gates stepProximityAuto's cadence swing
+// over time on lastProxAt (Ti). Two legs were short:
+//   Sm -- nothing gave the preference or its
+//   auto-swing a scent colour of its own. The swing's
+//   own subject is the one its touch already names:
+//   the kind it strikes (M4_ROWS[92]: mat "kind").
+//   GROK-1B's kind table names that kind's class --
+//   so the swing resolves that class through the
+//   kind resolver (no new kind-table row) and wears
+//   the hex from SCENT_CLASSES itself, never
+//   hand-written, never a state-marked class --
+//   fired at the swing itself, in m4StrikeContact's
+//   auto branch, beside the row's own touch.
+//   Rejected: a block or surface class (the swing
+//   strikes a kind, not a block or a surface), the
+//   fox's own player-form (no kind is the fox --
+//   that was Row 88's finding, for the fox's own
+//   stride, not for what this swing strikes), and
+//   firing at the toggle answer (the toggle is the
+//   preference's setting act, heard by its own seam
+//   tick; it strikes nothing and names no kind --
+//   the scent belongs to the swing the preference
+//   exists to gate).
+//   Ta -- no shape of the auto-swing stood anywhere
+//   either. Now the swing's own shape is resolved
+//   through the M6 resolver: the monster recipe for
+//   the struck kind -> its own family, primitive and
+//   silhouette key (the Row 83 precedent for a
+//   kind-keyed monster frame). The verb is FILL, its
+//   measure keyed through that same resolver's
+//   twelfths as Rows 55/56/83 key theirs: the
+//   feature's own quantity -- this session's own
+//   preference-gated auto-swing count (one twelfth
+//   per auto swing, capped at twelve; the count
+//   itself rides the frame uncapped). TURN (a
+//   token's facing), SHRINK (consumed/eaten), NOTCH
+//   (stale/owed), SPLIT (broken/spent) are not swing
+//   states. No sixth verb. The frame is a RENDERING
+//   measure only: no cadence, strike or session
+//   number moves -- the facts are read, never
+//   written. Pure (no DOM, no THREE, no clock): the
+//   caller supplies the swing's facts.
+const ROW92_SMTA = { row: 92, legs: "Sm+Ta",
+  site: "m4StrikeContact: the auto branch fires row92SwingFire beside the row's own touch, at the proximity tick's own landed swing; drawn by row92StepSwing beside row88StepGlyph" };
+const ROW92_FLASH_MS = 500; // DERIVED: the swing glyph's fade -- the proximity tick's own cadence (PROX_AUTO_MS), so one glyph stands per cadence slot at most
+function row92SwingScentClass(kind) {
+  if (typeof kind !== "string" || !kind) return null;
+  const cls = scentClassFor(kind);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row92SwingHex(kind) {
+  const cls = row92SwingScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row92SwingShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.kind !== "string" || !st.kind) return null;
+  if (typeof st.swings !== "number" || !isFinite(st.swings) || Math.floor(st.swings) !== st.swings || st.swings < 1) return null;
+  const cls = row92SwingScentClass(st.kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + st.kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const filledSegments = Math.min(12, st.swings);
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row92SwingHex(st.kind),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    swings: st.swings, kind: st.kind };
+}
+// ROW92SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -16959,11 +17041,85 @@ function smallOneSwingOutcome(m, landed) {
 // M4 (EE 2869): the landed-strike contact rows (F1). 55/45 strike, 57/58
 // recoil at the same landed blow; row 92 sounds from its own call only
 // when the proximity auto-attack made the swing (distinct from manual).
+// ROW92-RUNTIME-BEGIN
+// ROW 92 (EE 4091): the auto-swing's own-class glyph.
+// Fired from m4StrikeContact's auto branch -- the
+// row's own touch site, at the proximity tick's own
+// landed swing -- keyed to the kind that swing
+// struck, and drawn over the canvas as a glyph
+// wearing the struck kind's class hex as its fill
+// (Sm) with the fill height the frame's FILL measure
+// (Ta). The glyph stands for ROW92_FLASH_MS and
+// row92StepSwing, called beside row88StepGlyph in
+// the frame loop, fades and hides it. The frame is
+// recorded in row92SwingLast and on the glyph's
+// dataset, exposed by the swing92 play hook. Session
+// memory only: the count lives beside the tick's own
+// discipline and nothing persists; no cadence,
+// strike or preference state reads it except the
+// frame's fill.
+const ROW92_SEAMS = {};
+let row92SwingCount = 0; // this session's own preference-gated auto-swing count (the frame's FILL quantity)
+let row92SwingAt = null;
+var row92SwingLast;
+let row92Glyph = null;
+function row92RenderSwing(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row92Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-92-glyph";
+    g.style.cssText = "position:fixed;left:50%;bottom:24%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-92-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row92Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-92-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row92SwingFire(m, now) {
+  if (!m || typeof m.kind !== "string" || !m.kind) return null;
+  const swings = row92SwingCount + 1;
+  const frame = row92SwingShapeFrame({ kind: m.kind, swings });
+  if (!frame) return null;
+  row92SwingCount = swings;
+  ROW92_SEAMS[92] = (ROW92_SEAMS[92] || 0) + 1;
+  row92SwingAt = Number(now) || 0;
+  row92SwingLast = frame;
+  row92RenderSwing(frame);
+  return frame;
+}
+function row92StepSwing(now) {
+  const g = row92Glyph;
+  if (!g || row92SwingAt === null) return;
+  const age = (Number(now) || 0) - row92SwingAt;
+  if (!(age >= 0) || age >= ROW92_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW92_FLASH_MS);
+}
+// ROW92-RUNTIME-END
+
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
   m4Touch(55, c); m4Touch(45, c);
   m4Touch(57, c); m4Touch(58, { kind: m.kind, force: Math.min(1, 0.3 + 0.2 * m._q2HitStreak), hits: m._q2HitStreak });
-  if (auto) m4Touch(92, c);
+  if (auto) { m4Touch(92, c); if (typeof row92SwingFire === "function") row92SwingFire(m, performance.now()); }
 }
 function applyStrikeHit(m, landed) {
   if (m.kind === "smallone") smallOneFlinchAt.set(m.id, performance.now()); // THE SMALL ONE: the dash's swing start — his startle keys to it exactly as a held strike's does
@@ -24865,6 +25021,7 @@ function animate() {
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
+  row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
   renderFrame(now, dt);
 }
 
@@ -26258,7 +26415,8 @@ window.NOVA_FOX3 = {
   snapshot82: () => row82SnapshotLast || null,
   chirp83: () => row83ChirpLast || null,
   capture85: () => row85CaptureLast || null,
-  stride88: () => row88StepLast || null, // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  stride88: () => row88StepLast || null,
+  swing92: () => row92SwingLast || null, // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
