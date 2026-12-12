@@ -26126,5 +26126,23 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R14G-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW84 (audit follow-up): PIN-R84T-* -- a landed strike on
+// the Bouncer has its own touch, and the same brass disk's
+// opacity and scale follow the flash. Smell is already PIN-R84-*. ---
+{
+  const { runRow84TaTi } = await import("./row84tati-pins.mjs");
+  const R = await runRow84TaTi(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow84TaTi(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R84T-0", "PIN-R84T-1", "PIN-R84T-2", "PIN-R84T-3"];
+    check("PIN-R84T-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R84T-BG (guard on baseline): pristine demo368 PASSES PIN-R84T-G (the brass halo and the So record are the same on both trees)",
+      !failed.has("PIN-R84T-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R84T-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
