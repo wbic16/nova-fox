@@ -73362,6 +73362,88 @@ function row125ThreatShapeFrame(input) {
 }
 // ROW125SMTA-END
 
+// ROW127SMTA-BEGIN
+// ---------- ROW 127 (EE 4137): Gameplay #4, CX5-3
+// The Hit You Take Is Readable -- the missing
+// smell->colour (Sm) and taste->shape (Ta) legs.
+// Census (PACKET-6): Si/So/To/Ti present on the
+// feature's own seams -- hitLitForMonster: the last
+// landed hit's author stands lit, emissive x2.4,
+// shown regardless of phase (Si), q2HurtSound (So),
+// the hit taken's impact at force = amount, edged
+// by the author's material (To), and the lit window
+// lasting from the hit until the author's next
+// action can land (Ti). Two legs were short:
+//   Sm -- the hitLit leg raises emissive intensity
+//   only: it rides intensity only, and the heat loop
+//   owns the mesh colour. No scent colour marks the
+//   author. This row's own subject is the hit's
+//   author itself, and its own stuff is its kind:
+//   GROK-1B's kind table names that stuff, kind by
+//   kind. So the author answers in its OWN class at
+//   the hit itself: row127HitScentClass(kind) =
+//   scentClassFor(kind), the hex from SCENT_CLASSES
+//   itself, never hand-written, never a state-marked
+//   class, no new kind-table row. NOT the heat loop:
+//   the class fires at the landed hit, for the
+//   author the hitLit window lights. Rejected: the
+//   heat/danger colour itself (a state, shared by
+//   aggro and every hit), a block class (the hit
+//   presents no ground), and a surface class (no
+//   hit surface stands in that table).
+//   Ta -- no shape of the author's own stood at the
+//   hit: the lit mesh is Si. Now the author's own
+//   silhouette is resolved through the M6 resolver
+//   itself: shapeRecipe("monster:"+kind) -> family
+//   BEAST, primitive monster-<kind>, the kind's own
+//   silhouette key, with verb FILL whose twelfths
+//   measure is keyed to the feature's own quantity:
+//   the hit amount, the force the row's own touch
+//   leg sounds for this very hit (the hit taken at
+//   force = amount): one twelfth per unit of
+//   amount, capped at twelve; the amount itself
+//   rides the frame uncapped, and never below one
+//   twelfth, because a landed hit that lit its
+//   author carried force. TURN (a token's facing),
+//   SHRINK (consumed/eaten), NOTCH (stale/owed),
+//   SPLIT (broken/spent) are not hit states. No
+//   sixth verb. The frame is a RENDERING measure
+//   only: no damage, lit-window or economy number
+//   moves -- the facts are read, never written.
+//   Pure (no DOM, no THREE, no clock): the caller
+//   supplies the author's kind and the hit amount.
+const ROW127_SMTA = { row: 127, legs: "Sm+Ta",
+  site: "the hit-lit presentation at the landed hit in hurtPlayer (hitLitForMonster's lastIncomingHit record, beside q2HurtSound): row127HitFire fires inside q2HurtSound after its shipped impact lines; drawn by row127StepHit beside row125StepThreat" };
+const ROW127_FLASH_MS = 600; // DERIVED: the hit glyph's fade -- longer than the hit's own sound edge, short enough to clear before the next landed hit crowds it (the Row 88/106/112/113/119/125 window derivation)
+function row127HitScentClass(kind) {
+  if (typeof kind !== "string" || !kind) return null;
+  const cls = scentClassFor(kind);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row127HitHex(kind) {
+  const cls = row127HitScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row127HitShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.kind !== "string" || !st.kind) return null;
+  if (typeof st.amount !== "number" || !isFinite(st.amount) || st.amount < 0) return null;
+  const cls = row127HitScentClass(st.kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + st.kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const amount = st.amount;
+  const filledSegments = Math.min(12, Math.max(1, Math.round(amount)));
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row127HitHex(st.kind),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    amount, kind: st.kind };
+}
+// ROW127SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -87888,6 +87970,83 @@ function row125StepThreat(now) {
 }
 // ROW125-RUNTIME-END
 
+// ROW127-RUNTIME-BEGIN
+// ROW 127 (EE 4137): the landed hit's own-class glyph.
+// Fired from the hit itself -- on the line inside
+// q2HurtSound after its shipped impact lines, past every
+// ward/invuln gate, the seam the row's own legs pass
+// (the lastIncomingHit record, the hurt sound, the hit
+// taken's impact) -- keyed to the hit author's own
+// kind and to the hit amount, the force the hit was
+// taken at, and drawn over the canvas as a glyph
+// wearing that class's hex as its fill (Sm) with the
+// fill height the frame's FILL measure (Ta). The
+// glyph stands at a top slot: the bottom slots are
+// taken in order (stride88 14%, swing92 24%, strike93
+// 34%, fold100 44%, touch106 54%, fall112 64%,
+// cross113 74%, travel119 84%), threat125 sits at
+// top:12% and capture85 at top:50%, so this row's
+// glyph sits at top:22% where no glyph stands. The
+// glyph fades over ROW127_FLASH_MS and row127StepHit,
+// called beside row125StepThreat in the frame loop,
+// fades it. The frame is recorded in row127HitLast
+// and on the glyph's dataset, exposed by the hit127
+// play hook. Session memory only: nothing persists;
+// no damage or lit state reads it except the frame's
+// fill.
+const ROW127_SEAMS = {};
+let row127HitAt = null;
+var row127HitLast;
+let row127Glyph = null;
+function row127RenderHit(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row127Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-127-glyph";
+    g.style.cssText = "position:fixed;left:50%;top:22%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-127-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row127Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-127-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row127HitFire(kind, amount, now) {
+  const frame = row127HitShapeFrame({ kind, amount });
+  if (!frame) return null;
+  ROW127_SEAMS[127] = (ROW127_SEAMS[127] || 0) + 1;
+  row127HitAt = Number(now) || 0;
+  row127HitLast = frame;
+  row127RenderHit(frame);
+  return frame;
+}
+function row127StepHit(now) {
+  const g = row127Glyph;
+  if (!g || row127HitAt === null) return;
+  const age = (Number(now) || 0) - row127HitAt;
+  if (!(age >= 0) || age >= ROW127_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW127_FLASH_MS);
+}
+// ROW127-RUNTIME-END
+
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
   m4Touch(55, c); m4Touch(45, c);
@@ -88398,6 +88557,7 @@ function q2HurtSound(amount, fromPos, author) {
   // (hitTaken flag) — never a second sound at the fall seam.
   if (author || fromPos) sfx.impactSound("M1", "A2", amount, { sourceMaterial: author ? materialForKind(author.kind) : null });
   else sfx.impactSound(landingSurfaceMaterial(), "A5", amount, { fallHeight: amount, hitTaken: true });
+  if (typeof row127HitFire === "function") row127HitFire(author ? author.kind : null, amount, performance.now()); // ROW127 (EE 4137): the landed hit's own Sm+Ta legs fire at its own seam
 }
 function selectedMaterial() {
   const held = heldMaterials(eco);
@@ -95807,6 +95967,7 @@ function animate() {
   row113StepCross(now); // ROW113 (EE 4119): the crossing glyph fades over its own crossing window
   row119StepTravel(now); // ROW119 (EE 4124): the travel glyph fades over its own travel window
   row125StepThreat(now); // ROW125 (EE 4130): the threat glyph fades over its own threat window
+  row127StepHit(now); // ROW127 (EE 4137): the hit glyph fades over its own hit window
   renderFrame(now, dt);
 }
 
@@ -97208,7 +97369,8 @@ window.NOVA_FOX3 = {
   fall112: () => row112FallLast || null,
   cross113: () => row113CrossLast || null,
   travel119: () => row119TravelLast || null,
-  threat125: () => row125ThreatLast || null, // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  threat125: () => row125ThreatLast || null,
+  hit127: () => row127HitLast || null, // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
