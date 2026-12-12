@@ -26056,5 +26056,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW37 (audit follow-up): PIN-R37-* -- a classified stroke
+// shrinks in its own silhouette. Smell and touch already land. ---
+{
+  const { runRow37Shape } = await import("./row37shape-pins.mjs");
+  const R = await runRow37Shape(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow37Shape(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R37-0", "PIN-R37-1", "PIN-R37-2"];
+    check("PIN-R37-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-2)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R37-BG (guard on baseline): pristine demo368 PASSES PIN-R37-G (the scent colour and the touch are the same on both trees)",
+      !failed.has("PIN-R37-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R37-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
