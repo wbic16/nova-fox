@@ -94,3 +94,15 @@ Harness: 207 passed, 5 failed, 118 not run. Three are the veer-probe WALL-WEDGE 
 Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio and CDP timeout as the unmodified build. No new failure name.
 
 **Ranked gaps after this pass.** Generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
+
+## Iteration 7 — the Captain's slam ring during the rear
+
+**Change.** The shipped slam ring, sound and hurt stay on `slamTick`. While `boss.state` is `telegraph`, the same ring stands under him and grows with the rear. That branch calls neither `sfx.slam` nor `hurtPlayer`.
+
+**Before / after.** The Captain's slam was a ring at the moment of impact. The ring now reads during the rear, then the shipped impact takes over.
+
+**Tests.** `node test3.mjs`: 4461 passed, 80 failed, the same missing-baseline set. `PIN-SLAMTELL-1` passed.
+
+Harness: 207 passed, 5 failed, 118 not run. The veer-probe WALL-WEDGE trio, the CDP timeout, and "G again is refused" — the last also failed on the unmodified index.html. No new failure name.
+
+**Ranked gaps after this pass.** Generic strike sound, leash not shown, brick silhouettes, no spacing, stalker pause not visible.
