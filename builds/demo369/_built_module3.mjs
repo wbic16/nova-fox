@@ -72957,6 +72957,85 @@ function row100FoldShapeFrame(input) {
 }
 // ROW100SMTA-END
 
+// ROW106SMTA-BEGIN
+// ---------- ROW 106 (EE 4108): F-GAME-131 phone screen
+// busyness fix -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-5): Si/So/To/Ti
+// present on the feature's own seams -- the phone frame
+// rules park the satchel, fold the boss numbers and
+// carry the ward line as a toast (Si); the touch row's
+// Q3 press sound (So); m4bTouch(106) at the touch row
+// (To); the ward toast is spoken once and times out
+// (Ti). Two legs were short:
+//   Sm -- no colour of the touch row's own stood
+//   anywhere. The recall slot's metal glow is row
+//   109's leg, not this row's (the census says so
+//   plainly). This row's own stuff is named by its
+//   own touch: M4B_ASSIGN 106 names its material
+//   "ground" -- the shipped ground default through
+//   the block-name resolver, M6 earth (A4, 0.45).
+//   Touch and smell agree on what a thing is in
+//   this tree, so the press resolves the ground
+//   block standing under the fox at the press --
+//   read on the same ground column the shipped
+//   landing read uses -- through GROK-1B's block
+//   table, and wears the hex from SCENT_CLASSES
+//   itself, never hand-written, never a state-marked
+//   class, no new block-table row (the Row 88
+//   derivation: the ground under the event names
+//   its scent). Rejected: the recall slot's metal
+//   glow (row 109's leg), a fixed earth block picked
+//   by hand (a choice, not a read), a surface-table
+//   class (no touch-row entry stands there), and a
+//   kind class (the press strikes at no kind).
+//   Ta -- no shape of the touch row stood anywhere
+//   either. Now the press's own shape is resolved
+//   through the M6 resolver: the credit recipe ->
+//   family ANGULAR, primitive shield-hex and the
+//   twelfths measure, verb FILL -- the Rows 66/88/
+//   102 precedent for a measure frame on a subject
+//   that is not a purse token -- keyed to the
+//   feature's own quantity: this session's touch-row
+//   presses (one twelfth per press, capped at
+//   twelve; the count itself rides the frame
+//   uncapped). TURN (a token's facing), SHRINK
+//   (consumed/eaten), NOTCH (stale/owed), SPLIT
+//   (broken/spent) are not press states. No sixth
+//   verb. The frame is a RENDERING measure only:
+//   no dock, stone, ward or economy number moves --
+//   the facts are read, never written. Pure (no
+//   DOM, no THREE, no clock): the caller supplies
+//   the press's facts.
+const ROW106_SMTA = { row: 106, legs: "Sm+Ta",
+  site: "tBtn touch row: the touch handlers fire row106TouchFire at their own press, beside the shipped m4bTouch(106); drawn by row106StepTouch beside row100StepFold" };
+const ROW106_FLASH_MS = 600; // DERIVED: the press glyph's fade -- longer than the press's own sound, short enough to clear before the next presses crowd it
+function row106TouchScentClass(block) {
+  if (typeof block !== "string" || !block) return null;
+  const cls = scentClassForBlock(block);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row106TouchHex(block) {
+  const cls = row106TouchScentClass(block);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row106TouchShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.block !== "string" || !st.block) return null;
+  if (typeof st.presses !== "number" || !isFinite(st.presses) || Math.floor(st.presses) !== st.presses || st.presses < 1) return null;
+  const cls = row106TouchScentClass(st.block);
+  if (!cls) return null;
+  const twelfths = Math.min(12, st.presses);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row106TouchHex(st.block),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    presses: st.presses, block: st.block };
+}
+// ROW106SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -87046,6 +87125,95 @@ function row100StepFold(now) {
 }
 // ROW100-RUNTIME-END
 
+// ROW106-RUNTIME-BEGIN
+// ROW 106 (EE 4108): the touch row's own-class glyph.
+// Fired from the touch row's own handlers -- inside
+// tBtn for the dock buttons, at the run stone's
+// touchstart, and at the recall stone's click -- the
+// row's own event, the press itself, beside its
+// shipped m4bTouch(106) -- keyed to the ground block
+// under the fox at the press and to this session's
+// press count, and drawn over the canvas as a glyph
+// wearing that class's hex as its fill (Sm) with the
+// fill height the frame's FILL measure (Ta). The
+// glyph fades over ROW106_FLASH_MS and row106StepTouch,
+// called beside row100StepFold in the frame loop,
+// fades it. The frame is recorded in row106TouchLast
+// and on the glyph's dataset, exposed by the touch106
+// play hook. Session memory only: nothing persists;
+// no dock, stone or ward state reads it except the
+// frame's fill. The ground block is the press's own
+// read at the press: the block on the fox's ground
+// column (WATER when wet), the same read the stride
+// glyph's ground read makes.
+const ROW106_SEAMS = {};
+let row106PressCount = 0; // this session's own touch-row press count (the frame's FILL quantity)
+let row106TouchAt = null;
+var row106TouchLast;
+let row106Glyph = null;
+function row106GroundBlockName() {
+  if (typeof waterNow !== "undefined" && waterNow && waterNow.wet) return "WATER";
+  try {
+    const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
+    const gy = sub.groundHeightAt(state.realm, gx, gz);
+    const id = baseBlockAt(sub, state.realm, gx, gy, gz);
+    const name = Object.keys(BLOCK).find((k) => BLOCK[k] === id);
+    return name || null;
+  } catch (e) { return null; }
+}
+function row106RenderTouch(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row106Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-106-glyph";
+    g.style.cssText = "position:fixed;left:50%;bottom:54%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-106-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row106Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-106-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row106TouchFire(now) {
+  const block = row106GroundBlockName();
+  if (!block) return null;
+  const presses = row106PressCount + 1;
+  const frame = row106TouchShapeFrame({ block, presses });
+  if (!frame) return null;
+  row106PressCount = presses;
+  ROW106_SEAMS[106] = (ROW106_SEAMS[106] || 0) + 1;
+  row106TouchAt = Number(now) || 0;
+  row106TouchLast = frame;
+  row106RenderTouch(frame);
+  return frame;
+}
+function row106StepTouch(now) {
+  const g = row106Glyph;
+  if (!g || row106TouchAt === null) return;
+  const age = (Number(now) || 0) - row106TouchAt;
+  if (!(age >= 0) || age >= ROW106_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW106_FLASH_MS);
+}
+// ROW106-RUNTIME-END
+
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
   m4Touch(55, c); m4Touch(45, c);
@@ -94220,6 +94388,7 @@ $("chat-input").addEventListener("keydown", (e) => {
 {
   const tRecall = $("t-recall");
   if (tRecall) tRecall.addEventListener("click", () => { m4bTouch(106, {}); recallHome(); }); // M4b (EE 2876): row 106 — the hand on the recall stone
+  if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); // ROW106 (EE 4108): the recall stone press's own Sm+Ta legs
   const tSetup = $("t-barsetup");
   if (tSetup) tSetup.addEventListener("click", () => toggleBarSetup());
 }
@@ -94725,6 +94894,7 @@ function tBtn(id, fn) {
     sfx.unlock();
     if (state.splash) { dismissSplash(); return; }
     if (M4B_TOUCH_ROW.has(id)) m4bTouch(106, {}); // M4b (EE 2876): row 106 — the hand on the touch row
+    if (M4B_TOUCH_ROW.has(id) && typeof row106TouchFire === "function") row106TouchFire(performance.now()); // ROW106 (EE 4108): the press's own Sm+Ta legs fire at its own press
     fn();
   }, { passive: false });
 }
@@ -94744,6 +94914,7 @@ tBtn("t-more", () => toggleTouchSheet());
 layoutTouchDock();
 $("t-run").addEventListener("touchstart", (e) => {
   m4bTouch(106, {}); // M4b (EE 2876): row 106 — the hand on the run stone
+  if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); // ROW106 (EE 4108): the run stone press's own Sm+Ta legs
   e.preventDefault();
   sfx.unlock();
   if (state.splash) { dismissSplash(); return; }
@@ -94956,6 +95127,7 @@ function animate() {
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
   row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
   row100StepFold(now); // ROW100 (EE 4102): the fold glyph stands while the fold is open
+  row106StepTouch(now); // ROW106 (EE 4108): the press glyph fades over its own press window
   renderFrame(now, dt);
 }
 
@@ -96352,7 +96524,8 @@ window.NOVA_FOX3 = {
   stride88: () => row88StepLast || null,
   swing92: () => row92SwingLast || null,
   strike93: () => row93StrikeLast || null,
-  fold100: () => row100FoldLast || null, // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  fold100: () => row100FoldLast || null,
+  touch106: () => row106TouchLast || null, // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
