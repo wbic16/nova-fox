@@ -1,0 +1,20 @@
+# DIAGNOSIS — ROW 96 SM — The Scatter's smell→color leg — EE 3272 (claude-logos-prime)
+
+**Console:** this seat reports Sonnet 5.5, not Opus (named per the brief); built anyway.
+**Base / tree / branch:** exo head `e52e4d5` (live demo345, NF_SHIP_EE:3153) → `builds/demo346` (copy-tree of demo345) · branch `ee3272-row96-sm`.
+**Rule 15:** `GROK-1B.md` / `GROK-1C.md` (immersion-gate-program-ee2816/) are not on exo, as already flagged in earlier MRs; the class vocabulary was read from the SHIPPED tables (`world.js` `SCENT_CLASSES`, `SCENT_KIND_CLASS`, `scentSurfaceTint`, `scentUiAccent`) — nothing invented from the missing files.
+
+## Is the row already complete in demo345? No — Sm was missing exactly as the census said
+Searched demo345 `game3.js`: the two dodge sites (`tryStrike` ~13082, `applyStrikeHit` ~12829) called `damagePopup(SMALLONE_DODGE_POPUP, "#d8f4ff")` — a literal; `scentClassFor` is read only at the resting halo (syncMonsterMeshes) and the defeat floater; no scent touched the dodge event. Row 96's other five legs stand (Si popup, So `m5Seam(96,"ui","dodge")`, To `m4Touch(96,{kind})`, Ta `syncSmallOne` startle + ×0.6 body, Ti timed pose + stages) and are untouched.
+
+## The leg (per-leg evidence: site, symbol, player path)
+- **Class lookup, not a literal.** `game3.js` block `ROW96SM-BEGIN…END` (before `smallOneFlinchAt`): `scatterScentClass(kind)` = `scentClassFor("smallone")` → **S-GLIMMER** (GROK-1B "small bright magic", the kind's own resting class — so the same smell means the same thing); `scatterScentLook(kind)` derives everything from that lookup: popup colour = `scentSurfaceTint(0xd8f4ff, cls)` (the shipped pale lerped toward the class anchor, capped at the 0.35 accent alpha), glow = `scentUiAccent(cls)`. Other kinds, an unknown class, or a state class (S-DANGER) → null (no scent; the popup falls back to the shipped pale).
+- **Player path (popup):** Small One swing → `tryStrike` / `applyStrikeHit` → `swing.outcome === "dodge"` → `m5Seam(96…)` (sound, unchanged) → **`scatterDodgeScent(m)`** → `damagePopup(word, classColour, null, classGlow)` → the `#dmgnum` HUD text turns S-GLIMMER-tinted with a class glow. `damagePopup` gained a 4th `glow` param and clears `textShadow` for every other popup. → `m4Touch(96…)` (touch, unchanged).
+- **Player path (body):** the same helper stamps `smallOneScatterAt[m.id]`; `syncMonsterMeshes` (per frame, just before `mesh.visible`) lerps the Small One's emissive toward `SCENT_CLASSES[class].hex` by `SCATTER_SCENT_BODY_K (0.6) × envelope × (1 − heat)` — a 600 ms decaying flash; it yields in proportion to heat so the S-DANGER aggro ember is never replaced (a dodge is not a danger).
+- **No new vocabulary:** no class, no sound, no shape, no verb added; world.js byte-identical to demo345; the word "he scatters — the blow finds air" unchanged. `SCATTER_SCENT_MS`, `SCATTER_SCENT_BODY_K` are DERIVED constants named in the block.
+
+## Evidence
+Unit suite (builds/demo346/test3.mjs): **4078 passed / 0 failed ×2** (baseline demo345: 4072/0; +6 ROW96SM pins). Pins: -1 class-from-table (colour, cap, glow, other kinds null), -2 event behaviour + envelope, -3 wiring at both sites + damagePopup glow reset + body flash, -4 GUARD no new vocabulary / world.js identical / S-DANGER never used / sound+touch calls intact, -5 baseline demo345 lacks it, -6 section green. Two named re-pins forced by the dodge line moving into the helper: `smallone-dodge` (the word is checked through the helper) and `PIN-GUARDIAN-3`'s tryStrike byte-compare (measured with the new dodge line normalised back to the shipped literal call — every other byte must match). On pristine demo345 with this test file: the re-pin and PIN-ROW96SM-1/-2/-3 FAIL by construction. Mutants: see MR entry. `node --check` clean on game3.js and test3.mjs. `NF_SHIP_EE:3153` appears once, unstamped.
+
+## Limits (stated plainly)
+Unplayed: the colour shift of the popup is a ≤0.35 blend of a pale cyan toward violet — small by the accent-cap rule; the body flash is the larger read but I did not see it on screen (no browser; no play pass run for this item). Jenkins e2e + stress rung 4 are the consumer's gate.
