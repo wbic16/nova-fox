@@ -4287,10 +4287,12 @@ try {
     try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* reloading */ }
   }
   await sleep(800);
+  const menuDiag3 = await evalJs("(() => { let lsBest = null; try { lsBest = JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0; } catch (e) { lsBest = null; } return { lsBest, name: NOVA_FOX3.saveJson().name }; })()");
   check("menu: confirming starts over — the old record and name are gone",
     rebooted === true &&
-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== menuPin &&
-    (await evalJs("NOVA_FOX3.saveJson().name")) !== "e2e-old-name");
+    menuDiag3.lsBest !== menuPin &&
+    menuDiag3.name !== "e2e-old-name",
+    `rebooted=${rebooted} lsBest=${menuDiag3.lsBest} name=${menuDiag3.name} pin=${menuPin}`);
   check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
     await evalJs("localStorage.getItem('nova-phox-bindings')") !== null &&
     await evalJs("localStorage.getItem('nova-phox-settings')") !== null &&
