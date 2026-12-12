@@ -26038,5 +26038,23 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
       !failed.has("PIN-R80-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R80-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
+
+// --- ROW28 (audit follow-up): PIN-R28-* -- the Hall boss roar's
+// own smell->colour and taste->shape, on the mouth's clock ---
+{
+  const { runRow28SmTa } = await import("./row28smta-pins.mjs");
+  const R = await runRow28SmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow28SmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R28-0", "PIN-R28-1", "PIN-R28-2", "PIN-R28-3"];
+    check("PIN-R28-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R28-BG (guard on baseline): pristine demo368 PASSES PIN-R28-G (the roar's mouth, sound and first hit are the same on both trees)",
+      !failed.has("PIN-R28-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R28-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

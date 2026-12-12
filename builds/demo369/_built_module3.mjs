@@ -73932,6 +73932,48 @@ function m6FloaterGlyph(frame) {
   }
 }
 // ROWB1-END
+// ROW28SMTA-BEGIN
+// Row 28 — the Hall boss challenge. The roar is already the sound
+// (sfx.captainRoar, m5Seam(28,"own")) and the first landed hit is
+// already the touch (m4bTouch(28)). The mouth already opens on
+// captainRoarAt for CAPTAIN_MOUTH_OPEN_MS. Two legs were short
+// (audit, PR #41, repo bar and the stricter bar):
+//   Sm — no class colour at the roar. The body answers in the
+//   guardian's own class, scentClassFor("guardian") = S-METAL,
+//   the hex read from SCENT_CLASSES, never a hand-written hex.
+//   Ta — no shape at the roar. The roar's own quantity is how
+//   open the mouth is (0..1, the same clock that scales the
+//   mouth). shapeRecipe("monster:guardian") fills that silhouette
+//   in twelfths of the openness. Verb FILL: a count of the open
+//   mouth fills the beast. SHRINK was rejected (the mouth is not
+//   eaten), NOTCH and SPLIT belong to other rows' cuts.
+// Drawn by row28StepRoar from syncCaptain. The mouth lines, the
+// roar sound and m4bTouch(28) are untouched.
+const ROW28_SMTA = { row: 28, legs: "Sm+Ta", kind: "roar",
+  site: "syncCaptain: the mouth-open clock (captainRoarAt). The roar sound and m4bTouch(28) are untouched." };
+const ROW28_HALO_SIZE = 2.2; // a body's rim, mesh-local, the row 55 measure's neighbour
+function row28RoarScentClass() {
+  const cls = scentClassFor("guardian");
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row28RoarShapeFrame(open) {
+  const o = Number(open);
+  if (!(o > 0) || o > 1) return null;
+  const cls = row28RoarScentClass();
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:guardian");
+  if (!rec || !rec.silhouetteKey) return null;
+  const filledSegments = Math.max(1, Math.min(12, Math.round(o * 12)));
+  return { verb: "FILL", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex,
+    primitive: rec.primitive, appendages: rec.appendages.slice(),
+    fill: filledSegments / 12, segments: 12, filledSegments, open: o };
+}
+function row28RoarHaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW28_HALO_SIZE * (0.7 + 0.5 * fill);
+}
+// ROW28SMTA-END
 // Q4-END
 
 // Q5-BEGIN
@@ -85575,6 +85617,51 @@ function syncWhistler(m, mesh, now, dt) {
 // them. F-GAME-96 composition: nothing here writes mesh position
 // offsets at all, so the recoil/flinch offsets stand untouched.
 const captainRoarAt = new Map(); // monster id -> last roar (ms)
+// ROW28-RUNTIME-BEGIN
+// The roar's halo. One shared radial texture. One sprite per
+// captain mesh, parented to the mesh, tinted with the frame's
+// class hex and scaled by the frame's FILL. Hidden when the
+// mouth is shut. The mouth's own scale line is not this sprite.
+let row28HaloTex = null;
+function row28HaloTexture() {
+  if (row28HaloTex) return row28HaloTex;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const cx = cv.getContext("2d");
+  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  cx.fillStyle = gr;
+  cx.fillRect(0, 0, 64, 64);
+  row28HaloTex = new THREE.CanvasTexture(cv);
+  return row28HaloTex;
+}
+function row28StepRoar(m, mesh, open) {
+  const u = mesh.userData;
+  const frame = typeof row28RoarShapeFrame === "function" ? row28RoarShapeFrame(open) : null;
+  if (!frame) {
+    if (u.row28Halo) u.row28Halo.visible = false;
+    u.roarShape28 = null;
+    return null;
+  }
+  if (!u.row28Halo && typeof THREE !== "undefined") {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row28HaloTexture(), color: frame.hex, transparent: true,
+      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, 1.4, 0);
+    sp.userData.row28 = true;
+    mesh.add(sp);
+    u.row28Halo = sp;
+  }
+  if (!u.row28Halo) return null;
+  u.row28Halo.visible = true;
+  u.row28Halo.material.color.setHex(frame.hex);
+  u.row28Halo.material.opacity = Math.max(0.12, Math.min(0.35, frame.fill * 0.35));
+  u.row28Halo.scale.setScalar(row28RoarHaloScale(frame));
+  u.roarShape28 = frame;
+  return frame;
+}
+// ROW28-RUNTIME-END
 function syncCaptain(m, mesh, now, dt) {
   const u = mesh.userData;
   if (!u.captainHead) return;
@@ -85643,6 +85730,7 @@ function syncCaptain(m, mesh, now, dt) {
   const open = captainMouthOpen(roarAt === undefined ? null : now - roarAt);
   if (u.captainMouth) u.captainMouth.scale.y = 0.25 + open * 1.1;
   if (u.captainTeeth) u.captainTeeth.forEach((tth) => { tth.visible = open > 0; });
+  if (typeof row28StepRoar === "function") row28StepRoar(m, mesh, open); // ROW28: the roar's own class colour and silhouette, on the mouth's clock
 }
 
 // THE HONEYBEAR (F-GAME-90 slice 3, EE 1709): the glimmer's redesign
