@@ -378,6 +378,7 @@ const M4_ROWS = {
   79: { fam: "M4-F1", feature: "Prince ear-flick trigger wiring", action: "A7", mat: "kind", force: 0.3, seam: "syncPrince: the flick trigger (a new sound seen)" },
   83: { fam: "M4-F4", feature: "F-GAME-121 Bouncer chirp retune", action: "A1", mat: "kind", force: 0.5, seam: "syncBouncer: the spring-due contact (DERIVED)" },
   80: { fam: "M4-F1", feature: "Bouncer bounce arc", action: "A5", mat: "kind", force: 0.35, seam: "syncBouncer: the hang edge of the bounce arc — the body meets the top of its own arc (not the spring)" },
+  84: { fam: "M4-F1", feature: "F-GAME-122 the Bouncer can be attacked", action: "A5", mat: "kind", force: 0.55, seam: "row84StruckScent: a landed strike meets the Bouncer's body (not the spring, not the hang)" },
   // ---- F2 traversal & world contact
   74: { fam: "M4-F2", feature: "F-GAME-120 rift crosses from its own cell", action: "A5", mat: "surface", force: 0.5, seam: "endTransit: the far-cell landing of a crossed transit" },
   113: { fam: "M4-F2", feature: "F-GAME-136+137 Sliders crossing", action: "A5", mat: "surface", force: 0.6, seam: "slidersPullCross: the slide's landing contact" },
@@ -1045,8 +1046,9 @@ function candLegsRecallGlow() {
 //   - Kind-gated: only a landed strike on a "bouncer" fires it. Every other
 //     kind returns null, and a glance or dodge never reaches the site.
 //   - No light: a sprite is not a PointLight, so the L3 derate is untouched.
-//   - Shape: a camera-facing disk is a halo, not a silhouette. No GROK-1C
-//     verb is added or used.
+//   - Shape and the flash clock are ROW84_TATI, below. The disk was
+//     one size; the strike now scales that same disk by the fill of
+//     shapeRecipe("monster:bouncer"), and the same age is the opacity.
 // Pure: no DOM, no THREE, no clock read (the caller passes now).
 const ROW84_SM = { row: 84, leg: "Sm", feature: "F-GAME-122 the Bouncer can be attacked", kind: "bouncer",
   site: "m5LandedStrikeRows (the landed-strike recorder that applyStrikeHit and tryStrike both call inside their landed branch): row84StruckScent on the line after the row's So record; drawn per frame by row84StepHalo from syncBouncer" };
@@ -1081,7 +1083,37 @@ function row84StruckScent(m, now) {
   if (!cls) return null;
   ROW84_SEAMS[84] = (ROW84_SEAMS[84] || 0) + 1;
   row84StruckAt.set(m.id, Number(now) || 0);
+  if (typeof m4Touch === "function") m4Touch(84, { kind: "bouncer", force: 0.55 }); // To: the blow meets the body. The spring (83) and the hang (80) are other rows.
   return cls;
+}
+// Row 84's missing touch, taste and time (audit, PR #41). Smell
+// is already the brass halo. The landed strike had no m4Touch(84).
+// The disk was a constant size, and the flash age was not pinned
+// as the draw's clock. Touch is m4Touch(84) at this event, through
+// M4_ROWS[84] (A5, the bouncer's own kind). Taste is
+// shapeRecipe("monster:bouncer"), verb SHRINK, filled in twelfths
+// of the flash still left. Time is that same age: row84FlashK is
+// the opacity, and the scale falls with the fill. The spring and
+// the hang are untouched.
+const ROW84_TATI = { row: 84, legs: "To+Ta+Ti",
+  site: "row84StruckScent fires m4Touch(84); row84StepHalo sets opacity from row84FlashK(age) and scale from row84StrikeHaloScale." };
+function row84StrikeShapeFrame(ageMs) {
+  const a = Number(ageMs);
+  if (!(a >= 0) || a >= ROW84_FLASH_MS) return null;
+  const rec = shapeRecipe("monster:bouncer");
+  if (!rec || !rec.silhouetteKey) return null;
+  const cls = row84ScentClass("bouncer");
+  if (!cls) return null;
+  const remain = 1 - a / ROW84_FLASH_MS;
+  const filledSegments = Math.max(1, Math.min(12, Math.round(remain * 12)));
+  return { verb: "SHRINK", family: rec.family, silhouetteKey: rec.silhouetteKey,
+    primitive: rec.primitive, scentClass: cls, hex: row84FlashHex("bouncer"),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    ageMs: a, phase: a / ROW84_FLASH_MS, remain };
+}
+function row84StrikeHaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW84_HALO_SIZE * (0.55 + 0.45 * fill);
 }
 // ROW84-SM-END
 
@@ -16696,11 +16728,13 @@ function row84HaloTexture() {
 function row84StepHalo(m, mesh, now) {
   const u = mesh.userData;
   const at = row84StruckAt.get(m.id);
-  if (at === undefined) { if (u.row84Halo) u.row84Halo.visible = false; return; }
-  const k = row84FlashK(now - at, monsterDistFor(m, state.pos, monsterWorldPos));
+  if (at === undefined) { if (u.row84Halo) u.row84Halo.visible = false; u.strikeShape84 = null; return; }
+  const age = now - at;
+  const k = row84FlashK(age, monsterDistFor(m, state.pos, monsterWorldPos));
   if (!(k > 0)) {
     if (now - at >= ROW84_FLASH_MS) row84StruckAt.delete(m.id); // spent: back to the one-read rest
     if (u.row84Halo) u.row84Halo.visible = false;
+    u.strikeShape84 = null;
     return;
   }
   if (!u.row84Halo) {
@@ -16709,13 +16743,15 @@ function row84StepHalo(m, mesh, now) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row84HaloTexture(), color: hex, transparent: true,
       opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     sp.position.set(0, ROW84_HALO_Y, 0);
-    sp.scale.setScalar(ROW84_HALO_SIZE);
     sp.userData.row84 = true;
     mesh.add(sp);
     u.row84Halo = sp;
   }
+  const frame = typeof row84StrikeShapeFrame === "function" ? row84StrikeShapeFrame(age) : null;
   u.row84Halo.visible = true;
-  u.row84Halo.material.opacity = k;
+  u.row84Halo.material.opacity = k; // Ti: the flash age is the opacity
+  u.row84Halo.scale.setScalar(frame ? row84StrikeHaloScale(frame) : ROW84_HALO_SIZE); // Ta: the disk's scale follows the remaining twelfths, else the shipped disk
+  u.strikeShape84 = frame;
 }
 // ROW84-RUNTIME-END
 
