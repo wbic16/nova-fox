@@ -70,3 +70,15 @@ Harness: 208 passed, 4 failed, 118 not run. The four are the veer-probe WALL-WED
 Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio and the same CDP timeout as the unmodified build. No new failure name.
 
 **Ranked gaps after this pass.** Invisible contact dwell, quiet recovery, generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
+
+## Iteration 5 — the contact dwell shows
+
+**Change.** Contact already waits 350 ms. `contactDwellFrame` fills a TURN rear across that same window, through `shapeRecipe`. The flicker stays still. The Captain rears at half. `checkMonsterContact` still gates on the literal `< 350`. No position write.
+
+**Before / after.** A monster standing in the fox's front now rears through the dwell before the touch can land. Stepping out still cancels the dwell, and the rear with it.
+
+**Tests.** `node test3.mjs`: 4433 passed, 77 failed, the same missing-baseline set. `PIN-CDWELL-1` and `PIN-CDWELL-2` passed.
+
+Harness: 207 passed, 5 failed, 118 not run. Three are the veer-probe WALL-WEDGE trio and one is the CDP timeout that truncates the straight probe, both matching the unmodified index.html. The fifth, "G again is refused", also failed on the unmodified index.html in the baseline run. No new failure name.
+
+**Ranked gaps after this pass.** Quiet recovery, generic strike sound, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.
