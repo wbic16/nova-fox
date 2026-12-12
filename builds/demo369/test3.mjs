@@ -20153,7 +20153,8 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // DARK-BASE (EE 3051) named re-pin: the DARKBASE block (world.js, after L6-WORLD-END) is stripped before the hash; the rest of world.js must still stand byte-exact.
   const restoreBoss143 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block is restored to the shipped gate before the hash (P10)
   const stripBore143 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
-const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(stripBore143(readFileSync(new URL("./world.js", import.meta.url), "utf8"))));
+  const stripTell143 = (t) => { const mark = "\n// ATTACK-TELL-BEGIN\n", i = t.indexOf(mark), e = "\n// ATTACK-TELL-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i + 1) + t.slice(j + e.length); }; // AAA wind-up named re-pin: the marked tell is a read of the fight clock, stripped before this hash
+const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(stripBore143(stripTell143(readFileSync(new URL("./world.js", import.meta.url), "utf8")))));
   const html143 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const slice143 = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
   const openRift143 = slice143(game143, "function openRift", "function carryMonsterThrough");
@@ -21431,9 +21432,10 @@ const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 30
     })(),
     comp ? `${compRealm}` : "no component found");
     const stripBore2448 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
+    const stripTell2448 = (t) => { const mark = "\n// ATTACK-TELL-BEGIN\n", i = t.indexOf(mark), e = "\n// ATTACK-TELL-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i + 1) + t.slice(j + e.length); }; // AAA wind-up named re-pin: the marked tell is stripped before this hash
 const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block restored to the shipped gate before the hash (P9)
   check("P9 EE2448 worldgen: the named re-pins landed and nothing else moved — world.js sha is the standing re-pinned value (F-GAME-143 P10; EE 2460 Q1 scent module re-pin rides it, EE 2462 scent-table completion re-pin rides that; EE 2869 M3 class-atlas re-pin rides that; EE 3007 Row 65 grain-carrier re-pin rides that (PIN-GRAIN-10); EE 3007 M2 batch-1 carriers re-pin rides that), the Ashfall/Nova column hashes carry this item's re-pinned values (sub-surface carve), and every GOLDEN_HEIGHTS entry and Ashfall's surface golden stand at their pre-item values (EE 4041 named re-pin: the marked BORE block is stripped before this hash; PIN-BORE-1..3)",
-    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(stripBore2448(readFileSync(new URL("./world.js", import.meta.url), "utf8"))))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
+    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(stripBore2448(stripTell2448(readFileSync(new URL("./world.js", import.meta.url), "utf8")))))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
       "1faba2e126534f2f4f6eba730865c7e4c337111c8653429fa89590a3a2c41997" &&
     columnHashW("ashfall") === "5bf91969" && columnHashExclSurfaceW("nova") === "51749f2c" &&
     REALMS.every((r) => realmFingerprint(r.id).heights === ORIG_GOLDEN_HEIGHTS[r.id]) &&
@@ -26038,5 +26040,12 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
       !failed.has("PIN-R80-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R80-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
+
+// --- AAA attack wind-up (minion quality): PIN-ATELL-* ---
+{
+  const { attackTellPins } = await import("./attack-tell-pins.mjs");
+  await attackTellPins(check, import.meta.url);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

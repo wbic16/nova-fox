@@ -1594,6 +1594,40 @@ function m6StrikeNotchFrame(kind, elapsedMs) {
 }
 // ROW124-END
 
+// ATTACK-TELL-GAME-BEGIN
+// AAA wind-up, the shape half. The fight clock's tell (world.js
+// monsterAttackTell) names the action and how far the wind-up has
+// filled. This frame keys that action through the M6 resolver:
+// shapeRecipe("monster:"+kind) supplies family BEAST, the kind's
+// silhouette key and its primitive, and the action wears one of
+// GROK-1C's verbs — TURN for a strike that coils (lunge, spit,
+// shadow-spit, roar), FILL for a guard that spreads (guard, brace).
+// Pure: no THREE, no clock, no sound. The mesh apply is
+// applyAttackTell, called from syncMonsterMeshes after the kind
+// syncs so the coil composes on top of them and writes nothing
+// back to the monster record.
+const ATTACK_TELL_VERBS = {
+  lunge: "TURN", spit: "TURN", "shadow-spit": "TURN", roar: "TURN",
+  guard: "FILL", brace: "FILL",
+};
+function attackTellShapeFrame(kind, action, frac) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  if (!rec || typeof action !== "string" || !Object.prototype.hasOwnProperty.call(ATTACK_TELL_VERBS, action)) return null;
+  const verb = ATTACK_TELL_VERBS[action];
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  // Lunge and spit rear AWAY from the fox (positive z, opposite the
+  // threat lean). The roar opens toward him. FILL has no turn.
+  const turn = verb !== "TURN" ? 0
+    : action === "lunge" ? 0.34 * f
+    : action === "roar" ? -0.18 * f
+    : 0.30 * f;
+  return {
+    verb, family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    action, frac: f, turn, fill: verb === "FILL" ? f : 0,
+  };
+}
+// ATTACK-TELL-GAME-END
+
 // ROW31-BEGIN
 // ---------- ROW 31 (EE 4024 sequential): Hardcore suite
 // (F-GAME-54..58) — the missing taste->shape (Ta) leg. Census
@@ -4318,6 +4352,56 @@ function m6FloaterGlyph(frame) {
 }
 // ROWB1-END
 // Q4-END
+
+// ATTACK-TELL-APPLY-BEGIN
+// The wind-up's mesh, scent and sound. Kept outside the Q4 resolver
+// block: that block may not call a sound player. The shape frame
+// above is pure; this is the view. Mesh-only — no write to the
+// monster record. One class-pad note per scheduled action. The
+// flicker exemption is kept (his whistle is his cue).
+const attackTellHeard = new Map();
+function applyAttackTell(m, mesh, heat) {
+  const tell = monsterAttackTell(m, sub.tickCount);
+  const frame = tell.active ? attackTellShapeFrame(m.kind, tell.action, tell.frac) : null;
+  mesh.userData.attackTell = (tell.active && frame) ? { action: tell.action, frac: tell.frac, motion: tell.motion, frame } : null;
+  if (!tell.active || !frame) return;
+  const motion = tell.motion;
+  if (motion > 0) {
+    if (frame.verb === "TURN") {
+      mesh.rotation.z += frame.turn * motion;
+      if (tell.action === "lunge" && m.heading !== null && m.heading !== undefined && isFinite(m.heading)) {
+        const pull = 0.22 * tell.frac * motion;
+        mesh.position.x -= Math.cos(m.heading) * pull;
+        mesh.position.z -= Math.sin(m.heading) * pull;
+        mesh.scale.y *= (1 - 0.14 * tell.frac * motion);
+      } else if (tell.action === "roar") {
+        mesh.scale.y *= (1 + 0.08 * tell.frac * motion);
+      }
+    } else if (frame.verb === "FILL") {
+      const w = 1 + 0.16 * frame.fill * motion;
+      mesh.scale.x *= w;
+      mesh.scale.z *= w;
+    }
+  }
+  if (!(heat > 0) && mesh.userData.mats) {
+    const hex = scentColorFor(m.kind);
+    if (hex !== null) {
+      const boost = 0.4 * tell.frac;
+      for (const mt of mesh.userData.mats) {
+        if (!mt.userData || !mt.userData.baseEmissive || typeof mt.emissive.lerp !== "function") continue;
+        mt.emissive.lerp(SCENT_TMP.set(hex), boost);
+      }
+    }
+  }
+  if (m.kind !== "flicker" && attackTellHeard.get(m.id) !== m.nextActionTick) {
+    attackTellHeard.set(m.id, m.nextActionTick);
+    const hz = scentPadHz(scentClassFor(m.kind));
+    if (hz && typeof sfx !== "undefined" && sfx && typeof sfx.noise === "function") {
+      sfx.noise({ peak: 0.05, decay: 0.18, freq: hz, type: "sine" });
+    }
+  }
+}
+// ATTACK-TELL-APPLY-END
 
 // Q5-BEGIN
 // ---------- Presence Rectification Q5 (EE 2508): visual tells for
@@ -17027,6 +17111,7 @@ function syncMonsterMeshes(dt) {
       if (m.kind === "bouncer") syncBouncer(m, mesh, now, dt); // THE BOUNCER: 47-frame bounce, 350 ms apex hang, drifting stripes, spring 180 ms early
       if (m.kind === "smallone") syncSmallOne(m, mesh, now, dt); // THE SMALL ONE: the 120 ms swing-keyed startle, posed mesh-only, voice once per flinch
       if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt because he is uncanny, not charming (MONSTER-REDESIGN-UNCANNY §3.1); his motion is his prowl and his gesture clock (WHISTLER-REWORK EE 3044: stillness is no longer the reason)
+      applyAttackTell(m, mesh, heat); // AAA wind-up: coil / widen on the ticks before the action; mesh-only
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
         const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
@@ -17040,6 +17125,7 @@ function syncMonsterMeshes(dt) {
       monsterMeshes.delete(id);
       row84StruckAt.delete(id); // ROW-84-SM (EE 4068): a flash never outlives its Bouncer's mesh
       row96ScatterAt.delete(id); // ROW-96-SM (EE 3911): a flash never outlives its Small One's mesh
+      attackTellHeard.delete(id); // AAA wind-up: a tell note never outlives its mesh
     }
   }
   // F-GAME-94: a bar clears with its fight — death, disengage, or
