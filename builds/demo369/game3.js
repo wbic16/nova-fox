@@ -4432,6 +4432,56 @@ function applyHitStop(m, mesh, now) {
 }
 // HIT-STOP-END
 
+// DEATH-COLLAPSE-BEGIN
+// A kill used to drop the mesh the frame alive flipped. The record
+// already lingers (diedAt). This holds the mesh through GROK-1C's
+// SHRINK — the consumed verb — keyed by shapeRecipe for that kind,
+// over DEATH_COLLAPSE_MS. Mesh and one class-pad note only. The
+// flicker keeps the whistle exemption. The fight clock is not read.
+const DEATH_COLLAPSE_MS = 640;
+const deathCollapseAt = new Map();
+function deathCollapseFrame(kind, elapsedMs) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  if (!rec) return null;
+  const e = Number(elapsedMs);
+  const active = isFinite(e) && e >= 0 && e < DEATH_COLLAPSE_MS;
+  const k = active ? e / DEATH_COLLAPSE_MS : 1;
+  const verb = m6VoxelVerbFrame("SHRINK", k * M6_VOXEL_VERB_MS);
+  if (!verb) return null;
+  return {
+    verb: "SHRINK", family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    active, scale: verb.scale, tilt: 0.7 * k, opacity: active ? 1 - k : 0,
+  };
+}
+function poseDeathCollapse(m, now) {
+  if (!deathCollapseAt.has(m.id)) deathCollapseAt.set(m.id, now);
+  const frame = deathCollapseFrame(m.kind, now - deathCollapseAt.get(m.id));
+  if (!frame || !frame.active) return false;
+  let mesh = monsterMeshes.get(m.id);
+  if (!mesh) {
+    mesh = buildMonsterMesh(m.kind);
+    monsterMeshes.set(m.id, mesh);
+    scene.add(mesh);
+  }
+  const p = monsterWorldPos(m);
+  const base = m.kind === "guardian" ? 1.7 : m.kind === "husk" ? 1.3 : m.kind === "flicker" ? 0.8 : m.kind === "bracehold" ? 1.1 : m.kind === "smallone" ? SMALLONE_BODY_SCALE : 1;
+  mesh.position.set(p.x, p.y, p.z);
+  mesh.rotation.z = frame.tilt;
+  mesh.scale.setScalar(Math.max(0.001, base * frame.scale));
+  mesh.visible = frame.opacity > 0.03;
+  mesh.userData.opacity = frame.opacity;
+  mesh.userData.deathCollapse = frame;
+  for (const mt of mesh.userData.mats || []) mt.opacity = frame.opacity;
+  if (deathCollapseAt.get(m.id) === now && m.kind !== "flicker") {
+    const hz = scentPadHz(scentClassFor(m.kind));
+    if (hz && typeof sfx !== "undefined" && sfx && typeof sfx.noise === "function") {
+      sfx.noise({ peak: 0.04, decay: 0.45, freq: hz * 0.5, type: "sine" });
+    }
+  }
+  return true;
+}
+// DEATH-COLLAPSE-END
+
 // Q5-BEGIN
 // ---------- Presence Rectification Q5 (EE 2508): visual tells for
 // audio-only features (sight -> visuals). One grammar (design-ee2507-q5
@@ -16832,7 +16882,11 @@ function syncMonsterMeshes(dt) {
   const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
   const now = performance.now();
   for (const m of sub.monsters) {
-    if (!m.alive || m.realmId !== state.realm) continue;
+    if (!m.alive) {
+      if (m.realmId === state.realm && poseDeathCollapse(m, now)) seen.add(m.id);
+      continue;
+    }
+    if (m.realmId !== state.realm) continue;
     seen.add(m.id);
     if (m.kind === "flicker") whistlerKeepingTick(m, sub.monsterVisible(m), dt); // THE KEEPING: his age and commit run FIRST, so the whistle, the halo and the rime below all read the stage this frame has settled
     if (m.aggro && !m._m5Aggro) { m._m5Aggro = true; m5Seam(56, "ui", "press"); } else if (!m.aggro) m._m5Aggro = false; // M5 (EE 2869) row 56 (F-GAME-93): the aggro flip has a voice - the press tick, once per flip
@@ -17156,6 +17210,7 @@ function syncMonsterMeshes(dt) {
       row84StruckAt.delete(id); // ROW-84-SM (EE 4068): a flash never outlives its Bouncer's mesh
       row96ScatterAt.delete(id); // ROW-96-SM (EE 3911): a flash never outlives its Small One's mesh
       attackTellHeard.delete(id); // AAA wind-up: a tell note never outlives its mesh
+      deathCollapseAt.delete(id);
     }
   }
   // F-GAME-94: a bar clears with its fight — death, disengage, or

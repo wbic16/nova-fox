@@ -26053,5 +26053,11 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   await hitStopPins(check, import.meta.url);
 }
 
+// --- AAA death collapse (minion quality): PIN-DCOLL-* ---
+{
+  const { deathCollapsePins } = await import("./death-collapse-pins.mjs");
+  await deathCollapsePins(check, import.meta.url);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
