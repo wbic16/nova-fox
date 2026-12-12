@@ -26059,5 +26059,11 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   await deathCollapsePins(check, import.meta.url);
 }
 
+// --- AAA contact dwell (minion quality): PIN-CDWELL-* ---
+{
+  const { contactDwellPins } = await import("./contact-dwell-pins.mjs");
+  await contactDwellPins(check, import.meta.url);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

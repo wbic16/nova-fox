@@ -4426,6 +4426,35 @@ function applyAttackTell(m, mesh, heat) {
 }
 // ATTACK-TELL-APPLY-END
 
+// CONTACT-DWELL-BEGIN
+// Contact already waits 350 ms before it can land. The body did not
+// show that wait. The rear is the same positive-z coil as a lunge's
+// TURN, keyed through shapeRecipe, and it peaks at the moment the
+// dwell can land. The 350 in checkMonsterContact stays the gate.
+// The flicker does not move. The Captain rears at half.
+const CONTACT_DWELL_MS = 350;
+function contactDwellFrame(kind, elapsedMs) {
+  const rec = (typeof kind === "string" && kind) ? shapeRecipe("monster:" + kind) : null;
+  if (!rec) return null;
+  const e = Number(elapsedMs);
+  if (!isFinite(e) || e < 0) return null;
+  const k = Math.max(0, Math.min(1, e / CONTACT_DWELL_MS));
+  const motion = kind === "flicker" ? 0 : kind === "guardian" ? 0.5 : 1;
+  return {
+    verb: "TURN", family: rec.family, silhouetteKey: rec.silhouetteKey, primitive: rec.primitive,
+    frac: k, turn: 0.32 * k * motion, motion,
+  };
+}
+function applyContactDwell(m, mesh, now) {
+  const since = contactDwell.get(m.id);
+  if (since === undefined) return;
+  const frame = contactDwellFrame(m.kind, now - since);
+  if (!frame || !frame.turn) return;
+  mesh.rotation.z += frame.turn;
+  mesh.userData.contactDwell = frame;
+}
+// CONTACT-DWELL-END
+
 // HIT-STOP-BEGIN
 // A landed strike already flinches, recoils, heats and notches. What
 // it did not do is HOLD. hitStopActive is the hold: 72 ms, about four
@@ -17218,6 +17247,7 @@ function syncMonsterMeshes(dt) {
       if (m.kind === "smallone") syncSmallOne(m, mesh, now, dt); // THE SMALL ONE: the 120 ms swing-keyed startle, posed mesh-only, voice once per flinch
       if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt because he is uncanny, not charming (MONSTER-REDESIGN-UNCANNY §3.1); his motion is his prowl and his gesture clock (WHISTLER-REWORK EE 3044: stillness is no longer the reason)
       applyAttackTell(m, mesh, heat); // AAA wind-up: coil / widen on the ticks before the action; mesh-only
+      applyContactDwell(m, mesh, now); // AAA contact dwell: the body rears across the 350 ms before a touch can land
       applyHitStop(m, mesh, now); // AAA hit-stop: hold the struck pose for HIT_STOP_MS; mesh-only, sim keeps ticking
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
