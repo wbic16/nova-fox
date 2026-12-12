@@ -8255,6 +8255,168 @@ function row11PortraitRecord(startedAtMs, showings, shownAtMs, nowMs) {
   return { openedAt: opened, showings: n + 1, shownAt: now };
 }
 // ROW11TOSMTI-END
+
+// ROW114SOTOSMTATI-BEGIN
+// ---------- ROW 114 (EE 4193): F-GAME-138 text 40%
+// larger -- the missing sound (So), touch->sound
+// (To), smell->colour (Sm), taste->shape (Ta) and
+// TIME (Ti) legs. Census (EE 3080, PACKET-6): Si --
+// textscale.js + the --nf-text CSS multiplier
+// (page3.html, e.g. the #ee-line font-size calc)
+// applied to HUD text. Five legs were short, all on
+// the text scale itself; M4_ROWS[114] records seam
+// null ("no scroll/tap event on a text surface") and
+// stands byte-identical -- never forced (the Row 103
+// route: the row's voices ride its own block).
+// The row's OWN event: the scale being applied to
+// the HUD text. textscale.js states that the factor
+// composes with SETTINGS.uiScale multiplicatively
+// and underneath it -- effectiveTextPx(base, uiScale)
+// is textscale.js's own function -- and the one
+// runtime site that applies it is applyUiScale
+// (game3.js: at boot, and at every F6/F7 step through
+// stepUiScale), which sets body[data-uiscale] and so
+// the zoom on the .hudscale clusters where #ee-line
+// and its siblings stand. The row's quantity is the
+// effective multiplier on that text:
+// effectiveTextPx(1, uiScale) -- 1.12 / 1.26 / 1.4 /
+// 1.54 / 1.75 across UI_SCALES (exactly TEXT_SCALE
+// 1.4 at the default step).
+//   Sm -- the scaled text stands on the HUD's
+//   frosted pane: #ee-line's own declaration wears
+//   the hudpanel ground rgba(0,8,20,0.82) behind
+//   backdrop-filter blur(3px) -- dark frosted glass.
+//   GROK-1B: GLASS -> S-COLD ("cold air, steel,
+//   glass"), resolved through scentClassForBlock
+//   ("GLASS"), hex from SCENT_CLASSES itself, never a
+//   state-marked class, no new table row. Colour does
+//   not lie: S-COLD already means glass in this tree
+//   (BLOCK GLASS, XS-3), and the pane IS glass.
+//   Rejected: the #ee-line's blue border hex (a fixed
+//   chrome colour, not a class -- the Row 60/100
+//   refusal); S-GLIMMER via the "frame" surface (the
+//   music frame's / door frame's, Rows 1/7 -- a frame
+//   is not a pane of text); S-METAL via "credit" (the
+//   purse's surface, borrowed).
+//   To / So -- the same pane's material through the
+//   shipped Q2 block table: materialForBlockName
+//   ("GLASS") = M5 glass (touch and smell agree on
+//   what a thing is: the 1B block rows reuse the Q2
+//   map). To = the shipped step envelope A8 (E-STEP)
+//   at each application by the player's hand (one
+//   F6/F7 press is one step of the UI_SCALES ladder,
+//   uiScaleStep), force 0.2 -- the contact. So = the
+//   shipped held-hum envelope A10 (E-HOLD: the held
+//   material hums on past the contact) whenever the
+//   effective multiplier actually changes, its force
+//   keyed to the multiplier itself (factor / 2: 0.56
+//   .. 0.875) -- force sets loudness AND brightness
+//   in the Q2 grammar, so larger text is heard
+//   larger. A clamped press (already at an end of
+//   the ladder) touches (To) but does not resize
+//   (no So). The first application (boot) only
+//   records -- a page load is not a hand (the M4b
+//   row 9 / Row 103 precedent) -- yet it opens the
+//   record and draws the frames (the scale IS applied
+//   at boot).
+//   Ta -- shapeRecipe("credit", {twelfths}) -> family
+//   ANGULAR, primitive shield-hex, verb FILL (a
+//   measure: GROK-1C), its twelfths keyed to the
+//   row's own quantity: the growth the multiplier
+//   applies, in twelfths of a doubling --
+//   round((factor - 1) * 12): 1 / 3 / 5 / 6 / 9
+//   across UI_SCALES (distinct at every step; twelve
+//   twelfths would be text at double size), the
+//   factor itself riding the frame uncapped beside
+//   the #ee-line's effective px. No sixth verb.
+//   Ti -- the scale's applications keep their OWN
+//   session record (the row 109 / 64 / 9 / 10 idiom:
+//   session-only, never stored): opened at the first
+//   application this visit, renewed at each later
+//   application; row114TextScaleTimeFrame reads it
+//   against the live epoch clock (epochEE): opening
+//   EE, age, application count, and a phase filling
+//   across ROW114_TICK_MS since the last application.
+// Pure (no DOM, no THREE, no clock of its own, no
+// sfx): callers supply the uiScale, the record, the
+// times, the epoch reader and the kit.
+const ROW114_SOTOSMTATI = { row: 114, legs: "So+To+Sm+Ta+Ti",
+  site: "the text scale applied to the HUD text: applyUiScale (boot + every F6/F7 step via stepUiScale) sets body[data-uiscale] and with it effectiveTextPx(base, uiScale) on the .hudscale text where #ee-line stands; row114TextScaleFire fires on the line after that write, row114RenderTextScale draws the ba2-114 glyph beside #ee-line and the ba2-114-time line under #titlerow, #ee-line's glow wears the pane's class, row114StepTextScale in animate() ages the time line" };
+const ROW114_TICK_MS = 1400; // DERIVED: the text scale's own announcement window -- stepUiScale's toast(`UI scale ...`, 1400): one application's reading stands for one window, and the phase fills across it (the row 109 / 9 / 10 derivation)
+const ROW114_PANE_BLOCK = "GLASS"; // the HUD's frosted pane: #ee-line's hudpanel ground behind backdrop-filter blur(3px)
+function row114TextScaleFactor(uiScale) {
+  const s = Number(uiScale);
+  if (!Number.isFinite(s) || !(s > 0)) return null;
+  const f = effectiveTextPx(1, s);
+  return Number.isFinite(f) && f > 0 ? f : null;
+}
+function row114TextScaleScentClass() {
+  const cls = scentClassForBlock(ROW114_PANE_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row114TextScaleHex() {
+  const cls = row114TextScaleScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row114TextScaleMaterial() {
+  return materialForBlockName(ROW114_PANE_BLOCK); // GLASS -> M5 glass, through the shipped block table
+}
+function row114TextScaleShapeFrame(uiScale) {
+  const factor = row114TextScaleFactor(uiScale);
+  if (factor === null) return null;
+  const cls = row114TextScaleScentClass();
+  if (!cls) return null;
+  const twelfths = Math.max(0, Math.min(12, Math.round((factor - 1) * 12)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row114TextScaleHex(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, factor, uiScale: Number(uiScale), textScale: TEXT_SCALE,
+    eeLinePx: effectiveTextPx(11.5, Number(uiScale)) };
+}
+function row114TextScaleTimeFrame(startedAtMs, applications, appliedAtMs, nowMs, eeOf) {
+  const opened = Number(startedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let n = Math.floor(Number(applications) || 0); if (!(n > 0)) n = 0;
+  const at = Number.isFinite(Number(appliedAtMs)) && Number(appliedAtMs) > 0 ? Number(appliedAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - at) / ROW114_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, applications: n, phase,
+    nextS: Math.max(0, Math.ceil((ROW114_TICK_MS - (now - at)) / 1000)), seamMs: ROW114_TICK_MS };
+}
+function row114TextScaleRecord(startedAtMs, applications, appliedAtMs, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  const opened = Number.isFinite(Number(startedAtMs)) && Number(startedAtMs) > 0 ? Number(startedAtMs) : now;
+  let n = Math.floor(Number(applications) || 0); if (!(n > 0)) n = 0;
+  return { openedAt: opened, applications: n + 1, appliedAt: now };
+}
+// The voices' decision, pure: given the previous application's
+// factor (null = none yet) and this one's, which legs sound.
+// The first application only records; every later one is a
+// hand on the pane (To); a changed factor also resizes (So).
+function row114TextScaleLegs(prevFactor, factor) {
+  if (!Number.isFinite(Number(factor)) || !(Number(factor) > 0)) return null;
+  if (prevFactor === null || prevFactor === undefined) return { to: false, so: false, first: true };
+  return { to: true, so: Number(prevFactor) !== Number(factor), first: false };
+}
+function playRow114Voice(kit, leg, factor) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const f = Number(factor);
+  const spec = leg === "to" ? { action: "A8", force: 0.2, counter: "textScaleSteps114" }
+    : leg === "so" && Number.isFinite(f) && f > 0 ? { action: "A10", force: Math.min(1, f / 2), counter: "textScaleSizes114" } : null;
+  if (!spec) return null;
+  const mat = row114TextScaleMaterial();
+  if (!mat) return null;
+  const r = kit.impactSound(mat, spec.action, spec.force);
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats[spec.counter] = (kit.stats[spec.counter] || 0) + 1;
+  return r;
+}
+// ROW114SOTOSMTATI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -21756,6 +21918,120 @@ function row10StepPortal(now) {
 }
 // ROW10-RUNTIME-END
 
+// ROW114-RUNTIME-BEGIN
+// ROW 114 (EE 4193): the text scale's own sound, touch,
+// scent, shape and time, on the HUD text it scales.
+// row114TextScaleFire is called from applyUiScale itself
+// -- on the line after body[data-uiscale] is written,
+// the one site where the scale is applied to the
+// .hudscale text (#ee-line and its siblings): at boot
+// and at every F6/F7 step. It reads the live uiScale,
+// resolves the effective multiplier through
+// effectiveTextPx (textscale.js), sounds the legs the
+// pure row114TextScaleLegs decides (To: the step
+// envelope on the pane's glass at a press; So: the
+// held hum, force keyed to the multiplier, when the
+// size actually changes; the boot application only
+// records), opens or renews the applications' session
+// record, and row114RenderTextScale draws: the ba2-114
+// glyph standing beside #ee-line in #titlerow (dataset
+// shapeFamily / shapeVerb / primitive / twelfths /
+// scentClass / factor, fill height = the FILL measure,
+// the fill wearing S-COLD through scentUiAccent at the
+// <=0.35 UI-accent cap), #ee-line's own glow wearing
+// the same accent (dataset.row114scent names the
+// class), and the ba2-114-time line under #titlerow
+// (opening EE, age, applications, the multiplier, a
+// phase bar across the announcement window).
+// row114StepTextScale rides animate() beside
+// row11StepPortrait and re-reads the record each frame
+// so the time line ages in play. Frames are recorded
+// in row114TextScaleShapeLast / row114TextScaleTimeLast
+// and exposed by the textScaleShape114 /
+// textScaleTime114 play hooks. Session memory only: no
+// setting, scale or HUD number moves -- the facts are
+// read, never written.
+var row114TextScaleShapeLast, row114TextScaleTimeLast;
+var row114TextScaleStartedAt = null, row114TextScaleApplications = 0, row114TextScaleAppliedAt = null;
+var row114TextScaleFactorLast = null, row114TextScaleFrame = null, row114TextScaleGlyph = null;
+function row114RenderTextScale(frame, time) {
+  row114TextScaleShapeLast = frame;
+  row114TextScaleTimeLast = time;
+  if (!frame || typeof document === "undefined") return frame;
+  const line = typeof $ === "function" ? $("ee-line") : null;
+  const row = typeof $ === "function" ? $("titlerow") : null;
+  if (!line || !row || !row.appendChild) return frame;
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  line.dataset.row114scent = frame.scentClass;
+  if (acc) line.style.boxShadow = `0 0 6px ${acc}`;
+  let g = row114TextScaleGlyph;
+  if (!g || g.parentNode !== row) {
+    g = document.createElement("div");
+    g.className = "ba2-114-glyph";
+    g.style.cssText = "position:relative;width:14px;height:14px;align-self:center;pointer-events:none;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-114-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:1px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    row.appendChild(g);
+    const t = document.createElement("div");
+    t.className = "ba2-114-time";
+    t.style.cssText = "font-size:calc(10px * var(--nf-text));color:#cfe0ff;text-align:center;pointer-events:none;";
+    if (row.parentNode) row.parentNode.insertBefore(t, row.nextSibling);
+    row114TextScaleGlyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  g.dataset.scentClass = frame.scentClass;
+  g.dataset.factor = String(frame.factor);
+  const fillEl = g.querySelector ? g.querySelector(".ba2-114-fill") : null;
+  if (fillEl) {
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  const t = row.parentNode && row.parentNode.querySelector ? row.parentNode.querySelector(".ba2-114-time") : null;
+  if (t && time) {
+    t.textContent = `Text x${frame.factor} since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - ${time.applications} ${time.applications === 1 ? "application" : "applications"}.`;
+    const bar = document.createElement("div");
+    bar.className = "ba2-114-phase";
+    bar.style.cssText = "height:2px;margin:1px auto 0;background:rgba(207,224,255,0.9);";
+    bar.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(bar);
+  }
+  return frame;
+}
+function row114TextScaleFire(uiScale) {
+  const frame = row114TextScaleShapeFrame(uiScale);
+  if (!frame) return null;
+  const legs = row114TextScaleLegs(row114TextScaleFactorLast, frame.factor);
+  if (!legs) return null;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  if (legs.to) playRow114Voice(kit, "to", frame.factor);
+  if (legs.so) playRow114Voice(kit, "so", frame.factor);
+  row114TextScaleFactorLast = frame.factor;
+  const nowMs = Date.now();
+  const rec = row114TextScaleRecord(row114TextScaleStartedAt, row114TextScaleApplications, row114TextScaleAppliedAt, nowMs);
+  if (rec) { row114TextScaleStartedAt = rec.openedAt; row114TextScaleApplications = rec.applications; row114TextScaleAppliedAt = rec.appliedAt; }
+  row114TextScaleFrame = frame;
+  const time = row114TextScaleTimeFrame(row114TextScaleStartedAt, row114TextScaleApplications, row114TextScaleAppliedAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  row114RenderTextScale(frame, time);
+  return frame;
+}
+function row114StepTextScale(now) {
+  if (row114TextScaleStartedAt === null || !row114TextScaleFrame) return null;
+  const nowMs = Date.now();
+  const time = row114TextScaleTimeFrame(row114TextScaleStartedAt, row114TextScaleApplications, row114TextScaleAppliedAt, nowMs, typeof epochEE === "function" ? epochEE : null);
+  if (!time) return null;
+  row114RenderTextScale(row114TextScaleFrame, time);
+  return row114TextScaleFrame;
+}
+// ROW114-RUNTIME-END
+
 function doCross(target, opts = {}) {
   flashPortal();
   // Portal codes (the EE ~1395 Workshop seam, generalized
@@ -26675,6 +26951,7 @@ function toggleViewMode() {
 }
 function applyUiScale() {
   document.body.dataset.uiscale = uiScaleAttr(SETTINGS.uiScale ?? UI_SCALE_DEFAULT);
+  row114TextScaleFire(Number(document.body.dataset.uiscale)); // ROW114 (EE 4193): the text scale's own So+To+Sm+Ta+Ti fire where the scale is applied to the HUD text
 }
 function stepUiScale(dir) {
   SETTINGS.uiScale = uiScaleStep(SETTINGS.uiScale ?? UI_SCALE_DEFAULT, dir);
@@ -27713,6 +27990,7 @@ function animate() {
   row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
+  row114StepTextScale(now); // ROW114 (EE 4193): the text scale's own step -- ages the applications' record time line beside #ee-line
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -29308,6 +29586,8 @@ window.NOVA_FOX3 = {
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
+  textScaleShape114: () => row114TextScaleShapeLast || null, // ROW114 (EE 4193): the Sm+Ta frame the last text-scale application resolved, readable in play
+  textScaleTime114: () => row114TextScaleTimeLast || null, // ROW114 (EE 4193): the Ti frame -- the text scale's own applications record, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
