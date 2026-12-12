@@ -1566,6 +1566,42 @@ export function monsterActionInterval(kind, stage, hitsTaken = 0) {
   // capped at AGGRESSION_MAX_HITS and floored at the shipped 3.
   return Math.max(3, b - (stage || 0) - Math.min(AGGRESSION_MAX_HITS, Math.max(0, hitsTaken || 0)));
 }
+// ATTACK-TELL-BEGIN
+// AAA wind-up (minion quality): a hunted thing's next repertoire
+// action is already determined (MONSTER_ACTIONS[kind][actionSeq]) and
+// already scheduled (nextActionTick). The tell is a READ of that
+// schedule during the last ATTACK_TELL_TICKS fight-clock ticks before
+// the action tick. It never writes nextActionTick, actionSeq, damage,
+// position, or velocity — _fightTick is untouched, so a lunge still
+// lands on the tick it has always landed on. The minimum action
+// interval is 3 (monsterActionInterval), so a 2-tick tell always
+// finishes on the tick before the action and never overlaps it.
+// 2 x MONSTER_TICK_MS = 1300 ms: long enough to read, short of the
+// interval. The flicker keeps his stillness (motion 0 — menace is
+// stillness, F-GAME-90); the guardian's pose is halved, like his
+// flinch. The wisp has no repertoire.
+export const ATTACK_TELL_TICKS = 2;
+export function monsterNextAction(m) {
+  if (!m || typeof m.kind !== "string") return null;
+  const rep = MONSTER_ACTIONS[m.kind] || [];
+  if (!rep.length) return null;
+  return rep[(m.actionSeq || 0) % rep.length];
+}
+export function monsterAttackTell(m, tickCount) {
+  const rest = { active: false, action: null, ticksLeft: 0, frac: 0, motion: 0 };
+  if (!m || !m.alive || !(m.engaged || m.aggro)) return rest;
+  const action = monsterNextAction(m);
+  if (!action) return rest;
+  const motion = m.kind === "flicker" ? 0 : m.kind === "guardian" ? 0.5 : 1;
+  if (m.nextActionTick == null || tickCount == null || !isFinite(tickCount) || !isFinite(m.nextActionTick)) {
+    return { ...rest, action, motion };
+  }
+  const left = m.nextActionTick - tickCount;
+  if (!(left > 0 && left <= ATTACK_TELL_TICKS)) return { ...rest, action, ticksLeft: left, motion };
+  const frac = (ATTACK_TELL_TICKS - left + 1) / ATTACK_TELL_TICKS;
+  return { active: true, action, ticksLeft: left, frac, motion };
+}
+// ATTACK-TELL-END
 // Low-HP white-out (Play 1): below a quarter of full health the
 // screen starts to go white, deepening as the fox fades. Pure, so
 // the suite pins the curve the view (syncHud) renders verbatim.

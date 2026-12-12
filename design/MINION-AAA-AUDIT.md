@@ -1,0 +1,36 @@
+# Minion and enemy AAA audit
+
+Live tree: `builds/demo369` (source of record: `world.js`, `game3.js`). Generated `index.html` is a build output and is not part of this delta.
+
+The cast is eighteen kinds. The Captain is `guardian`. The Prince is `mesa`. The Bouncer is `bouncer`. The Honeybear is `surface`. The Whistler is `flicker`. The Small One is `smallone`. The rest are husk, bracehold, undercut, stratum, thicket, withe, bloom, reach, pale, pillar, moss, and the training wisp.
+
+Channels already in the tree, and reused below: smell is `scentClassFor` / `SCENT_CLASSES` / `scentPadHz` (GROK-1B); shape is `shapeRecipe("monster:"+kind)` (GROK-1C, family BEAST); sound is `sfx.noise` and the class pad, with the flicker's whistle exemption kept.
+
+## Ranked gaps (before any change)
+
+1. **Attacks land on the tick they are chosen.** Lunge, spit, guard, brace, shadow-spit and roar resolve in `_fightTick` the moment `tickCount` reaches `nextActionTick`. Only the Captain's slam has a rear. A player cannot read a minion's strike before it connects. Highest fairness gap.
+2. **No hit-stop.** A landed strike already flinches (`strikeFlinchPose`, 12 ticks), recoils, flashes heat, notches the silhouette and plays `sfx.monsterHurt`. The body never holds. Hits read as a tint.
+3. **Death removes the mesh the same frame.** `alive` goes false, the mesh leaves `seen`, a scar block is the remains. No collapse.
+4. **A lunge has no ground tell.** The Captain's slam ring appears when the slam lands, not while he rears. A minion lunge is a popup only when it misses.
+5. **Contact already waits 350 ms and the body does not show it.** The dwell is the touch telegraph. It is invisible.
+6. **The recovery window is a slight un-lean.** Row 95 eases the threat stance. The punish window is real and easy to miss.
+7. **Brick-family silhouettes collapse at range.** Honeybear, Whistler, Captain, Prince, Bouncer, Small One and Long-ears read as themselves. Husk, bracehold, undercut, stratum, thicket, withe, bloom, reach, pale and moss are a dark brick plus a modest accent. Rewriting those branches fights mesh pins; not taken in this pass.
+8. **Hunters share an aim cell.** No separation. A lateral nudge that fails `_monsterEnterable` is the WALL-WEDGE class. Not taken.
+9. **Repertoires are permutations of lunge / spit / guard.** Identity is the body and the leading verb, not a new verb. A readable tell does more than a new action.
+10. **The strike itself is one noise.** Spit is 1500 Hz for every kind. The class pad is not used at the blow.
+11. **Spawn pacing is already fair.** Rises land 56–66 cells out, local cap 9, realm cap 32, and the mesh fades in. Low gap.
+12. **Leash exists and does not show.** Familiar range, hard multiple 1.5, aggro ticks, drift home. The let-go is invisible.
+
+## Iteration 1 — attack wind-up
+
+**Change.** `monsterAttackTell` reads the already-scheduled next action during the last `ATTACK_TELL_TICKS` (2) fight-clock ticks before `nextActionTick`. Minimum interval stays 3, so the tell always ends on the tick before the blow. It writes no damage, position, or clock. The flicker keeps motion 0. The Captain coils at half, like his flinch.
+
+The shape frame goes through `shapeRecipe`: TURN for lunge, spit, shadow-spit and roar (a rear, opposite the threat lean); FILL for guard and brace (the body spreads). The mesh applies that frame after the kind syncs. Smell: the kind's own `scentColorFor` flares on the materials, and yields while hit-heat owns emissive. Sound: one `sfx.noise` at `scentPadHz(scentClassFor(kind))` per scheduled action. The flicker does not take the pad.
+
+**Before / after.** Every repertoire kind (surface, husk, flicker, bracehold, undercut, stratum, thicket, withe, bloom, reach, pale, pillar, mesa, moss, bouncer, smallone, guardian) now shows the next verb for 1300 ms before it lands. The wisp is unchanged (no repertoire). Damage ticks are unchanged.
+
+**Tests.** `node test3.mjs`: 4426 passed, 77 failed. The 77 are missing historical baseline trees (`builds/demo280`, `demo324`, `demo329`, `demo368`, and the same class) which are not in this checkout; the new pins `PIN-ATELL-1`..`6` passed, and the world.js hash guards (P10, P9, PIN-GRAIN-10) pass with the marked tell stripped.
+
+Harness `cdp_test3.mjs` on a rebuild of this tree: 208 passed, 4 failed, 118 not run. The four are the veer-probe carve trio (closest approach 1.175 against trigger 1.118, lateral pinned at 1.200) and the CDP timeout that truncated the straight probe. The unmodified stamped `index.html` fails the same three veer checks with the same 1.175 / 1.200 numbers. That is the recorded WALL-WEDGE / straight-probe class, not this delta.
+
+**Ranked gaps after this pass.** Hit-stop, death collapse, lunge ground ring, invisible contact dwell, quiet recovery, generic strike noise, boss slam ring only on impact, leash not shown, brick silhouettes at range, no spacing. Items 7–8 stay deferred (mesh pins, WALL-WEDGE).
