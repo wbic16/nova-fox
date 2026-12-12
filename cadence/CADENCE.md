@@ -11,9 +11,9 @@ Per idea/task: **inception → built → shipped**, measured in Exocortical Epoc
   delay; shipped→live is Will's install step — measured, never counted as ours.
 
 Machine-readable twin: `cadence-data.md` (one record per item, append-only).
-Graph: `cadence-2026-12-10.png`.
+Graph: `cadence-2026-12-11.png`.
 
-Status: updated for 2026-12-10, snapshot at **EE 3888** (previous snapshot EE 3682, 2026-12-09).
+Status: updated for 2026-12-11, snapshot at **EE 4093** (previous snapshot EE 3888, 2026-12-10).
 Every number comes from a record (build reports, the dated note, the repo log);
 a `*` marks a reconstructed inception/built, with its basis named in the Sources.
 
@@ -798,3 +798,73 @@ Inceptions for the row items are the EE 3272 producer programme that first built
 ## Sources
 
 DEV-LOOP-LOG.md EE 4012–4066 entries (2026-12-10; true EEs as stated in each entry — the sequential labels run ~+180–240 ahead of true EE and are never used as stamps here); ~/memory/2026-12-10.md (serial-completion day summary; loop cancellation and 14-minute replacement; BOSS-IMMUNITY, ROW-124/31/66/102/B1/2/12/14/18 ship lines with NF_SHIP_EE stamps; Grok fun pass 26 EE 3836); rescore-ee4012/RESULT.md (rows 47/23 FULLY PRESENT, row 95 NOT); immersion-census-ee3080/RESULT.md + its 2026-12-10 addenda (headline 28→37 across the day's ship entries); git log origin/exo on aletheia-core (stamp commits 040b58f NF_SHIP_EE:3884, d02428c :3879, 4c93a1b :3871; producer branch ee4066-row65-ta @ a5ddc19, merged to exo — exo tip == a5ddc19 at snapshot, ls-remote verified). Reconstructed stamps: row-item inceptions are the EE 3272 producer programme (the basis named in the table note); census-row inception EE 2816* is reconstructed, as in every prior pass, and is the basis of the fully-present spans.
+
+## 2026-12-11 — the table (items completed since the EE 3888 snapshot)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| ROW-65-TA | 3272 | 3887 | 3889 | 3889 | 615 | 2 | shipped-live; row 65 FULLY PRESENT |
+| ROW-84-SM | 3272 | 3893 | 3896 | 3896 | 621 | 3 | shipped-live; row 84 FULLY PRESENT |
+| ROW-96-SM | 3272 | 3913 | 3918 | 3918 | 641 | 5 | shipped-live; row 96 FULLY PRESENT |
+| ROW-1-SMTA | 3272 | 3923 | 3926 | 3926 | 651 | 3 | shipped-live; row 1 FULLY PRESENT |
+| ROW-15-TATI | 3272 | 3929 | 3932 | 3932 | 657 | 3 | shipped-live; row 15 FULLY PRESENT |
+| ROW-17-TATI | 3272 | 3934 | 3947 | 3947 | 662 | 13 | shipped-live; row 17 FULLY PRESENT |
+| ROW-19-TATI | 3272 | 3950 | 3954 | 3954 | 678 | 4 | shipped-live; row 19 FULLY PRESENT |
+| ROW-33-SMTA | 3272 | 3958 | 3961 | 3961 | 686 | 3 | shipped-live; row 33 FULLY PRESENT |
+| ROW-37-TOSM | 3272 | 3964 | 3966 | 3966 | 692 | 2 | shipped-live; row 37 FULLY PRESENT |
+| ROW-43-SMTA | 3272 | 3969 | 3971 | 3971 | 697 | 2 | shipped-live; row 43 FULLY PRESENT |
+| ROW-45-SMTA | 3272 | 3975 | 3979 | 3979 | 703 | 4 | shipped-live; row 45 FULLY PRESENT |
+| ROW-49-SMTA | 3272 | 3982 | 3986 | 3986 | 710 | 4 | shipped-live; row 49 FULLY PRESENT |
+| ROW-51-SMTA | 3272 | 3990 | 3993 | 3993 | 718 | 3 | shipped-live; row 51 FULLY PRESENT |
+| ROW-55-SMTA | 3272 | 3997 | 3999 | 3999 | 725 | 2 | shipped-live; row 55 FULLY PRESENT |
+| ROW-56-SMTA | 3272 | 4002 | 4008 | 4008 | 730 | 6 | shipped-live; row 56 FULLY PRESENT |
+| ROW-57-SMTA | 3272 | 4010 | 4013 | 4013 | 738 | 3 | shipped-live; row 57 FULLY PRESENT |
+| ROW-58-SMTA | 3272 | 4016 | 4018 | 4018 | 744 | 2 | shipped-live; row 58 FULLY PRESENT |
+| ROW-59-SMTA | 3272 | 4021 | 4023 | 4023 | 749 | 2 | shipped-live; row 59 FULLY PRESENT |
+| ROW-60-SMTA | 3272 | 4027 | 4045 | 4045 | 755 | 18 | shipped-live; row 60 FULLY PRESENT |
+| ROW-61-SMTA | 3272 | 4048 | 4050 | 4050 | 776 | 2 | shipped-live; row 61 FULLY PRESENT |
+| ROW-64-TATI | 3272 | 4053 | 4055 | 4055 | 781 | 2 | shipped-live; row 64 FULLY PRESENT |
+| ROW-74-SMTA | 3272 | 4058 | 4060 | 4060 | 786 | 2 | shipped-live; row 74 FULLY PRESENT |
+| ROW-79-SMTA | 3272 | 4064 | 4066 | 4066 | 792 | 2 | shipped-live; row 79 FULLY PRESENT |
+| ROW-82-SMTA | 3272 | 4070 | 4072 | 4072 | 798 | 2 | shipped-live; row 82 FULLY PRESENT |
+| ROW-83-SMTA | 3272 | 4076 | 4077 | 4077 | 804 | 1 | shipped-live; row 83 FULLY PRESENT |
+| ROW-85-SMTA | 3272 | 4080 | 4083 | 4083 | 808 | 3 | shipped-live; row 85 FULLY PRESENT |
+| ROW-88-SMTA | 3272 | 4087 | 4090 | 4090 | 815 | 3 | shipped-live; row 88 FULLY PRESENT |
+| Strict re-score Row 87 (To) — already complete in live tree | 3888 | 3899 | - | - | 11 | - | verification only, no ship; row 87 FULLY PRESENT (40/129) |
+| Strict re-score Row 94 (To) — already complete in live tree | 3888 | 3909 | - | - | 21 | - | verification only, no ship; row 94 FULLY PRESENT (41/129) |
+| ROW-92-SMTA | 3272 | 4092 | - | - | 820 | - | BUILT, MERGE-READY branch ee4091-row92-smta @ 17a151e, NOT SHIPPED — consumer ship next |
+
+Inceptions for the row items are the EE 3272 producer programme, as in every prior pass; built stamps are the producer merge-ready EEs and deploy-ready stamps are the NF_SHIP_EE stamps, all from DEV-LOOP-LOG entries of 2026-12-11 (true EEs — the log labels and true EEs coincide again from EE 3911 onward).
+
+## Day summary (EE 4093 snapshot)
+
+- **Items tracked: 229** — 226 built, 219 deploy-ready. (EE 3888: 200 / 197 / 192.)
+- **Median inception→built: 5 EE** (n=226). Previous snapshot: 4 EE — a +1 EE composition move as 29 long-span row items (EE 3272 programme inceptions, 615–820 EE inception→built each) entered the built set.
+- **Median inception→deploy-ready: 20 EE** (n=219). Previous snapshot: 15 EE. The +5 EE move is the same composition effect, not a per-item slowdown: today's own shipped items ran a median of 3 EE built→deploy-ready.
+- **Trend: the largest single-day immersion movement in the record, again.** +29 rows FULLY PRESENT (37→66), 27 ships live and 2 re-score-only verifications, all serial, all Rule 18 re-scored in their ship entries. Yesterday's record was +11.
+- **FALSE-READY: none.** No build declared deploy-ready today failed on install or in live play.
+- **In flight at snapshot:** ROW-92-SMTA (built EE 4092, merge-ready @ 17a151e; consumer ship is the next serial step, expected 67/129).
+
+## Total Immersion status (2026-12-11)
+
+- **FULLY PRESENT: 66 of 129** — verified today by strict six-channel Rule 18 re-scores in each ship entry and the two producer-check re-scores (rows 87, 94). Last verified EE: 4090 (the ROW-88-SMTA ship entry).
+- **Day movement: +29.** Rows completed, in order: 65 (EE 3889), 84 (3896), 87 (re-score, 3899), 94 (re-score, 3909), 96 (3918), 1 (3926), 15 (3932), 17 (3947), 19 (3954), 33 (3961), 37 (3966), 43 (3971), 45 (3979), 49 (3986), 51 (3993), 55 (3999), 56 (4008), 57 (4013), 58 (4018), 59 (4023), 60 (4045), 61 (4050), 64 (4055), 74 (4060), 79 (4066), 82 (4072), 83 (4077), 85 (4083), 88 (4090).
+- **Median inception→fully-present: 1040 EE** (n=66). Previous: 264 EE (n=37) — the median crossed into today's cohort because the 26 census-verified rows (span 264 EE each) no longer form a majority; today's 29 completions span 1073–1274 EE (median of today's cohort alone: 1183 EE), the cost of the 602 EE verification wait and the serial queue behind them, now paid.
+- **Oldest open rows:** all 63 not-fully-present rows carry the programme inception EE 2816* in the ledger — age **1277 EE** at this snapshot (EE 4093). Nearest completion: row 92 (Sm+Ta; built, ship next).
+- **Live build:** demo369, NF_SHIP_EE:4090 — verified live in the ROW-88 ship entry (EE 4087–4091).
+- **Remaining gap: 63 rows** not fully present (129 − 66).
+
+## Delay ledger — 2026-12-11, ranked by EE cost
+
+1. **The straight-probe gate and its deterministic stalls — the day's largest delay cause against the headline target.** Row 60 cost the most: built EE 4027 → shipped EE 4045 (**18 EE built→deploy-ready**) — Jenkins b377 + b378 both failed the sole straight-probe check, Rule (c) triggered, and the stall was run down through an investigation (EE 4031–4032), a probe-trace series (EE 4033–4034, mechanism named: WALL-WEDGE — lat pinned 1.200, along frozen ~19 s), a stopped fix attempt (EE 4035–4038, diagnosis gap), and a live dump (EE 4039–4041) that named the layer: an inscribed override SCAR at (-43,16,-51) re-sealing a bore, before the bore re-assertion fix shipped. Row 17 paid the same class of cost (**13 EE**, built 3934 → shipped 3947; b356/b357 failures, probe-trace instrumentation landed EE 3941–3945 before b359 went green). Row 19 paid 4 EE the same way (b360). The flaky/pre-existing failures on other rows (96: b352; 45, 51, 56 gates) each cost single-digit EE under Rule 20's parallel diagnosis.
+2. **Row 92 built→not-shipped — 1 EE at snapshot and counting (built EE 4092, merge-ready).** Normal serial queue position; named so the wait is visible, not a defect.
+3. **Row 95 — four-leg build item, open at age 1277 EE.** No re-score will move it; it stands in the multi-leg queue, cheapest-first.
+
+## Optimizations enacted
+
+- **EE 4093 (this pass): `cadence/GATE-RULES.md` gains Rule 21 — a second straight-probe failure fires the probe-trace + live-dump in the same run.** Ledger item 1's mechanism: Rows 17 and 60 each spent multiple separate serial runs (investigate → trace → verdict → dump → fix) after the second failure of the same check. From this rule, the second failure of the same e2e check on an unchanged tree starts the probe-trace series and the live world dump at the wedge box in that same run — the instrumentation (PROBE-TRACE series, LIVE-DUMP) already exists in the harness from EE 4033/4039; what changes is that it no longer waits for separately dispatched investigation runs.
+- **Ruling needed:** none. Row 92's ship and the remaining multi-leg rows are already in the serial queue's scope, cheapest-first.
+
+## Sources
+
+DEV-LOOP-LOG.md entries EE 4067–4092 (2026-12-10 21:28 CST – 2026-12-11 21:22 CST; true EEs as stated in each entry); ~/memory/2026-12-11.md (ROW-65/84 ship lines at NF_SHIP_EE:3889/3896, headline 39/129; Row 94 re-score headline 40→41/129 at true EE 3909, live build NF_SHIP_EE:3896 unchanged); git log origin/exo on aletheia-core (stamp commits NF_SHIP_EE:3918–4090, exo tip 17a151e = ROW-92 producer at snapshot). Reconstructed stamps: census-row inception EE 2816* is reconstructed, as in every prior pass, and is the basis of the fully-present spans; row-item inceptions are the EE 3272 producer programme.
