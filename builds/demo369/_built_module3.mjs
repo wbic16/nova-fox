@@ -77153,6 +77153,122 @@ function row103SkyStep(realmId, ee) {
   return f;
 }
 // ROW103SOTO-END
+
+// ROW104TOTA-BEGIN
+// ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
+// presence -- the missing touch->sound (To) and
+// taste->shape (Ta) legs. Census (PACKET-5): Si/Sm
+// warmth is vertex colour rewritten in place on
+// sand-bearing chunks (applyThermalTint /
+// tintChunkGroup -- heat read as colour); So
+// sfx.warmBreath at the thermal field's own
+// firstWarm edge (the ground noticed you, once per
+// session); Ti thermalTick every 120 ms warms and
+// cools the field. Two legs were short:
+//   To -- M4_ROWS[104] stands seam:null ("no
+//   sand-contact edge event at the footstep seam
+//   (sand reads only in the tint pass); only the
+//   placement/melt seams touch sand, owned by row
+//   51/118"): the M4 pass searched for a footstep
+//   contact and found none, because presence is a
+//   standing-on, not a stepping. This row's own
+//   carrier is the presence field itself, read on
+//   its own integer measure -- the GRAIN-CARRIER
+//   precedent (Row 65, W-6) and Rows 98/103: a
+//   continuous field got its touch voice from the
+//   shipped impact envelopes at the field's own
+//   edges, with NO new table row, material, class
+//   or envelope, and the M4 record unforced.
+//   The presence's own integer measure is its
+//   twelfths of warmth: thermalWarmthAt at the
+//   fox's cell rises by THERMAL_WARM_PER_TICK
+//   (0.25) per 120 ms tick toward the ambient cap
+//   (1) while the fox stands on sand-bearing
+//   ground -- the ground taking the fox's weight,
+//   deepening twelfth by twelfth.
+//     To -- the shipped step envelope A8 on the
+//     sand's own material at each deepening of the
+//     fox's warmth by a twelfth: the warmed ground
+//     takes one step as the presence deepens. The
+//     material is sand through the shipped
+//     resolver: materialForBlockName("SANDSTONE")
+//     = M6 (earth/sand -- the material the grain
+//     carrier sounds and row 51's seam resolves;
+//     pitched only from the realm musical table
+//     inside impactRecipe -- never a hand pitch,
+//     never a hand hex).
+//     Ta -- the presence's own shape, through the
+//     M6 resolver itself: shapeRecipe("credit",
+//     {twelfths}) -> family ANGULAR, primitive
+//     shield-hex, verb FILL, its twelfths keyed to
+//     the same presence quantity (the fox's
+//     warmth, capped at the ambient cap for the
+//     measure; the warmth itself rides the frame
+//     uncapped). The frame is DRAWN, never
+//     data-only: row104RenderPresence (the runtime
+//     block at stepThermal) draws the ba2-104
+//     glyph with the fill height the frame's FILL
+//     measure, re-drawn at each twelfth change,
+//     fading over ROW104_FLASH_MS; the frame is
+//     recorded in row104PresenceLast and exposed
+//     by the presence104 play hook.
+//   The voice plays through the shipped
+//   kit.impactSound and counts in sfx.stats under
+//   its own counter (presenceSteps104), exactly as
+//   playGrainVoice counts grainTouches / grainGusts
+//   and playRow98Voice counts galaxySteps98. The
+//   first read only records the standing presence
+//   (the M4b row 9 precedent: the first board read
+//   records, never fires) -- a page load is not a
+//   presence deepened. Cooling sounds nothing: a
+//   step sounds only as presence deepens. Session
+//   memory only: no warmth, tint, eco or melt
+//   number moves -- the facts are read, never
+//   written. Pure (no DOM, no THREE): the caller
+//   supplies the fox's warmth, the field's held
+//   count and the kit; the render hook is called
+//   only where it exists (the runtime block).
+const ROW104_TOTA = { row: 104, legs: "To+Ta",
+  site: "the ExoSand thermal presence in stepThermal (the 120 ms thermalTick warming the sand-bearing field around the fox): row104PresenceStep fires on that tick after applyThermalTint, on the presence's own warmth-twelfth deepening edge (To), and its frame is drawn by row104RenderPresence as the ba2-104 FILL glyph (Ta)" };
+const ROW104_FLASH_MS = 600; // DERIVED: the presence glyph's fade -- the Row 88/106/112/113/119/125/127 window derivation (longer than the voice's own edge, short enough to clear before the next deepening crowds it)
+function row104SandMaterial() {
+  return materialForBlockName("SANDSTONE"); // sand -> M6, through the shipped block table
+}
+function row104PresenceFrame(foxWarmth, warmCells) {
+  if (typeof foxWarmth !== "number" || !isFinite(foxWarmth) || foxWarmth < 0) return null;
+  if (typeof warmCells !== "number" || !isFinite(warmCells) || warmCells < 0) return null;
+  const cells = Math.floor(warmCells);
+  const twelfths = Math.max(0, Math.min(12, Math.round(Math.min(foxWarmth, 1) * 12)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { warmth: foxWarmth, warmCells: cells, twelfths,
+    fill: rec.fill, filledSegments: rec.filledSegments, segments: rec.segments,
+    family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    appendages: rec.appendages, verb: "FILL", material: row104SandMaterial() };
+}
+function playRow104Voice(kit, leg) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const spec = leg === "to" ? { action: "A8", force: 0.2, counter: "presenceSteps104" } : null;
+  if (!spec) return null;
+  const mat = row104SandMaterial();
+  if (!mat) return null;
+  const r = kit.impactSound(mat, spec.action, spec.force);
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats[spec.counter] = (kit.stats[spec.counter] || 0) + 1;
+  return r;
+}
+let row104Twelfth = null;
+var row104PresenceLast;
+function row104PresenceStep(foxWarmth, warmCells) {
+  const f = row104PresenceFrame(foxWarmth, warmCells);
+  if (!f) return null;
+  if (row104Twelfth === null) { row104Twelfth = f.twelfths; row104PresenceLast = f; return f; }
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  if (f.twelfths > row104Twelfth) playRow104Voice(kit, "to");
+  if (f.twelfths !== row104Twelfth && typeof row104RenderPresence === "function") row104RenderPresence(f);
+  row104Twelfth = f.twelfths; row104PresenceLast = f;
+  return f;
+}
+// ROW104TOTA-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -77222,6 +77338,78 @@ function ba3CountTick(before, field) {
   }
   if (same) for (const k of before.cells.keys()) if (!field.cells.has(k)) xsSandWork.cooled++;
 }
+// ROW104-RUNTIME-BEGIN
+// ROW 104 (EE 4161): the presence frame's glyph.
+// Drawn from the presence itself -- row104PresenceStep
+// calls row104RenderPresence at each change of the
+// warmth twelfth (deepening or cooling), on the
+// standing 120 ms thermal tick inside stepThermal --
+// as a glyph over the canvas whose fill height is the
+// frame's FILL measure (Ta) and whose fill wears the
+// sand's own class accent through the shipped
+// resolvers (scentClassForBlock("SANDSTONE") =
+// S-EARTH, scentUiAccent; the Sm leg itself stands
+// census-credited on the tint pass and is not
+// re-booked here). The glyph stands at top:42%: the
+// bottom slots are taken in order (stride88 14%,
+// swing92 24%, strike93 34%, fold100 44%, touch106
+// 54%, fall112 64%, cross113 74%, travel119 84%),
+// threat125 sits at top:12%, hit127 at top:22% and
+// hitD2 at top:32%, so this row's glyph sits at
+// top:42% where no glyph stands. The glyph fades
+// over ROW104_FLASH_MS and row104StepPresence,
+// called beside stepThermal in the frame loop,
+// fades it. The frame is recorded in
+// row104PresenceLast and on the glyph's dataset,
+// exposed by the presence104 play hook. Session
+// memory only: nothing persists; no warmth or tint
+// state reads it except the frame's fill.
+let row104PresenceAt = null;
+let row104Glyph = null;
+function row104RenderPresence(frame) {
+  if (!frame || typeof document === "undefined" || !document.body) return frame;
+  let g = row104Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-104-glyph";
+    g.style.cssText = "position:fixed;left:50%;top:42%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-104-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row104Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  const fillEl = g.querySelector(".ba2-104-fill");
+  if (fillEl) {
+    const cls = typeof scentClassForBlock === "function" ? scentClassForBlock("SANDSTONE") : null;
+    const acc = cls && typeof scentUiAccent === "function" ? scentUiAccent(cls) : null;
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  row104PresenceAt = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+  return frame;
+}
+function row104StepPresence(now) {
+  const g = row104Glyph;
+  if (!g || row104PresenceAt === null) return;
+  const age = (Number(now) || 0) - row104PresenceAt;
+  if (!(age >= 0) || age >= ROW104_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW104_FLASH_MS);
+}
+function row104PresenceTick() {
+  return row104PresenceStep(thermalWarmthAt(xsThermalField, Math.floor(state.pos.x), Math.floor(state.pos.z)), xsThermalField.cells.size);
+}
+// ROW104-RUNTIME-END
 function stepThermal(now) {
   if (now - xsThermalAt < 120) return;
   xsThermalAt = now;
@@ -77237,6 +77425,7 @@ function stepThermal(now) {
     toast(BEAT_LINES["BEAT-warmsand"], 5000);
   }
   applyThermalTint();
+  if (typeof row104PresenceTick === "function") row104PresenceTick(); // ROW104 (EE 4161): the deepening presence sounds its own To step and draws its Ta frame (typeof-guarded, the shipped ba3SandWorkTick idiom: the BA-3/MELT rigs extract stepThermal with stub scopes)
   if (typeof ba3SandWorkTick === "function") ba3SandWorkTick(); // BA-3 (Ti): a standing sand-work counter re-reads on this 120 ms tick
 }
 function applyThermalTint() {
@@ -96139,6 +96328,7 @@ function animate() {
   if (state.foxVision && !playerInHall()) state.foxVision = false;
   banterObserveTick(now);
   stepThermal(now); // XS-1 (F-GAME-77): the thermal field rides the frame
+  row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -97726,7 +97916,8 @@ window.NOVA_FOX3 = {
   hit127: () => row127HitLast || null,
   hitD2: () => rowD2FlashLast || null,
   galaxy98: () => row98DriftLast || null,
-  sky103: () => row103SkyLast || null, // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  sky103: () => row103SkyLast || null,
+  presence104: () => row104PresenceLast || null, // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
