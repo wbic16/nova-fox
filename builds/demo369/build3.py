@@ -39,6 +39,12 @@ def read(p):
     return (HERE / p).read_text(encoding="utf-8")
 
 
+subprocess.run(["node", "--test", str(HERE / "sense-trials.test.mjs")], check=True)
+sense_source = read("sense-trials.mjs")
+sense_version = hashlib.sha256(sense_source.encode()).hexdigest()[:16]
+sense_module = re.sub(r"^export ", "", sense_source, flags=re.M)
+sense_boot = f'var signalFoxSense = installFoxSenses(sfx, SCENT_CLASSES, "nova.senses.{sense_version}." + playerName + ".");'
+
 three = read("assets/three.module.js")
 m = re.search(r"export\s*\{(.*)\};\s*$", three, re.S)
 assert m, "three export block not found"
@@ -414,7 +420,7 @@ parts = [
     "// ===== music core: bus, duck, state order, track map (source: music.js) =====",
     musiccore,
     "// ===== game (source: game3.js) =====",
-    music_js + read("game3.js"),
+    "\n".join([sense_module, music_js + read("game3.js"), sense_boot]),
     "// ===== telemetry: the game reports its own exploration (source: telemetry.js) =====",
     telemetry,
 ]

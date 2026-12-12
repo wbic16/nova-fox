@@ -30,7 +30,20 @@ const BUILD3_LITERAL = `    PART_NAMES = ["three", "wasm-core", "narration", "in
 // build3.py with the EE 4061 NF-PART-TABLE blocks lifted and the PART_NAMES
 // literal put back at its Lite-branch site: byte-identical to the pre-item
 // producer when the hoist and the write are the only change.
+// Preserve the original KF-10 and BA2-4 hashes. Undo only the two exact
+// sense-trial edits before reconstructing the historical producer.
+const senseSetup = [
+  "subprocess.run([\"node\", \"--test\", str(HERE / \"sense-trials.test.mjs\")], check=True)",
+  "sense_source = read(\"sense-trials.mjs\")",
+  "sense_version = hashlib.sha256(sense_source.encode()).hexdigest()[:16]",
+  "sense_module = re.sub(r\"^export \", \"\", sense_source, flags=re.M)",
+  "sense_boot = f'var signalFoxSense = installFoxSenses(sfx, SCENT_CLASSES, \"nova.senses.{sense_version}.\" + playerName + \".\");'",
+  "",
+  "",
+].join("\n");
 export function restorePartTable(b) {
+  b = b.replace(senseSetup, "")
+       .replace("    \"\\n\".join([sense_module, music_js + read(\"game3.js\"), sense_boot]),", '    music_js + read("game3.js"),');
   if (!b.includes("# NF-PART-TABLE-BEGIN")) return b;
   let t = b.replace(/# NF-PART-TABLE-BEGIN[\s\S]*?# NF-PART-TABLE-END\n\n/, "");
   t = t.replace(/# NF-PART-TABLE-WRITE-BEGIN[\s\S]*?# NF-PART-TABLE-WRITE-END\n/, "");
