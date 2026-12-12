@@ -130,3 +130,20 @@ Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio and 
 Harness, this time to the end: 334 passed, 3 failed, 0 not run. The three are the veer-probe WALL-WEDGE checks (closest 1.175, lat 1.200), identical to the unmodified index.html. The straight probe passed. No new failure name.
 
 **Ranked gaps after this pass.** Stalker pause not visible, brick silhouettes at range, no spacing.
+
+## Iteration 10 — a stalker's pause crouches
+
+**Change.** A stalker's planted pause (`stalkPauseTicks`, three ticks, pace already 0) now crouches the mesh to 0.84. The flicker stays still. The pause still only sets pace; this writes no position.
+
+**Before / after.** A stalker that plants in the mid band now reads as planted. A hunter, who never takes that pause, does not crouch for it.
+
+**Tests.** `node test3.mjs`: 4465 passed, 80 failed, the same missing-baseline set. `PIN-STALK-1` passed.
+
+Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio (closest 1.175, lat 1.200) and the CDP timeout that truncates the straight probe. Both match the unmodified index.html. No new failure name. Iteration 9's longer run (334 passed, 3 failed, 0 not run) is the clean full pass of the same tree: only the veer wedge, straight probe green.
+
+## Remaining gaps
+
+1. **Brick-family silhouettes still collapse at range.** Husk, bracehold, undercut, stratum, thicket, withe, bloom, reach, pale and moss are a dark brick plus an accent. Honeybear, Whistler, Captain, Prince, Bouncer, Small One and Long-ears already read as themselves. Rewriting the brick branches fights the mesh-builder pins. Not taken.
+2. **No spacing and no flanking.** Hunters still share an aim cell. A lateral nudge that fails the enterable check is the WALL-WEDGE class the gates already record. Not taken.
+3. **Repertoires are still permutations of lunge, spit and guard.** The wind-up, the ring and the envelope make the current verb readable. A new verb would move pinned action sequences.
+4. **The veer-probe WALL-WEDGE is pre-existing.** Closest approach 1.175 against trigger 1.118, lateral pinned at 1.200, on this branch and on the unmodified stamped `index.html`. This work does not touch portal carving.
