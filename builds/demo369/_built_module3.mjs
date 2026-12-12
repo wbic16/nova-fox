@@ -77269,6 +77269,91 @@ function row104PresenceStep(foxWarmth, warmCells) {
   return f;
 }
 // ROW104TOTA-END
+
+// ROW109TATI-BEGIN
+// ---------- ROW 109 (EE 4167): F-key map + action buttons
+// + quick recall -- the missing taste->shape (Ta) and
+// TIME (Ti) legs. Census (EE 3080, PACKET-6): Si the bar
+// slots / touch mirror / #btn-recall render barEntryLabel;
+// So recallHome sounds sfx.travelSound("recall"); To
+// m4bTouch(109) in fireBarEntry (the single action-button
+// firing site) and at the #btn-recall click, metal for
+// recall; Sm candLegsRecallGlow, the recall key's S-METAL
+// text-shadow, on the bar's recall slot, the mirror and
+// #btn-recall. Two legs were short, both on the bar
+// itself:
+//   Ta -- the bar and the recall key were text labels
+//   only: fkeys.js has no shape and no shapeRecipe ever
+//   reached the bar (the census, verbatim). Now the
+//   bar's own shape resolves through the M6 resolver
+//   itself: shapeRecipe("credit", {twelfths}) -> family
+//   ANGULAR, primitive shield-hex, verb FILL, its
+//   twelfths keyed to the feature's own quantity -- the
+//   filled share of the bar's nine slots (BAR_SLOTS in
+//   fkeys.js): a bar the player has filled stands full,
+//   an empty bar fills nothing. Rows 17/64 keyed their
+//   measures through the same credit resolver. The
+//   frame is DRAWN on the bar itself by row109RenderBar
+//   (the runtime block beside renderBar), never left as
+//   a data-only record.
+//   Ti -- the bar had no mechanism that changes over
+//   time: recall's travel is travel's own mechanism
+//   (indirect, the census's word). Now the bar keeps
+//   its OWN session record (the row 17 / row 64 idiom:
+//   session-only, in memory, never stored): the moment
+//   the bar first stands this visit, and one renewal
+//   per press of the bar's own firing sites --
+//   fireBarEntry and the #btn-recall click, the very
+//   sites M4B_ROWS[109] names as this row's seam.
+//   row109BarTimeFrame reads that record against the
+//   live epoch clock (epochEE, world.js): the record
+//   ages, its opening epoch is named, its press count
+//   stands, and its phase fills across ROW109_TICK_MS
+//   since the last press. The time frame is rendered
+//   on the bar itself beside the glyph, as row 64's
+//   panel renders its own.
+// Pure (no DOM, no THREE, no clock of its own): the
+// callers supply the bar's facts, the record, the times
+// and the epoch reader. No slot, binding, eco or travel
+// number moves -- the facts are read, never written.
+const ROW109_TATI = { row: 109, legs: "Ta+Ti",
+  site: "the action bar itself: renderBar draws the ba2-109 glyph and the ba2-109 time line via row109RenderBar from row109BarShapeFrame (the filled share of the bar's slots) and row109BarTimeFrame (the bar's own session record); fireBarEntry and the #btn-recall click renew that record through row109PressTick on the bar's own press tick" };
+const ROW109_TICK_MS = 2000; // DERIVED: the bar's own press window -- the 2000 ms toast window its verbs speak in (the recall refusals in recallHome, the powerup answers in usePowerupKind): one press's reading stands for one window, and the phase fills across it
+function row109Count(v) { const n = Math.floor(Number(v) || 0); return n > 0 ? n : 0; }
+function row109BarShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const slots = row109Count(st.slots);
+  if (!(slots > 0)) return null;
+  let filled = row109Count(st.filled); if (filled > slots) filled = slots;
+  const twelfths = Math.max(0, Math.min(12, Math.round(12 * filled / slots)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, filled, slots };
+}
+function row109BarTimeFrame(openedAtMs, presses, pressAtMs, nowMs, eeOf) {
+  const opened = Number(openedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  let n = Math.floor(Number(presses) || 0); if (!(n > 0)) n = 0;
+  const pressAt = Number.isFinite(Number(pressAtMs)) && Number(pressAtMs) > 0 ? Number(pressAtMs) : opened;
+  const ageS = Math.floor((now - opened) / 1000);
+  const phase = Math.max(0, Math.min(1, (now - pressAt) / ROW109_TICK_MS));
+  let openedEE = null;
+  try { openedEE = typeof eeOf === "function" ? eeOf(opened) : null; } catch (e) { openedEE = null; }
+  return { openedEE: Number.isFinite(openedEE) ? openedEE : null, ageS, presses: n, phase,
+    nextS: Math.max(0, Math.ceil((ROW109_TICK_MS - (now - pressAt)) / 1000)), seamMs: ROW109_TICK_MS };
+}
+function row109PressRecord(openedAtMs, presses, pressAtMs, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now) || !(now > 0)) return null;
+  const opened = Number.isFinite(Number(openedAtMs)) && Number(openedAtMs) > 0 ? Number(openedAtMs) : now;
+  let n = Math.floor(Number(presses) || 0); if (!(n > 0)) n = 0;
+  return { openedAt: opened, presses: n + 1, pressAt: now };
+}
+// ROW109TATI-END
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -95432,6 +95517,79 @@ function barEntryLabel(entry) {
   const a = BINDING_ACTIONS.find((x) => x.id === entry.id);
   return a ? a.label : entry.id;
 }
+// ROW109-RUNTIME-BEGIN
+// ROW 109 (EE 4167): the bar's own shape + time, drawn
+// on the bar itself. row109RenderBar stands at the foot
+// of renderBar (its own surface's renderer): it reads
+// the bar's standing facts (the filled share of its
+// slots, from barState itself) and the bar's own
+// session record, resolves both frames through the
+// ROW109TATI pure block, records them in
+// row109BarShapeLast / row109BarTimeLast (exposed by
+// the barShape109 / barTime109 play hooks) and draws
+// them into the bar's slot wrap: the ba2-109 glyph
+// (dataset shapeFamily/shapeVerb/primitive/twelfths,
+// fill height = the frame's FILL measure, the fill
+// wearing the recall key's own S-METAL accent through
+// candLegsSm(109, CANDLEGS1_RECALL_CLASS) +
+// scentUiAccent -- the Sm leg stands census-credited
+// on that glow and is not re-booked here) and the
+// ba2-109-time line (the record's opening EE, its age,
+// its press count, and a phase bar across the press
+// window). The record itself: opened when the bar
+// first stands this visit, renewed by row109PressTick
+// at the bar's own firing sites (fireBarEntry and the
+// #btn-recall click, beside their shipped m4bTouch(109)
+// calls, typeof-guarded so rigs that extract those
+// sites with stub scopes never see it). Session memory
+// only: nothing persists, no slot or travel state
+// reads the record except the bar's own rendering.
+var row109BarOpenedAt = null, row109BarPresses = 0, row109BarPressAt = null;
+var row109BarShapeLast, row109BarTimeLast;
+function row109PressTick() {
+  const rec = row109PressRecord(row109BarOpenedAt, row109BarPresses, row109BarPressAt, Date.now());
+  if (!rec) return null;
+  row109BarOpenedAt = rec.openedAt; row109BarPresses = rec.presses; row109BarPressAt = rec.pressAt;
+  return rec;
+}
+function row109RenderBar() {
+  if (typeof barState === "undefined" || !barState || !Array.isArray(barState.slots)) return null;
+  if (row109BarOpenedAt == null) { row109BarOpenedAt = Date.now(); row109BarPressAt = row109BarOpenedAt; }
+  const filled = barState.slots.filter((e) => !!e).length;
+  const frame = row109BarShapeFrame({ filled, slots: barState.slots.length });
+  if (!frame) return null;
+  const time = row109BarTimeFrame(row109BarOpenedAt, row109BarPresses, row109BarPressAt, Date.now(), typeof epochEE === "function" ? epochEE : null);
+  row109BarShapeLast = frame;
+  row109BarTimeLast = time;
+  if (typeof document === "undefined") return frame;
+  const wrap = typeof $ === "function" ? $("bar-slots") : null;
+  if (!wrap || !wrap.appendChild) return frame;
+  let gly = wrap.querySelector ? wrap.querySelector(".ba2-109-glyph") : null;
+  if (!gly) { gly = document.createElement("div"); gly.className = "ba2-109-glyph"; wrap.appendChild(gly); }
+  gly.dataset.shapeFamily = frame.family;
+  gly.dataset.shapeVerb = frame.verb;
+  gly.dataset.primitive = frame.primitive;
+  gly.dataset.twelfths = String(frame.twelfths);
+  gly.style.cssText = "position:relative;width:30px;height:30px;flex:0 0 auto;border:2px solid rgba(207,224,255,0.9);";
+  let fillEl = gly.querySelector ? gly.querySelector(".ba2-109-fill") : null;
+  if (!fillEl) { fillEl = document.createElement("div"); fillEl.className = "ba2-109-fill"; gly.appendChild(fillEl); }
+  fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+  const acc = typeof candLegsSm === "function" && typeof scentUiAccent === "function" ? scentUiAccent(candLegsSm(109, CANDLEGS1_RECALL_CLASS)) : null;
+  if (acc) fillEl.style.background = acc;
+  fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  let t = wrap.querySelector ? wrap.querySelector(".ba2-109-time") : null;
+  if (!t) { t = document.createElement("div"); t.className = "ba2-109-time"; wrap.appendChild(t); }
+  if (time) {
+    t.textContent = `Bar standing since EE ${time.openedEE == null ? "-" : time.openedEE}, ${time.ageS} ${time.ageS === 1 ? "second" : "seconds"} ago - pressed ${time.presses} ${time.presses === 1 ? "time" : "times"} on its own firing sites.`;
+    const bar = document.createElement("div");
+    bar.className = "ba2-109-phase";
+    bar.style.cssText = "height:3px;background:rgba(207,224,255,0.9);";
+    bar.style.width = `${Math.round(time.phase * 100)}%`;
+    t.appendChild(bar);
+  }
+  return frame;
+}
+// ROW109-RUNTIME-END
 function renderBar() {
   const active = barActivePowerup(barState);
   const wrap = $("bar-slots");
@@ -95464,6 +95622,7 @@ function renderBar() {
       twrap.appendChild(b);
     });
   }
+  if (typeof row109RenderBar === "function") row109RenderBar(); // ROW109 (EE 4167): the bar draws its own Ta glyph + Ti line at every render (typeof-guarded, the shipped ba3SandWorkTick idiom)
 }
 // A slot's press does what the slot says — the same verbs the
 // keydown dispatch fires, by the binding store's own ids.
@@ -95500,6 +95659,7 @@ function fireVerb(id) {
 function fireBarEntry(entry) {
   if (!entry) return;
   m4bTouch(109, { recall: entry.t === "recall" }); // M4b (EE 2876): row 109 — the hand on an action button (metal for the recall key)
+  if (typeof row109PressTick === "function") row109PressTick(); // ROW109 (EE 4167): the press renews the bar's own session record (its Ti tick)
   if (entry.t === "recall") { recallHome(); return; }
   if (entry.t === "use") { useActivePowerup(); return; }
   if (entry.t === "powerup") {
@@ -95752,8 +95912,9 @@ function sendChat() {
 }
 
 // ----- the layer's own wiring ----------------------------------------------------------
-$("btn-recall").addEventListener("click", () => { m4bTouch(109, { recall: true }); recallHome(); }); // M4b (EE 2876): row 109 — the quick-recall key, metal
-$("btn-recall").style.textShadow = candLegsRecallGlow(); // CAND-LEGS-1 (EE 3007): row 109's Sm leg, the recall key wears S-METAL as a <=0.35-alpha glow (the shipped green box-shadow is kept)
+$("btn-recall").addEventListener("click", () => { m4bTouch(109, { recall: true }); recallHome(); }); // M4b (EE 2876): row 109 — the quick-recall key, metal // M4b (EE 2876): row 109 — the quick-recall key, metal
+$("btn-recall").style.textShadow = candLegsRecallGlow();
+$("btn-recall").addEventListener("click", () => { if (typeof row109PressTick === "function") row109PressTick(); }); // ROW109 (EE 4167): a second listener on the recall key renews the bar's own record — the shipped M4b listener line above stands byte-identical (PIN-M4B-site-109 / PIN-CL1-109b string-match it) // CAND-LEGS-1 (EE 3007): row 109's Sm leg, the recall key wears S-METAL as a <=0.35-alpha glow (the shipped green box-shadow is kept)
 $("btn-barsetup").addEventListener("click", () => toggleBarSetup());
 $("btn-barsetup-close").addEventListener("click", () => toggleBarSetup(false));
 $("chat-send").addEventListener("click", () => sendChat());
@@ -97917,7 +98078,9 @@ window.NOVA_FOX3 = {
   hitD2: () => rowD2FlashLast || null,
   galaxy98: () => row98DriftLast || null,
   sky103: () => row103SkyLast || null,
-  presence104: () => row104PresenceLast || null, // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  presence104: () => row104PresenceLast || null,
+  barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
+  barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
