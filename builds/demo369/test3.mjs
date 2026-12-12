@@ -24177,7 +24177,8 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
       const rem = surplus(stackGame.split("\n"), prevGame.split("\n")).filter((l) => !/NF_SHIP_EE:/.test(l)), add = surplus(prevGame.split("\n"), stackGame.split("\n")).filter((l) => !/NF_SHIP_EE:/.test(l));
       const exact = (rem.length === 0 && add.length === 0) || rem.length === 1 && add.length === 1 && rem[0] === '  const st = m.boss ? m.boss.state : "guard";' && add[0] === '  const st = m.boss ? m.boss.state : "patrol";';
       // producer re-pin EE 3911 (ROW-96-SM): tryStrike's dodge line now routes its popup colour through scatterDodgeScent (the row 96 Sm leg, accounted by PIN-R96-0..5/G); the byte-compare below measures that one line normalised back to the shipped literal call — every other byte of tryStrike must still match.
-      const fns = ["function proximityTarget(", "function stepProximityAuto(", "function strikeTarget(", "function tryStrike("].every((sig) => { const a = funcSrc(stackGame, sig); let b = funcSrc(gameGD, sig); if (sig === "function tryStrike(") b = b.replace(/damagePopup\(SMALLONE_DODGE_POPUP, \(typeof scatterDodgeScent.*/, 'damagePopup(SMALLONE_DODGE_POPUP, "#d8f4ff");'); return a.length > 100 && a === b; });
+      // producer re-pin EE 4096 (ROW-93-SMTA): stepProximityAuto's strike line now fires row93StrikeFire before handing its target to tryStrike (the row 93 Sm+Ta legs, accounted by PIN-R93-0..4/G); the byte-compare below measures that one call normalised back to the shipped line — every other byte of stepProximityAuto must still match.
+      const fns = ["function proximityTarget(", "function stepProximityAuto(", "function strikeTarget(", "function tryStrike("].every((sig) => { const a = funcSrc(stackGame, sig); let b = funcSrc(gameGD, sig); if (sig === "function tryStrike(") b = b.replace(/damagePopup\(SMALLONE_DODGE_POPUP, \(typeof scatterDodgeScent.*/, 'damagePopup(SMALLONE_DODGE_POPUP, "#d8f4ff");'); if (sig === "function stepProximityAuto(") b = b.replace(/try \{ if \(typeof row93StrikeFire === "function"\) row93StrikeFire\(target, now\); tryStrike\(\{ target \}\); \}/, 'try { tryStrike({ target }); }'); return a.length > 100 && a === b; });
       if (!exact || !fns) return false;
       // reach: weapon range 4.4 blocks = 2.2 cells < the attach radius 6: stand a fox on the rounds' own ground and check attach precedes reach
       const { s, g } = mk(); const fox = cellFox(21, 17);
@@ -25487,6 +25488,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-R92-BG (guard on baseline): pristine demo368 PASSES PIN-R92-G (the shipped preference legs are the same on both trees)",
       !failed.has("PIN-R92-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R92-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+
+// --- ROW-93-SMTA (EE 4096): PIN-R93-* -- true proximity
+// auto-attack (row 93): smell->colour and taste->shape
+// legs, pre-registered ---
+// The pins live in row93smta-pins.mjs (the row92smta-pins.mjs
+// precedent). They run on this tree (all must pass) and on
+// pristine demo368, the base this item builds on. demo368 gets
+// no added file. There every leg pin (0-4) must FAIL by name
+// and the GUARD must PASS.
+{
+  const { runRow93SmTa } = await import("./row93smta-pins.mjs");
+  const R = await runRow93SmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow93SmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R93-0", "PIN-R93-1", "PIN-R93-2", "PIN-R93-3", "PIN-R93-4"];
+    check("PIN-R93-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R93-BG (guard on baseline): pristine demo368 PASSES PIN-R93-G (the shipped auto-attack legs are the same on both trees)",
+      !failed.has("PIN-R93-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R93-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

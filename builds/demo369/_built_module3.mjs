@@ -72795,6 +72795,90 @@ function row92SwingShapeFrame(input) {
 }
 // ROW92SMTA-END
 
+// ROW93SMTA-BEGIN
+// ---------- ROW 93 (EE 4096): True proximity auto-attack
+// -- the missing smell->colour (Sm) and taste->shape
+// (Ta) legs. Census (PACKET-5): Si/So/To/Ti present
+// on the attack's own seams -- the swing and its hit
+// popups when stepProximityAuto hands its target to
+// tryStrike (Si); the strike's own sounds (So); the
+// strike's contact at the landed blow the tick swung
+// (To); the cadence timer on lastProxAt and the
+// faced-yield windows (Ti). Two legs were short:
+//   Sm -- nothing gave the auto-swing a colour of
+//   its own. The attack's own subject is the target
+//   the tick chose: the kind it strikes at.
+//   GROK-1B's kind table names that kind's class --
+//   so the strike resolves that class through the
+//   kind resolver (no new kind-table row) and wears
+//   the hex from SCENT_CLASSES itself, never
+//   hand-written, never a state-marked class --
+//   fired at the attack itself, in stepProximityAuto
+//   on the line handing its target to tryStrike.
+//   Rejected: a block or surface class (the attack
+//   strikes at a kind, not a block or a surface),
+//   the fox's own player-form (no kind is the fox),
+//   and firing only at the landed contact (that is
+//   Row 92's narrower site: the preference's legs
+//   ride the blow that connects, while this row is
+//   the attack itself -- a true auto-attack swings
+//   whether the blow lands, is dodged, or glances
+//   off a shuttered heart, and its colour and shape
+//   belong to the swing the tick made).
+//   Ta -- no shape of the auto-swing stood anywhere
+//   either. Now the strike's own shape is resolved
+//   through the M6 resolver: the monster recipe for
+//   the struck-at kind -> its own family, primitive
+//   and silhouette key (the Row 83 precedent for a
+//   kind-keyed monster frame). The verb is FILL, its
+//   measure keyed through that same resolver's
+//   twelfths to the feature's own quantity: the
+//   proximity the tick closed -- the target's
+//   distance inside proximityTarget's own radius
+//   (one twelfth per twelfth of the radius closed;
+//   a point-blank target fills the frame, a target
+//   at the radius edge fills one twelfth; the
+//   distance and radius ride the frame). TURN (a
+//   token's facing), SHRINK (consumed/eaten), NOTCH
+//   (stale/owed), SPLIT (broken/spent) are not
+//   strike states. No sixth verb. The frame is a
+//   RENDERING measure only: no cadence, target or
+//   strike number moves -- the facts are read,
+//   never written. Pure (no DOM, no THREE, no
+//   clock): the caller supplies the strike's facts.
+const ROW93_SMTA = { row: 93, legs: "Sm+Ta",
+  site: "stepProximityAuto: the tick fires row93StrikeFire at its own strike, on the line handing its target to tryStrike; drawn by row93StepStrike beside row92StepSwing" };
+const ROW93_FLASH_MS = 500; // DERIVED: the strike glyph's fade -- the proximity tick's own cadence (PROX_AUTO_MS), so one glyph stands per cadence slot at most
+function row93StrikeScentClass(kind) {
+  if (typeof kind !== "string" || !kind) return null;
+  const cls = scentClassFor(kind);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row93StrikeHex(kind) {
+  const cls = row93StrikeScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row93StrikeShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.kind !== "string" || !st.kind) return null;
+  if (typeof st.dist !== "number" || !isFinite(st.dist) || st.dist < 0) return null;
+  if (typeof st.range !== "number" || !isFinite(st.range) || st.range <= 0) return null;
+  if (st.dist > st.range) return null;
+  const cls = row93StrikeScentClass(st.kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + st.kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const filledSegments = Math.min(12, Math.max(1, Math.round(12 * (1 - st.dist / st.range))));
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row93StrikeHex(st.kind),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    dist: st.dist, range: st.range, kind: st.kind };
+}
+// ROW93SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -86730,6 +86814,85 @@ function row92StepSwing(now) {
 }
 // ROW92-RUNTIME-END
 
+// ROW93-RUNTIME-BEGIN
+// ROW 93 (EE 4096): the auto-attack's own-class glyph.
+// Fired from stepProximityAuto -- the row's own event,
+// the tick's strike itself, on the line handing its
+// target to tryStrike -- keyed to the kind the tick
+// strikes at and to the proximity it closed, and drawn
+// over the canvas as a glyph wearing that kind's class
+// hex as its fill (Sm) with the fill height the frame's
+// FILL measure (Ta). The glyph stands for
+// ROW93_FLASH_MS and row93StepStrike, called beside
+// row92StepSwing in the frame loop, fades and hides it.
+// The frame is recorded in row93StrikeLast and on the
+// glyph's dataset, exposed by the strike93 play hook.
+// Session memory only: nothing persists; no cadence,
+// target or strike state reads it except the frame's
+// fill. The distance and radius are proximityTarget's
+// own read, recomputed at the strike: the horizontal
+// distance to the target, and the radius the tick's
+// own target read used (the weapon's range, or the
+// bare 4.4).
+const ROW93_SEAMS = {};
+let row93StrikeAt = null;
+var row93StrikeLast;
+let row93Glyph = null;
+function row93RenderStrike(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row93Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-93-glyph";
+    g.style.cssText = "position:fixed;left:50%;bottom:34%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-93-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row93Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-93-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row93StrikeFire(target, now) {
+  if (!target || typeof target.kind !== "string" || !target.kind) return null;
+  const tp = monsterWorldPos(target);
+  const dist = Math.hypot(tp.x - state.pos.x, tp.z - state.pos.z);
+  const weapon = state.weapon === "lance" ? ITEM_DEFS.lance
+    : state.weapon === "sword" ? ITEM_DEFS.sword : null;
+  const range = weapon ? weapon.range : 4.4;
+  const frame = row93StrikeShapeFrame({ kind: target.kind, dist, range });
+  if (!frame) return null;
+  ROW93_SEAMS[93] = (ROW93_SEAMS[93] || 0) + 1;
+  row93StrikeAt = Number(now) || 0;
+  row93StrikeLast = frame;
+  row93RenderStrike(frame);
+  return frame;
+}
+function row93StepStrike(now) {
+  const g = row93Glyph;
+  if (!g || row93StrikeAt === null) return;
+  const age = (Number(now) || 0) - row93StrikeAt;
+  if (!(age >= 0) || age >= ROW93_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW93_FLASH_MS);
+}
+// ROW93-RUNTIME-END
+
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
   m4Touch(55, c); m4Touch(45, c);
@@ -86954,7 +87117,7 @@ function stepProximityAuto(now) {
   if (td > 0 && (tdx * -Math.sin(state.yaw) + tdz * -Math.cos(state.yaw)) > 0.5 * td) { lastProxAt = now; return; }
   lastProxAt = now;
   m4AutoSwing = true; // M4 (EE 2869): row 92's distinct call site — the proximity tick marks its swing
-  try { tryStrike({ target }); } finally { m4AutoSwing = false; }
+  try { if (typeof row93StrikeFire === "function") row93StrikeFire(target, now); tryStrike({ target }); } finally { m4AutoSwing = false; }
 }
 
 function tryStrike(opts = {}) {
@@ -94637,6 +94800,7 @@ function animate() {
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
+  row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
   renderFrame(now, dt);
 }
 
@@ -96031,7 +96195,8 @@ window.NOVA_FOX3 = {
   chirp83: () => row83ChirpLast || null,
   capture85: () => row85CaptureLast || null,
   stride88: () => row88StepLast || null,
-  swing92: () => row92SwingLast || null, // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  swing92: () => row92SwingLast || null,
+  strike93: () => row93StrikeLast || null, // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
