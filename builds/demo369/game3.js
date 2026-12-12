@@ -2764,6 +2764,83 @@ function row79FlickShapeFrame(input) {
 }
 // ROW79SMTA-END
 
+// ROW82SMTA-BEGIN
+// ---------- ROW 82 (EE 4069): Snapshot / persistence
+// engine -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-4): Si/So/To/Ti
+// present on the feature's own seams -- the Q6 surfaces
+// read snapshotIndex ("Where the fox has fallen" on the
+// deathrecord surface, the report's crossings/falls
+// lines) (Si); the snapshot act sounds at each write
+// through the M5 save seam (So); the snapshot taken
+// touches through the M4 row (To; M4_ROWS[82]: fam
+// M4-F6, action A4, mat "blockname:GLASS", force 0.4 --
+// the glass shutter); the index grows per bench / death
+// / cross / rung / quest act and the surfaces re-read
+// it (Ti, thin). Two legs were short:
+//   Sm -- no scent of the snapshot's own stood anywhere:
+//   no row-82 assignment exists. The snapshot's own
+//   material is the one its touch already names: glass
+//   (the shutter). GROK-1B's block table names GLASS
+//   S-COLD -- so the snapshot resolves that class
+//   through scentClassForBlock("GLASS") (no new
+//   block-table row) and wears the hex from
+//   SCENT_CLASSES itself, never hand-written, never a
+//   state-marked class -- fired at the snapshot itself,
+//   in recordSnapshot, beside So and To. Rejected: a
+//   kind class (the snapshot has no kind -- it is not a
+//   monster), a surface class (no surface entry names
+//   the snapshot, and none is invented), and the
+//   S-DANGER hit-heat the death surface also reads
+//   (a shared state overlay, not this row's event).
+//   Ta -- no shape of the snapshot stood anywhere
+//   either. Now the snapshot's own shape is resolved
+//   through the M6 resolver: the credit recipe ->
+//   family ANGULAR, primitive "shield-hex", the
+//   facet-ring appendage -- the held-token grammar of a
+//   record kept. The verb is FILL, its measure keyed
+//   through that same resolver as rows 61/64 key
+//   theirs: the feature's own quantity -- the snapshot
+//   index's own growth (one twelfth per snapshot
+//   taken, capped at twelve; the count itself rides
+//   the frame uncapped). TURN (a token's facing),
+//   SHRINK (consumed/eaten), NOTCH (stale/owed),
+//   SPLIT (broken/spent) are not snapshot states. No
+//   sixth verb. The frame is a RENDERING measure only:
+//   no entry, index, outbox or session number moves --
+//   the facts are read, never written. Pure (no DOM,
+//   no THREE, no clock): the caller supplies the
+//   snapshot's facts.
+const ROW82_SMTA = { row: 82, legs: "Sm+Ta", kind: "snapshot",
+  site: "recordSnapshot: the snapshot taken, drawn in the coinfloat layer by row82DrawSnapshot" };
+const ROW82_SNAP_BLOCK = "GLASS"; // the row's own M4 material (blockname:GLASS, the glass shutter)
+const ROW82_TRIGGERS = ["bench", "death", "cross", "rung", "quest"]; // every trigger recordSnapshot is called with in the tree
+function row82SnapshotScentClass() {
+  const cls = scentClassForBlock(ROW82_SNAP_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row82SnapshotHex() {
+  const cls = row82SnapshotScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row82SnapshotShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.count !== "number" || !isFinite(st.count) || Math.floor(st.count) !== st.count || st.count < 1) return null;
+  if (typeof st.trigger !== "string" || ROW82_TRIGGERS.indexOf(st.trigger) < 0) return null;
+  const cls = row82SnapshotScentClass();
+  if (!cls) return null;
+  const twelfths = Math.min(12, st.count);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row82SnapshotHex(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    count: st.count, trigger: st.trigger };
+}
+// ROW82SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -6626,11 +6703,54 @@ if (!Array.isArray(snapshotIndex)) snapshotIndex = [];
 let discoveryState = loadDiscoveryState(LS.get("nova-phox-discovery", null));
 function persistSnapshots() { LS.set("nova-phox-snapshots", snapshotIndex); }
 function persistDiscovery() { LS.set("nova-phox-discovery", discoveryState); }
+// ROW82 (EE 4069): the last snapshot's Sm+Ta frame,
+// recorded in recordSnapshot at the snapshot itself and
+// drawn in the coinfloat layer (see the ROW82SMTA pure
+// block): a shield-hex glyph in the snapshot's own
+// S-COLD class colour, filled from the bottom by the
+// index's own growth. Session record only, in memory,
+// never stored (the index itself persists as shipped).
+var row82SnapshotLast;
+function row82DrawSnapshot(frame) {
+  if (!frame) return null;
+  row82SnapshotLast = frame;
+  if (typeof document === "undefined") return frame;
+  const layer = typeof $ === "function" ? $("coinfloat") : null;
+  if (!layer) return frame;
+  const el = document.createElement("div");
+  el.className = "coinfloat snap82-float";
+  el.dataset.shapeFamily = frame.family;
+  el.dataset.shapeVerb = frame.verb;
+  el.dataset.primitive = frame.primitive;
+  el.dataset.scentClass = frame.scentClass;
+  const g = typeof m6FloaterGlyph === "function" ? m6FloaterGlyph(frame) : null;
+  if (g) {
+    const gl = document.createElement("span");
+    gl.className = "coinfloat-glyph";
+    gl.title = frame.primitive || "";
+    gl.style.display = "inline-block";
+    gl.style.width = "11px"; gl.style.height = "11px";
+    gl.style.marginRight = "6px"; gl.style.verticalAlign = "-1px";
+    if (g.borderRadius !== "none") gl.style.borderRadius = g.borderRadius;
+    if (g.clipPath !== "none") gl.style.clipPath = g.clipPath;
+    const r = (frame.hex >> 16) & 255, gg = (frame.hex >> 8) & 255, b = frame.hex & 255;
+    gl.style.background = `linear-gradient(to top, rgba(${r},${gg},${b},0.9) ${g.fillPct}%, rgba(${r},${gg},${b},0.22) ${g.fillPct}%)`;
+    el.appendChild(gl);
+  }
+  el.appendChild(document.createTextNode(`snapshot ${frame.count}`));
+  const accent = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  if (accent) el.style.borderBottom = `2px solid ${accent}`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 2100);
+  return frame;
+}
 function recordSnapshot(trigger) {
   const entry = { trigger, ee: currentEE(Date.now()), playerName,
     playerNumber: (typeof eco !== "undefined" && eco && eco.entitlement) ? eco.entitlement.purchaseNumber : null,
     realm: state.realm, x: state.pos.x, y: state.pos.y, z: state.pos.z };
   snapshotIndex = pushSnapshot(snapshotIndex, entry);
+  const frame82 = row82SnapshotShapeFrame({ count: snapshotIndex.length, trigger }); // ROW82 (EE 4069): the snapshot's own Sm+Ta frame, keyed to the index's new length
+  if (frame82) row82DrawSnapshot(frame82);
   m4Touch(82, {}); // M4 (EE 2869): row 82 — the snapshot taken
   persistSnapshots();
   m5Seam(82, "ui", "save"); // M5 (EE 2869) row 82: the snapshot act sounds at each snapshot write
@@ -25625,7 +25745,8 @@ window.NOVA_FOX3 = {
   licenseShape61: () => row61LicenseShapeLast || null,
   sandWorkShape64: () => row64SandWorkShapeLast || null, // ROW64 (EE 4052): the Ta frame the sand-work panel resolves, readable in play
   riftCross74: () => row74CrossingLast || null, // ROW74 (EE 4057): the Sm+Ta frame the far ring resolves at a crossing, readable in play
-  princeFlick79: () => row79FlickLast || null, // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  princeFlick79: () => row79FlickLast || null,
+  snapshot82: () => row82SnapshotLast || null, // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
