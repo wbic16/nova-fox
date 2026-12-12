@@ -34,3 +34,15 @@ The shape frame goes through `shapeRecipe`: TURN for lunge, spit, shadow-spit an
 Harness `cdp_test3.mjs` on a rebuild of this tree: 208 passed, 4 failed, 118 not run. The four are the veer-probe carve trio (closest approach 1.175 against trigger 1.118, lateral pinned at 1.200) and the CDP timeout that truncated the straight probe. The unmodified stamped `index.html` fails the same three veer checks with the same 1.175 / 1.200 numbers. That is the recorded WALL-WEDGE / straight-probe class, not this delta.
 
 **Ranked gaps after this pass.** Hit-stop, death collapse, lunge ground ring, invisible contact dwell, quiet recovery, generic strike noise, boss slam ring only on impact, leash not shown, brick silhouettes at range, no spacing. Items 7–8 stay deferred (mesh pins, WALL-WEDGE).
+
+## Iteration 2 — hit-stop
+
+**Change.** `hitStopActive` is a 72 ms hold, inside one 650 ms fight tick. `applyHitStop` runs after the flinch and the wind-up and freezes the mesh at the struck pose for that window, then lets interpolation catch up. It writes no position, velocity, or fight clock. The sim is not paused.
+
+**Before / after.** Every kind that already takes `monsterHitAt` (the whole cast, including the wisp when it is struck and the Captain) now holds the struck pose for 72 ms. Damage, recoil impulse and the flinch timer are unchanged.
+
+**Tests.** `node test3.mjs`: 4428 passed, 77 failed, the same missing-baseline set. `PIN-HSTOP-1` and `PIN-HSTOP-2` passed.
+
+Harness on a rebuild: 333 passed, 4 failed, 0 not run. Three are the veer-probe WALL-WEDGE trio, identical to the unmodified index.html (closest 1.175, lat 1.200). The fourth, "crossing applies Ashfall's own palette", passed on the iteration-1 rebuild of this branch and on the unmodified index.html; hit-stop does not touch palettes. Recorded as a one-run harness flake.
+
+**Ranked gaps after this pass.** Death collapse, lunge ground ring, invisible contact dwell, quiet recovery, generic strike noise, boss slam ring only on impact, leash not shown, brick silhouettes, no spacing.

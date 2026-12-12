@@ -26047,5 +26047,11 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   await attackTellPins(check, import.meta.url);
 }
 
+// --- AAA hit-stop (minion quality): PIN-HSTOP-* ---
+{
+  const { hitStopPins } = await import("./hit-stop-pins.mjs");
+  await hitStopPins(check, import.meta.url);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -4403,6 +4403,35 @@ function applyAttackTell(m, mesh, heat) {
 }
 // ATTACK-TELL-APPLY-END
 
+// HIT-STOP-BEGIN
+// A landed strike already flinches, recoils, heats and notches. What
+// it did not do is HOLD. hitStopActive is the hold: 72 ms, about four
+// frames, far inside one 650 ms fight tick, so the sim is never paused
+// and a straight probe cannot stall on it. The view freezes the mesh
+// where the flinch pose put it for that window, then lets interpolation
+// catch up. Pure predicate; the apply writes only the mesh.
+const HIT_STOP_MS = 72;
+function hitStopActive(elapsedMs) {
+  const e = Number(elapsedMs);
+  return isFinite(e) && e >= 0 && e < HIT_STOP_MS;
+}
+function applyHitStop(m, mesh, now) {
+  const at = monsterHitAt.get(m.id);
+  if (at == null || !hitStopActive(now - at)) {
+    mesh.userData.hitStop = null;
+    return;
+  }
+  const held = mesh.userData.hitStop;
+  if (!held || held.key !== at) {
+    mesh.userData.hitStop = { key: at, x: mesh.position.x, y: mesh.position.y, z: mesh.position.z, rz: mesh.rotation.z, sx: mesh.scale.x, sy: mesh.scale.y, sz: mesh.scale.z };
+    return;
+  }
+  mesh.position.set(held.x, held.y, held.z);
+  mesh.rotation.z = held.rz;
+  mesh.scale.set(held.sx, held.sy, held.sz);
+}
+// HIT-STOP-END
+
 // Q5-BEGIN
 // ---------- Presence Rectification Q5 (EE 2508): visual tells for
 // audio-only features (sight -> visuals). One grammar (design-ee2507-q5
@@ -17112,6 +17141,7 @@ function syncMonsterMeshes(dt) {
       if (m.kind === "smallone") syncSmallOne(m, mesh, now, dt); // THE SMALL ONE: the 120 ms swing-keyed startle, posed mesh-only, voice once per flinch
       if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt because he is uncanny, not charming (MONSTER-REDESIGN-UNCANNY §3.1); his motion is his prowl and his gesture clock (WHISTLER-REWORK EE 3044: stillness is no longer the reason)
       applyAttackTell(m, mesh, heat); // AAA wind-up: coil / widen on the ticks before the action; mesh-only
+      applyHitStop(m, mesh, now); // AAA hit-stop: hold the struck pose for HIT_STOP_MS; mesh-only, sim keeps ticking
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
         const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
