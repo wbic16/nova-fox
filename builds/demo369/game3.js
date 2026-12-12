@@ -3421,6 +3421,83 @@ function row106TouchShapeFrame(input) {
 }
 // ROW106SMTA-END
 
+// ROW112SMTA-BEGIN
+// ---------- ROW 112 (EE 4113): F-GAME-135 falling
+// damage -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-6): Si/So/To/Ti
+// present on the feature's own seams -- the damaging
+// landing flashes, drops hearts and speaks its line
+// (Si); the hard landing lands its sound and the hurt
+// sound answers inside (So); the no-author branch
+// sounds the landing surface at A5 with the fall
+// height, and a zero-damage landing sounds A5 by
+// descent (To); the fall accumulates descent and the
+// damage scales with it (Ti, thin). Two legs short:
+//   Sm -- the damage flash's red is generic damage
+//   UI, not a scent-class mechanism (the census says
+//   so plainly). This row's own stuff is named by
+//   its own landing: the shipped landing read
+//   resolves the ground block at the fox's column,
+//   and its sound names that surface -- so the
+//   landing resolves the ground block it lands on
+//   through GROK-1B's block table, and wears the hex
+//   from SCENT_CLASSES itself, never hand-written,
+//   never a state-marked class, no new block-table
+//   row (the Row 88/106 derivation: the ground under
+//   the event names its scent). Rejected: the flash's
+//   red (shared hurt UI, not a class), a fixed earth
+//   block picked by hand (a choice, not a read), a
+//   surface-table class (no landing entry stands
+//   there), and a kind class (the fall strikes at
+//   no kind -- it lands on ground).
+//   Ta -- no shape of the fall stood anywhere. Now
+//   the landing's own shape is resolved through the
+//   M6 resolver: the credit recipe -> family
+//   ANGULAR, primitive shield-hex and the twelfths
+//   measure, verb FILL -- the Rows 66/88/102/106
+//   precedent for a measure frame on a subject that
+//   is not a purse token -- keyed to the feature's
+//   own quantity: the fall's accumulated descent
+//   (one twelfth per unit of descent, capped at
+//   twelve; the descent itself rides the frame
+//   uncapped). TURN (a token's facing), SHRINK
+//   (consumed/eaten), NOTCH (stale/owed), SPLIT
+//   (broken/spent) are not fall states. No sixth
+//   verb. The frame is a RENDERING measure only:
+//   no health, damage or economy number moves --
+//   the facts are read, never written. Pure (no
+//   DOM, no THREE, no clock): the caller supplies
+//   the landing's facts.
+const ROW112_SMTA = { row: 112, legs: "Sm+Ta",
+  site: "the landing in updatePlayer: row112FallFire fires on the line after the shipped landing branch, beside hurtPlayer and the A5 landing line; drawn by row112StepFall beside row106StepTouch" };
+const ROW112_FLASH_MS = 600; // DERIVED: the landing glyph's fade -- longer than the landing's own sound, short enough to clear before the next fall crowds it
+function row112FallScentClass(block) {
+  if (typeof block !== "string" || !block) return null;
+  const cls = scentClassForBlock(block);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row112FallHex(block) {
+  const cls = row112FallScentClass(block);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row112FallShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.block !== "string" || !st.block) return null;
+  if (typeof st.descent !== "number" || !isFinite(st.descent) || st.descent < 1) return null;
+  const cls = row112FallScentClass(st.block);
+  if (!cls) return null;
+  const twelfths = Math.min(12, Math.max(1, Math.floor(st.descent)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row112FallHex(st.block),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    descent: st.descent, block: st.block };
+}
+// ROW112SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -15970,6 +16047,7 @@ function updatePlayer(dt) {
       const dmg = fallDamageFor(descent);
       if (dmg > 0) hurtPlayer(dmg, null, "The landing bites — the higher the fall, the harder the ground."); // Q2: a damaging fall sounds ONCE, inside hurtPlayer, as A5+A2
       else if (descent >= 1) sfx.impactSound(landingSurfaceMaterial(), "A5", descent / 12, { fallHeight: descent }); // Q2: a zero-damage landing still sounds — surface material, force scaled by fall height
+      if (typeof row112FallFire === "function") row112FallFire(descent, performance.now()); // ROW112 (EE 4113): the landing's own Sm+Ta legs fire at its own landing
     }
     state.fallFromY = null;
     state.vel.y = 0;
@@ -17598,6 +17676,92 @@ function row106StepTouch(now) {
   g.style.opacity = String(1 - age / ROW106_FLASH_MS);
 }
 // ROW106-RUNTIME-END
+
+// ROW112-RUNTIME-BEGIN
+// ROW 112 (EE 4113): the landing's own-class glyph.
+// Fired from the landing itself -- on the line after
+// its shipped landing branch in updatePlayer, the one
+// seam both of the landing's outcomes pass (the
+// damaging landing and the zero-damage landing) --
+// keyed to the ground block the fall lands on and to
+// the fall's accumulated descent, and drawn over the
+// canvas as a glyph wearing that class's hex as its
+// fill (Sm) with the fill height the frame's FILL
+// measure (Ta). The glyph fades over ROW112_FLASH_MS
+// and row112StepFall, called beside row106StepTouch
+// in the frame loop, fades it. The frame is recorded
+// in row112FallLast and on the glyph's dataset,
+// exposed by the fall112 play hook. Session memory
+// only: nothing persists; no health or damage state
+// reads it except the frame's fill. The ground block
+// is the landing's own read at the landing: the
+// block on the fox's ground column (WATER when wet),
+// the same read the landing's own surface read and
+// the stride glyph's ground read make.
+const ROW112_SEAMS = {};
+let row112FallAt = null;
+var row112FallLast;
+let row112Glyph = null;
+function row112GroundBlockName() {
+  if (typeof waterNow !== "undefined" && waterNow && waterNow.wet) return "WATER";
+  try {
+    const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
+    const gy = sub.groundHeightAt(state.realm, gx, gz);
+    const id = baseBlockAt(sub, state.realm, gx, gy, gz);
+    const name = Object.keys(BLOCK).find((k) => BLOCK[k] === id);
+    return name || null;
+  } catch (e) { return null; }
+}
+function row112RenderFall(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row112Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-112-glyph";
+    g.style.cssText = "position:fixed;left:50%;bottom:64%;width:34px;height:34px;margin:0 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-112-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row112Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-112-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row112FallFire(descent, now) {
+  const block = row112GroundBlockName();
+  if (!block) return null;
+  const frame = row112FallShapeFrame({ block, descent });
+  if (!frame) return null;
+  ROW112_SEAMS[112] = (ROW112_SEAMS[112] || 0) + 1;
+  row112FallAt = Number(now) || 0;
+  row112FallLast = frame;
+  row112RenderFall(frame);
+  return frame;
+}
+function row112StepFall(now) {
+  const g = row112Glyph;
+  if (!g || row112FallAt === null) return;
+  const age = (Number(now) || 0) - row112FallAt;
+  if (!(age >= 0) || age >= ROW112_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW112_FLASH_MS);
+}
+// ROW112-RUNTIME-END
 
 function m4StrikeContact(m, swingLanded, auto) {
   const c = { kind: m.kind, force: swingLanded, hits: m._q2HitStreak };
@@ -25513,6 +25677,7 @@ function animate() {
   row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
   row100StepFold(now); // ROW100 (EE 4102): the fold glyph stands while the fold is open
   row106StepTouch(now); // ROW106 (EE 4108): the press glyph fades over its own press window
+  row112StepFall(now); // ROW112 (EE 4113): the landing glyph fades over its own landing window
   renderFrame(now, dt);
 }
 
@@ -26910,7 +27075,8 @@ window.NOVA_FOX3 = {
   swing92: () => row92SwingLast || null,
   strike93: () => row93StrikeLast || null,
   fold100: () => row100FoldLast || null,
-  touch106: () => row106TouchLast || null, // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  touch106: () => row106TouchLast || null,
+  fall112: () => row112FallLast || null, // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
