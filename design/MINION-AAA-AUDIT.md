@@ -118,3 +118,15 @@ Harness: 207 passed, 5 failed, 118 not run. The veer-probe WALL-WEDGE trio, the 
 Harness: 208 passed, 4 failed, 118 not run. Same veer-probe WALL-WEDGE trio and CDP timeout as the unmodified build. No new failure name.
 
 **Ranked gaps after this pass.** Leash not shown, brick silhouettes at range, no spacing, stalker pause not visible.
+
+## Iteration 9 — the leash cools
+
+**Change.** `leashCoolFrac` reads `beyondTicks` against the shipped `DISENGAGE_TICKS` (10). Across that count the emissive pulls back toward the resting material. No position write, and the disengage rule is untouched.
+
+**Before / after.** A monster the fox is outrunning now fades its scent before it lets go, instead of hunting at full colour until the latch drops.
+
+**Tests.** `node test3.mjs`: 4464 passed, 80 failed, the same missing-baseline set. `PIN-LEASH-1` and `PIN-LEASH-2` passed.
+
+Harness, this time to the end: 334 passed, 3 failed, 0 not run. The three are the veer-probe WALL-WEDGE checks (closest 1.175, lat 1.200), identical to the unmodified index.html. The straight probe passed. No new failure name.
+
+**Ranked gaps after this pass.** Stalker pause not visible, brick silhouettes at range, no spacing.

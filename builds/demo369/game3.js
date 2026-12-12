@@ -4480,6 +4480,27 @@ function recoverySpentFrame(kind, remaining, total) {
 }
 // RECOVERY-SPENT-END
 
+// LEASH-COOL-BEGIN
+// Engagement already ends after DISENGAGE_TICKS beyond the familiar
+// radius. The body did not show the letting-go. The scent pulls back
+// toward the resting material across those ticks. No movement write.
+function leashCoolFrac(beyondTicks, span) {
+  const n = Number(beyondTicks) || 0;
+  const s = Number(span) > 0 ? Number(span) : 10;
+  if (!(n > 0)) return 0;
+  return Math.max(0, Math.min(1, n / s));
+}
+function applyLeashCool(m, mesh) {
+  const k = leashCoolFrac(m.beyondTicks, DISENGAGE_TICKS);
+  mesh.userData.leashCool = k || null;
+  if (!(k > 0) || !mesh.userData.mats) return;
+  for (const mt of mesh.userData.mats) {
+    if (!mt.userData || !mt.userData.baseEmissive || typeof mt.emissive.lerp !== "function") continue;
+    mt.emissive.lerp(mt.userData.baseEmissive, k * 0.65);
+  }
+}
+// LEASH-COOL-END
+
 // HIT-STOP-BEGIN
 // A landed strike already flinches, recoils, heats and notches. What
 // it did not do is HOLD. hitStopActive is the hold: 72 ms, about four
@@ -17281,6 +17302,7 @@ function syncMonsterMeshes(dt) {
       applyAttackTell(m, mesh, heat); // AAA wind-up: coil / widen on the ticks before the action; mesh-only
       applyContactDwell(m, mesh, now); // AAA contact dwell: the body rears across the 350 ms before a touch can land
       applyHitStop(m, mesh, now); // AAA hit-stop: hold the struck pose for HIT_STOP_MS; mesh-only, sim keeps ticking
+      applyLeashCool(m, mesh); // AAA leash: the scent cools across the disengage count; no movement write
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
         const d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z);
