@@ -72456,6 +72456,86 @@ function row82SnapshotShapeFrame(input) {
 }
 // ROW82SMTA-END
 
+// ROW83SMTA-BEGIN
+// ---------- ROW 83 (EE 4074): F-GAME-121 Bouncer chirp
+// retune -- the missing smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (PACKET-4): Si/So/To/Ti
+// present on the feature's own seams -- the visible
+// chirp tips the head and shivers the spring coils on
+// the spring-due gate (Si); the spring sounds 180 ms
+// before each landing at the same gate (So); the gate
+// touches through the M4 row (To; M4_ROWS[83]: fam
+// M4-F4, action A1, mat "kind", force 0.5 -- the kind
+// itself); the chirp fires once per bounce on the
+// bounce clock (Ti). Two legs were short:
+//   Sm -- no scent of the chirp's own stood anywhere:
+//   the halo swell at the bounce arc belongs to the
+//   arc (row 80, INDIRECT, refused). The chirp's own
+//   subject is the one its touch already names: the
+//   Bouncer himself, mat "kind". GROK-1B's kind table
+//   names bouncer S-METAL -- so the chirp resolves
+//   that class through the kind resolver (no new
+//   kind-table row) and wears the hex from
+//   SCENT_CLASSES itself, never hand-written, never a
+//   state-marked class -- fired at the chirp itself,
+//   in the spring-due gate, beside So, To and Si.
+//   Rejected: the shared danger hit-heat (a state
+//   overlay, not this row's event) and Row 84's struck
+//   flash (that is the landed strike's answer, a
+//   different event on the same body).
+//   Ta -- no shape of the chirp stood anywhere either.
+//   Now the chirp's own shape is resolved through the
+//   M6 resolver: the monster recipe for the kind ->
+//   family BEAST, primitive "monster-bouncer", the
+//   kind's own silhouette key ("long, striped, spring
+//   hindquarters"). The verb is FILL, its measure
+//   keyed through that same resolver as Rows 55/56 key
+//   theirs: the feature's own quantity -- this
+//   Bouncer's own chirp count (one twelfth per
+//   spring-due chirp, capped at twelve; the count
+//   itself rides the frame uncapped). TURN (a token's
+//   facing), SHRINK (consumed/eaten), NOTCH
+//   (stale/owed), SPLIT (broken/spent) are not chirp
+//   states. No sixth verb. The frame is a RENDERING
+//   measure only: no bounce, fight or session number
+//   moves -- the facts are read, never written. Pure
+//   (no DOM, no THREE, no clock): the caller supplies
+//   the chirp's facts.
+const ROW83_SMTA = { row: 83, legs: "Sm+Ta", kind: "bouncer",
+  site: "syncBouncer: the spring-due gate fires row83ChirpFire beside the spring sound, the M4 touch and the visible chirp; drawn per frame by row83StepChirp from syncBouncer" };
+const ROW83_CHIRP_KIND = "bouncer"; // the row's own M4 material (mat "kind": the Bouncer himself)
+const ROW83_FLASH_MS = 220; // DERIVED: the chirp tell's own decay (the Q5 chirp recipe's decayMs for the bouncer)
+const ROW83_FLASH_TIER = 0.75; // GROK-1B "peak" tier, KEPT (the Bouncer apex tier, as Row 84)
+const ROW83_HALO_SIZE = 2.4; // DERIVED: halo disk diameter, blocks (the 1.35-long body plus a rim, the Row 84 measure)
+const ROW83_HALO_Y = 0.82; // the Bouncer body centre, mesh-local (the bouncer mesh branch's body.position.y)
+function row83ChirpScentClass(kind) {
+  if (kind !== ROW83_CHIRP_KIND) return null;
+  const cls = scentClassFor(kind);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row83ChirpHex(kind) {
+  const cls = row83ChirpScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row83ChirpShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.kind !== "string" || st.kind !== ROW83_CHIRP_KIND) return null;
+  if (typeof st.chirps !== "number" || !isFinite(st.chirps) || Math.floor(st.chirps) !== st.chirps || st.chirps < 1) return null;
+  const cls = row83ChirpScentClass(st.kind);
+  if (!cls) return null;
+  const rec = shapeRecipe("monster:" + st.kind);
+  if (!rec || !rec.silhouetteKey) return null;
+  const filledSegments = Math.min(12, st.chirps);
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    silhouetteKey: rec.silhouetteKey,
+    scentClass: cls, hex: row83ChirpHex(st.kind),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    chirps: st.chirps, kind: st.kind };
+}
+// ROW83SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -82726,6 +82806,91 @@ function row55StepHalo(m, mesh, now) {
 }
 // ROW55-RUNTIME-END
 
+// ROW83-RUNTIME-BEGIN
+// ROW 83 (EE 4074): the chirping body's own-class halo.
+// One shared radial texture, made on first use (the Row
+// 84 idiom). One sprite per Bouncer mesh, made on that
+// Bouncer's first chirp and parented to the mesh so it
+// rides the bounce arc. The sprite is tinted with the
+// frame's class hex (Sm) and scaled by the frame's FILL
+// measure (Ta: row83HaloScale), and the frame is
+// recorded on the mesh (userData.chirpShape83) while the
+// flash lasts. Hidden whenever the flash is spent; at
+// rest the step is one Map read per Bouncer per frame.
+// Separate from Row 84's struck halo and from the shared
+// danger hit-heat: its own additive sprite, outside
+// mesh.userData.mats, fired at a different event (the
+// spring-due chirp, not the landed strike).
+const ROW83_SEAMS = {};
+const row83ChirpAt = new Map(); // monster id -> the time (ms) its latest chirp flashed
+const row83ChirpFrame = new Map(); // monster id -> the Sm+Ta frame its latest chirp resolved
+const row83ChirpCount = new Map(); // monster id -> its own chirp count (the frame's FILL quantity)
+var row83ChirpLast;
+function row83ChirpFire(m, now) {
+  if (!m || m.id === null || m.id === undefined) return null;
+  const chirps = (row83ChirpCount.get(m.id) || 0) + 1;
+  const frame = row83ChirpShapeFrame({ kind: m.kind, chirps });
+  if (!frame) return null;
+  row83ChirpCount.set(m.id, chirps);
+  ROW83_SEAMS[83] = (ROW83_SEAMS[83] || 0) + 1;
+  row83ChirpAt.set(m.id, Number(now) || 0);
+  row83ChirpFrame.set(m.id, frame);
+  row83ChirpLast = frame;
+  return frame;
+}
+function row83ChirpFrameFor(id) { return row83ChirpFrame.get(id) || null; }
+function row83FlashK(ageMs, distBlocks) {
+  const a = Number(ageMs);
+  if (!(a >= 0) || a >= ROW83_FLASH_MS) return 0;
+  const f = 1 - a / ROW83_FLASH_MS;
+  return scentHaloK(ROW83_FLASH_TIER, distBlocks) * f * f;
+}
+function row83HaloScale(frame) {
+  const fill = frame ? Math.max(0, Math.min(1, Number(frame.fill) || 0)) : 0;
+  return ROW83_HALO_SIZE * (0.75 + 0.45 * fill);
+}
+let row83HaloTex = null;
+function row83HaloTexture() {
+  if (row83HaloTex) return row83HaloTex;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 64;
+  const cx = cv.getContext("2d");
+  const gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  cx.fillStyle = gr;
+  cx.fillRect(0, 0, 64, 64);
+  row83HaloTex = new THREE.CanvasTexture(cv);
+  return row83HaloTex;
+}
+function row83StepChirp(m, mesh, now) {
+  const u = mesh.userData;
+  const at = row83ChirpAt.get(m.id);
+  if (at === undefined) { if (u.row83Halo) u.row83Halo.visible = false; return; }
+  const frame = row83ChirpFrame.get(m.id) || null;
+  const k = frame ? row83FlashK(now - at, monsterDistFor(m, state.pos, monsterWorldPos)) : 0;
+  if (!(k > 0)) {
+    if (now - at >= ROW83_FLASH_MS) { row83ChirpAt.delete(m.id); row83ChirpFrame.delete(m.id); }
+    if (u.row83Halo) u.row83Halo.visible = false;
+    u.chirpShape83 = null;
+    return;
+  }
+  if (!u.row83Halo) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: row83HaloTexture(), color: frame.hex, transparent: true,
+      opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, ROW83_HALO_Y, 0);
+    sp.scale.setScalar(row83HaloScale(frame));
+    sp.userData.row83 = true;
+    mesh.add(sp);
+    u.row83Halo = sp;
+  }
+  u.row83Halo.visible = true;
+  u.row83Halo.material.opacity = k;
+  u.chirpShape83 = frame;
+}
+// ROW83-RUNTIME-END
+
 // ROW84-RUNTIME-BEGIN
 // ROW-84-SM (EE 4068): the brass halo at the struck Bouncer. One shared
 // radial texture, made on first use. One sprite per Bouncer mesh, made on
@@ -82854,7 +83019,8 @@ function syncBouncer(m, mesh, now, dt) {
     bouncerSpringAt.set(m.id, due);
     sfx.bouncerSpring(); // 180 ms before the landing this bounce ends in
     m4Touch(83, { kind: "bouncer" }); // M4 (EE 2869): row 83 — the chirp's spring contact, metal through the kind resolver
-    q5ChirpAt.set(m.id, now); // Q5 (EE 2508): the chirp visibly chirps (§4.3) — the SAME gate as the sound, so sight and sound can never drift
+    q5ChirpAt.set(m.id, now);
+    if (typeof row83ChirpFire === "function") row83ChirpFire(m, now); // ROW83 (EE 4074): the chirp answers in the Bouncer's own scent class and silhouette frame (Sm+Ta) at the same spring-due gate // Q5 (EE 2508): the chirp visibly chirps (§4.3) — the SAME gate as the sound, so sight and sound can never drift
   }
   // Q5 (EE 2508): the visible chirp's decay — the head tips and the
   // ears flick, the spring coils shiver once, on the parts the mesh
@@ -82874,6 +83040,7 @@ function syncBouncer(m, mesh, now, dt) {
       q5ChirpAt.delete(m.id);
     }
   }
+  row83StepChirp(m, mesh, now); // ROW83 (EE 4074): the chirping body's own-class halo, while a chirp's flash lasts
   row84StepHalo(m, mesh, now); // ROW-84-SM (EE 4068): the struck body's brass halo, while a landed strike's flash lasts
 }
 
@@ -95361,7 +95528,8 @@ window.NOVA_FOX3 = {
   sandWorkShape64: () => row64SandWorkShapeLast || null, // ROW64 (EE 4052): the Ta frame the sand-work panel resolves, readable in play
   riftCross74: () => row74CrossingLast || null, // ROW74 (EE 4057): the Sm+Ta frame the far ring resolves at a crossing, readable in play
   princeFlick79: () => row79FlickLast || null,
-  snapshot82: () => row82SnapshotLast || null, // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  snapshot82: () => row82SnapshotLast || null,
+  chirp83: () => row83ChirpLast || null, // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
