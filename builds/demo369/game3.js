@@ -2921,6 +2921,89 @@ function row83ChirpShapeFrame(input) {
 }
 // ROW83SMTA-END
 
+// ROW85SMTA-BEGIN
+// ---------- ROW 85 (EE 4079): F-GAME-123 mouse
+// auto-capture (first form) -- the missing
+// smell->colour (Sm) and taste->shape (Ta) legs.
+// Census (PACKET-5): Si/So/To/Ti present on the
+// feature's own seams -- pointer lock takes the
+// cursor and starts mouselook via autoCaptureStep
+// (Si); m5Seam(85,"ui","press") sounds at the
+// pointerlockchange capture edge (So); the capture
+// touches through the M4 row when cause==="auto"
+// (To; M4_ROWS[85]: fam M4-F5, action A4, mat
+// "blockname:WOOD", force 0.4 -- the capture
+// contact's own stuff is WOOD); autoCaptureStep
+// releases after AUTO_CAPTURE_RELEASE_MS 750
+// stillness, cooldown 1300 (Ti). Two legs short:
+//   Sm -- no scent of the capture's own stood
+//   anywhere: the lock is browser chrome and the
+//   seam sounds carry no class. The capture's own
+//   subject is the one its touch already names:
+//   the WOOD its M4 material names. GROK-1B's block
+//   table names WOOD S-GROWTH -- so the capture
+//   resolves that class through the block resolver
+//   (no new block-table row) and wears the hex
+//   from SCENT_CLASSES itself, never hand-written,
+//   never a state-marked class -- fired at the
+//   capture itself, in m4CaptureContact's
+//   cause==="auto" branch, beside To, at the same
+//   pointerlockchange edge as So.
+//   Rejected: a kind-table class (the row's
+//   carrier is a blockname, not a kind) and a
+//   surface-table class (no surface entry names
+//   the capture; the row's own M4 material is the
+//   honest carrier, the Rows 43/49/51/60 precedent
+//   for blockname rows).
+//   Ta -- no shape of the capture stood anywhere
+//   either. Now the capture's own shape is resolved
+//   through the M6 resolver: the block recipe ->
+//   family ANGULAR, primitive "cube", the block's
+//   own codified proportions. The verb is FILL, its
+//   measure keyed through that same resolver as
+//   Rows 55/56/83 key theirs: the feature's own
+//   quantity -- this session's own auto-capture
+//   count (one twelfth per cause==="auto" capture,
+//   capped at twelve; the count itself rides the
+//   frame uncapped). TURN (a token's facing),
+//   SHRINK (consumed/eaten), NOTCH (stale/owed),
+//   SPLIT (broken/spent) are not capture states.
+//   No sixth verb. The frame is a RENDERING measure
+//   only: no lock, cooldown or session number
+//   moves -- the facts are read, never written.
+//   Pure (no DOM, no THREE, no clock): the caller
+//   supplies the capture's facts.
+const ROW85_SMTA = { row: 85, legs: "Sm+Ta", block: "WOOD",
+  site: "m4CaptureContact: the cause==='auto' branch fires row85CaptureFire beside the M4 touch, at the pointerlockchange capture edge; drawn by row85StepCapture beside autoCaptureStep" };
+const ROW85_CAPTURE_BLOCK = "WOOD"; // the row's own M4 material (mat "blockname:WOOD": the capture contact's own stuff)
+const ROW85_FLASH_MS = 750; // DERIVED: AUTO_CAPTURE_RELEASE_MS, the row's own stillness window -- the glyph stands while the capture's own release clock would run
+function row85CaptureScentClass(block) {
+  if (block !== ROW85_CAPTURE_BLOCK) return null;
+  const cls = scentClassForBlock(block);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row85CaptureHex(block) {
+  const cls = row85CaptureScentClass(block);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row85CaptureShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  if (typeof st.block !== "string" || st.block !== ROW85_CAPTURE_BLOCK) return null;
+  if (typeof st.captures !== "number" || !isFinite(st.captures) || Math.floor(st.captures) !== st.captures || st.captures < 1) return null;
+  const cls = row85CaptureScentClass(st.block);
+  if (!cls) return null;
+  const rec = shapeRecipe("block");
+  if (!rec) return null;
+  const filledSegments = Math.min(12, st.captures);
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex: row85CaptureHex(st.block),
+    fill: filledSegments / 12, segments: 12, filledSegments,
+    captures: st.captures, block: st.block };
+}
+// ROW85SMTA-END
+
 
 // ROW1TA-BEGIN
 // ---------- ROW 1 (EE 3921 sequential): In-game idea door -- the missing
@@ -22550,13 +22633,89 @@ function dragCaptureBegin(e) {
   dragCap.buttonsHeld[e.button] = true;
   dragCaptureSync();
 }
+// ROW85-RUNTIME-BEGIN
+// ROW 85 (EE 4079): the capture's own-class glyph.
+// Fired from m4CaptureContact's cause==="auto" branch
+// -- the row's own capture edge, beside its To -- and
+// drawn on the row's own surface: the screen the lock
+// takes, as a cube glyph (the block recipe's own
+// primitive) centred over the canvas, wearing the
+// frame's class hex as its fill (Sm) with the fill
+// height the frame's FILL measure (Ta). The glyph
+// stands for ROW85_FLASH_MS (the row's own release
+// stillness) and row85StepCapture, called beside
+// autoCaptureStep in the frame loop, fades and hides
+// it. The frame is recorded in row85CaptureLast and
+// on the glyph's dataset, exposed by the capture85
+// play hook. Session memory only: the count lives
+// beside autoCap's own discipline and nothing
+// persists; no lock, cooldown or capture state
+// reads it except the frame's fill.
+const ROW85_SEAMS = {};
+let row85CaptureCount = 0; // this session's own auto-capture count (the frame's FILL quantity)
+let row85CaptureAt = null;
+var row85CaptureLast;
+let row85Glyph = null;
+function row85RenderCapture(frame) {
+  if (typeof document === "undefined" || !document.body) return frame;
+  let g = row85Glyph;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "ba2-85-glyph";
+    g.style.cssText = "position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;pointer-events:none;z-index:60;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-85-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:absolute;inset:0;border:2px solid rgba(207,224,255,0.9);";
+    g.appendChild(ring);
+    document.body.appendChild(g);
+    row85Glyph = g;
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.scent = frame.scentClass;
+  const fillEl = g.querySelector(".ba2-85-fill");
+  if (fillEl) {
+    const acc = scentUiAccent(frame.scentClass);
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  g.style.display = "block";
+  g.style.opacity = "1";
+  return frame;
+}
+function row85CaptureFire(now) {
+  const captures = row85CaptureCount + 1;
+  const frame = row85CaptureShapeFrame({ block: ROW85_CAPTURE_BLOCK, captures });
+  if (!frame) return null;
+  row85CaptureCount = captures;
+  ROW85_SEAMS[85] = (ROW85_SEAMS[85] || 0) + 1;
+  row85CaptureAt = Number(now) || 0;
+  row85CaptureLast = frame;
+  row85RenderCapture(frame);
+  return frame;
+}
+function row85StepCapture(now) {
+  const g = row85Glyph;
+  if (!g || row85CaptureAt === null) return;
+  const age = (Number(now) || 0) - row85CaptureAt;
+  if (!(age >= 0) || age >= ROW85_FLASH_MS) { g.style.display = "none"; return; }
+  g.style.opacity = String(1 - age / ROW85_FLASH_MS);
+}
+// ROW85-RUNTIME-END
+
 // M4 (EE 2869): the capture contact (F5). The cause is set by whichever
 // of the three capture paths asked for the lock; any other lock (the
 // menu's back-to-world row) carries no cause and sounds nothing here.
 let m4CaptureCause = null;
 function m4CaptureContact() {
   const cause = m4CaptureCause; m4CaptureCause = null;
-  if (cause === "auto") { m4Touch(85, {}); m4Touch(126, {}); }
+  if (cause === "auto") { m4Touch(85, {}); m4Touch(126, {});
+    if (typeof row85CaptureFire === "function") row85CaptureFire(performance.now()); // ROW85 (EE 4079): the auto-capture answers in its own WOOD scent class and block frame (Sm+Ta) at the same capture edge
+  }
   else if (cause === "intent") m4Touch(110, {});
   else if (cause === "drag") m4Touch(107, {});
 }
@@ -24523,6 +24682,7 @@ function animate() {
   doorStep();
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
+  row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
   renderFrame(now, dt);
 }
 
@@ -25914,7 +26074,8 @@ window.NOVA_FOX3 = {
   riftCross74: () => row74CrossingLast || null, // ROW74 (EE 4057): the Sm+Ta frame the far ring resolves at a crossing, readable in play
   princeFlick79: () => row79FlickLast || null,
   snapshot82: () => row82SnapshotLast || null,
-  chirp83: () => row83ChirpLast || null, // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
+  chirp83: () => row83ChirpLast || null,
+  capture85: () => row85CaptureLast || null, // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
   glassAt: (x, z) => { const y = sub.groundHeightAt(state.realm, x, z);
