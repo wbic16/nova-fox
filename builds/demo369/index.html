@@ -82972,17 +82972,35 @@ function row47OffAxis(origin, eye, feet) {
   return Math.hypot(cx - (eye.x + ax * t), cy - (eye.y + ay * t), cz - (eye.z + az * t));
 }
 function row47BlocksLine(origin, eye, feet) {
+  const cx = feet.x, cy = feet.y + 0.55, cz = feet.z;
+  const ax = origin.x - eye.x, ay = (origin.y + 1.05) - eye.y, az = origin.z - eye.z;
+  const al2 = ax * ax + ay * ay + az * az || 1;
+  const t = (cx - eye.x) * ax + (cy - eye.y) * ay + (cz - eye.z) * az;
+  const tn = t / al2;
+  const lateral = Math.hypot(cx - (eye.x + ax * tn), cy - (eye.y + ay * tn), cz - (eye.z + az * tn));
+  // In front of the giver and near the sight line: she would be hidden behind the figure.
+  if (tn > 0.12 && tn < 0.88 && lateral < 0.95) return true;
   const minx = feet.x - 0.36, maxx = feet.x + 0.36, miny = feet.y + 0.1, maxy = feet.y + 1.0, minz = feet.z - 0.36, maxz = feet.z + 0.36;
-  const tx = origin.x, ty = origin.y + 1.05, tz = origin.z;
+  const gx = origin.x, gy = origin.y + 1.05, gz = origin.z;
   for (let i = 1; i < 16; i++) {
-    const t = i / 16;
-    const x = eye.x + (tx - eye.x) * t, y = eye.y + (ty - eye.y) * t, z = eye.z + (tz - eye.z) * t;
+    const u = i / 16;
+    const x = eye.x + (gx - eye.x) * u, y = eye.y + (gy - eye.y) * u, z = eye.z + (gz - eye.z) * u;
     if (x > minx && x < maxx && y > miny && y < maxy && z > minz && z < maxz) return true;
   }
   return false;
 }
 function row47OffsetCandidates() {
   const out = [];
+  // A step that sits on the sight line. The off-axis rule refuses it;
+  // without that rule it would be the first clear spot.
+  out.push({ name: "side", x: 0, y: 0.02, z: 0.45 });
+  out.push({ name: "side", x: 0, y: 0.02, z: -0.45 });
+  // A step between the fox and the giver. The blocks-line rule refuses it.
+  out.push({ name: "front", x: 0.85, y: 0.7, z: 0.8 });
+  out.push({ name: "front", x: 0.85, y: 0.7, z: -0.8 });
+  // Close to the eye and still inside the view. The 1.5 m rule refuses it.
+  out.push({ name: "front", x: 1.65, y: 0.45, z: 0.85 });
+  out.push({ name: "front", x: 1.65, y: 0.45, z: -0.85 });
   const zs = [0.75, 1.15, 1.7, 2.15];
   for (let i = 0; i < zs.length; i++) {
     out.push({ name: "side", x: 0, y: 0.02, z: zs[i] });
@@ -82995,9 +83013,9 @@ function row47OffsetCandidates() {
   }
   out.push({ name: "side", x: -0.8, y: 0.02, z: 0.9 });
   out.push({ name: "side", x: -0.8, y: 0.02, z: -0.9 });
-  const xs = [-0.9, -0.4, 0.5], zz = [0.95, -0.95, 1.5, -1.5, 0];
-  for (let i = 0; i < xs.length; i++) for (let j = 0; j < zz.length; j++) {
-    out.push({ name: "above", x: xs[i], y: 5.3, z: zz[j] });
+  const xs = [-0.9, -0.4, 0.5], zz = [0.95, -0.95, 1.5, -1.5, 0], highs = [3.4, 4.3, 5.3];
+  for (let h = 0; h < highs.length; h++) for (let i = 0; i < xs.length; i++) for (let j = 0; j < zz.length; j++) {
+    out.push({ name: "above", x: xs[i], y: highs[h], z: zz[j] });
   }
   return out;
 }

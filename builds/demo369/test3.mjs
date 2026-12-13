@@ -26135,8 +26135,8 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   if (existsSync(bPath)) {
     const B = await runRow47Figure(bPath);
     const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
-    const LEGS = ["PIN-R47F-0", "PIN-R47F-1", "PIN-R47F-2", "PIN-R47F-3", "PIN-R47F-4", "PIN-R47F-5", "PIN-R47F-6", "PIN-R47F-7", "PIN-R47F-8", "PIN-R47F-9", "PIN-R47F-10", "PIN-R47F-11", "PIN-R47F-12", "PIN-R47F-13"];
-    check("PIN-R47F-B (fail-on-baseline): pristine demo368 FAILS every figure pin by name (0-13)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    const LEGS = ["PIN-R47F-0", "PIN-R47F-1", "PIN-R47F-2", "PIN-R47F-3", "PIN-R47F-4", "PIN-R47F-5", "PIN-R47F-6", "PIN-R47F-7", "PIN-R47F-8", "PIN-R47F-9", "PIN-R47F-10", "PIN-R47F-11", "PIN-R47F-12", "PIN-R47F-13", "PIN-R47F-14", "PIN-R47F-15", "PIN-R47F-16", "PIN-R47F-17", "PIN-R47F-18", "PIN-R47F-19", "PIN-R47F-20"];
+    check("PIN-R47F-B (fail-on-baseline): pristine demo368 FAILS every figure pin by name (0-20)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
   } else check("PIN-R47F-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 

@@ -551,7 +551,7 @@ export async function runRow47Figure(gameUrl) {
           const aside = feet ? api.row47OffAxis(spec.origin, eye, feet) : 0;
           const pass = !!(pick && dist >= 1.5 && aside >= 0.7 && frame && ray === 0 && box === 0 && !block);
           if (!pass) ok = false;
-          rows.push(name[0] + dir + ":" + (pick ? pick.name : "none") + "/" + dist.toFixed(1) + "/" + (frame ? "in" : "out") + "/" + ray);
+          rows.push(name[0] + dir + ":" + (pick ? pick.name : "none") + "/" + dist.toFixed(1) + "/" + (frame ? "in" : "out") + "/r" + ray + "/b" + box + (block ? "/blk" : "") + (aside < 0.7 ? "/near" : ""));
         }
       }
       viewed = ok;
@@ -560,6 +560,161 @@ export async function runRow47Figure(gameUrl) {
   } catch (err) { viewed = false; viewNote = String(err && err.message || err); }
   pin("PIN-R47F-13: aimed at the giver, the figure stays in frame, at least 1.5 m from the eye, and unoccluded — Theia's eight approaches on the real ridge, plus the bard from the south, Penelope from the north, and Claude from the southwest",
     viewed, viewNote);
+
+  const origin = { x: 0, y: 0, z: 0 };
+  const yawToward = (eye) => Math.atan2(eye.x - origin.x, eye.z - origin.z) - Math.PI / 2;
+  const air = () => false;
+  function ruled(eye, solid) {
+    if (!api || !api.row47ChooseOffset) return null;
+    return api.row47ChooseOffset(origin, yawToward(eye), eye, solid || air);
+  }
+
+  let frameKept = false, frameNote = "no chooser";
+  try {
+    if (api && api.row47InFrame && api.row47ToWorld && api.row47OffsetCandidates) {
+      const eye = { x: 0, y: 1.6, z: -1.35 };
+      const yaw = yawToward(eye);
+      const blocked = new Set();
+      for (const local of api.row47OffsetCandidates()) {
+        if (local.y > 1) continue;
+        const feet = api.row47ToWorld(origin, yaw, local);
+        for (let dx = -1; dx <= 1; dx++) for (let dy = 0; dy <= 2; dy++) for (let dz = -1; dz <= 1; dz++) {
+          blocked.add(`${Math.floor(feet.x) + dx},${Math.floor(feet.y) + dy},${Math.floor(feet.z) + dz}`);
+        }
+      }
+      const solid = (x, y, z) => blocked.has(`${x},${y},${z}`);
+      const pick = ruled(eye, solid);
+      frameKept = !!(pick && pick.feet && api.row47InFrame(origin, eye, pick.feet));
+      frameNote = pick ? `${pick.name} ${frameKept ? "in" : "out"}` : "none";
+    }
+  } catch (err) { frameKept = false; frameNote = String(err && err.message || err); }
+  pin("PIN-R47F-14: Q1 the in-frame rule — without it the first clear spot is above the view",
+    frameKept, frameNote);
+
+  let farKept = false, farNote = "no chooser";
+  try {
+    if (api && api.row47EyeDist) {
+      const eye = { x: 0, y: 1.7, z: -2.6 };
+      const pick = ruled(eye, air);
+      const dist = pick && pick.feet ? api.row47EyeDist(eye, pick.feet) : 0;
+      farKept = dist >= 1.5;
+      farNote = pick ? `${pick.name} ${dist.toFixed(2)}` : "none";
+    }
+  } catch (err) { farKept = false; farNote = String(err && err.message || err); }
+  pin("PIN-R47F-15: Q2 the 1.5 m rule — without it the figure sits 1.45 m from the eye",
+    farKept, farNote);
+
+  let asideKept = false, asideNote = "no chooser";
+  try {
+    if (api && api.row47OffAxis) {
+      const eye = { x: 0, y: 1.7, z: -2.4 };
+      const pick = ruled(eye, air);
+      const aside = pick && pick.feet ? api.row47OffAxis(origin, eye, pick.feet) : 0;
+      asideKept = aside >= 0.7;
+      asideNote = pick ? `${pick.name} ${aside.toFixed(2)}` : "none";
+    }
+  } catch (err) { asideKept = false; asideNote = String(err && err.message || err); }
+  pin("PIN-R47F-16: Q3 the 0.7 m off-axis rule — without it the figure stands on the sight line",
+    asideKept, asideNote);
+
+  let clearLine = false, lineNote = "no chooser";
+  try {
+    if (api && api.row47BlocksLine) {
+      const eye = { x: 0, y: 1.7, z: -2.4 };
+      const pick = ruled(eye, air);
+      clearLine = !!(pick && pick.feet && !api.row47BlocksLine(origin, eye, pick.feet));
+      lineNote = pick ? `${pick.name} ${clearLine ? "clear" : "blocks"}` : "none";
+    }
+  } catch (err) { clearLine = false; lineNote = String(err && err.message || err); }
+  pin("PIN-R47F-17: Q4 the blocks-line rule — without it the figure stands between the fox and the giver",
+    clearLine, lineNote);
+
+  let leastOcc = false, occNote = "no chooser";
+  try {
+    if (api && api.row47FootHits && api.row47RayHits && api.row47OffsetCandidates) {
+      const eye = { x: 0, y: 1.7, z: -2.4 };
+      const yaw = yawToward(eye);
+      const heavy = new Set();
+      for (const local of api.row47OffsetCandidates()) {
+        if (!(local.z > 0)) continue;
+        const feet = api.row47ToWorld(origin, yaw, local);
+        heavy.add(`${Math.floor(feet.x)},${Math.floor(feet.y + 0.5)},${Math.floor(feet.z)}`);
+        heavy.add(`${Math.floor(feet.x)},${Math.floor(feet.y + 1)},${Math.floor(feet.z)}`);
+      }
+      const curtain = new Set();
+      for (let x = -2; x <= 2; x++) for (let y = 0; y <= 2; y++) { curtain.add(`${x},${y},-3`); curtain.add(`${x},${y},-2`); }
+      const solid = (x, y, z) => curtain.has(`${x},${y},${z}`) || heavy.has(`${x},${y},${z}`);
+      const eligible = [];
+      for (const local of api.row47OffsetCandidates()) {
+        const feet = api.row47ToWorld(origin, yaw, local);
+        if (api.row47EyeDist(eye, feet) < 1.5 || api.row47OffAxis(origin, eye, feet) < 0.7) continue;
+        if (!api.row47InFrame(origin, eye, feet) || api.row47BlocksLine(origin, eye, feet)) continue;
+        eligible.push({ feet, score: api.row47FootHits(feet, solid) + api.row47RayHits(eye, feet, solid) });
+      }
+      const pick = ruled(eye, solid);
+      const measured = pick && pick.feet ? api.row47FootHits(pick.feet, solid) + api.row47RayHits(eye, pick.feet, solid) : -1;
+      const min = eligible.length ? Math.min(...eligible.map((e) => e.score)) : -1;
+      const first = eligible.length ? eligible[0].score : -1;
+      leastOcc = measured === min && min >= 0 && first > min;
+      occNote = `first ${first} min ${min} got ${measured} ${pick && pick.name}`;
+    }
+  } catch (err) { leastOcc = false; occNote = String(err && err.message || err); }
+  pin("PIN-R47F-18: Q7 the fallback keeps the least-occluded spot — ignoring the score keeps the first",
+    leastOcc, occNote);
+
+  let mountChose = false, q8Note = "no mount";
+  try {
+    if (api && api.row47MountFigure && api.row47GiverShapeFrame && api.row47ChooseOffset) {
+      const eye = { x: 0, y: 1.7, z: -2.4 };
+      const yaw = yawToward(eye);
+      const fixed = api.row47ToWorld(origin, yaw, { x: 0.35, y: 0.02, z: 0.95 });
+      const solid = (x, y, z) => Math.floor(x) === Math.floor(fixed.x) && Math.floor(z) === Math.floor(fixed.z) && y >= 0 && y <= 2;
+      const frame = api.row47GiverShapeFrame("offer", "seren");
+      const giver = new THREE.Group();
+      giver.rotation.y = yaw;
+      const halo = new THREE.Group();
+      halo.position.y = 0.8;
+      halo.userData = {};
+      giver.add(halo);
+      const prevSolid = globalThis.solidAt, prevEye = globalThis.eyePos;
+      globalThis.solidAt = (x, y, z) => solid(x, y, z);
+      globalThis.eyePos = () => ({ x: eye.x, y: eye.y, z: eye.z });
+      let group = null;
+      try { group = api.row47MountFigure(halo, frame); }
+      finally { globalThis.solidAt = prevSolid; globalThis.eyePos = prevEye; }
+      const lx = group ? halo.position.x + group.position.x : 0;
+      const lz = group ? halo.position.z + group.position.z : 0;
+      const fixedLocal = Math.abs(group && group.position.x - 0.35) < 0.05 && Math.abs(group && group.position.z - 0.95) < 0.05;
+      const world = group ? api.row47ToWorld(origin, yaw, { x: lx, y: 0.02, z: lz }) : null;
+      const buried = world ? solid(Math.floor(world.x), 1, Math.floor(world.z)) : true;
+      mountChose = !!(group && !fixedLocal && !buried);
+      q8Note = group ? `local ${lx.toFixed(2)},${lz.toFixed(2)} fixed ${fixedLocal}` : "no group";
+    }
+  } catch (err) { mountChose = false; q8Note = String(err && err.message || err); }
+  pin("PIN-R47F-19: Q8 row47MountFigure asks the chooser — the old fixed offset is buried in the pillar",
+    mountChose, q8Note);
+
+  let scoreHonest = false, scoreNote = "no chooser";
+  try {
+    if (api && api.row47FootHits && api.row47RayHits) {
+      const eye = { x: 0, y: 1.7, z: -2.4 };
+      const yaw = yawToward(eye);
+      const heavy = new Set(), curtain = new Set();
+      for (let x = -2; x <= 2; x++) for (let y = 0; y <= 2; y++) { curtain.add(`${x},${y},-3`); curtain.add(`${x},${y},-2`); }
+      for (const local of api.row47OffsetCandidates()) {
+        if (!(local.z > 0)) continue;
+        const feet = api.row47ToWorld(origin, yaw, local);
+        heavy.add(`${Math.floor(feet.x)},${Math.floor(feet.y + 0.5)},${Math.floor(feet.z)}`);
+      }
+      const solid = (x, y, z) => curtain.has(`${x},${y},${z}`) || heavy.has(`${x},${y},${z}`);
+      const pick = ruled(eye, solid);
+      const measured = pick && pick.feet ? api.row47FootHits(pick.feet, solid) + api.row47RayHits(eye, pick.feet, solid) : -1;
+      scoreHonest = !!(pick && measured > 0 && pick.occluded === measured);
+      scoreNote = pick ? `reported ${pick.occluded} measured ${measured}` : "none";
+    }
+  } catch (err) { scoreHonest = false; scoreNote = String(err && err.message || err); }
+  pin("PIN-R47F-20: Q9 the fallback score is the occlusion it measured — a forced 0 hides a blocked spot",
+    scoreHonest, scoreNote);
 
   return { pins };
 }
