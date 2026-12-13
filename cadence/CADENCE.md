@@ -868,3 +868,66 @@ Inceptions for the row items are the EE 3272 producer programme, as in every pri
 ## Sources
 
 DEV-LOOP-LOG.md entries EE 4067–4092 (2026-12-10 21:28 CST – 2026-12-11 21:22 CST; true EEs as stated in each entry); ~/memory/2026-12-11.md (ROW-65/84 ship lines at NF_SHIP_EE:3889/3896, headline 39/129; Row 94 re-score headline 40→41/129 at true EE 3909, live build NF_SHIP_EE:3896 unchanged); git log origin/exo on aletheia-core (stamp commits NF_SHIP_EE:3918–4090, exo tip 17a151e = ROW-92 producer at snapshot). Reconstructed stamps: census-row inception EE 2816* is reconstructed, as in every prior pass, and is the basis of the fully-present spans; row-item inceptions are the EE 3272 producer programme.
+
+## 2026-12-12 — the table (items completed since the EE 4093 snapshot)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| ROW-92-SMTA | 3272 | 4092 | 4094 | 4094 | 820 | 2 | shipped-live; loop Rule 18 booking struck EE 4212 |
+| ROW-93-SMTA | 3272 | 4098 | 4100 | 4100 | 826 | 2 | shipped-live; loop booking struck |
+| ROW-100-SMTA | 3272 | 4104 | 4107 | 4107 | 832 | 3 | shipped-live; loop booking struck |
+| ROW-106-SMTA | 3272 | 4110 | 4112 | 4112 | 838 | 2 | shipped-live; loop booking struck |
+| ROW-112-SMTA | 3272 | 4115 | 4117 | 4117 | 843 | 2 | shipped-live; loop booking struck |
+| ROW-113-SMTA | 3272 | 4120 | 4122 | 4122 | 848 | 2 | shipped-live; loop booking struck |
+| ROW-119-SMTA | 3272 | 4126 | 4128 | 4128 | 854 | 2 | shipped-live; loop booking struck |
+| ROW-125-SMTA | 3272 | 4133 | 4135 | 4135 | 861 | 2 | shipped-live; loop booking struck |
+| ROW-127-SMTA | 3272 | 4140 | 4142 | 4142 | 868 | 2 | shipped-live; loop booking struck |
+| ROW-D2-SMTA | 3272 | 4145 | 4147 | 4147 | 873 | 2 | shipped-live; loop booking struck |
+| ROW-98-SOTO | 3272 | 4152 | 4154 | 4154 | 880 | 2 | shipped-live; loop booking struck |
+| ROW-103-SOTO | 3272 | 4157 | 4159 | 4159 | 885 | 2 | shipped-live; loop booking struck |
+| ROW-104-TOTA | 3272 | 4163 | 4165 | 4165 | 891 | 2 | shipped-live; loop booking struck |
+| ROW-109-TATI | 3272 | 4169 | 4172 | 4172 | 897 | 3 | shipped-live; Shelly audit confirms FULLY PRESENT |
+| ROW-7-TOSMTA | 3272 | 4175 | 4177 | 4177 | 903 | 2 | shipped-live; Shelly audit confirms FULLY PRESENT |
+| ROW-9-SMTATI | 3272 | 4180 | 4184 | 4184 | 908 | 4 | shipped-live after b405 failure + b406 SUCCESS; Shelly audit confirms FULLY PRESENT |
+| ROW-10-SMTATI | 3272 | 4188 | 4190 | 4190 | 916 | 2 | shipped-live; loop booking struck |
+| ROW-11-TOSMTI | 3272 | 4194 | 4196 | 4196 | 922 | 2 | shipped-live; loop booking struck |
+| ROW-35-ALL6 | 3272 | 4194 | 4200 | 4200 | 922 | 6 | shipped-live; Shelly audit confirms FULLY PRESENT |
+| ROW-62-ALL6 | 3272 | 4194 | 4204 | 4204 | 922 | 10 | shipped-live; Shelly audit confirms FULLY PRESENT |
+| ROW-13-SOTOSMTATI | 3272 | 4194 | 4208 | 4208 | 922 | 14 | shipped-live; Shelly audit lists FULLY PRESENT |
+| ROW-69-SOTOSMTATI | 3272 | 4194 | 4213 | 4213 | 922 | 19 | shipped-live; NO headline booked per EE 4212 ruling |
+| ROW-75-SOTOSMTATI | 3272 | 4194 | - | - | 922 | - | BUILT, NOT SHIPPED — PR #53 open, blocked (see Delay ledger) |
+| ROW-114-SOTOSMTATI | 3272 | 4194 | - | - | 922 | - | BUILT, merge-ready @ 200868c, queued behind Row 75 |
+
+Inceptions for the row items are the EE 3272 producer programme (rows 11/35/62/13/69/75/114: the EE 4193 wave dispatch, built EE 4194), as in every prior pass; built stamps are the producer merge-ready EEs and deploy-ready stamps are the NF_SHIP_EE stamps, all from DEV-LOOP-LOG entries of 2026-12-12. A separate merge lane also landed PRs #42–#48, #50, #51, #52 and #54 to exo today (Shelly per-head approvals; leg-level bookings only, no ship, no NF_SHIP_EE change — live stayed 4213); those are not deploy-ready items and are not counted in the table.
+
+## Day summary (EE 4299 snapshot)
+
+- **Items tracked: 252** — 249 built, 241 deploy-ready. (EE 4093: 229 / 226 / 219.)
+- **Median inception→built: 6 EE** (n=249, recomputed from cadence-data.md with today's items added). Previous snapshot: 5 EE.
+- **Median inception→deploy-ready: 22 EE** (n=241). Previous snapshot: 20 EE. The +1/+2 EE moves are the same composition effect as yesterday: today's 22 shipped row items carry programme inceptions at EE 3272 (822–941 EE inception→deploy-ready each); today's own built→deploy-ready ran a median of 2 EE.
+- **Trend: the pipeline shipped fast and the rating was struck.** 22 consumer ships went live in EE 4094–4213 (demos 395–416), then at EE 4212 Will struck the loop's self-scored immersion headline and seated Shelly's independent audit as the count of record. No ship has closed since EE 4213; the rest of the day (EE 4215–4299) was consumed by the Row 75 ship block (below).
+- **FALSE-READY: none.** No build declared deploy-ready today failed on install or in live play. The Row 75 attempts (b413/b414/b415) never stamped or staged, so no false stamp stands.
+
+## Total Immersion status (2026-12-12)
+
+- **FULLY PRESENT: 31 of 129** — Shelly's independent audit (EE 4209, pinned exo 9060e3e / builds/demo369 / NF_SHIP_EE:4204), made the count of record by Will's EE 4212 ruling (verbatim: "Shelly's rating stands. Your inflated numbers do not."). Under her stricter bar the count is **26 of 129**. Last verified EE: 4209.
+- **Contradiction, reported plainly:** the loop's Rule 18 ship-entry re-scores booked the headline rising 66 → 87 today (rows 92, 93, 100, 106, 112, 113, 119, 125, 127, D-2, 98, 103, 104, 109, 7, 9, 10, 11, 35, 62, 13), and Row 69's ship at EE 4213 booked no movement under the ruling. Shelly's audit, re-scoring all 129 rows independently, passes 31: of the 85 rows claimed at EE 4205, 25 pass her repo bar and 34 fail, with failing legs listed per row in her table; she newly passes rows 7, 9, 13, 35, 62, 109 among today's ships. **Day movement under the count of record: −35 vs the EE 4093 booked 66 (66 → 31), a rating correction, not a regression in the build** — the same defect class as the EE 3080 census correction (62 → 26): the shipping seat grading its own work by code-path reads, not played witnesses. The EE 4216 validator census roots out Rule 18 re-scores as rating authority on exactly this ground.
+- **Median inception→fully-present: 1068 EE** (n=31, Shelly-confirmed rows; derivation in cadence-data.md's immersion ledger). Previous booked median (struck basis): 1040 EE (n=66).
+- **Oldest open rows:** all 98 not-fully-present rows carry the programme inception EE 2816* — age **1483 EE** at this snapshot (EE 4299). Nearest completion: row 75 (built, PR #53 awaiting Shelly approval on a rebased head; Jenkins re-fire authorized EE 4277 once it merges).
+- **Live build:** demo416, NF_SHIP_EE:4213 — verified unchanged in every serial run through EE 4298 (fox.phext.io 11,071 B, sha256 8ae2d1ac…f40f, NF_SHIP_EE:4213 ×1).
+- **Remaining gap: 98 rows** not fully present (129 − 31), including rows 6 and 8 (RESOLVED record rows).
+
+## Delay ledger — 2026-12-12, ranked by EE cost
+
+1. **The Row 75 serial block — the day's largest delay cause against the headline target.** Row 75 (all-six, producer built EE 4194) has consumed the serial pipeline from its first ship attempt at EE 4215 to this snapshot: **105 EE built→not-deploy-ready and counting**, and no new row item has started since EE 4215 (84 EE of zero new-item throughput). Inside the block: Jenkins b413 (334/3/0) and b414 (335/2/0) failures (flute shift-drag fluteY=0, straight-probe rift), the EE 4230 diagnosis, pin collisions from the parallel merge lane advancing exo five times under the ship (PRs #46, #48, #50, #51, #52 — each advance voiding the verified composition), pinfix (EE 4239) and pinfix2 (EE 4251, direct-pushed 0870f11, accepted by Shelly on content), b415's third flute failure (EE 4253), the harness flute fix (EE 4255) and standings fix (EE 4259), two consumed/voided re-fire authorizations (EE 4230, EE 4263), the EE 4265 re-verify (unit 4670/0), and finally PR #53 — open since EE 4266, **33 EE of pure approval wait at snapshot**, with exo's EE 4280 advance (PR #54) requiring a rebase that no run performed (EE 4280–4298 were state-verification-only).
+2. **The verification gap behind the struck headline.** 21 rows shipped today with Rule 18 self re-scores; under the count of record only 6 of today's shipped rows (7, 9, 13, 35, 62, 109) are confirmed FULLY PRESENT, and Shelly's leg-level bookings in the merge lane (rows 80, 28, 37, 47, 84, 96, 14) close individual legs as PARTIAL — shape legs drawn as proxies (glow/outline, not the figure) are the recurring failing leg. The 98 open rows aged 206 EE since the EE 4093 pass with zero verified FULLY PRESENT movement after EE 4209.
+3. **Row 114 built→not-shipped — 105 EE at snapshot (built EE 4194).** Queued behind Row 75 under the serial rule; named so the wait is visible.
+
+## Optimizations enacted
+
+- **EE 4299 (this pass): `cadence/GATE-RULES.md` gains Rule 22 — a ship PR that exo advances under is rebased and re-verified in the same run that finds the advance.** Ledger item 1's tail: PR #53 sat EE 4280–4299 with a known required rebase onto ce02961 while ten consecutive serial runs only re-verified the unchanged state. From this rule, the run that finds the advance does the rebase, re-runs the unit suite on the rebased tree, and files Shelly's approval ask for the new head in that same run.
+- **Ruling needed (one line):** Shelly's per-head approval of PR #53 on its rebased head — the EE 4277 Jenkins re-fire authorization is already granted and fires once that merge lands; no other ruling is needed.
+
+## Sources
+
+DEV-LOOP-LOG.md entries EE 4093–4298 (2026-12-11 21:23 CST – 2026-12-12 21:25 CST, hatch record copy at ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md); ~/memory/2026-12-12.md (Shelly independent audit EE 4209: 31/129 repo bar, 26/129 strict, pinned 9060e3e / NF_SHIP_EE:4204; Will's EE 4212 ruling; validator census EE 4216; merge-lane PR #42–#54 approvals and leg bookings; PR #53 status through EE 4298); Shelly's audit CSV (audits/shelly-ti-audit-2026-12-12.csv, branch cursor/shelly-ti-audit-d9e0 — repo-bar FULLY PRESENT rows enumerated in cadence-data.md); git log on aletheia-core (PR merges #42–#54, exo tip ce02961 at snapshot; hub clone ~/nf-repo on branch ee4265-row75-reverify @ 6f13aaa, left untouched by this pass — cadence committed from a separate worktree). Reconstructed stamps: census-row inception EE 2816* and row-item inception EE 3272 are programme inceptions, as in every prior pass.
