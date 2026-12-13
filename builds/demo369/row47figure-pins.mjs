@@ -168,7 +168,7 @@ export async function runRow47Figure(gameUrl) {
     if (i >= 0 && j > i) shapeRecipe = new Function(g.slice(i, j) + "; return shapeRecipe;")();
   } catch (err) { shapeRecipe = null; }
 
-  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Axes", "row47ToWorld", "row47BoxHits", "row47FootHits", "row47RayHits", "row47Aim", "row47Inside", "row47InFrame", "row47BrimIn", "row47BrimRoom", "row47ToLocal", "row47CloseView", "row47Tuck", "row47ForcedPlace", "row47AsForced", "row47EyeDist", "row47OffAxis", "row47BlocksLine", "row47OffsetCandidates", "row47ChooseOffset", "row47Retire", "row47MountFigure"];
+  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Axes", "row47ToWorld", "row47BoxHits", "row47FootHits", "row47RayHits", "row47Aim", "row47Inside", "row47InFrame", "row47BrimIn", "row47BrimRoom", "row47ToLocal", "row47CloseView", "row47InFixture", "row47Tuck", "row47ForcedPlace", "row47AsForced", "row47MeshList", "row47SyncOutlines", "row47Seat", "row47HoldPlace", "row47EyeDist", "row47OffAxis", "row47BlocksLine", "row47OffsetCandidates", "row47ChooseOffset", "row47Retire", "row47MountFigure"];
   const have = names.filter((n) => sliceFn(n));
   const THREE = makeTHREE();
   const sfx = { stats: {} };
@@ -176,7 +176,7 @@ export async function runRow47Figure(gameUrl) {
   try {
     if (shapeRecipe && have.length) {
       api = new Function("shapeRecipe", "THREE", "sfx",
-        "let row47Last = null, row47Reject = null, row47Live = null, row47PlacePick = null;\n"
+        "let row47Last = null, row47Reject = null, row47Live = null, row47PlacePick = null, row47MeshSnap = [];\n"
         + have.map(sliceFn).join("\n") + "\nreturn { " + have.join(", ") + " };"
       )(shapeRecipe, THREE, sfx);
     }
@@ -306,7 +306,7 @@ export async function runRow47Figure(gameUrl) {
   try {
     if (shapeRecipe && sliceFn("giverScentHalo") && sliceFn("stepGiverScentHalos")) {
       rt = new Function("shapeRecipe", "THREE", "sfx",
-        "let row47Last = null, row47Reject = null, row47Live = null, row47PlacePick = null;\n"
+        "let row47Last = null, row47Reject = null, row47Live = null, row47PlacePick = null, row47MeshSnap = [];\n"
         + "const QG_SCENT_HALO_MS = 1600;\n"
         + "const qgScentHalos = [];\n"
         + "const qgMeshes = new Map();\n"
@@ -320,6 +320,7 @@ export async function runRow47Figure(gameUrl) {
         + rtNames.map(sliceFn).join("\n")
         + "\nreturn { clock, qgScentHalos, qgMeshes, giverScentHalo, stepGiverScentHalos,"
         + " row47Figure: typeof row47Figure === \"function\" ? row47Figure : null,"
+        + " row47Retire: typeof row47Retire === \"function\" ? row47Retire : null,"
         + " row47Rejection: typeof row47Rejection === \"function\" ? row47Rejection : null };"
       )(shapeRecipe, THREE, sfx);
     }
@@ -488,6 +489,40 @@ export async function runRow47Figure(gameUrl) {
   } catch (err) { haloCrashed = true; haloReject = false; haloRejectNote = String(err && err.message || err); }
   pin("PIN-R47F-11: a throwing geometry inside giverScentHalo is a recorded rejection, and the throw does not leave the halo",
     haloReject && !haloCrashed, haloCrashed ? "crash " + haloRejectNote : haloRejectNote);
+
+  let shellHidden = false, shellNote = "no shell";
+  let shellHalo = null;
+  try {
+    if (rt && rt.giverScentHalo && rt.stepGiverScentHalos) {
+      rt.clock.t = 20000;
+      standGiver("theia");
+      rt.giverScentHalo({ id: "theia", realm: "nova" }, "complete");
+      shellHalo = rt.qgScentHalos[rt.qgScentHalos.length - 1];
+      const fig = shellHalo.mesh.userData && shellHalo.mesh.userData.row47Figure;
+      rt.stepGiverScentHalos(shellHalo.born + 200);
+      const mat = shellHalo.mesh.material;
+      shellHidden = !!fig && !!mat && mat.opacity === 0 && mat.colorWrite === false;
+      shellNote = mat ? `opacity ${mat.opacity} colorWrite ${mat.colorWrite}` : "no material";
+    }
+  } catch (err) { shellHidden = false; shellNote = String(err && err.message || err); }
+  pin("PIN-R47F-23: while the figure is mounted the scent shell writes no colour — opacity 0 and colorWrite false",
+    shellHidden, shellNote);
+
+  let shellBack = false, shellBackNote = "no retire";
+  try {
+    if (shellHalo && rt && rt.row47Retire && rt.stepGiverScentHalos) {
+      const fig = shellHalo.mesh.userData && shellHalo.mesh.userData.row47Figure;
+      rt.row47Retire(fig);
+      rt.stepGiverScentHalos(shellHalo.born + 400);
+      const mat = shellHalo.mesh.material;
+      const fade = 1 - (400 / 1600);
+      shellBack = !!mat && mat.colorWrite === true && Math.abs(mat.opacity - 0.35 * fade) < 0.02
+        && !(shellHalo.mesh.userData && shellHalo.mesh.userData.row47Figure);
+      shellBackNote = mat ? `opacity ${Number(mat.opacity).toFixed(3)} colorWrite ${mat.colorWrite}` : "no material";
+    }
+  } catch (err) { shellBack = false; shellBackNote = String(err && err.message || err); }
+  pin("PIN-R47F-24: after the figure is retired the shell's colorWrite comes back and it fades again",
+    shellBack, shellBackNote);
 
   let sighted = false, sightNote = "no placement";
   try {
@@ -878,8 +913,10 @@ export async function runRow47Figure(gameUrl) {
       const doorOrigin = { x: 13.5, y: 17, z: 10.5 };
       const doorSolid = (x, y, z) => false;
       const door = mountAt(doorOrigin, doorEye, doorSolid, "the-bard");
-      const marked = door.pick && door.pick.forced === true && door.outlines.length >= 3
+      const marked = door.pick && door.pick.forced === true && door.group && door.group.userData.row47Forced === true
+        && door.outlines.length >= 3
         && door.outlines.every((mesh) => mesh.material && mesh.material.depthTest === false && mesh.renderOrder === 4 && mesh.userData.row47Outline === true);
+      const plainFlag = far.group && far.group.userData.row47Forced !== true;
       let brimmed = false;
       if (marked) {
         let maxY = 0;
@@ -887,12 +924,50 @@ export async function runRow47Figure(gameUrl) {
         for (let i = 1; i < arr.length; i += 3) if (arr[i] > maxY) maxY = arr[i];
         brimmed = maxY > 1;
       }
-      scoped = plain && marked && brimmed;
+      scoped = plain && plainFlag && marked && brimmed;
       scopeNote = `plain ${plain} forced ${door.pick && door.pick.forced} outlines ${door.outlines.length} order ${door.outlines.map((m) => m.renderOrder).join(",")}`;
     }
   } catch (err) { scoped = false; scopeNote = String(err && err.message || err); }
   pin("PIN-R47F-22: the outline is the forced draw — a clear stand draws none, and the close stand sets the forced flag, with the copies at render order 4",
     scoped, scopeNote);
+
+  let unforcedFar = false, unforcedFarNote = "no fallback";
+  try {
+    if (api && api.row47ChooseOffset && api.row47OffsetCandidates && api.row47ToWorld && api.row47FootHits && api.row47RayHits) {
+      const origin = { x: 0, y: 0, z: 0 };
+      const eye = { x: 0, y: 1.7, z: -2.4 };
+      const yaw = Math.atan2(eye.x - origin.x, eye.z - origin.z) - Math.PI / 2;
+      const curtain = new Set();
+      for (let x = -2; x <= 2; x++) for (let y = 0; y <= 2; y++) { curtain.add(`${x},${y},-3`); curtain.add(`${x},${y},-2`); }
+      const heavy = new Set();
+      for (const local of api.row47OffsetCandidates()) {
+        if (!(local.z > 0)) continue;
+        const feet = api.row47ToWorld(origin, yaw, local);
+        heavy.add(`${Math.floor(feet.x)},${Math.floor(feet.y + 0.5)},${Math.floor(feet.z)}`);
+      }
+      const solid = (x, y, z) => curtain.has(`${x},${y},${z}`) || heavy.has(`${x},${y},${z}`);
+      const pick = api.row47ChooseOffset(origin, yaw, eye, solid);
+      const measured = pick && pick.feet ? api.row47FootHits(pick.feet, solid) + api.row47RayHits(eye, pick.feet, solid) : -1;
+      unforcedFar = !!(pick && measured > 0 && pick.forced !== true);
+      unforcedFarNote = pick ? `forced ${pick.forced} occ ${pick.occluded} measured ${measured}` : "none";
+    }
+  } catch (err) { unforcedFar = false; unforcedFarNote = String(err && err.message || err); }
+  pin("PIN-R47F-25: a far occluded fallback is not the forced draw — marking every fallback forced fails",
+    unforcedFar, unforcedFarNote);
+
+  let crowned = false, crownNote = "no hat";
+  try {
+    if (api && api.row47FigureGeometry && api.row47GiverShapeFrame) {
+      const geo = api.row47FigureGeometry(api.row47GiverShapeFrame("complete", "theia"));
+      let maxY = 0;
+      const mark = geo && geo.mark;
+      if (mark) for (let i = 1; i < mark.length; i += 3) if (mark[i] > maxY) maxY = mark[i];
+      crowned = maxY > 1.2;
+      crownNote = `mark top ${maxY.toFixed(3)}`;
+    }
+  } catch (err) { crowned = false; crownNote = String(err && err.message || err); }
+  pin("PIN-R47F-26: the hat wears a crown above the brim — a brim-only slab fails",
+    crowned, crownNote);
 
   return { pins };
 }

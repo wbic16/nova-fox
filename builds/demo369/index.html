@@ -82740,6 +82740,7 @@ let row47Last = null;
 let row47Reject = null;
 let row47Live = null;
 let row47PlacePick = null;
+let row47MeshSnap = [];
 function row47GiverShapeFrame(action, giverId) {
   const act = action === "complete" ? "complete" : action === "offer" ? "offer" : null;
   if (!act) return null;
@@ -82872,7 +82873,9 @@ function row47Figure() {
     fill: row47Last.fill, filledSegments: row47Last.filledSegments, action: row47Last.action, verb: row47Last.verb,
     fade: row47Last.fade == null ? 1 : row47Last.fade,
     place: row47Last.place || "",
-    feet: row47Last.feet || null };
+    feet: row47Last.feet || null,
+    forced: row47Last.forced === true,
+    meshes: row47Last.meshes ? row47Last.meshes.slice() : [] };
 }
 function row47NoteFigure(frame) {
   if (!frame || !frame.appendages) return null;
@@ -82881,7 +82884,9 @@ function row47NoteFigure(frame) {
     proportions: { w: frame.proportions.w, h: frame.proportions.h },
     fill: frame.fill, filledSegments: frame.filledSegments, action: frame.action, verb: frame.verb, fade: 1,
     place: row47PlacePick ? row47PlacePick.name : "fallback",
-    feet: row47PlacePick ? { x: row47PlacePick.feet.x, y: row47PlacePick.feet.y, z: row47PlacePick.feet.z } : null };
+    feet: row47PlacePick ? { x: row47PlacePick.feet.x, y: row47PlacePick.feet.y, z: row47PlacePick.feet.z } : null,
+    forced: !!(row47PlacePick && row47PlacePick.forced),
+    meshes: row47MeshSnap.slice() };
   if (typeof sfx !== "undefined" && sfx) {
     sfx.stats = sfx.stats || {};
     sfx.stats.row47Figures = (sfx.stats.row47Figures || 0) + 1;
@@ -82973,7 +82978,7 @@ function row47BrimIn(origin, eye, feet) {
 function row47BrimRoom(origin, eye, feet) {
   const aim = row47Aim(origin, eye);
   const halfV = 37 * Math.PI / 180;
-  const dx = feet.x - eye.x, dy = (feet.y + 1.05) - eye.y, dz = feet.z - eye.z;
+  const dx = feet.x - eye.x, dy = (feet.y + 1.24) - eye.y, dz = feet.z - eye.z;
   const lenH = Math.hypot(dx, dz) || 0.001;
   return (aim.pitch + halfV) - Math.atan2(dy, lenH);
 }
@@ -82989,6 +82994,11 @@ function row47ToLocal(origin, yaw, feet) {
 function row47CloseView(origin, eye) {
   return Math.hypot(eye.x - origin.x, eye.z - origin.z) < 1.25;
 }
+function row47InFixture(origin, feet) {
+  // Standing on her own cell: the telling door (2.16 m wide) covers it.
+  // A spot up in the air, such as Theia's clear cell above the lip, is not this.
+  return Math.hypot(feet.x - origin.x, feet.z - origin.z) < 1.15 && feet.y < origin.y + 1.2;
+}
 // No candidate put the hat in clear air. Stand the figure in the open
 // part of this view: beside the fox, at or below the lip she stands on,
 // at least 1.5 m from the eye, off the line to the giver.
@@ -82999,7 +83009,7 @@ function row47Tuck(origin, eye, feet) {
   const lenH = Math.hypot(dx, dz) || 0.001;
   const want = aim.pitch + halfV - (6 * Math.PI / 180);
   const topY = eye.y + Math.tan(want) * lenH;
-  const drop = (feet.y + 1.12) - topY;
+  const drop = (feet.y + 1.24) - topY;
   if (!(drop > 0)) return 0;
   return Math.min(0.55, drop);
 }
@@ -83117,9 +83127,9 @@ function row47ChooseOffset(origin, yaw, eye, solid) {
     const box = row47FootHits(feet, solid), ray = row47RayHits(eye, feet, solid);
     const score = box + ray;
     const brim = row47BrimIn(origin, eye, feet);
-    // A close stand looks through the giver's own fixture. A voxel-clear
-    // cell there is still the door, so it is not an ordinary clear spot.
-    if (!row47CloseView(origin, eye) && score === 0 && brim && row47BrimRoom(origin, eye, feet) > 0.09) {
+    // A voxel-clear cell on her own floor is still the door. It is not
+    // an ordinary clear spot, at any distance.
+    if (!row47CloseView(origin, eye) && !row47InFixture(origin, feet) && score === 0 && brim && row47BrimRoom(origin, eye, feet) > 0.09) {
       return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: 0, forced: false };
     }
     if (!best || score < best.occluded) best = { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: score, forced: false };
@@ -83130,13 +83140,14 @@ function row47ChooseOffset(origin, yaw, eye, solid) {
   if (best && best.occluded === 0 && !row47InFrame(origin, eye, best.feet)) return best;
   // Forced draw. A hat that does not fit the frame is not a clear spot,
   // and a figure standing in the giver's own fixture is not one either.
-  const open = best && best.occluded === 0 && row47BrimRoom(origin, eye, best.feet) > 0.09 && !row47CloseView(origin, eye);
+  const open = best && best.occluded === 0 && row47BrimRoom(origin, eye, best.feet) > 0.09
+    && !row47CloseView(origin, eye) && !row47InFixture(origin, best.feet);
   if (!open) {
     const placed = row47ForcedPlace(origin, yaw, eye, solid);
     if (placed) return placed;
-    // Close view only. A far occluded spot is the ordinary fallback
-    // and does not take the outline.
-    if (best && row47CloseView(origin, eye)) return row47AsForced(best);
+    // The door, or a stand inside it. A far spot that is merely the
+    // least occluded (score > 0, not on her floor) stays unforced.
+    if (best && (row47CloseView(origin, eye) || (best.occluded === 0 && row47InFixture(origin, best.feet)))) return row47AsForced(best);
   }
   return best;
 }
@@ -83158,6 +83169,89 @@ function row47Retire(group) {
   if (parent && typeof parent.remove === "function") parent.remove(group);
   if (parent && parent.userData && parent.userData.row47Figure === group) parent.userData.row47Figure = null;
   if (row47Live === group) row47Live = null;
+}
+function row47MeshList(group) {
+  const out = [];
+  if (!group || typeof group.traverse !== "function") return out;
+  group.traverse((m) => {
+    if (!m.material) return;
+    out.push({ depthTest: m.material.depthTest !== false, order: m.renderOrder, outline: !!(m.userData && m.userData.row47Outline) });
+  });
+  return out;
+}
+function row47SyncOutlines(group, forced) {
+  const kids = group.children ? group.children.slice() : [];
+  for (let i = 0; i < kids.length; i++) {
+    const mesh = kids[i];
+    if (!mesh.userData || !mesh.userData.row47Outline) continue;
+    if (typeof group.remove === "function") group.remove(mesh);
+    if (mesh.material && mesh.material.dispose) mesh.material.dispose();
+  }
+  group.userData.row47Forced = !!forced;
+  if (!forced) return;
+  const born = group.children ? group.children.slice() : [];
+  for (let i = 0; i < born.length; i++) {
+    const mesh = born[i];
+    const mat = mesh && mesh.material;
+    if (!mat || (mesh.userData && mesh.userData.row47Outline)) continue;
+    const over = row47FigureMaterial({
+      color: mat.color, transparent: true,
+      opacity: mat.opacity != null ? mat.opacity : 0.9,
+      depthWrite: false, depthTest: false,
+    });
+    if (!over || typeof THREE === "undefined" || typeof THREE.Mesh !== "function") continue;
+    const copy = new THREE.Mesh(mesh.geometry, over);
+    copy.userData.row47Outline = true;
+    group.add(copy);
+  }
+  if (typeof group.traverse === "function") {
+    group.traverse((o) => { o.renderOrder = o.userData && o.userData.row47Outline ? 4 : 3; });
+  }
+}
+function row47Seat(group, halo, pick, origin, eye, yaw) {
+  const hx = halo.position ? halo.position.x || 0 : 0;
+  const hy = halo.position ? halo.position.y || 0 : 0;
+  const hz = halo.position ? halo.position.z || 0 : 0;
+  const local = row47ToLocal(origin, yaw, pick.feet);
+  const drop = pick.forced ? row47Tuck(origin, eye, pick.feet) : 0;
+  group.position.set(local.x - hx, local.y - hy - drop, local.z - hz);
+  const have = group.children && group.children.some((c) => c.userData && c.userData.row47Outline);
+  if (!!pick.forced !== !!group.userData.row47Forced || (!!pick.forced && !have)) row47SyncOutlines(group, !!pick.forced);
+  row47PlacePick = { name: pick.name, local: { x: local.x, y: local.y - drop, z: local.z }, feet: { x: pick.feet.x, y: pick.feet.y - drop, z: pick.feet.z }, dist: pick.dist, occluded: pick.occluded, forced: !!pick.forced };
+  row47MeshSnap = row47MeshList(group);
+  if (row47Last) {
+    row47Last.place = pick.name;
+    row47Last.forced = !!pick.forced;
+    row47Last.feet = { x: row47PlacePick.feet.x, y: row47PlacePick.feet.y, z: row47PlacePick.feet.z };
+    row47Last.meshes = row47MeshSnap.slice();
+  }
+}
+function row47HoldPlace(group, halo) {
+  if (!group || !halo || typeof solidAt !== "function" || typeof eyePos !== "function") return;
+  const giver = halo.parent;
+  if (!giver) return;
+  let ox = giver.position ? giver.position.x : 0, oy = giver.position ? giver.position.y : 0, oz = giver.position ? giver.position.z : 0;
+  if (typeof giver.getWorldPosition === "function" && typeof THREE !== "undefined") {
+    const wp = new THREE.Vector3();
+    giver.getWorldPosition(wp);
+    ox = wp.x; oy = wp.y; oz = wp.z;
+  }
+  const eye = eyePos();
+  const yaw = Math.atan2(eye.x - ox, eye.z - oz) - Math.PI / 2;
+  const prev = group.userData.row47Eye;
+  const moved = !prev || Math.hypot(prev.x - eye.x, prev.y - eye.y, prev.z - eye.z) > 0.15;
+  let pick = group.userData.row47Pick;
+  if (moved || !pick) {
+    pick = row47ChooseOffset(
+      { x: ox, y: oy, z: oz }, yaw,
+      { x: eye.x, y: eye.y, z: eye.z },
+      (x, y, z) => !!solidAt(x, y, z)
+    );
+    group.userData.row47Eye = { x: eye.x, y: eye.y, z: eye.z };
+    group.userData.row47Pick = pick;
+  }
+  if (!pick) return;
+  row47Seat(group, halo, pick, { x: ox, y: oy, z: oz }, { x: eye.x, y: eye.y, z: eye.z }, yaw);
 }
 function row47MountFigure(parent, frame) {
   if (!parent || !frame || typeof THREE === "undefined") return null;
@@ -83190,28 +83284,6 @@ function row47MountFigure(parent, frame) {
       px = pick.local.x - hx;
       pySet = pick.local.y - hy;
       pz = pick.local.z - hz;
-      if (pick.forced) {
-        const drop = row47Tuck({ x: ox, y: oy, z: oz }, { x: eye.x, y: eye.y, z: eye.z }, pick.feet);
-        pySet -= drop;
-        pick.feet = { x: pick.feet.x, y: pick.feet.y - drop, z: pick.feet.z };
-        pick.local = { x: pick.local.x, y: pick.local.y - drop, z: pick.local.z };
-        group.userData.row47Forced = true;
-        const born = group.children ? group.children.slice() : [];
-        for (let i = 0; i < born.length; i++) {
-          const mesh = born[i];
-          const mat = mesh && mesh.material;
-          if (!mat) continue;
-          const over = row47FigureMaterial({
-            color: mat.color, transparent: true,
-            opacity: mat.opacity != null ? mat.opacity : 0.9,
-            depthWrite: false, depthTest: false,
-          });
-          if (!over || typeof THREE.Mesh !== "function") continue;
-          const copy = new THREE.Mesh(mesh.geometry, over);
-          copy.userData.row47Outline = true;
-          group.add(copy);
-        }
-      }
       group.userData.row47Place = pick.name;
       row47PlacePick = pick;
     } else row47PlacePick = null;
@@ -83230,6 +83302,9 @@ function row47MountFigure(parent, frame) {
   parent.add(group);
   if (parent.userData) parent.userData.row47Figure = group;
   row47Live = group;
+  // The halo is born at the edge of meet range. Seat again for the
+  // eye that is actually looking, and keep doing so through the hold.
+  row47HoldPlace(group, parent);
   row47NoteFigure(frame);
   return group;
 }
@@ -83270,6 +83345,10 @@ function stepGiverScentHalos(now) {
         h.mesh.material.opacity = 0;
         h.mesh.material.colorWrite = false;
         h.mesh.material.depthWrite = false;
+        row47HoldPlace(fig, h.mesh);
+      } else if (h.mesh.material && h.mesh.material.colorWrite === false) {
+        // The figure was retired and the shell outlived it.
+        h.mesh.material.colorWrite = true;
       }
       if (fig) {
         if (h.parent && h.parent.rotation && fig.userData && fig.userData.row47WorldYaw != null) {
