@@ -48,9 +48,15 @@ export async function runRow37Shape(gameUrl) {
       P.row37StrokeShapeFrame(null, 1) === null && P.row37StrokeShapeFrame("circle", 0) === null &&
       P.row37StrokeShapeFrame("square", 1) === null);
 
-  pin("PIN-R37-2: the shape is drawn. stepStrokeTrail sets lineWidth from row37StrokeShapeFrame and keeps 4 for an unclassified stroke, and the release stores the classified shape on the fading trail",
+  // RE-POINTED (row 37 figure): the old clause matched
+  // `ctx.lineWidth = frame ? frame.lineWidth : 4`, which the eased
+  // width overwrote on the next line, so deleting the ease still
+  // passed. The clause now requires the eased call itself. A null
+  // frame still eases to 4 (row37EasedWidth).
+  pin("PIN-R37-2: the shape is drawn. stepStrokeTrail sets lineWidth from row37EasedWidth(frame, held age), not from the raw frame width, and the release stores the classified shape on the fading trail",
     /row37StrokeShapeFrame\(strokeTrailShape,\s*a\)/.test(step) &&
-      /ctx\.lineWidth = frame \? frame\.lineWidth : 4/.test(step) &&
+      /ctx\.lineWidth = row37EasedWidth\(frame,\s*held \? held\.age : 0\)/.test(step) &&
+      !/ctx\.lineWidth = frame \? frame\.lineWidth : 4/.test(step) &&
       g.includes("strokeTrailShape = shape || null;"));
 
   // RE-PINNED EE 4239 (DIAG-PIN-COLLISIONS): the original G asserted

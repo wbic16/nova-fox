@@ -41,7 +41,9 @@ export async function runRow37Silhouette(gameUrl) {
   const circlePts = circlePath(320, 240, 90, 36);
   const triPts = loop([[-80, -70], [80, -70], [0, 80]], 8, 320, 220);
   const gemPts = loop([[0, -90], [80, 0], [0, 90], [-80, 0]], 8, 300, 240);
-  const painted = api ? drawAll(api) : null;
+  let painted = null;
+  try { painted = api ? drawAll(api) : null; }
+  catch (err) { painted = null; loadErr = String(err && err.message || err); }
 
   pin("PIN-R37S-0: a classified stroke draws its own figure from the shape record — joy a ring, lance a shaft and head, credit a diamond — and the release width eases off 4 instead of popping",
     !!painted && painted.joy && painted.lance && painted.gem && painted.ease0 === 4 && Math.abs(painted.ease1 - 8) < 0.05
@@ -94,8 +96,54 @@ export async function runRow37Silhouette(gameUrl) {
   pin("PIN-R37S-3: a new press does not clear a classified figure that is still fading",
     kept, keptNote);
 
+  const grad = breakPaint((ctx) => { ctx.createRadialGradient(8, 8, 1, 8, 8, 12); ctx.fillRect(0, 0, 32, 32); return true; });
+  const bomb = breakPaint(() => { throw new Error("painter"); });
+  pin("PIN-R37S-4: a gradient painter fails the figure check and does not abort the module",
+    grad.failed && !grad.crashed, grad.note);
+  pin("PIN-R37S-5: a throwing painter fails the figure check and does not abort the module",
+    bomb.failed && !bomb.crashed, bomb.note);
+
+  let html = "";
+  try { html = readFileSync(new URL("./index.html", gameUrl), "utf8"); } catch (err) { html = ""; }
+  const overlayZ = Number((html.match(/\.overlay\s*\{[^}]*z-index:\s*(\d+)/) || [])[1]);
+  const menuZ = Number((html.match(/#menu[^{]*\{[^}]*z-index:\s*(\d+)/) || [])[1]);
+  const trailZ = Number((g.match(/id = "stroke-trail"[\s\S]{0,280}z-index:\s*(\d+)/) || [])[1]);
+  const stepSrc = fn("stepStrokeTrail");
+  const appends = (stepSrc.match(/appendChild\(/g) || []).length;
+  pin("PIN-R37S-6: the stroke canvas stays under the HP panel and the menu, and it is not lifted every frame",
+    overlayZ > 0 && menuZ > overlayZ && trailZ > 0 && trailZ < overlayZ && trailZ < menuZ && appends === 1,
+    `trail ${trailZ} hp ${overlayZ} menu ${menuZ} appends ${appends}`);
+
+  const paintCall = stepSrc.match(/row37PaintFrame\(ctx,\s*held\.frame,\s*ox \+ held\.x,\s*oy \+ held\.y,\s*(\d+)\)/);
+  const figSize = paintCall ? Number(paintCall[1]) : 0;
+  let centred = false, frameHook = false, centreNote = "no held";
+  try {
+    if (api) {
+      const box = [{ x: 0, y: 0, t: 0 }, { x: 200, y: 0, t: 1 }, { x: 200, y: 160, t: 2 }, { x: 0, y: 160, t: 3 }];
+      const rec = api.row37FinishClassified("circle", box, "mouse");
+      const held = api.row37HeldAlive(performance.now());
+      centred = !!held && Math.abs(held.x - 100) < 0.01 && Math.abs(held.y - 80) < 0.01 && figSize > 0 && figSize < 160;
+      frameHook = g.includes("row37Frame: () => row37Frame()") && !!rec && rec.class === "circle" &&
+        rec.primitive === "octahedron-torus" && api.row37Frame().class === "circle";
+      centreNote = `at ${held && held.x},${held && held.y} size ${figSize} hook ${frameHook}`;
+    }
+  } catch (err) { centreNote = String(err && err.message || err); }
+  pin("PIN-R37S-7: the held figure is painted at the stroke's centre, smaller than the stroke, and row37Frame returns that record",
+    centred && frameHook && !!paintCall, centreNote);
+
   return { pins };
 
+  function paintGuarded(paint, ctx, frame, x, y, size) {
+    try { return paint(ctx, frame, x, y, size); }
+    catch (err) { return null; }
+  }
+  function breakPaint(paint) {
+    let crashed = false, result = null;
+    try { result = paintGuarded(paint, rasterCtx(32), null, 8, 8, 16); }
+    catch (err) { crashed = true; }
+    const passed = result === true;
+    return { failed: !passed, crashed, note: crashed ? "crash" : `result ${result === true}` };
+  }
   function drawAll(mod) {
     const joy = mod.row37StrokeShapeFrame("circle", 1);
     const lance = mod.row37StrokeShapeFrame("triangle", 1);
@@ -103,14 +151,14 @@ export async function runRow37Silhouette(gameUrl) {
     const gemHalf = mod.row37StrokeShapeFrame("diamond", 0.5);
     const blank = { verb: "SHRINK", family: "ROUND", primitive: "octahedron-torus", appendages: [], fill: null, scale: 1, lineWidth: 8, shape: "circle" };
     let missing = true;
-    try { missing = mod.row37PaintFrame(rasterCtx(32), blank, 16, 16, 24) !== false; } catch (err) { missing = true; }
+    try { missing = paintGuarded(mod.row37PaintFrame, rasterCtx(32), blank, 16, 16, 24) !== false; } catch (err) { missing = true; }
     const jm = raster(mod.row37PaintFrame, joy, 80, 80, 140);
     const lm = raster(mod.row37PaintFrame, lance, 80, 80, 140);
     const dm = raster(mod.row37PaintFrame, gem, 80, 80, 140);
     const hm = raster(mod.row37PaintFrame, gemHalf, 80, 80, 140);
     return {
-      joy: !!joy && joy.family === "ROUND" && mod.row37PaintFrame(rasterCtx(32), joy, 16, 16, 28) === true,
-      lance: !!lance && lance.appendages.indexOf("cone-tip") >= 0 && mod.row37PaintFrame(rasterCtx(32), lance, 16, 16, 28) === true,
+      joy: !!joy && joy.family === "ROUND" && paintGuarded(mod.row37PaintFrame, rasterCtx(32), joy, 16, 16, 28) === true,
+      lance: !!lance && lance.appendages.indexOf("cone-tip") >= 0 && paintGuarded(mod.row37PaintFrame, rasterCtx(32), lance, 16, 16, 28) === true,
       gem: !!gem && gem.appendages.indexOf("facet-ring") >= 0 && gem.fill === 1,
       missing,
       ease0: mod.row37EasedWidth(joy, 0),

@@ -28417,7 +28417,7 @@ function stepStrokeTrail(now) {
   if (!strokeTrailEl) {
     strokeTrailEl = document.createElement("canvas");
     strokeTrailEl.id = "stroke-trail";
-    strokeTrailEl.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:999;";
+    strokeTrailEl.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4;";
     document.body.appendChild(strokeTrailEl);
   }
   const W = window.innerWidth, H = window.innerHeight;
@@ -28434,18 +28434,16 @@ function stepStrokeTrail(now) {
       const a = strokeTrailOpacity(ages[i]);
       if (a <= 0) continue;
       const frame = !live && typeof row37StrokeShapeFrame === "function" ? row37StrokeShapeFrame(strokeTrailShape, a) : null;
-      ctx.lineWidth = frame ? frame.lineWidth : 4; // Row 37 Ta: the classified shape's own measure, shrinking with the fade; 4 is the unclassified stroke
-      ctx.lineWidth = row37EasedWidth(frame, held ? held.age : 0);
+      ctx.lineWidth = row37EasedWidth(frame, held ? held.age : 0); // eases off the unclassified 4; a null frame stays 4
       strokeTrailEl._row37Frame = frame;
       ctx.strokeStyle = row37TrailStrokeStyle(a); // Row 37 Sm (EE 3963): the trail wears the stroke's own scent class (S-GLIMMER), at the shipped fade alpha
       ctx.beginPath(); ctx.moveTo(ox + pts[i - 1].x, oy + pts[i - 1].y); ctx.lineTo(ox + pts[i].x, oy + pts[i].y); ctx.stroke();
     }
   }
   if (held && typeof row37PaintFrame === "function") {
-    row37PaintFrame(ctx, held.frame, ox + held.x, oy + held.y, 168);
+    row37PaintFrame(ctx, held.frame, ox + held.x, oy + held.y, 120);
     strokeTrailEl._row37Frame = held.frame;
   }
-  if (strokeTrailEl.parentNode) strokeTrailEl.parentNode.appendChild(strokeTrailEl);
 }
 document.addEventListener("mousemove", (e) => {
   if (!gesture.active) return;
