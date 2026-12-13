@@ -25,16 +25,28 @@ export async function runRow37Silhouette(gameUrl) {
 
   const resolved = [];
   const sfx = { stats: {} };
+  const trail = { el: null };
+  const trailDoc = {
+    createElement() {
+      const ctx = rasterCtx(240);
+      const el = { width: 0, height: 0, style: {}, getContext: () => ctx, alpha: ctx.alpha };
+      trail.el = el;
+      return el;
+    },
+    body: { appendChild() {} },
+  };
+  const trailWin = { innerWidth: 240, innerHeight: 240 };
   let api = null, loadErr = "";
   const pure = block("// Row 37's missing taste->shape", "// ROW37TOSM-END");
+  const stepFn = fnUntil(g, "function stepStrokeTrail", "\ndocument.");
   try {
-    if (pure && shapeRecipe && fn("gestureBegin") && fn("classifyStroke") && fn("strokeTrailOpacity")) {
-      api = new Function("shapeRecipe", "resolveGestureShape", "sfx",
+    if (pure && shapeRecipe && fn("gestureBegin") && fn("classifyStroke") && fn("strokeTrailOpacity") && stepFn) {
+      api = new Function("shapeRecipe", "resolveGestureShape", "sfx", "document", "window",
         "var pointerLocked = false; const gesture = { active: false, pts: [], acc: { x: 0, y: 0 } };\n"
         + ((g.match(/const STROKE_FADE_MS = \d+;/) || ["const STROKE_FADE_MS = 1800;"])[0]) + "\n"
-        + fn("strokeTrailOpacity") + "\n" + fn("classifyStroke") + "\n" + pure + "\n" + fn("gestureBegin")
-        + "\nreturn { row37StrokeShapeFrame, row37PaintFrame, row37EasedWidth, row37NoteClassified, row37FinishClassified, row37HeldAlive, row37Frame, gestureBegin, classifyStroke };"
-      )(shapeRecipe, (s) => { resolved.push(s); }, sfx);
+        + fn("strokeTrailOpacity") + "\n" + fn("classifyStroke") + "\n" + pure + "\n" + fn("gestureBegin") + "\n" + stepFn
+        + "\nreturn { row37StrokeShapeFrame, row37PaintFrame, row37EasedWidth, row37NoteClassified, row37FinishClassified, row37HeldAlive, row37Frame, gestureBegin, classifyStroke, stepStrokeTrail };"
+      )(shapeRecipe, (s) => { resolved.push(s); }, sfx, trailDoc, trailWin);
     }
   } catch (err) { api = null; loadErr = String(err && err.message || err); }
 
@@ -96,12 +108,21 @@ export async function runRow37Silhouette(gameUrl) {
   pin("PIN-R37S-3: a new press does not clear a classified figure that is still fading",
     kept, keptNote);
 
-  const grad = breakPaint((ctx) => { ctx.createRadialGradient(8, 8, 1, 8, 8, 12); ctx.fillRect(0, 0, 32, 32); return true; });
-  const bomb = breakPaint(() => { throw new Error("painter"); });
-  pin("PIN-R37S-4: a gradient painter fails the figure check and does not abort the module",
-    grad.failed && !grad.crashed, grad.note);
-  pin("PIN-R37S-5: a throwing painter fails the figure check and does not abort the module",
-    bomb.failed && !bomb.crashed, bomb.note);
+  const grad = realPaintOn(api, (ctx) => {
+    ctx.createRadialGradient = () => { throw new Error("no gradient"); };
+    return ctx;
+  });
+  pin("PIN-R37S-4: the real row37PaintFrame still draws when createRadialGradient throws, and that throw does not abort the module",
+    grad.havePainter && !grad.crashed && grad.hostile && grad.drew,
+    grad.note);
+  const bomb = realPaintOn(api, (ctx) => {
+    ctx.fill = () => { throw new Error("fill"); };
+    ctx.stroke = () => { throw new Error("stroke"); };
+    return ctx;
+  });
+  pin("PIN-R37S-5: the real row37PaintFrame on a context whose fill and stroke throw is a recorded rejection, not a module crash",
+    bomb.havePainter && !bomb.crashed && bomb.rejected,
+    bomb.note);
 
   let html = "";
   try { html = readFileSync(new URL("./index.html", gameUrl), "utf8"); } catch (err) { html = ""; }
@@ -125,10 +146,15 @@ export async function runRow37Silhouette(gameUrl) {
       centred = !!held && Math.abs(held.x - 100) < 0.01 && Math.abs(held.y - 80) < 0.01 && figSize > 0 && figSize < 160;
       frameHook = g.includes("row37Frame: () => row37Frame()") && !!rec && rec.class === "circle" &&
         rec.primitive === "octahedron-torus" && api.row37Frame().class === "circle";
-      centreNote = `at ${held && held.x},${held && held.y} size ${figSize} hook ${frameHook}`;
+      trail.el = null;
+      if (typeof api.stepStrokeTrail === "function") api.stepStrokeTrail(performance.now());
+      const ink = trail.el && trail.el.alpha && countInk(trail.el.alpha);
+      const paintedRing = !!(ink && isRing(trail.el.alpha));
+      centred = centred && paintedRing;
+      centreNote = `at ${held && held.x},${held && held.y} size ${figSize} hook ${frameHook} ink ${ink || 0}`;
     }
   } catch (err) { centreNote = String(err && err.message || err); }
-  pin("PIN-R37S-7: the held figure is painted at the stroke's centre, smaller than the stroke, and row37Frame returns that record",
+  pin("PIN-R37S-7: stepStrokeTrail paints the held figure into pixels at the stroke's centre, smaller than the stroke, and row37Frame returns that record",
     centred && frameHook && !!paintCall, centreNote);
 
   return { pins };
@@ -137,12 +163,20 @@ export async function runRow37Silhouette(gameUrl) {
     try { return paint(ctx, frame, x, y, size); }
     catch (err) { return null; }
   }
-  function breakPaint(paint) {
-    let crashed = false, result = null;
-    try { result = paintGuarded(paint, rasterCtx(32), null, 8, 8, 16); }
-    catch (err) { crashed = true; }
-    const passed = result === true;
-    return { failed: !passed, crashed, note: crashed ? "crash" : `result ${result === true}` };
+  function realPaintOn(mod, arm) {
+    const out = { havePainter: !!(mod && typeof mod.row37PaintFrame === "function"), crashed: false, hostile: false, drew: false, rejected: false, note: "no painter" };
+    if (!out.havePainter) return out;
+    try {
+      const frame = mod.row37StrokeShapeFrame("circle", 1);
+      const probe = arm(rasterCtx(32));
+      try { probe.createRadialGradient(0, 0, 1, 0, 0, 4); } catch (err) { out.hostile = true; }
+      const ctx = arm(rasterCtx(160));
+      const result = paintGuarded(mod.row37PaintFrame, ctx, frame, 80, 80, 140);
+      out.drew = result === true && !!(ctx.alpha && isRing(ctx.alpha));
+      out.rejected = result == null;
+      out.note = `drew ${out.drew} rejected ${out.rejected} hostile ${out.hostile}`;
+    } catch (err) { out.crashed = true; out.note = String(err && err.message || err); }
+    return out;
   }
   function drawAll(mod) {
     const joy = mod.row37StrokeShapeFrame("circle", 1);
@@ -206,6 +240,17 @@ function loop(corners, steps, ox, oy) {
   pts.push({ x: pts[0].x, y: pts[0].y, t: pts.length * 16 });
   return pts;
 }
+function fnUntil(src, start, stopMark) {
+  const at = src.indexOf(start);
+  if (at < 0) return "";
+  const end = src.indexOf(stopMark, at + start.length);
+  return end > at ? src.slice(at, end) : "";
+}
+function countInk(alpha) {
+  let n = 0;
+  for (let i = 0; i < alpha.length; i++) if (alpha[i] > 40) n++;
+  return n;
+}
 function between(g, a, b) {
   const i = g.indexOf(a), j = g.indexOf(b, i + 1);
   return i >= 0 && j > i ? g.slice(i, j) : "";
@@ -251,6 +296,7 @@ function rasterCtx(size) {
     set lineCap(v) {},
     fill() { fillPoly(alpha, size, path, Math.round(230 * alphaK)); },
     stroke() { strokePoly(alpha, size, path, lineWidth, Math.round(255 * alphaK)); },
+    clearRect() { alpha.fill(0); },
   };
 }
 function isRing(alpha) {
