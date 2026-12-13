@@ -82724,13 +82724,20 @@ const QG_SCENT_HALO_MS = 1600;
 const qgScentHalos = []; // { mesh, born, parent }
 // Row 47's missing taste->shape leg (audit, PR #41). The halo
 // already wears S-GLIMMER and already fades over QG_SCENT_HALO_MS.
-// It was one sphere for every giver and both beats. The offer
-// fills six twelfths of the credit; the thank-you fills all
-// twelve. The silhouette is the giver's own figure
-// (shapeRecipe("giver:"+id)), so two givers do not stand the
-// same shape. Verb FILL.
+// The shell is still that sphere, and its radius still scales with
+// the stance and the fill. The figure beside it is the giver's own
+// outline: shapeRecipe("giver:"+id) names the family, the figure
+// primitive, the proportions and the one appendage (a brim, shoulder
+// studs, or ear columns). The offer fills six twelfths of that
+// figure; the thank-you fills all twelve. The shell stays centred
+// on the body. The figure stands to the body's side, on the ground,
+// so it does not cover the giver, and its world yaw is frozen at
+// the moment of the offer so a step to the side still shows the
+// outline. Verb FILL.
 const ROW47_SHAPE = { row: 47, leg: "Ta",
   site: "giverScentHalo: the offer and the complete. The S-GLIMMER shell and m4Touch(47) are untouched." };
+let row47Last = null;
+let row47Reject = null;
 function row47GiverShapeFrame(action, giverId) {
   const act = action === "complete" ? "complete" : action === "offer" ? "offer" : null;
   if (!act) return null;
@@ -82744,8 +82751,142 @@ function row47GiverShapeFrame(action, giverId) {
   if (!(stance > 0)) return null;
   return { verb: "FILL", family: fig.family, primitive: fig.primitive, archetype: fig.archetype,
     proportions: { w: fig.proportions.w, h: fig.proportions.h },
+    appendages: (fig.appendages || []).slice(),
     fill: rec.fill, filledSegments: rec.filledSegments, segments: 12,
     action: act, giverId: id, radiusScale: stance * (0.85 + 0.3 * rec.fill) };
+}
+function row47PushBox(out, cx, cy, cz, sx, sy, sz) {
+  const x0 = cx - sx / 2, x1 = cx + sx / 2;
+  const y0 = cy - sy / 2, y1 = cy + sy / 2;
+  const z0 = cz - sz / 2, z1 = cz + sz / 2;
+  const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  const faces = [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]];
+  for (let f = 0; f < faces.length; f++) {
+    const q = faces[f];
+    for (const i of [0, 1, 2, 0, 2, 3]) out.push(v[q[i]][0], v[q[i]][1], v[q[i]][2]);
+  }
+}
+function row47FigureGeometry(frame) {
+  if (!frame || frame.primitive !== "figure" || !frame.proportions) return null;
+  const apps = frame.appendages || [];
+  const app = apps[0];
+  if (app !== "hat-brim" && app !== "shoulder-studs" && app !== "ear-columns") return null;
+  const fill = Number(frame.fill);
+  const w = Number(frame.proportions.w), h = Number(frame.proportions.h);
+  if (!(fill > 0) || fill > 1 || !(w > 0) || !(h > 0)) return null;
+  const bodySx = 0.46 * w, bodySy = 0.62 * h, bodySz = 0.40;
+  const headSx = 0.30 * w, headSy = 0.24, headSz = 0.28;
+  const headCy = bodySy + headSy / 2;
+  const cage = [], mark = [];
+  row47PushBox(cage, 0, bodySy / 2, 0, bodySx, bodySy, bodySz);
+  row47PushBox(cage, 0, headCy, 0, headSx, headSy, headSz);
+  if (app === "hat-brim") {
+    const brimSy = 0.08;
+    row47PushBox(mark, 0, headCy + headSy / 2 + brimSy / 2, 0, headSx * 2.45, brimSy, headSz * 2.7);
+  } else if (app === "ear-columns") {
+    const earSx = 0.09, earSy = 0.38, earSz = 0.09;
+    const earCy = headCy + headSy / 2 + earSy / 2 - 0.02;
+    const ez = headSz / 2 + earSz / 2 + 0.02;
+    row47PushBox(mark, 0.02, earCy, -ez, earSx, earSy, earSz);
+    row47PushBox(mark, 0.02, earCy, ez, earSx, earSy, earSz);
+  } else {
+    const stud = 0.18;
+    const sz = bodySz / 2 + stud / 2;
+    row47PushBox(mark, 0, bodySy - 0.02, -sz, bodySx * 0.55, stud, stud);
+    row47PushBox(mark, 0, bodySy - 0.02, sz, bodySx * 0.55, stud, stud);
+  }
+  const fillSy = bodySy * fill;
+  const solid = [];
+  row47PushBox(solid, 0, fillSy / 2, 0, bodySx * 0.62, fillSy, bodySz * 0.62);
+  return { cage, mark, fill: solid };
+}
+function row47FigureMaterial(opts, Ctor) {
+  const make = Ctor || (typeof THREE !== "undefined" ? THREE.MeshBasicMaterial : null);
+  if (typeof make !== "function") {
+    row47Reject = { reason: "material", message: "no material" };
+    return null;
+  }
+  try {
+    const mat = new make(opts);
+    if (mat && !mat.userData) mat.userData = {};
+    if (mat && mat.userData) mat.userData.row47Base = opts && opts.opacity != null ? opts.opacity : 1;
+    return mat;
+  } catch (err) {
+    row47Reject = { reason: "material", message: String(err && err.message || err) };
+    return null;
+  }
+}
+function row47Buffer(flat) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(flat), 3));
+  return geo;
+}
+function row47BuildFigure(frame, Ctor) {
+  row47Reject = null;
+  let geo = null;
+  try { geo = row47FigureGeometry(frame); }
+  catch (err) {
+    row47Reject = { reason: "build", message: String(err && err.message || err) };
+    return null;
+  }
+  if (!geo) return null;
+  const cageMat = row47FigureMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.34, depthWrite: false }, Ctor);
+  if (!cageMat) return null;
+  const markMat = row47FigureMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.96, depthWrite: false }, Ctor);
+  if (!markMat) return null;
+  const fillMat = row47FigureMaterial({ color: 0xf7f4ff, transparent: true, opacity: 0.96, depthWrite: false }, Ctor);
+  if (!fillMat) return null;
+  try {
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(row47Buffer(geo.cage), cageMat));
+    group.add(new THREE.Mesh(row47Buffer(geo.mark), markMat));
+    group.add(new THREE.Mesh(row47Buffer(geo.fill), fillMat));
+    group.userData.row47Cage = geo.cage;
+    group.userData.row47Mark = geo.mark;
+    group.userData.row47Fill = geo.fill;
+    return group;
+  } catch (err) {
+    row47Reject = { reason: "build", message: String(err && err.message || err) };
+    return null;
+  }
+}
+function row47Figure() {
+  if (!row47Last) return null;
+  return { giverId: row47Last.giverId, family: row47Last.family, primitive: row47Last.primitive,
+    archetype: row47Last.archetype, appendages: row47Last.appendages.slice(),
+    proportions: { w: row47Last.proportions.w, h: row47Last.proportions.h },
+    fill: row47Last.fill, filledSegments: row47Last.filledSegments, action: row47Last.action, verb: row47Last.verb };
+}
+function row47NoteFigure(frame) {
+  if (!frame || !frame.appendages) return null;
+  row47Last = { giverId: frame.giverId, family: frame.family, primitive: frame.primitive,
+    archetype: frame.archetype, appendages: frame.appendages.slice(),
+    proportions: { w: frame.proportions.w, h: frame.proportions.h },
+    fill: frame.fill, filledSegments: frame.filledSegments, action: frame.action, verb: frame.verb };
+  if (typeof sfx !== "undefined" && sfx) {
+    sfx.stats = sfx.stats || {};
+    sfx.stats.row47Figures = (sfx.stats.row47Figures || 0) + 1;
+    sfx.stats.row47Last = row47Figure();
+  }
+  return row47Figure();
+}
+function row47Rejection() {
+  return row47Reject ? { reason: row47Reject.reason, message: row47Reject.message } : null;
+}
+function row47MountFigure(parent, frame) {
+  if (!parent || !frame || typeof THREE === "undefined") return null;
+  const group = row47BuildFigure(frame);
+  if (!group) return null;
+  const py = parent.position && Number(parent.position.y);
+  const feet = py > 0.2 ? -py + 0.02 : -0.7;
+  group.position.set(0, feet, 1.15);
+  group.scale.setScalar(1);
+  const giver = parent.parent;
+  group.userData.row47WorldYaw = giver && giver.rotation ? giver.rotation.y : 0;
+  parent.add(group);
+  if (parent.userData) parent.userData.row47Figure = group;
+  row47NoteFigure(frame);
+  return group;
 }
 function giverScentHalo(giver, action) {
   const cls = candLegsSm(47, scentSurfaceClass("collectible"));
@@ -82762,6 +82903,7 @@ function giverScentHalo(giver, action) {
   if (mesh.userData) mesh.userData.giverShape47 = frame;
   mesh.position.copy(target.worldToLocal(box.getCenter(new THREE.Vector3())));
   target.add(mesh);
+  if (frame) row47MountFigure(mesh, frame);
   qgScentHalos.push({ mesh, born: performance.now(), parent: target });
   return cls;
 }
@@ -82769,10 +82911,29 @@ function stepGiverScentHalos(now) {
   for (let i = qgScentHalos.length - 1; i >= 0; i--) {
     const h = qgScentHalos[i], age = now - h.born;
     if (age >= QG_SCENT_HALO_MS) {
+      const fig = h.mesh.userData && h.mesh.userData.row47Figure;
+      if (fig && typeof fig.traverse === "function") {
+        fig.traverse((o) => {
+          if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+          if (o.material && o.material.dispose) o.material.dispose();
+        });
+      }
       h.parent.remove(h.mesh); h.mesh.geometry.dispose(); h.mesh.material.dispose();
       qgScentHalos.splice(i, 1);
     } else {
       h.mesh.material.opacity = SCENT_UI_ALPHA_MAX * (1 - age / QG_SCENT_HALO_MS);
+      const fig = h.mesh.userData && h.mesh.userData.row47Figure;
+      if (fig) {
+        if (h.parent && h.parent.rotation && fig.userData && fig.userData.row47WorldYaw != null) {
+          fig.rotation.y = fig.userData.row47WorldYaw - h.parent.rotation.y;
+        }
+        const k = SCENT_UI_ALPHA_MAX > 0 ? h.mesh.material.opacity / SCENT_UI_ALPHA_MAX : 0;
+        if (typeof fig.traverse === "function") {
+          fig.traverse((o) => {
+            if (o.material && o.material.userData && o.material.userData.row47Base != null) o.material.opacity = o.material.userData.row47Base * k;
+          });
+        }
+      }
     }
   }
 }
@@ -102991,7 +103152,7 @@ window.NOVA_FOX3 = {
   ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
   waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
     hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
-  isWarded, classifyStroke, row37Frame: () => row37Frame(), boardData, scoreNow: () => totalScore(sub),
+  isWarded, classifyStroke, row37Frame: () => row37Frame(), row47Figure: () => row47Figure(), boardData, scoreNow: () => totalScore(sub),
   narration: {
     ready: (id) => narration.ready(id),
     play: (id) => narration.play(id),
