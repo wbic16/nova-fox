@@ -11510,6 +11510,93 @@ function row47InFrame(origin, eye, feet) {
   for (let i = 0; i < pts.length; i++) if (!row47Inside(aim, eye, pts[i][0], pts[i][1], pts[i][2], 0)) return false;
   return true;
 }
+function row47BrimIn(origin, eye, feet) {
+  const aim = row47Aim(origin, eye);
+  return row47Inside(aim, eye, feet.x, feet.y + 1.05, feet.z, 0)
+    && row47Inside(aim, eye, feet.x, feet.y + 0.22, feet.z, 0);
+}
+function row47BrimRoom(origin, eye, feet) {
+  const aim = row47Aim(origin, eye);
+  const halfV = 37 * Math.PI / 180;
+  const dx = feet.x - eye.x, dy = (feet.y + 1.05) - eye.y, dz = feet.z - eye.z;
+  const lenH = Math.hypot(dx, dz) || 0.001;
+  return (aim.pitch + halfV) - Math.atan2(dy, lenH);
+}
+function row47ToLocal(origin, yaw, feet) {
+  const a = row47Axes(yaw);
+  const c = a.x[0], s = a.z[0];
+  const dx = feet.x - origin.x, dz = feet.z - origin.z;
+  return { x: dx * c - dz * s, y: feet.y - origin.y, z: dx * s + dz * c };
+}
+// The fox is standing in the giver's own fixture: inside 1.25 m the
+// telling door (2.16 m wide, on her cell) covers a figure at her feet,
+// and a spot past her is behind that door. That is not a clear view.
+function row47Covered(origin, eye, feet) {
+  const eh = Math.hypot(eye.x - origin.x, eye.z - origin.z);
+  if (!(eh < 1.25)) return false;
+  if (Math.hypot(feet.x - origin.x, feet.z - origin.z) < 1.15) return true;
+  const ax = origin.x - eye.x, az = origin.z - eye.z;
+  const al2 = ax * ax + az * az || 1;
+  const t = ((feet.x - eye.x) * ax + (feet.z - eye.z) * az) / al2;
+  return t > 0.98;
+}
+// No candidate put the hat in clear air. Stand the figure in the open
+// part of this view: beside the fox, at or below the lip she stands on,
+// at least 1.5 m from the eye, off the line to the giver.
+function row47Tuck(origin, eye, feet) {
+  const aim = row47Aim(origin, eye);
+  const halfV = 37 * Math.PI / 180;
+  const dx = feet.x - eye.x, dz = feet.z - eye.z;
+  const lenH = Math.hypot(dx, dz) || 0.001;
+  const want = aim.pitch + halfV - (6 * Math.PI / 180);
+  const topY = eye.y + Math.tan(want) * lenH;
+  const drop = (feet.y + 1.12) - topY;
+  if (!(drop > 0)) return 0;
+  return Math.min(0.55, drop);
+}
+function row47ForcedPlace(origin, yaw, eye, solid) {
+  if (!origin || !eye || typeof solid !== "function") return null;
+  const ax = origin.x - eye.x, az = origin.z - eye.z;
+  const al = Math.hypot(ax, az) || 1;
+  const fx = ax / al, fz = az / al;
+  const sx = -fz, sz = fx;
+  const stand = eye.y - 1.62;
+  const close = Math.hypot(eye.x - origin.x, eye.z - origin.z) < 1.25;
+  let best = null;
+  for (let f = 0.55; f <= 3.6; f += 0.1) {
+    for (let sd = -2.2; sd <= 2.2; sd += 0.1) {
+      for (let y = stand + 0.02; y >= stand - 6.5; y -= 0.08) {
+        const feet = { x: eye.x + fx * f + sx * sd, y: y, z: eye.z + fz * f + sz * sd };
+        const dist = row47EyeDist(eye, feet);
+        if (dist < 1.5 || row47OffAxis(origin, eye, feet) < 0.7 || row47BlocksLine(origin, eye, feet)) continue;
+        if (!row47InFrame(origin, eye, feet) || !row47BrimIn(origin, eye, feet)) continue;
+        let along = 1;
+        if (close) {
+          along = ((feet.x - eye.x) * ax + (feet.z - eye.z) * az) / (al * al);
+          // In front of her fixture, outside its width, standing on the floor.
+          if (along > 0.72 || along < 0.28) continue;
+          if (Math.abs(sd) < 1.05) continue;
+          if (y < stand - 0.2) continue;
+        }
+        if (row47FootHits(feet, solid) || row47RayHits(eye, feet, solid)) continue;
+        const room = row47BrimRoom(origin, eye, feet);
+        const side = Math.abs(sd);
+        const rank = room * 800 + (close ? (0.72 - along) * 2 + side : Math.min(side, 1.2) * 0.05) - dist * 0.002;
+        if (!best || rank > best.rank) best = { feet, dist, rank };
+      }
+    }
+  }
+  if (!best) return null;
+  const local = row47ToLocal(origin, yaw, best.feet);
+  return {
+    name: "side",
+    local: { x: local.x, y: local.y, z: local.z },
+    feet: best.feet,
+    dist: best.dist,
+    occluded: 0,
+    forced: true,
+  };
+}
 function row47EyeDist(eye, feet) {
   return Math.hypot(feet.x - eye.x, (feet.y + 0.55) - eye.y, feet.z - eye.z);
 }
@@ -11579,11 +11666,24 @@ function row47ChooseOffset(origin, yaw, eye, solid) {
     const dist = row47EyeDist(eye, feet);
     if (dist < 1.5 || row47OffAxis(origin, eye, feet) < 0.7 || !row47InFrame(origin, eye, feet) || row47BlocksLine(origin, eye, feet)) continue;
     const box = row47FootHits(feet, solid), ray = row47RayHits(eye, feet, solid);
-    if (box === 0 && ray === 0) {
-      return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: 0 };
-    }
     const score = box + ray;
-    if (!best || score < best.occluded) best = { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: score };
+    const brim = row47BrimIn(origin, eye, feet);
+    if (score === 0 && brim && row47BrimRoom(origin, eye, feet) > 0.09 && !row47Covered(origin, eye, feet)) {
+      return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: 0, forced: false };
+    }
+    if (!best || score < best.occluded) best = { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: score, forced: false };
+  }
+  // A clear spot whose hat is outside this view is not a clear spot.
+  // The out-of-frame clear spot is kept only when the in-frame rule
+  // itself is gone, so that rule still has a pose that catches it.
+  if (best && best.occluded === 0 && !row47InFrame(origin, eye, best.feet)) return best;
+  // Forced draw. A hat that does not fit the frame is not a clear spot,
+  // and a figure standing in the giver's own fixture is not one either.
+  const open = best && best.occluded === 0 && row47BrimRoom(origin, eye, best.feet) > 0.09 && !row47Covered(origin, eye, best.feet);
+  if (!open) {
+    const placed = row47ForcedPlace(origin, yaw, eye, solid);
+    if (placed) return placed;
+    if (best && row47Covered(origin, eye, best.feet)) return { name: best.name, local: best.local, feet: best.feet, dist: best.dist, occluded: best.occluded, forced: true };
   }
   return best;
 }
@@ -11633,6 +11733,28 @@ function row47MountFigure(parent, frame) {
       px = pick.local.x - hx;
       pySet = pick.local.y - hy;
       pz = pick.local.z - hz;
+      if (pick.forced) {
+        const drop = row47Tuck({ x: ox, y: oy, z: oz }, { x: eye.x, y: eye.y, z: eye.z }, pick.feet);
+        pySet -= drop;
+        pick.feet = { x: pick.feet.x, y: pick.feet.y - drop, z: pick.feet.z };
+        pick.local = { x: pick.local.x, y: pick.local.y - drop, z: pick.local.z };
+        group.userData.row47Forced = true;
+        const born = group.children ? group.children.slice() : [];
+        for (let i = 0; i < born.length; i++) {
+          const mesh = born[i];
+          const mat = mesh && mesh.material;
+          if (!mat) continue;
+          const over = row47FigureMaterial({
+            color: mat.color, transparent: true,
+            opacity: mat.opacity != null ? mat.opacity : 0.9,
+            depthWrite: false, depthTest: false,
+          });
+          if (!over || typeof THREE.Mesh !== "function") continue;
+          const copy = new THREE.Mesh(mesh.geometry, over);
+          copy.renderOrder = 4;
+          group.add(copy);
+        }
+      }
       group.userData.row47Place = pick.name;
       row47PlacePick = pick;
     } else row47PlacePick = null;
@@ -31910,7 +32032,17 @@ window.NOVA_FOX3 = {
   ecoAccrue: (seconds) => accrue(eco, seconds, xCreditMultiplier()),
   waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
     hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
-  isWarded, classifyStroke, row37Frame: () => row37Frame(), row47Figure: () => row47Figure(), boardData, scoreNow: () => totalScore(sub),
+  isWarded, classifyStroke, row37Frame: () => row37Frame(), row47Figure: () => row47Figure(),
+  row47Age: () => (qgScentHalos.length ? performance.now() - qgScentHalos[qgScentHalos.length - 1].born : null),
+  row47Hide: () => {
+    let n = 0;
+    for (let i = 0; i < qgScentHalos.length; i++) {
+      const fig = qgScentHalos[i].mesh.userData && qgScentHalos[i].mesh.userData.row47Figure;
+      if (fig) { fig.visible = false; n++; }
+    }
+    return n;
+  },
+  boardData, scoreNow: () => totalScore(sub),
   narration: {
     ready: (id) => narration.ready(id),
     play: (id) => narration.play(id),

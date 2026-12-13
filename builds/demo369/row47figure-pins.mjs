@@ -168,7 +168,7 @@ export async function runRow47Figure(gameUrl) {
     if (i >= 0 && j > i) shapeRecipe = new Function(g.slice(i, j) + "; return shapeRecipe;")();
   } catch (err) { shapeRecipe = null; }
 
-  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Axes", "row47ToWorld", "row47BoxHits", "row47FootHits", "row47RayHits", "row47Aim", "row47Inside", "row47InFrame", "row47EyeDist", "row47OffAxis", "row47BlocksLine", "row47OffsetCandidates", "row47ChooseOffset", "row47Retire", "row47MountFigure"];
+  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Axes", "row47ToWorld", "row47BoxHits", "row47FootHits", "row47RayHits", "row47Aim", "row47Inside", "row47InFrame", "row47BrimIn", "row47BrimRoom", "row47ToLocal", "row47Covered", "row47Tuck", "row47ForcedPlace", "row47EyeDist", "row47OffAxis", "row47BlocksLine", "row47OffsetCandidates", "row47ChooseOffset", "row47Retire", "row47MountFigure"];
   const have = names.filter((n) => sliceFn(n));
   const THREE = makeTHREE();
   const sfx = { stats: {} };
@@ -524,6 +524,7 @@ export async function runRow47Figure(gameUrl) {
 
 
   let viewed = false, viewNote = "no view";
+  let bank21 = null;
   try {
     if (api && api.row47ChooseOffset && api.row47InFrame && api.row47EyeDist && api.row47OffAxis && api.row47RayHits && api.row47BlocksLine && api.row47FootHits) {
       const bank = {
@@ -556,10 +557,134 @@ export async function runRow47Figure(gameUrl) {
       }
       viewed = ok;
       viewNote = rows.join(" ");
+      bank21 = bank;
     }
   } catch (err) { viewed = false; viewNote = String(err && err.message || err); }
   pin("PIN-R47F-13: aimed at the giver, the figure stays in frame, at least 1.5 m from the eye, and unoccluded — Theia's eight approaches on the real ridge, plus the bard from the south, Penelope from the north, and Claude from the southwest",
     viewed, viewNote);
+
+  let legible = false, legibleNote = "no draw";
+  try {
+    if (bank21 && api && api.row47MountFigure && api.row47GiverShapeFrame && api.row47ChooseOffset) {
+      const W = 160, H = 90, SCALE = 64;
+      const halfV = 37 * Math.PI / 180;
+      const halfH = Math.atan(Math.tan(halfV) * (16 / 9));
+      const project = (aim, eye, x, y, z) => {
+        const dx = x - eye.x, dy = y - eye.y, dz = z - eye.z;
+        const lenH = Math.hypot(dx, dz);
+        const fx = -Math.sin(aim.yaw), fz = -Math.cos(aim.yaw);
+        const rx = -fz, rz = fx;
+        const lat = dx * rx + dz * rz, fwd = dx * fx + dz * fz;
+        const az = Math.atan2(lat, fwd), el = Math.atan2(dy, lenH);
+        return { x: (az / halfH * 0.5 + 0.5) * W, y: (0.5 - ((el - aim.pitch) / halfV) * 0.5) * H, fwd };
+      };
+      const doorHit = (x, y, z) => x > 12.3 && x < 14.7 && y > 16.9 && y < 20.4 && z > 10.35 && z < 10.75;
+      const occluded = (eye, point, solid) => {
+        const n = 28;
+        for (let i = 1; i < n; i++) {
+          const t = i / n;
+          const x = eye.x + (point.x - eye.x) * t, y = eye.y + (point.y - eye.y) * t, z = eye.z + (point.z - eye.z) * t;
+          if (doorHit(x, y, z) || solid(Math.floor(x), Math.floor(y), Math.floor(z))) return true;
+        }
+        return false;
+      };
+      const solidOf = (text) => { const set = new Set(text.split(";")); return (x, y, z) => set.has(x + "," + y + "," + z); };
+      const poses = [
+        ["theia", "E", bank21.theia, bank21.theia.eyes.E],
+        ["theia", "NE", bank21.theia, bank21.theia.eyes.NE],
+        ["theia", "SE", bank21.theia, bank21.theia.eyes.SE],
+        ["the-bard", "N", bank21.bard, { x: 13.5, y: 18.62, z: 11.45 }],
+      ];
+      const notes = [];
+      let ok = true;
+      for (const [id, dir, spec, eye] of poses) {
+        const solid = solidOf(spec.cells);
+        const yaw = Math.atan2(eye.x - spec.origin.x, eye.z - spec.origin.z) - Math.PI / 2;
+        const giver = new THREE.Group();
+        giver.position.set(spec.origin.x, spec.origin.y, spec.origin.z);
+        giver.rotation.y = yaw;
+        const halo = new THREE.Group();
+        halo.position.y = 0.8;
+        halo.userData = {};
+        giver.add(halo);
+        const prevSolid = globalThis.solidAt, prevEye = globalThis.eyePos;
+        globalThis.solidAt = (x, y, z) => solid(x, y, z);
+        globalThis.eyePos = () => ({ x: eye.x, y: eye.y, z: eye.z });
+        let group = null;
+        try { group = api.row47MountFigure(halo, api.row47GiverShapeFrame("complete", id)); }
+        finally { globalThis.solidAt = prevSolid; globalThis.eyePos = prevEye; }
+        const aim = api.row47Aim(spec.origin, eye);
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        const toWorld = (lx, ly, lz) => {
+          const x = halo.position.x + group.position.x + lx;
+          const y = halo.position.y + group.position.y + ly;
+          const z = halo.position.z + group.position.z + lz;
+          return {
+            x: giver.position.x + x * c + z * s,
+            y: giver.position.y + y,
+            z: giver.position.z - x * s + z * c,
+          };
+        };
+        let maxY = 0, pixels = 0, brimIn = false, hat = null;
+        if (group && group.children) {
+          let top = null;
+          for (const mesh of group.children) {
+            const arr = mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.position && mesh.geometry.attributes.position.array;
+            if (!arr) continue;
+            for (let i = 1; i < arr.length; i += 3) if (arr[i] > maxY) { maxY = arr[i]; top = arr; }
+          }
+          hat = toWorld(0, maxY, 0);
+          const hp = project(aim, eye, hat.x, hat.y, hat.z);
+          brimIn = !!(hp.fwd > 0.3 && api.row47Inside(aim, eye, hat.x, hat.y, hat.z, 0));
+          const buf = new Uint8Array(W * H);
+          for (const mesh of group.children) {
+            const arr = mesh.geometry && mesh.geometry.attributes && mesh.geometry.attributes.position && mesh.geometry.attributes.position.array;
+            if (!arr) continue;
+            const seeThrough = mesh.material && mesh.material.depthTest === false;
+            let cx = 0, cy = 0, cz = 0, cn = 0;
+            const P = [];
+            for (let i = 0; i < arr.length; i += 3) {
+              const w = toWorld(arr[i], arr[i + 1], arr[i + 2]);
+              cx += w.x; cy += w.y; cz += w.z; cn++;
+              P.push(project(aim, eye, w.x, w.y, w.z));
+            }
+            if (!seeThrough && cn && occluded(eye, { x: cx / cn, y: cy / cn, z: cz / cn }, solid)) continue;
+            for (let i = 0; i < P.length; i += 3) {
+              const a = P[i], b = P[i + 1], d = P[i + 2];
+              if (!a || !b || !d || a.fwd < 0.2 || b.fwd < 0.2 || d.fwd < 0.2) continue;
+              const area = (b.x - a.x) * (d.y - a.y) - (d.x - a.x) * (b.y - a.y);
+              if (Math.abs(area) < 1e-4) continue;
+              const minx = Math.max(0, Math.floor(Math.min(a.x, b.x, d.x)));
+              const maxx = Math.min(W - 1, Math.ceil(Math.max(a.x, b.x, d.x)));
+              const miny = Math.max(0, Math.floor(Math.min(a.y, b.y, d.y)));
+              const maxy = Math.min(H - 1, Math.ceil(Math.max(a.y, b.y, d.y)));
+              for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
+                if ((y < 18 && x < 42) || (y < 20 && x > 118) || y > 72) continue;
+                const px = x + 0.5, py = y + 0.5;
+                const w0 = ((b.x - px) * (d.y - py) - (d.x - px) * (b.y - py)) / area;
+                const w1 = ((d.x - px) * (a.y - py) - (a.x - px) * (d.y - py)) / area;
+                const w2 = 1 - w0 - w1;
+                if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue;
+                const k = y * W + x;
+                if (buf[k]) continue;
+                buf[k] = 1;
+                pixels++;
+              }
+            }
+          }
+        }
+        const count = pixels * SCALE;
+        const pass = count >= 4000 && brimIn;
+        if (!pass) ok = false;
+        const hatP = group ? project(aim, eye, hat.x, hat.y, hat.z) : null;
+        notes.push(id + " " + dir + " " + count + (brimIn ? " brim" : " nobrim"));
+      }
+      legible = ok;
+      legibleNote = notes.join(" ");
+    }
+  } catch (err) { legible = false; legibleNote = String(err && err.message || err); }
+  pin("PIN-R47F-21: the forced draw keeps the figure readable — Theia from the east, northeast and southeast, and the bard from the north, each show at least 4k centre-view pixels and the brim",
+    legible, legibleNote);
 
   const origin = { x: 0, y: 0, z: 0 };
   const yawToward = (eye) => Math.atan2(eye.x - origin.x, eye.z - origin.z) - Math.PI / 2;
