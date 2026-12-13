@@ -181,7 +181,9 @@ function paintMask(paint, outline, size) {
     fill() { fillPoly(alpha, size, path, fillA); },
     stroke() { strokePoly(alpha, size, path, lineWidth); },
   };
-  const pix = paint(ctx, outline, size);
+  let pix = null;
+  try { pix = paint(ctx, outline, size); }
+  catch (err) { return null; }
   const disk = equalAreaDisk(alpha, size);
   let diff = 0, union = 0;
   for (let i = 0; i < alpha.length; i++) {
