@@ -969,5 +969,64 @@ export async function runRow47Figure(gameUrl) {
   pin("PIN-R47F-26: the hat wears a crown above the brim — a brim-only slab fails",
     crowned, crownNote);
 
+  let edgeRoom = false, edgeNote = "no tuck";
+  try {
+    if (api && api.row47Tuck && api.row47BrimRoom) {
+      const origin = { x: 0, y: 0, z: 0 };
+      const eye = { x: 0.2, y: 1.75, z: -5.6 };
+      const feet = { x: 0, y: 2.7, z: 0.2 };
+      const tuck = api.row47Tuck(origin, eye, feet);
+      const seated = { x: feet.x, y: feet.y - tuck, z: feet.z };
+      edgeRoom = tuck >= 0.05 && api.row47BrimRoom(origin, eye, seated) >= 0.16;
+      edgeNote = `tuck ${tuck} room ${api.row47BrimRoom(origin, eye, seated).toFixed(3)}`;
+    }
+  } catch (err) { edgeRoom = false; edgeNote = String(err && err.message || err); }
+  pin("PIN-R47F-27: hat clearance includes the brim edge nearest the eye — centre-only sampling leaves that edge short",
+    edgeRoom, edgeNote);
+
+  let offCell = false, cellNote = "no chooser";
+  try {
+    if (api && api.row47ChooseOffset && api.row47InFixture) {
+      const origin = { x: 0, y: 0, z: 0 };
+      const eye = { x: 0, y: 1.7, z: -2.4 };
+      const yaw = Math.atan2(eye.x - origin.x, eye.z - origin.z) - Math.PI / 2;
+      const pick = api.row47ChooseOffset(origin, yaw, eye, () => false);
+      offCell = !!(pick && pick.feet && pick.forced !== true && !api.row47InFixture(origin, pick.feet));
+      cellNote = pick ? `forced ${pick.forced} z ${pick.local && pick.local.z} fixture ${api.row47InFixture(origin, pick.feet)}` : "none";
+    }
+  } catch (err) { offCell = false; cellNote = String(err && err.message || err); }
+  pin("PIN-R47F-28: a clear cell on the giver's own floor is not an ordinary spot — deleting that check stands her in the door",
+    offCell, cellNote);
+
+  let reseated = false, reseatNote = "no hold";
+  try {
+    if (rt && rt.giverScentHalo && rt.stepGiverScentHalos && rt.row47Figure) {
+      const eye = { x: 0, y: 1.7, z: -2.6 };
+      const prevSolid = globalThis.solidAt, prevEye = globalThis.eyePos;
+      globalThis.solidAt = () => false;
+      globalThis.eyePos = () => eye;
+      try {
+        rt.clock.t = 30000;
+        standGiver("claude");
+        rt.giverScentHalo({ id: "claude", realm: "nova" }, "offer");
+        const h = rt.qgScentHalos[rt.qgScentHalos.length - 1];
+        const fig = h && h.mesh.userData && h.mesh.userData.row47Figure;
+        const before = fig && fig.children ? fig.children.filter((c) => c.userData && c.userData.row47Outline).length : -1;
+        const bornForced = rt.row47Figure() && rt.row47Figure().forced === true;
+        eye.z = -1.0;
+        rt.stepGiverScentHalos(h.born + 120);
+        const after = fig && fig.children ? fig.children.filter((c) => c.userData && c.userData.row47Outline).length : -1;
+        const rec = rt.row47Figure();
+        reseated = before === 0 && !bornForced && after >= 3 && rec && rec.forced === true;
+        reseatNote = `born ${before}/${bornForced} hold ${after} forced ${rec && rec.forced}`;
+      } finally {
+        globalThis.solidAt = prevSolid;
+        globalThis.eyePos = prevEye;
+      }
+    }
+  } catch (err) { reseated = false; reseatNote = String(err && err.message || err); }
+  pin("PIN-R47F-29: the hold re-seats the figure for the eye that is looking — mounting once and never again leaves the birth pose",
+    reseated, reseatNote);
+
   return { pins };
 }
