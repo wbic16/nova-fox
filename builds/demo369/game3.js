@@ -17463,10 +17463,11 @@ function row84StepHalo(m, mesh, now) {
 // made on that Small One's first dodge and parented to the mesh so it rides
 // the startle pose. Hidden whenever the flash is spent; at rest the step is
 // one Map read per Small One per frame.
-// The mark itself is the Small One's figure, built from the shape
-// record (family, primitive, appendages, fill). The disk stays for
-// the flash clock — opacity and twelfths-scale — and writes no
-// colour while the figure is up.
+// The record's family and primitive select which figure is drawn.
+// The body, head and ear sizes are constants of that branch, not
+// fields of the record. The disk stays for the flash clock —
+// opacity and twelfths-scale — and writes no colour while the
+// figure is up.
 let row96HaloTex = null;
 let row96Last = null;
 let row96Reject = null;

@@ -40,11 +40,11 @@ function makeTHREE() {
   class BufferGeometry {
     constructor() { this.attributes = {}; }
     setAttribute(name, attr) { this.attributes[name] = attr; }
-    dispose() { this.disposed = true; }
+    dispose() { this.disposed = true; this.disposeCalls = (this.disposeCalls || 0) + 1; }
   }
   class MeshBasicMaterial {
     constructor(opts) { Object.assign(this, opts || {}); this.userData = {}; }
-    dispose() { this.disposed = true; }
+    dispose() { this.disposed = true; this.disposeCalls = (this.disposeCalls || 0) + 1; }
   }
   class Mesh {
     constructor(geo, mat) {
@@ -113,7 +113,7 @@ export async function runRow96Figure(gameUrl) {
       toldNote = `appendages ${liveRec.appendages.length} round ${round} notSize ${sizeOnly}`;
     }
   } catch (err) { told = false; toldNote = String(err && err.message || err); }
-  pin("PIN-R96F-1: the live monster:smallone record (no appendages) draws ears, and a ROUND disc stays a short wide mark — a single scaled box does not",
+  pin("PIN-R96F-1: the live record's family and primitive select the beast branch — a ROUND disc is a different figure — and the body, head and ear sizes are constants, not fields of that record",
     told, toldNote);
 
   let filled = false, fillNote = "no fill";
@@ -294,8 +294,7 @@ export async function runRow96Figure(gameUrl) {
   let leaked = false, leakNote = "no builds";
   let restored = false, restNote = "no empty frame";
   try {
-    if (step && step.P && step.row96BodyCentre && beast) {
-      const centre = step.row96BodyCentre();
+    if (step && step.P && beast && half && api && api.row96FigureGeometry) {
       const mesh = { userData: { mats: [{ tag: "body" }] }, add() {} };
       const m = { id: 11, kind: "smallone" };
       const before = sfx.stats.row96Figures || 0;
@@ -306,8 +305,17 @@ export async function runRow96Figure(gameUrl) {
       step.row96StepScatter(m, mesh, 2020);
       const fig = mesh.userData.row96Figure;
       const sc = fig && fig.scale ? (fig.scale.s != null ? fig.scale.s : fig.scale.x) : 0;
-      const near = fig && Math.hypot(fig.position.x - centre.x, fig.position.z - centre.z) < 0.2 && Math.abs(fig.position.y - centre.y) < 0.2;
-      const child = fig && fig.children && fig.children[0];
+      const atSeat = fig && Math.abs(fig.position.x - 0) < 1e-6 && Math.abs(fig.position.y - 0.55) < 1e-6 && Math.abs(fig.position.z - 0) < 1e-6;
+      const child = fig && fig.children && fig.children.length === 1 ? fig.children[0] : null;
+      const vertsOf = (m) => {
+        const attr = m && m.geometry && m.geometry.attributes && m.geometry.attributes.position;
+        return attr && attr.array ? attr.array.length / 3 : 0;
+      };
+      const expectFull = api.row96FigureGeometry(beast).flat.length / 3;
+      const expectHalf = api.row96FigureGeometry(half).flat.length / 3;
+      const fullVerts = vertsOf(child);
+      const geo12 = child && child.geometry;
+      const mat12 = child && child.material;
       opaque = !!(child && child.material && child.material.opacity > 0.5);
       opNote = `opacity ${child && child.material && child.material.opacity}`;
       const px12 = step.row96Figure() && step.row96Figure().pixels;
@@ -316,8 +324,13 @@ export async function runRow96Figure(gameUrl) {
       const sc6 = fig && fig.scale ? (fig.scale.s != null ? fig.scale.s : fig.scale.x) : 0;
       const px6 = step.row96Figure() && step.row96Figure().pixels;
       const segs = step.row96Figure() && step.row96Figure().filledSegments;
-      seated = !!(near && sc > 0.2 && Math.abs(sc - sc6) < 1e-9 && segs === 6);
-      seatNote = `pos ${fig && fig.position.y} centre ${centre.y} scale ${sc} -> ${sc6}`;
+      const halfChild = fig && fig.children && fig.children.length === 1 ? fig.children[0] : null;
+      const halfVerts = vertsOf(halfChild);
+      const replaced = !!(halfChild && halfVerts === expectHalf && halfChild.geometry !== geo12
+        && geo12 && geo12.disposeCalls === 1 && mat12 && mat12.disposeCalls === 1
+        && fullVerts === expectFull && fig.children.length === 1);
+      seated = !!(atSeat && Math.abs(sc - 1.45) < 1e-6 && Math.abs(sc6 - 1.45) < 1e-6 && segs === 6);
+      seatNote = `pos ${fig && fig.position.x},${fig && fig.position.y},${fig && fig.position.z} scale ${sc} -> ${sc6}`;
       vary = px12 > 0 && px6 > 0 && px12 !== px6;
       varyNote = `px ${px12} -> ${px6}`;
       const midBuilt = step.row96BuildStats().built - stat0.built;
@@ -326,8 +339,9 @@ export async function runRow96Figure(gameUrl) {
       const built = end.built - stat0.built;
       const disposed = end.disposed - stat0.disposed;
       const countedOnce = (sfx.stats.row96Figures || 0) === before + 1;
-      leaked = disposed === built * 2 && built12 === 1 && midBuilt === 2 && built === 2;
-      leakNote = `built ${built12} then ${midBuilt} end ${built} disposed ${disposed}`;
+      const halfGone = halfChild && halfChild.geometry && halfChild.geometry.disposeCalls === 1 && halfChild.material && halfChild.material.disposeCalls === 1;
+      leaked = !!(replaced && halfGone && built12 === 1 && midBuilt === 2 && built === 2 && disposed === built * 2);
+      leakNote = `kids ${fig && fig.children && fig.children.length} verts ${fullVerts}->${halfVerts} expect ${expectFull}/${expectHalf} geoDispose ${geo12 && geo12.disposeCalls} matDispose ${mat12 && mat12.disposeCalls} endGeo ${halfChild && halfChild.geometry && halfChild.geometry.disposeCalls}`;
       step.P.scatterDodgeScent(m, 4000);
       step.row96StepScatter(m, mesh, 4000);
       const countedTwice = (sfx.stats.row96Figures || 0) === before + 2;
@@ -347,9 +361,9 @@ export async function runRow96Figure(gameUrl) {
     seatNote = String(err && err.message || err);
     onceNote = seatNote; varyNote = seatNote; showNote = seatNote; opNote = seatNote; leakNote = seatNote; restNote = seatNote;
   }
-  pin("PIN-R96F-10: the figure sits on the Small One's body centre, at a scale that is not zero and does not follow the fill",
+  pin("PIN-R96F-10: the figure is seated at (0, 0.55, 0) with scale 1.45, and that scale does not follow the fill",
     seated, seatNote);
-  pin("PIN-R96F-12: a dodge builds one figure per fill step and disposes every geometry and material it built",
+  pin("PIN-R96F-12: each fill step leaves one mesh of that step's vertex count, and the mesh it replaced had geometry.dispose and material.dispose called",
     leaked, leakNote);
   pin("PIN-R96F-13: the figure's material is not opacity 0 — a blank material draws nothing",
     opaque, opNote);
@@ -361,6 +375,28 @@ export async function runRow96Figure(gameUrl) {
     vary, varyNote);
   pin("PIN-R96F-17: when the step has no figure the disk may write colour again — a missing frame must not leave it colourless",
     restored, restNote);
+
+  let held = false, holdNote = "no hold";
+  try {
+    if (step && step.row96HoldFill && step.P && api && api.row96FigureGeometry && half) {
+      step.row96HoldFill(6);
+      const mesh = { userData: { mats: [] }, add() {} };
+      const m = { id: 19, kind: "smallone" };
+      step.P.scatterDodgeScent(m, 8000);
+      step.row96StepScatter(m, mesh, 8000);
+      const rec = step.row96Figure();
+      const fig = mesh.userData.row96Figure;
+      const only = fig && fig.children && fig.children.length === 1 ? fig.children[0] : null;
+      const attr = only && only.geometry && only.geometry.attributes && only.geometry.attributes.position;
+      const n = attr && attr.array ? attr.array.length / 3 : 0;
+      const expect = api.row96FigureGeometry(half).flat.length / 3;
+      held = !!(rec && rec.filledSegments === 6 && rec.parts.indexOf("ear") < 0 && rec.parts.indexOf("body") >= 0 && rec.parts.indexOf("head") >= 0 && n === expect && expect > 0);
+      holdNote = `segs ${rec && rec.filledSegments} parts ${rec && rec.parts && rec.parts.join(",")} verts ${n} expect ${expect}`;
+      step.row96HoldFill(null);
+    }
+  } catch (err) { held = false; holdNote = String(err && err.message || err); }
+  pin("PIN-R96F-18: row96HoldFill(6) draws the 6/12 mark on the dodge's first frame — ignoring the hold leaves twelve twelfths and the ears",
+    held, holdNote);
 
   return { pins };
 }
