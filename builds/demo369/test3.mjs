@@ -26124,6 +26124,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R47-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW47 figure: the offer and the thank-you draw the giver's
+// own figure. PIN-R47F-* . A radius-only shell, a flat card, and a
+// throwing material all fail. ---
+{
+  const { runRow47Figure } = await import("./row47figure-pins.mjs");
+  const R = await runRow47Figure(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow47Figure(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R47F-0", "PIN-R47F-1", "PIN-R47F-2", "PIN-R47F-3", "PIN-R47F-4", "PIN-R47F-5", "PIN-R47F-6", "PIN-R47F-7", "PIN-R47F-8", "PIN-R47F-9", "PIN-R47F-10", "PIN-R47F-11", "PIN-R47F-12", "PIN-R47F-13", "PIN-R47F-14", "PIN-R47F-15", "PIN-R47F-16", "PIN-R47F-17", "PIN-R47F-18", "PIN-R47F-19", "PIN-R47F-20", "PIN-R47F-21", "PIN-R47F-22", "PIN-R47F-23", "PIN-R47F-24", "PIN-R47F-25", "PIN-R47F-26", "PIN-R47F-27", "PIN-R47F-28", "PIN-R47F-29"];
+    check("PIN-R47F-B (fail-on-baseline): pristine demo368 FAILS every figure pin by name (0-29)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+  } else check("PIN-R47F-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 // --- ROW96 (audit follow-up): PIN-R96T-* -- the Scatter's own
 // shape and its own flash clock. Smell, sound and touch already
 // land in PIN-R96-*. ---
