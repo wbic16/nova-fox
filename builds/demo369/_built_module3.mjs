@@ -70822,7 +70822,8 @@ function row96ScatterShapeFrame(ageMs) {
   const remain = 1 - a / ROW96_FLASH_MS;
   const filledSegments = Math.max(1, Math.min(12, Math.round(remain * 12)));
   return { verb: "SHRINK", family: rec.family, silhouetteKey: rec.silhouetteKey,
-    primitive: rec.primitive, scentClass: cls, hex: scatterScentHex("smallone"),
+    primitive: rec.primitive, appendages: rec.appendages ? rec.appendages.slice() : [],
+    scentClass: cls, hex: scatterScentHex("smallone"),
     fill: filledSegments / 12, segments: 12, filledSegments,
     ageMs: a, phase: a / ROW96_FLASH_MS, remain };
 }
@@ -87077,7 +87078,190 @@ function row84StepHalo(m, mesh, now) {
 // made on that Small One's first dodge and parented to the mesh so it rides
 // the startle pose. Hidden whenever the flash is spent; at rest the step is
 // one Map read per Small One per frame.
+// The mark itself is the Small One's figure, built from the shape
+// record (family, primitive, appendages, fill). The disk stays for
+// the flash clock — opacity and twelfths-scale — and writes no
+// colour while the figure is up.
 let row96HaloTex = null;
+let row96Last = null;
+let row96Reject = null;
+function row96PushBox(out, cx, cy, cz, sx, sy, sz) {
+  const x0 = cx - sx / 2, x1 = cx + sx / 2;
+  const y0 = cy - sy / 2, y1 = cy + sy / 2;
+  const z0 = cz - sz / 2, z1 = cz + sz / 2;
+  const v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  const faces = [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]];
+  for (let f = 0; f < faces.length; f++) {
+    const q = faces[f];
+    for (const i of [0, 1, 2, 0, 2, 3]) out.push(v[q[i]][0], v[q[i]][1], v[q[i]][2]);
+  }
+}
+function row96FigureGeometry(record) {
+  if (!record || typeof record !== "object") return null;
+  const fill = Number(record.fill);
+  if (!(fill > 0) || fill > 1) return null;
+  const apps = Array.isArray(record.appendages) ? record.appendages : [];
+  const boxes = [];
+  if (record.family === "BEAST" && record.primitive === "monster-smallone") {
+    // Smallest body, ears the tall note. +X is the face.
+    boxes.push({ cx: 0, cy: 0.22, cz: 0, sx: 0.36, sy: 0.44, sz: 0.30, part: "body" });
+    boxes.push({ cx: 0.22, cy: 0.50, cz: 0, sx: 0.22, sy: 0.22, sz: 0.20, part: "head" });
+    boxes.push({ cx: 0.06, cy: 0.88, cz: -0.18, sx: 0.08, sy: 0.56, sz: 0.09, part: "ear" });
+    boxes.push({ cx: 0.06, cy: 0.88, cz: 0.18, sx: 0.08, sy: 0.56, sz: 0.09, part: "ear" });
+    if (apps.indexOf("tail-stub") >= 0) boxes.push({ cx: -0.30, cy: 0.16, cz: 0, sx: 0.24, sy: 0.08, sz: 0.08, part: "tail" });
+  } else if (record.family === "ROUND" || record.primitive === "disc") {
+    boxes.push({ cx: 0, cy: 0.06, cz: 0, sx: 1.10, sy: 0.12, sz: 1.10, part: "disc" });
+  } else if (record.primitive === "box") {
+    boxes.push({ cx: 0, cy: 0.16, cz: 0, sx: 0.92, sy: 0.32, sz: 0.92, part: "slab" });
+    if (apps.indexOf("flat-top") >= 0) boxes.push({ cx: 0, cy: 0.38, cz: 0, sx: 1.05, sy: 0.08, sz: 1.05, part: "cap" });
+  } else return null;
+  const cut = 1.16 * fill;
+  const flat = [], parts = [];
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i];
+    const y0 = b.cy - b.sy / 2, y1 = b.cy + b.sy / 2;
+    if (y0 >= cut) continue;
+    const top = Math.min(y1, cut);
+    if (top - y0 < 0.015) continue;
+    const sy = top - y0;
+    row96PushBox(flat, b.cx, y0 + sy / 2, b.cz, b.sx, sy, b.sz);
+    parts.push(b.part);
+  }
+  if (!flat.length) return null;
+  return { flat, parts, fill };
+}
+function row96Pixels(flat) {
+  if (!flat || flat.length < 9) return 0;
+  const N = 64, grid = new Uint8Array(N * N);
+  const stamp = (x0, x1, y0, y1) => {
+    const a0 = Math.max(0, Math.floor(x0)), a1 = Math.min(N - 1, Math.ceil(x1));
+    const b0 = Math.max(0, Math.floor(y0)), b1 = Math.min(N - 1, Math.ceil(y1));
+    for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) grid[y * N + x] = 1;
+  };
+  for (let i = 0; i + 8 < flat.length; i += 9) {
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    for (let k = 0; k < 3; k++) {
+      const U = flat[i + k * 3 + 2], V = flat[i + k * 3 + 1];
+      if (U < u0) u0 = U; if (U > u1) u1 = U;
+      if (V < v0) v0 = V; if (V > v1) v1 = V;
+    }
+    stamp(32 + u0 * 26, 32 + u1 * 26, 4 + v0 * 46, 4 + v1 * 46);
+  }
+  let n = 0;
+  for (let i = 0; i < grid.length; i++) n += grid[i];
+  return n;
+}
+function row96FigureMaterial(opts, Ctor) {
+  const make = Ctor || (typeof THREE !== "undefined" ? THREE.MeshBasicMaterial : null);
+  if (typeof make !== "function") {
+    row96Reject = { reason: "material", message: "no material" };
+    return null;
+  }
+  try { return new make(opts); }
+  catch (err) {
+    row96Reject = { reason: "material", message: String(err && err.message || err) };
+    return null;
+  }
+}
+function row96Buffer(flat) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(flat), 3));
+  return geo;
+}
+function row96BuildFigure(record, Ctor) {
+  row96Reject = null;
+  let geo = null;
+  try { geo = row96FigureGeometry(record); }
+  catch (err) {
+    row96Reject = { reason: "build", message: String(err && err.message || err) };
+    return null;
+  }
+  if (!geo) return null;
+  const mat = row96FigureMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.96, depthWrite: false, depthTest: true }, Ctor);
+  if (!mat) return null;
+  try {
+    const group = new THREE.Group();
+    const mesh = new THREE.Mesh(row96Buffer(geo.flat), mat);
+    mesh.renderOrder = 2;
+    group.add(mesh);
+    group.userData.row96Flat = geo.flat;
+    group.userData.row96Parts = geo.parts;
+    return group;
+  } catch (err) {
+    row96Reject = { reason: "build", message: String(err && err.message || err) };
+    return null;
+  }
+}
+function row96Figure() {
+  if (!row96Last) return null;
+  return { family: row96Last.family, primitive: row96Last.primitive,
+    appendages: row96Last.appendages.slice(), silhouetteKey: row96Last.silhouetteKey,
+    fill: row96Last.fill, filledSegments: row96Last.filledSegments, verb: row96Last.verb,
+    parts: row96Last.parts.slice(), meshes: row96Last.meshes.slice(), pixels: row96Last.pixels };
+}
+function row96Rejection() {
+  return row96Reject ? { reason: row96Reject.reason, message: row96Reject.message } : null;
+}
+function row96MeshList(group) {
+  const out = [];
+  const kids = group && group.children ? group.children : [];
+  for (let i = 0; i < kids.length; i++) {
+    const m = kids[i];
+    if (!m || !m.material) continue;
+    out.push({ depthTest: m.material.depthTest !== false, order: m.renderOrder || 0 });
+  }
+  return out;
+}
+function row96Note(frame, group, count) {
+  if (!frame || !group) return null;
+  const flat = group.userData && group.userData.row96Flat;
+  row96Last = { family: frame.family, primitive: frame.primitive,
+    appendages: frame.appendages ? frame.appendages.slice() : [],
+    silhouetteKey: frame.silhouetteKey || "",
+    fill: frame.fill, filledSegments: frame.filledSegments, verb: frame.verb,
+    parts: group.userData && group.userData.row96Parts ? group.userData.row96Parts.slice() : [],
+    meshes: row96MeshList(group), pixels: row96Pixels(flat) };
+  if (typeof sfx !== "undefined" && sfx) {
+    sfx.stats = sfx.stats || {};
+    if (count) sfx.stats.row96Figures = (sfx.stats.row96Figures || 0) + 1;
+    sfx.stats.row96Last = row96Figure();
+  }
+  return row96Figure();
+}
+function row96Attach(mesh, frame) {
+  const u = mesh.userData;
+  let group = null;
+  try { group = row96BuildFigure(frame); }
+  catch (err) {
+    row96Reject = { reason: "build", message: String(err && err.message || err) };
+    return null;
+  }
+  if (!group) return null;
+  group.position.set(0, ROW96_HALO_Y, 0);
+  group.scale.setScalar(1.45);
+  if (!u.row96Figure) {
+    mesh.add(group);
+    u.row96Figure = group;
+  } else {
+    const live = u.row96Figure;
+    live.visible = true;
+    live.userData.row96Flat = group.userData.row96Flat;
+    live.userData.row96Parts = group.userData.row96Parts;
+    if (live.children && group.children) {
+      if (typeof live.remove === "function") {
+        while (live.children.length) live.remove(live.children[0]);
+      } else live.children.length = 0;
+      for (let i = 0; i < group.children.length; i++) {
+        if (typeof live.add === "function") live.add(group.children[i]);
+      }
+    }
+    group = live;
+  }
+  const first = !u.row96Counted;
+  u.row96Counted = true;
+  row96Note(frame, group, first);
+  return group;
+}
 function row96HaloTexture() {
   if (row96HaloTex) return row96HaloTex;
   const cv = document.createElement("canvas");
@@ -87100,7 +87284,12 @@ function row96StepScatter(m, mesh, now) {
   const k = scatterFlashK(age, monsterDistFor(m, state.pos, monsterWorldPos));
   if (!(k > 0)) {
     if (now - at >= ROW96_FLASH_MS) row96ScatterAt.delete(m.id); // spent: back to the one-read rest
-    if (u.row96Halo) u.row96Halo.visible = false;
+    if (u.row96Halo) {
+      u.row96Halo.visible = false;
+      if (u.row96Halo.material) u.row96Halo.material.colorWrite = true;
+    }
+    if (u.row96Figure) u.row96Figure.visible = false;
+    u.row96Counted = false;
     u.scatterShape96 = null;
     return;
   }
@@ -87119,6 +87308,11 @@ function row96StepScatter(m, mesh, now) {
   u.row96Halo.material.opacity = k; // Ti: the flash age is the opacity
   u.row96Halo.scale.setScalar(frame ? row96ScatterHaloScale(frame) : ROW96_HALO_SIZE); // Ta: the silhouette's remaining twelfths, else the shipped disk
   u.scatterShape96 = frame;
+  const fig = frame ? row96Attach(mesh, frame) : null;
+  if (fig && u.row96Halo.material) {
+    u.row96Halo.material.colorWrite = false;
+    u.row96Halo.material.depthWrite = false;
+  } else if (u.row96Halo.material) u.row96Halo.material.colorWrite = true;
 }
 // ROW96-RUNTIME-END
 
@@ -101767,6 +101961,17 @@ window.NOVA_FOX3 = {
   waypoint: () => ({ beacon: !!(hallBeacon && hallBeacon.visible),
     hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
   isWarded, classifyStroke, row37Frame: () => row37Frame(), row47Figure: () => row47Figure(),
+  row96Figure: () => row96Figure(),
+  row96Hide: () => {
+    let n = 0;
+    if (typeof monsterMeshes !== "undefined" && monsterMeshes.forEach) {
+      monsterMeshes.forEach((mesh) => {
+        const fig = mesh.userData && mesh.userData.row96Figure;
+        if (fig && fig.visible) { fig.visible = false; n++; }
+      });
+    }
+    return n;
+  },
   row47Age: () => (qgScentHalos.length ? performance.now() - qgScentHalos[qgScentHalos.length - 1].born : null),
   row47Hide: () => {
     let n = 0;
