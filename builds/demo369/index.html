@@ -82738,6 +82738,7 @@ const ROW47_SHAPE = { row: 47, leg: "Ta",
   site: "giverScentHalo: the offer and the complete. The S-GLIMMER shell and m4Touch(47) are untouched." };
 let row47Last = null;
 let row47Reject = null;
+let row47Live = null;
 function row47GiverShapeFrame(action, giverId) {
   const act = action === "complete" ? "complete" : action === "offer" ? "offer" : null;
   if (!act) return null;
@@ -82830,11 +82831,11 @@ function row47BuildFigure(frame, Ctor) {
     return null;
   }
   if (!geo) return null;
-  const cageMat = row47FigureMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.34, depthWrite: false }, Ctor);
+  const cageMat = row47FigureMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.9, depthWrite: false, depthTest: true }, Ctor);
   if (!cageMat) return null;
-  const markMat = row47FigureMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.96, depthWrite: false }, Ctor);
+  const markMat = row47FigureMaterial({ color: 0xb8a0ff, transparent: true, opacity: 0.98, depthWrite: false, depthTest: true }, Ctor);
   if (!markMat) return null;
-  const fillMat = row47FigureMaterial({ color: 0xf7f4ff, transparent: true, opacity: 0.96, depthWrite: false }, Ctor);
+  const fillMat = row47FigureMaterial({ color: 0xf7f4ff, transparent: true, opacity: 0.98, depthWrite: false, depthTest: true }, Ctor);
   if (!fillMat) return null;
   try {
     const group = new THREE.Group();
@@ -82850,19 +82851,27 @@ function row47BuildFigure(frame, Ctor) {
     return null;
   }
 }
+function row47FadeFactor(ageMs) {
+  const life = typeof QG_SCENT_HALO_MS === "number" ? QG_SCENT_HALO_MS : 1600;
+  const u = Math.max(0, Math.min(1, (Number(ageMs) || 0) / life));
+  if (u <= 0.72) return 1;
+  const t = (u - 0.72) / 0.28;
+  return 1 - 0.35 * t;
+}
 function row47Figure() {
   if (!row47Last) return null;
   return { giverId: row47Last.giverId, family: row47Last.family, primitive: row47Last.primitive,
     archetype: row47Last.archetype, appendages: row47Last.appendages.slice(),
     proportions: { w: row47Last.proportions.w, h: row47Last.proportions.h },
-    fill: row47Last.fill, filledSegments: row47Last.filledSegments, action: row47Last.action, verb: row47Last.verb };
+    fill: row47Last.fill, filledSegments: row47Last.filledSegments, action: row47Last.action, verb: row47Last.verb,
+    fade: row47Last.fade == null ? 1 : row47Last.fade };
 }
 function row47NoteFigure(frame) {
   if (!frame || !frame.appendages) return null;
   row47Last = { giverId: frame.giverId, family: frame.family, primitive: frame.primitive,
     archetype: frame.archetype, appendages: frame.appendages.slice(),
     proportions: { w: frame.proportions.w, h: frame.proportions.h },
-    fill: frame.fill, filledSegments: frame.filledSegments, action: frame.action, verb: frame.verb };
+    fill: frame.fill, filledSegments: frame.filledSegments, action: frame.action, verb: frame.verb, fade: 1 };
   if (typeof sfx !== "undefined" && sfx) {
     sfx.stats = sfx.stats || {};
     sfx.stats.row47Figures = (sfx.stats.row47Figures || 0) + 1;
@@ -82873,18 +82882,40 @@ function row47NoteFigure(frame) {
 function row47Rejection() {
   return row47Reject ? { reason: row47Reject.reason, message: row47Reject.message } : null;
 }
+function row47Retire(group) {
+  if (!group) return;
+  try {
+    if (typeof group.traverse === "function") {
+      group.traverse((o) => {
+        if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+        if (o.material && o.material.dispose) o.material.dispose();
+      });
+    }
+  } catch (err) { /* a dispose that throws must not take the next mount down */ }
+  const parent = group.parent;
+  if (parent && typeof parent.remove === "function") parent.remove(group);
+  if (parent && parent.userData && parent.userData.row47Figure === group) parent.userData.row47Figure = null;
+  if (row47Live === group) row47Live = null;
+}
 function row47MountFigure(parent, frame) {
   if (!parent || !frame || typeof THREE === "undefined") return null;
+  if (row47Live) row47Retire(row47Live);
   const group = row47BuildFigure(frame);
   if (!group) return null;
   const py = parent.position && Number(parent.position.y);
   const feet = py > 0.2 ? -py + 0.02 : -0.7;
-  group.position.set(0, feet, 1.15);
+  // Local +X faces the fox. A step back and to the side keeps the
+  // figure off that line, beside the body, and above the toast.
+  group.position.set(0.35, feet, 0.95);
   group.scale.setScalar(1);
+  group.visible = true;
+  group.renderOrder = 3;
+  if (typeof group.traverse === "function") group.traverse((o) => { o.renderOrder = 3; });
   const giver = parent.parent;
   group.userData.row47WorldYaw = giver && giver.rotation ? giver.rotation.y : 0;
   parent.add(group);
   if (parent.userData) parent.userData.row47Figure = group;
+  row47Live = group;
   row47NoteFigure(frame);
   return group;
 }
@@ -82912,12 +82943,7 @@ function stepGiverScentHalos(now) {
     const h = qgScentHalos[i], age = now - h.born;
     if (age >= QG_SCENT_HALO_MS) {
       const fig = h.mesh.userData && h.mesh.userData.row47Figure;
-      if (fig && typeof fig.traverse === "function") {
-        fig.traverse((o) => {
-          if (o.geometry && o.geometry.dispose) o.geometry.dispose();
-          if (o.material && o.material.dispose) o.material.dispose();
-        });
-      }
+      if (fig) row47Retire(fig);
       h.parent.remove(h.mesh); h.mesh.geometry.dispose(); h.mesh.material.dispose();
       qgScentHalos.splice(i, 1);
     } else {
@@ -82927,10 +82953,11 @@ function stepGiverScentHalos(now) {
         if (h.parent && h.parent.rotation && fig.userData && fig.userData.row47WorldYaw != null) {
           fig.rotation.y = fig.userData.row47WorldYaw - h.parent.rotation.y;
         }
-        const k = SCENT_UI_ALPHA_MAX > 0 ? h.mesh.material.opacity / SCENT_UI_ALPHA_MAX : 0;
+        const fade = row47FadeFactor(age);
+        if (row47Last) row47Last.fade = fade;
         if (typeof fig.traverse === "function") {
           fig.traverse((o) => {
-            if (o.material && o.material.userData && o.material.userData.row47Base != null) o.material.opacity = o.material.userData.row47Base * k;
+            if (o.material && o.material.userData && o.material.userData.row47Base != null) o.material.opacity = o.material.userData.row47Base * fade;
           });
         }
       }
