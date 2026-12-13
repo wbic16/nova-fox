@@ -168,7 +168,7 @@ export async function runRow47Figure(gameUrl) {
     if (i >= 0 && j > i) shapeRecipe = new Function(g.slice(i, j) + "; return shapeRecipe;")();
   } catch (err) { shapeRecipe = null; }
 
-  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Axes", "row47ToWorld", "row47BoxHits", "row47FootHits", "row47RayHits", "row47Aim", "row47Inside", "row47InFrame", "row47BrimIn", "row47BrimRoom", "row47ToLocal", "row47Covered", "row47Tuck", "row47ForcedPlace", "row47EyeDist", "row47OffAxis", "row47BlocksLine", "row47OffsetCandidates", "row47ChooseOffset", "row47Retire", "row47MountFigure"];
+  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Axes", "row47ToWorld", "row47BoxHits", "row47FootHits", "row47RayHits", "row47Aim", "row47Inside", "row47InFrame", "row47BrimIn", "row47BrimRoom", "row47ToLocal", "row47CloseView", "row47Tuck", "row47ForcedPlace", "row47AsForced", "row47EyeDist", "row47OffAxis", "row47BlocksLine", "row47OffsetCandidates", "row47ChooseOffset", "row47Retire", "row47MountFigure"];
   const have = names.filter((n) => sliceFn(n));
   const THREE = makeTHREE();
   const sfx = { stats: {} };
@@ -840,6 +840,59 @@ export async function runRow47Figure(gameUrl) {
   } catch (err) { scoreHonest = false; scoreNote = String(err && err.message || err); }
   pin("PIN-R47F-20: Q9 the fallback score is the occlusion it measured — a forced 0 hides a blocked spot",
     scoreHonest, scoreNote);
+
+  let scoped = false, scopeNote = "no scope";
+  try {
+    if (api && api.row47MountFigure && api.row47GiverShapeFrame && api.row47ChooseOffset && api.row47OffsetCandidates) {
+      const outlinesOf = (group) => {
+        const out = [];
+        if (group && group.children) for (const mesh of group.children) {
+          if (mesh.userData && mesh.userData.row47Outline) out.push(mesh);
+        }
+        return out;
+      };
+      const mountAt = (origin, eye, solid, giverId) => {
+        const yaw = Math.atan2(eye.x - origin.x, eye.z - origin.z) - Math.PI / 2;
+        const giver = new THREE.Group();
+        giver.position.set(origin.x, origin.y, origin.z);
+        giver.rotation.y = yaw;
+        const halo = new THREE.Group();
+        halo.position.y = 0.8;
+        halo.userData = {};
+        giver.add(halo);
+        const prevSolid = globalThis.solidAt, prevEye = globalThis.eyePos;
+        globalThis.solidAt = (x, y, z) => solid(x, y, z);
+        globalThis.eyePos = () => ({ x: eye.x, y: eye.y, z: eye.z });
+        let group = null;
+        try { group = api.row47MountFigure(halo, api.row47GiverShapeFrame("complete", giverId)); }
+        finally { globalThis.solidAt = prevSolid; globalThis.eyePos = prevEye; }
+        const pick = api.row47ChooseOffset(origin, yaw, eye, solid);
+        return { group, pick, outlines: outlinesOf(group) };
+      };
+      const air = () => false;
+      const farEye = { x: 0, y: 1.7, z: -2.6 };
+      const far = mountAt({ x: 0, y: 0, z: 0 }, farEye, air, "penelope");
+      const plain = far.outlines.length === 0 && far.pick && far.pick.forced === false
+        && far.group && far.group.children.every((mesh) => !mesh.material || mesh.material.depthTest !== false);
+      const doorEye = { x: 13.5, y: 18.62, z: 11.45 };
+      const doorOrigin = { x: 13.5, y: 17, z: 10.5 };
+      const doorSolid = (x, y, z) => false;
+      const door = mountAt(doorOrigin, doorEye, doorSolid, "the-bard");
+      const marked = door.pick && door.pick.forced === true && door.outlines.length >= 3
+        && door.outlines.every((mesh) => mesh.material && mesh.material.depthTest === false && mesh.renderOrder === 4 && mesh.userData.row47Outline === true);
+      let brimmed = false;
+      if (marked) {
+        let maxY = 0;
+        const arr = door.outlines[0].geometry && door.outlines[0].geometry.attributes.position.array;
+        for (let i = 1; i < arr.length; i += 3) if (arr[i] > maxY) maxY = arr[i];
+        brimmed = maxY > 1;
+      }
+      scoped = plain && marked && brimmed;
+      scopeNote = `plain ${plain} forced ${door.pick && door.pick.forced} outlines ${door.outlines.length} order ${door.outlines.map((m) => m.renderOrder).join(",")}`;
+    }
+  } catch (err) { scoped = false; scopeNote = String(err && err.message || err); }
+  pin("PIN-R47F-22: the outline is the forced draw — a clear stand draws none, and the close stand sets the forced flag, with the copies at render order 4",
+    scoped, scopeNote);
 
   return { pins };
 }

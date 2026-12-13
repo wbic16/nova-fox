@@ -80949,7 +80949,12 @@ function row47FigureGeometry(frame) {
   row47PushBox(cage, 0, headCy, 0, headSx, headSy, headSz);
   if (app === "hat-brim") {
     const brimSy = 0.08;
-    row47PushBox(mark, 0, headCy + headSy / 2 + brimSy / 2, 0, headSx * 2.45, brimSy, headSz * 2.7);
+    const brimY = headCy + headSy / 2 + brimSy / 2;
+    row47PushBox(mark, 0, brimY, 0, headSx * 2.45, brimSy, headSz * 2.7);
+    // A short crown, still inside the brim's top span, so the hat
+    // has a vertical face and the brim stays the wide part.
+    const crownSy = 0.12;
+    row47PushBox(mark, 0, brimY + brimSy / 2 + crownSy / 2, 0, headSx * 1.15, crownSy, headSz * 1.15);
   } else if (app === "ear-columns") {
     const earSx = 0.09, earSy = 0.38, earSz = 0.09;
     const earCy = headCy + headSy / 2 + earSy / 2 - 0.02;
@@ -81146,14 +81151,8 @@ function row47ToLocal(origin, yaw, feet) {
 // The fox is standing in the giver's own fixture: inside 1.25 m the
 // telling door (2.16 m wide, on her cell) covers a figure at her feet,
 // and a spot past her is behind that door. That is not a clear view.
-function row47Covered(origin, eye, feet) {
-  const eh = Math.hypot(eye.x - origin.x, eye.z - origin.z);
-  if (!(eh < 1.25)) return false;
-  if (Math.hypot(feet.x - origin.x, feet.z - origin.z) < 1.15) return true;
-  const ax = origin.x - eye.x, az = origin.z - eye.z;
-  const al2 = ax * ax + az * az || 1;
-  const t = ((feet.x - eye.x) * ax + (feet.z - eye.z) * az) / al2;
-  return t > 0.98;
+function row47CloseView(origin, eye) {
+  return Math.hypot(eye.x - origin.x, eye.z - origin.z) < 1.25;
 }
 // No candidate put the hat in clear air. Stand the figure in the open
 // part of this view: beside the fox, at or below the lip she stands on,
@@ -81283,7 +81282,9 @@ function row47ChooseOffset(origin, yaw, eye, solid) {
     const box = row47FootHits(feet, solid), ray = row47RayHits(eye, feet, solid);
     const score = box + ray;
     const brim = row47BrimIn(origin, eye, feet);
-    if (score === 0 && brim && row47BrimRoom(origin, eye, feet) > 0.09 && !row47Covered(origin, eye, feet)) {
+    // A close stand looks through the giver's own fixture. A voxel-clear
+    // cell there is still the door, so it is not an ordinary clear spot.
+    if (!row47CloseView(origin, eye) && score === 0 && brim && row47BrimRoom(origin, eye, feet) > 0.09) {
       return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: 0, forced: false };
     }
     if (!best || score < best.occluded) best = { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: score, forced: false };
@@ -81294,13 +81295,19 @@ function row47ChooseOffset(origin, yaw, eye, solid) {
   if (best && best.occluded === 0 && !row47InFrame(origin, eye, best.feet)) return best;
   // Forced draw. A hat that does not fit the frame is not a clear spot,
   // and a figure standing in the giver's own fixture is not one either.
-  const open = best && best.occluded === 0 && row47BrimRoom(origin, eye, best.feet) > 0.09 && !row47Covered(origin, eye, best.feet);
+  const open = best && best.occluded === 0 && row47BrimRoom(origin, eye, best.feet) > 0.09 && !row47CloseView(origin, eye);
   if (!open) {
     const placed = row47ForcedPlace(origin, yaw, eye, solid);
     if (placed) return placed;
-    if (best && row47Covered(origin, eye, best.feet)) return { name: best.name, local: best.local, feet: best.feet, dist: best.dist, occluded: best.occluded, forced: true };
+    // Close view only. A far occluded spot is the ordinary fallback
+    // and does not take the outline.
+    if (best && row47CloseView(origin, eye)) return row47AsForced(best);
   }
   return best;
+}
+function row47AsForced(rec) {
+  if (!rec) return null;
+  return { name: rec.name, local: rec.local, feet: rec.feet, dist: rec.dist, occluded: rec.occluded, forced: true };
 }
 function row47Retire(group) {
   if (!group) return;
@@ -81366,7 +81373,7 @@ function row47MountFigure(parent, frame) {
           });
           if (!over || typeof THREE.Mesh !== "function") continue;
           const copy = new THREE.Mesh(mesh.geometry, over);
-          copy.renderOrder = 4;
+          copy.userData.row47Outline = true;
           group.add(copy);
         }
       }
@@ -81378,7 +81385,11 @@ function row47MountFigure(parent, frame) {
   group.scale.setScalar(1);
   group.visible = true;
   group.renderOrder = 3;
-  if (typeof group.traverse === "function") group.traverse((o) => { o.renderOrder = 3; });
+  // The pass that seats the figure at 3 runs after the copies are
+  // added. The outline stays at 4 so it draws over the door.
+  if (typeof group.traverse === "function") {
+    group.traverse((o) => { o.renderOrder = o.userData && o.userData.row47Outline ? 4 : 3; });
+  }
   const giver = parent.parent;
   group.userData.row47WorldYaw = giver && giver.rotation ? giver.rotation.y : 0;
   parent.add(group);
@@ -81417,6 +81428,14 @@ function stepGiverScentHalos(now) {
     } else {
       h.mesh.material.opacity = SCENT_UI_ALPHA_MAX * (1 - age / QG_SCENT_HALO_MS);
       const fig = h.mesh.userData && h.mesh.userData.row47Figure;
+      // The shell is the radius-scaled sphere. With the figure mounted
+      // it is a translucent oval the size of the view. The figure is
+      // the draw; the shell writes no colour.
+      if (fig && h.mesh.material) {
+        h.mesh.material.opacity = 0;
+        h.mesh.material.colorWrite = false;
+        h.mesh.material.depthWrite = false;
+      }
       if (fig) {
         if (h.parent && h.parent.rotation && fig.userData && fig.userData.row47WorldYaw != null) {
           fig.rotation.y = fig.userData.row47WorldYaw - h.parent.rotation.y;
@@ -101656,6 +101675,21 @@ window.NOVA_FOX3 = {
       if (fig) { fig.visible = false; n++; }
     }
     return n;
+  },
+  row47Meshes: () => {
+    const h = qgScentHalos[qgScentHalos.length - 1];
+    if (!h) return null;
+    const fig = h.mesh.userData && h.mesh.userData.row47Figure;
+    const meshes = [];
+    if (fig && fig.traverse) fig.traverse((m) => {
+      if (!m.material) return;
+      meshes.push({ depthTest: m.material.depthTest !== false, order: m.renderOrder, outline: !!(m.userData && m.userData.row47Outline) });
+    });
+    return {
+      shellOpacity: h.mesh.material ? h.mesh.material.opacity : null,
+      shellColorWrite: h.mesh.material ? h.mesh.material.colorWrite !== false : null,
+      meshes,
+    };
   },
   boardData, scoreNow: () => totalScore(sub),
   narration: {
