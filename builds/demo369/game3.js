@@ -17470,6 +17470,35 @@ function row84StepHalo(m, mesh, now) {
 let row96HaloTex = null;
 let row96Last = null;
 let row96Reject = null;
+let row96Built = 0;
+let row96Disposed = 0;
+let row96HoldSegments = null;
+const ROW96_FIGURE_SCALE = 1.45;
+function row96BodyCentre() {
+  // The small one's body box is centred on its own position:
+  // BoxGeometry(1.05, 1.0, 1.05), position.y 0.55.
+  return { x: 0, y: 0.55, z: 0 };
+}
+function row96HoldFill(n) {
+  if (n == null || n === false) { row96HoldSegments = null; return null; }
+  const v = Math.round(Number(n));
+  if (!(v >= 1 && v <= 12)) { row96HoldSegments = null; return null; }
+  row96HoldSegments = v;
+  return v;
+}
+function row96BuildStats() {
+  return { built: row96Built, disposed: row96Disposed };
+}
+function row96FigureFrame(frame) {
+  if (!frame) return null;
+  if (row96HoldSegments == null) return frame;
+  const n = row96HoldSegments;
+  return { verb: frame.verb, family: frame.family, silhouetteKey: frame.silhouetteKey,
+    primitive: frame.primitive, appendages: frame.appendages ? frame.appendages.slice() : [],
+    scentClass: frame.scentClass, hex: frame.hex,
+    fill: n / 12, segments: 12, filledSegments: n,
+    ageMs: frame.ageMs, phase: frame.phase, remain: frame.remain };
+}
 function row96PushBox(out, cx, cy, cz, sx, sy, sz) {
   const x0 = cx - sx / 2, x1 = cx + sx / 2;
   const y0 = cy - sy / 2, y1 = cy + sy / 2;
@@ -17493,7 +17522,6 @@ function row96FigureGeometry(record) {
     boxes.push({ cx: 0.22, cy: 0.50, cz: 0, sx: 0.22, sy: 0.22, sz: 0.20, part: "head" });
     boxes.push({ cx: 0.06, cy: 0.88, cz: -0.18, sx: 0.08, sy: 0.56, sz: 0.09, part: "ear" });
     boxes.push({ cx: 0.06, cy: 0.88, cz: 0.18, sx: 0.08, sy: 0.56, sz: 0.09, part: "ear" });
-    if (apps.indexOf("tail-stub") >= 0) boxes.push({ cx: -0.30, cy: 0.16, cz: 0, sx: 0.24, sy: 0.08, sz: 0.08, part: "tail" });
   } else if (record.family === "ROUND" || record.primitive === "disc") {
     boxes.push({ cx: 0, cy: 0.06, cz: 0, sx: 1.10, sy: 0.12, sz: 1.10, part: "disc" });
   } else if (record.primitive === "box") {
@@ -17558,7 +17586,7 @@ function row96BuildFigure(record, Ctor) {
   let geo = null;
   try { geo = row96FigureGeometry(record); }
   catch (err) {
-    row96Reject = { reason: "build", message: String(err && err.message || err) };
+    row96Reject = { reason: "geometry", message: String(err && err.message || err) };
     return null;
   }
   if (!geo) return null;
@@ -17613,35 +17641,74 @@ function row96Note(frame, group, count) {
   }
   return row96Figure();
 }
+function row96DisposeMesh(mesh) {
+  if (!mesh || (mesh.userData && mesh.userData.row96Disposed)) return;
+  if (!mesh.userData) mesh.userData = {};
+  mesh.userData.row96Disposed = true;
+  if (mesh.geometry && typeof mesh.geometry.dispose === "function") {
+    mesh.geometry.dispose();
+    row96Disposed++;
+  }
+  if (mesh.material && typeof mesh.material.dispose === "function") {
+    mesh.material.dispose();
+    row96Disposed++;
+  }
+}
+function row96RetireFigure(u) {
+  const fig = u && u.row96Figure;
+  if (!fig) return;
+  const kids = fig.children ? fig.children.slice() : [];
+  for (let i = 0; i < kids.length; i++) row96DisposeMesh(kids[i]);
+  if (typeof fig.remove === "function") {
+    while (fig.children && fig.children.length) fig.remove(fig.children[0]);
+  } else if (fig.children) fig.children.length = 0;
+  fig.visible = false;
+  u.row96FillStep = null;
+}
+function row96Seat(fig, frame) {
+  const c = row96BodyCentre();
+  fig.position.set(c.x, c.y, c.z);
+  fig.scale.setScalar(ROW96_FIGURE_SCALE);
+}
 function row96Attach(mesh, frame) {
   const u = mesh.userData;
+  if (u.row96Figure && u.row96FillStep === frame.filledSegments && u.row96Figure.children && u.row96Figure.children.length) {
+    u.row96Figure.visible = true;
+    row96Seat(u.row96Figure, frame);
+    const first = !u.row96Counted;
+    u.row96Counted = true;
+    row96Note(frame, u.row96Figure, first);
+    return u.row96Figure;
+  }
+  if (u.row96Figure) {
+    const old = u.row96Figure.children ? u.row96Figure.children.slice() : [];
+    for (let i = 0; i < old.length; i++) row96DisposeMesh(old[i]);
+    if (typeof u.row96Figure.remove === "function") {
+      while (u.row96Figure.children.length) u.row96Figure.remove(u.row96Figure.children[0]);
+    }
+  }
   let group = null;
   try { group = row96BuildFigure(frame); }
   catch (err) {
-    row96Reject = { reason: "build", message: String(err && err.message || err) };
+    row96Reject = { reason: "geometry", message: String(err && err.message || err) };
     return null;
   }
   if (!group) return null;
-  group.position.set(0, ROW96_HALO_Y, 0);
-  group.scale.setScalar(1.45);
+  row96Built++;
   if (!u.row96Figure) {
     mesh.add(group);
     u.row96Figure = group;
   } else {
     const live = u.row96Figure;
-    live.visible = true;
     live.userData.row96Flat = group.userData.row96Flat;
     live.userData.row96Parts = group.userData.row96Parts;
-    if (live.children && group.children) {
-      if (typeof live.remove === "function") {
-        while (live.children.length) live.remove(live.children[0]);
-      } else live.children.length = 0;
-      for (let i = 0; i < group.children.length; i++) {
-        if (typeof live.add === "function") live.add(group.children[i]);
-      }
-    }
+    const born = group.children ? group.children.slice() : [];
+    for (let i = 0; i < born.length; i++) if (typeof live.add === "function") live.add(born[i]);
     group = live;
   }
+  group.visible = true;
+  row96Seat(group, frame);
+  u.row96FillStep = frame.filledSegments;
   const first = !u.row96Counted;
   u.row96Counted = true;
   row96Note(frame, group, first);
@@ -17673,7 +17740,7 @@ function row96StepScatter(m, mesh, now) {
       u.row96Halo.visible = false;
       if (u.row96Halo.material) u.row96Halo.material.colorWrite = true;
     }
-    if (u.row96Figure) u.row96Figure.visible = false;
+    row96RetireFigure(u);
     u.row96Counted = false;
     u.scatterShape96 = null;
     return;
@@ -17693,7 +17760,8 @@ function row96StepScatter(m, mesh, now) {
   u.row96Halo.material.opacity = k; // Ti: the flash age is the opacity
   u.row96Halo.scale.setScalar(frame ? row96ScatterHaloScale(frame) : ROW96_HALO_SIZE); // Ta: the silhouette's remaining twelfths, else the shipped disk
   u.scatterShape96 = frame;
-  const fig = frame ? row96Attach(mesh, frame) : null;
+  const drawn = row96FigureFrame(frame);
+  const fig = drawn ? row96Attach(mesh, drawn) : null;
   if (fig && u.row96Halo.material) {
     u.row96Halo.material.colorWrite = false;
     u.row96Halo.material.depthWrite = false;
@@ -32347,6 +32415,7 @@ window.NOVA_FOX3 = {
     hud: (() => { const el = $("waypoint"); return el ? el.style.display : "none"; })() }),
   isWarded, classifyStroke, row37Frame: () => row37Frame(), row47Figure: () => row47Figure(),
   row96Figure: () => row96Figure(),
+  row96HoldFill: (n) => row96HoldFill(n),
   row96Hide: () => {
     let n = 0;
     if (typeof monsterMeshes !== "undefined" && monsterMeshes.forEach) {

@@ -26192,8 +26192,8 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   if (existsSync(bPath)) {
     const B = await runRow96Figure(bPath);
     const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
-    const LEGS = ["PIN-R96F-0", "PIN-R96F-1", "PIN-R96F-2", "PIN-R96F-3", "PIN-R96F-4", "PIN-R96F-5", "PIN-R96F-6", "PIN-R96F-7"];
-    check("PIN-R96F-B (fail-on-baseline): pristine demo368 FAILS every figure pin by name (0-7)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    const LEGS = ["PIN-R96F-0", "PIN-R96F-1", "PIN-R96F-2", "PIN-R96F-3", "PIN-R96F-4", "PIN-R96F-5", "PIN-R96F-6", "PIN-R96F-7", "PIN-R96F-8", "PIN-R96F-9", "PIN-R96F-10", "PIN-R96F-12", "PIN-R96F-13", "PIN-R96F-14", "PIN-R96F-15", "PIN-R96F-16", "PIN-R96F-17"];
+    check("PIN-R96F-B (fail-on-baseline): pristine demo368 FAILS every figure pin by name (0-10, 12-17)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
   } else check("PIN-R96F-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 

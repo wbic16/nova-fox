@@ -40,9 +40,11 @@ function makeTHREE() {
   class BufferGeometry {
     constructor() { this.attributes = {}; }
     setAttribute(name, attr) { this.attributes[name] = attr; }
+    dispose() { this.disposed = true; }
   }
   class MeshBasicMaterial {
     constructor(opts) { Object.assign(this, opts || {}); this.userData = {}; }
+    dispose() { this.disposed = true; }
   }
   class Mesh {
     constructor(geo, mat) {
@@ -88,27 +90,30 @@ export async function runRow96Figure(gameUrl) {
     }
   } catch (err) { api = null; loadErr = String(err && err.message || err); }
 
-  const beast = { family: "BEAST", primitive: "monster-smallone", appendages: [], fill: 1, filledSegments: 12, verb: "SHRINK", silhouetteKey: "smallest body, ×0.6" };
-  const tailed = { ...beast, appendages: ["tail-stub"] };
+  let shapeRecipe = null;
+  try {
+    const qi = g.indexOf("const Q4_MUFFIN_STAGES"), qj = g.indexOf("// Q4-END");
+    if (qi >= 0 && qj > qi) shapeRecipe = new Function(g.slice(qi, qj) + "; return shapeRecipe;")();
+  } catch (err) { shapeRecipe = null; }
+  const liveRec = shapeRecipe ? shapeRecipe("monster:smallone") : null;
+  const beast = liveRec ? { ...liveRec, fill: 1, filledSegments: 12, verb: "SHRINK" } : null;
   const disc = { family: "ROUND", primitive: "disc", appendages: [], fill: 1, filledSegments: 12, verb: "SHRINK", silhouetteKey: "" };
-  const half = { ...beast, fill: 0.5, filledSegments: 6 };
+  const half = beast ? { ...beast, fill: 0.5, filledSegments: 6 } : null;
 
   let told = false, toldNote = loadErr || "no geometry";
   try {
-    if (api && api.row96FigureGeometry) {
+    if (api && api.row96FigureGeometry && beast && Array.isArray(liveRec.appendages) && liveRec.appendages.length === 0) {
       const a = api.row96FigureGeometry(beast);
-      const b = api.row96FigureGeometry(tailed);
       const c = api.row96FigureGeometry(disc);
-      const ba = a && bounds(a.flat), bb = b && bounds(b.flat), bc = c && bounds(c.flat);
-      const tail = !!(ba && bb && bb.min[0] < ba.min[0] - 0.12 && a.parts.indexOf("tail") < 0 && b.parts.indexOf("tail") >= 0);
-      const round = !!(ba && bc && ba.size[1] > 1 && bc.size[1] < 0.25 && bc.size[0] > 0.9 && c.parts.indexOf("ear") < 0 && a.parts.indexOf("ear") >= 0);
+      const ba = a && bounds(a.flat), bc = c && bounds(c.flat);
+      const round = !!(ba && bc && ba.size[1] > 1 && bc.size[1] < 0.25 && bc.size[0] > 0.9 && c.parts.indexOf("ear") < 0 && a.parts.indexOf("ear") >= 0 && a.parts.indexOf("tail") < 0);
       const sameBox = bounds([0, 0, 0, 0.5, 0.5, 0.5]);
       const sizeOnly = !!(sameBox && ba && Math.abs(sameBox.size[1] - ba.size[1]) > 0.4);
-      told = tail && round && sizeOnly;
-      toldNote = `tail ${tail} round ${round} notSize ${sizeOnly}`;
+      told = round && sizeOnly && liveRec.primitive === "monster-smallone" && liveRec.family === "BEAST";
+      toldNote = `appendages ${liveRec.appendages.length} round ${round} notSize ${sizeOnly}`;
     }
   } catch (err) { told = false; toldNote = String(err && err.message || err); }
-  pin("PIN-R96F-1: two records part by geometry — a tail stub lengthens the body, a ROUND disc stays a short wide mark — and a single scaled box does not",
+  pin("PIN-R96F-1: the live monster:smallone record (no appendages) draws ears, and a ROUND disc stays a short wide mark — a single scaled box does not",
     told, toldNote);
 
   let filled = false, fillNote = "no fill";
@@ -157,17 +162,14 @@ export async function runRow96Figure(gameUrl) {
     if (api && api.row96BuildFigure && api.row96Rejection) {
       const built = api.row96BuildFigure(beast, function () { throw new Error("no material"); });
       const material = !built && api.row96Rejection() && api.row96Rejection().reason === "material";
-      const saved = THREE.BufferGeometry;
-      THREE.BufferGeometry = function () { throw new Error("geometry"); };
-      let built2 = null;
-      try { built2 = api.row96BuildFigure(beast); }
-      finally { THREE.BufferGeometry = saved; }
-      const geometry = !built2 && api.row96Rejection() && api.row96Rejection().reason === "build";
+      const poison = { family: "BEAST", primitive: "monster-smallone", appendages: [], get fill() { throw new Error("geometry"); } };
+      const builtG = api.row96BuildFigure(poison);
+      const geometry = !builtG && api.row96Rejection() && api.row96Rejection().reason === "geometry";
       rejected = material && geometry;
       rejectNote = `material ${material} geometry ${geometry}`;
     }
   } catch (err) { crashed = true; rejected = false; rejectNote = String(err && err.message || err); }
-  pin("PIN-R96F-4: a throwing material and a throwing geometry are each a recorded rejection, and neither aborts the module",
+  pin("PIN-R96F-4: a throwing material and a throwing geometry builder are each a recorded rejection, and neither aborts the module",
     rejected && !crashed, crashed ? "crash " + rejectNote : rejectNote);
 
   let read = false, readNote = "no readback";
@@ -201,12 +203,14 @@ export async function runRow96Figure(gameUrl) {
         pure + "\nreturn { ROW96_FLASH_MS, ROW96_HALO_Y, ROW96_HALO_SIZE, row96ScatterAt, scatterFlashK, scatterScentHex, scatterDodgeScent, row96ScatterShapeFrame, row96ScatterHaloScale };")(
         W.scentClassFor, W.SCENT_CLASSES, W.scentHaloK, W.scentSurfaceTint, shapeRecipe);
       const document = { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, set fillStyle(v) {} }) }) };
+      const frames = { fn: (age) => P.row96ScatterShapeFrame(age) };
       step = new Function("THREE", "document", "state", "monsterDistFor", "monsterWorldPos", "row96ScatterAt", "scatterFlashK", "scatterScentHex", "ROW96_FLASH_MS", "ROW96_HALO_Y", "ROW96_HALO_SIZE", "row96ScatterShapeFrame", "row96ScatterHaloScale", "sfx",
-        rt + "\nreturn { row96StepScatter, row96Figure };")(
+        rt + "\nreturn { row96StepScatter, row96Figure, row96BodyCentre, row96BuildStats, row96HoldFill, row96Rejection };")(
         THREE, document, { pos: { x: 0, y: 0, z: 0 } }, () => 10, () => ({ x: 10, y: 0, z: 0 }),
         P.row96ScatterAt, P.scatterFlashK, P.scatterScentHex, P.ROW96_FLASH_MS, P.ROW96_HALO_Y, P.ROW96_HALO_SIZE,
-        P.row96ScatterShapeFrame, P.row96ScatterHaloScale, sfx);
+        (age) => frames.fn(age), P.row96ScatterHaloScale, sfx);
       step.P = P;
+      step.frames = frames;
     }
   } catch (err) { step = null; stepErr = String(err && err.message || err); }
 
@@ -245,6 +249,118 @@ export async function runRow96Figure(gameUrl) {
     hidden, hideNote);
   pin("PIN-R96F-7: when the flash is spent the disk may write colour again and the figure is gone — a shell left colourless stays invisible after him",
     back, backNote);
+
+  function maxY(flat, yLo, yHi) {
+    let m = -Infinity, n = 0;
+    for (let i = 0; i < flat.length; i += 3) {
+      const y = flat[i + 1];
+      if (y < yLo || y > yHi) continue;
+      if (y > m) m = y;
+      n++;
+    }
+    return n ? m : null;
+  }
+  function earVerts(flat) {
+    let n = 0;
+    for (let i = 0; i < flat.length; i += 3) if (Math.abs(flat[i + 2]) > 0.16 && flat[i + 1] > 0.7) n++;
+    return n;
+  }
+  let cutShort = false, cutNote = "no cut";
+  let earsCut = false, earNote = "no ears";
+  try {
+    if (api && api.row96FigureGeometry && beast && half) {
+      const full = api.row96FigureGeometry(beast);
+      const six = api.row96FigureGeometry(half);
+      const headFull = maxY(full.flat, 0.35, 0.7);
+      const headSix = maxY(six.flat, 0, 2);
+      const cut = 1.16 * 0.5;
+      cutShort = headFull != null && headSix != null && headSix < headFull - 0.015 && headSix <= cut + 0.001 && headSix > cut - 0.04;
+      cutNote = `head ${headFull && headFull.toFixed(3)} -> ${headSix && headSix.toFixed(3)} cut ${cut.toFixed(3)}`;
+      const gone = earVerts(six.flat) === 0 && earVerts(full.flat) > 0 && six.parts.indexOf("ear") < 0 && six.parts.indexOf("body") >= 0 && six.parts.indexOf("head") >= 0;
+      earsCut = gone;
+      earNote = `ear verts full ${earVerts(full.flat)} six ${earVerts(six.flat)} parts ${six.parts.join(",")}`;
+    }
+  } catch (err) { cutShort = false; earsCut = false; cutNote = String(err && err.message || err); earNote = cutNote; }
+  pin("PIN-R96F-8: a box the cut passes through is shortened to the cut — drawing that box at its full height leaves the head tall",
+    cutShort, cutNote);
+  pin("PIN-R96F-9: at 6/12 the ears are gone and the mark is body and head — ears drawn past the cut are still ears",
+    earsCut, earNote);
+
+  let seated = false, seatNote = "no seat";
+  let once = false, onceNote = "no counter";
+  let vary = false, varyNote = "no pixels";
+  let shown = false, showNote = "no reattach";
+  let opaque = false, opNote = "no opacity";
+  let leaked = false, leakNote = "no builds";
+  let restored = false, restNote = "no empty frame";
+  try {
+    if (step && step.P && step.row96BodyCentre && beast) {
+      const centre = step.row96BodyCentre();
+      const mesh = { userData: { mats: [{ tag: "body" }] }, add() {} };
+      const m = { id: 11, kind: "smallone" };
+      const before = sfx.stats.row96Figures || 0;
+      const stat0 = step.row96BuildStats();
+      step.P.scatterDodgeScent(m, 2000);
+      step.row96StepScatter(m, mesh, 2000);
+      step.row96StepScatter(m, mesh, 2010);
+      step.row96StepScatter(m, mesh, 2020);
+      const fig = mesh.userData.row96Figure;
+      const sc = fig && fig.scale ? (fig.scale.s != null ? fig.scale.s : fig.scale.x) : 0;
+      const near = fig && Math.hypot(fig.position.x - centre.x, fig.position.z - centre.z) < 0.2 && Math.abs(fig.position.y - centre.y) < 0.2;
+      const child = fig && fig.children && fig.children[0];
+      opaque = !!(child && child.material && child.material.opacity > 0.5);
+      opNote = `opacity ${child && child.material && child.material.opacity}`;
+      const px12 = step.row96Figure() && step.row96Figure().pixels;
+      const built12 = step.row96BuildStats().built - stat0.built;
+      step.row96StepScatter(m, mesh, 2000 + step.P.ROW96_FLASH_MS / 2);
+      const sc6 = fig && fig.scale ? (fig.scale.s != null ? fig.scale.s : fig.scale.x) : 0;
+      const px6 = step.row96Figure() && step.row96Figure().pixels;
+      const segs = step.row96Figure() && step.row96Figure().filledSegments;
+      seated = !!(near && sc > 0.2 && Math.abs(sc - sc6) < 1e-9 && segs === 6);
+      seatNote = `pos ${fig && fig.position.y} centre ${centre.y} scale ${sc} -> ${sc6}`;
+      vary = px12 > 0 && px6 > 0 && px12 !== px6;
+      varyNote = `px ${px12} -> ${px6}`;
+      const midBuilt = step.row96BuildStats().built - stat0.built;
+      step.row96StepScatter(m, mesh, 2000 + step.P.ROW96_FLASH_MS);
+      const end = step.row96BuildStats();
+      const built = end.built - stat0.built;
+      const disposed = end.disposed - stat0.disposed;
+      const countedOnce = (sfx.stats.row96Figures || 0) === before + 1;
+      leaked = disposed === built * 2 && built12 === 1 && midBuilt === 2 && built === 2;
+      leakNote = `built ${built12} then ${midBuilt} end ${built} disposed ${disposed}`;
+      step.P.scatterDodgeScent(m, 4000);
+      step.row96StepScatter(m, mesh, 4000);
+      const countedTwice = (sfx.stats.row96Figures || 0) === before + 2;
+      once = countedOnce && countedTwice && built12 === 1;
+      onceNote = `first ${countedOnce} second ${countedTwice} buildsAt12 ${built12}`;
+      shown = !!(fig && fig.visible === true && countedTwice);
+      showNote = `visible ${fig && fig.visible} count ${(sfx.stats.row96Figures || 0) - before}`;
+      const halo = mesh.userData.row96Halo;
+      if (halo && halo.material) halo.material.colorWrite = false;
+      step.frames.fn = () => null;
+      step.row96StepScatter(m, mesh, 4010);
+      restored = !!(halo && halo.material && halo.material.colorWrite === true);
+      restNote = `write ${halo && halo.material && halo.material.colorWrite}`;
+      step.frames.fn = (age) => step.P.row96ScatterShapeFrame(age);
+    }
+  } catch (err) {
+    seatNote = String(err && err.message || err);
+    onceNote = seatNote; varyNote = seatNote; showNote = seatNote; opNote = seatNote; leakNote = seatNote; restNote = seatNote;
+  }
+  pin("PIN-R96F-10: the figure sits on the Small One's body centre, at a scale that is not zero and does not follow the fill",
+    seated, seatNote);
+  pin("PIN-R96F-12: a dodge builds one figure per fill step and disposes every geometry and material it built",
+    leaked, leakNote);
+  pin("PIN-R96F-13: the figure's material is not opacity 0 — a blank material draws nothing",
+    opaque, opNote);
+  pin("PIN-R96F-14: the next dodge shows the figure again — leaving it invisible on re-attach keeps the birth pose hidden",
+    shown, showNote);
+  pin("PIN-R96F-15: the counter counts once per dodge, and the flag resets when the flash ends — a per-frame count and a stuck flag both lie",
+    once, onceNote);
+  pin("PIN-R96F-16: the readback pixel count changes from 12 twelfths to 6 — a constant count does not",
+    vary, varyNote);
+  pin("PIN-R96F-17: when the step has no figure the disk may write colour again — a missing frame must not leave it colourless",
+    restored, restNote);
 
   return { pins };
 }
