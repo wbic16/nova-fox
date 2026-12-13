@@ -81143,9 +81143,24 @@ function row47BrimIn(origin, eye, feet) {
 function row47BrimRoom(origin, eye, feet) {
   const aim = row47Aim(origin, eye);
   const halfV = 37 * Math.PI / 180;
-  const dx = feet.x - eye.x, dy = (feet.y + 1.24) - eye.y, dz = feet.z - eye.z;
-  const lenH = Math.hypot(dx, dz) || 0.001;
-  return (aim.pitch + halfV) - Math.atan2(dy, lenH);
+  const hx = eye.x - feet.x, hz = eye.z - feet.z;
+  const hl = Math.hypot(hx, hz) || 1;
+  const nx = hx / hl, nz = hz / hl;
+  // Crown top, and the brim edge nearest the eye. The near edge is what
+  // the frame clips when the test only watches the centre.
+  const samples = [
+    [feet.x, feet.y + 1.24, feet.z],
+    [feet.x + nx * 0.4, feet.y + 1.12, feet.z + nz * 0.4],
+  ];
+  let room = Infinity;
+  for (let i = 0; i < samples.length; i++) {
+    const x = samples[i][0], y = samples[i][1], z = samples[i][2];
+    const dx = x - eye.x, dy = y - eye.y, dz = z - eye.z;
+    const lenH = Math.hypot(dx, dz) || 0.001;
+    const r = (aim.pitch + halfV) - Math.atan2(dy, lenH);
+    if (r < room) room = r;
+  }
+  return room;
 }
 function row47ToLocal(origin, yaw, feet) {
   const a = row47Axes(yaw);
@@ -81168,15 +81183,12 @@ function row47InFixture(origin, feet) {
 // part of this view: beside the fox, at or below the lip she stands on,
 // at least 1.5 m from the eye, off the line to the giver.
 function row47Tuck(origin, eye, feet) {
-  const aim = row47Aim(origin, eye);
-  const halfV = 37 * Math.PI / 180;
-  const dx = feet.x - eye.x, dz = feet.z - eye.z;
-  const lenH = Math.hypot(dx, dz) || 0.001;
-  const want = aim.pitch + halfV - (6 * Math.PI / 180);
-  const topY = eye.y + Math.tan(want) * lenH;
-  const drop = (feet.y + 1.24) - topY;
-  if (!(drop > 0)) return 0;
-  return Math.min(0.55, drop);
+  let drop = 0;
+  for (let i = 0; i < 28; i++) {
+    if (row47BrimRoom(origin, eye, { x: feet.x, y: feet.y - drop, z: feet.z }) >= 0.16) return drop;
+    drop += 0.05;
+  }
+  return drop;
 }
 function row47ForcedPlace(origin, yaw, eye, solid) {
   if (!origin || !eye || typeof solid !== "function") return null;
@@ -81294,7 +81306,7 @@ function row47ChooseOffset(origin, yaw, eye, solid) {
     const brim = row47BrimIn(origin, eye, feet);
     // A voxel-clear cell on her own floor is still the door. It is not
     // an ordinary clear spot, at any distance.
-    if (!row47CloseView(origin, eye) && !row47InFixture(origin, feet) && score === 0 && brim && row47BrimRoom(origin, eye, feet) > 0.09) {
+    if (!row47CloseView(origin, eye) && !row47InFixture(origin, feet) && score === 0 && brim && row47BrimRoom(origin, eye, feet) > 0.16) {
       return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: 0, forced: false };
     }
     if (!best || score < best.occluded) best = { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: score, forced: false };
@@ -81305,7 +81317,7 @@ function row47ChooseOffset(origin, yaw, eye, solid) {
   if (best && best.occluded === 0 && !row47InFrame(origin, eye, best.feet)) return best;
   // Forced draw. A hat that does not fit the frame is not a clear spot,
   // and a figure standing in the giver's own fixture is not one either.
-  const open = best && best.occluded === 0 && row47BrimRoom(origin, eye, best.feet) > 0.09
+  const open = best && best.occluded === 0 && row47BrimRoom(origin, eye, best.feet) > 0.16
     && !row47CloseView(origin, eye) && !row47InFixture(origin, best.feet);
   if (!open) {
     const placed = row47ForcedPlace(origin, yaw, eye, solid);
