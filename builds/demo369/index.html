@@ -82910,10 +82910,21 @@ function row47BoxHits(feet, solid) {
   }
   return n;
 }
+function row47FootHits(feet, solid) {
+  const h = 0.36;
+  const x0 = Math.floor(feet.x - h), x1 = Math.floor(feet.x + h - 1e-4);
+  const y0 = Math.floor(feet.y + 0.1), y1 = Math.floor(feet.y + 1.05 - 1e-4);
+  const z0 = Math.floor(feet.z - h), z1 = Math.floor(feet.z + h - 1e-4);
+  let n = 0;
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+    if (solid(x, y, z)) n++;
+  }
+  return n;
+}
 function row47RayHits(eye, feet, solid) {
   const tx = feet.x, ty = feet.y + 0.55, tz = feet.z;
   const dx = tx - eye.x, dy = ty - eye.y, dz = tz - eye.z;
-  const n = Math.max(12, Math.ceil(Math.hypot(dx, dy, dz) / 0.12));
+  const n = Math.max(16, Math.ceil(Math.hypot(dx, dy, dz) / 0.1));
   let hits = 0;
   for (let i = 1; i < n; i++) {
     const t = i / n;
@@ -82921,29 +82932,92 @@ function row47RayHits(eye, feet, solid) {
   }
   return hits;
 }
-function row47OffsetCandidates() {
-  return [
-    { name: "side", x: 0, y: 0.02, z: 1.05 },
-    { name: "side", x: 0, y: 0.02, z: -1.05 },
-    { name: "side", x: 0, y: 0.02, z: 2.35 },
-    { name: "side", x: 0, y: 0.02, z: -2.35 },
-    { name: "front", x: 1.2, y: 0.02, z: 0 },
-    { name: "front", x: 2.45, y: 0.02, z: 0 },
-    { name: "above", x: 0, y: 2.5, z: 0 },
-    { name: "above", x: 0, y: 8.2, z: 0 },
+function row47Aim(origin, eye) {
+  const dx = origin.x - eye.x, dy = (origin.y + 1.05) - eye.y, dz = origin.z - eye.z;
+  const lenH = Math.hypot(dx, dz) || 0.001;
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, lenH) };
+}
+function row47Inside(aim, eye, x, y, z, marginDeg) {
+  const dx = x - eye.x, dy = y - eye.y, dz = z - eye.z;
+  const lenH = Math.hypot(dx, dz);
+  if (lenH < 0.2) return false;
+  const margin = (marginDeg || 0) * Math.PI / 180;
+  const halfV = (37 * Math.PI / 180) - margin;
+  const halfH = Math.atan(Math.tan(37 * Math.PI / 180) * (16 / 9)) - margin;
+  const cosH = ((-Math.sin(aim.yaw)) * dx + (-Math.cos(aim.yaw)) * dz) / lenH;
+  if (cosH < Math.cos(Math.max(0.04, halfH))) return false;
+  const elev = Math.atan2(dy, lenH);
+  return elev >= aim.pitch - halfV && elev <= aim.pitch + halfV;
+}
+function row47InFrame(origin, eye, feet) {
+  const aim = row47Aim(origin, eye);
+  if (!row47Inside(aim, eye, feet.x, feet.y + 0.5, feet.z, 3)) return false;
+  const pts = [
+    [feet.x - 0.3, feet.y + 0.25, feet.z], [feet.x + 0.3, feet.y + 0.25, feet.z],
+    [feet.x, feet.y + 0.7, feet.z],
+    [feet.x, feet.y + 0.25, feet.z - 0.3], [feet.x, feet.y + 0.25, feet.z + 0.3],
   ];
+  for (let i = 0; i < pts.length; i++) if (!row47Inside(aim, eye, pts[i][0], pts[i][1], pts[i][2], 0)) return false;
+  return true;
+}
+function row47EyeDist(eye, feet) {
+  return Math.hypot(feet.x - eye.x, (feet.y + 0.55) - eye.y, feet.z - eye.z);
+}
+function row47OffAxis(origin, eye, feet) {
+  const cx = feet.x, cy = feet.y + 0.55, cz = feet.z;
+  const ax = origin.x - eye.x, ay = (origin.y + 1.05) - eye.y, az = origin.z - eye.z;
+  const al2 = ax * ax + ay * ay + az * az || 1;
+  const bx = cx - eye.x, by = cy - eye.y, bz = cz - eye.z;
+  const t = Math.max(0, Math.min(1, (bx * ax + by * ay + bz * az) / al2));
+  return Math.hypot(cx - (eye.x + ax * t), cy - (eye.y + ay * t), cz - (eye.z + az * t));
+}
+function row47BlocksLine(origin, eye, feet) {
+  const minx = feet.x - 0.36, maxx = feet.x + 0.36, miny = feet.y + 0.1, maxy = feet.y + 1.0, minz = feet.z - 0.36, maxz = feet.z + 0.36;
+  const tx = origin.x, ty = origin.y + 1.05, tz = origin.z;
+  for (let i = 1; i < 16; i++) {
+    const t = i / 16;
+    const x = eye.x + (tx - eye.x) * t, y = eye.y + (ty - eye.y) * t, z = eye.z + (tz - eye.z) * t;
+    if (x > minx && x < maxx && y > miny && y < maxy && z > minz && z < maxz) return true;
+  }
+  return false;
+}
+function row47OffsetCandidates() {
+  const out = [];
+  const zs = [0.75, 1.15, 1.7, 2.15];
+  for (let i = 0; i < zs.length; i++) {
+    out.push({ name: "side", x: 0, y: 0.02, z: zs[i] });
+    out.push({ name: "side", x: 0, y: 0.02, z: -zs[i] });
+  }
+  const fronts = [0.7, 1.15], aside = [0.65, 1.25];
+  for (let i = 0; i < fronts.length; i++) for (let j = 0; j < aside.length; j++) {
+    out.push({ name: "front", x: fronts[i], y: 0.02, z: aside[j] });
+    out.push({ name: "front", x: fronts[i], y: 0.02, z: -aside[j] });
+  }
+  out.push({ name: "side", x: -0.8, y: 0.02, z: 0.9 });
+  out.push({ name: "side", x: -0.8, y: 0.02, z: -0.9 });
+  const xs = [-0.9, -0.4, 0.5], zz = [0.95, -0.95, 1.5, -1.5, 0];
+  for (let i = 0; i < xs.length; i++) for (let j = 0; j < zz.length; j++) {
+    out.push({ name: "above", x: xs[i], y: 5.3, z: zz[j] });
+  }
+  return out;
 }
 function row47ChooseOffset(origin, yaw, eye, solid) {
   if (!origin || !eye || typeof solid !== "function") return null;
   const list = row47OffsetCandidates();
+  let best = null;
   for (let i = 0; i < list.length; i++) {
     const local = list[i];
     const feet = row47ToWorld(origin, yaw, local);
-    if (row47BoxHits(feet, solid) === 0 && row47RayHits(eye, feet, solid) === 0) {
-      return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet };
+    const dist = row47EyeDist(eye, feet);
+    if (dist < 1.5 || row47OffAxis(origin, eye, feet) < 0.7 || !row47InFrame(origin, eye, feet) || row47BlocksLine(origin, eye, feet)) continue;
+    const box = row47FootHits(feet, solid), ray = row47RayHits(eye, feet, solid);
+    if (box === 0 && ray === 0) {
+      return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: 0 };
     }
+    const score = box + ray;
+    if (!best || score < best.occluded) best = { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet, dist, occluded: score };
   }
-  return null;
+  return best;
 }
 function row47Retire(group) {
   if (!group) return;
