@@ -11289,6 +11289,7 @@ const ROW47_SHAPE = { row: 47, leg: "Ta",
 let row47Last = null;
 let row47Reject = null;
 let row47Live = null;
+let row47PlacePick = null;
 function row47GiverShapeFrame(action, giverId) {
   const act = action === "complete" ? "complete" : action === "offer" ? "offer" : null;
   if (!act) return null;
@@ -11414,14 +11415,18 @@ function row47Figure() {
     archetype: row47Last.archetype, appendages: row47Last.appendages.slice(),
     proportions: { w: row47Last.proportions.w, h: row47Last.proportions.h },
     fill: row47Last.fill, filledSegments: row47Last.filledSegments, action: row47Last.action, verb: row47Last.verb,
-    fade: row47Last.fade == null ? 1 : row47Last.fade };
+    fade: row47Last.fade == null ? 1 : row47Last.fade,
+    place: row47Last.place || "",
+    feet: row47Last.feet || null };
 }
 function row47NoteFigure(frame) {
   if (!frame || !frame.appendages) return null;
   row47Last = { giverId: frame.giverId, family: frame.family, primitive: frame.primitive,
     archetype: frame.archetype, appendages: frame.appendages.slice(),
     proportions: { w: frame.proportions.w, h: frame.proportions.h },
-    fill: frame.fill, filledSegments: frame.filledSegments, action: frame.action, verb: frame.verb, fade: 1 };
+    fill: frame.fill, filledSegments: frame.filledSegments, action: frame.action, verb: frame.verb, fade: 1,
+    place: row47PlacePick ? row47PlacePick.name : "fallback",
+    feet: row47PlacePick ? { x: row47PlacePick.feet.x, y: row47PlacePick.feet.y, z: row47PlacePick.feet.z } : null };
   if (typeof sfx !== "undefined" && sfx) {
     sfx.stats = sfx.stats || {};
     sfx.stats.row47Figures = (sfx.stats.row47Figures || 0) + 1;
@@ -11431,6 +11436,64 @@ function row47NoteFigure(frame) {
 }
 function row47Rejection() {
   return row47Reject ? { reason: row47Reject.reason, message: row47Reject.message } : null;
+}
+function row47Axes(yaw) {
+  const c = Math.cos(Number(yaw) || 0), s = Math.sin(Number(yaw) || 0);
+  return { x: [c, -s], z: [s, c] };
+}
+function row47ToWorld(origin, yaw, local) {
+  const a = row47Axes(yaw);
+  return {
+    x: origin.x + local.x * a.x[0] + local.z * a.z[0],
+    y: origin.y + (local.y || 0),
+    z: origin.z + local.x * a.x[1] + local.z * a.z[1],
+  };
+}
+function row47BoxHits(feet, solid) {
+  const hx = 0.55, hy = 1.2, hz = 0.55;
+  const x0 = Math.floor(feet.x - hx), x1 = Math.floor(feet.x + hx - 1e-4);
+  const y0 = Math.floor(feet.y), y1 = Math.floor(feet.y + hy - 1e-4);
+  const z0 = Math.floor(feet.z - hz), z1 = Math.floor(feet.z + hz - 1e-4);
+  let n = 0;
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+    if (solid(x, y, z)) n++;
+  }
+  return n;
+}
+function row47RayHits(eye, feet, solid) {
+  const tx = feet.x, ty = feet.y + 0.55, tz = feet.z;
+  const dx = tx - eye.x, dy = ty - eye.y, dz = tz - eye.z;
+  const n = Math.max(12, Math.ceil(Math.hypot(dx, dy, dz) / 0.12));
+  let hits = 0;
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    if (solid(Math.floor(eye.x + dx * t), Math.floor(eye.y + dy * t), Math.floor(eye.z + dz * t))) hits++;
+  }
+  return hits;
+}
+function row47OffsetCandidates() {
+  return [
+    { name: "side", x: 0, y: 0.02, z: 1.05 },
+    { name: "side", x: 0, y: 0.02, z: -1.05 },
+    { name: "side", x: 0, y: 0.02, z: 2.35 },
+    { name: "side", x: 0, y: 0.02, z: -2.35 },
+    { name: "front", x: 1.2, y: 0.02, z: 0 },
+    { name: "front", x: 2.45, y: 0.02, z: 0 },
+    { name: "above", x: 0, y: 2.5, z: 0 },
+    { name: "above", x: 0, y: 8.2, z: 0 },
+  ];
+}
+function row47ChooseOffset(origin, yaw, eye, solid) {
+  if (!origin || !eye || typeof solid !== "function") return null;
+  const list = row47OffsetCandidates();
+  for (let i = 0; i < list.length; i++) {
+    const local = list[i];
+    const feet = row47ToWorld(origin, yaw, local);
+    if (row47BoxHits(feet, solid) === 0 && row47RayHits(eye, feet, solid) === 0) {
+      return { name: local.name, local: { x: local.x, y: local.y, z: local.z }, feet };
+    }
+  }
+  return null;
 }
 function row47Retire(group) {
   if (!group) return;
@@ -11454,9 +11517,35 @@ function row47MountFigure(parent, frame) {
   if (!group) return null;
   const py = parent.position && Number(parent.position.y);
   const feet = py > 0.2 ? -py + 0.02 : -0.7;
-  // Local +X faces the fox. A step back and to the side keeps the
-  // figure off that line, beside the body, and above the toast.
-  group.position.set(0.35, feet, 0.95);
+  let px = 0.35, pySet = feet, pz = 0.95;
+  if (typeof solidAt === "function" && typeof eyePos === "function" && parent.parent) {
+    const giver = parent.parent;
+    if (typeof giver.updateMatrixWorld === "function") giver.updateMatrixWorld(true);
+    let ox = giver.position ? giver.position.x : 0, oy = giver.position ? giver.position.y : 0, oz = giver.position ? giver.position.z : 0;
+    if (typeof giver.getWorldPosition === "function" && typeof THREE !== "undefined") {
+      const wp = new THREE.Vector3();
+      giver.getWorldPosition(wp);
+      ox = wp.x; oy = wp.y; oz = wp.z;
+    }
+    const eye = eyePos();
+    const pick = row47ChooseOffset(
+      { x: ox, y: oy, z: oz },
+      giver.rotation ? giver.rotation.y : 0,
+      { x: eye.x, y: eye.y, z: eye.z },
+      (x, y, z) => !!solidAt(x, y, z)
+    );
+    if (pick) {
+      const hx = parent.position ? parent.position.x || 0 : 0;
+      const hy = parent.position ? parent.position.y || 0 : 0;
+      const hz = parent.position ? parent.position.z || 0 : 0;
+      px = pick.local.x - hx;
+      pySet = pick.local.y - hy;
+      pz = pick.local.z - hz;
+      group.userData.row47Place = pick.name;
+      row47PlacePick = pick;
+    } else row47PlacePick = null;
+  }
+  group.position.set(px, pySet, pz);
   group.scale.setScalar(1);
   group.visible = true;
   group.renderOrder = 3;

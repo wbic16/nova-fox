@@ -168,7 +168,7 @@ export async function runRow47Figure(gameUrl) {
     if (i >= 0 && j > i) shapeRecipe = new Function(g.slice(i, j) + "; return shapeRecipe;")();
   } catch (err) { shapeRecipe = null; }
 
-  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Retire", "row47MountFigure"];
+  const names = ["row47GiverShapeFrame", "row47PushBox", "row47FigureGeometry", "row47FigureMaterial", "row47Buffer", "row47BuildFigure", "row47FadeFactor", "row47Figure", "row47NoteFigure", "row47Rejection", "row47Axes", "row47ToWorld", "row47BoxHits", "row47RayHits", "row47OffsetCandidates", "row47ChooseOffset", "row47Retire", "row47MountFigure"];
   const have = names.filter((n) => sliceFn(n));
   const THREE = makeTHREE();
   const sfx = { stats: {} };
@@ -176,7 +176,7 @@ export async function runRow47Figure(gameUrl) {
   try {
     if (shapeRecipe && have.length) {
       api = new Function("shapeRecipe", "THREE", "sfx",
-        "let row47Last = null, row47Reject = null, row47Live = null;\n"
+        "let row47Last = null, row47Reject = null, row47Live = null, row47PlacePick = null;\n"
         + have.map(sliceFn).join("\n") + "\nreturn { " + have.join(", ") + " };"
       )(shapeRecipe, THREE, sfx);
     }
@@ -306,7 +306,7 @@ export async function runRow47Figure(gameUrl) {
   try {
     if (shapeRecipe && sliceFn("giverScentHalo") && sliceFn("stepGiverScentHalos")) {
       rt = new Function("shapeRecipe", "THREE", "sfx",
-        "let row47Last = null, row47Reject = null, row47Live = null;\n"
+        "let row47Last = null, row47Reject = null, row47Live = null, row47PlacePick = null;\n"
         + "const QG_SCENT_HALO_MS = 1600;\n"
         + "const qgScentHalos = [];\n"
         + "const qgMeshes = new Map();\n"
@@ -378,15 +378,26 @@ export async function runRow47Figure(gameUrl) {
       const fig = h.mesh.userData && h.mesh.userData.row47Figure;
       if (!fig) throw new Error("no figure");
       const born = h.born;
-      const samples = [0.15, 0.45, 0.7].map((u) => {
+      const early = [0.15, 0.45, 0.7].map((u) => {
         rt.stepGiverScentHalos(born + u * 1600);
         const mats = figureMats(fig);
         const op = mats.map((m) => m.opacity);
         const depth = mats.every((m) => m.depthTest === true);
-        return { u, op: Math.min(...op), depth, visible: fig.visible === true, scale: fig.scale.s };
+        const rec = rt.row47Figure();
+        const matched = rec && mats.every((m) => m.userData && Math.abs(m.opacity / m.userData.row47Base - rec.fade) < 0.03);
+        return { u, op: Math.min(...op), hi: Math.max(...op), depth, visible: fig.visible === true, scale: fig.scale.s, matched, fade: rec && rec.fade };
       });
-      heldFade = samples.every((s) => s.visible && s.scale > 0.4 && s.depth && s.op >= 0.5);
-      fadeNote = samples.map((s) => `${s.u}:${s.op.toFixed(2)}/${s.visible}/${s.depth}`).join(" ");
+      const late = [0.8, 0.9, 0.999].map((u) => {
+        rt.stepGiverScentHalos(born + u * 1600);
+        const mats = figureMats(fig);
+        const op = mats.map((m) => m.opacity);
+        const rec = rt.row47Figure();
+        const matched = rec && mats.length > 0 && mats.every((m) => m.userData && Math.abs(m.opacity / m.userData.row47Base - rec.fade) < 0.03);
+        return { u, op: Math.min(...op), hi: Math.max(...op), matched, fade: rec && rec.fade };
+      });
+      heldFade = early.every((s) => s.visible && s.scale > 0.4 && s.depth && s.op >= 0.5 && s.matched)
+        && late.every((s) => s.op > 0 && s.hi <= 0.9 && s.matched && s.fade < 1);
+      fadeNote = early.concat(late).map((s) => `${s.u}:${s.op.toFixed(2)}-${s.hi.toFixed(2)} f${s.fade == null ? "?" : Number(s.fade).toFixed(2)}`).join(" ");
     }
   } catch (err) { heldFade = false; fadeNote = String(err && err.message || err); }
   pin("PIN-R47F-7: across most of the fade the figure stays visible, scaled, depth-tested, and above an opacity floor — a fade that zeroes it at once fails",
@@ -474,6 +485,39 @@ export async function runRow47Figure(gameUrl) {
   } catch (err) { haloCrashed = true; haloReject = false; haloRejectNote = String(err && err.message || err); }
   pin("PIN-R47F-11: a throwing geometry inside giverScentHalo is a recorded rejection, and the throw does not leave the halo",
     haloReject && !haloCrashed, haloCrashed ? "crash " + haloRejectNote : haloRejectNote);
+
+  let sighted = false, sightNote = "no placement";
+  try {
+    if (api && api.row47ChooseOffset && api.row47BoxHits && api.row47RayHits && api.row47ToWorld) {
+      const origin = { x: 37.5, y: 18, z: 35.5 };
+      const solid = (x, y, z) => (x === 36 && z === 35 && y >= 17 && y <= 24) || (x === 38 && z === 35 && y >= 17 && y <= 24);
+      const eyes = {
+        N: { x: 37.5, y: 19.62, z: 37.5 },
+        S: { x: 37.5, y: 19.62, z: 33.5 },
+        E: { x: 39.5, y: 19.62, z: 35.5 },
+        W: { x: 35.5, y: 19.62, z: 35.5 },
+      };
+      const fixed = { x: 0.35, y: 0.02, z: 0.95 };
+      const rows = [];
+      let ok = true;
+      for (const dir of ["N", "S", "E", "W"]) {
+        const eye = eyes[dir];
+        const yaw = Math.atan2(eye.x - origin.x, eye.z - origin.z) - Math.PI / 2;
+        const pick = api.row47ChooseOffset(origin, yaw, eye, solid);
+        const feet = pick && pick.feet;
+        const box = feet ? api.row47BoxHits(feet, solid) : 1;
+        const ray = feet ? api.row47RayHits(eye, feet, solid) : 1;
+        const stuck = api.row47ToWorld(origin, yaw, fixed);
+        const fixedHit = api.row47BoxHits(stuck, solid) + api.row47RayHits(eye, stuck, solid);
+        if (!(pick && box === 0 && ray === 0 && fixedHit > 0)) ok = false;
+        rows.push(`${dir}:${pick ? pick.name : "none"}/${box}/${ray}/fix${fixedHit}`);
+      }
+      sighted = ok;
+      sightNote = rows.join(" ");
+    }
+  } catch (err) { sighted = false; sightNote = String(err && err.message || err); }
+  pin("PIN-R47F-12: from the north, south, east and west the figure's box misses the pillar and the wall, and the fox can see its centre — the fixed offset does not",
+    sighted, sightNote);
 
   return { pins };
 }
