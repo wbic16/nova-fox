@@ -12705,7 +12705,13 @@ function todayStr() {
 // Local standings: your own best and your daily results, kept on
 // this machine and mirrored into the inscription physics above.
 const standings = LS.get("nova-phox-standings", { best: 0, daily: {} });
+// EE 4259: startNewGame() sets this before wiping, so no standings
+// writer firing in the removeItem -> unload window (the standing
+// 5 s interval, syncHud, a late save) can resurrect the wiped key
+// with the old in-memory record. See diag-menu-b415-ee4256.
+let startingOver = false;
 function recordStandings() {
+  if (startingOver) return;
   const score = totalScore(sub);
   if (score > standings.best) standings.best = score;
   const today = todayStr();
@@ -27525,6 +27531,9 @@ const NEW_GAME_KEYS = [
   "nova-phox-snapshots", "nova-phox-discovery",
 ];
 function startNewGame() {
+  startingOver = true;
+  standings.best = 0;
+  standings.daily = {};
   for (const k of NEW_GAME_KEYS) {
     try { localStorage.removeItem(k); } catch (e) { /* private mode */ }
   }
@@ -29466,7 +29475,7 @@ function saveGameNow() {
   // run together — plus the standings and the layer's own stores.
   persistEco(); persistIdentity(); persistSnapshots(); persistDiscovery();
   persistOutbox(); persistEcoOutbox(); persistIdeaOutbox(); persistChatOutbox();
-  LS.set("nova-phox-standings", standings);
+  if (!startingOver) LS.set("nova-phox-standings", standings);
   saveBindings(); saveSettings(); saveCtlPrefs(); persistBar(); persistPod();
   toast("Saved — your record is written on this machine.", 2400);
   renderSaveState();

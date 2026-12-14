@@ -24868,6 +24868,29 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
 }
 
 
+// --- STANDINGS-RACE (EE 4508): PIN-SR-* — the b415 menu race, executed ---
+// The pins live in standings-race-pins.mjs. They extract the tree's real
+// LS / standings / recordStandings / startNewGame / saveGameNow from
+// game3.js and EXECUTE the removeItem -> unload race the EE 4259 fix
+// disarms. They run on this tree (all must pass) and on pristine
+// demo368, the pre-fix baseline of record. demo368 gets no added file.
+// There the race pins (1-3) must FAIL by name and the GUARD must PASS.
+{
+  const { runStandingsRace } = await import("./standings-race-pins.mjs");
+  const R = await runStandingsRace(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runStandingsRace(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-SR-1", "PIN-SR-2", "PIN-SR-3"];
+    check("PIN-SR-B (fail-on-baseline): pristine demo368 FAILS every race pin by name (1-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-SR-BG (guard on baseline): pristine demo368 PASSES PIN-SR-G (the writer premise and the wipe are the same on both trees)",
+      !failed.has("PIN-SR-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-SR-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+
 // --- ROW-96-SM (EE 3911): PIN-R96-* — The Scatter's smell->colour leg, pre-registered ---
 // The pins live in row96sm-pins.mjs (the row84sm-pins.mjs precedent). They run on this
 // tree (all must pass) and on pristine demo368, the base this item builds on. demo368 gets

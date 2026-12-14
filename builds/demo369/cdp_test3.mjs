@@ -1636,29 +1636,68 @@ try {
   // the only part of the window the canvas itself receives. The
   // strip's height depends on the current guide step's text, so
   // find the canvas by probing, not by assuming a coordinate.)
-  const fluteY = await evalJs(`(() => {
-    for (const y of [84, 64, 104, 44, 124]) {
-      const el = document.elementFromPoint(400, y);
-      if (el && el.tagName === "CANVAS") return y;
+  // EE 4255 harness flute fix (diagnosis EE 4230, DIAG-FLUTE-PROBE):
+  // the old probe scanned a fixed column (x=400) at five fixed
+  // heights and fell back to fluteY=0 when no canvas was there.
+  // When the renderer canvas was still at its 300x150 WebGL
+  // default (no resize event had landed), x=400 is outside the
+  // canvas entirely, so the drag was dispatched at y<=0 onto
+  // DIV#stage, the game's flute gate (press target === canvas)
+  // never opened, and the check booked a false game failure
+  // (b413/b414/b415, all fluteY=0). Fix (a): anchor the drag to
+  // the renderer canvas's actual getBoundingClientRect() —
+  // scan the rect for a point where elementFromPoint === canvas,
+  // exactly as the touch leg's worldPoint does — preferring
+  // lower rows so the upward drag has room to travel inside the
+  // viewport (no negative y). Fix (b): if no canvas point
+  // exists, record the check as NOT RUN via notRun (below)
+  // instead of dispatching a drag at y<=0. The optional resize
+  // leg (c) of the diagnosis is deliberately NOT taken here:
+  // the on-canvas positive control at EE 4230 (canvas 300x150,
+  // press at (150,135), notes 0->4) proves (a) alone passes on
+  // the unsized canvas, and dispatching a synthetic resize
+  // would change renderer geometry for every later leg.
+  const flutePt = await evalJs(`(() => {
+    const cv = document.querySelector("#stage canvas") || document.querySelector("canvas");
+    if (!cv) return null;
+    const r = cv.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return null;
+    const fys = [0.85, 0.7, 0.55, 0.9, 0.4, 0.3];
+    const fxs = [0.5, 0.36, 0.64, 0.25, 0.75];
+    for (const fy of fys) {
+      for (const fx of fxs) {
+        const x = Math.round(r.left + r.width * fx);
+        const y = Math.round(r.top + r.height * fy);
+        if (x < 0 || y < 58) continue;
+        const el = document.elementFromPoint(x, y);
+        if (el === cv) return { x, y, rect: { left: r.left, top: r.top, width: r.width, height: r.height } };
+      }
     }
-    return 0;
+    return null;
   })()`);
-  await mouse("mousePressed", 400, fluteY, "left", 1, 8);
-  const fluteSteps = Math.max(3, Math.floor((fluteY - 12) / 18));
-  for (let i = 1; i <= fluteSteps; i++) {
-    await mouse("mouseMoved", 400, fluteY - i * 18, "none", 1, 8);
-    await sleep(60);
+  const fluteY = flutePt ? flutePt.y : 0;
+  if (!flutePt) {
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+    notRun("a shift-drag plays the flute (notes sound)",
+      "canvas probe found no canvas point \u2014 precondition not established");
+  } else {
+    await mouse("mousePressed", flutePt.x, flutePt.y, "left", 1, 8);
+    const fluteSteps = Math.min(8, Math.max(1, Math.floor((flutePt.y - 4) / 18)));
+    for (let i = 1; i <= fluteSteps; i++) {
+      await mouse("mouseMoved", flutePt.x, Math.max(4, flutePt.y - i * 18), "none", 1, 8);
+      await sleep(60);
+    }
+    await mouse("mouseReleased", flutePt.x, Math.max(4, flutePt.y - fluteSteps * 18), "left", 0, 8);
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
+    // E2e harness triage: the game sounds one note per 26px
+    // pitch-band change (game3.js shift-drag flute), so the count
+    // lands asynchronously with the drag's steps — poll for the
+    // notes to pass the pre-drag count (the touch sibling leg's
+    // form) instead of demanding +2 in a single post-release read.
+    check("a shift-drag plays the flute (notes sound)",
+      await waitFor("NOVA_FOX3.state.notesPlayed > " + notesBeforeFlute, 4000, "flute notes"),
+      `before=${notesBeforeFlute} after=${await evalJs("NOVA_FOX3.state.notesPlayed")} fluteY=${fluteY} flutePt=${JSON.stringify(flutePt)}`);
   }
-  await mouse("mouseReleased", 400, Math.max(4, fluteY - fluteSteps * 18), "left", 0, 8);
-  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Shift", code: "ShiftLeft" });
-  // E2e harness triage: the game sounds one note per 26px
-  // pitch-band change (game3.js shift-drag flute), so the count
-  // lands asynchronously with the drag's steps — poll for the
-  // notes to pass the pre-drag count (the touch sibling leg's
-  // form) instead of demanding +2 in a single post-release read.
-  check("a shift-drag plays the flute (notes sound)",
-    await waitFor("NOVA_FOX3.state.notesPlayed > " + notesBeforeFlute, 4000, "flute notes"),
-    `before=${notesBeforeFlute} after=${await evalJs("NOVA_FOX3.state.notesPlayed")} fluteY=${fluteY}`);
 
   // A monster's contact costs HP — outside the ward, after the first
   // jump, exactly the danger the fight beat prepared for. Its kind
@@ -4248,10 +4287,12 @@ try {
     try { rebooted = await evalJs("!!window.NOVA_FOX3"); } catch (e) { /* reloading */ }
   }
   await sleep(800);
+  const menuDiag3 = await evalJs("(() => { let lsBest = null; try { lsBest = JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0; } catch (e) { lsBest = null; } return { lsBest, name: NOVA_FOX3.saveJson().name }; })()");
   check("menu: confirming starts over — the old record and name are gone",
     rebooted === true &&
-    (await evalJs("JSON.parse(localStorage.getItem('nova-phox-standings') || '{}').best || 0")) !== menuPin &&
-    (await evalJs("NOVA_FOX3.saveJson().name")) !== "e2e-old-name");
+    menuDiag3.lsBest !== menuPin &&
+    menuDiag3.name !== "e2e-old-name",
+    `rebooted=${rebooted} lsBest=${menuDiag3.lsBest} name=${menuDiag3.name} pin=${menuPin}`);
   check("menu: a new game keeps the machine's keepings (bindings, settings, controls)",
     await evalJs("localStorage.getItem('nova-phox-bindings')") !== null &&
     await evalJs("localStorage.getItem('nova-phox-settings')") !== null &&
