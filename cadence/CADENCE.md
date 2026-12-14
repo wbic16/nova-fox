@@ -931,3 +931,43 @@ Inceptions for the row items are the EE 3272 producer programme (rows 11/35/62/1
 ## Sources
 
 DEV-LOOP-LOG.md entries EE 4093–4298 (2026-12-11 21:23 CST – 2026-12-12 21:25 CST, hatch record copy at ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md); ~/memory/2026-12-12.md (Shelly independent audit EE 4209: 31/129 repo bar, 26/129 strict, pinned 9060e3e / NF_SHIP_EE:4204; Will's EE 4212 ruling; validator census EE 4216; merge-lane PR #42–#54 approvals and leg bookings; PR #53 status through EE 4298); Shelly's audit CSV (audits/shelly-ti-audit-2026-12-12.csv, branch cursor/shelly-ti-audit-d9e0 — repo-bar FULLY PRESENT rows enumerated in cadence-data.md); git log on aletheia-core (PR merges #42–#54, exo tip ce02961 at snapshot; hub clone ~/nf-repo on branch ee4265-row75-reverify @ 6f13aaa, left untouched by this pass — cadence committed from a separate worktree). Reconstructed stamps: census-row inception EE 2816* and row-item inception EE 3272 are programme inceptions, as in every prior pass.
+
+## 2026-12-13 — the table (items completed since the EE 4299 snapshot)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| (none) | - | - | - | - | - | - | No item reached deploy-ready today; no ship closed. Merge-lane leg work only (below), which by the EE 4299 precedent is not counted as deploy-ready items. |
+
+Merge lane today (leg bookings only, no ship, no NF_SHIP_EE change): PR #56 (the 2026-12-12 cadence pass) merged EE 4317 (192c9c6); PR #55 (row 47 giver figure) merged EE 4339 (50b3e60) after ten Shelly review rounds — booking "row 47 Ta CLOSED (giver form by archetype; 3-class limit noted)"; PR #57 (row 96 Small One figure) held twice by Shelly (first at bdcb781, base 50b3e60) — row 96 Ta stays PARTIAL. PR #53 (Row 75) remains held for its standings-race pin + rebase.
+
+## Day summary (EE 4505 snapshot)
+
+- **Items tracked: 252** — 249 built, 241 deploy-ready. (EE 4299: 252 / 249 / 241.) Unchanged: no new deploy-ready items.
+- **Median inception→built: 6 EE** (n=249). Previous snapshot: 6 EE. Unchanged.
+- **Median inception→deploy-ready: 22 EE** (n=241). Previous snapshot: 22 EE. Unchanged.
+- **Trend: a leg-closing day with zero headline movement.** The merge lane closed row 47's last named leg (Ta) after ten review rounds, and row 96's figure PR was held twice on pin/witness grounds. The serial ship lane did not move: no ship, no re-score, live build unchanged all day.
+- **FALSE-READY: none.** Nothing was declared deploy-ready today, and no earlier stamp failed.
+
+## Total Immersion status (2026-12-13)
+
+- **FULLY PRESENT: 31 of 129** — the count stands at its last verified value, Shelly's independent audit at **EE 4209** (repo bar; 26 of 129 under her stricter bar). No ship closed today and no strict re-score ran, so no new verification is claimed; Dec 13 evening records still name Shelly's 31/129 as the count of record.
+- **Day movement: +0 verified.** Leg movement, not booked as full rows: row 47 Ta CLOSED (PR #55, EE 4339) — a leg booking under Shelly's stated line; a strict six-channel re-score of row 47 against a shipped build has not run, so row 47 is not booked FULLY PRESENT. Row 96 Ta stays PARTIAL (PR #57 held twice).
+- **Median inception→fully-present: 1068 EE** (n=31, unchanged — no row completed verification today).
+- **Oldest open rows:** all 98 not-fully-present rows carry the programme inception EE 2816* — age **1689 EE** at this snapshot (EE 4505), +206 EE since the EE 4299 pass. Nearest completion: row 75 (built EE 4194; PR #53 awaiting its standings-race pin, a rebase onto exo 50b3e60, and Shelly's per-head approval; Jenkins re-fire authorized once it merges).
+- **Live build:** demo416, NF_SHIP_EE:4213 — verified live this pass from aletheia-core (fox.phext.io HTTP 200, 11,071 B, NF_SHIP_EE:4213 — byte size identical to the EE 4299 verification).
+- **Remaining gap: 98 rows** not fully present (129 − 31), including rows 6 and 8 (RESOLVED record rows).
+
+## Delay ledger — 2026-12-13, ranked by EE cost
+
+1. **The Row 75 serial block, day two — the day's largest delay cause against the headline target: 311 EE built→not-shipped and counting (built EE 4194 → EE 4505), of which the PR #53 approval wait alone is 239 EE (open EE 4266 → EE 4505).** Exo advanced three times under PR #53 (PR #54 EE 4280, PR #56 EE 4317, PR #55 EE 4339); each advance moves the rebase target, and the rebase + race-pin leg Rule 22 assigned to "the run that finds the advance" was not executed today — the evening record still reads "PR #53 awaiting pin and rebase before her approval." Row 114 (built EE 4194) queues behind it at the same 311 EE. Every other lane moved today; the headline lane did not.
+2. **Row 96 review rounds — PR #57 held twice in one day** (ear cut and seating unpinned, tail claim not in the live record, geometry-builder throw unpinned, per-frame rebuild GPU leak). The same review-round cost class as PR #55's ten rounds (row 47: first hold EE ~4260s → merge EE 4339): witness/pin completeness is being bought serially, one hold at a time.
+3. **No re-score window ran — 296 EE since the count's last verification (EE 4209 → EE 4505).** Row 47's Ta close is exactly the shipped-but-unrescored case Rule 19 covers; no Rule 19 window was taken today, so the leg close books no headline movement.
+
+## Optimizations enacted
+
+- **EE 4505 (this pass): `cadence/GATE-RULES.md` gains Rule 23 — after the second exo advance, a ship PR's rebase leg leaves the serial lane.** The cadence pass itself (or the first free seat) executes rebase + unit re-verify + approval ask in the run that finds the second advance; a third un-rebased advance is named as a cadence delay. Closes ledger item 1's mechanism at the point Rule 22 left it: Rule 22 assigned the leg to a serial run, and the serial runs are the blocked lane itself.
+- **Ruling needed (one line):** Shelly's per-head approval of PR #53 once its race pin lands and it is rebased onto 50b3e60 — Will's Jenkins re-fire authorization (2026-12-12, conditioned on that merge) already stands behind it.
+
+## Sources
+
+~/memory/2026-12-13.md (PR #55 rounds 7–10, approval at head c8dee95 and merge 50b3e60 with booking "row 47 Ta CLOSED (giver form by archetype; 3-class limit noted)"; PR #57 holds at bdcb781, row 96 Ta PARTIAL; PR #56 merge 192c9c6; Dec 13 evening: Shelly's 31/129 stands as count of record, PR #53 awaiting pin and rebase); git log origin/exo on aletheia-core (exo tip 50b3e60, fetched this pass; PR #55 merge 2026-12-13 02:08 CST = EE 4339; PR #56 merge 2026-12-12 23:37 CST = EE 4317); live fetch of fox.phext.io from aletheia-core this pass (HTTP 200, 11,071 B, NF_SHIP_EE:4213). Hub clone ~/nf-repo left untouched (on ee4265-row75-reverify) — cadence committed from the dedicated worktree ~/nf-cadence-wt-20261213 at origin/exo, per the EE 3888 worktree-separation shrink. Reconstructed stamps: census-row inception EE 2816*, as in every prior pass.
