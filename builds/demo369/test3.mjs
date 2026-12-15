@@ -26552,5 +26552,25 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R11P-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW26SMTATI (EE 4736): PIN-R26-* -- Player identity (row 26):
+// smell->colour, taste->shape and TIME legs, pre-registered ---
+// The pins live in row26smtati-pins.mjs. They run on this tree (all must
+// pass) and on pristine demo368: there every leg pin (0-4) must FAIL by
+// name and the GUARD must PASS.
+{
+  const { runRow26SmTaTi } = await import("./row26smtati-pins.mjs");
+  const R = await runRow26SmTaTi(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow26SmTaTi(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R26-0", "PIN-R26-1", "PIN-R26-2", "PIN-R26-3", "PIN-R26-4"];
+    check("PIN-R26-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R26-BG (guard on baseline): pristine demo368 PASSES PIN-R26-G (the shipped identity issuance and account section are the same on both trees)",
+      !failed.has("PIN-R26-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R26-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

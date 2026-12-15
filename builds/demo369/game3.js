@@ -9840,6 +9840,92 @@ function row32SlopeShapeFrame(desc, slopes) {
     scentClass: cls, hex: SCENT_CLASSES[cls].hex };
 }
 // ROW32SMTA-END
+// ROW26SMTATI-BEGIN
+// ---------- ROW 26 (EE 4736): Player identity (F-GAME-45) --
+// the missing smell->colour (Sm), taste->shape (Ta) and
+// TIME (Ti) legs. Census (EE 3080, PACKET-2): Si the
+// board's "Your account" section (renderIdentity: name,
+// ID, number, arrival EE, home); So m5Seam(26, "ui",
+// "accept") at issuance; To m4Touch(26) at issuance
+// (M4_ROWS[26] A7, blockname:CRYSTAL). Three legs were
+// short: the identity presentation had no class, no
+// shape and no time of its own (the arrival EE is a
+// static stamp).
+//   Sm -- the identity's own touch record names its
+//   stuff: M4_ROWS[26] mat "blockname:CRYSTAL" (the
+//   identity taken in hand). Smell reads the same stuff
+//   through GROK-1B's block table: scentClassForBlock
+//   ("CRYSTAL") = S-GLIMMER ("crystal, rift, small bright
+//   magic") -- touch and smell agree on what the record
+//   is (the Row 75 / Row 61 derivation). Hex only from
+//   SCENT_CLASSES; state-marked classes refused.
+//   Ta -- the identity's own quantity is its number
+//   ($n, the claim's place in the record: it never
+//   changes and never moves). The shape is the M6
+//   credit token itself (shapeRecipe("credit"): ANGULAR
+//   shield-hex), and the number is shown as GROK-1C's
+//   TURN ("a value shown on a token"): the token's
+//   facet points to the number's place on a twelve-step
+//   dial, turn = ((n - 1) mod 12) x pi/6 (DERIVED), so
+//   neighbouring identities point differently.
+//   Ti -- the record renews itself (M2 batch-2 design
+//   note): from the arrival EE on, every EE is one
+//   renewal of the written record. The renewal count is
+//   the EEs since arrival, and within the current EE the
+//   token FILLs in staged twelfths of the epoch elapsed
+//   (one twelfth per 35 s of the 420 s EE), emptying at
+//   each renewal and filling again -- the record's own
+//   cadence, read against the epoch clock, stepped by
+//   row26StepIdentity. Not the static arrival stamp.
+// Pure (no DOM, no clock of its own): callers pass the
+// account summary and the time; EE_SECONDS / the epoch
+// are passed in so the carrier region evaluates with no
+// world binding at load.
+const ROW26_SMTATI = { row: 26, legs: "Sm+Ta+Ti",
+  site: "the board's identity section: renderIdentity draws the ba2-26 identity token into #board-identity for an issued identity (row26RenderIdentity), from row26IdentityFrame (S-GLIMMER through M4_ROWS[26]'s CRYSTAL, the number as the token's TURN, the EE renewal as its FILL); row26StepIdentity in animate() steps the renewal's twelfths while the section stands" };
+const ROW26_RECORD_BLOCK = "CRYSTAL"; // M4_ROWS[26].mat "blockname:CRYSTAL" -- the identity's own recorded stuff
+const ROW26_TURN_STEPS = 12; // DERIVED: the number's place on the credit token's own twelve-segment dial
+function row26IdentityScentClass() {
+  const cls = scentClassForBlock(ROW26_RECORD_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row26IdentityHex() {
+  const cls = row26IdentityScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+// The record's renewal at nowMs: renewals = EEs since the arrival EE;
+// twelfths = the staged fill of the current EE (0..11), stage = the
+// fraction within the current twelfth (for the next-stage countdown).
+function row26IdentityRenewal(arrivalEE, nowMs, epochUnix, eeSeconds) {
+  const a = Number(arrivalEE), now = Number(nowMs), ep = Number(epochUnix), es = Number(eeSeconds);
+  if (!Number.isInteger(a) || a < 1 || !Number.isFinite(now) || !Number.isFinite(ep) || !(es > 0)) return null;
+  const t = now / 1000 - ep;
+  const ee = Math.floor(t / es) + 1;
+  if (ee < a) return null;
+  const into = t - (ee - 1) * es;
+  const twelfths = Math.max(0, Math.min(11, Math.floor(into / es * 12)));
+  const stageS = es / 12;
+  return { arrivalEE: a, ee, renewals: ee - a, twelfths,
+    nextStageS: Math.max(0, Math.ceil((twelfths + 1) * stageS - into)),
+    nextRenewalS: Math.max(0, Math.ceil(es - into)), stageMs: stageS * 1000 };
+}
+function row26IdentityFrame(acct, nowMs, epochUnix, eeSeconds) {
+  if (!acct || !acct.issued || !Number.isInteger(acct.n) || acct.n < 1 || !Number.isInteger(acct.ee)) return null;
+  const cls = row26IdentityScentClass();
+  if (!cls) return null;
+  const ren = row26IdentityRenewal(acct.ee, nowMs, epochUnix, eeSeconds);
+  if (!ren) return null;
+  const step = (acct.n - 1) % ROW26_TURN_STEPS;
+  const turn = step * (2 * Math.PI / ROW26_TURN_STEPS);
+  const rec = shapeRecipe("credit", { twelfths: ren.twelfths, turn });
+  if (!rec || !rec.primitive) return null;
+  return { verbs: ["TURN", "FILL"], family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    turn: rec.turn, turnStep: step, turnDeg: step * (360 / ROW26_TURN_STEPS),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    n: acct.n, id: acct.id, scentClass: cls, hex: row26IdentityHex(), renewal: ren };
+}
+// ROW26SMTATI-END
 
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
@@ -27446,6 +27532,75 @@ function renderEco() {
   renderShop();
 }
 
+// ROW26-RUNTIME-BEGIN
+// ROW 26 (EE 4736): the identity's own scent, shape and time, drawn
+// on the board's identity section itself. renderIdentity calls
+// row26RenderIdentity after it writes the section: for an issued
+// identity it resolves row26IdentityFrame and draws the ba2-26 token
+// -- a clip-path shield-hex (the credit token's primitive) whose facet
+// pointer and fill are turned to the number's place on the twelve-step
+// dial (Ta: TURN), filled from its own base by the current EE's staged
+// twelfths (Ti: FILL), the fill and the section's left rule wearing
+// S-GLIMMER through scentUiAccent at the <=0.35 UI-accent cap (Sm),
+// and the renewal line beneath ("renewed N times since EE X ...").
+// row26StepIdentity rides animate(): while the section stands it
+// re-resolves the frame and redraws only when the staged twelfth,
+// the renewal or the shown countdown changes. Data on the token:
+// dataset shapeFamily / shapeVerb / primitive / twelfths / turnStep /
+// scentClass, and the section's dataset.row26scent. The frame is
+// recorded in row26IdentityLast and exposed by the identity26 play
+// hook. Session memory only: no identity, home, number or economy
+// value is written -- the record is read, never changed.
+var row26IdentityLast = null, row26IdentityKey = "", row26IdentityAcct = null;
+function row26IdentityNow() {
+  return row26IdentityFrame(row26IdentityAcct, Date.now(), EE_EPOCH_UNIX, EE_SECONDS);
+}
+function row26DrawIdentity(el, frame) {
+  row26IdentityLast = frame;
+  if (!el || !frame) return frame;
+  let box = el.querySelector ? el.querySelector(".ba2-26") : null;
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "ba2-26";
+    box.style.cssText = "display:flex;align-items:center;gap:10px;margin:6px 0 2px;";
+    const h3 = el.querySelector("h3");
+    if (h3 && h3.nextSibling) el.insertBefore(box, h3.nextSibling); else el.appendChild(box);
+    row26IdentityKey = "";
+  }
+  const key = [frame.turnStep, frame.filledSegments, frame.renewal.renewals, frame.renewal.nextStageS, frame.scentClass].join("|");
+  if (key === row26IdentityKey && box.firstChild) return frame;
+  row26IdentityKey = key;
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  el.dataset.row26scent = frame.scentClass;
+  el.style.borderLeft = acc ? `3px solid ${acc}` : "";
+  el.style.paddingLeft = acc ? "8px" : "";
+  const fillH = 30 * frame.fill;
+  const hex = "polygon(50% 0%, 100% 22%, 100% 78%, 50% 100%, 0% 78%, 0% 22%)"; // the credit token's shield-hex
+  box.innerHTML =
+    `<div class="ba2-26-token" data-shape-family="${frame.family}" data-shape-verb="TURN FILL" data-primitive="${frame.primitive}"` +
+    ` data-twelfths="${frame.filledSegments}" data-turn-step="${frame.turnStep}" data-scent-class="${frame.scentClass}"` +
+    ` style="position:relative;flex:0 0 auto;width:26px;height:30px;transform:rotate(${frame.turnDeg}deg);clip-path:${hex};background:rgba(207,224,255,0.22);">` +
+    `<div class="ba2-26-fill" style="position:absolute;left:0;bottom:0;width:100%;height:${Math.round(frame.fill * 100)}%;background:${acc || "transparent"};"></div>` +
+    `<div class="ba2-26-facet" style="position:absolute;left:12px;top:3px;width:2px;height:12px;background:rgba(207,224,255,0.95);"></div></div>` +
+    `<div class="sub ba2-26-time">Your record renews itself each EE: renewed ${frame.renewal.renewals} ${frame.renewal.renewals === 1 ? "time" : "times"} since EE ${frame.renewal.arrivalEE}` +
+    ` · this renewal ${frame.filledSegments}/12, next twelfth in ${frame.renewal.nextStageS} s` +
+    ` · your token turned to ${frame.turnStep + 1} of 12 for $${frame.n}.</div>`;
+  return frame;
+}
+function row26RenderIdentity(el, acct) {
+  row26IdentityAcct = acct && acct.issued ? acct : null;
+  row26IdentityKey = "";
+  if (!row26IdentityAcct) { row26IdentityLast = null; if (el && el.dataset) delete el.dataset.row26scent; return null; }
+  return row26DrawIdentity(el, row26IdentityNow());
+}
+function row26StepIdentity(now) {
+  if (!row26IdentityAcct || typeof document === "undefined") return null;
+  const el = document.getElementById("board-identity");
+  if (!el || !el.isConnected) return null;
+  return row26DrawIdentity(el, row26IdentityNow());
+}
+// ROW26-RUNTIME-END
+
 // ---------- the board's identity section (F-GAME-45/46) ----------------------
 // The written record's own surface: a generator's ID and home, and
 // — paid only — the home-coordinate selection that onboarding
@@ -27474,7 +27629,7 @@ function renderIdentity() {
   } else {
     acctHtml += `<div class="sub">${acct.name} — you play free, so no written ID has been issued yet. An unlock key (a purchase, or a friend's gift) makes you a generator: your ID — your number, your arrival epoch, and your home coordinate — is issued then and stands here.</div>`;
   }
-  if (!homeSelectionOffered(identity, isGenerator(eco))) { el.innerHTML = acctHtml; return; }
+  if (!homeSelectionOffered(identity, isGenerator(eco))) { el.innerHTML = acctHtml; row26RenderIdentity(el, acct); return; } // ROW26 (EE 4736): the identity token (Sm+Ta+Ti) on the account section
   const seps = [".", ".", "/", ".", ".", "/", ".", "."];
   const inputs = identity.home.map((v, i) =>
     `<input class="idh" data-i="${i}" type="number" min="1" max="999" value="${v}">` +
@@ -27485,6 +27640,7 @@ function renderIdentity() {
     `<div class="btnrow"><button class="ghost" id="id-choose">write this home</button>` +
     `<button class="ghost" id="id-reset">reset to my default</button></div>` +
     `<div class="sub" id="id-note"></div>`;
+  row26RenderIdentity(el, acct); // ROW26 (EE 4736): the identity token (Sm+Ta+Ti) on the account section
   document.getElementById("id-choose").addEventListener("click", () => {
     const choice = [...el.querySelectorAll(".idh")].map((inp) => Math.floor(+inp.value));
     const res = chooseHome(identity, choice, identityTakenHomes());
@@ -31758,6 +31914,7 @@ function animate() {
   row62StepDoorCheck(now); // ROW62 (EE 4193): the door check's record ages on the plaque
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row75StepGrid(now); // ROW75 (EE 4193): the landscape grid form's own step -- ages its session record's time line in the reserved strip
+  row26StepIdentity(now); // ROW26 (EE 4736): the identity record renews itself -- steps the token's staged twelfths while the account section stands
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
   row11StepPlate(now); // ROW11 (EE 4735): the intro plate's class glow rises in its own twelve stages across the card window
   row11StepPortrait(now); // ROW11 (EE 4193): repeated anchor at the composition seam -- ROW114's step rides beside the portrait step too (EE 4735 + EE 4193 adjacencies); row11StepPortrait is a pure render from the current time, idempotent within a frame
@@ -33411,6 +33568,7 @@ window.NOVA_FOX3 = {
   touchFormScent69: () => row69FormScentLast || null, // ROW69 (EE 4193): the Sm frame the form's chrome wears (S-COLD, the glass), readable in play
   touchFormShape69: () => row69FormShapeLast || null, // ROW69 (EE 4193): the Ta frame -- ANGULAR FILL by the parts that stand, SHRINK on disengage, readable in play
   touchFormTime69: () => row69FormTimeLast || null, // ROW69 (EE 4193): the Ti frame -- the form's engagements' own session record, readable in play
+  identity26: () => row26IdentityLast || null, // ROW26 (EE 4736): the identity token frame (S-GLIMMER, TURN by number, FILL by the EE renewal), readable in play
   gridShape75: () => row75GridShapeLast || null, // ROW75 (EE 4193): the So+To+Sm+Ta frame the last landscape/grid edge resolved, readable in play
   gridTime75: () => row75GridTimeLast || null, // ROW75 (EE 4193): the Ti frame -- the landscape grid form's own session record, readable in play
   touchFormVoice69: () => row69FormVoiceLast || null, // ROW69 (EE 4193): the So frame -- the last engage / disengage voice resolved, readable in play
