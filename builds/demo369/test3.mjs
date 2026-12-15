@@ -26637,5 +26637,21 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R46-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- PORT-PR40 (EE 4877): PIN-PR40-* -- the sense-trials enhancement (PR #40)
+// ported at file level. Pins live in pr40-pins.mjs; on pristine demo368 every
+// leg pin (1-4) must FAIL by name and the GUARD must PASS.
+{
+  const { runPr40 } = await import("./pr40-pins.mjs");
+  const R = await runPr40(new URL("./", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bDir = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("game3.js", bDir))) {
+    const B = await runPr40(bDir);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-PR40-1", "PIN-PR40-2", "PIN-PR40-3", "PIN-PR40-4"];
+    check("PIN-PR40-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (1-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-PR40-BG (guard on baseline): pristine demo368 PASSES PIN-PR40-G", !failed.has("PIN-PR40-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-PR40-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
