@@ -77452,6 +77452,97 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW122SOTOSMTATI-BEGIN
+// ---------- ROW 122 (EE 4752): Graphics #7 the visual bar -- the
+// missing sound (So), touch->sound (To), smell->color (Sm),
+// taste->shape (Ta) and TIME (Ti) legs, on the bar's own surface:
+// the Esc menu's "The visual bar" lines (#visualbar-lines), drawn by
+// q6RenderVisualBar from surfaceRecipe("visualbar",
+// q6VisualBarRecord()). Census (PACKET-6, demo333): Si the lines;
+// the record is honest-empty by construction (q6VisualBarRecord
+// returns null: every surface "not yet judged"). NOTHING here fakes
+// a verdict: every leg reads the bar's own facts -- the surfaces it
+// enumerates (Q6_BAR_NAMES, 6) and how many the record has judged
+// (q6BarVerdict current/aged; 0 while the record is null) -- and the
+// build whose look it names. M4_ROWS[122] / M4B_ASSIGN[122] stay
+// seam:null, byte-identical (M4B said "no control of its own"; the
+// shipped #menu-visualbar press that opens the lines is that
+// control); this row seams the press with its own record
+// ROW122_TOUCH (the Row 7/24/37/63/68/86/97/117 precedent). The
+// menu's own open/close sound (Q3) is not used.
+//   Ta -- the bar's measure: judged surfaces of the enumerated six,
+//   in twelfths (round(12 x judged / 6): 0 now, honestly), through the
+//   M6 measuring class shapeRecipe("credit", {twelfths}) -> family
+//   ANGULAR (hold, guard, MEASURE), verb FILL. Drawn as a six-
+//   segment bar at the head of #visualbar-lines: one segment per
+//   enumerated surface, the judged ones lit.
+//   Sm -- the bar names "this build's look"; the build's age on the
+//   live epoch clock has a shipped class route, ba2PartClass(age)
+//   (Row 14; Row 117's pill wears the same) -- the same build wears
+//   the same class. Hex only from SCENT_CLASSES; state-marked
+//   refused. Drawn as each bar line's left rule and the glyph's
+//   segments at the SCENT_UI_ALPHA_MAX accent cap.
+//   Ti -- the bar is walked while the player looks: a reading mark
+//   steps across the six surfaces in twelfths of ROW122_WALK_MS
+//   (12 x 250 ms; two twelfths per surface), marking the walked line
+//   and its segment, then holds ROW122_HOLD_MS and walks again;
+//   stepped in animate() only while the lines stand open, the DOM
+//   touched only when the twelfth changes.
+//   So -- the bar reads itself on the press that opens it (after
+//   audio unlock): one note per enumerated surface on the realm
+//   WHISTLE table from WHISTLE_BASE_HZ/2, a judged surface full
+//   (0.05), an unjudged one half (0.025), through the shipped
+//   kit.tone. Counted in sfx.stats.barReads122.
+//   To -- ROW122_TOUCH: A4 at 0.25 + 0.4 x judged/6 on the material
+//   that agrees with the class: the first block in GROK-1B's block
+//   table (SCENT_BLOCK_CLASS, table order) wearing it, through
+//   materialForBlockName. Counted in sfx.stats.r122BarTouches.
+// Pure: no DOM, no clock read.
+const ROW122_SOTOSMTATI = { row: 122, legs: "So+To+Sm+Ta+Ti",
+  site: "the visual bar (#visualbar-lines, q6RenderVisualBar): row122RenderBar draws the ANGULAR FILL glyph of judged surfaces (Ta) and the build-age class rule on every bar line (Sm) after each render; the #menu-visualbar press that opens the lines sounds one note per enumerated surface (So) and the A4 touch (To); row122StepBar in animate() walks a reading mark across the six surfaces in twelfths while the lines stand open (Ti)" };
+const ROW122_TOUCH = { row: 122, action: "A4", forceMin: 0.25, forceSpan: 0.4 }; // DERIVED: the placement envelope -- the bar set open
+const ROW122_WALK_MS = 3000, ROW122_HOLD_MS = 1000; // DERIVED: 12 x 250 ms across the six surfaces (two twelfths each), then a 1 s hold
+const ROW122_NOTE_STEP_S = 0.09;
+function row122BarFrame(record, nowMs, shipEE) {
+  const t = Number(nowMs), ship = Number(shipEE);
+  if (!isFinite(t) || !isFinite(ship)) return null;
+  const names = Q6_BAR_NAMES.slice(), n = names.length;
+  const surfaces = record && record.surfaces && typeof record.surfaces === "object" ? record.surfaces : {};
+  const judgedBy = names.map((k) => { const v = q6BarVerdict(surfaces[k]); return v === "current" || v === "aged"; });
+  const judged = judgedBy.filter(Boolean).length;
+  const twelfths = Math.round(12 * judged / n);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const age = Math.max(0, epochEE(t) - ship);
+  let cls = ba2PartClass(age);
+  if (!cls || !Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state) cls = null;
+  let block = "";
+  if (cls) for (const k of Object.keys(SCENT_BLOCK_CLASS)) if (SCENT_BLOCK_CLASS[k] === cls) { block = k; break; }
+  const notes = names.map((k, i) => ({ hz: (WHISTLE_BASE_HZ / 2) * Math.pow(2, (WHISTLE_SEMITONES[i % WHISTLE_SEMITONES.length] + 12 * Math.floor(i / WHISTLE_SEMITONES.length)) / 12),
+    peak: judgedBy[i] ? 0.05 : 0.025, delay: i * ROW122_NOTE_STEP_S }));
+  return { row: 122, surfaces: n, names, judged, judgedBy, twelfths, fill: twelfths / 12, family: rec.family, primitive: rec.primitive, verb: "FILL",
+    age, scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null, block, material: materialForBlockName(block),
+    force: ROW122_TOUCH.forceMin + ROW122_TOUCH.forceSpan * (judged / n), notes };
+}
+function row122WalkStep(elapsedMs, n) {
+  const el = Number(elapsedMs), count = Math.floor(Number(n) || 0);
+  if (!isFinite(el) || el < 0 || count < 1) return null;
+  const cycle = ROW122_WALK_MS + ROW122_HOLD_MS;
+  const into = el % cycle;
+  if (into >= ROW122_WALK_MS) return { twelfths: 12, surface: count - 1, holding: true };
+  const tw = Math.min(12, Math.floor(12 * into / ROW122_WALK_MS) + 1);
+  return { twelfths: tw, surface: Math.min(count - 1, Math.floor((tw - 1) * count / 12)), holding: false };
+}
+function playRow122(kit, f) {
+  if (!kit || !f) return null;
+  if (typeof kit.tone === "function") for (const nt of f.notes) kit.tone(nt.hz, { type: "sine", peak: nt.peak, decay: 0.2, delay: nt.delay });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.barReads122 = (kit.stats.barReads122 || 0) + 1;
+  const r = typeof kit.impactSound === "function" ? kit.impactSound(f.material, ROW122_TOUCH.action, f.force, {}) : null;
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r122BarTouches = (kit.stats.r122BarTouches || 0) + 1;
+  return r;
+}
+// ROW122SOTOSMTATI-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -87506,6 +87597,69 @@ function syncSmallOne(m, mesh, now, dt) {
   }
 }
 
+// ROW122-RUNTIME-BEGIN
+// ROW 122 (EE 4752): the visual bar's own surface. row122RenderBar
+// redraws the glyph and the line rules after every q6RenderVisualBar
+// (menu open, the #menu-visualbar press); row122BarPress sounds when
+// the press opens the lines; row122StepBar walks the reading mark in
+// animate() while the lines stand open. Frames recorded in
+// row122BarLast (barShape122 hook).
+var row122BarLast = null;
+let row122OpenAt = null, row122WalkKey = "";
+function row122RenderBar() {
+  const f = row122BarFrame(q6VisualBarRecord(), Date.now(), Number(SHIP_EE));
+  row122BarLast = f;
+  row122WalkKey = "";
+  const el = $("visualbar-lines");
+  if (!el || !f || typeof document === "undefined") return f;
+  const acc = f.scentClass && typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  for (const line of el.querySelectorAll(".q6line")) line.style.borderLeft = acc ? `2px solid ${acc}` : "";
+  const g = document.createElement("div");
+  g.className = "row122-bar";
+  g.style.cssText = "display:flex;gap:3px;margin:4px 0;";
+  for (let i = 0; i < f.surfaces; i++) {
+    const s = document.createElement("span");
+    s.className = "row122-seg";
+    s.style.cssText = `display:inline-block;width:14px;height:8px;border:1px solid ${acc || "rgba(207,224,255,0.6)"};background:${f.judgedBy[i] ? (acc || "rgba(207,224,255,0.6)") : "transparent"};`;
+    s.title = `${Q6_BAR_LABELS[f.names[i]]} — ${f.judgedBy[i] ? "judged" : "not yet judged"}`;
+    g.appendChild(s);
+  }
+  g.dataset.shapeFamily = f.family; g.dataset.shapeVerb = f.verb; g.dataset.twelfths = String(f.twelfths);
+  el.insertBefore(g, el.firstChild);
+  return f;
+}
+function row122BarPress(opened) {
+  const f = row122RenderBar();
+  row122OpenAt = opened ? performance.now() : null;
+  if (!opened || !f) return f;
+  playRow122(typeof sfx !== "undefined" ? sfx : null, f);
+  return f;
+}
+function row122StepBar(now) {
+  const el = typeof $ === "function" ? $("visualbar-lines") : null;
+  const menu = typeof $ === "function" ? $("menu") : null;
+  const open = !!(el && el.style.display === "block" && menu && menu.style.display === "block");
+  if (!open) { row122OpenAt = null; return null; }
+  if (row122OpenAt === null) row122OpenAt = now;
+  const f = row122BarLast;
+  if (!f) return null;
+  const w = row122WalkStep(now - row122OpenAt, f.surfaces);
+  if (!w) return null;
+  const key = `${w.twelfths}:${w.holding}`;
+  if (key === row122WalkKey) return w;
+  row122WalkKey = key;
+  const acc = f.scentClass && typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  const lines = el.querySelectorAll(".q6line");
+  const segs = el.querySelectorAll(".row122-seg");
+  // the unjudged descriptor leads with one header line; surface i is line i + off
+  const off = lines.length > f.surfaces ? lines.length - f.surfaces : 0;
+  for (let i = 0; i < lines.length; i++) lines[i].style.borderLeft = acc ? `${!w.holding && i === w.surface + off ? 5 : 2}px solid ${acc}` : "";
+  for (let i = 0; i < segs.length; i++) segs[i].style.outline = !w.holding && i === w.surface ? `1px solid ${acc || "rgba(207,224,255,0.9)"}` : "";
+  f.walk = w;
+  return w;
+}
+// ROW122-RUNTIME-END
+
 function syncMonsterMeshes(dt) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
   clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
@@ -97248,7 +97402,7 @@ function toggleMenu(force) {
   const show = force !== undefined ? force : $("menu").style.display !== "block";
   sfx.uiSound(show ? "open" : "close"); // Q3 (EE 2482): the Esc menu's open/close edges
   m4Touch(116, {}); // M4 (EE 2869): row 116 — the hand on the menu rows
-  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); closeTouchSheet(); openPanel("menu"); q6RenderVisualBar(); q6RenderReport(); ba1RenderProving(); ba2RenderWorld(); } // BA-1 (EE 2972): the proving report renders live at open
+  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); closeTouchSheet(); openPanel("menu"); q6RenderVisualBar(); if (typeof row122RenderBar === "function") row122RenderBar(); q6RenderReport(); ba1RenderProving(); ba2RenderWorld(); } // BA-1 (EE 2972): the proving report renders live at open
   else openPanel(null);
 }
 function closeMenu() { openPanel(null); }
@@ -98105,7 +98259,7 @@ $("menu-guide").addEventListener("click", () => { closeMenu(); toggleGuidePanel(
 $("menu-dial").addEventListener("click", () => { closeMenu(); toggleDial(); });
 $("menu-ideas").addEventListener("click", () => { closeMenu(); toggleIdeas(); });
 $("menu-log").addEventListener("click", () => { closeMenu(); toggleReadout(); });
-$("menu-visualbar").addEventListener("click", () => { q6RenderVisualBar(); const el = $("visualbar-lines"); if (el) el.style.display = el.style.display === "block" ? "none" : "block"; });
+$("menu-visualbar").addEventListener("click", () => { q6RenderVisualBar(); const el = $("visualbar-lines"); if (el) el.style.display = el.style.display === "block" ? "none" : "block"; if (typeof row122BarPress === "function") row122BarPress(!!(el && el.style.display === "block")); }); // ROW122 (EE 4752): the bar opened -- its own reading (So), A4 touch (To), FILL glyph (Ta), build-age rule (Sm); the walk steps in animate() (Ti)
 $("menu-report").addEventListener("click", () => { q6RenderReport(); const el = $("report-lines"); if (el) el.style.display = el.style.display === "block" ? "none" : "block"; });
 $("menu-proving").addEventListener("click", () => { ba1RenderProving(); const el = $("proving-lines"); if (!el) return; const show = el.style.display !== "block"; el.style.display = show ? "block" : "none"; if (show) ba1ProvingChannels(); }); // BA-1 (EE 2972): the proving report — So + To at each section seam on the act of opening it
 $("menu-world").addEventListener("click", () => { ba2RenderWorld(); const el = $("world-lines"); if (!el) return; const show = el.style.display !== "block"; el.style.display = show ? "block" : "none"; if (show) ba2WorldChannels(); }); // BA-2 (EE 3007): what the world is made of — So + To on the act of opening it
@@ -100384,6 +100538,7 @@ function animate() {
   stepGlassGlint(now); // EE 2820 (L2): glass answers the sun
   stepAtmosphere(now); // F-GAME-112: motes ride the wind
   m5DanceEdge(now); // M5 (EE 2869) row 63
+  if (typeof row122StepBar === "function") row122StepBar(now); // ROW122 (EE 4752): the visual bar is walked while its lines stand open (Ti)
   humTick(now);
   chunkMaintenance();
   syncMonsterMeshes(dt);
@@ -101968,6 +102123,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  barShape122: () => row122BarLast || null, // ROW122 (EE 4752): the So+To+Sm+Ta+Ti frame the visual bar last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
