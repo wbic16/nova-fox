@@ -62034,6 +62034,117 @@ function humBudgetAllowed(g) {
   return !!(g && !g.silenced && g.episodeNotes < HUM_EPISODE_NOTE_CAP && g.sessionNotes < HUM_SESSION_NOTE_CAP);
 }
 
+// ===== the kernel + world engine (source: kernel-world.js) =====
+// ---------- the kernel + world engine (EXTRACT-5A, EE 4881) -----------------
+// ENGINE EXTRACTION item 5, sub-unit 5A: the game-agnostic kernel (E1)
+// and world (E2) machinery, behind ONE named boundary — this file, the
+// KW-ENGINE. The game (game3.js) consumes it; the engine holds NO Nova Fox
+// facts: no realm, block, portal code, body size or tuning value lives
+// here. Every such fact is a parameter the game passes in (the fox's
+// half-width and height, its fall substep, the frame-time cap, and the
+// solidity oracle over its own block grid).
+//
+// Pure logic, like persistence.js / identity.js: no DOM, no THREE, no
+// clock of its own. build3.py appends it to the world part (one scope,
+// `export ` stripped), inside its marked # KW-ENGINE block; tests import
+// it directly.
+//
+// Behaviour-preserving: every function below is the game's shipped code
+// with its Nova constants lifted to parameters (PIN-EX5A-* execute the
+// engine against the pristine game's own functions on the same inputs).
+
+const KW_ENGINE = "kernel-world/1";
+
+// ===== E1 — kernel ===========================================================
+
+// The game loop's frame step: seconds since the last frame, capped so a
+// stalled tab (or a breakpoint) never hands the simulation one huge step.
+function kernelFrameDt(nowMs, lastMs, maxDtS) {
+  return Math.min(maxDtS, (nowMs - lastMs) / 1000);
+}
+
+// Stage sizing: the drawing size and aspect for a holder of w x h CSS
+// pixels, or null while the holder has no area (hidden / not laid out) —
+// the caller then leaves the camera and canvas as they stand.
+function kernelStageSize(w, h) {
+  if (!w || !h) return null;
+  return { w, h, aspect: w / h };
+}
+
+// ===== E2 — world engine =====================================================
+
+// A body's axis-aligned box on the block grid. `gravDir` > 0: down is -y,
+// the body stands on its feet at pos.y; otherwise down is +y and the feet
+// are the TOP of the box (inverted gravity).
+function worldBodyBox(pos, gravDir, half, height) {
+  const minY = gravDir > 0 ? pos.y : pos.y - height;
+  return {
+    minX: pos.x - half, maxX: pos.x + half,
+    minY, maxY: minY + height,
+    minZ: pos.z - half, maxZ: pos.z + half,
+  };
+}
+
+// Does the box overlap any solid cell? `solidAt(x, y, z)` is the game's
+// own oracle over its block grid (the engine knows no block names).
+function worldBoxHitsSolid(b, solidAt) {
+  const x0 = Math.floor(b.minX), x1 = Math.floor(b.maxX - 1e-7);
+  const y0 = Math.floor(b.minY), y1 = Math.floor(b.maxY - 1e-7);
+  const z0 = Math.floor(b.minZ), z1 = Math.floor(b.maxZ - 1e-7);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++)
+        if (solidAt(x, y, z)) return true;
+  return false;
+}
+
+// Move a body along one axis against the grid; returns true when it hit.
+// body = { pos, gravDir, half, height } — pos is moved IN PLACE. A vertical
+// move longer than maxStep is substepped so a fast fall never tunnels
+// through a one-block floor. On a hit the body is clamped to the face of
+// the block it met (gravity-aware on y); if it still overlaps (a corner
+// case) the move is reverted whole.
+function worldMoveAxis(body, axis, delta, solidAt, maxStep) {
+  if (delta === 0) return false;
+  if (axis === "y" && Math.abs(delta) > maxStep) {
+    const steps = Math.ceil(Math.abs(delta) / maxStep);
+    let hit = false;
+    for (let i = 0; i < steps; i++) {
+      if (worldMoveAxis(body, "y", delta / steps, solidAt, maxStep)) { hit = true; break; }
+    }
+    return hit;
+  }
+  const pos = body.pos, half = body.half, height = body.height;
+  const box = () => worldBodyBox(pos, body.gravDir, half, height);
+  pos[axis] += delta;
+  if (!worldBoxHitsSolid(box(), solidAt)) return false;
+  const b = box();
+  if (axis === "x") {
+    pos.x = delta > 0 ? Math.floor(b.maxX) - half - 1e-4 : Math.floor(b.minX) + 1 + half + 1e-4;
+  } else if (axis === "z") {
+    pos.z = delta > 0 ? Math.floor(b.maxZ) - half - 1e-4 : Math.floor(b.minZ) + 1 + half + 1e-4;
+  } else if (body.gravDir > 0) {
+    pos.y = delta > 0 ? Math.floor(b.maxY) - height - 1e-4 : Math.floor(b.minY) + 1 + 1e-4;
+  } else {
+    // Feet are the TOP of the box when down is up: moving up, the feet
+    // stop at the block's bottom face.
+    pos.y = delta > 0 ? Math.floor(b.maxY) - 1e-4 : Math.floor(b.minY) + 1 + height + 1e-4;
+  }
+  if (worldBoxHitsSolid(box(), solidAt)) pos[axis] -= delta;
+  return true;
+}
+
+// One frame of gravity on a vertical velocity: the pull (units/s², in the
+// body's down, signed by the caller's gravity model) and a symmetric
+// terminal speed. The game's gravity model (its dial, ripple and inverted
+// down) computes perSec/terminal; the engine only integrates and clamps.
+function worldGravityApply(vy, perSec, terminal, dt) {
+  vy -= perSec * dt;
+  if (vy > terminal) vy = terminal;
+  if (vy < -terminal) vy = -terminal;
+  return vy;
+}
+
 // ===== the economy: entitlement, ledgers, faucets (source: economy.js) =====
 // ---------- the economy (demo4: W2 entitlement + W3 core) --------------------
 // The two-currency model of ECONOMY.md, as ruled:
@@ -84015,11 +84126,11 @@ function toggleCrafting(force) {
 
 function onResize() {
   const holder = $("stage");
-  const w = holder.clientWidth, h = holder.clientHeight;
-  if (!w || !h) return;
-  camera.aspect = w / h;
+  const st = kernelStageSize(holder.clientWidth, holder.clientHeight); // EXTRACT-5A: the KW-ENGINE's stage sizing
+  if (!st) return;
+  camera.aspect = st.aspect;
   camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
+  renderer.setSize(st.w, st.h);
 }
 
 // ---------- chunk store: generate, mesh, rebuild ---------------------------
@@ -89107,65 +89218,16 @@ function applyItemEffect(def) {
 // ---------- player physics (the view obeys subspace gravity) ----------------
 
 const HALF = 0.3, PHEIGHT = 1.8;
-function playerBox() {
-  const minY = state.gravDir > 0 ? state.pos.y : state.pos.y - PHEIGHT;
-  return {
-    minX: state.pos.x - HALF, maxX: state.pos.x + HALF,
-    minY, maxY: minY + PHEIGHT,
-    minZ: state.pos.z - HALF, maxZ: state.pos.z + HALF,
-  };
-}
-function collides() {
-  const b = playerBox();
-  const x0 = Math.floor(b.minX), x1 = Math.floor(b.maxX - 1e-7);
-  const y0 = Math.floor(b.minY), y1 = Math.floor(b.maxY - 1e-7);
-  const z0 = Math.floor(b.minZ), z1 = Math.floor(b.maxZ - 1e-7);
-  for (let y = y0; y <= y1; y++)
-    for (let x = x0; x <= x1; x++)
-      for (let z = z0; z <= z1; z++)
-        if (solidAt(x, y, z)) return true;
-  return false;
-}
-function moveAxis(axis, delta) {
-  if (delta === 0) return false;
-  // Substep so a fast fall can never tunnel through a 1-block floor.
-  if (axis === "y" && Math.abs(delta) > 0.4) {
-    const steps = Math.ceil(Math.abs(delta) / 0.4);
-    let hit = false;
-    for (let i = 0; i < steps; i++) {
-      if (moveAxis("y", delta / steps)) { hit = true; break; }
-    }
-    return hit;
-  }
-  state.pos[axis] += delta;
-  if (!collides()) return false;
-  // Clamp back to the boundary of the block we hit.
-  const b = playerBox();
-  if (axis === "x") {
-    state.pos.x = delta > 0
-      ? Math.floor(b.maxX) - HALF - 1e-4
-      : Math.floor(b.minX) + 1 + HALF + 1e-4;
-  } else if (axis === "z") {
-    state.pos.z = delta > 0
-      ? Math.floor(b.maxZ) - HALF - 1e-4
-      : Math.floor(b.minZ) + 1 + HALF + 1e-4;
-  } else {
-    if (state.gravDir > 0) {
-      state.pos.y = delta > 0
-        ? Math.floor(b.maxY) - PHEIGHT - 1e-4
-        : Math.floor(b.minY) + 1 + 1e-4;
-    } else {
-      // Feet are the TOP of the box when down is up.
-      state.pos.y = delta > 0
-        ? Math.floor(b.maxY) - 1e-4 + 0 // moving up, feet stop at block bottom
-        : Math.floor(b.minY) + 1 + PHEIGHT + 1e-4;
-      if (delta > 0) state.pos.y = Math.floor(b.maxY) - 1e-4;
-    }
-  }
-  // If still colliding (corner case), revert the move entirely.
-  if (collides()) state.pos[axis] -= delta;
-  return true;
-}
+// EXTRACT-5A (EE 4881): the box, the grid collision and the axis move
+// (gravity inversion included) are the KW-ENGINE's (kernel-world.js);
+// the fox's own facts stay here and ride in as parameters — its
+// half-width, its height, its fall substep and the block grid's
+// solidity oracle (solidAt over chunkStore / the generator).
+const FOX_FALL_SUBSTEP = 0.4; // blocks: a fall longer than this per move is substepped (never tunnels a 1-block floor)
+function foxBody() { return { pos: state.pos, gravDir: state.gravDir, half: HALF, height: PHEIGHT }; }
+function playerBox() { return worldBodyBox(state.pos, state.gravDir, HALF, PHEIGHT); }
+function collides() { return worldBoxHitsSolid(playerBox(), solidAt); }
+function moveAxis(axis, delta) { return worldMoveAxis(foxBody(), axis, delta, solidAt, FOX_FALL_SUBSTEP); }
 
 // Horizontal move with a one-block step assist: meadow ground rises
 // and falls a block at a time, and a fox should flow over it, not
@@ -89398,9 +89460,7 @@ function updatePlayer(dt) {
     if (state.vel.y < -26) state.vel.y = -26;
   } else {
     const pull = gravityStep(state.dialMag, state.dialFreq, state.gravDir, performance.now() / 1000);
-    state.vel.y -= pull.perSec * dt;
-    if (state.vel.y > pull.terminal) state.vel.y = pull.terminal;
-    if (state.vel.y < -pull.terminal) state.vel.y = -pull.terminal;
+    state.vel.y = worldGravityApply(state.vel.y, pull.perSec, pull.terminal, dt); // EXTRACT-5A: the KW-ENGINE integrates; the gravity model (dial, ripple, down) stays the game's
   }
   if (waterNow.swim) { // WATER (EE 3044): buoyancy holds the swimmer at his float depth; a held jump kicks up; the sea takes the fall
     state.vel.y = swimVy(state.pos.y, waterNow.plane, state.vel.y, dt, keys.has(BIND.jump));
@@ -100090,7 +100150,7 @@ let questWasDone = false;
 let inDungeonBefore = false;
 function animate() {
   const now = performance.now();
-  const dt = Math.min(0.1, (now - lastT) / 1000);
+  const dt = kernelFrameDt(now, lastT, 0.1); // EXTRACT-5A: the KW-ENGINE's frame step (the 0.1 s cap is the game's)
   lastT = now;
   if (!state.dead && !state.viewportLook) updatePlayer(dt);
   slidersPullStep(now); // F-GAME-136: the pull matures beside the passage (before the transit if/else — a statement between if and else would break the chain)

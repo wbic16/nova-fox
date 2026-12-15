@@ -31,6 +31,10 @@ const BUILD3_LITERAL = `    PART_NAMES = ["three", "wasm-core", "narration", "in
 // literal put back at its Lite-branch site: byte-identical to the pre-item
 // producer when the hoist and the write are the only change.
 export function restorePartTable(b) {
+  // EXTRACT-5A (EE 4881) named re-pin: the marked # KW-ENGINE block (the
+  // kernel-world.js append to the world part) is lifted before the compare,
+  // so PIN-BA2-4 / PIN-KF-10 keep their standing producer shas.
+  b = b.replace(/# KW-ENGINE-BEGIN[\s\S]*?# KW-ENGINE-END\n/, "");
   if (!b.includes("# NF-PART-TABLE-BEGIN")) return b;
   let t = b.replace(/# NF-PART-TABLE-BEGIN[\s\S]*?# NF-PART-TABLE-END\n\n/, "");
   t = t.replace(/# NF-PART-TABLE-WRITE-BEGIN[\s\S]*?# NF-PART-TABLE-WRITE-END\n/, "");

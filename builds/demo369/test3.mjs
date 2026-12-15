@@ -26233,5 +26233,21 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- EXTRACT-5A (EE 4881): the kernel + world engine (E1/E2) behind
+// kernel-world.js (KW-ENGINE). PIN-EX5A-* execute the boundary through
+// the game's own glue against the shipped code. ---
+{
+  const { runExtract5A } = await import("./extract5a-pins.mjs");
+  const R = await runExtract5A(new URL("./", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bDir = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("game3.js", bDir))) {
+    const B = await runExtract5A(bDir);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-EX5A-1", "PIN-EX5A-2", "PIN-EX5A-3", "PIN-EX5A-4"];
+    check("PIN-EX5A-B (fail-on-baseline): pristine demo368 FAILS every boundary pin by name (1-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+  } else check("PIN-EX5A-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

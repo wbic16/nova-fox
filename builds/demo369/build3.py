@@ -55,6 +55,11 @@ for item in m.group(1).split(","):
 three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
 
 world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+# KW-ENGINE-BEGIN (EXTRACT-5A, EE 4881): the kernel + world engine
+# (kernel-world.js) rides in the world part, after world.js — one scope,
+# no new part, so PART_NAMES / the package map are unchanged.
+world = world + "\n// ===== the kernel + world engine (source: kernel-world.js) =====\n" + re.sub(r"^export ", "", read("kernel-world.js"), flags=re.M)
+# KW-ENGINE-END
 economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
 identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
 persistence = re.sub(r"^export ", "", read("persistence.js"), flags=re.M)
