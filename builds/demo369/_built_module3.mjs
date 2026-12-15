@@ -73839,6 +73839,16 @@ function row19ContactTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
     nextS: Math.max(0, Math.ceil((ROW19_SEAM_MS - (now - seamAt)) / 1000)) };
 }
 // ROW19TATI-END
+// ROW86-SHAPE-BEGIN
+// ROW 86 (EE 4746): the Nova Heart's heal, resolved here in the M6
+// resolver's own region beside Row 19's heart-arc disc: the heart
+// piece's ROUND heart-arc at the arc fraction the heal presentation
+// stands at. Shape only -- the smell, the touch and the drawing live
+// in the ROW86TOSMTATI carrier block and the ROW86 runtime.
+function row86HealShape(arcFraction) {
+  return shapeRecipe("heart-piece", { arcFraction });
+}
+// ROW86-SHAPE-END
 
 // ROW33SMTA-BEGIN
 // ---------- ROW 33 (EE 3957): the contact tell -- the missing
@@ -77451,6 +77461,79 @@ function row103SkyStep(realmId, ee) {
   return f;
 }
 // ROW103SOTO-END
+
+// ROW86TOSMTATI-BEGIN
+// ---------- ROW 86 (EE 4746): F-GAME-124 the Nova Heart fully heals
+// -- the missing touch->sound (To), smell->color (Sm), taste->shape
+// (Ta) and TIME (Ti) legs, at the collection itself: animate()'s
+// checkQuest-true branch, where reaching the Deep Stone (the piece
+// of the Nova Heart: "the Deep Stone IS a piece of the Nova Heart",
+// the atlas's own note) sets state.hp = state.maxHp. Census
+// (PACKET-5, demo333): Si/So stand (the quest beat, chime, fanfare,
+// portal flash, toast). M4_ROWS / M4B_ASSIGN carry no row 86 entry;
+// this row seams itself with its own record ROW86_TOUCH (the Row
+// 7/24/37/63/68 own-record precedent).
+// FIXTURE (ACCEPTANCE-FIXTURES F-GAME-124, Will EE 1856): hp is FULL
+// IMMEDIATELY at collection. Nothing here touches hp: the branch's
+// state.hp = state.maxHp stays its first effect, unconditional. The
+// hp before the heal is only READ (to measure the heal); the Ti leg
+// is the PRESENTATION settling over time, never the hp.
+//   To -- the shipped pickup envelope A7 (the piece taken) on the
+//   Heart's own setting: materialForBlockName("DEEPSTONE") = M3,
+//   force 0.3 + 0.5 x (hp restored / maxHp). Counted in
+//   sfx.stats.r86HeartTouches.
+//   Sm -- what the collected thing is: the Deep Stone block,
+//   scentClassForBlock("DEEPSTONE") = S-STONE through GROK-1B's
+//   block rows (touch and smell agree: M3 / S-STONE). Hex only from
+//   SCENT_CLASSES; state-marked refused. Drawn as the heal mark's
+//   fill beside the HUD hearts at the SCENT_UI_ALPHA_MAX accent cap.
+//   Ta -- the Heart's own Q4 class, at last seamed: the heart-piece
+//   heart-arc through the M6 resolver (row86HealShape, standing in
+//   the resolver's own region beside Row 19's disc) -> family ROUND
+//   (give, HEAL, carry), primitive heart-arc, verb FILL. The measure is the
+//   heal: the arc starts at the hp the fox had (hpBefore / maxHp)
+//   and fills to whole; restored twelfths = round(12 x restored /
+//   maxHp) rides the frame.
+//   Ti -- ROW86_STAGES (6) stages x ROW86_STEP_MS (250 ms): the
+//   mark's arc fills stage by stage from the old hp to whole, then
+//   holds and fades over ROW86_HOLD_MS (1500 ms); stepped in
+//   animate() by row86StepHeal.
+// Pure: no DOM, no clock read.
+const ROW86_TOSMTATI = { row: 86, legs: "To+Sm+Ta+Ti",
+  site: "animate()'s checkQuest-true branch (the Deep Stone, the piece of the Nova Heart, taken): row86Collect reads the hp before the immediate full heal, sounds the A7 touch on the stone (To) and opens the heal mark beside #hearts -- S-STONE fill (Sm), the heart-piece ROUND FILL arc from the old hp to whole (Ta), staged in ROW86_STAGES x ROW86_STEP_MS then held and faded, stepped in animate() by row86StepHeal (Ti)" };
+const ROW86_TOUCH = { row: 86, action: "A7", forceMin: 0.3, forceSpan: 0.5 }; // DERIVED: the pickup envelope; a fuller heal touches harder
+const ROW86_STAGES = 6, ROW86_STEP_MS = 250, ROW86_HOLD_MS = 1500; // DERIVED: the settle in six steps over 1.5 s, held 1.5 s -- inside the BEAT-quest toast's 9 s
+function row86ScentClass() {
+  const cls = scentClassForBlock("DEEPSTONE");
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row86HealFrame(hpBefore, maxHp, elapsedMs) {
+  const mx = Number(maxHp), hb = Number(hpBefore), el = Number(elapsedMs);
+  if (!isFinite(mx) || !(mx > 0) || !isFinite(hb) || !isFinite(el) || el < 0) return null;
+  const total = ROW86_STAGES * ROW86_STEP_MS + ROW86_HOLD_MS;
+  if (el >= total) return null;
+  const beforeFrac = Math.max(0, Math.min(1, hb / mx));
+  const restored = Math.max(0, Math.min(mx, mx - Math.max(0, hb)));
+  const stage = Math.min(ROW86_STAGES - 1, Math.floor(el / ROW86_STEP_MS));
+  const settling = el < ROW86_STAGES * ROW86_STEP_MS;
+  const shown = beforeFrac + (1 - beforeFrac) * ((stage + 1) / ROW86_STAGES);
+  const rec = row86HealShape(shown);
+  if (!rec) return null;
+  const cls = row86ScentClass();
+  return { row: 86, classId: "heart-piece", family: rec.family, primitive: rec.primitive, verb: "FILL",
+    hpBefore: hb, hpNow: mx, maxHp: mx, restored, restoredTwelfths: Math.round(12 * restored / mx),
+    stage, stages: ROW86_STAGES, settling, fill: rec.fill, filledTwelfths: Math.round(12 * rec.fill),
+    opacity: settling ? 1 : Math.max(0, 1 - (el - ROW86_STAGES * ROW86_STEP_MS) / ROW86_HOLD_MS),
+    scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null,
+    material: materialForBlockName("DEEPSTONE"), force: ROW86_TOUCH.forceMin + ROW86_TOUCH.forceSpan * (restored / mx) };
+}
+function playRow86Touch(kit, f) {
+  if (!kit || typeof kit.impactSound !== "function" || !f) return null;
+  const r = kit.impactSound(f.material, ROW86_TOUCH.action, f.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r86HeartTouches = (kit.stats.r86HeartTouches || 0) + 1;
+  return r;
+}
+// ROW86TOSMTATI-END
 
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
@@ -90237,6 +90320,56 @@ function stepGuardianSlam(now) {
   }
 }
 
+// ROW86-RUNTIME-BEGIN
+// ROW 86 (EE 4746): the heal's mark, beside the HUD hearts. Opened
+// by row86Collect at the Heart's collection (after the immediate
+// full heal); stepped stage by stage in animate() by row86StepHeal
+// until it has settled, held and faded. Frames recorded in
+// row86HealLast (heartHeal86 hook).
+var row86HealLast = null;
+let row86HealAt = null, row86HealBefore = null, row86HealMax = null, row86Mark = null;
+function row86Collect(hpBefore, maxHp, nowMs) {
+  row86HealAt = nowMs; row86HealBefore = hpBefore; row86HealMax = maxHp;
+  const f = row86HealFrame(hpBefore, maxHp, 0);
+  playRow86Touch(typeof sfx !== "undefined" ? sfx : null, f);
+  row86RenderMark(f);
+  return f;
+}
+function row86RenderMark(f) {
+  row86HealLast = f || row86HealLast;
+  if (typeof document === "undefined") return f;
+  const hearts = $("hearts");
+  if (!hearts || !hearts.parentNode) return f;
+  if (!row86Mark || row86Mark.parentNode !== hearts.parentNode) {
+    row86Mark = document.createElement("div");
+    row86Mark.className = "row86-heal";
+    row86Mark.style.cssText = "display:inline-block;position:relative;width:22px;height:22px;margin-left:6px;vertical-align:middle;border-radius:50%;overflow:hidden;border:2px solid rgba(207,224,255,0.85);pointer-events:none;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "row86-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    row86Mark.appendChild(fillEl);
+    hearts.parentNode.insertBefore(row86Mark, hearts.nextSibling);
+  }
+  if (!f) { row86Mark.style.display = "none"; return f; }
+  const acc = f.scentClass && typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  const fillEl = row86Mark.firstChild;
+  fillEl.style.background = acc || "rgba(207,224,255,0.35)";
+  fillEl.style.height = `${Math.round(f.fill * 100)}%`;
+  row86Mark.style.opacity = String(f.opacity);
+  row86Mark.style.display = "inline-block";
+  row86Mark.dataset.shapeFamily = f.family; row86Mark.dataset.shapeVerb = f.verb; row86Mark.dataset.primitive = f.primitive;
+  row86Mark.dataset.stage = String(f.stage); row86Mark.dataset.scentClass = f.scentClass || "";
+  row86Mark.title = `The Heart healed ${f.restored} of ${f.maxHp}`;
+  return f;
+}
+function row86StepHeal(now) {
+  if (row86HealAt === null) return null;
+  const f = row86HealFrame(row86HealBefore, row86HealMax, now - row86HealAt);
+  if (!f) { row86HealAt = null; row86RenderMark(null); return null; }
+  return row86RenderMark(f);
+}
+// ROW86-RUNTIME-END
+
 function checkMonsterContact() {
   if (state.dead) return;
   for (const m of sub.monsters) {
@@ -100384,6 +100517,7 @@ function animate() {
   stepGlassGlint(now); // EE 2820 (L2): glass answers the sun
   stepAtmosphere(now); // F-GAME-112: motes ride the wind
   m5DanceEdge(now); // M5 (EE 2869) row 63
+  if (typeof row86StepHeal === "function") row86StepHeal(now); // ROW86 (EE 4746): the Heart's heal mark settles stage by stage (Ti) -- presentation only, hp was full at collection
   humTick(now);
   chunkMaintenance();
   syncMonsterMeshes(dt);
@@ -100474,6 +100608,7 @@ function animate() {
     // body within reach is a reaching.
     if (sub.checkQuest(bx, Math.floor(state.pos.y), bz) ||
         sub.checkQuest(bx, Math.floor(state.pos.y + state.gravDir * PHEIGHT), bz)) {
+      const r86Before = state.hp; // ROW86 (EE 4746): READ only -- the heal's measure; the full heal below stays immediate and unconditional (F-GAME-124 fixture)
       state.hp = state.maxHp;
       recordSnapshot("quest");
       playBeat("BEAT-quest");
@@ -100486,6 +100621,7 @@ function animate() {
       beginSlidersPull(); // EE 3051 (SLIDE-ON-PICKUP): taking the Heart piece arms the Sliders pull — with or without the fight
       guideNotify("quest");
       syncHud();
+      if (typeof row86Collect === "function") row86Collect(r86Before, state.maxHp, performance.now()); // ROW86 (EE 4746): the Heart taken -- A7 on the stone (To), the S-STONE heal mark (Sm) filling its heart-arc from the old hp to whole (Ta), staged in animate() (Ti)
       syncReadout();
     }
   }
@@ -101968,6 +102104,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  heartHeal86: () => row86HealLast || null, // ROW86 (EE 4746): the To+Sm+Ta+Ti frame the Heart's heal mark last drew, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
