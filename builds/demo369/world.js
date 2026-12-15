@@ -396,46 +396,52 @@ export function scentGalaxyTintFor(realmId) {
 // emissive, halo and UI accent only — never fog, sky, terrain or light.
 // Pure: no randomness, no clock, no view access. Everything not marked
 // KEPT in GROK-1B is DERIVED there and stays DERIVED here.
-export const SCENT_CLASSES = {
-  "S-EMBER":   { hex: 0xff5a00, hue: [21, 21],   degree: 0, pad: 0 },
-  "S-EARTH":   { hex: 0xa18264, hue: [30, 30],   degree: 1, pad: 1 },
-  "S-METAL":   { hex: 0xffa726, hue: [33, 36],   degree: 2, pad: 2 },
-  "S-STONE":   { hex: 0xd9a441, hue: [39, 45],   degree: 3, pad: 3 },
-  "S-ROT":     { hex: 0xd8d8c8, hue: [60, 60],   degree: 4, pad: 4 },
-  "S-GROWTH":  { hex: 0x7fae5a, hue: [83, 94],   degree: 5, pad: 5 },
-  "S-COLD":    { hex: 0xc8d4e0, hue: [180, 210], degree: 6, pad: 6 },
-  "S-WATER":   { hex: 0x6888e8, hue: [225, 225], degree: 7, pad: 7 }, // WATER's class (EE 3044): the sea and Delta's river are its source — the slot kept as ruled
-  "S-GLIMMER": { hex: 0xb8a0ff, hue: [255, 255], degree: 8, pad: 8 },
-  "S-SWEET":   { hex: 0xf0b8d8, hue: [326, 336], degree: 9, pad: 9 },
-  "S-DANGER":  { hex: 0xff2418, hue: [3, 3], state: true, pad: null }, // state overlay only: hue + pulse, no pad
-};
-export const SCENT_KIND_CLASS = {
-  husk: "S-EMBER",
-  bouncer: "S-METAL", guardian: "S-METAL",
-  mesa: "S-STONE", bracehold: "S-STONE", reach: "S-STONE", pillar: "S-STONE",
-  pale: "S-ROT",
-  moss: "S-GROWTH", thicket: "S-GROWTH", undercut: "S-GROWTH", withe: "S-GROWTH",
-  flicker: "S-COLD", stratum: "S-COLD", wisp: "S-COLD",
-  smallone: "S-GLIMMER",
-  bloom: "S-SWEET", surface: "S-SWEET",
-};
-// The block rows reuse the Q2 impact map block for block (game3.js
-// IMPACT_BLOCK_MATERIAL), so touch and smell agree on what a block is.
-export const SCENT_BLOCK_CLASS = {
-  STONE: "S-STONE", BRICK: "S-STONE", BASALT: "S-STONE", DEEPSTONE: "S-STONE", BEDROCK: "S-STONE",
-  SHALE: "S-STONE", REDROCK: "S-STONE", SCAR: "S-STONE", VAULT: "S-STONE",
-  DIRT: "S-EARTH", SANDSTONE: "S-EARTH", ASH: "S-EARTH",
-  GRASS: "S-GROWTH", MOSS: "S-GROWTH", LEAF: "S-GROWTH", WOOD: "S-GROWTH",
-  GLASS: "S-COLD", CRYSTAL: "S-GLIMMER", EMBER: "S-EMBER",
-  WATER: "S-WATER", // WATER (EE 3044): a named material, not a voxel id — the sea and the river
-};
-// Non-monster surfaces the vocabulary names: rift, its frame and the
-// bore are "small bright magic" (S-GLIMMER); a collectible is the same
-// line (DERIVED, row 12); coin/credit are the metal purse (S-METAL).
-export const SCENT_SURFACE_CLASS = {
-  rift: "S-GLIMMER", frame: "S-GLIMMER", bore: "S-GLIMMER", collectible: "S-GLIMMER",
-  coin: "S-METAL", credit: "S-METAL",
-};
+// SENSE-VOCAB-LOAD-BEGIN (EXTRACT-1, EE 4872): the three sense
+// vocabularies (Grok 1a touch -> sound, GROK-1B smell -> color, GROK-1C
+// taste -> shape) are DATA in sense-vocab.json; this is their one load
+// seam. Node loads the file as a JSON module; build3.py bakes the same
+// file in place of the import line (the SHIPLOG.md bake idiom), so the
+// Full and Lite bundles carry exactly the tree's file. The engine keeps
+// the machinery (senseVocabLoad, the resolvers); the vocabularies are
+// data. Behavior-preserving: every table below is the table that stood.
+import SENSE_VOCAB_DATA from "./sense-vocab.json" with { type: "json" };
+// SENSE-VOCAB-LOAD-END
+// The loader: fail-closed on a missing vocabulary; GROK-1B anchors ride
+// the file as "#rrggbb" and resolve to the numbers the halo/UI code
+// reads; GROK-1C's BEAST family names its classes as monster:<kind> for
+// every monsterKinds entry. Absent keys stay absent (scentClassFor("fox")
+// is null because the fox has no 1b class — that null is the data).
+export function senseVocabLoad(data) {
+  const d = data && typeof data === "object" ? data : null;
+  for (const v of ["touch", "smell", "taste"]) if (!d || !d[v] || typeof d[v] !== "object") throw new Error("sense-vocab.json: the " + v + " vocabulary is missing");
+  const t = d.touch, sm = d.smell, ta = d.taste;
+  const classes = {};
+  for (const id of Object.keys(sm.classes)) {
+    const c = sm.classes[id], m = /^#([0-9a-f]{6})$/i.exec(String(c.hex));
+    if (!m) throw new Error("sense-vocab.json: " + id + " has no #rrggbb anchor");
+    classes[id] = { ...c, hue: c.hue.slice(), hex: parseInt(m[1], 16) };
+  }
+  const families = {};
+  for (const f of Object.keys(ta.families)) {
+    const fam = ta.families[f];
+    families[f] = { ...fam, classes: fam.classes === "monster:<monsterKinds>" ? ta.monsterKinds.map((k) => "monster:" + k) : fam.classes.slice() };
+  }
+  return {
+    touch: { materials: t.materials, actions: t.actions, kindMaterial: t.kindMaterial, blockMaterial: t.blockMaterial },
+    smell: { classes, kindClass: sm.kindClass, blockClass: sm.blockClass, surfaceClass: sm.surfaceClass },
+    taste: { monsterKinds: ta.monsterKinds.slice(), silhouetteKeys: ta.silhouetteKeys, families },
+  };
+}
+export const SENSE_VOCAB = senseVocabLoad(SENSE_VOCAB_DATA);
+// GROK-1B's four tables, as they stood (M3, EE 2869), now read from the
+// data file: the ten resting classes + S-DANGER (state overlay only, no
+// pad); the kind, block and surface rows. The block rows reuse the Q2
+// impact map block for block (sense-vocab.json touch.blockMaterial), so
+// touch and smell agree on what a block is.
+export const SCENT_CLASSES = SENSE_VOCAB.smell.classes;
+export const SCENT_KIND_CLASS = SENSE_VOCAB.smell.kindClass;
+export const SCENT_BLOCK_CLASS = SENSE_VOCAB.smell.blockClass;
+export const SCENT_SURFACE_CLASS = SENSE_VOCAB.smell.surfaceClass;
 function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 export function scentClassFor(kind) {
   return typeof kind === "string" && hasOwn(SCENT_KIND_CLASS, kind) ? SCENT_KIND_CLASS[kind] : null;

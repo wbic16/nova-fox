@@ -7,11 +7,12 @@
 // On demo368 every leg pin (0-4) must FAIL by name and the
 // GUARD must PASS.
 import { readFileSync } from "node:fs";
+import { restoreSenseVocab } from "./extract1-pins.mjs"; // EXTRACT-1 (EE 4872) named re-pin: the sense-vocab seam restored to the literals it replaced (PIN-EX1-2 proves them equal)
 
 export async function runRow60SmTa(gameUrl) {
   const pins = [];
   const pin = (id, ok, note = "") => pins.push({ id, ok: !!ok, note: String(note) });
-  const g = readFileSync(gameUrl, "utf8");
+  const g = restoreSenseVocab("game3.js", readFileSync(gameUrl, "utf8"));
   const W = await import(new URL("./world.js", gameUrl).href);
   const block = (a, b) => { const i = g.indexOf(a), j = g.indexOf(b); return i >= 0 && j > i ? g.slice(i, j) : null; };
   const funcBody = (name) => { const i = g.indexOf("function " + name + "("); if (i < 0) return ""; const j = g.indexOf("\n}\n", i); return j < 0 ? "" : g.slice(i, j + 2); };

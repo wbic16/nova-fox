@@ -8,6 +8,7 @@
 // PIN-WHISTLER-1 and PIN-WHISTLER-3 (his stop) and HOLDS PIN-WHISTLER-2
 // and PIN-WHISTLER-4 (the guards).
 import { readFileSync, existsSync } from "node:fs";
+import { restoreSenseVocab } from "./extract1-pins.mjs"; // EXTRACT-1 (EE 4872) named re-pin: the sense-vocab seam restored to the literals it replaced (PIN-EX1-2 proves them equal)
 
 const DAY_EE = 2833, NIGHT_EE = 2835; // c = EE mod 4: 1 = day, 3 = night (PIN-L6-b's named EEs)
 const EPS = 0.02;                       // the design's WHISTLER_STILL_EPS_CELLS (read from the tree when it exports it)
@@ -58,8 +59,8 @@ const SCENES = [
 
 export async function whistlerPins(treeUrl, baseUrl) {
   const W = await import(new URL("world.js", treeUrl).href);
-  const game = readFileSync(new URL("game3.js", treeUrl), "utf8");
-  const world = readFileSync(new URL("world.js", treeUrl), "utf8");
+  const game = restoreSenseVocab("game3.js", readFileSync(new URL("game3.js", treeUrl), "utf8"));
+  const world = restoreSenseVocab("world.js", readFileSync(new URL("world.js", treeUrl), "utf8"));
   const baseGame = readFileSync(new URL("game3.js", baseUrl), "utf8");
   const baseWorld = readFileSync(new URL("world.js", baseUrl), "utf8");
   const eps = typeof W.WHISTLER_STILL_EPS_CELLS === "number" ? W.WHISTLER_STILL_EPS_CELLS : EPS;

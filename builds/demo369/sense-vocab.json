@@ -1,0 +1,454 @@
+{
+ "vocabulary": "Nova Fox sense vocabularies — the data the senses runtime loads (world.js SENSE-VOCAB-LOAD seam)",
+ "touch": {
+  "source": "Grok 1a (touch -> sound), Q2 EE 2469 + M4 EE 2869: material sets the timbre, action sets the envelope",
+  "materials": {
+   "M1": {
+    "name": "flesh",
+    "filterType": "lowpass",
+    "baseFreq": 240,
+    "bodyHz": 92,
+    "noiseShare": 0.85,
+    "toneType": "sine",
+    "lowBody": 0.9,
+    "brightnessBase": 0.1,
+    "brightnessSpan": 0.35,
+    "pitched": false
+   },
+   "M2": {
+    "name": "wood",
+    "filterType": "bandpass",
+    "baseFreq": 640,
+    "bodyHz": 176,
+    "noiseShare": 0.55,
+    "toneType": "triangle",
+    "lowBody": 0.6,
+    "brightnessBase": 0.2,
+    "brightnessSpan": 0.45,
+    "pitched": false
+   },
+   "M3": {
+    "name": "stone",
+    "filterType": "bandpass",
+    "baseFreq": 980,
+    "bodyHz": 118,
+    "noiseShare": 0.65,
+    "toneType": "sawtooth",
+    "lowBody": 0.7,
+    "brightnessBase": 0.3,
+    "brightnessSpan": 0.5,
+    "pitched": false
+   },
+   "M4": {
+    "name": "metal",
+    "filterType": "highpass",
+    "baseFreq": 2100,
+    "bodyHz": 392,
+    "noiseShare": 0.35,
+    "toneType": "triangle",
+    "lowBody": 0.25,
+    "brightnessBase": 0.55,
+    "brightnessSpan": 0.4,
+    "pitched": true
+   },
+   "M5": {
+    "name": "glass",
+    "filterType": "highpass",
+    "baseFreq": 2600,
+    "bodyHz": 520,
+    "noiseShare": 0.45,
+    "toneType": "sine",
+    "lowBody": 0.15,
+    "brightnessBase": 0.6,
+    "brightnessSpan": 0.35,
+    "pitched": false
+   },
+   "M6": {
+    "name": "earth",
+    "filterType": "lowpass",
+    "baseFreq": 380,
+    "bodyHz": 74,
+    "noiseShare": 0.95,
+    "toneType": "sine",
+    "lowBody": 0.8,
+    "brightnessBase": 0.08,
+    "brightnessSpan": 0.3,
+    "pitched": false
+   },
+   "M7": {
+    "name": "melt",
+    "filterType": "bandpass",
+    "baseFreq": 520,
+    "bodyHz": 64,
+    "noiseShare": 1,
+    "toneType": "sine",
+    "lowBody": 0.5,
+    "brightnessBase": 0.15,
+    "brightnessSpan": 0.4,
+    "pitched": false
+   },
+   "M8": {
+    "name": "glimmer",
+    "filterType": "bandpass",
+    "baseFreq": 1750,
+    "bodyHz": 660,
+    "noiseShare": 0.3,
+    "toneType": "sine",
+    "lowBody": 0.2,
+    "brightnessBase": 0.65,
+    "brightnessSpan": 0.3,
+    "pitched": true
+   },
+   "M9": {
+    "name": "water",
+    "filterType": "bandpass",
+    "baseFreq": 900,
+    "bodyHz": 300,
+    "noiseShare": 1,
+    "toneType": "sine",
+    "lowBody": 0.4,
+    "brightnessBase": 0.25,
+    "brightnessSpan": 0.45,
+    "pitched": false
+   }
+  },
+  "actions": {
+   "A1": {
+    "name": "strike",
+    "attack": 0.004,
+    "decay": 0.12,
+    "body": 0.3
+   },
+   "A2": {
+    "name": "hitTaken",
+    "attack": 0.009,
+    "decay": 0.24,
+    "body": 0.58
+   },
+   "A3": {
+    "name": "recoil",
+    "attack": 0.005,
+    "decay": 0.1,
+    "body": 0.42
+   },
+   "A4": {
+    "name": "placement",
+    "attack": 0.006,
+    "decay": 0.09,
+    "body": 0.5
+   },
+   "A5": {
+    "name": "landing",
+    "attack": 0.007,
+    "decay": 0.2,
+    "body": 0.85
+   },
+   "A6": {
+    "name": "melt",
+    "attack": 0.12,
+    "decay": 1.2,
+    "body": 0.35
+   },
+   "A7": {
+    "name": "pickup",
+    "attack": 0.003,
+    "decay": 0.06,
+    "body": 0.18
+   },
+   "A8": {
+    "name": "step",
+    "attack": 0.005,
+    "decay": 0.05,
+    "body": 0.15
+   },
+   "A9": {
+    "name": "break",
+    "attack": 0.004,
+    "decay": 0.3,
+    "body": 0.4,
+    "tail": true
+   },
+   "A10": {
+    "name": "hold",
+    "attack": 0.05,
+    "decay": 0.4,
+    "body": 0.5,
+    "sustained": true
+   }
+  },
+  "kindMaterial": {
+   "bouncer": "M4",
+   "stratum": "M3",
+   "pillar": "M3",
+   "mesa": "M3",
+   "moss": "M6",
+   "thicket": "M6",
+   "bloom": "M1"
+  },
+  "blockMaterial": {
+   "WOOD": "M2",
+   "LEAF": "M2",
+   "STONE": "M3",
+   "BRICK": "M3",
+   "BASALT": "M3",
+   "DEEPSTONE": "M3",
+   "BEDROCK": "M3",
+   "SHALE": "M3",
+   "REDROCK": "M3",
+   "SCAR": "M3",
+   "VAULT": "M3",
+   "GLASS": "M5",
+   "GRASS": "M6",
+   "DIRT": "M6",
+   "MOSS": "M6",
+   "ASH": "M6",
+   "SANDSTONE": "M6",
+   "CRYSTAL": "M8",
+   "EMBER": "M7",
+   "WATER": "M9"
+  }
+ },
+ "smell": {
+  "source": "GROK-1B (smell -> color), M3 EE 2869: ten resting classes + S-DANGER as a state overlay only; hex is the class anchor",
+  "classes": {
+   "S-EMBER": {
+    "hex": "#ff5a00",
+    "hue": [
+     21,
+     21
+    ],
+    "degree": 0,
+    "pad": 0
+   },
+   "S-EARTH": {
+    "hex": "#a18264",
+    "hue": [
+     30,
+     30
+    ],
+    "degree": 1,
+    "pad": 1
+   },
+   "S-METAL": {
+    "hex": "#ffa726",
+    "hue": [
+     33,
+     36
+    ],
+    "degree": 2,
+    "pad": 2
+   },
+   "S-STONE": {
+    "hex": "#d9a441",
+    "hue": [
+     39,
+     45
+    ],
+    "degree": 3,
+    "pad": 3
+   },
+   "S-ROT": {
+    "hex": "#d8d8c8",
+    "hue": [
+     60,
+     60
+    ],
+    "degree": 4,
+    "pad": 4
+   },
+   "S-GROWTH": {
+    "hex": "#7fae5a",
+    "hue": [
+     83,
+     94
+    ],
+    "degree": 5,
+    "pad": 5
+   },
+   "S-COLD": {
+    "hex": "#c8d4e0",
+    "hue": [
+     180,
+     210
+    ],
+    "degree": 6,
+    "pad": 6
+   },
+   "S-WATER": {
+    "hex": "#6888e8",
+    "hue": [
+     225,
+     225
+    ],
+    "degree": 7,
+    "pad": 7
+   },
+   "S-GLIMMER": {
+    "hex": "#b8a0ff",
+    "hue": [
+     255,
+     255
+    ],
+    "degree": 8,
+    "pad": 8
+   },
+   "S-SWEET": {
+    "hex": "#f0b8d8",
+    "hue": [
+     326,
+     336
+    ],
+    "degree": 9,
+    "pad": 9
+   },
+   "S-DANGER": {
+    "hex": "#ff2418",
+    "hue": [
+     3,
+     3
+    ],
+    "state": true,
+    "pad": null
+   }
+  },
+  "kindClass": {
+   "husk": "S-EMBER",
+   "bouncer": "S-METAL",
+   "guardian": "S-METAL",
+   "mesa": "S-STONE",
+   "bracehold": "S-STONE",
+   "reach": "S-STONE",
+   "pillar": "S-STONE",
+   "pale": "S-ROT",
+   "moss": "S-GROWTH",
+   "thicket": "S-GROWTH",
+   "undercut": "S-GROWTH",
+   "withe": "S-GROWTH",
+   "flicker": "S-COLD",
+   "stratum": "S-COLD",
+   "wisp": "S-COLD",
+   "smallone": "S-GLIMMER",
+   "bloom": "S-SWEET",
+   "surface": "S-SWEET"
+  },
+  "blockClass": {
+   "STONE": "S-STONE",
+   "BRICK": "S-STONE",
+   "BASALT": "S-STONE",
+   "DEEPSTONE": "S-STONE",
+   "BEDROCK": "S-STONE",
+   "SHALE": "S-STONE",
+   "REDROCK": "S-STONE",
+   "SCAR": "S-STONE",
+   "VAULT": "S-STONE",
+   "DIRT": "S-EARTH",
+   "SANDSTONE": "S-EARTH",
+   "ASH": "S-EARTH",
+   "GRASS": "S-GROWTH",
+   "MOSS": "S-GROWTH",
+   "LEAF": "S-GROWTH",
+   "WOOD": "S-GROWTH",
+   "GLASS": "S-COLD",
+   "CRYSTAL": "S-GLIMMER",
+   "EMBER": "S-EMBER",
+   "WATER": "S-WATER"
+  },
+  "surfaceClass": {
+   "rift": "S-GLIMMER",
+   "frame": "S-GLIMMER",
+   "bore": "S-GLIMMER",
+   "collectible": "S-GLIMMER",
+   "coin": "S-METAL",
+   "credit": "S-METAL"
+  }
+ },
+ "taste": {
+  "source": "GROK-1C (taste -> shape), Q4 + M6 EE 2869: five silhouette families; BEAST's classes are monster:<kind> for every monsterKinds entry",
+  "monsterKinds": [
+   "guardian",
+   "surface",
+   "husk",
+   "bracehold",
+   "flicker",
+   "undercut",
+   "stratum",
+   "thicket",
+   "withe",
+   "bloom",
+   "reach",
+   "pale",
+   "pillar",
+   "mesa",
+   "moss",
+   "bouncer",
+   "smallone",
+   "wisp"
+  ],
+  "silhouetteKeys": {
+   "guardian": "bulk, belly, peg leg, fills a door",
+   "surface": "round belly, small ears",
+   "husk": "near-black, ember seams, ×1.3",
+   "bracehold": "squat, wide, on a terrace plinth",
+   "flicker": "round ears, jointed hands, tail chain",
+   "undercut": "long, low, sunk, scored flank",
+   "stratum": "stacked bands",
+   "thicket": "close vertical strokes",
+   "withe": "hanging strands",
+   "bloom": "open petal planes",
+   "reach": "long, low, level, leading end",
+   "pale": "flat, spread, dust planes",
+   "pillar": "tall, narrow, capital slab",
+   "mesa": "low, wide, flat-topped cap",
+   "moss": "low mat of slabs",
+   "bouncer": "long, striped, spring hindquarters",
+   "smallone": "smallest body, ×0.6",
+   "wisp": "pale plastic brick"
+  },
+  "families": {
+   "ROUND": {
+    "taste": "give, heal, carry",
+    "articulation": "legato",
+    "classes": [
+     "muffin",
+     "gummy",
+     "joy",
+     "flux",
+     "heart-piece",
+     "ee-pill"
+    ]
+   },
+   "POINTED": {
+    "taste": "harm, reach, speed",
+    "articulation": "staccato",
+    "classes": [
+     "lance",
+     "sword",
+     "swift",
+     "bright"
+    ]
+   },
+   "ANGULAR": {
+    "taste": "hold, guard, measure",
+    "articulation": "syncopated",
+    "classes": [
+     "ward",
+     "block",
+     "credit"
+    ]
+   },
+   "FIGURE": {
+    "taste": "a person",
+    "articulation": null,
+    "classes": [
+     "collect",
+     "giver"
+    ]
+   },
+   "BEAST": {
+    "taste": "a thing that hunts",
+    "articulation": "signature",
+    "classes": "monster:<monsterKinds>"
+   }
+  }
+ }
+}
