@@ -79287,6 +79287,96 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW24SOTOSMTA-BEGIN
+// ---------- ROW 24 (EE 4742): F-GAME-51 monster acceleration
+// -- the missing sound (So), touch->sound (To), smell->color (Sm)
+// and taste->shape (Ta) legs, all keyed to ONE quantity: the
+// striking body's speed at the contact strike. Census (PACKET-2,
+// demo333): Si/Ti stand (the continuous kinematics, rendered);
+// M4_ROWS[24] records seam:null -- "the game exposes no per-contact
+// speed at the strike seam". It does now: F-GAME-51's own
+// integrator keeps each body's continuous velocity (m.vx, m.vy, in
+// cells per MONSTER_TICK_MS tick, ceiling-clamped by
+// MONSTER_SPEED_CEILING). The contact strike is checkMonsterContact's
+// landed blow; its speed is the speed the body ARRIVED with -- read
+// at the touch that opens the 350 ms dwell (row24Arrive), because a
+// body pressed against the bubble has its velocity zeroed by the
+// integrator during the dwell, and the recoil kick
+// (_monsterStepBack) rewrites it after. M4_ROWS[24] stays
+// seam:null, byte-identical -- this row seams itself with its own
+// record ROW24_TOUCH (the Row 7/37/63 own-record precedent).
+//   The measure: frac = |v| / MONSTER_SPEED_CEILING (the active
+//   ceiling -- the fastest any body may move), clamped 0..1;
+//   twelfths = round(12 x frac).
+//   So -- the speed's own voice: a falling swish through the shipped
+//   kit.tone, pitched on the realm WHISTLE table extended through
+//   octaves from WHISTLE_BASE_HZ/4 (the scentPadHz construction) at
+//   degree = twelfths -- faster lands higher, louder and longer.
+//   Counted in sfx.stats.accelVoices24. Not the Q2 contactNoise,
+//   not the hurt sound, not another row's seam.
+//   To -- the shipped strike envelope A1 on the striking kind's
+//   material (materialForKind) at force 0.15 + 0.6 x frac, counted
+//   in sfx.stats.r24AccelTouches.
+//   Sm -- what the acceleration is: the striking body's own kind,
+//   scentClassFor(kind), state-marked refused, hex only from
+//   SCENT_CLASSES. Drawn on the striking body's own mesh as its
+//   speed streak (not the Row 55/56/58/59 halos) at the
+//   SCENT_UI_ALPHA_MAX cap for one tick after the strike.
+//   Ta -- shapeRecipe("monster:" + kind) -> family BEAST (the
+//   kind's own silhouette key). Verb FILL: 12 streak segments
+//   trailing behind the body against its velocity, the first
+//   twelfths lit -- the speed's measure in twelfths of the ceiling.
+// Pure: no DOM, no THREE, no clock read.
+const ROW24_SOTOSMTA = { row: 24, legs: "So+To+Sm+Ta",
+  site: "checkMonsterContact: the landed contact strike -- the striking body's arrival speed |(m.vx, m.vy)| read at the touch that opens the dwell (row24Arrive), before _monsterStepBack, as a fraction of MONSTER_SPEED_CEILING: row24Contact sounds the speed's own swish (So) and the A1 touch at speed-keyed force (To); row24StepStreak draws the body's speed streak in its kind's class (Sm) as a BEAST FILL in twelfths (Ta)" };
+const ROW24_TOUCH = { row: 24, action: "A1", forceMin: 0.15, forceSpan: 0.6 }; // DERIVED: the strike envelope; a body at rest still touches (0.15), one at the ceiling strikes at 0.75
+function row24ContactSpeed(m) {
+  if (!m) return 0;
+  const vx = Number(m.vx), vy = Number(m.vy);
+  if (!isFinite(vx) || !isFinite(vy)) return 0;
+  return Math.hypot(vx, vy);
+}
+function row24ScentClass(kind) {
+  const cls = scentClassFor(kind);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row24VoiceHz(twelfths) {
+  const k = Math.max(0, Math.min(12, Math.floor(Number(twelfths) || 0)));
+  const n = WHISTLE_SEMITONES.length;
+  const semi = WHISTLE_SEMITONES[k % n] + 12 * Math.floor(k / n);
+  return (WHISTLE_BASE_HZ / 4) * Math.pow(2, semi / 12);
+}
+function row24ContactFrame(kind, speed, ceiling, dirX, dirZ) {
+  const rec = shapeRecipe("monster:" + kind, {});
+  if (!rec) return null;
+  const c = Number(ceiling), s = Number(speed);
+  if (!isFinite(c) || !(c > 0) || !isFinite(s) || s < 0) return null;
+  const frac = Math.min(1, s / c);
+  const twelfths = Math.round(12 * frac);
+  const cls = row24ScentClass(kind);
+  let dx = Number(dirX) || 0, dz = Number(dirZ) || 0;
+  const dl = Math.hypot(dx, dz);
+  if (dl > 1e-9) { dx /= dl; dz /= dl; } else { dx = 0; dz = 0; }
+  return { row: 24, kind, classId: "monster:" + kind, family: rec.family, silhouetteKey: rec.silhouetteKey || null, verb: "FILL",
+    speed: s, ceiling: c, frac, twelfths, segments: 12, fill: twelfths / 12, dirX: dx, dirZ: dz,
+    material: materialForKind(kind), force: ROW24_TOUCH.forceMin + ROW24_TOUCH.forceSpan * frac,
+    hz: row24VoiceHz(twelfths), peak: 0.04 + 0.08 * frac, decay: 0.10 + 0.18 * frac,
+    scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null, alpha: cls ? SCENT_UI_ALPHA_MAX : 0 };
+}
+function playRow24Voice(kit, f) {
+  if (!kit || typeof kit.tone !== "function" || !f) return null;
+  kit.tone(f.hz, { type: "triangle", peak: f.peak, decay: f.decay, slide: -f.hz * 0.4 * f.frac });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.accelVoices24 = (kit.stats.accelVoices24 || 0) + 1;
+  return f.hz;
+}
+function playRow24Touch(kit, f) {
+  if (!kit || typeof kit.impactSound !== "function" || !f) return null;
+  const r = kit.impactSound(f.material, ROW24_TOUCH.action, f.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r24AccelTouches = (kit.stats.r24AccelTouches || 0) + 1;
+  return r;
+}
+// ROW24SOTOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -89610,6 +89700,7 @@ function syncMonsterMeshes(dt) {
       } else {
         mesh.rotation.y = Math.atan2(state.pos.x - p.x, state.pos.z - p.z) - Math.PI / 2;
       }
+      row24StepStreak(m, mesh, now); // ROW24 (EE 4742): the striking body's speed streak, for one tick after a landed contact strike
       mesh.rotation.z = sfPose.tilt; // F-GAME-95: the tilt half of the reaction — 0 at rest, so the mesh settles exactly back (sfPose is this frame's strikeFlinchPose)
       // F-GAME-97 STANCE: an engaged thing stands to fight — leaned
       // toward the fox (the mesh's front is +x local, so the lean is
@@ -92072,6 +92163,69 @@ function stepGuardianSlam(now) {
   }
 }
 
+// ROW24-RUNTIME-BEGIN
+// ROW 24 (EE 4742): the contact strike's speed, sounded and drawn
+// on the striking body's own mesh. row24Contact rides
+// checkMonsterContact's landed-blow branch (the speed sampled by
+// row24Arrive at the touch that opens the dwell); row24StepStreak rides syncMonsterMeshes
+// beside the facing write and draws the streak for one monster
+// tick. Frames recorded in row24ContactLast (accelShape24 hook).
+var row24ContactLast = null;
+const row24Flash = new Map(); // monster id -> { f, at }
+const row24Arrival = new Map(); // monster id -> { speed, vx, vy } at the touch that opened its current dwell
+function row24Arrive(m) {
+  row24Arrival.set(m.id, { speed: row24ContactSpeed(m), vx: Number(m.vx) || 0, vy: Number(m.vy) || 0 });
+}
+function row24Contact(m, speed, dirX, dirZ) {
+  const f = row24ContactFrame(m.kind, speed, MONSTER_SPEED_CEILING, dirX, dirZ);
+  if (!f) return null;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  playRow24Voice(kit, f);
+  playRow24Touch(kit, f);
+  row24Flash.set(m.id, { f, at: performance.now() });
+  row24ContactLast = f;
+  return f;
+}
+function row24BuildStreak() {
+  const g = new THREE.Group();
+  const segs = [];
+  for (let i = 0; i < 12; i++) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.15),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+    seg.position.set(0, 0, 0.45 + i * 0.18); // trailing away from the body along local +z
+    g.add(seg); segs.push(seg);
+  }
+  g.userData.segs = segs;
+  g.position.y = 0.9; // a body's centre (the ROW56_HALO_Y measure)
+  g.visible = false;
+  return g;
+}
+function row24StepStreak(m, mesh, now) {
+  const fl = row24Flash.get(m.id);
+  const u = mesh.userData;
+  const age = fl ? now - fl.at : Infinity;
+  if (!fl || age < 0 || age >= MONSTER_TICK_MS || fl.f.hex === null) {
+    if (fl && age >= MONSTER_TICK_MS) row24Flash.delete(m.id);
+    if (u.row24Streak) u.row24Streak.visible = false;
+    return null;
+  }
+  const f = fl.f;
+  if (!u.row24Streak) { u.row24Streak = row24BuildStreak(); mesh.add(u.row24Streak); }
+  // the streak trails against the velocity; at rest it lies back along the line from the fox
+  let tx = -f.dirX, tz = -f.dirZ;
+  if (!tx && !tz) { const p = monsterWorldPos(m); tx = p.x - state.pos.x; tz = p.z - state.pos.z; }
+  u.row24Streak.rotation.y = Math.atan2(tx, tz) - mesh.rotation.y;
+  const k = 1 - age / MONSTER_TICK_MS;
+  const segs = u.row24Streak.userData.segs;
+  for (let i = 0; i < segs.length; i++) {
+    segs[i].material.color.setHex(f.hex);
+    segs[i].material.opacity = (i < f.twelfths ? f.alpha : f.alpha * 0.35) * k; // lit to the FILL of the speed; the rest faint; the tick fades it
+  }
+  u.row24Streak.visible = true;
+  return f;
+}
+// ROW24-RUNTIME-END
+
 function checkMonsterContact() {
   if (state.dead) return;
   for (const m of sub.monsters) {
@@ -92114,8 +92268,9 @@ function checkMonsterContact() {
       // (The guardian encounter above has already begun at the
       // touch itself — the hint stands while the blow gathers.)
       const dwellSince = contactDwell.get(m.id);
-      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); continue; }
+      if (dwellSince === undefined) { contactDwell.set(m.id, performance.now()); if (typeof row24Arrive === "function") row24Arrive(m); continue; } // ROW24 (EE 4742): the speed the body ARRIVED with, at the touch that opens the dwell (pressed against the bubble, the integrator zeroes it before the blow lands)
       if (performance.now() - dwellSince < 350) continue;
+      const r24A = typeof row24Arrival !== "undefined" ? row24Arrival.get(m.id) : null; // ROW24 (EE 4742): the strike's speed is the speed the body arrived with at this contact (sampled at the dwell's first touch), never the recoil-rewritten velocity
       hurtPlayer(monsterActionDamage(m, 2), p, m.kind === "guardian"
         ? "The guardian reaches you. Strike it back — click, or F."
         : null, { id: m.id, kind: m.kind });
@@ -92126,6 +92281,7 @@ function checkMonsterContact() {
                      y: Math.sign(m.gy - cellOfBlock(Math.floor(state.pos.z))) || 0 };
       sub._monsterStepBack(m, away); // EE 1034 (item 3): one step back, not three — the pressure stays on
       if (state.hp < before) {
+        if (typeof row24Contact === "function") row24Contact(m, r24A ? r24A.speed : 0, r24A ? r24A.vx : 0, r24A ? r24A.vy : 0); // ROW24 (EE 4742): the landed blow's speed -- its own swish (So), A1 touch at speed-keyed force (To), the streak in the kind's class as a BEAST FILL (Sm+Ta)
         // The spoken line is for a hit that LANDS. (Playtest 1 /
         // Will, 2026-11-22: the beat used to fire on every contact
         // attempt — dozens of repeats of the same line in one
@@ -103803,6 +103959,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  accelShape24: () => row24ContactLast || null, // ROW24 (EE 4742): the So+To+Sm+Ta frame the last contact strike's speed resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
