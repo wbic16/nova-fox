@@ -80984,6 +80984,71 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
 }
 // ROW75SOTOSMTATI-END
 
+// ROW32SMTA-BEGIN
+// ---------- ROW 32 (EE 4729): Slope-probe hardening -- the
+// missing smell->colour (Sm) and taste->shape (Ta) legs on
+// the #sloperecord panel. Census (EE 3080, PACKET-1): Si
+// ba2SlopeLook stands #sloperecord at the viewport look seam;
+// So sfx.travelSound("rift", {preview}) and To
+// sfx.impactSound(M8, A8, 0.3) at the same look. Sm and Ta
+// were data-only: ba2SlopeRecipe carries accent "S-GLIMMER"
+// and shapeFamily "ANGULAR", but q6RenderLines draws only the
+// lines -- no class colour, no form ever reached the panel.
+//   Sm -- the panel's subject is the rift slope: every line
+//   is a rift walked (or not) up a measured rise. The class
+//   resolves through GROK-1B's own surface table,
+//   scentSurfaceClass("rift") = S-GLIMMER, and must agree with
+//   the recipe's own accent (the row's data names the same
+//   class -- colour does not lie); hex only from SCENT_CLASSES,
+//   state-marked classes refused (S-DANGER is never a resting
+//   class, so an unproven walk does NOT turn the panel red).
+//   Drawn as the panel border and the glyph fill through
+//   scentUiAccent (the <= 0.35 UI-accent cap: a border, never
+//   a panel fill).
+//   Ta -- the recipe's family, ANGULAR (hold, guard,
+//   MEASURE), through the M6 resolver itself:
+//   shapeRecipe("credit", {twelfths}) -> shield-hex. The
+//   measure is the slope reading the record carries: the
+//   walks proven walkable, one twelfth each (the record keeps
+//   at most twelve walks -- ba2NoteSlope's own cap -- so a
+//   full record of proven walks is a full hex). Verb FILL
+//   while the latest walk was proven; NOTCH (GROK-1C: stale,
+//   behind, OWED) when the latest walk was not proven -- the
+//   proof is owed. No sixth verb; SPLIT (broken) is refused:
+//   an unproven walk breaks nothing, it only leaves the proof
+//   outstanding.
+// Pure (no DOM, no sfx): callers supply the descriptor and
+// the slopes as the record holds them. No slope, realm or
+// probe number moves -- the facts are read, never written.
+const ROW32_SMTA = { row: 32, legs: "Sm+Ta",
+  site: "the #sloperecord panel ba2SlopeLook stands at the viewport look seam: useViewport calls row32SlopeDraw right after ba2SlopeLook() (and syncViewports after its ba2RenderSlopeRecord re-read); row32RenderSlope wears the rift class on the panel border and draws the slope32 shield-hex glyph from row32SlopeShapeFrame" };
+const ROW32_RECORD_CAP = 12; // ba2NoteSlope keeps the latest twelve walks (KEPT): one twelfth per proven walk
+function row32SlopeScentClass(desc) {
+  const d = desc && typeof desc === "object" ? desc : null;
+  if (!d || d.row !== 32) return null;
+  const cls = scentSurfaceClass("rift");
+  if (!cls || cls !== d.accent) return null;
+  return Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row32SlopeShapeFrame(desc, slopes) {
+  const cls = row32SlopeScentClass(desc);
+  if (!cls) return null;
+  const list = Array.isArray(slopes) ? slopes.filter((s) => s && typeof s === "object") : [];
+  const walked = list.length;
+  const proven = list.filter((s) => s.crossed === true).length;
+  const latest = walked ? list[walked - 1] : null;
+  const twelfths = Math.max(0, Math.min(12, proven)); // 12 = ROW32_RECORD_CAP, inlined: syncViewports may draw the panel during init, before this block's consts run
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive || rec.family !== desc.shapeFamily) return null;
+  const owed = !!latest && latest.crossed !== true;
+  return { verb: owed ? "NOTCH" : "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments, twelfths,
+    walked, proven, latestRise: latest && Number.isFinite(+latest.rise) ? +latest.rise : null,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex };
+}
+// ROW32SMTA-END
+
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -95831,6 +95896,7 @@ function syncViewports() {
   q6RenderDeathRecord(); // Q6 (EE 2518): the golden pane's record is re-read at every sync (design s.4.2)
   ba3RenderSandWork(); // BA-3 (EE 3007): the sand-work counter is re-read at every sync too
   ba2RenderSlopeRecord(); // BA-2 (EE 3007): the slope record is re-read at every sync too
+  row32SlopeDraw(); // ROW32 (EE 4729): its class and form re-read with it
   const list = viewportList(identity, !!identity.rescue);
   const places = viewportPlacements(list.length);
   const cy = surfaceStandY("workshop", 8, 8) + 1.55;
@@ -95911,6 +95977,7 @@ function useViewport(vm) {
   const view = viewportLookView(identity, vm.vp);
   state.viewportLook = { vp: vm.vp, view };
   ba2SlopeLook(); // BA-2 (EE 3007): row 32 — the slope record stands at the look seam
+  row32SlopeDraw(); // ROW32 (EE 4729): the slope record's own Sm+Ta drawn on the panel the look just stood
   if (vm.vp.golden) { q6RenderDeathRecord(); const dr = $("deathrecord"); if (dr) dr.style.display = "block"; } // Q6 (EE 2518): the record stands beside the held instant while the golden look stands
   ba3ShowSandWork(true); // BA-3 (EE 3007): the sand-work counter stands while a Workshop look stands
   buildPortalView({ type: "realm", realmId: view.realmId });
@@ -96195,6 +96262,66 @@ function row114StepTextScale(now) {
   return row114TextScaleFrame;
 }
 // ROW114-RUNTIME-END
+
+// ROW32-RUNTIME-BEGIN
+// ROW 32 (EE 4729): the slope record's own class and form,
+// drawn on #sloperecord. row32SlopeDraw -> row32RenderSlope is
+// called in useViewport on the line after the shipped
+// ba2SlopeLook() (the look that stands the panel), and in
+// syncViewports after the shipped ba2RenderSlopeRecord() (the
+// re-read every viewport sync makes). The BA-2 renderer region
+// itself stays byte-identical (PIN-R14-4 freezes it). It sets the panel border to the rift class
+// through scentUiAccent (dataset.row32scent names the class)
+// and keeps one slope32 glyph at the panel's foot: a
+// shield-hex box whose fill rises one twelfth per proven walk
+// in the class accent, with a notch cut from its top corner
+// while the latest walk's proof is owed (dataset shapeFamily /
+// shapeVerb / primitive / twelfths / scentClass). The frame is
+// recorded in row32SlopeShapeLast and exposed by the
+// slopeShape32 play hook.
+var row32SlopeShapeLast;
+function row32RenderSlope(desc, slopes) {
+  const frame = row32SlopeShapeFrame(desc, slopes);
+  row32SlopeShapeLast = frame;
+  if (!frame || typeof document === "undefined") return frame;
+  const el = typeof $ === "function" ? $("sloperecord") : null;
+  if (!el || !el.appendChild) return frame;
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  el.dataset.row32scent = frame.scentClass;
+  if (acc) el.style.borderColor = acc;
+  let g = el.querySelector ? el.querySelector(".slope32-glyph") : null;
+  if (!g) {
+    g = document.createElement("div");
+    g.className = "slope32-glyph";
+    g.style.cssText = "position:relative;width:22px;height:24px;margin-top:6px;pointer-events:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(207,224,255,0.12);";
+    const fillEl = document.createElement("div");
+    fillEl.className = "slope32-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    const notch = document.createElement("div");
+    notch.className = "slope32-notch";
+    notch.style.cssText = "position:absolute;right:0;top:0;width:9px;height:9px;background:rgba(0,8,20,0.95);";
+    g.appendChild(notch);
+    el.appendChild(g);
+  }
+  g.dataset.shapeFamily = frame.family;
+  g.dataset.shapeVerb = frame.verb;
+  g.dataset.primitive = frame.primitive;
+  g.dataset.twelfths = String(frame.twelfths);
+  g.dataset.scentClass = frame.scentClass;
+  const fillEl = g.querySelector(".slope32-fill");
+  if (fillEl) {
+    if (acc) fillEl.style.background = acc;
+    fillEl.style.height = `${Math.round(frame.fill * 100)}%`;
+  }
+  const notch = g.querySelector(".slope32-notch");
+  if (notch) notch.style.display = frame.verb === "NOTCH" ? "block" : "none";
+  return frame;
+}
+function row32SlopeDraw() { // ROW32: read the slope record as the panel's re-read does, and draw its class and form
+  return row32RenderSlope(surfaceRecipe("sloperecord", null), Array.isArray(ba2SlopeLog) ? ba2SlopeLog.slice() : []);
+}
+// ROW32-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -104313,6 +104440,7 @@ window.NOVA_FOX3 = {
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
   textScaleShape114: () => row114TextScaleShapeLast || null, // ROW114 (EE 4193): the Sm+Ta frame the last text-scale application resolved, readable in play
   textScaleTime114: () => row114TextScaleTimeLast || null, // ROW114 (EE 4193): the Ti frame -- the text scale's own applications record, readable in play
+  slopeShape32: () => row32SlopeShapeLast || null, // ROW32 (EE 4729): the Sm+Ta frame the slope record last drew, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
