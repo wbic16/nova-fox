@@ -6302,6 +6302,7 @@ const music = {
   _doAudible(want, fade) {
     const prev = this.audibleState;
     this.audibleState = want;
+    if (prev !== want && typeof row120MusicAnswer === "function") row120MusicAnswer(want); // ROW120 (EE 4758): the music answers the event -- its subject's touch, class and form (typeof-guarded, the shipped idiom)
     if (prev !== want) this.setSlotLevel(prev, 0, fade);
     if (want === "BASE") this.playBase(state.realm, fade);
     else if (want === "TRANSIT") {
@@ -6516,6 +6517,81 @@ function row7MusicTransition(st) {
   return frame;
 }
 // ROW7-RUNTIME-END
+
+// ROW120-RUNTIME-BEGIN
+// ROW 120 (EE 4758): the event the music answers, felt, smelled and
+// shaped. row120MusicAnswer runs from music._doAudible at the audible
+// swap; it reads the event's subject (the aggro monster by battleStep's
+// own predicate, the ground block under the fox), sounds the touch and
+// opens the mark in #musictint's lower-right corner. row120StepMusic
+// (animate()) fills the mark one twelfth per bar of the state's music
+// and takes it down when the state stops playing. Read-only: no music,
+// battle or monster state is written. Frames in row120MusicLast
+// (musicEvent120).
+var row120MusicLast = null;
+let row120Cur = null, row120Mark = null;
+function row120AggroKind() {
+  let best = null, bd = Infinity;
+  try {
+    for (const m of sub.monsters) {
+      if (!m.alive || m.realmId !== state.realm || m.kind === "wisp" || (!m.engaged && !m.aggro)) continue;
+      const p = monsterWorldPos(m);
+      const d = (p.x - state.pos.x) ** 2 + (p.z - state.pos.z) ** 2;
+      if (d <= 144 && d < bd) { bd = d; best = m.kind; } // battleStep's own 12-block predicate
+    }
+  } catch (e) { return null; }
+  return best;
+}
+function row120GroundName() {
+  try {
+    const gx = Math.floor(state.pos.x), gz = Math.floor(state.pos.z);
+    const id = baseBlockAt(sub, state.realm, gx, sub.groundHeightAt(state.realm, gx, gz), gz);
+    return Object.keys(BLOCK).find((k) => BLOCK[k] === id) || null;
+  } catch (e) { return null; }
+}
+function row120DrawMark(f) {
+  const host = typeof $ === "function" ? $("musictint") : null;
+  if (!host || !host.appendChild) return;
+  let mk = row120Mark;
+  if (!mk || mk.parentNode !== host) {
+    mk = document.createElement("div");
+    mk.id = "music-event120";
+    mk.setAttribute("aria-hidden", "true");
+    mk.style.cssText = "position:absolute;right:10px;bottom:10px;width:26px;height:26px;pointer-events:none;box-sizing:border-box;overflow:hidden;display:none";
+    host.appendChild(mk);
+    row120Mark = mk;
+  }
+  if (!f) { mk.style.display = "none"; return; }
+  mk.style.borderRadius = f.family === "BEAST" ? "50% 50% 18% 18%" : "2px"; // BEAST: a hunched body; ANGULAR: the block's square
+  mk.style.border = `2px solid ${f.accent}`;
+  mk.style.background = `linear-gradient(to top, ${f.accent} 0% ${f.fillPct}%, transparent ${f.fillPct}% 100%)`;
+  mk.style.display = "block";
+}
+function row120Subject(st) {
+  if (st === "FIGHT") return { kind: row120AggroKind() };
+  if (st === "TRANSIT" || st === "EXPLORE") return { ground: row120GroundName() };
+  return {};
+}
+function row120MusicAnswer(st) {
+  const subject = row120Subject(st);
+  const f = row120EventFrame(st, subject, 0);
+  row120Cur = f ? { st, subject } : null;
+  row120MusicLast = f;
+  row120DrawMark(f);
+  if (f) playRow120Touch(typeof sfx !== "undefined" ? sfx : null, f);
+  return f;
+}
+function row120StepMusic(now) {
+  if (!row120Cur) return null;
+  if (typeof music === "undefined" || music.audibleState !== row120Cur.st) { row120Cur = null; row120DrawMark(null); return null; }
+  const grid = typeof music.gridForSlot === "function" ? music.gridForSlot(row120Cur.st) : null;
+  const bars = Math.min(12, Math.max(0, Math.floor((grid && grid.barIndex) || 0)));
+  if (row120MusicLast && row120MusicLast.twelfths === bars) return row120MusicLast;
+  const f = row120EventFrame(row120Cur.st, row120Cur.subject, bars);
+  if (f) { row120MusicLast = f; row120DrawMark(f); }
+  return f;
+}
+// ROW120-RUNTIME-END
 
 // ================= MUSIC SHIFT (MW-3, EE 1327; ported onto the
 // loop's canonical 969e9c3 engine, EE 1329+) =================
@@ -8193,6 +8269,92 @@ function playRow30Voice(kit, kind, count) {
   return r;
 }
 // ROW30SOSMTA-END
+// ROW120TOSMTA-BEGIN
+// ---------- ROW 120 (EE 4758): F-GAME-144 music flows with events --
+// the missing touch->sound (To), smell->color (Sm) and taste->shape
+// (Ta) legs, keyed to ONE act: the music ANSWERING a game event --
+// the audible swap in music._doAudible (prev !== want), which for a
+// fight or the boss lands on the outgoing track's bar line (the
+// planBarSwap downbeat) and for the tunnel walk or exploration on
+// the crossfade's start. Census (PACKET-6, demo333): Si/So -- the
+// music machine itself (music.js musicResolveStateEx: BOSS > FIGHT >
+// TRANSIT > EXPLORE > BASE, the four event tracks); Ti -- its timing
+// (exploration only after > MUSIC_EXPLORE_AFTER_S of continuous
+// travel). All untouched and only READ here; music.js is not edited.
+// M4_ROWS[120] / M4B_ASSIGN[120] stay seam:null (their recorded why:
+// "no downbeat-contact event distinct from the events' own seams") --
+// this row seams itself with its own record ROW120_TOUCH (the Row
+// 7/24/37/63/68/86/90/97 own-record precedent).
+//   Not Row 7: Row 7 (EE 4173) wears ONE class (the frame's
+//   S-GLIMMER) and the state's Q5 weight on EVERY curState change in
+//   tick(), with one glimmer touch. Row 120 is the EVENT the music
+//   answers: each state names its own subject, and the legs are that
+//   subject's, at the audible answer, not the resolved state.
+//     BOSS    -> the guardian           (kind "guardian")
+//     FIGHT   -> the monster whose aggro raised the fight (kind)
+//     TRANSIT -> the tunnel walked      (the bore; the ground underfoot)
+//     EXPLORE -> the ground walked past ten seconds (its block)
+//     BASE    -> no event: the realm's own track returns; no legs,
+//                and the mark leaves.
+//   To -- the downbeat contact on the subject's own material: a fight's
+//   foe through materialForKind, A4 (the beat set down on its body);
+//   a walk's ground through materialForBlockName, A8 (the step the
+//   music answers). Force 0.35. Counted in sfx.stats.r120Touches.
+//   Sm -- the subject's own class through GROK-1B: scentClassFor(kind)
+//   for a foe (the guardian S-METAL, a husk S-EMBER ...),
+//   scentSurfaceClass("bore") for the tunnel (S-GLIMMER), and
+//   scentClassForBlock(ground) for exploration (grass S-GROWTH, stone
+//   S-STONE ...). State-marked refused; hex only from SCENT_CLASSES;
+//   accent through scentUiAccent at the SCENT_UI_ALPHA_MAX cap.
+//   Ta -- the subject's own form: shapeRecipe("monster:" + kind) ->
+//   BEAST for a foe; shapeRecipe("block") -> ANGULAR for the ground
+//   walked. Verb FILL through the credit resolver, its twelfths the
+//   bars this state's music has played since it answered (the slot's
+//   own bar clock, gridForSlot -> barIndex), one twelfth a bar, capped
+//   at twelve: the mark fills as the event's music runs on.
+//   Drawn as the music's event mark in the #musictint frame (its
+//   lower-RIGHT corner; Row 7's glyph stands lower-left), shown only
+//   while the answered state plays.
+// Pure: no DOM, no clock read.
+const ROW120_TOSMTA = { row: 120, legs: "To+Sm+Ta",
+  site: "music._doAudible, at the audible state swap (prev !== want -- the bar-line downbeat for FIGHT/BOSS): row120MusicAnswer resolves the event the music answers (BOSS the guardian, FIGHT the aggro monster, TRANSIT the tunnel's bore and ground, EXPLORE the ground walked), sounds ROW120_TOUCH on its material (To) and opens the event mark in #musictint in its GROK-1B class (Sm); row120StepMusic in animate() FILLs the mark one twelfth per bar of that state's music (Ta)" };
+const ROW120_TOUCH = { row: 120, foeAction: "A4", walkAction: "A8", force: 0.35 };
+const ROW120_BORE_SURFACE = "bore"; // GROK-1B's surface entry for the tunnel: S-GLIMMER
+function row120Clean(cls) {
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row120EventFrame(st, subject, bars) {
+  const sb = subject && typeof subject === "object" ? subject : {};
+  let cls = null, shape = null, material = null, action = null, who = null;
+  if (st === "BOSS" || st === "FIGHT") {
+    const kind = st === "BOSS" ? "guardian" : sb.kind;
+    if (typeof kind !== "string" || !kind) return null;
+    shape = shapeRecipe("monster:" + kind, {});
+    cls = row120Clean(scentClassFor(kind));
+    material = materialForKind(kind); action = ROW120_TOUCH.foeAction; who = kind;
+  } else if (st === "TRANSIT" || st === "EXPLORE") {
+    const ground = typeof sb.ground === "string" && sb.ground ? sb.ground : null;
+    shape = shapeRecipe("block", {});
+    cls = row120Clean(st === "TRANSIT" ? scentSurfaceClass(ROW120_BORE_SURFACE) : scentClassForBlock(ground));
+    material = materialForBlockName(ground || ""); action = ROW120_TOUCH.walkAction; who = st === "TRANSIT" ? ROW120_BORE_SURFACE : ground;
+  } else return null; // BASE (or anything else): no event answered
+  if (!shape || !cls) return null;
+  const twelfths = Math.max(0, Math.min(12, Math.floor(Number(bars) || 0)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { row: 120, state: st, subject: who, verb: "FILL", family: shape.family, primitive: shape.primitive,
+    silhouetteKey: shape.silhouetteKey || null, twelfths, fill: rec.fill, filledSegments: rec.filledSegments, fillPct: Math.round(100 * twelfths / 12),
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, accent: scentUiAccent(cls, SCENT_UI_ALPHA_MAX),
+    material, action, force: ROW120_TOUCH.force };
+}
+function playRow120Touch(kit, f) {
+  if (!kit || typeof kit.impactSound !== "function" || !f) return null;
+  const r = kit.impactSound(f.material, f.action, f.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r120Touches = (kit.stats.r120Touches || 0) + 1;
+  return r;
+}
+// ROW120TOSMTA-END
+
 
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
@@ -32505,6 +32667,7 @@ function animate() {
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
+  row120StepMusic(now); // ROW120 (EE 4758): the music's event mark FILLs one twelfth per bar of the answered state's music; it leaves when that state stops playing
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
   row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
@@ -33954,6 +34117,7 @@ window.NOVA_FOX3 = {
   musicTouch7: () => row7MusicTouchLast || null, // ROW7 (EE 4730): the transition touch as last sounded (from, to, motion, force), readable in play
   joyRescue29: () => row29RescueShapeLast || null, // ROW29 (EE 4731): the Sm+Ta frame Joy's rescue pull last drew on her ring, readable in play
   bubbleShape30: () => row30BubbleShapeLast || null, // ROW30 (EE 4737): the Sm+Ta frame the bubble's kept-clear cell last drew, readable in play
+  musicEvent120: () => row120MusicLast || null, // ROW120 (EE 4758): the To+Sm+Ta frame of the event the music last answered, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   gateShape9: () => row9GateShapeLast || null, // ROW9 (EE 4732): the Sm+Ta frame the gate's opening last drew, readable in play
   gateStage9: () => row9GateStageLast || null, // ROW9 (EE 4732): the Ti frame -- the gate's staged opening, readable in play
