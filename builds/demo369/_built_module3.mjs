@@ -83000,7 +83000,8 @@ function initThree() {
   buildSky();
   applyRealmSky();
   window.addEventListener("resize", onResize);
-  row75GridInit(); // ROW75 (EE 4193): the landscape + viewport grid form's own conditions get their change listeners (first read records only)  onResize();
+  row75GridInit(); // ROW75 (EE 4193): the landscape + viewport grid form's own conditions get their change listeners (first read records only)
+  onResize(); // ROW75 (EE 4766): restored to its own statement -- the EE 4193 insertion had folded it into the comment above, so the boot never sized the renderer to the stage (camera aspect 1) until the first resize
   renderer.setAnimationLoop(animate);
 }
 
@@ -84021,6 +84022,7 @@ function onResize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+  if (typeof row75GridStand === "function") row75GridStand(); // ROW75 (EE 4766): the grid mark's FILL follows the viewport height inside one answer (silent)
 }
 
 // ---------- chunk store: generate, mesh, rebuild ---------------------------
@@ -93975,7 +93977,30 @@ function row75GridInit() {
     else if (mql.addListener) mql.addListener(row75GridFire);
   }
   row75Seen = row75GridRead(); // the first read only records the standing form
+  row75GridStand(); // ROW75 (EE 4766): ...and shows it, silently -- the Sm+Ta mark stands from load while the landscape answer stands
   return row75Seen;
+}
+// ROW75 (EE 4766): the standing form, drawn without an edge. The mark
+// (S-COLD ring + FILL) is the grid's answer; it must stand while the
+// answer stands -- from the first read, not only after the first
+// rotation -- and its FILL is the viewport height's share of the
+// panel block's 700 px, so a resize inside one answer re-fills it.
+// Silent: no So/To, no record renewal (those stay row75GridFire's, at
+// the conditions' own edges). When a condition edge is pending (the
+// resize arrived before its matchMedia change event), it defers to
+// row75GridFire so the edge keeps its sound.
+function row75GridStand() {
+  const cur = row75GridRead();
+  if (!cur || !row75Seen || cur.land !== row75Seen.land || cur.grid !== row75Seen.grid) return null;
+  const frame = row75GridFrame(cur.land, cur.grid, cur.h);
+  if (!frame) return null;
+  if (row75GridFrameNow && row75GridFrameNow.land === frame.land && row75GridFrameNow.grid === frame.grid &&
+      row75GridFrameNow.twelfths === frame.twelfths) return row75GridFrameNow;
+  row75GridFrameNow = frame;
+  const time = row75StartedAt === null ? null
+    : row75GridTimeFrame(row75StartedAt, row75Engages, row75Releases, row75EdgeAt, Date.now(), typeof epochEE === "function" ? epochEE : null);
+  row75RenderGrid(frame, time);
+  return frame;
 }
 function row75RenderGrid(frame, time) {
   row75GridShapeLast = frame;
