@@ -7837,6 +7837,84 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW126SOSMTA-BEGIN
+// ---------- ROW 126 (EE 4760): Gameplay #3, the mouse auto-capture
+// cut leg -- the missing sound (So), smell->color (Sm) and
+// taste->shape (Ta) legs, keyed to ONE act: the auto-capture's HOLD,
+// from the moment movement intent locks the pointer to the stillness
+// cut that lets it go. Census (PACKET-6, demo333): Si --
+// autoCaptureStep locks on movement intent and the view follows the
+// mouse; To -- m4CaptureContact's cause==="auto" branch, m4Touch(126)
+// (WOOD A4); Ti -- AUTO_CAPTURE_RELEASE_MS 750 ms stillness release,
+// cooldown 1300 ms, retry 500 ms. All untouched and only READ here.
+// The capture edge's m5Seam(85,"ui","press") is row 85's voice and
+// m5Seam(126,"own") is a silent counter: neither is this row's So.
+// Row 85 (EE 4079) draws a centred cube glyph that FILLs with the
+// session's capture COUNT and fades over 750 ms after the lock; that
+// is the lock's tally, not the hold, and it is not touched here.
+//   So -- the hold voiced at both ends, so the act is not half-voiced:
+//   at the lock, two sine notes a major third UP (the WOOD body's
+//   third partial, M2 bodyHz x 3, then x 5/4); at the stillness cut
+//   (the auto-release itself, autoCap.autoUnlock consumed in
+//   pointerlockchange), the same third DOWN, softer -- the hold let
+//   go. Only for a hold the "auto" cause took. Counted in
+//   sfx.stats.autoLocks126 / sfx.stats.autoReleases126.
+//   Sm -- the hold's subject is the one its touch already names:
+//   M4_ROWS[126]'s WOOD (blockname:WOOD). GROK-1B's block table names
+//   WOOD S-GROWTH, so the mark resolves scentClassForBlock("WOOD") --
+//   the same class row 85's lock wears, because it is the same capture
+//   contact (colour does not lie). State-marked refused; hex only from
+//   SCENT_CLASSES; accent through scentUiAccent at the cap. Drawn on
+//   the hold's OWN mark: a bar above the crosshair, shown while the
+//   auto-capture holds and gone at the release (row 85's glyph sits
+//   over the crosshair and fades on its own clock).
+//   Ta -- shapeRecipe("block") -> ANGULAR ("hold, guard, measure": the
+//   capture holds the pointer), verb FILL keyed through the credit
+//   resolver. The quantity is the hold's own: the stillness elapsed
+//   toward the auto-release (now - autoCap.stillSince while locked;
+//   0 while the fox moves or a mouse-use hold stands), in twelfths of
+//   AUTO_CAPTURE_RELEASE_MS. The bar fills as the player stands
+//   still; at 12/12 the cut comes; moving again empties it.
+// Pure: no DOM, no clock read; the caller supplies the window.
+const ROW126_SOSMTA = { row: 126, legs: "So+Sm+Ta",
+  site: "the auto-capture hold: m4CaptureContact's cause==='auto' branch fires row126LockFire (lock voice, the hold's bar above the crosshair in scentClassForBlock('WOOD') = S-GROWTH); row126StepHold in animate() FILLs the bar with the stillness elapsed toward AUTO_CAPTURE_RELEASE_MS (autoCap.stillSince); pointerlockchange's consumed autoCap.autoUnlock fires row126ReleaseFire (the release voice) and the bar goes" };
+const ROW126_BLOCK = "WOOD"; // M4_ROWS[126]'s own material (blockname:WOOD)
+function row126ScentClass() {
+  const c = scentClassForBlock(ROW126_BLOCK);
+  return c && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, c) && !SCENT_CLASSES[c].state ? c : null;
+}
+function row126Twelfths(stillMs, windowMs) {
+  const w = Number(windowMs) || 0, s = Math.max(0, Number(stillMs) || 0);
+  if (!(w > 0)) return 0;
+  return Math.min(12, Math.floor(12 * s / w));
+}
+function row126HoldFrame(stillMs, windowMs) {
+  const cls = row126ScentClass();
+  const shape = shapeRecipe("block", {});
+  if (!cls || !shape) return null;
+  const twelfths = row126Twelfths(stillMs, windowMs);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const m = IMPACT_MATERIALS[materialForBlockName(ROW126_BLOCK)];
+  const lo = m.bodyHz * 3, hi = lo * 5 / 4;
+  return { row: 126, verb: "FILL", family: shape.family, primitive: shape.primitive,
+    stillMs: Math.max(0, Number(stillMs) || 0), windowMs: Number(windowMs) || 0, twelfths, fill: rec.fill, filledSegments: rec.filledSegments, fillPct: Math.round(100 * twelfths / 12),
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, accent: scentUiAccent(cls, SCENT_UI_ALPHA_MAX),
+    lock: [{ hz: lo, delay: 0 }, { hz: hi, delay: 0.07 }], release: [{ hz: hi, delay: 0 }, { hz: lo, delay: 0.07 }],
+    peak: 0.045, decay: IMPACT_ACTIONS.A4.decay * 1.2 };
+}
+function playRow126Voice(kit, f, which) {
+  if (!kit || typeof kit.tone !== "function" || !f || (which !== "lock" && which !== "release")) return null;
+  const notes = f[which], peak = which === "lock" ? f.peak : f.peak * 0.7;
+  for (const n of notes) kit.tone(n.hz, { type: "sine", peak, decay: f.decay, delay: n.delay });
+  if (kit.stats && kit.ctx && !kit.muted) {
+    const k = which === "lock" ? "autoLocks126" : "autoReleases126";
+    kit.stats[k] = (kit.stats[k] || 0) + 1;
+  }
+  return notes.map((n) => n.hz);
+}
+// ROW126SOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -28684,6 +28762,64 @@ function row85StepCapture(now) {
 }
 // ROW85-RUNTIME-END
 
+// ROW126-RUNTIME-BEGIN
+// ROW 126 (EE 4760): the auto-capture's hold, voiced at both ends and
+// drawn while it stands. row126LockFire runs from m4CaptureContact's
+// cause==="auto" branch; row126StepHold (animate()) fills the bar
+// above the crosshair with autoCap.stillSince's elapsed stillness;
+// row126ReleaseFire runs from pointerlockchange at every unlock: it
+// ends an auto hold and takes the bar down, and only when the stillness
+// cut (autoCap.autoUnlock) let it go does the release voice answer.
+// Read-only: no lock, cooldown or stillness state
+// is written. Frames in row126HoldLast (autoHold126).
+var row126HoldLast = null;
+let row126Held = false, row126Bar = null;
+function row126DrawBar(f) {
+  if (typeof document === "undefined" || !document.body) return;
+  let b = row126Bar;
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "auto-hold126";
+    b.setAttribute("aria-hidden", "true");
+    b.style.cssText = "position:fixed;left:50%;top:50%;width:48px;height:6px;margin:-34px 0 0 -24px;pointer-events:none;z-index:60;box-sizing:border-box;display:none";
+    document.body.appendChild(b);
+    row126Bar = b;
+  }
+  if (!f) { b.style.display = "none"; return; }
+  b.style.border = `1.5px solid ${f.accent}`;
+  b.style.background = `linear-gradient(to right, ${f.accent} 0% ${f.fillPct}%, transparent ${f.fillPct}% 100%)`;
+  b.style.display = "block";
+}
+function row126LockFire(now) {
+  const f = row126HoldFrame(0, AUTO_CAPTURE_RELEASE_MS);
+  if (!f) return null;
+  row126Held = true;
+  playRow126Voice(typeof sfx !== "undefined" ? sfx : null, f, "lock");
+  row126HoldLast = f;
+  row126DrawBar(f);
+  return f;
+}
+function row126StepHold(now) {
+  if (!row126Held) return null;
+  if (!pointerLocked) { row126Held = false; row126DrawBar(null); return null; }
+  const still = autoCap.stillSince == null ? 0 : now - autoCap.stillSince;
+  const f = row126HoldFrame(still, AUTO_CAPTURE_RELEASE_MS);
+  if (!f) return null;
+  if (!row126HoldLast || row126HoldLast.twelfths !== f.twelfths) row126DrawBar(f);
+  row126HoldLast = f;
+  return f;
+}
+function row126ReleaseFire(now, cut) {
+  if (!row126Held) return null; // only a hold the "auto" cause took ends here
+  row126Held = false;
+  row126DrawBar(null);
+  if (!cut) return null; // an Esc or another unlock: the bar goes, no release voice
+  const f = row126HoldFrame(AUTO_CAPTURE_RELEASE_MS, AUTO_CAPTURE_RELEASE_MS);
+  if (f) { playRow126Voice(typeof sfx !== "undefined" ? sfx : null, f, "release"); row126HoldLast = f; }
+  return f;
+}
+// ROW126-RUNTIME-END
+
 // M4 (EE 2869): the capture contact (F5). The cause is set by whichever
 // of the three capture paths asked for the lock; any other lock (the
 // menu's back-to-world row) carries no cause and sounds nothing here.
@@ -28692,6 +28828,7 @@ function m4CaptureContact() {
   const cause = m4CaptureCause; m4CaptureCause = null;
   if (cause === "auto") { m4Touch(85, {}); m4Touch(126, {});
     if (typeof row85CaptureFire === "function") row85CaptureFire(performance.now()); // ROW85 (EE 4079): the auto-capture answers in its own WOOD scent class and block frame (Sm+Ta) at the same capture edge
+    row126LockFire(performance.now()); // ROW126 (EE 4760): the auto-capture hold begins -- its own lock voice (So) and the hold bar above the crosshair in the WOOD class (Sm), filling with stillness toward the release (Ta)
   }
   else if (cause === "intent") m4Touch(110, {});
   else if (cause === "drag") m4Touch(107, {});
@@ -28809,6 +28946,7 @@ document.addEventListener("pointerlockchange", () => {
   // the menu branch below, and stand the menu answer down for it.
   const autoReleased = autoCap.autoUnlock;
   autoCap.autoUnlock = false;
+  if (wasLocked && !pointerLocked) row126ReleaseFire(performance.now(), autoReleased); // ROW126 (EE 4760): any unlock ends the auto hold and its bar; only the stillness cut (autoReleased) is answered by the release voice (So)
   const intentReleased = intentCap.intentUnlock;
   intentCap.intentUnlock = false;
   if (!pointerLocked) intentResetAccumulators();
@@ -30931,6 +31069,7 @@ function animate() {
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
+  row126StepHold(now); // ROW126 (EE 4760): the auto-capture hold's bar FILLs with the stillness elapsed toward AUTO_CAPTURE_RELEASE_MS; gone at any unlock
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
   row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
@@ -32353,6 +32492,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  autoHold126: () => row126HoldLast || null, // ROW126 (EE 4760): the So+Sm+Ta frame of the auto-capture hold, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
