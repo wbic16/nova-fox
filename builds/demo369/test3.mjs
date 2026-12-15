@@ -26470,13 +26470,13 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
 // --- ROW29-SOSMTA (EE 4731): PIN-R29-* -- F-GAME-62 Joy
 // stays in view (row 29): sound, smell->color and taste->shape
 // at the rescue pull (rescueArrive), pre-registered ---
-// The pins live in row29sosmta-pins.mjs (the
-// row103soto-pins.mjs precedent). They run on this tree
+// The pins live in row29sosmta-pins.mjs (the// row103soto-pins.mjs precedent). They run on this tree
 // (all must pass) and on pristine demo368, the base
 // this item builds on. demo368 gets no added file.
 // There every leg pin (0-4) must FAIL by name and the
 // GUARD must PASS.
 {
+
   const { runRow29SoSmTa } = await import("./row29sosmta-pins.mjs");
   const R = await runRow29SoSmTa(new URL("./game3.js", import.meta.url));
   for (const p of R.pins) check(p.id, p.ok, p.note);
@@ -26571,6 +26571,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
       !failed.has("PIN-R26-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R26-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
+
+
+// --- ROW30-SOSMTA (EE 4737): PIN-R30-* -- F-GAME-44 no dead
+// zone in the bubble (row 30): sound, smell->color and
+// taste->shape at the bubble's admission edge, pre-registered ---
+// The pins live in row30sosmta-pins.mjs (the// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-4) must FAIL by name and the
+// GUARD must PASS.
+{
+
+  const { runRow30SoSmTa } = await import("./row30sosmta-pins.mjs");
+  const R = await runRow30SoSmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow30SoSmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R30-0", "PIN-R30-1", "PIN-R30-2", "PIN-R30-3", "PIN-R30-4"];
+    check("PIN-R30-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R30-BG (guard on baseline): pristine demo368 PASSES PIN-R30-G (the bubble's shipped touch, Row 56's press and the cell rule are the same on both trees)",
+      !failed.has("PIN-R30-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R30-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
