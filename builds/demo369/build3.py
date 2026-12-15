@@ -55,6 +55,17 @@ for item in m.group(1).split(","):
 three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
 
 world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+# EXTRACT-4A (EE 4880): the realm definitions are data in realms.json,
+# loaded at world.js's one seam (REALMS-LOAD). Node reads it as a JSON
+# module; the bundle carries the same file baked in place of that import
+# line (the SHIPLOG / EXTRACT-1 / EXTRACT-3 idiom), parsed fail-closed.
+_REALMS_IMPORT = 'import NF_REALMS_DATA from "./realms.json" with { type: "json" };'
+assert world.count(_REALMS_IMPORT) == 1, "world.js must carry the realms load seam exactly once"
+_realms = json.loads(read("realms.json"))
+assert isinstance(_realms.get("realms"), list) and _realms["realms"], "realms.json: no realms"
+world = world.replace(_REALMS_IMPORT, "const NF_REALMS_DATA = " +
+                      json.dumps(_realms, ensure_ascii=False, separators=(",", ":")) + ";")
+print(f"realms: {len(_realms['realms'])} realms baked from realms.json")
 economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
 identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
 persistence = re.sub(r"^export ", "", read("persistence.js"), flags=re.M)

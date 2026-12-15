@@ -27317,8 +27317,7 @@ function renderSaveState() {
 // ---------- realms panel -----------------------------------------------------------------
 
 // The ten portals in rainbow order (item 7's bands), home last.
-const PORTAL_ORDER = ["trust", "ashfall", "logos", "willow", "elven", "delta",
-  "halycon", "ni-knight", "orchid", "plain", "nova"];
+const PORTAL_ORDER = NF_REALMS.portalOrder; // EXTRACT-4A: realms.json portalOrder (world.js REALMS-LOAD)
 function renderRealms() {
   // EE 995 (item 4): the map of realms is the PORTAL PANEL — one
   // action (M, or the map button) lists the ten rift portals in

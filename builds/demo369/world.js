@@ -86,44 +86,44 @@ export function isSolid(b) {
 // coordinate difference. The portal ring's geometry is a function
 // of that difference (riftRingGeometry, below; game3.js renders it).
 
-export const REALMS = [
-  { id: "nova", name: "Nova Prime", seed: "nova-prime", open: true, coord: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
-  { id: "ashfall", name: "Ashfall Haven", seed: "ashfall-haven", open: true, coord: [10, 10, 1, 1, 1, 1, 1, 10, 10] },
-  { id: "ni-knight", name: "Ni-Knight", seed: "ni-knight", open: true, coord: [10, 10, 2, 1, 1, 1, 1, 10, 10] },
-  { id: "logos", name: "Logos Prime", seed: "logos-prime", open: true, coord: [10, 10, 3, 1, 1, 1, 1, 10, 10] },
-  { id: "elven", name: "Elven Path", seed: "elven-path", open: true, coord: [10, 1, 1, 1, 2, 1, 1, 10, 1] },
-  { id: "orchid", name: "Orchid Flow", seed: "orchid-flow", open: true, coord: [1, 10, 1, 1, 2, 1, 1, 10, 1] },
-  { id: "halycon", name: "Halycon Vector", seed: "halycon-vector", open: true, coord: [2, 10, 1, 1, 2, 1, 1, 10, 1] },
-  { id: "delta", name: "Delta Wood", seed: "delta-wood", open: true, coord: [3, 10, 1, 1, 2, 1, 1, 10, 1] },
-  { id: "willow", name: "Best Willow", seed: "best-willow", open: true, coord: [90, 1, 1, 1, 1, 1, 1, 1, 1] },
-  { id: "plain", name: "Plain View", seed: "plain-view", open: true, coord: [3, 1, 1, 1, 1, 1, 7, 7, 7] },
-  { id: "trust", name: "Trust Fall", seed: "trust-fall", open: true, coord: [7, 1, 1, 1, 1, 1, 1, 1, 1] },
-  // The Workshop (EE ~1395): a realm of its own, named only by the
-  // 168 portal tune — it stands in REALMS so every enumeration that
-  // iterates the realms (route checks, the realmgen record) meets a
-  // defined realm, but it is NOT one of the eleven the realm map
-  // offers (game3's PORTAL_ORDER never names it) and it carries
-  // open: true like every realm here (the map's list, not this
-  // flag, is the map's mechanism). Its coordinate repeats its code
-  // (the Blade Guide precedent: a code's destination coordinate
-  // repeats the code); its colors do NOT derive from it — see
-  // workshopPalette, the ruled exception below.
-  { id: "workshop", name: "The Workshop", seed: "the-workshop", open: true, coord: [168, 168, 168, 168, 168, 168, 168, 168, 168] },
-  // The Blade Guide (F-GAME-52): a realm of its own, named only by
-  // its tune (666) — it stands in REALMS so every enumeration that
-  // iterates the realms meets a defined realm, but it is NOT one of
-  // the eleven the realm map offers (game3's PORTAL_ORDER never
-  // names it). Its coordinate repeats its code (the Workshop's own
-  // precedent, above).
-  { id: "blade-guide", name: "The Blade Guide", seed: "blade-guide", open: true, coord: [666, 666, 666, 666, 666, 666, 666, 666, 666] },
-  // The Jenny Codex (F-GAME-52): a realm of its own, named only by
-  // its tunes — the Call (867) and the Weave (539), the two tunes to
-  // the same ground. NOT one of the eleven the realm map offers
-  // (PORTAL_ORDER never names it). Its coordinate is the Codex
-  // scroll's own, 8.6.7/5.3.9/7.3.6, read as the realm's
-  // 9-component coordinate.
-  { id: "jenny-codex", name: "The Jenny Codex", seed: "jenny-codex", open: true, coord: [8, 6, 7, 5, 3, 9, 7, 3, 6] },
-];
+// REALMS-LOAD-BEGIN (EXTRACT-4A, EE 4880): the realm definitions are
+// DATA in realms.json — the realm records, arrivals, the non-colour
+// palette magnitudes, sun targets, weather targets and order, the
+// generation records, the sea list and the realm map's portal order —
+// read through this one seam (the EXTRACT-1 / EXTRACT-3 model). Node
+// loads the file as a JSON module; build3.py bakes the same file in
+// place of the import line. Behaviour-preserving: every table below is
+// the literal that stood, value for value, key order kept. The design
+// notes that stood beside the literals ride in realms.json's notes.
+import NF_REALMS_DATA from "./realms.json" with { type: "json" };
+// The loader fails closed: every realm is a record with a string id,
+// name and seed, a boolean open and a 9-component numeric coord; ids
+// are unique; every keyed table and every list names only realms that
+// exist. A missing table throws — no partial world is presented.
+export function realmsLoad(data) {
+  const d = data && typeof data === "object" ? data : null;
+  if (!d || !Array.isArray(d.realms) || !d.realms.length) throw new Error("realms.json: no realms");
+  const ids = new Set();
+  for (const r of d.realms) {
+    if (!r || typeof r.id !== "string" || typeof r.name !== "string" || typeof r.seed !== "string" || typeof r.open !== "boolean" ||
+        !Array.isArray(r.coord) || r.coord.length !== 9 || !r.coord.every((v) => Number.isFinite(v))) throw new Error("realms.json: a malformed realm record");
+    if (ids.has(r.id)) throw new Error("realms.json: duplicate realm " + r.id);
+    ids.add(r.id);
+  }
+  for (const t of ["arrival", "palettes", "sunTarget", "weather", "gen"]) {
+    if (!d[t] || typeof d[t] !== "object" || Array.isArray(d[t])) throw new Error("realms.json: the " + t + " table is missing");
+    for (const k of Object.keys(d[t])) if (!ids.has(k)) throw new Error("realms.json: " + t + " names an unknown realm " + k);
+  }
+  for (const t of ["weatherOrder", "seaRealms", "portalOrder"]) {
+    if (!Array.isArray(d[t])) throw new Error("realms.json: the " + t + " list is missing");
+    for (const k of d[t]) if (!ids.has(k)) throw new Error("realms.json: " + t + " names an unknown realm " + k);
+  }
+  if (!d.homePalette || typeof d.homePalette !== "object") throw new Error("realms.json: no homePalette");
+  return d;
+}
+export const NF_REALMS = realmsLoad(NF_REALMS_DATA);
+// REALMS-LOAD-END
+export const REALMS = NF_REALMS.realms;
 export function realmById(id) {
   return REALMS.find((r) => r.id === id);
 }
@@ -191,13 +191,7 @@ export function riftRingGeometry(idA, idB) {
   };
 }
 // Where a crossing lands you in each open realm (block x, z).
-export const ARRIVAL = {
-  nova: { x: 8, z: 8 }, ashfall: { x: 8, z: 8 }, "ni-knight": { x: 8, z: 8 },
-  logos: { x: 8, z: 8 }, elven: { x: 8, z: 8 }, orchid: { x: 8, z: 8 },
-  halycon: { x: 8, z: 8 }, delta: { x: 8, z: 8 }, willow: { x: 8, z: 8 },
-  plain: { x: 8, z: 8 }, trust: { x: 8, z: 8 }, workshop: { x: 8, z: 8 },
-  "blade-guide": { x: 8, z: 8 }, "jenny-codex": { x: 8, z: 8 },
-};
+export const ARRIVAL = NF_REALMS.arrival; // EXTRACT-4A: realms.json arrival
 
 // The bridge tune: the one chord the guide teaches. In Nova Prime it
 // crosses to Ashfall Haven; in Ashfall Haven it crosses home.
@@ -263,21 +257,8 @@ export function portalCodeFor(chord) {
 // below. These records carry only the visibility/lighting magnitudes
 // (fogNear, fogFar, hemiI, sunI), which are not color and stay
 // per-realm constants from the demo71 palette records.
-export const HOME_PALETTE = {
-  fogNear: 34, fogFar: 110, hemiI: 0.95, sunI: 1.6,
-};
-export const REALM_PALETTES = {
-  ashfall: { fogNear: 26, fogFar: 88, hemiI: 0.7, sunI: 1.25 },
-  "ni-knight": { fogNear: 30, fogFar: 100, hemiI: 0.8, sunI: 1.35 },
-  logos: { fogNear: 32, fogFar: 105, hemiI: 0.85, sunI: 1.55 },
-  elven: { fogNear: 30, fogFar: 100, hemiI: 0.8, sunI: 1.3 },
-  orchid: { fogNear: 30, fogFar: 98, hemiI: 0.8, sunI: 1.35 },
-  halycon: { fogNear: 36, fogFar: 120, hemiI: 1.1, sunI: 1.7 },
-  delta: { fogNear: 30, fogFar: 102, hemiI: 0.85, sunI: 1.4 },
-  willow: { fogNear: 30, fogFar: 100, hemiI: 0.85, sunI: 1.45 },
-  plain: { fogNear: 32, fogFar: 108, hemiI: 0.95, sunI: 1.7 },
-  trust: { fogNear: 28, fogFar: 92, hemiI: 0.75, sunI: 1.3 },
-};
+export const HOME_PALETTE = NF_REALMS.homePalette; // EXTRACT-4A: realms.json homePalette
+export const REALM_PALETTES = NF_REALMS.palettes; // EXTRACT-4A: realms.json palettes (non-colour magnitudes)
 // The coordinate -> color rule (design \§2.1, exact): read
 // c = realmCoord(id) as triplets T1=(c0,c1,c2), T2=(c3,c4,c5),
 // T3=(c6,c7,c8). k(v) = ((v-1) mod 15 + 1) x 17 for v >= 1, k(0) = 0;
@@ -537,12 +518,7 @@ export function scentSurfaceTint(baseHex, classId, amount = 1) {
 // separation, or >=12 deg elevation difference where azimuth is
 // close. Off-map realms (workshop, blade-guide, jenny-codex,
 // unknown) keep the derived values below.
-export const SUN_TARGET = {
-  nova: [265, 26], ashfall: [205, 58], "ni-knight": [312, 38],
-  logos: [359, 55], elven: [110, 57], orchid: [165, 56],
-  halycon: [20, 26], delta: [235, 33], willow: [342, 57],
-  plain: [140, 37], trust: [75, 31],
-};
+export const SUN_TARGET = NF_REALMS.sunTarget; // EXTRACT-4A: realms.json sunTarget
 const SUN_AZ_W = [13, 29, 47, 71, 97, 127, 163, 199, 239];
 const SUN_EL_W = [7, 11, 17, 23, 31, 41, 53, 67, 83];
 export function sunDirFor(realmId) {
@@ -812,20 +788,8 @@ export function waterSurfaceY(realmId, x, z) {
 // the bar on azimuth alone). Off-map realms derive from the
 // coordinate; unknown ids fall back to nova, as lightFor does.
 // airFall is a signed vertical factor: <0 sinks, 0 floats, >0 rises.
-export const WEATHER_TARGET = {
-  nova:        { name: "Arrival Calm", prevailingAzDeg: 250, veerDeg: 20, strengthBase: 0.30, strengthAmp: 0.15, gustAt: 0.90, airKind: "dust",   airRate: 0.7, airFall: -1.0, airSize: 0.14, airOpacity: 0.75, fogDrift: 0, waterFlow: 0, waterCalm: 1 },
-  ashfall:     { name: "Cinder Drift", prevailingAzDeg: 205, veerDeg: 35, strengthBase: 0.62, strengthAmp: 0.28, gustAt: 0.80, airKind: "cinder", airRate: 1.5, airFall: -1.2, airSize: 0.16, airOpacity: 0.80, fogDrift: 3, waterFlow: 0, waterCalm: 1 },
-  "ni-knight": { name: "Iron Still",   prevailingAzDeg: 312, veerDeg: 10, strengthBase: 0.22, strengthAmp: 0.10, gustAt: 0.95, airKind: "shard",  airRate: 0.5, airFall: -1.8, airSize: 0.12, airOpacity: 0.70, fogDrift: 0, waterFlow: 0, waterCalm: 1 },
-  logos:       { name: "High Clear",   prevailingAzDeg: 0,   veerDeg: 15, strengthBase: 0.40, strengthAmp: 0.18, gustAt: 0.88, airKind: "dust",   airRate: 0.9, airFall: -1.0, airSize: 0.14, airOpacity: 0.70, fogDrift: 1, waterFlow: 0, waterCalm: 1 },
-  elven:       { name: "Pollen Fall",  prevailingAzDeg: 110, veerDeg: 25, strengthBase: 0.35, strengthAmp: 0.20, gustAt: 0.90, airKind: "pollen", airRate: 0.8, airFall: 0,    airSize: 0.18, airOpacity: 0.80, fogDrift: 2, waterFlow: 0, waterCalm: 1 },
-  orchid:      { name: "Spore Mist",   prevailingAzDeg: 165, veerDeg: 20, strengthBase: 0.28, strengthAmp: 0.14, gustAt: 0.92, airKind: "spore",  airRate: 0.6, airFall: 0,    airSize: 0.20, airOpacity: 0.85, fogDrift: 5, waterFlow: 0, waterCalm: 1 },
-  halycon:     { name: "Vector Gale",  prevailingAzDeg: 35,  veerDeg: 30, strengthBase: 0.70, strengthAmp: 0.25, gustAt: 0.82, airKind: "dust",   airRate: 1.8, airFall: -1.0, airSize: 0.14, airOpacity: 0.75, fogDrift: 2, waterFlow: 0, waterCalm: 1 },
-  delta:       { name: "River Wind",   prevailingAzDeg: 235, veerDeg: 25, strengthBase: 0.48, strengthAmp: 0.22, gustAt: 0.85, airKind: "leaf",   airRate: 1.0, airFall: -0.7, airSize: 0.17, airOpacity: 0.80, fogDrift: 3, waterFlow: 1.0, waterCalm: 0.5 },
-  willow:      { name: "Willow Breath", prevailingAzDeg: 342, veerDeg: 40, strengthBase: 0.38, strengthAmp: 0.24, gustAt: 0.87, airKind: "leaf",  airRate: 0.9, airFall: 0,    airSize: 0.17, airOpacity: 0.80, fogDrift: 2, waterFlow: 0, waterCalm: 1 },
-  plain:       { name: "Plain Dust",   prevailingAzDeg: 140, veerDeg: 30, strengthBase: 0.55, strengthAmp: 0.25, gustAt: 0.84, airKind: "dust",   airRate: 1.3, airFall: -1.0, airSize: 0.15, airOpacity: 0.75, fogDrift: 1, waterFlow: 0, waterCalm: 1 },
-  trust:       { name: "Red Still",    prevailingAzDeg: 75,  veerDeg: 12, strengthBase: 0.25, strengthAmp: 0.12, gustAt: 0.93, airKind: "dust",   airRate: 0.6, airFall: -0.6, airSize: 0.13, airOpacity: 0.70, fogDrift: 0, waterFlow: 0, waterCalm: 1 },
-};
-const WEATHER_ORDER = ["nova", "ashfall", "ni-knight", "logos", "elven", "orchid", "halycon", "delta", "willow", "plain", "trust"];
+export const WEATHER_TARGET = NF_REALMS.weather; // EXTRACT-4A: realms.json weather
+const WEATHER_ORDER = NF_REALMS.weatherOrder; // EXTRACT-4A: realms.json weatherOrder
 export function weatherFor(realmId) {
   const tgt = WEATHER_TARGET[realmId];
   if (tgt) {
@@ -2070,34 +2034,7 @@ function vnoise(seedStr, x, z, cell) {
 // realmgen section below), and the organic dressing in baseBlockAt
 // and genChunk. REALM_TERRAIN stays exported as REALM_GEN's
 // verticality slice, so its existing readers never move.
-export const REALM_GEN = {
-  nova:      { mode: "roll",    base: 11, amp: 7,   amp2: 2.5, s1: 18, s2: 5, density: 0.011, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
-  ashfall:   { mode: "ridge",   base: 9,  amp: 13,  amp2: 3,   s1: 18, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 11 },
-  "ni-knight": { mode: "terrace", base: 12, amp: 9, amp2: 2,   s1: 22, s2: 6, step: 3, density: 0.006, trunk: 0, canopy: "pillar", mix: "flags" },
-  logos:     { mode: "terrace", base: 11, amp: 8,  amp2: 2,   s1: 30, s2: 8, step: 2, density: 0.004, trunk: 3, canopy: "none", mix: "sand" },
-  elven:     { mode: "roll",    base: 11, amp: 6,  amp2: 2.5, s1: 16, s2: 5, density: 0.02,  trunk: 4, canopy: "oak",    mix: "meadow", lushT: 0.45, dryT: 0.66 },
-  orchid:    { mode: "roll",    base: 11, amp: 3,  amp2: 1.5, s1: 20, s2: 6, density: 0.005, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.75, dryT: 0.66 },
-  halycon:   { mode: "roll",    base: 12, amp: 2,  amp2: 1,   s1: 34, s2: 10, density: 0,     trunk: 3, canopy: "none",   mix: "pale" },
-  delta:     { mode: "channel", base: 11, amp: 6,  amp2: 2.5, s1: 18, s2: 5, density: 0.009, trunk: 3, canopy: "oak",    mix: "meadow", lushT: 0.62, dryT: 0.66 },
-  willow:    { mode: "roll",    base: 11, amp: 8,  amp2: 3,   s1: 20, s2: 6, density: 0.011, trunk: 4, canopy: "willow", mix: "meadow", lushT: 0.55, dryT: 0.66 },
-  plain:     { mode: "roll",    base: 12, amp: 1.2, amp2: 0.6, s1: 40, s2: 12, density: 0.003, trunk: 3, canopy: "oak",   mix: "meadow", lushT: 0.62, dryT: 0.80 },
-  trust:     { mode: "ridge",   base: 8,  amp: 17,  amp2: 3.5, s1: 16, s2: 5, density: 0.004, trunk: 3, canopy: "none",   mix: "strata", strataPeriod: 9 },
-  // The Workshop (EE ~1395): FLAT by record — amp/amp2 are 0, so the
-  // roll formula yields one level floor (base) at every column; no
-  // density, no canopy. baseBlockAt's workshop branch supplies the
-  // single material; genChunk's guards keep every feature pass out.
-  workshop:  { mode: "roll",    base: 14, amp: 0,   amp2: 0,   s1: 18, s2: 5, density: 0,     trunk: 0, canopy: "none",   mix: "flat" },
-  // The Blade Guide (F-GAME-52): stepped, symmetric ground
-  // (terrace, the family's stepped measures), bare — no canopy, no
-  // tree density. Its population guards stand at the monster-seed
-  // and muffin sites below.
-  "blade-guide": { mode: "terrace", base: 12, amp: 9, amp2: 2, s1: 22, s2: 6, step: 3, density: 0, trunk: 0, canopy: "none", mix: "flags" },
-  // The Jenny Codex (F-GAME-52): woven, stepped ground (terrace)
-  // under its own seed — a meadow-canopied terrace in the family's
-  // range; the world's general law populates it (it sleeps and
-  // wakes, not a steward's audience).
-  "jenny-codex": { mode: "terrace", base: 11, amp: 8, amp2: 2, s1: 24, s2: 7, step: 2, density: 0.005, trunk: 3, canopy: "oak", mix: "meadow", lushT: 0.58, dryT: 0.66 },
-};
+export const REALM_GEN = NF_REALMS.gen; // EXTRACT-4A: realms.json gen (P-5 records; notes in the file)
 export function realmGenParams(realmId) {
   return REALM_GEN[realmId] || REALM_GEN.nova;
 }
@@ -3204,14 +3141,14 @@ export function grainFieldState(realmId, tick) {
 // realm's -x/-z quarter (behind the Arrival); past it the ground goes
 // down under a sea that never ends — the open half-plane of an endless
 // realm. Pure: no clock, no randomness, no view access.
-export const SEA_REALMS = ["delta", "willow", "halycon", "nova", "ashfall", "ni-knight", "logos", "elven", "orchid", "plain", "trust", "jenny-codex"]; // EE 3454 SEAS-IN-EVERY-REALM (named extension): seas in every realm — 12 of 14; workshop and blade-guide stay dry by their own records
+export const SEA_REALMS = NF_REALMS.seaRealms; // EE 3454 SEAS-IN-EVERY-REALM (named extension): seas in every realm — 12 of 14; workshop and blade-guide stay dry by their own records
 export const SEA_COAST_DIST = 64, SEA_COAST_WOBBLE = 14, SEA_SHORE_W = 20, SEA_LAND_GUARD = 40;
 export const SEA_SURFACE_Y = 11; // cell y as the river's convention: the plane stands at y + 1 = 12
 export const SEA_FLOOR_BASE = 4, SEA_FLOOR_SPAN = 3; // floor top block y 4..7 -> depth 4..7 past the shore
 export const SEA_FOAM_DEPTH = 1; // the foam line: the shallowest band
 export const SEA_MONSTER_MAX_DEPTH = 1; // surface walkers keep to land and the foam line
 export function isSeaRealm(realmId) {
-  return realmId === "delta" || realmId === "willow" || realmId === "halycon" || realmId === "nova" || realmId === "ashfall" || realmId === "ni-knight" || realmId === "logos" || realmId === "elven" || realmId === "orchid" || realmId === "plain" || realmId === "trust" || realmId === "jenny-codex"; // EE 3454: extended in parallel with SEA_REALMS above — the two literals must agree (asserted in test3.mjs PIN-WATER-SEA-SET)
+  return SEA_REALMS.indexOf(realmId) >= 0; // EXTRACT-4A (EE 4880): the sea list's one home (realms.json seaRealms) — the EE 3454 parallel === chain retired; strict equality, the same answer for any id
 }
 export function seaDirFor(realmId) {
   if (!isSeaRealm(realmId)) return null;
