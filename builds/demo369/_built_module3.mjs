@@ -78879,6 +78879,57 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
 }
 // ROW75SOTOSMTATI-END
 
+// ROW116SMTATI-BEGIN
+// ---------- ROW 116 (EE 4755): F-GAME-140, the menu row is not busy
+// -- the missing smell->colour (Sm), taste->shape (Ta) and TIME (Ti)
+// legs. Census (EE 3080, PACKET-6): Si menufold.js MENU_PRIMARY (four
+// world doors) / MENU_MORE (seven folded verbs) in #bottomright; So
+// toggleMenu's uiSound open/close; To m4Touch(116) beside it --
+// M4_ROWS[116] A4 / blockname:WOOD ("the Esc menu's open/close
+// contact", DERIVED). The fold has no transition (Ti), no class (Sm),
+// no form (Ta). Row 100 owns the "more" fold CLICK's own glyph
+// (btn-moremenu); this row's act is toggleMenu -- the menu the player
+// opens -- and its subject is how busy the menu row stands.
+//   Sm -- the class the menu's own touch already carries: its M4
+//   material, WOOD, through GROK-1B's block table:
+//   scentClassForBlock("WOOD") = S-GROWTH (touch and smell agree),
+//   hex from SCENT_CLASSES, state classes refused.
+//   Ta -- the row's own quantity: of the row's eleven doors
+//   (MENU_PRIMARY + MENU_MORE) how many stand rendered when the menu
+//   opens -- four with the fold closed, eleven with "more" open, one
+//   on a phone (F-GAME-130 hides the rest) -- in twelfths, through
+//   shapeRecipe("block") -> ANGULAR / cube, verb FILL. A row that is
+//   not busy fills little.
+//   Ti -- while the menu stands open the mark rises to that measure
+//   in ROW116_STAGES 12 stages of ROW116_STAGE_MS 150 ms of seen time
+//   (animate's own dt), then holds for as long as the menu stands;
+//   it leaves when the menu closes. DERIVED: a named design value.
+// Pure: callers supply the counts and the seen time.
+const ROW116_SMTATI = { row: 116, legs: "Sm+Ta+Ti",
+  site: "the Esc menu: toggleMenu (the open act, beside its shipped uiSound and m4Touch(116)) calls row116MenuOpen with the menu row's standing doors; row116StepMenu in animate() draws the menu116 mark under the menu's heading -- S-GROWTH, the cube filling to the row's busyness in twelve stages, held while open, gone at close" };
+const ROW116_BLOCK = "WOOD"; // M4_ROWS[116]: blockname:WOOD -- the menu's own codified touch material
+const ROW116_STAGES = 12;
+const ROW116_STAGE_MS = 150;
+function row116ScentClass() {
+  const cls = scentClassForBlock(ROW116_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row116MenuFrame(standing, total, seenMs) {
+  const n = Math.floor(Number(standing)), t = Math.floor(Number(total)), s = Number(seenMs);
+  if (!Number.isFinite(n) || !Number.isFinite(t) || t < 1 || n < 0 || n > t || !Number.isFinite(s) || s < 0) return null;
+  const cls = row116ScentClass();
+  if (!cls) return null;
+  const rec = shapeRecipe("block");
+  const twelfths = Math.round(n / t * 12);
+  const cr = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive || !cr) return null;
+  const stage = Math.max(0, Math.min(ROW116_STAGES, Math.floor(s / ROW116_STAGE_MS)));
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, standing: n, total: t, twelfths, fill: cr.fill,
+    stage, shown: cr.fill * stage / ROW116_STAGES, risen: stage === ROW116_STAGES };
+}
+// ROW116SMTATI-END
+
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -93914,6 +93965,85 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW116-RUNTIME-BEGIN
+// ROW 116 (EE 4755): the menu's own class, form and rise. row116MenuOpen
+// is called from toggleMenu's open branch (after openPanel("menu")):
+// it counts the menu row's doors standing rendered -- MENU_PRIMARY +
+// MENU_MORE (menufold.js; the #bottomright buttons when the tables are
+// not in scope) -- and starts the rise at zero seen time.
+// row116StepMenu(now, dt) rides animate() beside row69StepForm: while
+// #menu stands open it adds the frame's dt and draws the menu116 mark
+// directly under the menu's heading -- a cube in the S-GROWTH accent
+// (scentUiAccent, <= 0.35) whose fill rises to the row's busyness,
+// with the line "Menu row: n of 11 doors standing" (dataset
+// shapeFamily / shapeVerb / primitive / twelfths / scentClass /
+// stage); when the menu closes the mark is removed. Frame:
+// row116MenuLast; hook menu116.
+var row116Standing = null, row116Total = null, row116Seen = null, row116MenuLast, row116Mark = null;
+function row116RowIds() {
+  if (typeof MENU_PRIMARY !== "undefined" && typeof MENU_MORE !== "undefined") return MENU_PRIMARY.concat(MENU_MORE);
+  const host = typeof $ === "function" ? $("bottomright") : null;
+  return host && host.querySelectorAll ? [...host.querySelectorAll("button")].map((b) => b.id).filter((id) => id && id !== "btn-moremenu") : [];
+}
+function row116MenuOpen() {
+  const ids = row116RowIds();
+  let n = 0;
+  for (const id of ids) {
+    const el = typeof $ === "function" ? $(id) : null;
+    if (el && el.getClientRects && el.getClientRects().length > 0) n++;
+  }
+  row116Standing = n; row116Total = ids.length; row116Seen = 0;
+  return n;
+}
+function row116StepMenu(now, dt) {
+  const menu = typeof $ === "function" ? $("menu") : null;
+  const open = !!menu && menu.style && menu.style.display === "block";
+  if (!open || row116Seen === null) {
+    if (row116Mark && row116Mark.parentNode) row116Mark.parentNode.removeChild(row116Mark);
+    row116Mark = null;
+    if (!open) row116Seen = null;
+    return null;
+  }
+  row116Seen += Math.max(0, Number(dt) || 0) * 1000;
+  const f = row116MenuFrame(row116Standing, row116Total, row116Seen);
+  row116MenuLast = f;
+  if (!f || typeof document === "undefined") return f;
+  let m = row116Mark;
+  if (!m || m.parentNode !== menu) {
+    m = document.createElement("div");
+    m.className = "menu116-mark";
+    m.style.cssText = "display:flex;align-items:center;gap:8px;margin:2px 0 8px;pointer-events:none;";
+    const box = document.createElement("span");
+    box.className = "menu116-box";
+    box.style.cssText = "position:relative;display:inline-block;width:16px;height:16px;border:1px solid transparent;";
+    const fillEl = document.createElement("span");
+    fillEl.className = "menu116-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    box.appendChild(fillEl);
+    m.appendChild(box);
+    const t = document.createElement("span");
+    t.className = "menu116-line";
+    t.style.cssText = "font-size:calc(11px * var(--nf-text));color:#93a7cc;";
+    m.appendChild(t);
+    const head = menu.querySelector ? menu.querySelector("h2") : null;
+    menu.insertBefore(m, head ? head.nextSibling : menu.firstChild);
+    row116Mark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  const box = m.querySelector ? m.querySelector(".menu116-box") : null;
+  if (box) {
+    if (acc) box.style.borderColor = acc;
+    box.dataset.shapeFamily = f.family; box.dataset.shapeVerb = f.verb; box.dataset.primitive = f.primitive;
+    box.dataset.twelfths = String(f.twelfths); box.dataset.scentClass = f.scentClass; box.dataset.stage = String(f.stage);
+    const fillEl = box.querySelector(".menu116-fill");
+    if (fillEl) { if (acc) fillEl.style.background = acc; fillEl.style.height = `${Math.round(f.shown * 100)}%`; }
+  }
+  const t = m.querySelector ? m.querySelector(".menu116-line") : null;
+  if (t) t.textContent = `Menu row: ${f.standing} of ${f.total} doors standing`;
+  return f;
+}
+// ROW116-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -97248,7 +97378,7 @@ function toggleMenu(force) {
   const show = force !== undefined ? force : $("menu").style.display !== "block";
   sfx.uiSound(show ? "open" : "close"); // Q3 (EE 2482): the Esc menu's open/close edges
   m4Touch(116, {}); // M4 (EE 2869): row 116 — the hand on the menu rows
-  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); closeTouchSheet(); openPanel("menu"); q6RenderVisualBar(); q6RenderReport(); ba1RenderProving(); ba2RenderWorld(); } // BA-1 (EE 2972): the proving report renders live at open
+  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); closeTouchSheet(); openPanel("menu"); row116MenuOpen(); q6RenderVisualBar(); q6RenderReport(); ba1RenderProving(); ba2RenderWorld(); } // BA-1 (EE 2972): the proving report renders live at open
   else openPanel(null);
 }
 function closeMenu() { openPanel(null); }
@@ -100375,6 +100505,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row116StepMenu(now, dt); // ROW116 (EE 4755): the open menu's mark rises to the row's busyness in its own stages
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -101980,6 +102111,7 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  menu116: () => row116MenuLast || null, // ROW116 (EE 4755): the open menu's frame, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
