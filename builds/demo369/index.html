@@ -79287,6 +79287,89 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW107SOSMTA-BEGIN
+// ---------- ROW 107 (EE 4756): F-GAME-132 drag re-captures -- the
+// missing sound (So), smell->color (Sm) and taste->shape (Ta) legs,
+// keyed to ONE event: a held drag re-taking the pointer lock.
+// Census (PACKET-6, demo333): Si -- dragCaptureTry asks for the lock
+// while a canvas-origin drag is held and the view follows the mouse;
+// To -- m4CaptureContact's cause==="drag" branch, m4Touch(107) (WOOD
+// A4), plus the drag-land m4Touch(107, {force: 0.3}); Ti (thin) --
+// the AUTO_CAPTURE_RETRY_MS retry cadence. All untouched and only
+// READ here. The pointerlockchange edge's m5Seam(85,"ui","press") is
+// row 85's voice and m5Seam(107,"own") is a silent counter: neither
+// is this row's So, and neither moves.
+//   The event: m4CaptureContact's cause==="drag" branch -- the lock's
+//   answer (pointerlockchange) to dragCaptureTry, never the click.
+//   The mousedown that starts every drag has already run sfx.unlock(),
+//   so the voice can sound there.
+//   So -- the grip taking hold: one rising triangle tone through the
+//   shipped kit.tone, from the drag's material body (WOOD -> M2,
+//   bodyHz x 2) up a perfect fifth over the A4 placement decay x 1.5.
+//   Pitched, single, rising: unlike row 85's unpitched UI press and
+//   unlike the M4 impact (noise + body). Counted in
+//   sfx.stats.dragCaptures107.
+//   Sm -- the drag's own subject is the one its touch names: the WOOD
+//   of M4_ROWS[107] (blockname:WOOD). GROK-1B's block table names WOOD
+//   S-GROWTH, so the mark resolves scentClassForBlock("WOOD") -- the
+//   same class row 85's capture wears, because it is the same kind of
+//   contact (colour does not lie). State-marked refused; hex only
+//   from SCENT_CLASSES; the accent through scentUiAccent at the
+//   SCENT_UI_ALPHA_MAX cap. Drawn on the drag's OWN mark: a bar under
+//   the crosshair shown only while the drag holds the capture (row
+//   85's glyph is a centred square over the crosshair; this is not it).
+//   Ta -- shapeRecipe("block") -> ANGULAR ("hold, guard, measure": the
+//   drag holds the view), verb FILL keyed through the credit resolver
+//   (the Row 49/61/74/85 precedent). The quantity is the drag's own:
+//   the look it has turned since its capture -- |dx|+|dy| of the
+//   locked mouse moves, at the shipped mouselook rate (0.0023 rad per
+//   pixel), in twelfths of ROW107_SPAN_RAD (a half turn, 15 degrees a
+//   twelfth), capped at twelve. The bar fills left to right as the
+//   drag turns the view; a new capture starts it empty.
+//   The frame is a RENDERING measure only: no lock, cooldown, drag or
+//   view state moves -- the facts are read, never written.
+// Pure: no DOM, no clock read.
+const ROW107_SOSMTA = { row: 107, legs: "So+Sm+Ta",
+  site: "m4CaptureContact's cause==='drag' branch (the pointerlockchange answer to dragCaptureTry): row107CaptureFire sounds the grip (So) and opens the drag's own mark under the crosshair in scentClassForBlock('WOOD') = S-GROWTH (Sm); the locked mousemove feeds row107Look the look turned, and row107StepDrag in animate() FILLs the mark with it in twelfths of a half turn (Ta) while the drag holds the capture" };
+const ROW107_BLOCK = "WOOD";              // M4_ROWS[107]'s own material (blockname:WOOD)
+const ROW107_LOOK_RAD_PER_PX = 0.0023;    // the shipped mouselook rate (state.yaw -= e.movementX * 0.0023)
+const ROW107_SPAN_RAD = Math.PI;          // DERIVED: a half turn fills the mark -- 15 degrees of look a twelfth
+function row107ScentClass() {
+  const c = scentClassForBlock(ROW107_BLOCK);
+  return c && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, c) && !SCENT_CLASSES[c].state ? c : null;
+}
+function row107LookRad(dx, dy) {
+  const x = Math.abs(Number(dx) || 0), y = Math.abs(Number(dy) || 0);
+  return (x + y) * ROW107_LOOK_RAD_PER_PX;
+}
+function row107Twelfths(lookRad) {
+  const r = Math.max(0, Number(lookRad) || 0);
+  return Math.min(12, Math.floor(12 * r / ROW107_SPAN_RAD));
+}
+function row107DragFrame(lookRad, captures) {
+  const cls = row107ScentClass();
+  const shape = shapeRecipe("block", {});
+  if (!cls || !shape) return null;
+  const twelfths = row107Twelfths(lookRad);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const mat = materialForBlockName(ROW107_BLOCK), m = IMPACT_MATERIALS[mat];
+  const hz = m.bodyHz * 2;
+  return { row: 107, verb: "FILL", family: shape.family, primitive: shape.primitive,
+    lookRad: Math.max(0, Number(lookRad) || 0), twelfths, fill: rec.fill, filledSegments: rec.filledSegments, fillPct: Math.round(100 * twelfths / 12),
+    captures: Math.max(0, Math.floor(Number(captures) || 0)),
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, accent: scentUiAccent(cls, SCENT_UI_ALPHA_MAX),
+    material: mat, grip: { hz, slide: hz * 0.5, type: "triangle", peak: 0.06, decay: IMPACT_ACTIONS.A4.decay * 1.5 } };
+}
+function playRow107Grip(kit, f) {
+  if (!kit || typeof kit.tone !== "function" || !f || !f.grip) return null;
+  const gp = f.grip;
+  kit.tone(gp.hz, { type: gp.type, peak: gp.peak, decay: gp.decay, slide: gp.slide });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.dragCaptures107 = (kit.stats.dragCaptures107 || 0) + 1;
+  return gp.hz;
+}
+// ROW107SOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -100134,6 +100217,58 @@ function row85StepCapture(now) {
 }
 // ROW85-RUNTIME-END
 
+// ROW107-RUNTIME-BEGIN
+// ROW 107 (EE 4756): the drag re-capture's own voice and mark.
+// row107CaptureFire runs from m4CaptureContact's cause==="drag"
+// branch; row107Look is fed by the locked mousemove while the drag
+// holds the capture; row107StepDrag (animate()) draws the mark under
+// the crosshair and hides it the moment the drag or the lock ends.
+// Session memory only; frames in row107DragLast (dragCapture107).
+var row107DragLast = null;
+let row107Held = false, row107LookAcc = 0, row107Captures = 0, row107Bar = null;
+function row107CaptureFire(now) {
+  row107Held = true; row107LookAcc = 0; row107Captures++;
+  const f = row107DragFrame(0, row107Captures);
+  if (!f) return null;
+  playRow107Grip(typeof sfx !== "undefined" ? sfx : null, f);
+  row107DragLast = f;
+  row107DrawBar(f);
+  return f;
+}
+function row107Look(dx, dy) {
+  if (!row107Held || !dragCap.active || !pointerLocked) return;
+  row107LookAcc += row107LookRad(dx, dy);
+}
+function row107DrawBar(f) {
+  if (typeof document === "undefined" || !document.body || !f) return;
+  let b = row107Bar;
+  if (!b) {
+    b = document.createElement("div");
+    b.id = "drag-mark107";
+    b.setAttribute("aria-hidden", "true");
+    b.style.cssText = "position:fixed;left:50%;top:50%;width:48px;height:8px;margin:30px 0 0 -24px;pointer-events:none;z-index:60;box-sizing:border-box;display:none";
+    document.body.appendChild(b);
+    row107Bar = b;
+  }
+  b.style.border = `1.5px solid ${f.accent}`;
+  b.style.background = `linear-gradient(to right, ${f.accent} 0% ${f.fillPct}%, transparent ${f.fillPct}% 100%)`;
+  b.style.display = "block";
+}
+function row107StepDrag(now) {
+  if (!row107Held) return null;
+  if (!dragCap.active || !pointerLocked) { // the drag let go, or the lock ended: the mark goes with it
+    row107Held = false;
+    if (row107Bar) row107Bar.style.display = "none";
+    return null;
+  }
+  const f = row107DragFrame(row107LookAcc, row107Captures);
+  if (!f) return null;
+  if (!row107DragLast || f.twelfths !== row107DragLast.twelfths) row107DrawBar(f);
+  row107DragLast = f;
+  return f;
+}
+// ROW107-RUNTIME-END
+
 // M4 (EE 2869): the capture contact (F5). The cause is set by whichever
 // of the three capture paths asked for the lock; any other lock (the
 // menu's back-to-world row) carries no cause and sounds nothing here.
@@ -100144,7 +100279,9 @@ function m4CaptureContact() {
     if (typeof row85CaptureFire === "function") row85CaptureFire(performance.now()); // ROW85 (EE 4079): the auto-capture answers in its own WOOD scent class and block frame (Sm+Ta) at the same capture edge
   }
   else if (cause === "intent") m4Touch(110, {});
-  else if (cause === "drag") m4Touch(107, {});
+  else if (cause === "drag") { m4Touch(107, {});
+    row107CaptureFire(performance.now()); // ROW107 (EE 4756): the drag re-capture's own grip voice (So) and its mark under the crosshair in the WOOD class (Sm), filling with the look it turns (Ta)
+  }
 }
 function dragCaptureEnd(button) {
   if (button !== 0 && button !== 2) return;
@@ -100360,6 +100497,7 @@ document.addEventListener("mousemove", (e) => {
       }
     }
   }
+  row107Look(e.movementX, e.movementY); // ROW107 (EE 4756): the look a held drag turns, for its mark (read only)
   state.yaw -= e.movementX * 0.0023 * state.gravDir;
   state.pitch -= e.movementY * 0.0023 * state.gravDir;
   state.pitch = Math.max(-1.5, Math.min(1.5, state.pitch));
@@ -102381,6 +102519,7 @@ function animate() {
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
+  row107StepDrag(now); // ROW107 (EE 4756): the drag re-capture's mark FILLs with the look it turns while the drag holds the capture; gone when it lets go
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
   row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
@@ -103803,6 +103942,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  dragCapture107: () => row107DragLast || null, // ROW107 (EE 4756): the So+Sm+Ta frame the drag re-capture last drew, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
