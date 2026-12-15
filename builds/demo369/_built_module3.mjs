@@ -78879,6 +78879,79 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
 }
 // ROW75SOTOSMTATI-END
 
+// ROW22TOSMTATI-BEGIN
+// ---------- ROW 22 (EE 4741): F-GAME-50 Hall name -- the missing
+// touch->sound (To), smell->colour (Sm), taste->shape (Ta) and
+// TIME (Ti) legs. Census (EE 3080, PACKET-2): Si the Hall-entry
+// toast BEAT_LINES["BEAT-barrow"] ("The Unexpected Hall, Fox...")
+// + the speedrun split "The Unexpected Hall" toasted by
+// srFireSplit; So playBeat("BEAT-barrow"), the narration voice.
+// To/Sm/Ta/Ti: nothing at the naming.
+//   The naming: the Hall is named at its doorway -- the quest-
+//   gated entry beat in animate() (toast BEAT-barrow) and the
+//   speedrun's Hall split (srFireSplit("BEAT-barrow")), which can
+//   both fire on the same step through the doorway. row22HallNamed
+//   fires at both and names the Hall once per ROW22_NAME_MS window.
+//   Sm/To -- what the Hall is made of: worldgen builds its walls,
+//   floor and ceiling of BLOCK.BRICK (world.js, the D.floorY /
+//   D.ceilY rows). GROK-1B: BRICK -> S-STONE ("ochre rock,
+//   plinth, cap"), scentClassForBlock("BRICK"), hex from
+//   SCENT_CLASSES, state classes refused; Q2: BRICK -> M3 stone,
+//   materialForBlockName("BRICK") -- touch and smell agree. To is
+//   the shipped step envelope A8 (E-STEP: the fox steps into the
+//   Hall that is named) on that stone, force 0.5, counted
+//   r22HallNamings.
+//   Ta -- a hall is a built thing that holds: GROK-1C ANGULAR
+//   (hold, guard), shapeRecipe("block") -> cube, verb FILL (the
+//   block rule: FILL for placed -- the Hall stands built), its
+//   measure in twelfths.
+//   Ti -- the naming's own build: from the naming, twelve stages
+//   of ROW22_STAGE_MS 500 ms fill the mark one twelfth each
+//   (DERIVED: a named design value, the Row 44 half-second idiom),
+//   it holds full one more stage, then leaves (ROW22_NAME_MS 6500)
+//   -- stepped by row22StepHallName in animate(), never the 7000 ms
+//   toast or the split's 3500 ms toast.
+// Pure: callers supply the times.
+const ROW22_TOSMTATI = { row: 22, legs: "To+Sm+Ta+Ti",
+  site: "the Hall naming itself: the BEAT-barrow Hall-entry toast in animate() and srFireSplit's Hall split both call row22HallNamed (once per naming); row22StepHallName in animate() draws the hall22 mark beside #comms -- S-STONE, the BRICK cube filling twelfth by twelfth" };
+const ROW22_BLOCK = "BRICK"; // the Hall's walls, floor and ceiling (world.js worldgen, the Unexpected Hall)
+const ROW22_TOUCH = { row: 22, action: "A8", force: 0.5,
+  why: "DERIVED: the fox steps into the Hall as it is named -- the shipped step envelope on the Hall's own stone (materialForBlockName('BRICK'))" };
+const ROW22_STAGES = 12;
+const ROW22_STAGE_MS = 500;
+const ROW22_NAME_MS = (ROW22_STAGES + 1) * ROW22_STAGE_MS; // 6500: twelve filling stages + one held full
+function row22HallScentClass() {
+  const cls = scentClassForBlock(ROW22_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row22HallTouchResolve() {
+  const material = materialForBlockName(ROW22_BLOCK);
+  if (!material) return null;
+  return { row: String(ROW22_TOUCH.row), material, action: ROW22_TOUCH.action, force: ROW22_TOUCH.force };
+}
+function row22HallNameFrame(namedAtMs, nowMs) {
+  const at = Number(namedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(at) || !(at > 0) || !Number.isFinite(now) || now < at) return null;
+  const cls = row22HallScentClass();
+  if (!cls) return null;
+  const elapsed = now - at;
+  const stage = Math.max(0, Math.min(ROW22_STAGES, Math.floor(elapsed / ROW22_STAGE_MS)));
+  const rec = shapeRecipe("block");
+  const cr = shapeRecipe("credit", { twelfths: stage });
+  if (!rec || !rec.primitive || !cr) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, block: ROW22_BLOCK,
+    stage, twelfths: stage, fill: cr.fill, done: elapsed >= ROW22_NAME_MS, seamMs: ROW22_NAME_MS };
+}
+// The naming's edge: the two doorway sites name the Hall once.
+function row22NameEdge(lastNamedAtMs, nowMs) {
+  const now = Number(nowMs);
+  if (!Number.isFinite(now)) return false;
+  const last = Number(lastNamedAtMs);
+  return !(Number.isFinite(last) && last > 0 && now - last < ROW22_NAME_MS);
+}
+// ROW22TOSMTATI-END
+
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -93914,6 +93987,76 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW22-RUNTIME-BEGIN
+// ROW 22 (EE 4741): the Hall naming's own touch, scent, shape and
+// time. row22HallNamed(now) is called at the Hall-entry toast
+// (animate) and in srFireSplit after the Hall split's toast; the
+// first call in a naming window sounds the Hall's stone step
+// (row22HallTouch: sfx.impactSound, counted r22HallNamings) and
+// opens the naming (row22HallNamedAt, performance.now clock).
+// row22StepHallName rides animate() beside row69StepForm: it reads
+// row22HallNameFrame and draws the hall22 mark in #bottombar
+// beside #comms -- a cube filling from below in the S-STONE accent
+// (scentUiAccent, <= 0.35), dataset shapeFamily / shapeVerb /
+// primitive / twelfths / scentClass -- and removes it when the
+// naming is done. Frames: row22HallNameLast / row22HallTouchLast;
+// hooks hallName22 / hallTouch22.
+var row22HallNamedAt = null, row22HallNameLast, row22HallTouchLast, row22HallMark = null;
+function row22HallTouch() {
+  const a = row22HallTouchResolve();
+  if (!a) return null;
+  row22HallTouchLast = a;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) sfx.stats.r22HallNamings = (sfx.stats.r22HallNamings || 0) + 1;
+  return r;
+}
+function row22HallNamed(now) {
+  if (!row22NameEdge(row22HallNamedAt, now)) return false;
+  row22HallNamedAt = Number(now);
+  row22HallTouch();
+  row22StepHallName(now);
+  return true;
+}
+function row22StepHallName(now) {
+  if (row22HallNamedAt === null) return null;
+  const f = row22HallNameFrame(row22HallNamedAt, now);
+  row22HallNameLast = f;
+  if (typeof document === "undefined") return f;
+  if (!f || f.done) {
+    if (row22HallMark && row22HallMark.parentNode) row22HallMark.parentNode.removeChild(row22HallMark);
+    row22HallMark = null;
+    if (!f || f.done) row22HallNamedAt = null;
+    return f;
+  }
+  const host = typeof $ === "function" ? $("bottombar") : null;
+  const comms = typeof $ === "function" ? $("comms") : null;
+  if (!host || !host.insertBefore) return f;
+  let m = row22HallMark;
+  if (!m || m.parentNode !== host) {
+    m = document.createElement("div");
+    m.className = "hall22-mark";
+    m.style.cssText = "position:relative;width:20px;height:20px;margin:4px auto 0;pointer-events:none;border:1px solid transparent;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "hall22-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    m.appendChild(fillEl);
+    host.insertBefore(m, comms && comms.parentNode === host ? comms.nextSibling : host.firstChild);
+    row22HallMark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  if (acc) m.style.borderColor = acc;
+  const fillEl = m.querySelector ? m.querySelector(".hall22-fill") : null;
+  if (fillEl) { if (acc) fillEl.style.background = acc; fillEl.style.height = `${Math.round(f.fill * 100)}%`; }
+  m.dataset.shapeFamily = f.family;
+  m.dataset.shapeVerb = f.verb;
+  m.dataset.primitive = f.primitive;
+  m.dataset.twelfths = String(f.twelfths);
+  m.dataset.scentClass = f.scentClass;
+  return f;
+}
+// ROW22-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -100375,6 +100518,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row22StepHallName(now); // ROW22 (EE 4741): the Hall name's mark builds twelfth by twelfth
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -100462,6 +100606,7 @@ function animate() {
     if (inDungeon(bx, bz) && !inDungeonBefore) {
       playBeat("BEAT-barrow");
       toast(BEAT_LINES["BEAT-barrow"], 7000);
+      row22HallNamed(performance.now()); // ROW22 (EE 4741): the Hall is named -- its own stone step, class, shape and build
       banterHallEnterAt = performance.now();
       banterFire({ type: "hallEnter", first: !banterHallVisited, walkedAboveBefore: banterWasAbove });
       banterHallVisited = true;
@@ -101675,6 +101820,7 @@ function srFireSplit(beat, t) {
   recEvent(sr.rec, t, "split", { beat });
   srSend("split", { player: playerName, beat, name: split.name, atMs: Math.round(t) });
   toast(`${split.name} — ${formatRunTime(t)}`, 3500);
+  if (beat === "BEAT-barrow") row22HallNamed(performance.now()); // ROW22 (EE 4741): the Hall split names the same Hall (once per naming)
 }
 const srPlayBeat = playBeat;
 playBeat = function (id) {
@@ -101980,6 +102126,8 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  hallName22: () => row22HallNameLast || null, // ROW22 (EE 4741): the Hall naming's frame, readable in play
+  hallTouch22: () => row22HallTouchLast || null, // ROW22 (EE 4741): the Hall naming's touch, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
