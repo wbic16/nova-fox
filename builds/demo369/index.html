@@ -55344,6 +55344,37 @@ window.__INTRO_POSTER = null;
 
 // ---------- constants -------------------------------------------------
 
+// TUNING-LOAD-BEGIN (EXTRACT-3, EE 4877): the game's tuning constants are
+// DATA in tuning.json — ONE parameter file, read through this one seam
+// (the EXTRACT-1 sense-vocab idiom). Node loads the file as a JSON module;
+// build3.py bakes the same file in place of the import line. Every entry
+// carries its status (RECORD / KEPT / DERIVED) and a DERIVED value stays
+// marked DERIVED in the file — nothing silently hardens. Behaviour-
+// preserving: every consumer reads exactly the number its literal held.
+const NF_TUNING_DATA = {"parameters":"Nova Fox tuning constants — the one parameter file the game reads (world.js TUNING-LOAD seam). status: RECORD = a fact of record (the clock); KEPT = a shipped value kept as shipped; DERIVED = chosen by derivation, not measured or ruled — it stays DERIVED here and may be moved by a ruling.","params":{"EE_EPOCH_UNIX":{"value":1795327200,"status":"RECORD","home":"world.js L6 (EE_EPOCH_UNIX); game3.js q4pill epoch","note":"2026-11-22 00:00 CST — the Exocortical Epoch origin the ship stamp counts from"},"EE_SECONDS":{"value":420,"status":"RECORD","home":"world.js L6 (EE_SECONDS); game3.js q4pill epoch; ROW69_TICK_MS / ROW75_TICK_MS (x1000)","note":"one Exocortical Epoch, in seconds"},"L6_PHASE_CYCLE":{"value":4,"status":"RECORD","home":"world.js lightPhaseFor (c = EE mod L6_PHASE_CYCLE)","note":"the day/night period in EEs: dawn, day, dusk, night — one EE each"},"DARK_BASE_DAY_EE":{"value":1,"status":"RECORD","home":"world.js DARK_BASE_DAY_EE","note":"any EE with c == 1 names the day record (EE 1 mod 4 == 1)"},"L6_MOON_FACTOR":{"value":0.18,"status":"KEPT","home":"world.js L6_MOON_FACTOR","note":"the moon's intensity, as a fraction of the record's sun intensity"},"L6_NIGHT_FOG_SCALE":{"value":0.8,"status":"KEPT","home":"world.js L6_NIGHT_FOG_SCALE","note":"phased fog distances at night = record x 0.8"},"L6_NIGHT_DARKEN":{"value":0.3,"status":"KEPT","home":"world.js L6_NIGHT_DARKEN","note":"the night grade: the record's own colours, darkened"},"L6_DUSK_FOG_MIX":{"value":0.6,"status":"DERIVED","home":"world.js L6_DUSK_FOG_MIX","note":"how far the record's fog goes toward the place-dusk"},"L6_DUSK_SKY_MIX":{"value":0.5,"status":"KEPT","home":"world.js L6_DUSK_SKY_MIX","note":"the Hall's own hemi mix (hallAir*0.5 at full), reused"},"NOCTURNAL_SURGE":{"value":1.25,"status":"DERIVED","home":"world.js NOCTURNAL_SURGE","note":"awake nocturnal kinds at c in {2,3}: accel and strike damage x1.25"},"NOCTURNAL_DAY_SLUG":{"value":0.5,"status":"DERIVED","home":"world.js NOCTURNAL_DAY_SLUG","note":"a sluggish kind's accel factor (and fight-clock rate) at c in {0,1}"},"NOCTURNAL_ACCEL_CEILING":{"value":2.0,"status":"KEPT","home":"world.js NOCTURNAL_ACCEL_CEILING","note":"the shipped spool ceiling (flicker/withe/smallone) — a surge never creates a value above it"},"NOCTURNAL_NIGHT_REGISTER":{"value":0.75,"status":"DERIVED","home":"world.js NOCTURNAL_NIGHT_REGISTER","note":"a night call is the kind's own motif a perfect fourth down (no new instrument)"},"NOCTURNAL_EYE_SHINE_FACTOR":{"value":1.5,"status":"DERIVED","home":"world.js NOCTURNAL_EYE_SHINE_FACTOR","note":"the deep-night glow factor (L6 glowFactor at c=3) — the L4 hook's shine strength"},"POOL_K":{"value":4,"status":"DERIVED","home":"game3.js L3-POOL-CORE POOL_K","note":"glow K: the point-light pool cap (DERIVED in the build; Neon's perf read may move it)"},"DYNAMIC_LIGHT_CAP":{"value":9,"status":"KEPT","home":"game3.js L3-POOL-CORE DYNAMIC_LIGHT_CAP","note":"falsifier (d): the dynamic-light ceiling"},"HYSTERESIS_BLOCKS":{"value":1.5,"status":"KEPT","home":"game3.js L3-POOL-CORE HYSTERESIS_BLOCKS","note":"a challenger must be this much NEARER than the farthest incumbent to displace it"},"RANGE_BLOCKS":{"value":40,"status":"KEPT","home":"game3.js L3-POOL-CORE RANGE_BLOCKS","note":"clusters farther than this from the camera are never pooled"},"MIN_CLUSTER":{"value":3,"status":"KEPT","home":"game3.js L3-POOL-CORE MIN_CLUSTER","note":"a face-connected same-type component needs >= 3 blocks"},"SPLIT_ABOVE":{"value":48,"status":"KEPT","home":"game3.js L3-POOL-CORE SPLIT_ABOVE","note":"components bigger than this split into world-aligned cells"},"SPLIT_CELL":{"value":4,"status":"KEPT","home":"game3.js L3-POOL-CORE SPLIT_CELL","note":"the split cell edge (4x4x4)"},"POLL_SEAM_MS":{"value":20000,"status":"KEPT","home":"game3.js the standing poll setInterval; ROW15_SEAM_MS, ROW17_SEAM_MS, ROW19_SEAM_MS, BA2_SEAM_MS, ROW62_FRESH_MS","note":"the standing 20 s poll: chart-line re-probe, the proving report's re-read and the renewal seams that ride it"}}};
+// The loader fails closed: every parameter is a finite number with a
+// status of record; a DERIVED one names why (its note). NF_TUNING is the
+// plain name -> value map the consumers read; NF_TUNING_STATUS says which
+// are DERIVED.
+function tuningLoad(data) {
+  const params = data && typeof data === "object" && data.params && typeof data.params === "object" ? data.params : null;
+  if (!params) throw new Error("tuning.json: no params");
+  const values = {}, status = {};
+  for (const name of Object.keys(params)) {
+    const p = params[name];
+    if (!p || typeof p.value !== "number" || !Number.isFinite(p.value)) throw new Error("tuning.json: " + name + " has no finite value");
+    if (["RECORD", "KEPT", "DERIVED"].indexOf(p.status) < 0) throw new Error("tuning.json: " + name + " has no status of record");
+    if (p.status === "DERIVED" && !(typeof p.note === "string" && p.note.trim())) throw new Error("tuning.json: DERIVED " + name + " names no why");
+    values[name] = p.value;
+    status[name] = p.status;
+  }
+  return { values, status };
+}
+const NF_TUNING_LOADED = tuningLoad(NF_TUNING_DATA);
+const NF_TUNING = NF_TUNING_LOADED.values;
+const NF_TUNING_STATUS = NF_TUNING_LOADED.status;
+// TUNING-LOAD-END
+
 const WORLD_H = 64; // block columns are y in [0, WORLD_H)
 const CHUNK = 16; // chunk edge, in blocks
 const SCROLL = 64; // scroll edge, in blocks (4x4 chunks)
@@ -55917,8 +55948,8 @@ function lightFor(realmId) {
 // All factors MULTIPLY the realm's pinned light record, never replace
 // it: lightFor (above) is NOT edited — phasedLightFor wraps it.
 // L6-WORLD-BEGIN
-const EE_EPOCH_UNIX = 1795327200; // 2026-11-22 00:00 CST — the same epoch the ship stamp counts from
-const EE_SECONDS = 420;
+const EE_EPOCH_UNIX = NF_TUNING.EE_EPOCH_UNIX; // EXTRACT-3: tuning.json (RECORD) — 2026-11-22 00:00 CST — the same epoch the ship stamp counts from
+const EE_SECONDS = NF_TUNING.EE_SECONDS; // EXTRACT-3: tuning.json (RECORD)
 // Pure on its argument: the caller passes the clock reading (ms);
 // the default reads the wall clock once. No module state is written.
 // (Named epochEE, not currentEE: identity.js already owns `currentEE(nowMs)` — clamped to >= 1 — in the one flat assembled scope, and a second declaration is load-fatal. Same formula.)
@@ -55937,16 +55968,16 @@ const L6_PHASES = [
   { c: 3, sunFactor: 0,   azimuthOffset: 0,  skyMix: 0,   nightFactor: 1, moonFactor: 0.18, lampFactor: 1.6, glowFactor: 1.5 }, // night
 ];
 const L6_PALETTE_KEYS = ["dawn", "record", "dusk", "night"];
-const L6_MOON_FACTOR = 0.18; // the moon's intensity, as a fraction of the record's sun intensity
-const L6_NIGHT_FOG_SCALE = 0.8; // phased fog distances at night = record x 0.8
-const L6_NIGHT_DARKEN = 0.3; // the night grade: the record's own colours, darkened (no new colour enters the game)
+const L6_MOON_FACTOR = NF_TUNING.L6_MOON_FACTOR; // tuning.json — the moon's intensity, as a fraction of the record's sun intensity
+const L6_NIGHT_FOG_SCALE = NF_TUNING.L6_NIGHT_FOG_SCALE; // tuning.json — phased fog distances at night = record x 0.8
+const L6_NIGHT_DARKEN = NF_TUNING.L6_NIGHT_DARKEN; // tuning.json — the night grade: the record's own colours, darkened (no new colour enters the game)
 const L6_DUSK_FOG = 0x1f212f; // the place-dusk's fog (the Hall's violet night, game3.js HALL_FOG) — an existing colour
 const L6_DUSK_TEAL = 0x466c63; // the place-dusk's sky-light (the soul-print's teal, game3.js HALL_TEAL) — an existing colour
-const L6_DUSK_FOG_MIX = 0.6; // DERIVED: how far the record's fog goes toward the place-dusk
-const L6_DUSK_SKY_MIX = 0.5; // the Hall's own hemi mix (hallAir*0.5 at full), reused
+const L6_DUSK_FOG_MIX = NF_TUNING.L6_DUSK_FOG_MIX; // tuning.json — DERIVED: how far the record's fog goes toward the place-dusk
+const L6_DUSK_SKY_MIX = NF_TUNING.L6_DUSK_SKY_MIX; // tuning.json — the Hall's own hemi mix (hallAir*0.5 at full), reused
 function lightPhaseFor(ee) {
   const e = Math.floor(Number(ee));
-  const c = Number.isFinite(e) ? ((e % 4) + 4) % 4 : 1;
+  const c = Number.isFinite(e) ? ((e % NF_TUNING.L6_PHASE_CYCLE) + NF_TUNING.L6_PHASE_CYCLE) % NF_TUNING.L6_PHASE_CYCLE : 1; // EXTRACT-3: the period, tuning.json L6_PHASE_CYCLE (RECORD)
   const p = L6_PHASES[c];
   return { c: p.c, sunFactor: p.sunFactor, azimuthOffset: p.azimuthOffset, skyMix: p.skyMix,
     nightFactor: p.nightFactor, moonFactor: p.moonFactor, lampFactor: p.lampFactor, glowFactor: p.glowFactor };
@@ -56056,7 +56087,7 @@ function phasedSkyPalette(pal, light) {
 // DARKBASE-BEGIN
 const DARK_BASE_PERCEPTUAL = [0, 0, 0.6, 0.4]; // by L6 phase c: dawn, day, dusk, night
 const DARK_BASE_RATIO = DARK_BASE_PERCEPTUAL.map((p) => (p > 0 ? Math.pow(p, 2.2) : 0));
-const DARK_BASE_DAY_EE = 1; // any EE with c == 1 names the day record (EE 1 mod 4 == 1)
+const DARK_BASE_DAY_EE = NF_TUNING.DARK_BASE_DAY_EE; // tuning.json — any EE with c == 1 names the day record (EE 1 mod 4 == 1)
 const DARK_BASE_Y = [0.2126, 0.7152, 0.0722]; // Rec. 709 luminance, the shader's own weights
 function darkBaseFor(realmId, ee) {
   const c = lightPhaseFor(ee).c;
@@ -56421,11 +56452,11 @@ function monsterAccelFor(m) {
 // never a kind name. Phase comes from lightPhaseFor (L6's one clock);
 // every function below is a pure function of (kind record, EE).
 // NOCTURNAL-WORLD-BEGIN
-const NOCTURNAL_SURGE = 1.25; // DERIVED: awake nocturnal kinds at c in {2,3}: accel and strike damage x1.25
-const NOCTURNAL_DAY_SLUG = 0.5; // DERIVED: a sluggish kind's accel factor (and fight-clock rate) at c in {0,1}
-const NOCTURNAL_ACCEL_CEILING = 2.0; // the shipped spool ceiling (flicker/withe/smallone) — a surge never creates a value above it
-const NOCTURNAL_NIGHT_REGISTER = 0.75; // DERIVED: a night call is the kind's own motif a perfect fourth down (no new instrument)
-const NOCTURNAL_EYE_SHINE_FACTOR = 1.5; // DERIVED: the deep-night glow factor (L6 glowFactor at c=3) — the L4 hook's shine strength
+const NOCTURNAL_SURGE = NF_TUNING.NOCTURNAL_SURGE; // tuning.json — DERIVED: awake nocturnal kinds at c in {2,3}: accel and strike damage x1.25
+const NOCTURNAL_DAY_SLUG = NF_TUNING.NOCTURNAL_DAY_SLUG; // tuning.json — DERIVED: a sluggish kind's accel factor (and fight-clock rate) at c in {0,1}
+const NOCTURNAL_ACCEL_CEILING = NF_TUNING.NOCTURNAL_ACCEL_CEILING; // tuning.json — the shipped spool ceiling (flicker/withe/smallone) — a surge never creates a value above it
+const NOCTURNAL_NIGHT_REGISTER = NF_TUNING.NOCTURNAL_NIGHT_REGISTER; // tuning.json — DERIVED: a night call is the kind's own motif a perfect fourth down (no new instrument)
+const NOCTURNAL_EYE_SHINE_FACTOR = NF_TUNING.NOCTURNAL_EYE_SHINE_FACTOR; // tuning.json — DERIVED: the deep-night glow factor (L6 glowFactor at c=3) — the L4 hook's shine strength
 function eyeShineOf(kind) { return { hex: SCENT_COLORS[kind], factor: NOCTURNAL_EYE_SHINE_FACTOR }; } // the kind's EXISTING eye-table hex (a kind's scent colour IS its eye-flare colour)
 // The kind records' nocturnal fields. A kind absent here is not
 // nocturnal; behaviour at every phase is identical to the shipped one.
@@ -75503,7 +75534,7 @@ function row1DoorShapeFrame(input) {
 // facts, the times and the epoch reader.
 const ROW15_TATI = { row: 15, legs: "Ta+Ti", kind: "provingtouch", family: "FIGURE", verb: "FILL",
   site: "ba1RenderProving draws the figure glyph in the provingtouch section via row15RenderSection from row15ProvingShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1TouchRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as touchTime" };
-const ROW15_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW15_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // the standing BA-1 poll seam, KEPT (tuning.json POLL_SEAM_MS) (the setInterval at the wiring's foot)
 const ROW15_GLYPH_ID = "provingtouch"; // the figure descriptor's own id: this section
 function row15ProvingShapeFrame(input) {
   const st = input && typeof input === "object" ? input : null;
@@ -75574,7 +75605,7 @@ function row15TouchTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
 // facts, the times and the epoch reader.
 const ROW17_TATI = { row: 17, legs: "Ta+Ti", kind: "provingladder", family: "ANGULAR", verb: "FILL",
   site: "ba1RenderProving draws the ladder glyph in the provingladder section via row17RenderSection from row17LadderShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1LadderRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as ladderTime" };
-const ROW17_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW17_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // the standing BA-1 poll seam, KEPT (tuning.json POLL_SEAM_MS) (the setInterval at the wiring's foot)
 const ROW17_GLYPH_ID = "provingladder"; // this section, named on the frame for the record
 function row17LadderShapeFrame(input) {
   const st = input && typeof input === "object" ? input : null;
@@ -75645,7 +75676,7 @@ function row17LadderTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
 // facts, the times and the epoch reader.
 const ROW19_TATI = { row: 19, legs: "Ta+Ti", kind: "proving24", family: "ROUND", verb: "FILL",
   site: "ba1RenderProving draws the disc glyph in the proving24 section via row19RenderSection from row19ContactShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1ContactRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as contactTime" };
-const ROW19_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW19_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // the standing BA-1 poll seam, KEPT (tuning.json POLL_SEAM_MS) (the setInterval at the wiring's foot)
 const ROW19_GLYPH_ID = "proving24"; // this section, named on the frame for the record
 function row19ContactShapeFrame(input) {
   const st = input && typeof input === "object" ? input : null;
@@ -76193,7 +76224,7 @@ const BA2_PART_WORDS = {
   game: "The game itself: the fox, the realms and the play",
   telemetry: "The word the game sends home of where the fox has been",
 };
-const BA2_SEAM_MS = 20000; // the standing poll's period (the 20 s seam the renewal mark rides)
+const BA2_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // tuning.json POLL_SEAM_MS — the standing poll's period (the 20 s seam the renewal mark rides)
 function ba2PartsRecipe(f) {
   const buildEE = f ? ba2Ee(f.buildEE) : null;
   const nowEE = f ? ba2Ee(f.nowEE) : null;
@@ -80133,7 +80164,7 @@ const ROW62_WAYS = [
   { id: "panel", words: "the telling panel waits to be offered" },
   { id: "tellings", words: "the tellings read back and wait to travel" },
 ];
-const ROW62_FRESH_MS = 20000; // DERIVED: one standing re-read of the proving report (ba1PollProving's 20 s poll) -- a check is fresh for one seam, then the door is owed a fresh walk
+const ROW62_FRESH_MS = NF_TUNING.POLL_SEAM_MS; // tuning.json POLL_SEAM_MS; DERIVED: one standing re-read of the proving report (ba1PollProving's 20 s poll) -- a check is fresh for one seam, then the door is owed a fresh walk
 const ROW62_FLASH_MS = 900;   // DERIVED: the check's class flash on the plaque -- the door's held-moment length (ROW1_FLASH_MS, the same door)
 const ROW62_HISTORY = 6;      // DERIVED: one kept result per way walked -- the history shows as many marks as a check has ways
 function row62DoorWays(facts) {
@@ -80495,7 +80526,7 @@ function row13XFactorTimeFrame(rec, nowMs, eeOf) {
 const ROW69_SOTOSMTATI = { row: 69, legs: "So+To+Sm+Ta+Ti",
   site: "the F-GAME-119 first form itself: page3.html's (pointer: coarse) / body.touch gating of #help, #actionbar and .notepad .key and the (max-width: 680px), (pointer: coarse) phone block engage on two conditions; row69FormFire reads them (ROW69_FORM_Q, MOBILE_PANEL_Q's own string) at their matchMedia change events, at the touch contact and each animate() frame (row69StepForm), and on each engage / disengage edge sounds the form's own So (A10 on M5 glass), on the first touch contact of each engagement its own To (A4 on M5 glass), and row69RenderForm draws the ba69 chip -- the S-COLD border (Sm), the ANGULAR FILL / SHRINK frame (Ta) and the engagement record's time line (Ti)" };
 const ROW69_FORM_Q = { stack: "(max-width: 680px), (pointer: coarse)", gate: "(pointer: coarse)" }; // stack: the phone block's own condition (page3.html, MOBILE_PANEL_Q verbatim); gate: the coarse half of the #help / #actionbar / .notepad .key rules (their body.touch half is the latch, read beside it)
-const ROW69_TICK_MS = 420000; // DERIVED: EE_SECONDS (420) x 1000 -- the record is read against epochEE, and the epoch is the clock's own measure; the phase fills across one epoch since the last engagement
+const ROW69_TICK_MS = NF_TUNING.EE_SECONDS * 1000; // tuning.json EE_SECONDS; DERIVED: EE_SECONDS (420) x 1000 -- the record is read against epochEE, and the epoch is the clock's own measure; the phase fills across one epoch since the last engagement
 const ROW69_SHRINK_MS = 260; // DERIVED: M6_VOXEL_VERB_MS -- the shipped window a GROK-1C verb plays across; the disengaging frame shrinks across it
 const ROW69_VOICE = { row: 69,
   so: { action: "A10", engage: 0.3, disengage: 0.15 },
@@ -80637,7 +80668,7 @@ const ROW75_SOTOSMTATI = { row: 75, legs: "So+To+Sm+Ta+Ti",
 const ROW75_LAND_Q = "(max-width: 680px) and (max-height: 560px), (pointer: coarse) and (max-height: 560px)";
 const ROW75_GRID_Q = "(max-height: 700px)";
 const ROW75_PANEL_PX = 700; // the panels-answer-to-height block's own threshold (page3.html, EE 1725)
-const ROW75_TICK_MS = 420000; // DERIVED: one EE (world.js EE_SECONDS 420 x 1000 ms, PIN-R75-4 holds them equal), the epoch clock's own unit -- the record is read against epochEE and its phase fills across the clock's own measure; a literal so the carrier region evaluates with no world binding at load
+const ROW75_TICK_MS = NF_TUNING.EE_SECONDS * 1000; // tuning.json EE_SECONDS; DERIVED: one EE (world.js EE_SECONDS 420 x 1000 ms, PIN-R75-4 holds them equal), the epoch clock's own unit -- the record is read against epochEE and its phase fills across the clock's own measure; a literal so the carrier region evaluates with no world binding at load
 function row75GridMaterial() {
   return materialForBlockName("GLASS"); // the screen's glass -> M5, through the shipped block table
 }
@@ -84503,13 +84534,13 @@ const dirtyChunks = new Set();
 // lifted from pool-l3.mjs (45 pins on the designer's node) and takes
 // flickerCycleTicks / FLICKER_BURST_TICKS from world.js, not a mirror.
 // ==== L3-POOL-CORE-BEGIN ====
-const POOL_K = 4;                // pool cap (DERIVED in the build; Neon's perf read may move it)
-const DYNAMIC_LIGHT_CAP = 9;     // falsifier (d)
-const HYSTERESIS_BLOCKS = 1.5;   // a challenger must be this much NEARER than the farthest incumbent to displace it
-const RANGE_BLOCKS = 40;         // clusters farther than this from the camera are never pooled
-const MIN_CLUSTER = 3;           // a face-connected same-type component needs >= 3 blocks (a member with >= 2 glow neighbours)
-const SPLIT_ABOVE = 48;          // components bigger than this split into 4x4x4 world-aligned cells (centroid stays in the glow)
-const SPLIT_CELL = 4;
+const POOL_K = NF_TUNING.POOL_K;                // tuning.json — pool cap (DERIVED in the build; Neon's perf read may move it)
+const DYNAMIC_LIGHT_CAP = NF_TUNING.DYNAMIC_LIGHT_CAP;     // tuning.json — falsifier (d)
+const HYSTERESIS_BLOCKS = NF_TUNING.HYSTERESIS_BLOCKS;   // tuning.json — a challenger must be this much NEARER than the farthest incumbent to displace it
+const RANGE_BLOCKS = NF_TUNING.RANGE_BLOCKS;         // tuning.json — clusters farther than this from the camera are never pooled
+const MIN_CLUSTER = NF_TUNING.MIN_CLUSTER;           // tuning.json — a face-connected same-type component needs >= 3 blocks (a member with >= 2 glow neighbours)
+const SPLIT_ABOVE = NF_TUNING.SPLIT_ABOVE;          // tuning.json — components bigger than this split into 4x4x4 world-aligned cells (centroid stays in the glow)
+const SPLIT_CELL = NF_TUNING.SPLIT_CELL; // tuning.json
 const GLOW_KIND = Object.freeze({ EMBER: "EMBER", DEEPSTONE: "DEEPSTONE", CRYSTAL: "CRYSTAL" });
 
 // ---------------------------------------------------------------- clusters
@@ -101778,7 +101809,7 @@ $("ee-line").textContent = `EE ${SHIP_EE}`;
 // Q4 (EE 2500): the EE pill's epoch-turn shape (§5, row 117) — when
 // the live epoch has advanced past this build's ship EE, the pill's
 // descriptor gains its notch/pulse state and the pill shows it.
-const q4pill = shapeRecipe("ee-pill", { shipEE: Number(SHIP_EE), epoch: Math.floor((Date.now() / 1000 - 1795327200) / 420) + 1 });
+const q4pill = shapeRecipe("ee-pill", { shipEE: Number(SHIP_EE), epoch: Math.floor((Date.now() / 1000 - NF_TUNING.EE_EPOCH_UNIX) / NF_TUNING.EE_SECONDS) + 1 }); // EXTRACT-3: the clock from tuning.json
 if (q4pill && q4pill.pulse) $("ee-line").textContent += " ◆";
 m5Seam(117, "ui", "preview", { value: q4pill && q4pill.pulse ? 0.8 : 0.4 }); // M5 (EE 2869) row 117 (display leg ONLY): the pill is shown with its held tone; no dismissal act exists in the build, so the press leg has no site - reported in the MR
 $("ee-line").dataset.shape = q4pill ? q4pill.primitive : "";
@@ -102809,7 +102840,7 @@ toast(BEAT_LINES["BEAT-arrival"], 6000);
 // is a first-class state (the ranch itself goes dark some days):
 // play never waits on it.
 backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()).then(() => maybeShowAuthPrompt()).then(trailDone, trailDone);
-setInterval(() => { ba1PollProving(); ba2PartsRenew(); backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, 20000); // BA-1 (EE 2972): the proving report re-reads on the standing poll while the menu stands open; row 14 (EE 4061): the parts' renewal mark walks on it
+setInterval(() => { ba1PollProving(); ba2PartsRenew(); backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, NF_TUNING.POLL_SEAM_MS); // EXTRACT-3: tuning.json POLL_SEAM_MS (20 s). BA-1 (EE 2972): the proving report re-reads on the standing poll while the menu stands open; row 14 (EE 4061): the parts' renewal mark walks on it
 setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
 
 // ---------- the test console (Will, 2026-11-26) ---------------------------

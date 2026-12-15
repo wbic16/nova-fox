@@ -4053,7 +4053,7 @@ function row1DoorShapeFrame(input) {
 // facts, the times and the epoch reader.
 const ROW15_TATI = { row: 15, legs: "Ta+Ti", kind: "provingtouch", family: "FIGURE", verb: "FILL",
   site: "ba1RenderProving draws the figure glyph in the provingtouch section via row15RenderSection from row15ProvingShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1TouchRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as touchTime" };
-const ROW15_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW15_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // the standing BA-1 poll seam, KEPT (tuning.json POLL_SEAM_MS) (the setInterval at the wiring's foot)
 const ROW15_GLYPH_ID = "provingtouch"; // the figure descriptor's own id: this section
 function row15ProvingShapeFrame(input) {
   const st = input && typeof input === "object" ? input : null;
@@ -4124,7 +4124,7 @@ function row15TouchTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
 // facts, the times and the epoch reader.
 const ROW17_TATI = { row: 17, legs: "Ta+Ti", kind: "provingladder", family: "ANGULAR", verb: "FILL",
   site: "ba1RenderProving draws the ladder glyph in the provingladder section via row17RenderSection from row17LadderShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1LadderRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as ladderTime" };
-const ROW17_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW17_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // the standing BA-1 poll seam, KEPT (tuning.json POLL_SEAM_MS) (the setInterval at the wiring's foot)
 const ROW17_GLYPH_ID = "provingladder"; // this section, named on the frame for the record
 function row17LadderShapeFrame(input) {
   const st = input && typeof input === "object" ? input : null;
@@ -4195,7 +4195,7 @@ function row17LadderTimeFrame(openedAtMs, seams, seamAtMs, nowMs, eeOf) {
 // facts, the times and the epoch reader.
 const ROW19_TATI = { row: 19, legs: "Ta+Ti", kind: "proving24", family: "ROUND", verb: "FILL",
   site: "ba1RenderProving draws the disc glyph in the proving24 section via row19RenderSection from row19ContactShapeFrame(ba1ProvingFacts); ba1PollProving renews the section's own record (ba1ContactRenew) on the standing 20 s seam and ba1ProvingFacts reads it back as contactTime" };
-const ROW19_SEAM_MS = 20000; // the standing BA-1 poll seam, KEPT (the setInterval at the wiring's foot)
+const ROW19_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // the standing BA-1 poll seam, KEPT (tuning.json POLL_SEAM_MS) (the setInterval at the wiring's foot)
 const ROW19_GLYPH_ID = "proving24"; // this section, named on the frame for the record
 function row19ContactShapeFrame(input) {
   const st = input && typeof input === "object" ? input : null;
@@ -4743,7 +4743,7 @@ const BA2_PART_WORDS = {
   game: "The game itself: the fox, the realms and the play",
   telemetry: "The word the game sends home of where the fox has been",
 };
-const BA2_SEAM_MS = 20000; // the standing poll's period (the 20 s seam the renewal mark rides)
+const BA2_SEAM_MS = NF_TUNING.POLL_SEAM_MS; // tuning.json POLL_SEAM_MS — the standing poll's period (the 20 s seam the renewal mark rides)
 function ba2PartsRecipe(f) {
   const buildEE = f ? ba2Ee(f.buildEE) : null;
   const nowEE = f ? ba2Ee(f.nowEE) : null;
@@ -8683,7 +8683,7 @@ const ROW62_WAYS = [
   { id: "panel", words: "the telling panel waits to be offered" },
   { id: "tellings", words: "the tellings read back and wait to travel" },
 ];
-const ROW62_FRESH_MS = 20000; // DERIVED: one standing re-read of the proving report (ba1PollProving's 20 s poll) -- a check is fresh for one seam, then the door is owed a fresh walk
+const ROW62_FRESH_MS = NF_TUNING.POLL_SEAM_MS; // tuning.json POLL_SEAM_MS; DERIVED: one standing re-read of the proving report (ba1PollProving's 20 s poll) -- a check is fresh for one seam, then the door is owed a fresh walk
 const ROW62_FLASH_MS = 900;   // DERIVED: the check's class flash on the plaque -- the door's held-moment length (ROW1_FLASH_MS, the same door)
 const ROW62_HISTORY = 6;      // DERIVED: one kept result per way walked -- the history shows as many marks as a check has ways
 function row62DoorWays(facts) {
@@ -9045,7 +9045,7 @@ function row13XFactorTimeFrame(rec, nowMs, eeOf) {
 const ROW69_SOTOSMTATI = { row: 69, legs: "So+To+Sm+Ta+Ti",
   site: "the F-GAME-119 first form itself: page3.html's (pointer: coarse) / body.touch gating of #help, #actionbar and .notepad .key and the (max-width: 680px), (pointer: coarse) phone block engage on two conditions; row69FormFire reads them (ROW69_FORM_Q, MOBILE_PANEL_Q's own string) at their matchMedia change events, at the touch contact and each animate() frame (row69StepForm), and on each engage / disengage edge sounds the form's own So (A10 on M5 glass), on the first touch contact of each engagement its own To (A4 on M5 glass), and row69RenderForm draws the ba69 chip -- the S-COLD border (Sm), the ANGULAR FILL / SHRINK frame (Ta) and the engagement record's time line (Ti)" };
 const ROW69_FORM_Q = { stack: "(max-width: 680px), (pointer: coarse)", gate: "(pointer: coarse)" }; // stack: the phone block's own condition (page3.html, MOBILE_PANEL_Q verbatim); gate: the coarse half of the #help / #actionbar / .notepad .key rules (their body.touch half is the latch, read beside it)
-const ROW69_TICK_MS = 420000; // DERIVED: EE_SECONDS (420) x 1000 -- the record is read against epochEE, and the epoch is the clock's own measure; the phase fills across one epoch since the last engagement
+const ROW69_TICK_MS = NF_TUNING.EE_SECONDS * 1000; // tuning.json EE_SECONDS; DERIVED: EE_SECONDS (420) x 1000 -- the record is read against epochEE, and the epoch is the clock's own measure; the phase fills across one epoch since the last engagement
 const ROW69_SHRINK_MS = 260; // DERIVED: M6_VOXEL_VERB_MS -- the shipped window a GROK-1C verb plays across; the disengaging frame shrinks across it
 const ROW69_VOICE = { row: 69,
   so: { action: "A10", engage: 0.3, disengage: 0.15 },
@@ -9187,7 +9187,7 @@ const ROW75_SOTOSMTATI = { row: 75, legs: "So+To+Sm+Ta+Ti",
 const ROW75_LAND_Q = "(max-width: 680px) and (max-height: 560px), (pointer: coarse) and (max-height: 560px)";
 const ROW75_GRID_Q = "(max-height: 700px)";
 const ROW75_PANEL_PX = 700; // the panels-answer-to-height block's own threshold (page3.html, EE 1725)
-const ROW75_TICK_MS = 420000; // DERIVED: one EE (world.js EE_SECONDS 420 x 1000 ms, PIN-R75-4 holds them equal), the epoch clock's own unit -- the record is read against epochEE and its phase fills across the clock's own measure; a literal so the carrier region evaluates with no world binding at load
+const ROW75_TICK_MS = NF_TUNING.EE_SECONDS * 1000; // tuning.json EE_SECONDS; DERIVED: one EE (world.js EE_SECONDS 420 x 1000 ms, PIN-R75-4 holds them equal), the epoch clock's own unit -- the record is read against epochEE and its phase fills across the clock's own measure; a literal so the carrier region evaluates with no world binding at load
 function row75GridMaterial() {
   return materialForBlockName("GLASS"); // the screen's glass -> M5, through the shipped block table
 }
@@ -13053,13 +13053,13 @@ const dirtyChunks = new Set();
 // lifted from pool-l3.mjs (45 pins on the designer's node) and takes
 // flickerCycleTicks / FLICKER_BURST_TICKS from world.js, not a mirror.
 // ==== L3-POOL-CORE-BEGIN ====
-const POOL_K = 4;                // pool cap (DERIVED in the build; Neon's perf read may move it)
-const DYNAMIC_LIGHT_CAP = 9;     // falsifier (d)
-const HYSTERESIS_BLOCKS = 1.5;   // a challenger must be this much NEARER than the farthest incumbent to displace it
-const RANGE_BLOCKS = 40;         // clusters farther than this from the camera are never pooled
-const MIN_CLUSTER = 3;           // a face-connected same-type component needs >= 3 blocks (a member with >= 2 glow neighbours)
-const SPLIT_ABOVE = 48;          // components bigger than this split into 4x4x4 world-aligned cells (centroid stays in the glow)
-const SPLIT_CELL = 4;
+const POOL_K = NF_TUNING.POOL_K;                // tuning.json — pool cap (DERIVED in the build; Neon's perf read may move it)
+const DYNAMIC_LIGHT_CAP = NF_TUNING.DYNAMIC_LIGHT_CAP;     // tuning.json — falsifier (d)
+const HYSTERESIS_BLOCKS = NF_TUNING.HYSTERESIS_BLOCKS;   // tuning.json — a challenger must be this much NEARER than the farthest incumbent to displace it
+const RANGE_BLOCKS = NF_TUNING.RANGE_BLOCKS;         // tuning.json — clusters farther than this from the camera are never pooled
+const MIN_CLUSTER = NF_TUNING.MIN_CLUSTER;           // tuning.json — a face-connected same-type component needs >= 3 blocks (a member with >= 2 glow neighbours)
+const SPLIT_ABOVE = NF_TUNING.SPLIT_ABOVE;          // tuning.json — components bigger than this split into 4x4x4 world-aligned cells (centroid stays in the glow)
+const SPLIT_CELL = NF_TUNING.SPLIT_CELL; // tuning.json
 const GLOW_KIND = Object.freeze({ EMBER: "EMBER", DEEPSTONE: "DEEPSTONE", CRYSTAL: "CRYSTAL" });
 
 // ---------------------------------------------------------------- clusters
@@ -30328,7 +30328,7 @@ $("ee-line").textContent = `EE ${SHIP_EE}`;
 // Q4 (EE 2500): the EE pill's epoch-turn shape (§5, row 117) — when
 // the live epoch has advanced past this build's ship EE, the pill's
 // descriptor gains its notch/pulse state and the pill shows it.
-const q4pill = shapeRecipe("ee-pill", { shipEE: Number(SHIP_EE), epoch: Math.floor((Date.now() / 1000 - 1795327200) / 420) + 1 });
+const q4pill = shapeRecipe("ee-pill", { shipEE: Number(SHIP_EE), epoch: Math.floor((Date.now() / 1000 - NF_TUNING.EE_EPOCH_UNIX) / NF_TUNING.EE_SECONDS) + 1 }); // EXTRACT-3: the clock from tuning.json
 if (q4pill && q4pill.pulse) $("ee-line").textContent += " ◆";
 m5Seam(117, "ui", "preview", { value: q4pill && q4pill.pulse ? 0.8 : 0.4 }); // M5 (EE 2869) row 117 (display leg ONLY): the pill is shown with its held tone; no dismissal act exists in the build, so the press leg has no site - reported in the MR
 $("ee-line").dataset.shape = q4pill ? q4pill.primitive : "";
@@ -31359,7 +31359,7 @@ toast(BEAT_LINES["BEAT-arrival"], 6000);
 // is a first-class state (the ranch itself goes dark some days):
 // play never waits on it.
 backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()).then(() => maybeShowAuthPrompt()).then(trailDone, trailDone);
-setInterval(() => { ba1PollProving(); ba2PartsRenew(); backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, 20000); // BA-1 (EE 2972): the proving report re-reads on the standing poll while the menu stands open; row 14 (EE 4061): the parts' renewal mark walks on it
+setInterval(() => { ba1PollProving(); ba2PartsRenew(); backendProbe().then(() => backendFlush()).then(() => presentLicenseKey()).then(() => xFactorLogin()); }, NF_TUNING.POLL_SEAM_MS); // EXTRACT-3: tuning.json POLL_SEAM_MS (20 s). BA-1 (EE 2972): the proving report re-reads on the standing poll while the menu stands open; row 14 (EE 4061): the parts' renewal mark walks on it
 setInterval(() => { ecoTick(); recordStandings(); syncHud(); }, 5000);
 
 // ---------- the test console (Will, 2026-11-26) ---------------------------

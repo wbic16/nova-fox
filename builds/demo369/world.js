@@ -32,6 +32,37 @@
 
 // ---------- constants -------------------------------------------------
 
+// TUNING-LOAD-BEGIN (EXTRACT-3, EE 4877): the game's tuning constants are
+// DATA in tuning.json — ONE parameter file, read through this one seam
+// (the EXTRACT-1 sense-vocab idiom). Node loads the file as a JSON module;
+// build3.py bakes the same file in place of the import line. Every entry
+// carries its status (RECORD / KEPT / DERIVED) and a DERIVED value stays
+// marked DERIVED in the file — nothing silently hardens. Behaviour-
+// preserving: every consumer reads exactly the number its literal held.
+import NF_TUNING_DATA from "./tuning.json" with { type: "json" };
+// The loader fails closed: every parameter is a finite number with a
+// status of record; a DERIVED one names why (its note). NF_TUNING is the
+// plain name -> value map the consumers read; NF_TUNING_STATUS says which
+// are DERIVED.
+export function tuningLoad(data) {
+  const params = data && typeof data === "object" && data.params && typeof data.params === "object" ? data.params : null;
+  if (!params) throw new Error("tuning.json: no params");
+  const values = {}, status = {};
+  for (const name of Object.keys(params)) {
+    const p = params[name];
+    if (!p || typeof p.value !== "number" || !Number.isFinite(p.value)) throw new Error("tuning.json: " + name + " has no finite value");
+    if (["RECORD", "KEPT", "DERIVED"].indexOf(p.status) < 0) throw new Error("tuning.json: " + name + " has no status of record");
+    if (p.status === "DERIVED" && !(typeof p.note === "string" && p.note.trim())) throw new Error("tuning.json: DERIVED " + name + " names no why");
+    values[name] = p.value;
+    status[name] = p.status;
+  }
+  return { values, status };
+}
+const NF_TUNING_LOADED = tuningLoad(NF_TUNING_DATA);
+export const NF_TUNING = NF_TUNING_LOADED.values;
+export const NF_TUNING_STATUS = NF_TUNING_LOADED.status;
+// TUNING-LOAD-END
+
 export const WORLD_H = 64; // block columns are y in [0, WORLD_H)
 export const CHUNK = 16; // chunk edge, in blocks
 export const SCROLL = 64; // scroll edge, in blocks (4x4 chunks)
@@ -605,8 +636,8 @@ export function lightFor(realmId) {
 // All factors MULTIPLY the realm's pinned light record, never replace
 // it: lightFor (above) is NOT edited — phasedLightFor wraps it.
 // L6-WORLD-BEGIN
-export const EE_EPOCH_UNIX = 1795327200; // 2026-11-22 00:00 CST — the same epoch the ship stamp counts from
-export const EE_SECONDS = 420;
+export const EE_EPOCH_UNIX = NF_TUNING.EE_EPOCH_UNIX; // EXTRACT-3: tuning.json (RECORD) — 2026-11-22 00:00 CST — the same epoch the ship stamp counts from
+export const EE_SECONDS = NF_TUNING.EE_SECONDS; // EXTRACT-3: tuning.json (RECORD)
 // Pure on its argument: the caller passes the clock reading (ms);
 // the default reads the wall clock once. No module state is written.
 // (Named epochEE, not currentEE: identity.js already owns `currentEE(nowMs)` — clamped to >= 1 — in the one flat assembled scope, and a second declaration is load-fatal. Same formula.)
@@ -625,16 +656,16 @@ const L6_PHASES = [
   { c: 3, sunFactor: 0,   azimuthOffset: 0,  skyMix: 0,   nightFactor: 1, moonFactor: 0.18, lampFactor: 1.6, glowFactor: 1.5 }, // night
 ];
 export const L6_PALETTE_KEYS = ["dawn", "record", "dusk", "night"];
-export const L6_MOON_FACTOR = 0.18; // the moon's intensity, as a fraction of the record's sun intensity
-export const L6_NIGHT_FOG_SCALE = 0.8; // phased fog distances at night = record x 0.8
-export const L6_NIGHT_DARKEN = 0.3; // the night grade: the record's own colours, darkened (no new colour enters the game)
+export const L6_MOON_FACTOR = NF_TUNING.L6_MOON_FACTOR; // tuning.json — the moon's intensity, as a fraction of the record's sun intensity
+export const L6_NIGHT_FOG_SCALE = NF_TUNING.L6_NIGHT_FOG_SCALE; // tuning.json — phased fog distances at night = record x 0.8
+export const L6_NIGHT_DARKEN = NF_TUNING.L6_NIGHT_DARKEN; // tuning.json — the night grade: the record's own colours, darkened (no new colour enters the game)
 export const L6_DUSK_FOG = 0x1f212f; // the place-dusk's fog (the Hall's violet night, game3.js HALL_FOG) — an existing colour
 export const L6_DUSK_TEAL = 0x466c63; // the place-dusk's sky-light (the soul-print's teal, game3.js HALL_TEAL) — an existing colour
-export const L6_DUSK_FOG_MIX = 0.6; // DERIVED: how far the record's fog goes toward the place-dusk
-export const L6_DUSK_SKY_MIX = 0.5; // the Hall's own hemi mix (hallAir*0.5 at full), reused
+export const L6_DUSK_FOG_MIX = NF_TUNING.L6_DUSK_FOG_MIX; // tuning.json — DERIVED: how far the record's fog goes toward the place-dusk
+export const L6_DUSK_SKY_MIX = NF_TUNING.L6_DUSK_SKY_MIX; // tuning.json — the Hall's own hemi mix (hallAir*0.5 at full), reused
 export function lightPhaseFor(ee) {
   const e = Math.floor(Number(ee));
-  const c = Number.isFinite(e) ? ((e % 4) + 4) % 4 : 1;
+  const c = Number.isFinite(e) ? ((e % NF_TUNING.L6_PHASE_CYCLE) + NF_TUNING.L6_PHASE_CYCLE) % NF_TUNING.L6_PHASE_CYCLE : 1; // EXTRACT-3: the period, tuning.json L6_PHASE_CYCLE (RECORD)
   const p = L6_PHASES[c];
   return { c: p.c, sunFactor: p.sunFactor, azimuthOffset: p.azimuthOffset, skyMix: p.skyMix,
     nightFactor: p.nightFactor, moonFactor: p.moonFactor, lampFactor: p.lampFactor, glowFactor: p.glowFactor };
@@ -744,7 +775,7 @@ export function phasedSkyPalette(pal, light) {
 // DARKBASE-BEGIN
 export const DARK_BASE_PERCEPTUAL = [0, 0, 0.6, 0.4]; // by L6 phase c: dawn, day, dusk, night
 export const DARK_BASE_RATIO = DARK_BASE_PERCEPTUAL.map((p) => (p > 0 ? Math.pow(p, 2.2) : 0));
-export const DARK_BASE_DAY_EE = 1; // any EE with c == 1 names the day record (EE 1 mod 4 == 1)
+export const DARK_BASE_DAY_EE = NF_TUNING.DARK_BASE_DAY_EE; // tuning.json — any EE with c == 1 names the day record (EE 1 mod 4 == 1)
 const DARK_BASE_Y = [0.2126, 0.7152, 0.0722]; // Rec. 709 luminance, the shader's own weights
 export function darkBaseFor(realmId, ee) {
   const c = lightPhaseFor(ee).c;
@@ -1109,11 +1140,11 @@ export function monsterAccelFor(m) {
 // never a kind name. Phase comes from lightPhaseFor (L6's one clock);
 // every function below is a pure function of (kind record, EE).
 // NOCTURNAL-WORLD-BEGIN
-export const NOCTURNAL_SURGE = 1.25; // DERIVED: awake nocturnal kinds at c in {2,3}: accel and strike damage x1.25
-export const NOCTURNAL_DAY_SLUG = 0.5; // DERIVED: a sluggish kind's accel factor (and fight-clock rate) at c in {0,1}
-export const NOCTURNAL_ACCEL_CEILING = 2.0; // the shipped spool ceiling (flicker/withe/smallone) — a surge never creates a value above it
-export const NOCTURNAL_NIGHT_REGISTER = 0.75; // DERIVED: a night call is the kind's own motif a perfect fourth down (no new instrument)
-export const NOCTURNAL_EYE_SHINE_FACTOR = 1.5; // DERIVED: the deep-night glow factor (L6 glowFactor at c=3) — the L4 hook's shine strength
+export const NOCTURNAL_SURGE = NF_TUNING.NOCTURNAL_SURGE; // tuning.json — DERIVED: awake nocturnal kinds at c in {2,3}: accel and strike damage x1.25
+export const NOCTURNAL_DAY_SLUG = NF_TUNING.NOCTURNAL_DAY_SLUG; // tuning.json — DERIVED: a sluggish kind's accel factor (and fight-clock rate) at c in {0,1}
+export const NOCTURNAL_ACCEL_CEILING = NF_TUNING.NOCTURNAL_ACCEL_CEILING; // tuning.json — the shipped spool ceiling (flicker/withe/smallone) — a surge never creates a value above it
+export const NOCTURNAL_NIGHT_REGISTER = NF_TUNING.NOCTURNAL_NIGHT_REGISTER; // tuning.json — DERIVED: a night call is the kind's own motif a perfect fourth down (no new instrument)
+export const NOCTURNAL_EYE_SHINE_FACTOR = NF_TUNING.NOCTURNAL_EYE_SHINE_FACTOR; // tuning.json — DERIVED: the deep-night glow factor (L6 glowFactor at c=3) — the L4 hook's shine strength
 function eyeShineOf(kind) { return { hex: SCENT_COLORS[kind], factor: NOCTURNAL_EYE_SHINE_FACTOR }; } // the kind's EXISTING eye-table hex (a kind's scent colour IS its eye-flare colour)
 // The kind records' nocturnal fields. A kind absent here is not
 // nocturnal; behaviour at every phase is identical to the shipped one.

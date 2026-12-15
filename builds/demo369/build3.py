@@ -55,6 +55,17 @@ for item in m.group(1).split(","):
 three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
 
 world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+# EXTRACT-3 (EE 4877): the tuning constants are ONE parameter file,
+# tuning.json, loaded at world.js's one seam (TUNING-LOAD). Node reads it
+# as a JSON module; the bundle carries the same file baked in place of
+# that import line (the SHIPLOG / EXTRACT-1 idiom), parsed fail-closed.
+_TUNING_IMPORT = 'import NF_TUNING_DATA from "./tuning.json" with { type: "json" };'
+assert world.count(_TUNING_IMPORT) == 1, "world.js must carry the tuning load seam exactly once"
+_tuning = json.loads(read("tuning.json"))
+assert isinstance(_tuning.get("params"), dict) and _tuning["params"], "tuning.json: no params"
+world = world.replace(_TUNING_IMPORT, "const NF_TUNING_DATA = " +
+                      json.dumps(_tuning, ensure_ascii=False, separators=(",", ":")) + ";")
+print(f"tuning: {len(_tuning['params'])} parameters baked from tuning.json")
 economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
 identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
 persistence = re.sub(r"^export ", "", read("persistence.js"), flags=re.M)

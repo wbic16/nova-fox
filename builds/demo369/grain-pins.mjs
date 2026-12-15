@@ -3,6 +3,7 @@
 // The baseline tree must FAIL them; the new tree must PASS them. Also run inside test3.mjs.
 // HUMAN-EYES / HUMAN-EARS evidence (how it looks, how it sounds) is not claimable here.
 import { readFileSync } from "node:fs";
+import { restoreTuning } from "./extract3-pins.mjs"; // EXTRACT-3 (EE 4877) named re-pin: the tuning seam restored to the literals it replaced (PIN-EX3-2 proves them equal)
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -14,7 +15,7 @@ export async function grainPins(check, treeUrl, baselineUrl) {
   const W = await import(new URL("./world.js", treeUrl).href);
   const game = readFileSync(new URL("./game3.js", treeUrl), "utf8");
   // DARK-BASE (EE 3051) named re-pin: the DARKBASE block (world.js, after L6-WORLD-END) is stripped before the hash; the rest of world.js must still stand byte-exact.
-  const world = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(readFileSync(new URL("./world.js", treeUrl), "utf8"));
+  const world = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreTuning("world.js", readFileSync(new URL("./world.js", treeUrl), "utf8")));
   const has = (n) => typeof W[n] === "function";
   const safe = (fn) => { try { return !!fn(); } catch { return false; } };
   const realms = ["nova", "ashfall", "elven", "delta", "halycon", "willow", "plain"];

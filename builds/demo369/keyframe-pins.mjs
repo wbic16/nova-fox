@@ -4,6 +4,7 @@
 // PLAYED-PATH LEGS (PIN-KF-1..3 "in the played path, real input events") ARE BLOCKED at this seat: no MCP play server here.
 // What runs instead is the REAL syncWithe (the render-path function itself, extracted from game3.js) against a stub mesh, sampled across a full cycle.
 import { readFileSync, existsSync } from "node:fs";
+import { restoreTuning } from "./extract3-pins.mjs"; // EXTRACT-3 (EE 4877) named re-pin: the tuning seam restored to the literals it replaced (PIN-EX3-2 proves them equal)
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { restorePartTable } from "./row14-ti-pins.mjs"; // ROW-14-TI (EE 4061)
@@ -100,7 +101,7 @@ export async function keyframePins(check, treeUrl, baselineUrl) {
   check("PIN-KF-8 (GUARD, mesh-only and nothing else moved): the player block writes no sim field (m.gx/gy/vx/vy/hp/heading/accel), world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin), and the Whistler is untouched (no keyframe reference in syncWhistler)",
     safe(() => {
       const code = blk.replace(/\/\/.*$/gm, "");
-      const wa = readFileSync(new URL("./world.js", treeUrl), "utf8"), bp = baselineUrl ? new URL("./world.js", baselineUrl) : null;
+      const wa = restoreTuning("world.js", readFileSync(new URL("./world.js", treeUrl), "utf8")), bp = baselineUrl ? new URL("./world.js", baselineUrl) : null;
       // Consumer re-pin (EE 3076, ship 28): byte-identity modulo the DARKBASE
       // block, as in PIN-SLEEP-7 — the KF delta touches no world.js line.
       const stripDark = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); });
@@ -128,7 +129,7 @@ export async function keyframePins(check, treeUrl, baselineUrl) {
 
   check("PIN-KF-10 (GUARD, nothing else moved in build3.py): build3.py with the keyframes.js bundling lines removed hashes to the pre-item build3.py (sha d945638c...d2dd, the value PIN-BA2-4 held before its named re-pin) — the bundling is the ONLY change to the producer",
     safe(() => {
-      const b = restorePartTable(readFileSync(new URL("./build3.py", treeUrl), "utf8")); // RE-PINNED EE 4061 (ROW-14-TI, ported from EE 3272): measured with the marked NF-PART-TABLE hoist + write lifted and the literal restored — the sha constant is unchanged
+      const b = restorePartTable(restoreTuning("build3.py", readFileSync(new URL("./build3.py", treeUrl), "utf8"))); // RE-PINNED EE 4061 (ROW-14-TI, ported from EE 3272): measured with the marked NF-PART-TABLE hoist + write lifted and the literal restored — the sha constant is unchanged
       const ins = '\n    "\\n// ===== keyframed enemy animation: cycle data + the one interpolation law (source: keyframes.js) =====\\n" +\n    re.sub(r"^export ", "", read("keyframes.js"), flags=re.M)';
       const withLine = '    re.sub(r"^export ", "", read("menufold.js"), flags=re.M) +' + ins + ",";
       if (b.split(withLine).length !== 2) return false;
