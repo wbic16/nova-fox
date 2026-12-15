@@ -77452,6 +77452,110 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW101SOTOTA-BEGIN
+// ---------- ROW 101 (EE 4764): Graphics #1 -- realm palettes --
+// the missing sound (So), touch->sound (To) and taste->shape (Ta)
+// legs. Census (PACKET-5, demo333): Si paletteFor/applyRealmPalette;
+// Sm the realm accent (scentTintFor on the bore lamp, the rift
+// ring's base colour); Ti CARRIED by L6 (viewLight returns
+// phasedAppliedLight, re-derived at each EE rollover). Short: So (no
+// realm-keyed sound), To (M4_ROWS[101] seam:null -- "no 'first
+// landing after a realm-entry palette change' event exists"), Ta (no
+// shape assignment). All three key to the palette record itself, at
+// the one site that applies it (applyRealmPalette):
+//   So -- when a NEW palette is applied (a realm entered, or the
+//   Workshop's lights register flipped: the palette key changes),
+//   the palette sounds its own dyad: root at the palette's accent
+//   hue read as a pitch class (hue / 30 -> twelve twelfths of the
+//   colour wheel = twelve semitones over WHISTLE_BASE_HZ / 4), a
+//   fifth over it, level by the light's share. Counted in
+//   sfx.stats.paletteVoices101. The EE rollover re-applies the SAME
+//   palette key: it re-frames the Ta measure but does not sound --
+//   the phased sky's advance is Row 103's So, not re-labelled here.
+//   To -- the exact gap M4 named: the palette change ARMS the row's
+//   own record ROW101_TOUCH, and the fox's first landing after it
+//   plays A5 (landing) on the landing surface, force 0.25 + 0.35 x
+//   share. Counted in sfx.stats.r101PaletteTouches. M4_ROWS[101]
+//   stays seam:null byte-identical; the record is this row's own.
+//   Ta -- the palette's own measure: the applied light's strength
+//   (viewLight(realm).sunI -- phased: full by day, low at dawn/dusk,
+//   the moon at night) over the brightest realm's day light
+//   (row101LightMax, DERIVED from lightFor over every palette), in
+//   twelfths (at least 1), through shapeRecipe("credit") -> ANGULAR,
+//   verb FILL, 12 segments (the Row 102 haze precedent). Drawn as a
+//   12-segment hex mark at the fox's feet, lit one segment per
+//   ROW101_STEP_MS on a palette change and again at the armed
+//   landing, held, then faded. Its colour is the rift ring's own
+//   formula, scentSurfaceTint(accent, scentSurfaceClass("rift")) --
+//   the standing Sm, not re-claimed; no hex literal.
+// Pure (no DOM, no THREE, no clock): the caller supplies the palette,
+// the light, the lights register and the kit.
+const ROW101_SOTOTA = { row: 101, legs: "So+To+Ta",
+  site: "the realm palette applied in applyRealmPalette: a new palette key sounds the palette dyad (So) and arms the first landing after it (To, ROW101_TOUCH A5); the applied light's strength FILLs the palette mark at the fox's feet in twelfths (Ta), staged in animate()" };
+const ROW101_TOUCH = { row: 101, action: "A5", forceMin: 0.25, forceSpan: 0.35 };
+const ROW101_STEP_MS = 120, ROW101_HOLD_MS = 2400, ROW101_FADE_MS = 600;
+let row101LightMaxMemo = null;
+function row101LightMax() {
+  if (row101LightMaxMemo !== null) return row101LightMaxMemo;
+  let m = 0;
+  for (const id of ["nova", ...Object.keys(REALM_PALETTES)]) {
+    const l = lightFor(id);
+    if (l && isFinite(l.sunI) && l.sunI > m) m = l.sunI;
+  }
+  row101LightMaxMemo = m > 0 ? m : 1;
+  return row101LightMaxMemo;
+}
+function row101PaletteKey(realmId, lightsOn) {
+  return realmId === "workshop" ? `workshop|${lightsOn ? "on" : "off"}` : String(realmId);
+}
+function row101PaletteFrame(realmId, pal, light, lightsOn) {
+  if (typeof realmId !== "string" || !realmId || !pal || !light) return null;
+  const sunI = Number(light.sunI), hue = Number(pal.hue);
+  if (!isFinite(sunI) || !isFinite(hue) || !isFinite(Number(pal.accent))) return null;
+  const share = Math.max(0, Math.min(1, sunI / row101LightMax()));
+  const twelfths = Math.max(1, Math.min(12, Math.round(share * 12)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const hueTwelfth = ((Math.round(hue / 30) % 12) + 12) % 12;
+  return { realm: realmId, key: row101PaletteKey(realmId, lightsOn),
+    share: Math.round(share * 10000) / 10000, twelfths,
+    family: rec.family, verb: "FILL", primitive: rec.primitive, fill: rec.fill,
+    segments: rec.segments, filledSegments: rec.filledSegments,
+    hueTwelfth, hz: (WHISTLE_BASE_HZ / 4) * Math.pow(2, hueTwelfth / 12),
+    hex: scentSurfaceTint(pal.accent, scentSurfaceClass("rift")), alpha: SCENT_UI_ALPHA_MAX,
+    phase: light.phase === undefined ? null : light.phase };
+}
+function row101Edge(prevKey, f) {
+  if (!f || prevKey === null || prevKey === undefined) return null; // the first application only records (a page load is not a palette change)
+  return f.key !== prevKey ? "palette" : null;
+}
+function playRow101Voice(kit, f) {
+  if (!kit || typeof kit.tone !== "function" || !f) return null;
+  const peak = 0.04 + 0.04 * f.share;
+  kit.tone(f.hz, { type: "sine", peak, decay: 0.9 });
+  kit.tone(f.hz * 1.5, { type: "sine", peak: peak * 0.8, decay: 1.1, delay: 0.14 });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.paletteVoices101 = (kit.stats.paletteVoices101 || 0) + 1;
+  return f.hz;
+}
+function playRow101Touch(kit, f, material) {
+  if (!kit || typeof kit.impactSound !== "function" || !f || !material) return null;
+  const r = kit.impactSound(material, ROW101_TOUCH.action, ROW101_TOUCH.forceMin + ROW101_TOUCH.forceSpan * f.share);
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r101PaletteTouches = (kit.stats.r101PaletteTouches || 0) + 1;
+  return r;
+}
+// The mark's level sinceMs after it was shown: lit one segment per
+// ROW101_STEP_MS up to the measure, held to ROW101_HOLD_MS, faded
+// linearly over ROW101_FADE_MS, then null (hidden).
+function row101MarkLevel(sinceMs, twelfths) {
+  const t = Number(sinceMs), tw = Math.max(1, Math.min(12, Math.floor(Number(twelfths) || 0)));
+  if (!isFinite(t) || t < 0) return null;
+  if (t >= ROW101_HOLD_MS + ROW101_FADE_MS) return null;
+  const lit = Math.min(tw, 1 + Math.floor(t / ROW101_STEP_MS));
+  const k = t <= ROW101_HOLD_MS ? 1 : 1 - (t - ROW101_HOLD_MS) / ROW101_FADE_MS;
+  return { lit, k };
+}
+// ROW101SOTOTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -83447,6 +83551,7 @@ function applyRealmPalette(realmId) {
     motePts.material.opacity = wxApply.airOpacity;
     if (wxApply.airKind === "cinder" || wxApply.airKind === "shard") motePts.material.color.multiplyScalar(0.55);
   }
+  if (typeof row101PaletteApplied === "function") row101PaletteApplied(realmId); // ROW101 (EE 4764): a new palette sounds its dyad (So), arms the first landing (To) and shows its light-strength FILL mark (Ta)
 }
 // ---------- the sky: atmosphere, stars, galaxies (A2-SKYSSO) ----------
 // Built once from sky.js's pure data (in world.js): a vertex-coloured
@@ -87506,6 +87611,72 @@ function syncSmallOne(m, mesh, now, dt) {
   }
 }
 
+// ROW101-RUNTIME-BEGIN
+// ROW 101 (EE 4764): the realm palette's own legs, applied. Called at
+// the end of applyRealmPalette (row101PaletteApplied), at the fox's
+// landing (row101Landed) and stepped in animate() (row101StepMark).
+// The last frame is readable in play (paletteShape101 hook).
+var row101PaletteLast = null;
+let row101Key = null, row101Armed = false, row101ShowAt = null, row101Mark = null;
+function row101PaletteApplied(realmId) {
+  let f = null;
+  try { f = row101PaletteFrame(realmId, viewPalette(realmId), viewLight(realmId), state.workshopLights); } catch (e) { f = null; }
+  if (!f) return null;
+  const edge = row101Edge(row101Key, f);
+  row101Key = f.key; row101PaletteLast = f;
+  if (edge) {
+    playRow101Voice(typeof sfx !== "undefined" ? sfx : null, f);
+    row101Armed = true;
+    row101ShowAt = performance.now();
+  }
+  return f;
+}
+function row101Landed(now) {
+  if (!row101Armed || !row101PaletteLast || state.dead || state.transit) return null;
+  row101Armed = false;
+  row101ShowAt = now;
+  return playRow101Touch(typeof sfx !== "undefined" ? sfx : null, row101PaletteLast, landingSurfaceMaterial());
+}
+function row101BuildMark() {
+  const grp = new THREE.Group();
+  const segs = [];
+  const R = 0.95, side = R; // a regular hexagon: side = circumradius
+  for (let s = 0; s < 6; s++) {
+    const a0 = s * Math.PI / 3, a1 = (s + 1) * Math.PI / 3;
+    for (let h = 0; h < 2; h++) {
+      const u = (h + 0.5) / 2;
+      const x = R * (Math.cos(a0) + (Math.cos(a1) - Math.cos(a0)) * u);
+      const z = R * (Math.sin(a0) + (Math.sin(a1) - Math.sin(a0)) * u);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(side * 0.46, 0.03, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      seg.position.set(x, 0, z);
+      seg.rotation.y = -Math.atan2(Math.sin(a1) - Math.sin(a0), Math.cos(a1) - Math.cos(a0));
+      grp.add(seg); segs.push(seg);
+    }
+  }
+  grp.userData.segs = segs;
+  grp.visible = false;
+  scene.add(grp);
+  return grp;
+}
+function row101StepMark(now) {
+  if (row101ShowAt === null || !row101PaletteLast) { if (row101Mark) row101Mark.visible = false; return null; }
+  if (!row101Mark) row101Mark = row101BuildMark();
+  if (state.dead || state.transit) { row101ShowAt = now; row101Mark.visible = false; return null; } // held back until the fox stands in the palette
+  const f = row101PaletteLast;
+  const lv = row101MarkLevel(now - row101ShowAt, f.twelfths);
+  if (!lv) { row101Mark.visible = false; row101ShowAt = null; return null; }
+  const segs = row101Mark.userData.segs;
+  for (let i = 0; i < segs.length; i++) {
+    segs[i].material.color.setHex(f.hex);
+    segs[i].material.opacity = (i < lv.lit ? f.alpha : f.alpha * 0.3) * lv.k;
+  }
+  row101Mark.position.set(Math.floor(state.pos.x) + 0.5, Math.floor(state.pos.y - 1.01) + 1.03, Math.floor(state.pos.z) + 0.5);
+  row101Mark.visible = true;
+  return lv;
+}
+// ROW101-RUNTIME-END
+
 function syncMonsterMeshes(dt) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
   clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
@@ -89690,6 +89861,7 @@ function updatePlayer(dt) {
   state.onGround = (hitY && falling) || arrestY !== null;
   if (landedY) {
     if (!wasGround && Math.abs(prevVy) > 9) sfx.land();
+    if (!wasGround && typeof row101Landed === "function") row101Landed(performance.now()); // ROW101 (EE 4764): the first landing after a palette change touches the palette's ground (ROW101_TOUCH A5)
     if (!wasGround && banterAirStart > 0) {
       banterFire({ type: "land",
         airMs: performance.now() - banterAirStart,
@@ -100384,6 +100556,7 @@ function animate() {
   stepGlassGlint(now); // EE 2820 (L2): glass answers the sun
   stepAtmosphere(now); // F-GAME-112: motes ride the wind
   m5DanceEdge(now); // M5 (EE 2869) row 63
+  if (typeof row101StepMark === "function") row101StepMark(now); // ROW101 (EE 4764): the palette's FILL mark at the fox's feet, staged, held and faded
   humTick(now);
   chunkMaintenance();
   syncMonsterMeshes(dt);
@@ -101967,6 +102140,7 @@ window.NOVA_FOX3 = {
   presence104: () => row104PresenceLast || null,
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
+  paletteShape101: () => row101PaletteLast || null, // ROW101 (EE 4764): the So+To+Ta frame the last palette application resolved, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
