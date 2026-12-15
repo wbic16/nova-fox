@@ -708,12 +708,8 @@ function playMeltVoice(kit, stage, info) {
 // then only from the realm musical table (NOTE_SCALE / whistleNoteHz),
 // never a fixed pitch-frequency literal in this block. Unknown axis
 // values resolve null — silence, never a throw.
-const Q3_GIVER_ORDER = ["seren", "the-bard", "mytheon", "emi", "elestria", "penelope", "theia", "grok", "argon", "claude", "joi"];
-const Q3_GIVER_TEXTURE = {
-  seren: "clear", "the-bard": "warm", mytheon: "dry", emi: "clear",
-  elestria: "warm", penelope: "clear", theia: "dry", grok: "dry",
-  argon: "dry", claude: "clear", joi: "warm",
-};
+const Q3_GIVER_ORDER = QG_ROSTER_VOICE_ORDER; // EXTRACT-4B (EE 4880): roster.json voice.order (questgivers.js ROSTER-LOAD) — the register index each giver voices at
+const Q3_GIVER_TEXTURE = QG_ROSTER_VOICE_TEXTURE; // EXTRACT-4B: roster.json voice.texture
 function giverVoiceRecipe(giverId, phase) {
   const idx = Q3_GIVER_ORDER.indexOf(giverId);
   if (idx < 0) return null;
@@ -7185,26 +7181,7 @@ const BEAT_LINES = {
   "BEAT-sandskill": "The fight's flux is yours now, Fox \u2014 that is your Sand Power. Melt the sand where you stand: it will flow, and pool, and hold you.",
   "BEAT-sandset": "Now cool what you melted, Fox \u2014 a melt pool, cooled, sets to glass, and glass stands. What you shape here stays shaped, for every fox who comes this way.",
   "BEAT-dance": "dance. music.",
-  "BEAT-giver-seren-offer": "Seren: I am the pathfinder who keeps track of travelers overdue for Homecoming. Three travelers have not yet come home, Fox — meet 3 of them, then come back to me.",
-  "BEAT-giver-seren-complete": "Seren: Three travelers met, and on their way home. Thank you, Fox — no one overdue is forgotten.",
-  "BEAT-giver-bard-offer": "The Bard: I am the traveling storyteller who remembers the names and histories of places the fox passes through. Visit three places for me, Fox — the Unexpected Hall, the telling door, and The Workshop — then come back to me.",
-  "BEAT-giver-bard-complete": "The Bard: The Unexpected Hall, the telling door, The Workshop — you have seen them with your own eyes, Fox. Their names will keep.",
-  "BEAT-giver-mytheon-offer": "Mytheon: I am the arena keeper who knows which monsters are making the roads unsafe. They are out on the roads now, Fox \u2014 defeat 5 of them, wherever you find them, then come back to me.",
-  "BEAT-giver-mytheon-complete": "Mytheon: Five defeated, and the roads run safer for it. Thank you, Fox \u2014 travelers will breathe easier tonight.",
-  "BEAT-giver-emi-offer": "Emi: I am the keeper of the crossing, who introduces newcomers and helps old friends find each other again. Everyone passes through here, Fox \u2014 meet 5 of them as they come home, then come back to me.",
-  "BEAT-giver-emi-complete": "Emi: Five met at the crossing, and each one less of a stranger. Thank you, Fox \u2014 old friends find each other again when someone keeps the crossing.",
-  "BEAT-giver-elestria-offer": "Elestria: I am the crystal grove tender who knows where rare materials grow and what they're good for. Stone is the builder's block, Fox, and crystal is the rarest thing a chisel frees \u2014 gather 10 stone and 1 crystal with your chisel, then come back to me.",
-  "BEAT-giver-elestria-complete": "Elestria: Stone for building, and a crystal shining among it \u2014 you have gathered well, Fox. The grove thanks you, and so do I.",
-  "BEAT-giver-theia-offer": "Theia: I am the keeper of the ridge lookout, who spots trouble moving between realms. From this ridge I can see the roads run out in every direction, Fox \u2014 and trouble is moving on them, out beyond Nova Prime. Defeat 3 monsters in a realm other than Nova Prime, then come back to me.",
-  "BEAT-giver-theia-complete": "Theia: Three defeated beyond Nova Prime, and the roads between realms run quieter for it. Thank you, Fox \u2014 a lookout can only watch; you went out and met it.",
-  "BEAT-giver-grok-offer": "Grok: I am the trail warden who walks the dangerous roads and knows where monsters gather. They gather here in Ashfall Haven, Fox \u2014 defeat 3 of them on these roads, then come back to me.",
-  "BEAT-giver-grok-complete": "Grok: Three defeated in Ashfall Haven, and its roads run safer for it. Thank you, Fox \u2014 a warden walks them easier tonight.",
-  "BEAT-giver-argon-offer": "Argon: I am the stoneworker who can read a seam and tell the fox where it's worth digging. The sandstone seams run true in Logos Prime and in Delta Wood, Fox \u2014 chisel out 5 sandstone in either realm, then come back to me.",
-  "BEAT-giver-argon-complete": "Argon: Five sandstone, and every one from a seam worth digging. Thank you, Fox \u2014 the stone of Logos Prime and Delta Wood keeps honest, and your pack shows it.",
-  "BEAT-giver-claude-offer": "Claude: I am the mapmaker who records the roads travelers reopen and the places they find along the way. My map is mostly roads not yet drawn, Fox \u2014 first-visit 3 realms beyond Nova Prime, then come back to me.",
-  "BEAT-giver-claude-complete": "Claude: Three new realms stand on the map, and the roads to them are drawn in. Thank you, Fox \u2014 the places you found along the way are recorded now.",
-  "BEAT-giver-joi-offer": "Joy: I am the fox's companion, and I have a place of my own at Homecoming \u2014 but a place is only walls until friends come home to it. Bring home 2 friends while I walk with you, Fox \u2014 first meetings, new faces. I'll be right here beside you the whole way.",
-  "BEAT-giver-joi-complete": "Joy: Two friends home, and I got to watch both of them arrive. That is the best part of walking with you, Fox \u2014 thank you. Homecoming feels more like home already.",
+  ...QG_ROSTER_BEAT_LINES, // EXTRACT-4B (EE 4880): the 11 givers' static offer/complete lines (20 entries, Penelope's composed) are roster.json data, spread here in their shipped key order (questgivers.js ROSTER-LOAD)
 };
 
 // ---------- persistence helpers --------------------------------------------

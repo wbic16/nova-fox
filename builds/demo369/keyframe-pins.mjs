@@ -6,6 +6,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { restoreRoster } from "./extract4b-pins.mjs"; // EXTRACT-4B (EE 4880) named re-pin: build3.py measured with the roster bake lifted
 import { restorePartTable } from "./row14-ti-pins.mjs"; // ROW-14-TI (EE 4061)
 
 const between = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b); return i >= 0 && j > i ? src.slice(i, j) : ""; };
@@ -128,7 +129,8 @@ export async function keyframePins(check, treeUrl, baselineUrl) {
 
   check("PIN-KF-10 (GUARD, nothing else moved in build3.py): build3.py with the keyframes.js bundling lines removed hashes to the pre-item build3.py (sha d945638c...d2dd, the value PIN-BA2-4 held before its named re-pin) — the bundling is the ONLY change to the producer",
     safe(() => {
-      const b = restorePartTable(readFileSync(new URL("./build3.py", treeUrl), "utf8")); // RE-PINNED EE 4061 (ROW-14-TI, ported from EE 3272): measured with the marked NF-PART-TABLE hoist + write lifted and the literal restored — the sha constant is unchanged
+      const b = restorePartTable(restoreRoster("build3.py", readFileSync(new URL("./build3.py", treeUrl), "utf8"))); // EXTRACT-4B (EE 4880) named re-pin: the roster bake lifted (restoreRoster; PIN-EX4B-G proves it is the only change)
+      // RE-PINNED EE 4061 (ROW-14-TI, ported from EE 3272): measured with the marked NF-PART-TABLE hoist + write lifted and the literal restored — the sha constant is unchanged
       const ins = '\n    "\\n// ===== keyframed enemy animation: cycle data + the one interpolation law (source: keyframes.js) =====\\n" +\n    re.sub(r"^export ", "", read("keyframes.js"), flags=re.M)';
       const withLine = '    re.sub(r"^export ", "", read("menufold.js"), flags=re.M) +' + ins + ",";
       if (b.split(withLine).length !== 2) return false;

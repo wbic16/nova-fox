@@ -56,6 +56,19 @@ three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n
 
 world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
 economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
+# EXTRACT-4B (EE 4880): the quest-giver roster is ONE data file,
+# roster.json, loaded at questgivers.js's one seam (ROSTER-LOAD). Node
+# reads it as a JSON module; the bundle carries the same file baked in
+# place of that import line (the EXTRACT-1 / EXTRACT-3 idiom), and
+# rosterLoad validates it fail-closed at load.
+_ROSTER_IMPORT = 'import NF_ROSTER_DATA from "./roster.json" with { type: "json" };'
+questgivers = re.sub(r"^export ", "", read("questgivers.js"), flags=re.M)
+assert questgivers.count(_ROSTER_IMPORT) == 1, "questgivers.js must carry the roster load seam exactly once"
+_roster = json.loads(read("roster.json"))
+assert isinstance(_roster.get("givers"), list) and _roster["givers"], "roster.json: no givers"
+questgivers = questgivers.replace(_ROSTER_IMPORT, "const NF_ROSTER_DATA = " +
+                                  json.dumps(_roster, ensure_ascii=False, separators=(",", ":")) + ";")
+print(f"roster: {len(_roster['givers'])} givers baked from roster.json")
 identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
 persistence = re.sub(r"^export ", "", read("persistence.js"), flags=re.M)
 solver = re.sub(r"^export ", "", read("solver.js"), flags=re.M)
@@ -387,8 +400,8 @@ parts = [
     re.sub(r"^export ", "", read("ideas.js"), flags=re.M),
     "// ===== collectibles: the Homecoming chart logic (source: collectibles.js) =====",
     re.sub(r"^export ", "", read("collectibles.js"), flags=re.M),
-    "// ===== quest givers: the shared giver loop (source: questgivers.js) =====",
-    re.sub(r"^export ", "", read("questgivers.js"), flags=re.M),
+    "// ===== quest givers: the shared giver loop (source: questgivers.js; roster: roster.json baked) =====",
+    questgivers,
     "// ===== the X factor: welcome + credit-flag surfaces (source: xfactor.js) =====",
     re.sub(r"^export ", "", read("xfactor.js"), flags=re.M),
     "// ===== the gravity dial: Morse, magnitude, frequency (source: gdial.js) =====",

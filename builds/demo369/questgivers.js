@@ -23,283 +23,83 @@ export const QG_OP = "giver"; // the ONE inscription op for ALL givers (S1 decis
 // interaction distance for the whole game.
 export const QG_MEET_RANGE = 3.2;
 
-// The registry. Names and role lines are verbatim from
+// ROSTER-LOAD-BEGIN (EXTRACT-4B, EE 4880): the roster is DATA in
+// roster.json — the 11 quest givers (their records), their scripts'
+// data tables (the static offer/complete lines, the voice order and
+// texture) and the named places — read through this ONE seam (the
+// EXTRACT-1 sense-vocab / EXTRACT-3 tuning idiom). Node loads the file
+// as a JSON module; build3.py bakes the same file in place of the
+// import line. Behaviour-preserving: every record, line and voice
+// entry is exactly the value its literal held (PIN-EX4B-1 proves it
+// against the pristine literals). The per-field provenance comments
+// that stood beside the literals moved into roster.json's "notes",
+// which is documentation only: no note ever becomes a property.
+//
+// The registry, as it was: names and role lines are verbatim from
 // QUEST-GIVERS-CAST.md (Emi Prime's cast, EE 1575) — never altered.
 // Placement is a build detail under the design's rule: the giver
 // stands the way Homecoming characters stand, in the named realm,
 // reachable on foot from its Arrival, clear of the Arrival pad
 // (the Homecoming clearing rule: Chebyshev distance from (8,8) > 7).
 // Counts are tuning values, marked as tuning in the design (6.2).
-export const QUEST_GIVERS = [
-  {
-    id: "seren",
-    name: "Seren",
-    role: "The pathfinder who keeps track of travelers overdue for Homecoming.",
-    realm: "nova", // Nova Prime, the home ground
-    bx: 18, bz: 8, // east of Arrival (8,8), clear of the pad, on foot
-    target: 3, // tuning (design 6.2): meet 3 unmet Homecoming travelers
-    counter: "meetings", // collectState.grants deltas (new first meetings)
-    offerBeat: "BEAT-giver-seren-offer",
-    completeBeat: "BEAT-giver-seren-complete",
-    completeDetail: "a quest is completed: bring them home \u2014 travelers overdue for Homecoming, met",
-  },
-  {
-    id: "the-bard",
-    name: "The Bard",
-    role: "The traveling storyteller who remembers the names and histories of places the fox passes through.",
-    realm: "nova", // Nova Prime, by the telling door (design 6.2)
-    bx: 13, bz: 10, // the telling door's own cell, east of Arrival
-    target: 3, // tuning (design 6.2): visit 3 named places
-    counter: "places", // detector composite (gap G2) \u2014 see QG_PLACES
-    places: ["hall", "telling-door", "workshop"],
-    offerBeat: "BEAT-giver-bard-offer",
-    completeBeat: "BEAT-giver-bard-complete",
-    completeDetail: "a quest is completed: visit the named places \u2014 the Unexpected Hall, the telling door, The Workshop, visited",
-  },
-  {
-    id: "mytheon",
-    name: "Mytheon",
-    role: "The arena keeper who knows which monsters are making the roads unsafe.",
-    realm: "workshop", // The Workshop (portal 168), per design section 3
-    bx: 18, bz: 8, // east of Arrival (8,8): clear of the pad and of the
-    // crafting tables (5,8) / (11,8), and outside the viewport arc
-    target: 5, // tuning (design 6.2): defeat 5 monsters, any realm
-    counter: "defeats", // killed branches of tryStrike()/applyStrikeHit() (gap G1)
-    realmRule: "any", // S7 (EE 1590): the realm predicate on defeat
-    // progress, in its general form (qgRealmRuleAllows) — Mytheon's
-    // quest is the unrestricted form, named explicitly
-    offerBeat: "BEAT-giver-mytheon-offer",
-    completeBeat: "BEAT-giver-mytheon-complete",
-    completeDetail: "a quest is completed: clear the way \u2014 monsters making the roads unsafe, defeated",
-  },
-  {
-    id: "emi",
-    name: "Emi",
-    role: "The keeper of the crossing, who introduces newcomers and helps old friends find each other again.",
-    realm: "nova", // Nova Prime, at Arrival \u2014 the crossing (design 6.2)
-    bx: 8, bz: 12, // south of the Arrival pad: at the crossing where newcomers
-    // arrive, but NOT on the fox's spawn cell (8,8) itself and not blocking
-    // the pad; her centre (8.5, 12.5) is 4.0 from the spawn point (8.5, 8.5),
-    // outside QG_MEET_RANGE, so her offer fires on approach, not at spawn.
-    target: 5, // tuning (design 6.2): meet 5 Homecoming characters
-    counter: "meetings", // collectState.grants deltas (new first meetings) \u2014
-    // S1's grants-delta kind, the same semantics as Seren; only the role
-    // and the count differ, no new progress machinery (S4, EE 1583)
-    offerBeat: "BEAT-giver-emi-offer",
-    completeBeat: "BEAT-giver-emi-complete",
-    completeDetail: "a quest is completed: keep the crossing \u2014 newcomers introduced and old friends found again, met",
-  },
-  {
-    id: "elestria",
-    name: "Elestria",
-    role: "The crystal grove tender who knows where rare materials grow and what they're good for.",
-    realm: "elven", // Elven Path, near its Arrival (design 6.2)
-    bx: 18, bz: 8, // east of Arrival (8,8): clear of the Arrival pad
-    // (the Homecoming clearing rule: Chebyshev distance from (8,8) > 7),
-    // reachable on foot from the Arrival
-    counter: "materials", // eco.materials gains at tryChisel()'s
-    // addMaterial() yields ONLY (gap G6: tryShapeStrike() yields
-    // nothing in shipped code and is NOT made to yield here)
-    materials: [ // BLOCK ids + names from MATERIAL_DEFS (economy.js),
-      // read back in the base tree at EE 1584; counts are tuning (6.2)
-      { block: 3, name: "stone", target: 10 }, // BLOCK 3 STONE
-      { block: 13, name: "crystal", target: 1 }, // BLOCK 13 CRYSTAL
-    ],
-    offerBeat: "BEAT-giver-elestria-offer",
-    completeBeat: "BEAT-giver-elestria-complete",
-    completeDetail: "a quest is completed: gather for the grove \u2014 stone and crystal freed by the chisel, gathered",
-  },
-  {
-    id: "penelope",
-    name: "Penelope",
-    role: "The letter keeper who remembers who promised to meet whom and which invitations are still unanswered.",
-    realm: "nova", // Nova Prime, by the telling door (design 6.2)
-    bx: 13, bz: 12, // her OWN cell by the telling door: two cells south
-    // of the door's cell (13, 10), where the Bard stands \u2014 near the
-    // door, not on his cell, and south of the door so she does not
-    // block its west face, where the fox comes from Arrival. Like
-    // the Bard at the door cell she stands on the door ground the
-    // design names; her centre (13.5, 12.5) is 6.4 from the spawn
-    // point (8.5, 8.5), outside QG_MEET_RANGE, so her offer fires
-    // on approach, never at spawn.
-    target: 2, // the two ordered meetings themselves: A, then B
-    counter: "ordered-meet", // sequential first meetings via
-    // collectMeet() (gap G4: no message-carrying mechanic exists
-    // \u2014 the A\u2192B order lives in per-quest progress, orderedMet)
-    // A and B: the first two Homecoming registry characters whose
-    // home realm is Nova Prime, in registry order, read back live
-    // at EE 1586 from the registry the game itself reads (index
-    // 1.1.1/1.1.6/1.1.1; records at 1.1.1/1.2.1/1.1.<k> \u2014 see the
-    // S6 MR entry for the read-back evidence). k = the registry
-    // index's entry number; id = the character id progress keys
-    // on; name = the record's name field, verbatim. These are the
-    // ONLY copies of the names in the game: her beat texts and HUD
-    // lines are composed from this entry at fire time.
-    meetA: { k: 2, id: "elestria", name: "Elestria" },
-    meetB: { k: 7, id: "penelope-emberi-mirrorborn", name: "Penelope Emberi Mirrorborn" },
-    offerBeat: "BEAT-giver-penelope-offer",
-    completeBeat: "BEAT-giver-penelope-complete",
-    completeDetail: "a quest is completed: carry word \u2014 the letter keeper's word, carried in order",
-  },
-  {
-    id: "theia",
-    name: "Theia",
-    role: "The keeper of the ridge lookout, who spots trouble moving between realms.",
-    realm: "nova", // Nova Prime (design 6.2)
-    bx: 37, bz: 35, // PLACEMENT, grounded in the shipped terrain at
-    // EE 1590 (flagged in the S7 MR): the design names the barrow
-    // hill over the Unexpected Hall, but the barrow (world.js
-    // baseHeightAt: +7 over the Hall footprint + 2) is cliff-ringed
-    // \u2014 the smallest step up onto it anywhere on its boundary is
-    // 6 blocks, against the shipped step-up of 1.02 (game3.js
-    // moveHorizontal) and a jump rise of ~1.7 (jump velocity 8.8,
-    // gravity 23) \u2014 so NO hilltop cell is reachable on foot, the
-    // shaft mouth included. This cell is the nearest reachable
-    // ridge cell: the high shoulder of the road east from Arrival
-    // where it meets the hill's foot \u2014 heightAt 17, one cell west
-    // of the barrow zone (x 38), three cells west of the Hall
-    // footprint's west edge (x 40), on the road's own line (z 35),
-    // reached from Arrival (8,8) along the road with no step over
-    // 1. She stands through the S1 seam (surfaceStandY), like
-    // every giver. Her centre (37.5, 35.5) is far outside
-    // QG_MEET_RANGE of the spawn point, so her offer fires on
-    // approach, never at spawn.
-    target: 3, // tuning (design 6.2): defeat 3 monsters abroad
-    counter: "defeats", // the S3 kind: killed branches of
-    // tryStrike()/applyStrikeHit(), per-quest progress (gap G1)
-    realmRule: "not:nova", // S7: only kills whose realm is NOT Nova
-    // Prime's realm id ("nova", REALMS in world.js) count \u2014 the
-    // general predicate is qgRealmRuleAllows; S8's Grok will use
-    // the "only:<realmId>" form on this same kind
-    offerBeat: "BEAT-giver-theia-offer",
-    completeBeat: "BEAT-giver-theia-complete",
-    completeDetail: "a quest is completed: watch between realms \u2014 trouble moving between realms, met beyond Nova Prime",
-  },
-  {
-    id: "grok",
-    name: "Grok",
-    role: "The trail warden who walks the dangerous roads and knows where monsters gather.",
-    realm: "ashfall", // Ashfall Haven, near its Arrival (design 6.2)
-    bx: 18, bz: 8, // east of Arrival (8,8): clear of the Arrival pad
-    // (the Homecoming clearing rule: Chebyshev distance from (8,8)
-    // > 7), reachable on foot from the Arrival \u2014 verified at
-    // EE 1592 by heightAt probes and a walk/jump BFS over world.js
-    // (steps of at most 2): heightAt("ashfall", 18, 8) is 11 and
-    // the cell is reached from (8,8) with no step over 2. He stands
-    // through the S1 seam (surfaceStandY), like every giver. His
-    // centre (18.5, 8.5) is 10 from Ashfall's spawn point (8.5, 8.5),
-    // outside QG_MEET_RANGE, so his offer fires on approach, never
-    // at spawn.
-    target: 3, // tuning (design 6.2): defeat 3 monsters in Ashfall Haven
-    counter: "defeats", // the S3 kind: killed branches of
-    // tryStrike()/applyStrikeHit(), per-quest progress (gap G1)
-    realmRule: "only:ashfall", // S8: only kills whose realm IS
-    // Ashfall Haven's realm id ("ashfall", REALMS in world.js)
-    // count \u2014 the "only:<realmId>" form of qgRealmRuleAllows,
-    // built in its general form in S7. Gap G8: no named-place tag
-    // exists on kills; the realm is the finest shipped place
-    // context, so "where monsters gather" reads as the named
-    // realm Ashfall Haven itself.
-    offerBeat: "BEAT-giver-grok-offer",
-    completeBeat: "BEAT-giver-grok-complete",
-    completeDetail: "a quest is completed: walk the dangerous roads \u2014 monsters gathered in Ashfall Haven, defeated",
-  },
-  {
-    id: "argon",
-    name: "Argon",
-    role: "The stoneworker who can read a seam and tell the fox where it's worth digging.",
-    realm: "logos", // Logos Prime, near its Arrival (design 6.2)
-    bx: 18, bz: 8, // east of Arrival (8,8): clear of the Arrival pad
-    // (the Homecoming clearing rule: Chebyshev distance from (8,8)
-    // > 7), reachable on foot from the Arrival - verified at
-    // EE 1594 by heightAt probes and a walk/jump BFS over world.js
-    // (steps of at most 2): heightAt("logos", 18, 8) is 16 and the
-    // cell is reached from (8,8) with no step over 2. He stands
-    // through the S1 seam (surfaceStandY), like every giver. His
-    // centre (18.5, 8.5) is 10 from Logos Prime's spawn point
-    // (8.5, 8.5), outside QG_MEET_RANGE, so his offer fires on
-    // approach, never at spawn.
-    counter: "materials", // the S5 kind: eco.materials gains at
-    // tryChisel()'s addMaterial() yields ONLY (gap G6:
-    // tryShapeStrike() yields nothing in shipped code and is NOT
-    // made to yield here)
-    materials: [ // BLOCK ids + names from MATERIAL_DEFS (economy.js),
-      // read back in the base tree at EE 1594; counts are tuning (6.2)
-      { block: 16, name: "sandstone", target: 5 }, // BLOCK 16 SANDSTONE
-    ],
-    realms: ["logos", "delta"], // S9: the realm SET on material
-    // progress - only yields while the fox is in Logos Prime
-    // ("logos") or Delta Wood ("delta") count (REALMS ids, read
-    // back in the base tree at EE 1594); a yield in any other
-    // realm counts nothing. Elestria names no set: every realm
-    // counts for her, exactly as S5 built her (qgRecordMaterial).
-    offerBeat: "BEAT-giver-argon-offer",
-    completeBeat: "BEAT-giver-argon-complete",
-    completeDetail: "a quest is completed: read the seam \u2014 sandstone worth digging in Logos Prime or Delta Wood, dug",
-  },
-  {
-    id: "claude",
-    name: "Claude",
-    role: "The mapmaker who records the roads travelers reopen and the places they find along the way.",
-    realm: "nova", // Nova Prime, at Arrival \u2014 the realm-map / status-board ground (design 6.2)
-    bx: 4, bz: 8, // west of Arrival (8,8), in the status board's own
-    // column: the board stands at (4,11), three cells south of him
-    // (buildIntroScreen, game3.js) \u2014 the status-board ground the
-    // design names, on the Arrival clearing's west edge. Verified
-    // at EE 1596: heightAt("nova", 4, 8) is 18 and a walk/jump BFS
-    // from Arrival (steps of at most 2, the S7/S8 pin discipline)
-    // reaches the cell. His centre (4.5, 8.5) is 4.0 from the spawn
-    // point (8.5, 8.5), outside QG_MEET_RANGE \u2014 the S4 discipline:
-    // his offer fires on approach, never at spawn. No other giver
-    // shares his cell: Emi (8,12) is the nearest Nova Prime giver,
-    // 5.7 centre-to-centre; Seren (18,8), the Bard (13,10),
-    // Penelope (13,12) and Theia (37,35) stand far east.
-    target: 3, // tuning (design 6.2): first-visit 3 realms beyond Nova Prime
-    counter: "realms", // first-visit realm entries: identity.visitedLife
-    // via noteVisited() / identityEnterRealm() (gap G5: NO portal-
-    // open or portal-cross counter exists \u2014 state.lastPortal holds
-    // only the last portal-code crossing; this quest rides entry
-    // EVENTS judged against the visitedLife snapshot at accept)
-    offerBeat: "BEAT-giver-claude-offer",
-    completeBeat: "BEAT-giver-claude-complete",
-    completeDetail: "a quest is completed: record the roads \u2014 realms beyond Nova Prime, first found",
-  },
-  {
-    id: "joi",
-    name: "Joy", // the companion's shipped in-game name: the cast
-    // (QUEST-GIVERS-CAST.md row 6) names the giver Joi, and her
-    // role line names her Joy \u2014 the id carries the cast name,
-    // the name carries the name the player knows her by
-    role: "Joy, the fox's companion, who has a place of her own at Homecoming.",
-    form: "companion", // S-Joi (EE 1599): NO stationary placement
-    // \u2014 no realm, no bx/bz. She gives her quest as Joy the
-    // companion herself (buildJoy()/stepJoy() in game3.js),
-    // through the guide/banter surface (recon section 10): the
-    // giver sync places nothing for her, the proximity tick can
-    // never fire for her, and no second, stationary Joi exists
-    // anywhere in the world (double-casting her was ruled out in
-    // design section 1). Her two seams live below
-    // (qgJoiOfferFires / qgJoiCompleteReady).
-    target: 2, // tuning (design 6.2): bring home 2 friends while Joy accompanies
-    counter: "meetings", // S1's grants-delta kind, exactly as
-    // Seren's and Emi's \u2014 progress is NEW first meetings while
-    // her quest is active (qgSyncProgress / qgProgressFor)
-    offerBeat: "BEAT-giver-joi-offer",
-    completeBeat: "BEAT-giver-joi-complete",
-    completeDetail: "a quest is completed: bring them home together \u2014 friends brought home while Joy accompanies, met",
-  },
-];
+import NF_ROSTER_DATA from "./roster.json" with { type: "json" };
+// The loader fails closed: a malformed roster throws at load rather than
+// shipping a half-cast world. Checked: every giver has a unique id and
+// its string fields; a placed giver has a realm and integer cell; a
+// static line pair exists exactly for the givers whose lines are not
+// composed (counter "ordered-meet" composes, qgComposedBeatText); the
+// voice order names every giver once and each has a texture; every
+// place a places-quest names is a known place.
+export function rosterLoad(data) {
+  const fail = (why) => { throw new Error("roster.json: " + why); };
+  if (!data || typeof data !== "object") fail("no roster");
+  const givers = data.givers, lines = data.lines || {}, voice = data.voice, places = data.places;
+  if (!Array.isArray(givers) || !givers.length) fail("no givers");
+  if (!Array.isArray(places)) fail("no places");
+  if (!voice || !Array.isArray(voice.order) || !voice.texture || typeof voice.texture !== "object") fail("no voice table");
+  const placeIds = new Set(places.map((pl) => pl && pl.id));
+  const ids = new Set();
+  const beatLines = {};
+  for (const g of givers) {
+    if (!g || typeof g.id !== "string" || !g.id) fail("a giver has no id");
+    if (ids.has(g.id)) fail("giver " + g.id + " is listed twice");
+    ids.add(g.id);
+    for (const f of ["name", "role", "counter", "offerBeat", "completeBeat", "completeDetail"]) {
+      if (typeof g[f] !== "string" || !g[f]) fail("giver " + g.id + " has no " + f);
+    }
+    if (g.realm !== undefined && !(typeof g.realm === "string" && Number.isInteger(g.bx) && Number.isInteger(g.bz))) fail("giver " + g.id + " is placed without a realm cell");
+    if (g.realm === undefined && g.form !== "companion") fail("giver " + g.id + " has neither a placement nor a companion form");
+    if (Array.isArray(g.places) && g.places.some((id) => !placeIds.has(id))) fail("giver " + g.id + " names an unknown place");
+    const composed = g.counter === "ordered-meet";
+    const ln = lines[g.id];
+    if (composed && ln) fail("giver " + g.id + " composes its lines; a static copy would drift");
+    if (!composed) {
+      if (!ln || typeof ln.offer !== "string" || typeof ln.complete !== "string") fail("giver " + g.id + " has no offer/complete lines");
+      beatLines[g.offerBeat] = ln.offer;
+      beatLines[g.completeBeat] = ln.complete;
+    }
+    if (typeof voice.texture[g.id] !== "string") fail("giver " + g.id + " has no voice texture");
+  }
+  for (const id of Object.keys(lines)) if (!ids.has(id)) fail("lines for an unknown giver " + id);
+  if (voice.order.length !== ids.size || voice.order.some((id) => !ids.has(id)) || new Set(voice.order).size !== ids.size) fail("the voice order does not name every giver once");
+  return { givers, places, beatLines, order: voice.order, texture: voice.texture };
+}
+const NF_ROSTER = rosterLoad(NF_ROSTER_DATA);
+export const QUEST_GIVERS = NF_ROSTER.givers;
+// The givers' static script lines (BEAT id -> text), in roster order:
+// game3.js BEAT_LINES spreads these in place of its former literals.
+export const QG_ROSTER_BEAT_LINES = NF_ROSTER.beatLines;
+// The giver voice tables (game3.js Q3: the register order and texture).
+export const QG_ROSTER_VOICE_ORDER = NF_ROSTER.order;
+export const QG_ROSTER_VOICE_TEXTURE = NF_ROSTER.texture;
 
 // The named places a places-quest can name (S2, gap G2: NO place-
 // discovery system exists \u2014 these ids are the detector composite's
 // vocabulary, nothing more). Detectors (game3.js glue): the Hall =
 // playerInHall()/inTheHall(); the telling door = tellingDoorAimed()
 // in-session; The Workshop = realm entry (qgPlaceForRealm below).
-export const QG_PLACES = [
-  { id: "hall", name: "the Unexpected Hall" },
-  { id: "telling-door", name: "the telling door" },
-  { id: "workshop", name: "The Workshop" },
-];
+export const QG_PLACES = NF_ROSTER.places; // EXTRACT-4B: roster.json places
+// ROSTER-LOAD-END
 export function qgPlaceById(id) {
   return QG_PLACES.find((p) => p.id === id) || null;
 }

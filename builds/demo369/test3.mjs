@@ -2,6 +2,7 @@
 // Run: node test2.mjs   (uses the real nova_core.wasm from v1's core)
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { restoreRoster } from "./extract4b-pins.mjs"; // EXTRACT-4B (EE 4880): the giver-beat / Q3 source-text guards measure game3.js with the roster seam restored to the literals it replaced (PIN-EX4B-2 proves equality)
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import {
@@ -14941,7 +14942,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
 // ---------- F-GAME-84 S1 (EE 1576): quest givers — the shared system + Seren ----------
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   // Registry: Seren verbatim from QUEST-GIVERS-CAST.md, Nova Prime home
   // ground, clear of the Arrival pad (Homecoming clearing rule).
@@ -17404,7 +17405,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 }
 // ---------- F-GAME-84 S2 (EE 1579): quest givers \u2014 The Bard ----------
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const bard = giverById("the-bard");
   check("F-GAME-84 S2 pin: The Bard role line verbatim from the cast",
@@ -17492,7 +17493,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
 // ---------- F-GAME-84 S3 (EE 1580): quest givers — Mytheon ----------
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const world = readFileSync(new URL("./world.js", import.meta.url), "utf8");
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const myth = giverById("mytheon");
@@ -17604,7 +17605,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
 // ---------- F-GAME-84 S4 (EE 1583): quest givers — Emi ----------
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const emi = giverById("emi");
   check("F-GAME-84 S4 pin: Emi role line verbatim from the cast",
@@ -17708,7 +17709,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
 // ---------- F-GAME-84 S5 (EE 1584): quest givers — Elestria ----------
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const el = giverById("elestria");
   check("F-GAME-84 S5 pin: Elestria role line verbatim from the cast",
@@ -17832,7 +17833,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 // penelope-emberi-mirrorborn ("Penelope Emberi Mirrorborn"). The
 // pins assert the quest definition carries exactly that read-back.
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const pen = giverById("penelope");
   const bard = giverById("the-bard");
@@ -17984,7 +17985,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
 // ---------- F-GAME-84 S7 (EE 1590): quest givers — Theia ----------
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const theia = giverById("theia");
   const myth = giverById("mytheon");
@@ -18132,7 +18133,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 
 // ---------- F-GAME-84 S8 (EE 1592): quest givers — Grok ----------
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const grok = giverById("grok");
   const theia = giverById("theia");
@@ -18275,7 +18276,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 // count. The yield seam passes the fox's realm (state.realm, in
 // scope at the yield site — recon section 5).
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const argon = giverById("argon");
   const el = giverById("elestria");
@@ -18430,7 +18431,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 // open / portal-cross counter exists — progress is entry events,
 // never a portal counter and never a diff of visitedLife itself.
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const claude = giverById("claude");
   check("F-GAME-84 S10 pin: Claude role line verbatim from the cast",
@@ -18585,7 +18586,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 // banterLive gate the hum slice reads) and her COMPLETION fires
 // from the meeting seam itself — no return trip, no proximity.
 {
-  const game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const build = readFileSync(new URL("./build3.py", import.meta.url), "utf8");
   const joi = giverById("joi");
   const LIVE = { live: true, dead: false, splash: false, menu: false };
@@ -18984,7 +18985,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
 // real bar stays Will's played verdict — no count here closes it.
 {
   const f129Page = readFileSync(new URL("./page3.html", import.meta.url), "utf8");
-  const f129Game = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const f129Game = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const fnSrcOf = (name) => {
     const at = f129Game.indexOf(`function ${name}(`);
     return at < 0 ? "" : f129Game.slice(at, f129Game.indexOf("\n}", at) + 2);
@@ -21795,8 +21796,8 @@ const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n")
 // Design of record: design-ee2481-q3/RESULT.md §§1-12. P1-P7 FAIL on the
 // demo292 baseline (no Q3 resolver); P8-P11 are GUARDs.
 {
-  const gameQ3 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
-  const qgQ3 = readFileSync(new URL("./questgivers.js", import.meta.url), "utf8");
+  const gameQ3 = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
+  const qgQ3 = restoreRoster("questgivers.js", readFileSync(new URL("./questgivers.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const q3Begin = gameQ3.indexOf("// Q3-BEGIN"), q3End = gameQ3.indexOf("// Q3-END");
   const q3Block = q3Begin >= 0 && q3End > q3Begin ? gameQ3.slice(q3Begin, q3End) : "";
   const SEMIS3 = [0, 2, 4, 7, 9];
@@ -22640,7 +22641,7 @@ const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n")
 // extracted from game3.js against a stub sfx (the Q3 harness idiom).
 {
   console.log("\n== M5: SOUND ASSIGNMENTS (EE 2869) ==");
-  const gM5 = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
+  const gM5 = restoreRoster("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8")); // EXTRACT-4B (EE 4880) named re-pin: the roster literals put back (restoreRoster; PIN-EX4B-2 proves the data equals them)
   const qb = gM5.indexOf("// Q3-BEGIN"), qe = gM5.indexOf("// Q3-END");
   const q3b = qb >= 0 && qe > qb ? gM5.slice(qb, qe) : "";
   const mb = gM5.indexOf("// M5-BEGIN"), me = gM5.indexOf("// M5-END");
@@ -23701,8 +23702,8 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
       const a = gameBA2.indexOf("function nfOpenBridgeRift()"), b = gameBA2.indexOf("const NF_COMMANDS = {");
       const probeOk = a >= 0 && b > a && sha(gameBA2.slice(a, b)) === "e5fc477dc88fe1bbf06163b04422f07aafc22204d91344f65e09dae08323b738";
       const musicOk = sha(readFileSync(new URL("./music.js", import.meta.url))) === "481cdcb0bbe356ba31ae35019658d9422af1b1317b803fa1ca2569b23e544f0c";
-      const bp = readFileSync(new URL("./build3.py", import.meta.url));
-      const prodOk = sha(restorePartTable(bp.toString("utf8"))) === "e18c2ff99d3b993276d47c173ccda56111029017c55e675f2e77888788347647" && bp.toString("utf8").includes('PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",'); // RE-PINNED EE 4061 (ROW-14-TI): measured with the NF-PART-TABLE hoist + write lifted and the literal restored (row14-pins.mjs restorePartTable) — the sha constant is unchanged
+      const bp = readFileSync(new URL("./build3.py", import.meta.url)); // EXTRACT-4B (EE 4880) named re-pin: prodOk measures build3.py with the roster bake lifted (restoreRoster; PIN-EX4B-G proves it is the only change)
+      const prodOk = sha(restorePartTable(restoreRoster("build3.py", bp.toString("utf8")))) === "e18c2ff99d3b993276d47c173ccda56111029017c55e675f2e77888788347647" && bp.toString("utf8").includes('PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",'); // RE-PINNED EE 4061 (ROW-14-TI): measured with the NF-PART-TABLE hoist + write lifted and the literal restored (row14-pins.mjs restorePartTable) — the sha constant is unchanged
       const m = descOf("modules", { modules: mods5, bar: BAR ? BAR(92, 5) : null });
       const noHex = !hasBA2 ? m === null : !!m && m !== "THREW" && m.musicTint === null && m.accent === "S-GLIMMER" && !/#[0-9a-fA-F]{3,8}\b|0x[0-9a-fA-F]{6}/.test(JSON.stringify(m));
       const ra = gameBA2.indexOf("function ba2RenderWorld("), rb = gameBA2.indexOf("function ba2PollWorld(");
@@ -26231,6 +26232,29 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     const LEGS = ["PIN-R28S-0", "PIN-R28S-1", "PIN-R28S-2", "PIN-R28S-3", "PIN-R28S-4"];
     check("PIN-R28S-B (fail-on-baseline): pristine demo368 FAILS every silhouette pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- EXTRACT-4B (EE 4880): PIN-EX4B-* -- roster -> data tables ---
+// The quest-giver roster (the 11 givers' records, their static lines,
+// the giver voice order + texture, the named places) lives in
+// roster.json, read through ONE seam (questgivers.js ROSTER-LOAD;
+// build3.py bakes it). The pins live in extract4b-pins.mjs (a copy
+// stands at the repo root). They run on this tree (all must pass) and
+// on pristine demo368, which gets no added file. There every leg
+// (1-4) must FAIL by name and the GUARD must PASS.
+{
+  const { runExtract4b } = await import("./extract4b-pins.mjs");
+  const R = await runExtract4b(new URL("./", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bDir = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("./game3.js", bDir))) {
+    const B = await runExtract4b(bDir);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-EX4B-1", "PIN-EX4B-2", "PIN-EX4B-3", "PIN-EX4B-4"];
+    check("PIN-EX4B-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (1-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-EX4B-BG (guard on baseline): pristine demo368 PASSES PIN-EX4B-G (nothing but the roster moved)",
+      !failed.has("PIN-EX4B-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-EX4B-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
