@@ -161,3 +161,87 @@ export function parseDiscovery(text) {
   }
   return st;
 }
+
+// PERSIST-ENGINE-BEGIN (EXTRACT-2, EE 4875) -----------------------------------
+// The persistence MACHINERY, behind this module's boundary (E7 Persistence,
+// engine extraction step 2). The game supplies only its facts as
+// parameters: which keys, what a save copy restores, what a fresh standings
+// record looks like and how a score is recorded. Behaviour-preserving: each
+// piece is the glue that stood in game3.js, lifted verbatim in effect.
+//
+// persistStore(storage): the JSON key/value store (game3.js's LS). The
+// storage is a getter, read inside the try exactly as the glue read the
+// global localStorage — so a throwing or absent storage (private mode, a
+// sandboxed frame) still reads the default and drops the write.
+export function persistStore(storage) {
+  return {
+    get(k, d) {
+      try {
+        const v = storage().getItem(k);
+        return v === null ? d : JSON.parse(v);
+      } catch (e) { return d; }
+    },
+    set(k, v) {
+      try { storage().setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ }
+    },
+  };
+}
+
+// persistStandings(store, key, fresh): the race-safe standings record (the
+// EE 4259 fix, PIN-SR). `record` is the one in-memory object the game reads
+// (loaded once, at boot). Every writer goes through update()/write(), and
+// both are no-ops once disarm() has run: a start-over disarms the record
+// BEFORE its wipe, so no writer firing in the removeItem -> unload window
+// (the 5 s interval, syncHud, a late save) can resurrect the wiped key with
+// the old record. disarm(zero) also zeroes the in-memory record, through
+// the game's own zeroing (the schema is the game's).
+export function persistStandings(store, key, fresh) {
+  const record = store.get(key, fresh);
+  let disarmed = false;
+  return {
+    record,
+    key,
+    get disarmed() { return disarmed; },
+    update(apply) {
+      if (disarmed) return false;
+      apply(record);
+      store.set(key, record);
+      return true;
+    },
+    write() {
+      if (disarmed) return false;
+      store.set(key, record);
+      return true;
+    },
+    disarm(zero) {
+      disarmed = true;
+      if (typeof zero === "function") zero(record);
+    },
+  };
+}
+
+// persistWipe(storage, keys): remove each key, each in its own try (one
+// refused removal never stops the rest) — the start-over's wipe.
+export function persistWipe(storage, keys) {
+  for (const k of keys) {
+    try { storage().removeItem(k); } catch (e) { /* private mode */ }
+  }
+}
+
+// persistRestore(store, data, plan): write a save copy back, key by key, in
+// the plan's order. Each plan row is [key, value(data)] or
+// [key, value(data), when(data)]; a row whose when() is false is not
+// written. A value() that throws stops the restore where it stands (rows
+// before it are written) and the throw reaches the caller — as the glue's
+// straight-line LS.set calls did.
+export function persistRestore(store, data, plan) {
+  let written = 0;
+  for (const row of plan) {
+    const [key, value, when] = row;
+    if (typeof when === "function" && !when(data)) continue;
+    store.set(key, value(data));
+    written += 1;
+  }
+  return written;
+}
+// PERSIST-ENGINE-END

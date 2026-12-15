@@ -26249,5 +26249,24 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// EXTRACT-2 (EE 4875): Persistence (E7) behind persistence.js's
+// PERSIST-ENGINE boundary. PIN-EX2-1..4 execute the extracted path (the
+// store, the standings race seam, the routed glue, save-load parity with
+// demo368's own loadLocalSave); demo368 FAILS them by name and HOLDS the
+// guard.
+{
+  const { extract2Pins } = await import("./extract2-pins.mjs");
+  const ref = new URL("../demo368/", import.meta.url);
+  for (const [n, ok, x] of await extract2Pins(new URL("./", import.meta.url), ref)) check(n, ok, x);
+  if (existsSync(new URL("game3.js", ref))) {
+    const B = await extract2Pins(ref, ref);
+    const failed = B.filter((r) => !r[1]).map((r) => r[0].split(/[: ]/)[0]);
+    check("PIN-EX2-B (fail-on-baseline): demo368 FAILS PIN-EX2-1, PIN-EX2-2, PIN-EX2-3 and PIN-EX2-4 by name",
+      ["PIN-EX2-1", "PIN-EX2-2", "PIN-EX2-3", "PIN-EX2-4"].every((n) => failed.includes(n)), failed.join(","));
+    check("PIN-EX2-BG (guard on baseline): demo368 HOLDS PIN-EX2-G — the store and a v3 copy's load are the same on both trees",
+      B.some((r) => r[0].startsWith("PIN-EX2-G") && r[1]));
+  } else check("PIN-EX2-B (fail-on-baseline): the demo368 baseline tree is present", false, "../demo368 missing");
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

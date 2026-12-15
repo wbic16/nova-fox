@@ -56,9 +56,19 @@ export async function runStandingsRace(gameUrl) {
     return j > f ? g.slice(i, j + 2) : null;
   };
 
-  const lsSrc = slice("const LS = {", "\n};");
+  // EXTRACT-2 (EE 4875): a tree whose persistence machinery lives in
+  // persistence.js (PERSIST-ENGINE) is driven through that engine — its
+  // LS is persistStore(() => localStorage) and its record is
+  // standingsStore.record; the pre-extraction shape is read as before.
+  const lsSrc = slice("const LS = {", "\n};") || slice("const LS = persistStore(", ";");
+  let engineSrc = "";
+  try {
+    const pj = readFileSync(new URL("./persistence.js", gameUrl), "utf8");
+    const a = pj.indexOf("// PERSIST-ENGINE-BEGIN"), b = pj.indexOf("// PERSIST-ENGINE-END");
+    if (a >= 0 && b > a) engineSrc = pj.slice(a, b).replace(/^export /gm, "");
+  } catch (e) { engineSrc = ""; }
   const todaySrc = fnSlice("function todayStr()");
-  const standingsSrc = blockSlice("const standings = LS.get(", "function recordStandings()");
+  const standingsSrc = blockSlice("const standings = LS.get(", "function recordStandings()") || blockSlice("const STANDINGS_KEY", "function recordStandings()");
   const keysSrc = blockSlice("const NEW_GAME_KEYS", "function startNewGame()");
   const saveSrc = fnSlice("function saveGameNow()");
 
@@ -87,9 +97,9 @@ export async function runStandingsRace(gameUrl) {
   if (lsSrc && todaySrc && standingsSrc && keysSrc && saveSrc && S >= 0) {
     try {
       const factory = new Function("localStorage", "location", "totalScore", "sub", ...SAVE_STUBS,
-        [lsSrc, todaySrc, standingsSrc, keysSrc, saveSrc].join("\n") +
+        [engineSrc, lsSrc, todaySrc, standingsSrc, keysSrc, saveSrc].join("\n") +
         "\n;return { standings, NEW_GAME_KEYS, recordStandings, startNewGame, saveGameNow," +
-        " startingOver: () => (typeof startingOver !== \"undefined\" ? startingOver : undefined) };");
+        " startingOver: () => (typeof startingOver !== \"undefined\" ? startingOver : typeof standingsStore !== \"undefined\" ? standingsStore.disarmed : undefined) };");
       M = factory(localStorage, location, W.totalScore, sub, ...SAVE_STUBS.map(() => () => {}));
     } catch (err) { bootErr = String((err && err.message) || err); }
   } else {
