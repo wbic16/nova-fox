@@ -65055,6 +65055,7 @@ function newIdentityState() {
     hardcoreUnlocked: false, hardcore: false,
     knows168: false,
     hasDied: false, deathMoment: null,
+    deathPlan: null, // ROW31 (EE 4883, FIX-63): the latest death's plan as the golden frame reads it — { hardcore, burned }; kept so a reload draws the same frame
     visitedLife: [], lastLifeVisited: null,
     rescue: null,
     scentSR: { s: 0, c: {} }, // EE 3044: the scent pads' spaced-repetition record (per class: e, p, since, ls)
@@ -65104,6 +65105,13 @@ function loadIdentityState(raw) {
       x: +raw.deathMoment.x || 0, y: +raw.deathMoment.y || 0, z: +raw.deathMoment.z || 0,
       ts: idNum(raw.deathMoment.ts),
     };
+  }
+  // ROW31 (EE 4883, FIX-63): the latest death's plan rides beside its
+  // moment — only with a moment, only as two booleans; a burn without
+  // Hardcore is not a plan the game can have made, so it reads unburned.
+  if (s.deathMoment && raw.deathPlan && typeof raw.deathPlan === "object" &&
+      typeof raw.deathPlan.hardcore === "boolean" && typeof raw.deathPlan.burned === "boolean") {
+    s.deathPlan = { hardcore: raw.deathPlan.hardcore, burned: raw.deathPlan.hardcore && raw.deathPlan.burned };
   }
   s.scentSR = loadScentSR(raw.scentSR);
   s.visitedLife = loadRealmList(raw.visitedLife);
@@ -65242,8 +65250,9 @@ function beginLife(st, realmId) {
 // by the glue on the respawn path).
 function applyDeath(st, deathRealm, x, y, z, ts, takenHomes) {
   captureDeath(st, deathRealm, x, y, z, ts);
-  if (!st.hardcore) return { burned: false, rescue: false };
+  if (!st.hardcore) { st.deathPlan = { hardcore: false, burned: false }; return { burned: false, rescue: false }; } // ROW31 (EE 4883): the plan rides with the moment
   const burned = burnChosenHome(st, takenHomes);
+  st.deathPlan = { hardcore: true, burned }; // ROW31 (EE 4883, FIX-63): kept, so the golden frame's SPLIT survives a reload
   st.lastLifeVisited = [...st.visitedLife];
   st.visitedLife = [];
   st.rescue = { deathRealm };
@@ -73150,6 +73159,18 @@ function m6HardcoreShapeFrame(input) {
     primitive: rec.primitive, appendages: rec.appendages.slice(), split: rec.split,
     topProfile: m6WardTopProfile(rec.split), splitGap: burned ? M6_HARDCORE_SPLIT_GAP : 0,
     notchDepth: burned ? M6_WARD_NOTCH_DEPTH : 0, burned, rescue: true };
+}
+// ROW31 (EE 4883, FIX-63): the frame the latest death left, read back
+// from the identity record. The SPLIT was session-only — a reload
+// after a Hardcore burn drew the golden frame whole while the burn
+// stood (the shape lied). The death plan now persists with the death
+// moment (identity.js deathPlan), and boot reads the same frame back
+// through the same resolver: SPLIT after a burn, whole after an
+// unburned Hardcore rescue, nothing after a normal death or none.
+function row31ShapeFromIdentity(st) {
+  const p = st && st.hasDied && st.deathMoment && st.deathPlan && typeof st.deathPlan === "object" ? st.deathPlan : null;
+  if (!p) return null;
+  return m6HardcoreShapeFrame({ hardcore: !!p.hardcore, burned: !!p.burned, rescue: !!p.hardcore });
 }
 // ROW31-END
 
@@ -91774,7 +91795,7 @@ function isWarded() {
 // (the golden viewport's held instant); in Hardcore, the burn
 // resolves first and Joy's rescue is armed (identity.js
 // applyDeath, in the design's order).
-let lastHardcoreDeathShape = null; // ROW31 (EE 4024): the golden frame's shape state from the latest Hardcore death (set in identityOnDeath off the death plan's own return; null until one stands)
+let lastHardcoreDeathShape = row31ShapeFromIdentity(identity); // ROW31 (EE 4883, FIX-63): restored at boot from the persisted death plan (was null until a death this session). ROW31 (EE 4024): the golden frame's shape state from the latest Hardcore death (set in identityOnDeath off the death plan's own return; null until one stands)
 function identityOnDeath() {
   const deathRealm = state.realm;
   const plan = applyDeath(identity, deathRealm,
