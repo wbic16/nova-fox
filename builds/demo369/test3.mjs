@@ -26637,5 +26637,24 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R46-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW53TOTA (EE 4740): PIN-R53-* -- Presence fix (row 53): the
+// remote fox's landing touch and settling figure, pre-registered.
+// Pins live in row53tota-pins.mjs; on pristine demo368 every leg
+// pin (0-3) must FAIL by name and the GUARD must PASS.
+{
+  const { runRow53ToTa } = await import("./row53tota-pins.mjs");
+  const R = await runRow53ToTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow53ToTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R53-0", "PIN-R53-1", "PIN-R53-2", "PIN-R53-3"];
+    check("PIN-R53-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R53-BG (guard on baseline): pristine demo368 PASSES PIN-R53-G (the shipped presence legs are the same on both trees)",
+      !failed.has("PIN-R53-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R53-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
