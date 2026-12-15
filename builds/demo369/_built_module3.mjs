@@ -77452,6 +77452,80 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW63TOSMTA-BEGIN
+// ---------- ROW 63 (EE 4741): F-GAME-105 the dance emote -- the
+// missing touch->sound (To), smell->color (Sm) and taste->shape
+// (Ta) legs, on the dance's own seam: the DANCE_MS window and the
+// hop-bob the render steps the dancer through. Census (PACKET-3,
+// demo333): Si the hop-bob + sway on the remote fox mesh
+// (mpSyncMeshes) and the BEAT-dance toast; So playBeat at the start
+// and m5DanceEdge's giver voice at the close; Ti the DANCE_MS
+// window + the hop phased on the clock (untouched here).
+//   To -- the hop's own landings. The render's hop is
+//   |sin(2 pi x dph)| x 0.35 with dph = (now % DANCE_MS) / DANCE_MS:
+//   the dancer meets the ground exactly where the hop returns to 0,
+//   at dph 0 and 0.5 -- two landings per DANCE_MS. Those are the
+//   dance's own contact events, read off the drawn hop itself (the
+//   M4_ROWS[63] "no per-step event" record judged the start/end
+//   only; it stays seam:null and untouched -- the Row 7/37 own-
+//   record precedent, ROW63_TOUCH). Each landing plays the shipped
+//   landing envelope A5 on the ground under the dancer, through the
+//   shipped block table (materialForBlockName -- the same rule as
+//   landingSurfaceMaterial), counted in sfx.stats.r63DanceLandings.
+//   Sm -- the dance meets the ground, and what it kicks up is the
+//   ground's own class: scentClassForBlock(the block under the
+//   dancer). GROK-1B: touch and smell agree on what a thing is --
+//   the To leg's material is the same block's. Hex only from
+//   SCENT_CLASSES; a state-marked class refused. Drawn on the
+//   dancer's own mesh (a ring at its feet, a child of the fox mesh)
+//   at the SCENT_UI_ALPHA_MAX cap while the dance runs.
+//   Ta -- the dancer is a person: shapeRecipe("figure", {id}) ->
+//   family FIGURE. Verb FILL: the measure is the dance's own
+//   window, in twelfths of DANCE_MS (1 at the start, 12 at the
+//   end); drawn as the ring's 12 segments, the first twelfths lit.
+// Pure: no DOM, no THREE, no clock read.
+const ROW63_TOSMTA = { row: 63, legs: "To+Sm+Ta",
+  site: "the dance seam: row63StepLocal (beside m5DanceEdge in animate, the local dancer's DANCE_MS window) and row63StepRemote (mpSyncMeshes' hop-bob branch, the remote dancer's mesh): each hop landing (dph crossing 0 or 0.5) plays A5 on the ground under the dancer (To); the dancer's ring wears the ground block's scent class (Sm) and lights in twelfths of the DANCE_MS window as a FIGURE FILL (Ta)" };
+const ROW63_TOUCH = { row: 63, action: "A5", force: 0.3 }; // DERIVED: the shipped landing envelope at a hop's height (0.35 of a block -- lighter than the travel landings' 0.5)
+function row63HopPhase(nowMs) {
+  return (((Number(nowMs) || 0) % DANCE_MS) + DANCE_MS) % DANCE_MS / DANCE_MS;
+}
+function row63HopLanded(prevPhase, phase) {
+  if (typeof prevPhase !== "number" || !isFinite(prevPhase)) return false;
+  if (typeof phase !== "number" || !isFinite(phase)) return false;
+  if (phase < prevPhase) return true;               // wrapped through dph 0: the hop's first landing
+  return prevPhase < 0.5 && phase >= 0.5;           // through dph 0.5: the hop's second landing
+}
+function row63ScentClass(blockName) {
+  const cls = scentClassForBlock(blockName);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row63TouchResolve(blockName) {
+  const material = materialForBlockName(blockName);
+  const recipe = impactRecipe(material, ROW63_TOUCH.action, ROW63_TOUCH.force, {});
+  return recipe ? { row: 63, material, action: ROW63_TOUCH.action, force: ROW63_TOUCH.force } : null;
+}
+function playRow63Touch(kit, blockName) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const a = row63TouchResolve(blockName);
+  if (!a) return null;
+  const r = kit.impactSound(a.material, a.action, a.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r63DanceLandings = (kit.stats.r63DanceLandings || 0) + 1;
+  return r;
+}
+function row63DanceFrame(dancerId, blockName, elapsedMs) {
+  const el = Number(elapsedMs);
+  if (!isFinite(el) || el < 0 || el >= DANCE_MS) return null;
+  const rec = shapeRecipe("figure", { id: dancerId == null ? "" : String(dancerId) });
+  if (!rec) return null;
+  const twelfths = Math.max(1, Math.min(12, Math.floor(12 * el / DANCE_MS) + 1));
+  const cls = row63ScentClass(blockName);
+  return { row: 63, classId: "figure", family: rec.family, primitive: rec.primitive, archetype: rec.archetype || null, verb: "FILL",
+    twelfths, segments: 12, fill: twelfths / 12, block: typeof blockName === "string" ? blockName : null,
+    scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null, alpha: cls ? SCENT_UI_ALPHA_MAX : 0 };
+}
+// ROW63TOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -97638,6 +97712,90 @@ function buildRemoteFoxMesh(name) {
   return g;
 }
 
+// ROW63-RUNTIME-BEGIN
+// ROW 63 (EE 4741): the dance's own surface. The local dancer:
+// row63StepLocal rides animate() beside m5DanceEdge -- while
+// danceUntil holds it sounds each hop landing and draws the ring at
+// the fox's feet (first person looks down onto it). A remote
+// dancer: row63StepRemote rides mpSyncMeshes' hop-bob branch and
+// draws the ring as a child of that fox's own mesh, counter-set
+// against the hop so it stays on the ground. Frames are recorded in
+// row63DanceShapeLast (danceShape63 play hook).
+var row63DanceShapeLast = null;
+let row63LocalRing = null, row63LocalPhase = null;
+function row63GroundBlockName(x, z, wet) {
+  if (wet) return "WATER"; // WATER (EE 3044): in water the surface is water -- landingSurfaceMaterial's own rule
+  try {
+    const gx = Math.floor(x), gz = Math.floor(z);
+    const id = baseBlockAt(sub, state.realm, gx, sub.groundHeightAt(state.realm, gx, gz), gz);
+    return Object.keys(BLOCK).find((k) => BLOCK[k] === id) || "";
+  } catch (e) { return ""; }
+}
+function row63BuildRing() {
+  const g = new THREE.Group();
+  const segs = [];
+  for (let i = 0; i < 12; i++) {
+    const a = (i + 0.5) * Math.PI / 6;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.08),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+    seg.position.set(Math.sin(a) * 0.75, 0, -Math.cos(a) * 0.75); // clockwise from the dancer's nose
+    seg.rotation.y = -a;
+    g.add(seg); segs.push(seg);
+  }
+  g.userData.segs = segs;
+  g.visible = false;
+  return g;
+}
+function row63DrawRing(ring, f) {
+  if (!ring) return;
+  if (!f || f.hex === null) { ring.visible = false; return; }
+  const segs = ring.userData.segs;
+  for (let i = 0; i < segs.length; i++) {
+    segs[i].material.color.setHex(f.hex);
+    segs[i].material.opacity = i < f.twelfths ? f.alpha : f.alpha * 0.35; // lit to the FILL; the rest of the ring faint
+  }
+  ring.visible = true;
+}
+function row63StepLocal(now) {
+  const dancing = now < danceUntil;
+  if (!dancing) {
+    row63LocalPhase = null;
+    if (row63LocalRing) row63LocalRing.visible = false;
+    return null;
+  }
+  const block = row63GroundBlockName(state.pos.x, state.pos.z, typeof waterNow !== "undefined" && waterNow && waterNow.wet);
+  const ph = row63HopPhase(now);
+  if (row63HopLanded(row63LocalPhase, ph)) playRow63Touch(typeof sfx !== "undefined" ? sfx : null, block);
+  row63LocalPhase = ph;
+  const f = row63DanceFrame("self", block, now - (danceUntil - DANCE_MS));
+  if (!row63LocalRing) { row63LocalRing = row63BuildRing(); scene.add(row63LocalRing); }
+  row63LocalRing.position.set(state.pos.x, Math.floor(state.pos.y - 1.01) + 1.04, state.pos.z);
+  row63LocalRing.rotation.y = state.yaw;
+  row63DrawRing(row63LocalRing, f);
+  if (f) row63DanceShapeLast = f;
+  return f;
+}
+function row63StepRemote(mesh, id, s, now, hopY) {
+  const u = mesh.userData;
+  if (!s || s.a !== "dance") {
+    u.row63Start = null; u.row63Phase = null;
+    if (u.row63Ring) u.row63Ring.visible = false;
+    return null;
+  }
+  if (u.row63Start == null) u.row63Start = now;
+  const block = row63GroundBlockName(s.p[0], s.p[2], false);
+  const ph = row63HopPhase(now);
+  if (row63HopLanded(u.row63Phase, ph)) playRow63Touch(typeof sfx !== "undefined" ? sfx : null, block);
+  u.row63Phase = ph;
+  const f = row63DanceFrame(id, block, Math.min(now - u.row63Start, DANCE_MS - 1));
+  if (!u.row63Ring) { u.row63Ring = row63BuildRing(); mesh.add(u.row63Ring); }
+  u.row63Ring.position.y = 0.04 - (hopY || 0); // on the ground, not riding the hop
+  row63DrawRing(u.row63Ring, f);
+  if (f) row63DanceShapeLast = f;
+  return f;
+}
+// ROW63-RUNTIME-END
+
 function mpRemoveMesh(id) {
   const mesh = mp.meshes.get(id);
   if (mesh) { scene.remove(mesh); mp.meshes.delete(id); }
@@ -97664,6 +97822,7 @@ function mpSyncMeshes(now) {
         mesh.position.y += Math.abs(Math.sin(dph * Math.PI * 2)) * 0.35;
         mesh.rotation.y += Math.sin(dph * Math.PI * 4) * 0.6;
       }
+    if (typeof row63StepRemote === "function") row63StepRemote(mesh, e.id, s, now, s.a === "dance" ? Math.abs(Math.sin(((now % DANCE_MS) / DANCE_MS) * Math.PI * 2)) * 0.35 : 0); // ROW63 (EE 4741): the dancer's landings sound (To) and its ring wears the ground's class as a FIGURE FILL of the window (Sm+Ta)
     const glint = mesh.userData.glint;
     if (glint) glint.material.opacity =
       now < mesh.userData.glintUntil
@@ -100384,6 +100543,7 @@ function animate() {
   stepGlassGlint(now); // EE 2820 (L2): glass answers the sun
   stepAtmosphere(now); // F-GAME-112: motes ride the wind
   m5DanceEdge(now); // M5 (EE 2869) row 63
+  if (typeof row63StepLocal === "function") row63StepLocal(now); // ROW63 (EE 4741): the local dance's landings, ring and fill (To+Sm+Ta)
   humTick(now);
   chunkMaintenance();
   syncMonsterMeshes(dt);
@@ -101968,6 +102128,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  danceShape63: () => row63DanceShapeLast || null, // ROW63 (EE 4741): the Sm+Ta frame the dance ring last drew, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
