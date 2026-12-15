@@ -79287,6 +79287,84 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW115SMTATI-BEGIN
+// ---------- ROW 115 (EE 4753): F-GAME-139 the board panel is not
+// busy -- the missing smell->color (Sm), taste->shape (Ta) and TIME
+// (Ti) legs, keyed to the board panel's own surface. Census
+// (PACKET-6, demo333): Si -- boardfold.js BOARD_GROUPS folds the
+// board into six groups (G0 "Your state" never folds; five fold to a
+// header + one-line summary); So -- toggleBoard's sfx.uiSound
+// open/close; To -- m4Touch(115) (M4_ROWS[115]: A4 on blockname:WOOD)
+// beside it. All three are untouched and only READ here; boardfold.js
+// is not edited.
+//   The mark: a small square stands in the board's own title ("The
+//   board of foxes"), drawn only while the panel is up.
+//   Sm -- the board's own material, as its shipped touch names it:
+//   M4_ROWS[115] resolves the hand on the board as WOOD, and GROK-1B's
+//   block table (reused block for block from Q2 "so touch and smell
+//   agree on what a block is") names WOOD S-GROWTH -- so the mark
+//   resolves scentClassForBlock("WOOD") (no hand mapping, no new
+//   table row); state-marked classes refused; hex only from
+//   SCENT_CLASSES, the accent through scentUiAccent at the
+//   SCENT_UI_ALPHA_MAX cap -- the mark's border and fill.
+//   Ta -- shapeRecipe("block") -> family ANGULAR ("hold, guard,
+//   measure": the board measures), primitive cube -- the mark is a
+//   square. Verb FILL keyed through the credit resolver (the Row
+//   49/61/74 precedent): the share of the board standing OPEN -- of
+//   the BOARD_GROUPS that fold (five; G0 never folds), how many show
+//   their body to the player right now, in twelfths (0/5 -> 0,
+//   2/5 -> 5, 5/5 -> 12). A busy board fills the square; a folded,
+//   quiet one leaves it empty. The fill rises from the floor.
+//   Ti -- the mark is staged on its own clock, ROW115_STAGE_MS: every
+//   stage tick of the open panel (row115StepBoard in animate(), the
+//   frame loop the open board runs under) the shown fill moves ONE
+//   twelfth toward the target and holds there. Opening the board
+//   starts it empty and it fills over seen time; unfolding a group
+//   raises it, folding one lets it leave, a twelfth a tick. Closing
+//   the panel drops it, so the next opening stages again.
+//   The frame is a RENDERING measure only: no fold, section, summary
+//   or score moves -- the facts are read, never written.
+// Pure: no DOM, no clock read.
+const ROW115_SMTATI = { row: 115, legs: "Sm+Ta+Ti",
+  site: "the board panel (#board) while toggleBoard has it up: row115StepBoard in animate() reads how many BOARD_GROUPS that fold show their body (Ta's measure), stages the mark one twelfth per ROW115_STAGE_MS toward it (Ti), and row115DrawMark paints the square in the board's title in scentClassForBlock('WOOD') = S-GROWTH (Sm), the board's own M4_ROWS[115] material" };
+const ROW115_BLOCK = "WOOD";   // M4_ROWS[115]'s own material (blockname:WOOD)
+const ROW115_STAGE_MS = 90;    // DERIVED: one twelfth per 90 ms -- an empty-to-full staging reads over ~1.1 s of open board
+function row115ScentClass() {
+  const c = scentClassForBlock(ROW115_BLOCK);
+  return c && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, c) && !SCENT_CLASSES[c].state ? c : null;
+}
+function row115Foldable(groups) {
+  return Array.isArray(groups) ? groups.filter((g) => g && g.fold).length : 0;
+}
+function row115Target(open, foldable) {
+  const n = Math.max(0, Math.floor(Number(foldable) || 0));
+  if (n === 0) return 0;
+  const k = Math.max(0, Math.min(n, Math.floor(Number(open) || 0)));
+  return Math.round(12 * k / n);
+}
+function row115Stage(shown, target, carryMs, dtMs) {
+  let sh = Math.max(0, Math.min(12, Math.floor(Number(shown) || 0)));
+  const tg = Math.max(0, Math.min(12, Math.floor(Number(target) || 0)));
+  let carry = Math.max(0, Number(carryMs) || 0) + Math.max(0, Number(dtMs) || 0);
+  let moved = 0;
+  while (carry >= ROW115_STAGE_MS && sh !== tg) { sh += sh < tg ? 1 : -1; carry -= ROW115_STAGE_MS; moved++; }
+  if (sh === tg) carry = 0; // holding: the clock does not bank time at rest
+  return { shown: sh, carryMs: carry, moved, holding: sh === tg };
+}
+function row115MarkFrame(open, foldable, shown) {
+  const cls = row115ScentClass();
+  const shape = shapeRecipe("block", {});
+  if (!cls || !shape) return null;
+  const twelfths = Math.max(0, Math.min(12, Math.floor(Number(shown) || 0)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { row: 115, verb: "FILL", family: shape.family, primitive: shape.primitive,
+    open: Math.max(0, Math.floor(Number(open) || 0)), foldable: Math.max(0, Math.floor(Number(foldable) || 0)),
+    target: row115Target(open, foldable), twelfths, fill: rec.fill, filledSegments: rec.filledSegments, fillPct: Math.round(100 * twelfths / 12),
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, accent: scentUiAccent(cls, SCENT_UI_ALPHA_MAX), block: ROW115_BLOCK };
+}
+// ROW115SMTATI-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -98122,6 +98200,62 @@ function buyRungFromPanel(id) {
   syncHud();
   renderBoard();
 }
+// ROW115-RUNTIME-BEGIN
+// ROW 115 (EE 4753): the board's own mark -- a square in the
+// board's title, staged by row115StepBoard in animate() while the
+// panel is up (Ti), its fill the board's open share (Ta), worn in
+// the board's material class (Sm). Session memory only; the folds
+// are read off what the player sees (the bodies' computed display),
+// never written. Frames recorded in row115MarkLast (boardMark115).
+var row115MarkLast = null;
+let row115Shown = 0, row115Carry = 0, row115LastAt = 0, row115WasOpen = false;
+function row115OpenCount() {
+  let open = 0;
+  for (const g of BOARD_GROUPS) {
+    if (!g.fold || !g.section) continue;
+    const body = document.querySelector(`#${g.section} .bsec-body`);
+    if (body && getComputedStyle(body).display !== "none") open++;
+  }
+  return open;
+}
+function row115Mark() {
+  let mk = document.getElementById("board-mark115");
+  if (!mk) {
+    const h = document.querySelector("#board > h2");
+    if (!h) return null;
+    mk = document.createElement("span");
+    mk.id = "board-mark115";
+    mk.setAttribute("aria-hidden", "true");
+    mk.style.cssText = "display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:middle;box-sizing:border-box;border-radius:2px";
+    h.appendChild(mk);
+  }
+  return mk;
+}
+function row115DrawMark(f) {
+  const mk = row115Mark();
+  if (!mk || !f) return;
+  mk.style.border = `1.5px solid ${f.accent}`;
+  mk.style.background = `linear-gradient(to top, ${f.accent} 0% ${f.fillPct}%, transparent ${f.fillPct}% 100%)`;
+}
+function row115StepBoard(now) {
+  const el = document.getElementById("board");
+  const up = !!el && el.style.display === "block";
+  if (!up) { row115WasOpen = false; return null; }
+  const edge = !row115WasOpen;
+  if (edge) { row115WasOpen = true; row115Shown = 0; row115Carry = 0; row115LastAt = now; } // each opening stages from empty, drawn empty at once
+  const dt = now - row115LastAt;
+  if (!edge && dt < ROW115_STAGE_MS) return row115MarkLast; // the stage clock, not every frame
+  row115LastAt = now;
+  const foldable = row115Foldable(BOARD_GROUPS), open = row115OpenCount();
+  const st = row115Stage(row115Shown, row115Target(open, foldable), row115Carry, dt);
+  row115Shown = st.shown; row115Carry = st.carryMs;
+  const f = row115MarkFrame(open, foldable, row115Shown);
+  if (f) { f.holding = st.holding; row115DrawMark(f); }
+  row115MarkLast = f;
+  return f;
+}
+// ROW115-RUNTIME-END
+
 function toggleBoard(force) {
   const el = $("board");
   const show = force !== undefined ? force : el.style.display !== "block";
@@ -102210,6 +102344,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row115StepBoard(now); // ROW115 (EE 4753): the board panel's own mark -- staged a twelfth per ROW115_STAGE_MS toward its open share (Ti, Ta) in the board's WOOD class (Sm), while the panel is up
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -103803,6 +103938,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  boardMark115: () => row115MarkLast || null, // ROW115 (EE 4753): the Sm+Ta+Ti frame the board panel's mark last drew, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
