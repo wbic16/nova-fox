@@ -26491,5 +26491,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R29-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW9GATE (EE 4732): PIN-R9G-* -- Flight gate (row 9): the
+// gate's unlock carries its own Sm+Ta+Ti at the purchase-board
+// poll's false->true edge, pre-registered. Pins live in
+// row9gate-pins.mjs; on pristine demo368 every leg pin (0-4)
+// must FAIL by name and the GUARD must PASS.
+{
+  const { runRow9Gate } = await import("./row9gate-pins.mjs");
+  const R = await runRow9Gate(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow9Gate(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R9G-0", "PIN-R9G-1", "PIN-R9G-2", "PIN-R9G-3", "PIN-R9G-4"];
+    check("PIN-R9G-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R9G-BG (guard on baseline): pristine demo368 PASSES PIN-R9G-G (the shipped unlock seam is the same on both trees)",
+      !failed.has("PIN-R9G-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R9G-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -8471,6 +8471,72 @@ function row9FlightRecord(startedAtMs, flights, flightAtMs, nowMs) {
 }
 // ROW9SMTATI-END
 
+// ROW9GATE-BEGIN
+// ---------- ROW 9 (EE 4732): the flight gate's UNLOCK -- its
+// own Sm, Ta and Ti at the gate's own edge. The EE 4179 port
+// (ROW9SMTATI above, shipped at the EE 4184 stamp) carries the legs
+// on the FLIGHT (state.flying, the airborne measure, the
+// flight session record). The census names the gate itself:
+// To fires on the purchase-board poll when the gate turns true
+// (m4bTouch(9), M4B_ASSIGN[9] -- "the license arrives in
+// hand"), and the brief of record (EE 4732) asks for the
+// gate's own legs at exactly that edge. Before this block, the
+// arrival had a touch and nothing else: no colour, no form, no
+// change over time stood where the gate opened.
+//   Sm -- the license that opens the gate is metal (M4B row 9
+//   fixed:M4; Row 61's derivation): the same class the shipped
+//   Row 9 legs wear, row9FlightScentClass() =
+//   scentSurfaceClass("coin") = S-METAL, hex from SCENT_CLASSES,
+//   state-marked classes refused. One thing, one smell: the
+//   gate badge and the flight glyph agree.
+//   Ta -- the gate opening is a measure filling: shapeRecipe
+//   ("credit", {twelfths}) -> ANGULAR (hold, guard, MEASURE) /
+//   shield-hex / FILL, its twelfths the opening's own stage.
+//   No sixth verb.
+//   Ti -- the gate's OWN staged opening: at the edge the gate
+//   opens in twelve stages across ROW9_TICK_MS (3200 ms, the
+//   flight's grant window, already derived above), one twelfth
+//   per stage, read by the render each frame through
+//   row9GateStageFrame; then the badge stands open. Driven by
+//   the edge and the frame clock only -- never by input or the
+//   flight physics (the census refusal).
+// Pure: callers supply the gate's reading, the held state and
+// the times.
+const ROW9_GATE = { row: 9, legs: "Sm+Ta+Ti (unlock)",
+  site: "the purchase-board poll: after the shipped M4b row 9 block (m4bTouch(9) on the gate's false->true edge), row9GateFire reads the same flightUnlocked gate through row9GateEdge; on the edge it opens the gate's staged opening, and row9StepGate in animate() draws the ba2-9-gate badge in #topleft -- S-METAL accent, the credit shield-hex filling stage by stage across ROW9_TICK_MS" };
+const ROW9_GATE_STAGES = 12; // the credit measure's own twelfths: one stage per twelfth
+function row9GateEdge(held, ok) {
+  const g = !!ok;
+  if (held === null || held === undefined) return { held: g, fire: false }; // the first read only records (the M4b row 9 rule)
+  if (g && !held) return { held: true, fire: true };
+  return { held: g, fire: false };
+}
+function row9GateStageFrame(openedAtMs, nowMs) {
+  const opened = Number(openedAtMs), now = Number(nowMs);
+  if (!Number.isFinite(opened) || !(opened > 0) || !Number.isFinite(now) || now < opened) return null;
+  const elapsed = now - opened;
+  const stage = Math.max(0, Math.min(ROW9_GATE_STAGES, Math.floor(elapsed / (ROW9_TICK_MS / ROW9_GATE_STAGES))));
+  return { stage, phase: Math.max(0, Math.min(1, elapsed / ROW9_TICK_MS)), open: stage === ROW9_GATE_STAGES,
+    elapsedMs: elapsed, seamMs: ROW9_TICK_MS };
+}
+function row9GateShapeFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const stage = Number(st.stage);
+  if (!Number.isFinite(stage) || stage < 0 || Math.floor(stage) !== stage) return null;
+  const cls = row9FlightScentClass();
+  const hex = row9FlightHex();
+  if (!cls || hex === null) return null;
+  const twelfths = Math.min(ROW9_GATE_STAGES, stage);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive,
+    proportions: rec.proportions, appendages: rec.appendages.slice(),
+    scentClass: cls, hex, fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments,
+    twelfths, via: typeof st.via === "string" ? st.via : null };
+}
+// ROW9GATE-END
+
 // ROW10SMTATI-BEGIN
 // ---------- ROW 10 (EE 4186): Portal codes --
 // the missing smell->colour (Sm), taste->shape (Ta) and
@@ -10990,6 +11056,7 @@ async function backendFlushPass() {
           else if (g9 && !m4bFlightHeld) { m4bFlightHeld = true; m4bTouch(9, {}); }
           else if (!g9) m4bFlightHeld = false;
         }
+        row9GateFire(flightUnlocked(eco, BACKEND.sessionPaid, BACKEND.purchaseRows, playerName), Date.now()); // ROW9 (EE 4732): the gate's own unlock -- Sm+Ta+Ti open at the same false->true edge
         BACKEND.purchaseText = text;
         BACKEND.identityBoard = parseIdentityBoard(text);
       }
@@ -21564,6 +21631,87 @@ function row9StepFlight(now) {
   return frame;
 }
 // ROW9-RUNTIME-END
+// ROW9GATE-RUNTIME-BEGIN
+// ROW 9 (EE 4732): the gate's unlock drawn on the HUD.
+// row9GateFire is called from the purchase-board poll on the
+// line after the shipped M4b row 9 block: it reads the same
+// gate (flightUnlocked) through row9GateEdge with its own held
+// state (the first read only records), and on the false->true
+// edge opens the staged opening (row9GateOpenedAt). A gate
+// that turns false again takes the badge away. row9StepGate
+// rides animate() beside row9StepFlight: while an opening
+// stands it reads row9GateStageFrame, resolves
+// row9GateShapeFrame and draws the ba2-9-gate badge in
+// #topleft -- the shield-hex filling twelfth by twelfth in the
+// S-METAL accent (scentUiAccent, <= 0.35), a S-METAL glow on
+// the badge, and its line ("The sky is opening n/12" ->
+// "The sky is yours"). Frames recorded in row9GateShapeLast /
+// row9GateStageLast, exposed by the gateShape9 / gateStage9
+// play hooks. Session memory only; no gate, eco or license
+// number moves.
+var row9GateHeld = null, row9GateOpenedAt = null, row9GateVia = null;
+var row9GateShapeLast, row9GateStageLast, row9GateBadge = null;
+function row9GateFire(gate, nowMs) {
+  const e = row9GateEdge(row9GateHeld, gate && gate.ok);
+  row9GateHeld = e.held;
+  if (e.fire) { row9GateOpenedAt = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now(); row9GateVia = gate && typeof gate.via === "string" ? gate.via : null; }
+  else if (!e.held && row9GateOpenedAt !== null) { row9GateOpenedAt = null; row9RenderGate(null, null); }
+  return e;
+}
+function row9RenderGate(frame, stage) {
+  row9GateShapeLast = frame;
+  row9GateStageLast = stage;
+  if (typeof document === "undefined") return frame;
+  const el = typeof $ === "function" ? $("topleft") : null;
+  if (!el || !el.appendChild) return frame;
+  let b = row9GateBadge;
+  if (!frame) { if (b && b.parentNode) b.parentNode.removeChild(b); row9GateBadge = null; delete el.dataset.row9gate; return frame; }
+  if (!b || b.parentNode !== el) {
+    b = document.createElement("div");
+    b.className = "ba2-9-gate";
+    b.style.cssText = "display:flex;align-items:center;gap:6px;margin-top:6px;pointer-events:none;";
+    const g = document.createElement("div");
+    g.className = "ba2-9-gate-glyph";
+    g.style.cssText = "position:relative;width:22px;height:24px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(207,224,255,0.12);";
+    const fillEl = document.createElement("div");
+    fillEl.className = "ba2-9-gate-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(fillEl);
+    b.appendChild(g);
+    const t = document.createElement("div");
+    t.className = "ba2-9-gate-line";
+    t.style.cssText = "font-size:calc(11px * var(--nf-text));color:#e8f6ff;";
+    b.appendChild(t);
+    el.appendChild(b);
+    row9GateBadge = b;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  el.dataset.row9gate = frame.scentClass;
+  const g = b.querySelector ? b.querySelector(".ba2-9-gate-glyph") : null;
+  if (g) {
+    g.dataset.shapeFamily = frame.family;
+    g.dataset.shapeVerb = frame.verb;
+    g.dataset.primitive = frame.primitive;
+    g.dataset.twelfths = String(frame.twelfths);
+    g.dataset.scentClass = frame.scentClass;
+    if (acc) g.style.boxShadow = `0 0 6px ${acc}`;
+    const fillEl = g.querySelector(".ba2-9-gate-fill");
+    if (fillEl) { if (acc) fillEl.style.background = acc; fillEl.style.height = `${Math.round(frame.fill * 100)}%`; }
+  }
+  const t = b.querySelector ? b.querySelector(".ba2-9-gate-line") : null;
+  if (t && stage) t.textContent = stage.open ? "The sky is yours." : `The sky is opening ${stage.stage}/12`;
+  return frame;
+}
+function row9StepGate(now) {
+  if (row9GateOpenedAt === null) return null;
+  const stage = row9GateStageFrame(row9GateOpenedAt, Date.now());
+  if (!stage) return null;
+  const frame = row9GateShapeFrame({ stage: stage.stage, via: row9GateVia });
+  if (!frame) return null;
+  row9RenderGate(frame, stage);
+  return frame;
+}
+// ROW9GATE-RUNTIME-END
 
 // EE 1034 (item 5), RE-RULED EE 1338 (Will, verbatim):
 // "purchase unlocks flight". The predicate is economy.js
@@ -31502,6 +31650,7 @@ function animate() {
   stepThermal(now); // XS-1 (F-GAME-77): the thermal field rides the frame
   row104StepPresence(now); // ROW104 (EE 4161): the presence glyph fades on its own window
   row9StepFlight(now); // ROW9 (EE 4179): the flight's own Sm+Ta+Ti step -- tracks state.flying, draws its glyph + time line on the HUD
+  row9StepGate(now); // ROW9 (EE 4732): the gate's staged opening -- the badge fills twelfth by twelfth after the unlock edge
   row62StepDoorCheck(now); // ROW62 (EE 4193): the door check's record ages on the plaque
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row75StepGrid(now); // ROW75 (EE 4193): the landscape grid form's own step -- ages its session record's time line in the reserved strip
@@ -33130,6 +33279,8 @@ window.NOVA_FOX3 = {
   musicTouch7: () => row7MusicTouchLast || null, // ROW7 (EE 4730): the transition touch as last sounded (from, to, motion, force), readable in play
   joyRescue29: () => row29RescueShapeLast || null, // ROW29 (EE 4731): the Sm+Ta frame Joy's rescue pull last drew on her ring, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
+  gateShape9: () => row9GateShapeLast || null, // ROW9 (EE 4732): the Sm+Ta frame the gate's opening last drew, readable in play
+  gateStage9: () => row9GateStageLast || null, // ROW9 (EE 4732): the Ti frame -- the gate's staged opening, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
   crossRetryTime35: () => row35TimeLast || null, // ROW35 (EE 4193): the Ti frame -- the follow-up's own session record, readable in play
