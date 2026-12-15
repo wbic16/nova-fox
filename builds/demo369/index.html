@@ -79396,6 +79396,93 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW29SOSMTA-BEGIN
+// ---------- ROW 29 (EE 4731): F-GAME-62 Joy stays in
+// view -- the missing sound (So), smell->color (Sm) and
+// taste->shape (Ta) legs, at the one seam Will's EE 3054
+// ruling names as this row's stay: "when she pulls fox
+// out of a death blow" -- rescueArrive, the same seam
+// that already sounds m4Touch(29) (To). Census
+// (PACKET-2, demo333): Si stepJoy's front-quarter
+// anchor; To m4Touch(29) at rescueArrive; Ti follow-
+// lerp + ring spin + talk pulse. Three legs short:
+//   So -- Joy's own voice at the rescue pull. Her
+//   voice in the shipped kit is humTone (F-GAME-87,
+//   "Joy's hum voice"), pitched only on her own hum
+//   scale (world.js humNoteHz). The rescue phrase is
+//   three of her own notes rising (steps 0, 2, 4 --
+//   root, third and fifth scale degrees), struck in
+//   order at the pull and counted in
+//   sfx.stats.joyRescue29. Not the rift's sfx.portal
+//   (the rift's own), not the To leg's impact (M4's).
+//   CAND-LEGS-1 row 29 (site null) stands untouched:
+//   it judged the STATION; Will's EE 3054 ruling
+//   moves the row's act to the rescue, and this
+//   block answers that ruling.
+//   Sm -- GROK-1B gives Joy no kind row; she is the
+//   aperture wisp (FEATURE-STATUS:36), and her rescue
+//   pull is the rift she plants in rescueArrive
+//   ("small bright magic"): scentSurfaceClass("rift")
+//   = S-GLIMMER, the codified surface row -- no new
+//   row, hex only from SCENT_CLASSES, a state-marked
+//   class refused. Drawn on her own ring for the
+//   rescue's duration at the shipped
+//   SCENT_UI_ALPHA_MAX cap (the scentSurfaceTint lerp).
+//   Ta -- her own Q4 class through the M6 resolver:
+//   shapeRecipe("joy") -> family ROUND (GROK-1C: give,
+//   heal, carry -- the rescue carries him), primitive
+//   octahedron-torus; verb FILL (a measure: the pull's
+//   own progress), in twelfths across ROW29_RESCUE_MS.
+//   Drawn: a second arc of her own torus, coaxial with
+//   the ring and riding its tilt and spin, whose sweep
+//   is the FILL (2 pi x twelfths/12) -- the same
+//   object, the same place, no new primitive.
+// Pure: no DOM, no THREE, no clock read -- the caller
+// supplies times, the kit and the scheduler.
+const ROW29_SOSMTA = { row: 29, legs: "So+Sm+Ta",
+  site: "rescueArrive -- Joy's rescue pull (Will EE 3054: the stay is when she pulls fox out of a death blow): row29JoyRescue sounds her rescue phrase through sfx.humTone (So) and opens the rescue window; stepJoy's row29StepJoy draws her ring in the S-GLIMMER tint (Sm) and the ROUND joy-class FILL arc in twelfths (Ta) for the window's duration" };
+const ROW29_RESCUE_MS = 2400; // DERIVED: the pull's window -- long enough to read the arc fill from 1/12 to 12/12 after the 900 ms death beat, short of the BEAT-death toast's 8 s
+const ROW29_RESCUE_STEPS = [0, 2, 4]; // DERIVED: her own hum scale (HUM_SCALE_SEMITONES via humNoteHz) -- root, third and fifth degrees, rising: the pull upward
+const ROW29_RESCUE_NOTE_MS = 150; // DERIVED: the phrase's step -- inside the hum's HUM_DELTA band floor, a quick lift
+const ROW29_RESCUE_PEAK = 0.07; // DERIVED: one breath above the hum's 0.06 -- she calls, she does not shout
+function row29RescueScentClass() {
+  const cls = scentSurfaceClass("rift");
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row29RescueHex() {
+  const cls = row29RescueScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row29RescuePhrase() {
+  return ROW29_RESCUE_STEPS.map((step, i) => ({ step, hz: humNoteHz(step), atMs: i * ROW29_RESCUE_NOTE_MS,
+    peak: ROW29_RESCUE_PEAK, decay: i === ROW29_RESCUE_STEPS.length - 1 ? 0.6 : 0.3 }));
+}
+function playRow29Voice(kit, schedule) {
+  if (!kit || typeof kit.humTone !== "function") return null;
+  const phrase = row29RescuePhrase();
+  for (const n of phrase) {
+    const strike = () => kit.humTone(n.hz, { peak: n.peak, decay: n.decay });
+    if (n.atMs === 0 || typeof schedule !== "function") strike(); else schedule(strike, n.atMs);
+  }
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.joyRescue29 = (kit.stats.joyRescue29 || 0) + 1;
+  return phrase;
+}
+function row29RescueFrame(startedAtMs, nowMs) {
+  if (typeof startedAtMs !== "number" || !isFinite(startedAtMs)) return null;
+  if (typeof nowMs !== "number" || !isFinite(nowMs)) return null;
+  const el = nowMs - startedAtMs;
+  if (el < 0 || el >= ROW29_RESCUE_MS) return null;
+  const rec = shapeRecipe("joy", {});
+  if (!rec) return null;
+  const phase = el / ROW29_RESCUE_MS;
+  const twelfths = Math.max(1, Math.min(12, Math.floor(12 * phase) + 1));
+  const cls = row29RescueScentClass();
+  return { row: 29, classId: "joy", family: rec.family, primitive: rec.primitive, verb: "FILL",
+    twelfths, fill: twelfths / 12, sweep: 2 * Math.PI * twelfths / 12, phase,
+    scentClass: cls, hex: row29RescueHex(), tint: cls ? SCENT_UI_ALPHA_MAX : 0 };
+}
+// ROW29SOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -91395,8 +91482,48 @@ function stepJoy(now, dt) {
   } else {
     u.ring.rotation.x += (Math.PI / 2.4 - u.ring.rotation.x) * Math.min(1, dt * 3);
   }
+  if (typeof row29StepJoy === "function") row29StepJoy(u, now); // ROW29 (EE 4731): the rescue pull's Sm tint + Ta FILL arc on her own ring
   refreshJoyPortraits(false);
 }
+
+// ROW29-RUNTIME-BEGIN
+// ROW 29 (EE 4731): the rescue pull's own window, opened by
+// rescueArrive (row29JoyRescue) and drawn by stepJoy
+// (row29StepJoy) on Joy's own ring -- her S-GLIMMER tint and
+// the FILL arc of her own torus. Session memory only. Frames
+// recorded in row29RescueShapeLast (joyRescue29 play hook).
+let row29RescueStartMs = null;
+var row29RescueShapeLast = null;
+const ROW29_TINT_TMP = new THREE.Color(0x000000);
+function row29JoyRescue(nowMs) {
+  row29RescueStartMs = nowMs;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  return playRow29Voice(kit, typeof setTimeout === "function" ? setTimeout : null);
+}
+function row29StepJoy(u, nowMs) {
+  const f = row29RescueStartMs === null ? null : row29RescueFrame(row29RescueStartMs, nowMs);
+  if (!f) {
+    if (u.row29Arc) u.row29Arc.visible = false;
+    if (row29RescueStartMs !== null) row29RescueStartMs = null;
+    return null;
+  }
+  if (f.hex !== null) u.ring.material.color.lerp(ROW29_TINT_TMP.setHex(f.hex), f.tint);
+  if (!u.row29Arc) {
+    u.row29Arc = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 6, 28, f.sweep),
+      new THREE.MeshBasicMaterial({ color: f.hex !== null ? f.hex : 0xffffff, transparent: true, opacity: SCENT_UI_ALPHA_MAX, depthWrite: false }));
+    u.row29Arc.userData.twelfths = f.twelfths;
+    u.ring.add(u.row29Arc); // coaxial with her ring: it rides the ring's tilt and spin
+  } else if (u.row29Arc.userData.twelfths !== f.twelfths) {
+    u.row29Arc.geometry.dispose();
+    u.row29Arc.geometry = new THREE.TorusGeometry(0.42, 0.05, 6, 28, f.sweep);
+    u.row29Arc.userData.twelfths = f.twelfths;
+  }
+  if (f.hex !== null) u.row29Arc.material.color.setHex(f.hex);
+  u.row29Arc.visible = true;
+  row29RescueShapeLast = f;
+  return f;
+}
+// ROW29-RUNTIME-END
 
 // M6 (EE 2869): the ward's box, built with a centre seam so the SPLIT
 // can cut its notch across the top plane — the same box, no new
@@ -92185,6 +92312,7 @@ function rescueArrive(deathRealm) {
     state.pos.x + 1.3, state.pos.y + 2.3, state.pos.z + 0.4);
   openRift({ type: "realm", realmId: deathRealm }, { silent: true });
   m4Touch(29, {}); // M4 (EE 2869): row 29 — Joy's rescue contact (A7; A10 considered and not chosen)
+  if (typeof row29JoyRescue === "function") row29JoyRescue(performance.now()); // ROW29 (EE 4731): Joy's own rescue voice (So) + the rescue window her ring draws (Sm/Ta)
   syncViewports();
   syncHud();
   syncReadout();
@@ -104450,6 +104578,7 @@ window.NOVA_FOX3 = {
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
   musicTouch7: () => row7MusicTouchLast || null, // ROW7 (EE 4730): the transition touch as last sounded (from, to, motion, force), readable in play
+  joyRescue29: () => row29RescueShapeLast || null, // ROW29 (EE 4731): the Sm+Ta frame Joy's rescue pull last drew on her ring, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
