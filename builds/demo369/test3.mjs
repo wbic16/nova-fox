@@ -26658,6 +26658,12 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
 // touch (To), GROK-1B class (Sm) and form filling bar by bar (Ta), at
 // music._doAudible's audible swap, pre-registered ---
 // The pins live in row120tosmta-pins.mjs (the
+// --- ROW72-SMTATI (EE 4765): PIN-R72-* -- Variants trim to 2 anchors
+// (row 72): the trim's span track -- the anchors' agreed build-age
+// class (Sm), its ANGULAR FILL with the anchors' bracket in twelfths of
+// the span (Ta), walked back one cell per tick while #variants stands
+// (Ti), pre-registered ---
+// The pins live in row72smtati-pins.mjs (the
 // row103soto-pins.mjs precedent). They run on this tree
 // (all must pass) and on pristine demo368, the base
 // this item builds on. demo368 gets no added file.
@@ -26697,6 +26703,25 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-R116-BG (guard on baseline): pristine demo368 PASSES PIN-R116-G (the shipped menu row and toggle are the same on both trees)",
       !failed.has("PIN-R116-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R116-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+
+// --- ROW72-SMTATI (EE 4765): PIN-R72-* -- Variants trim to 2 anchors
+// (row 72): the trim's own Sm+Ta+Ti pins; on pristine demo368 every leg
+// pin (0-4) must FAIL by name and the GUARD must PASS.
+{
+  const { runRow72SmTaTi } = await import("./row72smtati-pins.mjs");
+  const R = await runRow72SmTaTi(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow72SmTaTi(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R72-0", "PIN-R72-1", "PIN-R72-2", "PIN-R72-3", "PIN-R72-4"];
+    check("PIN-R72-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R72-BG (guard on baseline): pristine demo368 PASSES PIN-R72-G (the trim's two anchors on every surface and the shared press legs are the same on both trees)",
+      !failed.has("PIN-R72-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R72-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
