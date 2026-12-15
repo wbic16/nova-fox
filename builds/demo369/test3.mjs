@@ -26446,5 +26446,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R32-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW-7 To presence (EE 4730): PIN-R7X-* -- the music's touch is
+// keyed to the transition (from -> to), and musicTouch7 reads it in play ---
+// The pins live in row7touchx-pins.mjs. They run on this tree (all must
+// pass) and on pristine demo368: there every leg pin (0-2) must FAIL by
+// name and the GUARD must PASS.
+{
+  const { runRow7TouchX } = await import("./row7touchx-pins.mjs");
+  const R = await runRow7TouchX(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow7TouchX(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R7X-0", "PIN-R7X-1", "PIN-R7X-2"];
+    check("PIN-R7X-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-2)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R7X-BG (guard on baseline): pristine demo368 PASSES PIN-R7X-G (the Q5 tint seam and the null M4/M4B records are the same on both trees)",
+      !failed.has("PIN-R7X-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R7X-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
