@@ -77452,6 +77452,88 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW117SOTOSMTI-BEGIN
+// ---------- ROW 117 (EE 4750): F-GAME-141 the EE pill, never
+// covered -- the missing sound (So), touch->sound (To), smell->color
+// (Sm) and TIME (Ti) legs, on the pill's own surface: #ee-line on the
+// title row (page3.html #titlerow, always shown). Census (PACKET-6,
+// demo333): Si #ee-line; Ta (thin) the Q4 ee-pill shape's " ◆" when
+// the live epoch is past the ship EE. The shipped So call
+// m5Seam(117, "ui", "preview") runs ONCE at module load, before any
+// gesture has made sfx.ctx, so it never sounds; it is left as it is
+// (its M5_SEAMS count stands) and this row re-fires the same seam
+// where it can be heard. M4_ROWS[117] stays seam:null, byte-
+// identical; this row seams itself with its own record ROW117_TOUCH
+// (the Row 7/24/37/63/68/86/97 own-record precedent).
+//   The pill's subject is the live epoch against this build's ship
+//   EE: age = epochEE(now) - SHIP_EE, and the current epoch's own
+//   progress (its EE_SECONDS 420 s window).
+//   So -- the row's own seam, re-fired where it sounds: once, at the
+//   first frame after audio unlock (the pill first heard), and at
+//   every epoch rollover while the game runs (the pill's own
+//   change), through m5Seam(117, "ui", "preview", {value}) with the
+//   shipped value (0.8 past the ship EE, 0.4 at it). Counted in
+//   sfx.stats.eePillVoices117.
+//   Sm -- the build's age on the live epoch clock already has a
+//   shipped class route: ba2PartClass(age) (Row 14's parts section:
+//   S-COLD fresh, S-GROWTH, S-EARTH at 500, S-STONE at 1000 epochs).
+//   The pill reads the same age, so it wears the same class (the same
+//   smell means the same kind of thing). Hex only from SCENT_CLASSES;
+//   state-marked refused. Drawn on #ee-line itself: its underline and
+//   the epoch mark's fill at the SCENT_UI_ALPHA_MAX cap.
+//   To -- the shipped placement envelope A4 (the epoch set down) on
+//   the material that agrees with the class: the FIRST block in
+//   GROK-1B's own block table (SCENT_BLOCK_CLASS, table order) that
+//   wears the class, through materialForBlockName (S-COLD -> GLASS
+//   M5, S-GROWTH -> GRASS, S-EARTH -> DIRT, S-STONE -> STONE M3).
+//   Force 0.3. Counted in sfx.stats.r117PillTouches. Same moments as
+//   So.
+//   Ti -- the epoch mark on #ee-line fills in twelfths of the current
+//   epoch's 420 s (one twelfth per 35 s), turning over to 1/12 at
+//   each rollover (when So/To sound); stepped in animate() by
+//   row117StepPill, the DOM touched only when the twelfth or the
+//   epoch changes.
+// Pure: no DOM, no clock read.
+const ROW117_SOTOSMTI = { row: 117, legs: "So+To+Sm+Ti",
+  site: "#ee-line (the EE pill on the title row): row117StepPill in animate() reads the live epoch (epochEE) against SHIP_EE -- the epoch mark fills in twelfths of the current epoch (Ti) in the build-age class ba2PartClass(age) (Sm); at the first frame after audio unlock and at each epoch rollover it re-fires m5Seam(117) (So) and the A4 touch (To)" };
+const ROW117_TOUCH = { row: 117, action: "A4", force: 0.3 }; // DERIVED: the placement envelope -- an epoch set down
+function row117AgeClass(age) {
+  const cls = ba2PartClass(age);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row117ClassBlock(cls) {
+  for (const name of Object.keys(SCENT_BLOCK_CLASS)) if (SCENT_BLOCK_CLASS[name] === cls) return name;
+  return "";
+}
+function row117PillFrame(nowMs, shipEE) {
+  const t = Number(nowMs), ship = Number(shipEE);
+  if (!isFinite(t) || !isFinite(ship)) return null;
+  const ee = epochEE(t);
+  const into = ((t / 1000 - EE_EPOCH_UNIX) % EE_SECONDS + EE_SECONDS) % EE_SECONDS;
+  const twelfths = Math.max(1, Math.min(12, Math.floor(12 * into / EE_SECONDS) + 1));
+  const age = Math.max(0, ee - ship);
+  const cls = row117AgeClass(age);
+  const block = cls ? row117ClassBlock(cls) : "";
+  return { row: 117, ee, shipEE: ship, age, past: ee > ship, twelfths, fill: twelfths / 12, intoS: into,
+    scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null, block, material: materialForBlockName(block),
+    value: ee > ship ? 0.8 : 0.4 };
+}
+function row117PillEvent(seenEE, heard, ctxReady, f) {
+  if (!f || !ctxReady) return null;
+  if (!heard) return "first";
+  if (seenEE !== null && f.ee !== seenEE) return "rollover";
+  return null;
+}
+function playRow117(kit, f, seam) {
+  if (!kit || !f) return null;
+  if (typeof seam === "function") seam(117, "ui", "preview", { value: f.value });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.eePillVoices117 = (kit.stats.eePillVoices117 || 0) + 1;
+  const r = typeof kit.impactSound === "function" ? kit.impactSound(f.material, ROW117_TOUCH.action, ROW117_TOUCH.force, {}) : null;
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r117PillTouches = (kit.stats.r117PillTouches || 0) + 1;
+  return r;
+}
+// ROW117SOTOSMTI-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -87505,6 +87587,47 @@ function syncSmallOne(m, mesh, now, dt) {
     }
   }
 }
+
+// ROW117-RUNTIME-BEGIN
+// ROW 117 (EE 4750): the pill's own life on #ee-line, stepped in
+// animate() (row117StepPill). The epoch mark is a child span of
+// #ee-line (the line's shipped text and data-shape stand). Frames
+// recorded in row117PillLast (eePill117 hook).
+var row117PillLast = null;
+let row117SeenEE = null, row117Heard = false, row117DrawnKey = "", row117Mark = null;
+function row117StepPill(now) {
+  const f = row117PillFrame(Date.now(), Number(SHIP_EE));
+  if (!f) return null;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  const ev = row117PillEvent(row117SeenEE, row117Heard, !!(kit && kit.ctx), f);
+  if (ev) { row117Heard = true; playRow117(kit, f, m5Seam); }
+  row117SeenEE = f.ee;
+  row117PillLast = f;
+  const key = `${f.ee}:${f.twelfths}:${f.scentClass}`;
+  if (key === row117DrawnKey) return f;
+  row117DrawnKey = key;
+  const line = typeof $ === "function" ? $("ee-line") : null;
+  if (!line || typeof document === "undefined") return f;
+  const acc = f.scentClass && typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  line.style.borderBottom = acc ? `2px solid ${acc}` : "";
+  line.dataset.row117scent = f.scentClass || "";
+  if (!row117Mark || row117Mark.parentNode !== line) {
+    row117Mark = document.createElement("span");
+    row117Mark.className = "row117-mark";
+    row117Mark.style.cssText = "display:inline-block;position:relative;width:26px;height:9px;margin-left:6px;vertical-align:middle;border-radius:5px;overflow:hidden;border:1px solid rgba(207,224,255,0.7);";
+    const fillEl = document.createElement("span");
+    fillEl.style.cssText = "position:absolute;left:0;top:0;bottom:0;";
+    row117Mark.appendChild(fillEl);
+    line.appendChild(row117Mark);
+  }
+  const fillEl = row117Mark.firstChild;
+  fillEl.style.width = `${Math.round(f.fill * 100)}%`;
+  fillEl.style.background = acc || "rgba(207,224,255,0.35)";
+  row117Mark.dataset.twelfths = String(f.twelfths);
+  row117Mark.title = `EE ${f.ee} — ${f.twelfths} of 12 through this epoch; ${f.age} ${f.age === 1 ? "epoch" : "epochs"} since this build`;
+  return f;
+}
+// ROW117-RUNTIME-END
 
 function syncMonsterMeshes(dt) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
@@ -100384,6 +100507,7 @@ function animate() {
   stepGlassGlint(now); // EE 2820 (L2): glass answers the sun
   stepAtmosphere(now); // F-GAME-112: motes ride the wind
   m5DanceEdge(now); // M5 (EE 2869) row 63
+  if (typeof row117StepPill === "function") row117StepPill(now); // ROW117 (EE 4750): the EE pill's own life -- its epoch mark fills (Ti) in the build-age class (Sm), sounding at first unlock and each rollover (So/To)
   humTick(now);
   chunkMaintenance();
   syncMonsterMeshes(dt);
@@ -101968,6 +102092,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  eePill117: () => row117PillLast || null, // ROW117 (EE 4750): the So+To+Sm+Ti frame the EE pill last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
