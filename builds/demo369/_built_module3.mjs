@@ -70032,7 +70032,7 @@ const M4_ROWS = {
   104: { fam: "M4-F2", feature: "Graphics #4 ExoSand presence", seam: null, why: "no sand-contact edge event at the footstep seam (sand reads only in the tint pass); only the placement/melt seams touch sand, owned by row 51/118" },
   161: { fam: "M4-F2", feature: "Worldgen caves & mountains", seam: null, why: "no generated-terrain identity or rockfall event at any contact seam" },
   24: { fam: "M4-F1", feature: "F-GAME-51 monster acceleration motion", seam: null, why: "nf_state exposes integer cells and the game exposes no per-contact speed at the strike seam; force-by-speed would be invented" },
-  77: { fam: "M4-F1", feature: "F-GAME-114 guardian never enters the wall", seam: null, why: "no wall-stop event exists in code — the guardian gate has no contact handler" },
+  77: { fam: "M4-F1", feature: "F-GAME-114 guardian never enters the wall", action: "A3", mat: "block", force: 0.5, seam: "row77StepWall: the guardian's body-clear test holds him at the Hall's wall (ROW77, EE 4745: the stop read from sub._guardianBodyClearAt; DERIVED: the stopping block's own material, BRICK -> M3)" },
   117: { fam: "M4-F3", feature: "F-GAME-141 EE pill", seam: null, why: "no pill pickup/contact event in game3.js (ee-pill appears only as a Q4 shape class)" },
   89: { fam: "M4-F3", feature: "Token economy core (touch leg)", seam: null, why: "the only credit-pickup seams (4190, 8768, 9975) already carry Q2's own A7 calls; no spew-arrival or draw-claim event site found" },
   46: { fam: "M4-F4", feature: "F-GAME-87 Joy hum cue", seam: null, why: "design-named weak: no bubble-contact event for taking Joy's cue" },
@@ -78878,6 +78878,76 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
     edges: e + r, phase, seamMs: ROW75_TICK_MS };
 }
 // ROW75SOTOSMTATI-END
+
+// ROW77SOTOSMTA-BEGIN
+// ---------- ROW 77 (EE 4745): F-GAME-114 guardian never enters the
+// wall -- the missing sound (So), touch->sound (To), smell->colour
+// (Sm) and taste->shape (Ta) legs. Census (EE 3080, PACKET-4):
+// Si/Ti world.js -- the guardian's body half-extent
+// (GUARDIAN_BODY_HALF_BLOCKS) and the swept body-clear test in the
+// move pass (_guardianBodyClearAt): the Captain visibly stops at the
+// Hall's wall. To: M4_ROWS[77] seam:null ("no wall-stop event exists
+// in code"). So/Sm/Ta: nothing (his voice and halo are row 71's).
+//   The stop event, read from the world's own oracle (world.js is
+//   untouched): while the guardian chases in the Hall, the view
+//   probes his body one sweep sample (ROW77_PROBE_CELLS 0.2 cells,
+//   the move pass's own sample) toward his quarry through
+//   sub._guardianBodyClearAt. Clear where he stands but refused at
+//   the next sample = the body-clear test is holding him at Hall
+//   geometry. Its false -> true edge is one stop; it re-arms when
+//   the probe clears.
+//   The wall's own stuff: the solid block in the refused body box
+//   (read through baseBlockAt/isSolid, the oracle the test reads) --
+//   the Hall's walls and pillars are BRICK, the pedestal STONE; past
+//   the interior span (the box crossing the perimeter line) it is
+//   the perimeter wall, BRICK (worldgen).
+//   To -- M4_ROWS[77] is now seamed: A3 (recoil: a body checked),
+//   mat "block" -> materialForBlockName(the stopping block), force
+//   0.5, played by m4Touch(77, {block}) and counted in m4Rows.
+//   So -- the wall's own sound as it holds: the shipped held-hum
+//   envelope A10 on the same material, force 0.3, counted
+//   r77WallHolds -- not the Captain's voice, not another seam's.
+//   Sm -- scentClassForBlock(the stopping block): BRICK/STONE ->
+//   S-STONE; hex from SCENT_CLASSES, state classes refused.
+//   Ta -- the wall is a block that stands: GROK-1C ANGULAR,
+//   shapeRecipe("block") -> cube, verb FILL (the block rule: FILL
+//   for placed -- the wall stands whole); its measure the stops the
+//   wall has made this visit, one twelfth each (full at twelve).
+//   Both drawn as the row77 stop mark on the wall face where he
+//   stopped (a sprite between his body and the wall), standing
+//   ROW77_MARK_MS 1500 (DERIVED: a named design value) per stop.
+// Pure: callers supply the positions, the block and the count.
+const ROW77_SOTOSMTA = { row: 77, legs: "So+To+Sm+Ta",
+  site: "the guardian's wall-stop: row77StepWall in animate() probes his body one sweep sample toward his quarry through sub._guardianBodyClearAt; on the stop edge it sounds m4Touch(77) (A3 on the stopping block) and the wall's A10 hold, and stands the row77 stop mark on the wall face -- the block's class, the cube filling one twelfth per stop" };
+const ROW77_PROBE_CELLS = 0.2; // the move pass's own sweep sample (world.js: Math.ceil(d / 0.2))
+const ROW77_WALL_BLOCK = "BRICK"; // the Hall's perimeter wall (worldgen): the stop past the interior span
+const ROW77_HOLD = { action: "A10", force: 0.3 };
+const ROW77_STAGES = 12;
+const ROW77_MARK_MS = 1500; // DERIVED: a named design value -- how long one stop's mark stands on the wall face
+function row77ProbeDir(px, py, qx, qy) {
+  const dx = Number(qx) - Number(px), dy = Number(qy) - Number(py);
+  const d = Math.hypot(dx, dy);
+  if (!Number.isFinite(d) || d < 1) return null; // on top of the quarry there is no way forward to refuse
+  return { ux: dx / d, uy: dy / d };
+}
+function row77StopEdge(wasAtWall, atWall) {
+  return !!atWall && !wasAtWall;
+}
+function row77StopFrame(block, stops) {
+  const name = typeof block === "string" && block ? block : ROW77_WALL_BLOCK;
+  const cls = scentClassForBlock(name);
+  if (!cls || !Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state) return null;
+  const n = Math.floor(Number(stops));
+  if (!Number.isFinite(n) || n < 0) return null;
+  const rec = shapeRecipe("block");
+  const twelfths = Math.min(ROW77_STAGES, n);
+  const cr = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive || !cr) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    block: name, scentClass: cls, hex: SCENT_CLASSES[cls].hex, material: materialForBlockName(name),
+    stops: n, twelfths, fill: cr.fill };
+}
+// ROW77SOTOSMTA-END
 
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
@@ -93914,6 +93984,88 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW77-RUNTIME-BEGIN
+// ROW 77 (EE 4745): the guardian stopped by the wall, heard and
+// seen at the wall. row77StepWall rides animate() beside
+// row69StepForm: for the Hall's living, chasing guardian (engaged
+// or aggro) in the fox's realm it probes the body one sweep sample
+// toward the fox (row77ProbeDir) through the world's own
+// sub._guardianBodyClearAt; on the stop edge it reads the solid
+// block in the refused box (row77StopBlock), sounds the stop
+// (m4Touch(77, {block}) -- the seamed M4 row -- and row77WallHold:
+// sfx.impactSound A10, counted r77WallHolds), counts the stop, and
+// stands the row77 stop mark: a sprite on the wall face between his
+// body and the wall, a cube outline filled one twelfth per stop in
+// the block's class accent (scentUiAccent, <= 0.35). The mark hides
+// after ROW77_MARK_MS. Frames: row77StopLast; hook wallStop77.
+var row77AtWall = false, row77Stops = 0, row77StopLast, row77Mark = null, row77MarkUntil = 0;
+function row77StopBlock(m, px, py) {
+  try {
+    const H = GUARDIAN_BODY_HALF_BLOCKS;
+    const cx = px * 2 + 1, cz = py * 2 + 1;
+    for (let bx = Math.floor(cx - H); bx <= Math.floor(cx + H - 1e-9); bx++) {
+      for (let bz = Math.floor(cz - H); bz <= Math.floor(cz + H - 1e-9); bz++) {
+        for (let y = DUNGEON.floorY + 1; y <= DUNGEON.floorY + 2; y++) {
+          const id = baseBlockAt(sub, m.realmId, bx, y, bz);
+          if (isSolid(id)) { const name = Object.keys(BLOCK).find((k) => BLOCK[k] === id); if (name) return name; }
+        }
+      }
+    }
+  } catch (e) { /* the perimeter line itself: fall through */ }
+  return ROW77_WALL_BLOCK;
+}
+function row77WallHold(block) {
+  const material = materialForBlockName(block);
+  if (!material || typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(material, ROW77_HOLD.action, ROW77_HOLD.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) sfx.stats.r77WallHolds = (sfx.stats.r77WallHolds || 0) + 1;
+  return r;
+}
+function row77DrawMark(frame, at) {
+  if (typeof THREE === "undefined" || typeof document === "undefined" || typeof scene === "undefined") return;
+  if (!row77Mark) {
+    const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64;
+    row77Mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+    row77Mark.userData.canvas = cv;
+    row77Mark.scale.set(1.1, 1.1, 1);
+    scene.add(row77Mark);
+  }
+  const cv = row77Mark.userData.canvas, cx = cv.getContext("2d");
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  cx.clearRect(0, 0, 64, 64);
+  if (acc) { cx.fillStyle = acc; cx.fillRect(10, 10 + Math.round(44 * (1 - frame.fill)), 44, Math.round(44 * frame.fill)); }
+  cx.strokeStyle = "rgba(255,255,255,0.8)"; cx.lineWidth = 3; cx.strokeRect(10, 10, 44, 44);
+  row77Mark.material.map.needsUpdate = true;
+  row77Mark.position.set(at.x, at.y, at.z);
+  row77Mark.visible = true;
+  row77Mark.userData.frame = frame;
+}
+function row77StepWall(now) {
+  if (row77Mark && row77Mark.visible && now >= row77MarkUntil) row77Mark.visible = false;
+  let g = null;
+  try { g = sub.monsters.find((m) => m.kind === "guardian" && m.alive && m.realmId === state.realm && m.realmId === DUNGEON.realm && (m.engaged || m.aggro)); } catch (e) { g = null; }
+  if (!g || typeof sub._guardianBodyClearAt !== "function") { row77AtWall = false; return null; }
+  const px = g.px !== undefined ? g.px : g.gx, py = g.py !== undefined ? g.py : g.gy;
+  const u = row77ProbeDir(px, py, (state.pos.x - 1) / 2, (state.pos.z - 1) / 2);
+  const qx = u ? px + u.ux * ROW77_PROBE_CELLS : px, qy = u ? py + u.uy * ROW77_PROBE_CELLS : py;
+  const atWall = !!u && sub._guardianBodyClearAt(g, px, py) && !sub._guardianBodyClearAt(g, qx, qy);
+  const edge = row77StopEdge(row77AtWall, atWall);
+  row77AtWall = atWall;
+  if (!edge) return null;
+  const block = row77StopBlock(g, qx, qy);
+  row77Stops++;
+  const frame = row77StopFrame(block, row77Stops);
+  row77StopLast = frame;
+  if (!frame) return null;
+  m4Touch(77, { block });
+  row77WallHold(block);
+  const H = GUARDIAN_BODY_HALF_BLOCKS + ROW77_PROBE_CELLS * 2;
+  row77DrawMark(frame, { x: px * 2 + 1.5 + u.ux * H, y: DUNGEON.floorY + 2.5, z: py * 2 + 1.5 + u.uy * H });
+  row77MarkUntil = now + ROW77_MARK_MS;
+  return frame;
+}
+// ROW77-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -100375,6 +100527,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row77StepWall(now); // ROW77 (EE 4745): the guardian stopped by the wall -- the wall's touch, hold, class and stop mark
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -101980,6 +102133,8 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  wallStop77: () => row77StopLast || null, // ROW77 (EE 4745): the last wall-stop frame, readable in play
+  wallStops77: () => row77Stops, // ROW77 (EE 4745): the wall stops counted this visit
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
