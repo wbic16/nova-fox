@@ -98,7 +98,8 @@ export async function sleepPins(check, treeUrl, baselineUrl) {
 
   check("PIN-SLEEP-7 (GUARD, mesh-only and nothing else moved): world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin; modulo the marked EE 4041 BORE block, stripped on the current side, EE 4041 re-pin), and the sleep block writes no m.gx/m.gy/m.vx/m.vy/m.hp/m.heading/m.accel (no sim write)",
     safe(() => {
-      const wa = readFileSync(new URL("./world.js", treeUrl), "utf8"), wb = baselineUrl && existsSync(fileURLToPath(new URL("./world.js", baselineUrl))) ? readFileSync(new URL("./world.js", baselineUrl), "utf8") : null;
+      const stripTell = (t) => { const mark = "\n// ATTACK-TELL-BEGIN\n", i = t.indexOf(mark), e = "\n// ATTACK-TELL-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i + 1) + t.slice(j + e.length); }; // AAA wind-up named re-pin (REBASE-49, EE 4883): the marked ATTACK-TELL block is stripped before this byte guard, as PR #49 did for PIN-GRAIN-10
+      const wa = stripTell(readFileSync(new URL("./world.js", treeUrl), "utf8")), wb = baselineUrl && existsSync(fileURLToPath(new URL("./world.js", baselineUrl))) ? readFileSync(new URL("./world.js", baselineUrl), "utf8") : null;
       // Consumer re-pin (EE 3076, ship 28): byte-identity is measured modulo the
       // DARKBASE block — DARK-BASE (EE 3051) added that named, delimited block to
       // world.js after this guard was written; the sleep delta still touches no
