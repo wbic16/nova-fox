@@ -7837,6 +7837,78 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW5SO-BEGIN
+// ---------- ROW 5 (EE 4767): World geometry wg7+wg8+wg9 -- the
+// missing sound (So) leg, at the wg7 palette surface. wg7 derives a
+// realm's whole palette from its 9-component rift coordinate
+// (world.js derivedPaletteFor): T1 = c0..c2 -> accent / fog / tint,
+// T2 = c3..c5 -> accent2 / hemiGround (the ground register), T3 =
+// c6..c8 -> sun / hemiSky (the sky register). The palette is applied
+// by applyRealmPalette, the same seam Row 101 (PR #101) voices on a
+// palette-key change with the accent (T1) hue as its pitch class.
+// This leg does not: it keys to the coordinate quantity Row 101 does
+// not read -- the lower two triplets, T2 and T3 -- which group the
+// realms into coordinate REGIONS that share a ground and sky register
+// (nova/willow/trust; ashfall/ni-knight/logos; elven/orchid/halycon/
+// delta; plain). It sounds once when the present fox crosses into a
+// different region, and is silent on a realm change that stays in the
+// region (nova -> trust): a region crossing, not a realm change.
+//   The voice: two triangle notes, ground then sky, from the derived
+//   palette's own two registers. Each note's pitch class is its colour
+//   read on the twelve-step wheel -- the hue in twelfths (hue/30, the
+//   music core's rootPcFromAccent idiom) when the colour has hue, the
+//   lightness in twelfths when it is grey -- over WHISTLE_BASE_HZ / 8
+//   (the ground) and WHISTLE_BASE_HZ / 2 (the sky, 180 ms later).
+//   Counted in sfx.stats.wg7Regions5. The Workshop's palette is the
+//   ruled exception (workshopPalette), not wg7's: it is never a region.
+// Pure: no DOM, no clock read; the callers supply the realm's coordinate
+// and palette.
+const ROW5_SO = { row: 5, legs: "So",
+  site: "the wg7 palette surface: paletteFor(state.realm) (derivedPaletteFor of realmCoord) -- row5StepRegion in animate() reads the present fox's realm coordinate's lower triplets (T2 ground, T3 sky) as its region key and, once per crossing into a different region, plays row5RegionVoice through sfx.tone (not applyRealmPalette's realm/palette-key change, which is Row 101's)" };
+const ROW5_SKY_DELAY = 0.18; // DERIVED: the sky answers the ground 180 ms later
+function row5RegionKey(coord) {
+  if (!Array.isArray(coord) || coord.length !== 9 || !coord.every((v) => Number.isFinite(v))) return null;
+  return `${coord.slice(3, 6).join(".")}/${coord.slice(6, 9).join(".")}`;
+}
+function row5WheelStep(hex) {
+  const h = Number(hex);
+  if (!Number.isFinite(h) || h < 0) return null;
+  const r = ((h >> 16) & 255) / 255, g = ((h >> 8) & 255) / 255, b = (h & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+  if (d < 1 / 255) return Math.round(12 * l) % 12; // grey: the lightness wheel
+  let hue;
+  if (mx === r) hue = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (mx === g) hue = ((b - r) / d + 2) * 60;
+  else hue = ((r - g) / d + 4) * 60;
+  return Math.round(hue / 30) % 12;
+}
+function row5RegionFrame(realmId, coord, pal) {
+  if (realmId === "workshop") return null; // the ruled exception: not a wg7 palette
+  const key = row5RegionKey(coord);
+  if (!key || !pal) return null;
+  const pcGround = row5WheelStep(pal.hemiGround), pcSky = row5WheelStep(pal.sun);
+  if (pcGround === null || pcSky === null) return null;
+  const ground = (WHISTLE_BASE_HZ / 8) * Math.pow(2, pcGround / 12);
+  const sky = (WHISTLE_BASE_HZ / 2) * Math.pow(2, pcSky / 12);
+  return { row: 5, realm: realmId, key, pcGround, pcSky,
+    notes: [{ hz: ground, delay: 0, peak: 0.05, decay: 0.55 }, { hz: sky, delay: ROW5_SKY_DELAY, peak: 0.04, decay: 0.7 }] };
+}
+// Once per crossing: a frame sounds only when its region differs from
+// the last region the present fox stood in; the first region seen
+// (page load) is recorded, never sounded.
+function row5Crossing(lastKey, f) {
+  if (!f) return { sound: false, key: lastKey };
+  if (lastKey === null || lastKey === undefined) return { sound: false, key: f.key };
+  return { sound: f.key !== lastKey, key: f.key };
+}
+function row5RegionVoice(kit, f) {
+  if (!kit || typeof kit.tone !== "function" || !f || !Array.isArray(f.notes)) return null;
+  for (const n of f.notes) kit.tone(n.hz, { type: "triangle", peak: n.peak, decay: n.decay, delay: n.delay });
+  if (kit.ctx && !kit.muted && kit.stats) kit.stats.wg7Regions5 = (kit.stats.wg7Regions5 || 0) + 1;
+  return f.notes.map((n) => n.hz);
+}
+// ROW5SO-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -28411,6 +28483,29 @@ for (const q3BtnId of ["btn-board", "btn-realms", "btn-guide", "btn-dial", "btn-
   });
 }
 
+// ROW5-RUNTIME-BEGIN
+// ROW 5 (EE 4767): the wg7 region voice. row5StepRegion runs from
+// animate(); while the fox is present (past the splash, alive, not in
+// transit) it reads the current realm's coordinate region and sounds
+// the region's ground+sky voice once on each crossing into a different
+// region. Read-only: no palette, light or realm state is written, and
+// applyRealmPalette is not touched (Row 101's seam). Frames in
+// row5RegionLast (wg7Region5).
+var row5RegionLast = null;
+let row5Key = null;
+function row5StepRegion() {
+  if (state.splash || state.dead || state.transit) return null; // not present: the crossing waits for arrival
+  if (state.realm === "workshop") return null;                   // the ruled exception: no wg7 region
+  const f = row5RegionFrame(state.realm, realmCoord(state.realm), paletteFor(state.realm));
+  const c = row5Crossing(row5Key, f);
+  row5Key = c.key;
+  if (!c.sound) return null;
+  row5RegionLast = f;
+  row5RegionVoice(typeof sfx !== "undefined" ? sfx : null, f);
+  return f;
+}
+// ROW5-RUNTIME-END
+
 // --- The feedback door (build 42, W-2) -----------------------------------
 // One action from the Esc menu to the Nova Wiki's feedback page:
 // the player tells us what the build did, in their own words. The
@@ -30928,6 +31023,7 @@ function animate() {
   }
   if (introScreen) introScreen.visible = state.realm === "nova";
   doorStep();
+  row5StepRegion(); // ROW5 (EE 4767): the wg7 region voice -- once per crossing of the present fox into a different coordinate region (T2 ground / T3 sky)
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
@@ -32376,6 +32472,7 @@ window.NOVA_FOX3 = {
   gridShape75: () => row75GridShapeLast || null, // ROW75 (EE 4193): the So+To+Sm+Ta frame the last landscape/grid edge resolved, readable in play
   gridTime75: () => row75GridTimeLast || null, // ROW75 (EE 4193): the Ti frame -- the landscape grid form's own session record, readable in play
   touchFormVoice69: () => row69FormVoiceLast || null, // ROW69 (EE 4193): the So frame -- the last engage / disengage voice resolved, readable in play
+  wg7Region5: () => row5RegionLast || null, // ROW5 (EE 4767): the So frame of the last wg7 region crossing voiced, readable in play
   touchFormTouch69: () => row69FormTouchLast || null, // ROW69 (EE 4193): the To frame -- the last engagement's first touch contact resolved, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play
