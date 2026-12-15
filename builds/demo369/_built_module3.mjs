@@ -78879,6 +78879,85 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
 }
 // ROW75SOTOSMTATI-END
 
+// ROW27SOSMTATI-BEGIN
+// ---------- ROW 27 (EE 4743): F-GAME-60 Hall boss exits -- the
+// missing sound (So), smell->colour (Sm), taste->shape (Ta) and
+// TIME (Ti) legs. F-GAME-60: "after defeating the Hall boss, the
+// player can climb out of the Hall dungeon and can port out --
+// never stuck". Census (EE 3080, PACKET-2): Si the exits (the
+// shaft's spiral climb, the port-out) + "The hall lets go..." at
+// slidersPullCross; To (thin) m4bTouch(27) at slidersPullCross
+// only. The sliders travelSound at that site is row 54's
+// (m5Seam(54)), never counted here.
+//   The exit event: the fox LEAVES the Hall -- playerInHall()
+//   (inTheHall: the footprint AND the hall's own air) turning
+//   true -> false, read every frame by row27StepHall. One edge
+//   catches all three exits the fixture names: the shaft climb
+//   (still in the Hall's realm), the port-out (another realm),
+//   and the Hall letting go (slidersPullCross notes the pull
+//   first: via "pull"). It counts as a boss exit when the Hall
+//   boss is down (no living guardian in the Hall's realm) or
+//   when the Hall itself lets go. The first read only records
+//   (a page load outside the Hall is not an exit).
+//   So -- the Hall's own sound at release: its stone holding on
+//   past the contact -- the shipped held-hum envelope A10 on the
+//   Hall's material (materialForBlockName("BRICK") = M3), force
+//   0.4; counted r27HallExits. Not the sliders sound, not the
+//   M4b touch.
+//   Sm -- what is let go of: the Hall, built of BRICK ->
+//   S-STONE (scentClassForBlock), hex from SCENT_CLASSES, state
+//   classes refused -- the same class Row 22's naming wears (one
+//   Hall, one smell).
+//   Ta -- the Hall's hold: GROK-1C ANGULAR ("hold, guard"),
+//   shapeRecipe("block") -> cube, verb SHRINK: the hold the Hall
+//   had on the fox shrinks as it lets go, its measure the twelfths
+//   of hold remaining.
+//   Ti -- the release's own clock: twelve stages of
+//   ROW27_STAGE_MS 500 ms (ROW27_RELEASE_MS 6000, DERIVED: a
+//   named design value, the half-second idiom of rows 22/44),
+//   stage n leaving 12 - n twelfths; stepped by row27StepHall in
+//   animate(). Not the 8000 ms toast, not PULL_DELAY_MS, not the
+//   crossing's transit.
+// Pure: callers supply the reads and the times.
+const ROW27_SOSMTATI = { row: 27, legs: "So+Sm+Ta+Ti",
+  site: "the Hall boss exit: row27StepHall in animate() reads playerInHall() and fires on its true->false edge (shaft climb, port-out, or the pull slidersPullCross notes) when the Hall boss is down or the Hall lets go -- the Hall's stone hum (A10 on M3), then the hall27 mark beside #comms: S-STONE, the cube's hold shrinking twelfth by twelfth" };
+const ROW27_BLOCK = "BRICK"; // the Hall's walls, floor and ceiling (world.js worldgen)
+const ROW27_SOUND = { action: "A10", force: 0.4 };
+const ROW27_STAGES = 12;
+const ROW27_STAGE_MS = 500;
+const ROW27_RELEASE_MS = ROW27_STAGES * ROW27_STAGE_MS; // 6000
+function row27ExitEdge(prevIn, nowIn, ctx) {
+  const c = ctx && typeof ctx === "object" ? ctx : {};
+  if (prevIn === null || prevIn === undefined) return null; // the first read only records
+  if (!prevIn || nowIn) return null;
+  const via = c.pulled ? "pull" : (c.sameRealm ? "climb" : "port");
+  if (via !== "pull" && !c.bossDown) return null; // F-GAME-60: the exits after the boss
+  return { via };
+}
+function row27HallScentClass() {
+  const cls = scentClassForBlock(ROW27_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row27SoundResolve() {
+  const material = materialForBlockName(ROW27_BLOCK);
+  if (!material) return null;
+  return { material, action: ROW27_SOUND.action, force: ROW27_SOUND.force };
+}
+function row27ReleaseFrame(exitAtMs, nowMs, via) {
+  const at = Number(exitAtMs), now = Number(nowMs);
+  if (!Number.isFinite(at) || !(at > 0) || !Number.isFinite(now) || now < at) return null;
+  const cls = row27HallScentClass();
+  if (!cls) return null;
+  const rec = shapeRecipe("block");
+  if (!rec || !rec.primitive) return null;
+  const stage = Math.max(0, Math.min(ROW27_STAGES, Math.floor((now - at) / ROW27_STAGE_MS)));
+  const twelfths = ROW27_STAGES - stage;
+  return { verb: "SHRINK", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, block: ROW27_BLOCK, via: typeof via === "string" ? via : null,
+    stage, twelfths, scale: twelfths / ROW27_STAGES, released: stage === ROW27_STAGES, seamMs: ROW27_RELEASE_MS };
+}
+// ROW27SOSMTATI-END
+
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -90810,6 +90889,7 @@ function slidersPullCross() {
   toast("The hall lets go. Something in Best Willow has hold of you \u2014 and pulls.", 8000);
   doCross({ type: "realm", realmId: "willow" }, {});
   m4bTouch(27, {}); // M4b (EE 2876): row 27 — the Hall lets go (the exit beat)
+  row27NotePull(); // ROW27 (EE 4743): this exit is the Hall letting go -- the next frame's Hall-exit edge reads it as via "pull"
 }
 function slidersPullStep(now) {
   if (state.slidersPull && now >= state.slidersPull.at) slidersPullCross();
@@ -93914,6 +93994,80 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW27-RUNTIME-BEGIN
+// ROW 27 (EE 4743): the Hall boss exit, heard and seen.
+// row27StepHall rides animate() beside row69StepForm: it reads
+// playerInHall() and the Hall boss (a living guardian in the
+// Hall's realm), runs row27ExitEdge, and on an exit sounds the
+// Hall's stone hum (row27HallSound: sfx.impactSound A10 on M3,
+// counted r27HallExits) and opens the release (row27ExitAt). While
+// a release stands it draws the hall27 mark in #bottombar beside
+// #comms -- a cube in the S-STONE accent (scentUiAccent, <= 0.35)
+// whose scale is the SHRINK measure (dataset shapeFamily /
+// shapeVerb / primitive / twelfths / scentClass / via) -- removed
+// when released. row27NotePull is called in slidersPullCross so
+// the edge reads that exit as the Hall letting go. Frames:
+// row27ReleaseLast / row27ExitLast; hooks hallExit27 /
+// hallRelease27.
+var row27WasIn = null, row27Pulled = false, row27ExitAt = null, row27ExitVia = null;
+var row27ReleaseLast, row27ExitLast, row27Mark = null;
+function row27NotePull() { row27Pulled = true; }
+function row27BossDown() {
+  try {
+    const g = sub.monsters.find((m) => m.kind === "guardian" && m.realmId === DUNGEON.realm);
+    return !!g && !g.alive;
+  } catch (e) { return false; }
+}
+function row27HallSound() {
+  const a = row27SoundResolve();
+  if (!a || typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) sfx.stats.r27HallExits = (sfx.stats.r27HallExits || 0) + 1;
+  return r;
+}
+function row27StepHall(now) {
+  const isIn = typeof playerInHall === "function" ? !!playerInHall() : false;
+  const e = row27ExitEdge(row27WasIn, isIn, { pulled: row27Pulled, sameRealm: state.realm === DUNGEON.realm, bossDown: row27BossDown() });
+  if (row27WasIn !== null && !isIn) row27Pulled = false;
+  row27WasIn = isIn;
+  if (e) {
+    row27ExitLast = { via: e.via, at: now };
+    row27ExitAt = now; row27ExitVia = e.via;
+    row27HallSound();
+  }
+  if (row27ExitAt === null) return null;
+  const f = row27ReleaseFrame(row27ExitAt, now, row27ExitVia);
+  row27ReleaseLast = f;
+  if (typeof document === "undefined") return f;
+  if (!f || f.released) {
+    if (row27Mark && row27Mark.parentNode) row27Mark.parentNode.removeChild(row27Mark);
+    row27Mark = null; row27ExitAt = null;
+    return f;
+  }
+  const host = typeof $ === "function" ? $("bottombar") : null;
+  const comms = typeof $ === "function" ? $("comms") : null;
+  if (!host || !host.insertBefore) return f;
+  let m = row27Mark;
+  if (!m || m.parentNode !== host) {
+    m = document.createElement("div");
+    m.className = "hall27-mark";
+    m.style.cssText = "width:20px;height:20px;margin:4px auto 0;pointer-events:none;border:1px solid transparent;";
+    host.insertBefore(m, comms && comms.parentNode === host ? comms.nextSibling : host.firstChild);
+    row27Mark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  if (acc) { m.style.background = acc; m.style.borderColor = acc; }
+  m.style.transform = `scale(${f.scale})`;
+  m.dataset.shapeFamily = f.family;
+  m.dataset.shapeVerb = f.verb;
+  m.dataset.primitive = f.primitive;
+  m.dataset.twelfths = String(f.twelfths);
+  m.dataset.scentClass = f.scentClass;
+  m.dataset.via = f.via || "";
+  return f;
+}
+// ROW27-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -100375,6 +100529,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row27StepHall(now); // ROW27 (EE 4743): the Hall boss exit -- its stone hum, class, shrinking hold and release clock
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -101980,6 +102135,8 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  hallExit27: () => row27ExitLast || null, // ROW27 (EE 4743): the last Hall boss exit (via climb / port / pull), readable in play
+  hallRelease27: () => row27ReleaseLast || null, // ROW27 (EE 4743): the Hall's release frame, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
