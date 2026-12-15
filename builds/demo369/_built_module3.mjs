@@ -77452,6 +77452,72 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW5TO-BEGIN
+// ---------- ROW 5 (EE 4768): World geometry wg7+wg8+wg9 -- the
+// missing touch->sound (To) leg, at the wg8 terrain-contact seam
+// only. Census (PACKET-1, demo333): Si wg7 palettes / wg8 terrain /
+// wg9 gummies + starstuff; Ti the gummies' amble and bob. So is in
+// flight separately (ROW-5-SO, the wg7 palette seam) and Sm/Ta are
+// not this unit. M4_ROWS[5] stands seam:null: "the landing seam
+// cannot tell a wg surface from any ground -- no wg identity at
+// landing". This block supplies that identity, read from the
+// geometry itself: the fox stands on the wg8 TERRAIN SURFACE when
+// the block under its feet is the column's generated top --
+// groundY === heightAt(realm, x, z) (base + wg8 deltaH + the
+// mountain lift: the layered surface) and the column carries no
+// edit (sub.groundHeightAt === heightAt: nothing placed, mined or
+// stood on top of it). A placed block, a structure, a tree, a
+// tunnel or cave floor, the vault (inverted gravity) and water are
+// NOT the terrain surface and give null.
+// The contact is the fox's own body meeting that surface, at the
+// landing edge only (never per frame, never while standing):
+//   step -- the landing column's surface height differs from the
+//     terrain the fox last stood on: the fox stepped up or down
+//     the geometry. A8 (step) on the terrain block's own material,
+//     force 0.2 + 0.1 x |dh| (capped at 2 blocks). Plays even when
+//     Q2's generic landing thud sounds (descent >= 1): a different
+//     envelope, the terrain's own step, not Q2's landing re-labelled.
+//   land -- a level landing on the surface (same height, or no
+//     prior terrain) that Q2 leaves silent (descent < 1, the
+//     ordinary hop): A5 (landing) on the terrain material, 0.3.
+//     Where Q2 already sounded a level landing, Row 5 stays silent.
+// Own record ROW5_TOUCH (the Row 103 / 161 route): through the
+// shipped kit.impactSound, counted in sfx.stats.r5TerrainSteps /
+// r5TerrainLands. M4_ROWS[5] stays seam:null byte-identical. Not
+// Row 101's palette-armed landing: nothing here reads the palette.
+// Pure (no DOM, no THREE, no clock): the caller supplies the read.
+const ROW5_TO = { row: 5, legs: "To",
+  site: "the wg8 terrain-contact seam: at the fox's landing edge in the physics step (landedY && !wasGround), row5TerrainTouch reads the column through heightAt / sub.groundHeightAt / baseBlockAt; on the generated terrain surface it plays ROW5_TOUCH -- A8 step when the surface height changed under the fox, A5 land on a level hop Q2 leaves silent -- on the terrain block's own material" };
+const ROW5_TOUCH = { row: 5, step: { action: "A8", forceMin: 0.2, forcePerBlock: 0.1, maxBlocks: 2 }, land: { action: "A5", force: 0.3 } };
+const ROW5_GAP_MS = 150;
+function row5TerrainContact(input) {
+  const r = input && typeof input === "object" ? input : null;
+  if (!r) return null;
+  const gy = Number(r.groundY), h = Number(r.h);
+  if (!Number.isFinite(gy) || !Number.isFinite(h) || gy !== h || r.edited) return null;
+  if (typeof r.ground !== "string" || !r.ground || r.ground === "AIR" || r.ground === "WATER") return null;
+  const material = materialForBlockName(r.ground);
+  if (!material) return null;
+  return { h, ground: r.ground, material, deltaH: Number.isFinite(Number(r.deltaH)) ? Number(r.deltaH) : 0 };
+}
+function row5TouchEdge(prev, cur, q2Sounded) {
+  if (!cur) return null;
+  if (prev && prev.h !== cur.h) {
+    const dh = Math.min(ROW5_TOUCH.step.maxBlocks, Math.abs(cur.h - prev.h));
+    return { kind: "step", action: ROW5_TOUCH.step.action, force: ROW5_TOUCH.step.forceMin + ROW5_TOUCH.step.forcePerBlock * dh, dh: cur.h - prev.h };
+  }
+  if (q2Sounded) return null;
+  return { kind: "land", action: ROW5_TOUCH.land.action, force: ROW5_TOUCH.land.force, dh: 0 };
+}
+function playRow5Touch(kit, cur, edge) {
+  if (!kit || typeof kit.impactSound !== "function" || !cur || !edge) return null;
+  const r = kit.impactSound(cur.material, edge.action, edge.force);
+  const counter = edge.kind === "step" ? "r5TerrainSteps" : "r5TerrainLands";
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats[counter] = (kit.stats[counter] || 0) + 1;
+  return r;
+}
+// ROW5TO-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -87506,6 +87572,51 @@ function syncSmallOne(m, mesh, now, dt) {
   }
 }
 
+// ROW5-RUNTIME-BEGIN
+// ROW 5 (EE 4768): the fox's feet on the wg8 terrain surface. Called
+// from the physics step every frame (row5TerrainTouch): while grounded
+// it keeps the terrain contact the fox stands on (re-read only when the
+// column or ground cell changes); at the landing edge it compares the
+// landing contact with that standing one and plays ROW5_TOUCH once.
+// The last edge is readable in play (terrainTouch5 hook).
+var row5TouchLast = null;
+let row5Key = "", row5Cur = null, row5Stand = null, row5LastAt = -Infinity;
+function row5ReadContact() {
+  const bx = Math.floor(state.pos.x), bz = Math.floor(state.pos.z);
+  const groundY = Math.floor(state.pos.y - 1.01);
+  const key = `${state.realm}|${bx}|${groundY}|${bz}`;
+  if (key === row5Key) return row5Cur;
+  row5Key = key;
+  let input = null;
+  try {
+    const h = heightAt(state.realm, bx, bz);
+    const edited = sub.groundHeightAt(state.realm, bx, bz) !== h;
+    const gid = baseBlockAt(sub, state.realm, bx, groundY, bz, h);
+    input = { groundY, h, edited, ground: Object.keys(BLOCK).find((k) => BLOCK[k] === gid) || "", deltaH: deltaH(state.realm, bx, bz) };
+  } catch (e) { input = null; }
+  row5Cur = row5TerrainContact(input);
+  return row5Cur;
+}
+function row5TerrainTouch(grounded, landed, q2Sounded, now) {
+  if (!grounded || state.dead || state.transit || state.flying || state.gravDir < 0 || (typeof waterNow !== "undefined" && waterNow.wet)) {
+    if (grounded) row5Stand = null; // standing on something that is not the terrain surface
+    return null;
+  }
+  const cur = row5ReadContact();
+  let r = null;
+  if (landed && now - row5LastAt >= ROW5_GAP_MS) {
+    const edge = row5TouchEdge(row5Stand, cur, q2Sounded);
+    if (edge) {
+      row5LastAt = now;
+      r = playRow5Touch(typeof sfx !== "undefined" ? sfx : null, cur, edge);
+      row5TouchLast = { ...edge, ground: cur.ground, material: cur.material, h: cur.h, deltaH: cur.deltaH, realm: state.realm };
+    }
+  }
+  row5Stand = cur;
+  return r;
+}
+// ROW5-RUNTIME-END
+
 function syncMonsterMeshes(dt) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
   clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
@@ -89688,6 +89799,7 @@ function updatePlayer(dt) {
   if (arrestY !== null) state.pos.y = arrestY;
   const landedY = hitY || arrestY !== null;
   state.onGround = (hitY && falling) || arrestY !== null;
+  let row5Q2 = false; // ROW5 (EE 4768): whether Q2's landing below sounded this landing
   if (landedY) {
     if (!wasGround && Math.abs(prevVy) > 9) sfx.land();
     if (!wasGround && banterAirStart > 0) {
@@ -89702,6 +89814,7 @@ function updatePlayer(dt) {
     if (!state.flying && state.fallFromY !== null) {
       const descent = (state.fallFromY - state.pos.y) * state.gravDir;
       const dmg = fallDamageFor(descent);
+      row5Q2 = dmg > 0 || descent >= 1; // ROW5 (EE 4768): the two branches below that sound
       if (dmg > 0) hurtPlayer(dmg, null, "The landing bites — the higher the fall, the harder the ground."); // Q2: a damaging fall sounds ONCE, inside hurtPlayer, as A5+A2
       else if (descent >= 1) sfx.impactSound(landingSurfaceMaterial(), "A5", descent / 12, { fallHeight: descent }); // Q2: a zero-damage landing still sounds — surface material, force scaled by fall height
       if (typeof row112FallFire === "function") row112FallFire(descent, performance.now()); // ROW112 (EE 4113): the landing's own Sm+Ta legs fire at its own landing
@@ -89709,6 +89822,7 @@ function updatePlayer(dt) {
     state.fallFromY = null;
     state.vel.y = 0;
   }
+  if (typeof row5TerrainTouch === "function") row5TerrainTouch(state.onGround, landedY && state.onGround && !wasGround, row5Q2, performance.now()); // ROW5 (EE 4768): the fox's feet on the wg8 terrain surface -- its own touch at the landing edge (ROW5_TOUCH)
   if (wasGround && !state.onGround) {
     banterAirStart = performance.now();
     banterAirX = state.pos.x; banterAirY = state.pos.y; banterAirZ = state.pos.z;
@@ -101967,6 +102081,7 @@ window.NOVA_FOX3 = {
   presence104: () => row104PresenceLast || null,
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
+  terrainTouch5: () => row5TouchLast || null, // ROW5 (EE 4768): the To edge the last terrain landing resolved, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,

@@ -26249,5 +26249,29 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW5-TO (EE 4768): PIN-R5T-* -- World geometry wg7+wg8+wg9
+// (row 5): the touch->sound leg at the wg8 terrain-contact seam (the
+// fox's landing on the generated terrain surface), pre-registered ---
+// The pins live in row5to-pins.mjs (the
+// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-4) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow5To } = await import("./row5to-pins.mjs");
+  const R = await runRow5To(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow5To(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R5T-0", "PIN-R5T-1", "PIN-R5T-2", "PIN-R5T-3", "PIN-R5T-4"];
+    check("PIN-R5T-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R5T-BG (guard on baseline): pristine demo368 PASSES PIN-R5T-G (the wg8 geometry, Q2's landing and the null M4 record are the same on both trees)",
+      !failed.has("PIN-R5T-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R5T-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
