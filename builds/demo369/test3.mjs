@@ -26249,5 +26249,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW123TOSMTATI (EE 4751): PIN-R123-* -- Graphics #8, the video
+// tuning surface (row 123): the tuning act's executed touch, scent,
+// shape and time, pre-registered. Pins live in
+// row123tosmtati-pins.mjs; on pristine demo368 every leg pin (0-3)
+// must FAIL by name and the GUARD must PASS.
+{
+  const { runRow123 } = await import("./row123tosmtati-pins.mjs");
+  const R = await runRow123(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow123(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R123-0", "PIN-R123-1", "PIN-R123-2", "PIN-R123-3"];
+    check("PIN-R123-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R123-BG (guard on baseline): pristine demo368 PASSES PIN-R123-G (the shipped tuning sliders are the same on both trees)",
+      !failed.has("PIN-R123-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R123-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

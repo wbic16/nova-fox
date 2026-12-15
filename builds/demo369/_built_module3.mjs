@@ -78879,6 +78879,66 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
 }
 // ROW75SOTOSMTATI-END
 
+// ROW123TOSMTATI-BEGIN
+// ---------- ROW 123 (EE 4751): Graphics #8, the video tuning surface
+// -- the missing touch->sound (To), smell->colour (Sm), taste->shape
+// (Ta) and TIME (Ti) legs. Census (EE 3080, PACKET-6): Si the seven
+// VIDEO_TUNING sliders (vid-fov / fog / bright / stars / sky /
+// galaxy / bob) applied live; So sfx.uiSound("preview", {value}) on
+// each input. To was DEAD CODE: M4_ROWS[123] stood seamed (A4,
+// blockname:GLASS -- "glass panel surface"), but every
+// m4Touch(123, {}) sat after "//" inside the Q3 comment on the
+// uiSound line, so none ever ran. Sm/Ta/Ti: nothing.
+//   The tuning act: each slider's input handler, after its value is
+//   clamped into SETTINGS, calls row123Tune(key, value) -- one real
+//   call per handler (the dead comment text is removed).
+//   To -- the row's own seamed record, executed: m4Touch(123, {}) ->
+//   A4 on materialForBlockName("GLASS") = M5, counted in m4Rows.
+//   Sm -- the same panel's stuff through GROK-1B:
+//   scentClassForBlock("GLASS") = S-COLD (touch and smell agree --
+//   the Row 100 derivation), hex from SCENT_CLASSES, state classes
+//   refused; drawn on the active slider's own mark.
+//   Ta -- the tuning's own measure: the active slider's position
+//   across its own VIDEO_TUNING range, (v - min) / (max - min), in
+//   twelfths, through shapeRecipe("credit", {twelfths}) -- ANGULAR
+//   (measure) shield-hex, verb FILL.
+//   Ti -- the mark settles: from the fill it showed to the new
+//   position in ROW123_STAGES 12 stages of ROW123_STAGE_MS 100 ms of
+//   seen time (animate's own dt), holds ROW123_HOLD_STAGES 8, and
+//   leaves at ROW123_SHOW_MS 2000 (DERIVED: named design values; a
+//   drag re-arms it). Stepped by row123StepTune in animate() -- not
+//   the live application of the setting (Si).
+// Pure: callers supply the key, value and times.
+const ROW123_TOSMTATI = { row: 123, legs: "To+Sm+Ta+Ti",
+  site: "the VIDEO_TUNING slider input handlers (vid-fov / fog / bright / stars / sky / galaxy / bob): row123Tune executes m4Touch(123) and opens the active slider's tune123 mark; row123StepTune in animate() settles its S-COLD credit fill to the slider's position in twelve stages" };
+const ROW123_BLOCK = "GLASS"; // M4_ROWS[123]: blockname:GLASS ("glass panel surface", DERIVED)
+const ROW123_STAGES = 12;
+const ROW123_STAGE_MS = 100;
+const ROW123_HOLD_STAGES = 8;
+const ROW123_SHOW_MS = (ROW123_STAGES + ROW123_HOLD_STAGES) * ROW123_STAGE_MS; // 2000 ms of seen time
+function row123ScentClass() {
+  const cls = scentClassForBlock(ROW123_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row123TuneFrame(key, value, fromFill, seenMs) {
+  const t = Object.prototype.hasOwnProperty.call(VIDEO_TUNING, key) ? VIDEO_TUNING[key] : null;
+  const v = Number(value), s = Number(seenMs);
+  if (!t || !Number.isFinite(v) || !Number.isFinite(s) || s < 0) return null;
+  const cls = row123ScentClass();
+  if (!cls) return null;
+  const pos = Math.max(0, Math.min(1, (v - t.min) / (t.max - t.min)));
+  const twelfths = Math.round(pos * 12);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive) return null;
+  const from = Number.isFinite(Number(fromFill)) ? Math.max(0, Math.min(1, Number(fromFill))) : rec.fill;
+  const stage = Math.max(0, Math.min(ROW123_STAGES, Math.floor(s / ROW123_STAGE_MS)));
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, key, value: v, position: pos,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, twelfths, fill: rec.fill,
+    stage, shown: from + (rec.fill - from) * stage / ROW123_STAGES, settled: stage === ROW123_STAGES,
+    done: s >= ROW123_SHOW_MS, seamMs: ROW123_SHOW_MS };
+}
+// ROW123TOSMTATI-END
+
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -93914,6 +93974,66 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW123-RUNTIME-BEGIN
+// ROW 123 (EE 4751): the tuning act, touched and marked on the panel.
+// row123Tune(key, value) is called by each VIDEO_TUNING slider's
+// input handler after the value lands in SETTINGS: it executes the
+// row's seamed touch (m4Touch(123, {})) and (re)opens the active
+// slider's mark -- settling from the fill it last showed.
+// row123StepTune(now, dt) rides animate() beside row69StepForm,
+// adds the frame's own dt, and draws the tune123 mark at the end of
+// the active slider's .setrow: a hex in the S-COLD accent
+// (scentUiAccent, <= 0.35) whose fill is the settling measure
+// (dataset shapeFamily / shapeVerb / primitive / twelfths /
+// scentClass / stage / key); removed when done. Frame:
+// row123TuneLast; hook tune123.
+var row123Key = null, row123Value = null, row123From = null, row123Seen = null, row123Shown = null;
+var row123TuneLast, row123Mark = null;
+const ROW123_SLIDER = { fov: "vid-fov", fogScale: "vid-fog", brightness: "vid-bright", starDensity: "vid-stars", skyBrightness: "vid-sky", galaxyDensity: "vid-galaxy", bobScale: "vid-bob" };
+function row123Tune(key, value) {
+  m4Touch(123, {}); // ROW123 (EE 4751): the row's own seamed touch, executed at the tuning act
+  row123From = row123Key === key && row123Shown !== null ? row123Shown : null;
+  row123Key = key; row123Value = value; row123Seen = 0;
+  return row123StepTune(0, 0);
+}
+function row123StepTune(now, dt) {
+  if (row123Seen === null) return null;
+  row123Seen += Math.max(0, Number(dt) || 0) * 1000;
+  const f = row123TuneFrame(row123Key, row123Value, row123From, row123Seen);
+  row123TuneLast = f;
+  if (f) row123Shown = f.shown;
+  if (typeof document === "undefined") return f;
+  const input = typeof $ === "function" && row123Key ? $(ROW123_SLIDER[row123Key]) : null;
+  const rowEl = input ? input.parentNode : null;
+  if (!f || f.done || !rowEl) {
+    if (row123Mark && row123Mark.parentNode) row123Mark.parentNode.removeChild(row123Mark);
+    row123Mark = null;
+    if (!f || f.done) { row123Seen = null; row123Shown = null; }
+    return f;
+  }
+  let m = row123Mark;
+  if (!m || m.parentNode !== rowEl) {
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+    m = document.createElement("span");
+    m.className = "tune123-mark";
+    m.style.cssText = "position:relative;display:inline-block;width:14px;height:15px;margin-left:6px;vertical-align:middle;pointer-events:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(207,224,255,0.12);";
+    const fillEl = document.createElement("span");
+    fillEl.className = "tune123-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    m.appendChild(fillEl);
+    rowEl.appendChild(m);
+    row123Mark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  if (acc) m.style.boxShadow = `0 0 4px ${acc}`;
+  const fillEl = m.querySelector ? m.querySelector(".tune123-fill") : null;
+  if (fillEl) { if (acc) fillEl.style.background = acc; fillEl.style.height = `${Math.round(f.shown * 100)}%`; }
+  m.dataset.shapeFamily = f.family; m.dataset.shapeVerb = f.verb; m.dataset.primitive = f.primitive;
+  m.dataset.twelfths = String(f.twelfths); m.dataset.scentClass = f.scentClass; m.dataset.stage = String(f.stage); m.dataset.key = f.key;
+  return f;
+}
+// ROW123-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -97884,43 +98004,49 @@ $("vid-view").addEventListener("click", () => {
   refreshMenuStates();
 });
 $("vid-fov").addEventListener("input", (e) => {
-  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) m4Touch(123, {}); // M4 (EE 2869): row 123 — the tuning control touched
+  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) // M4 (EE 2869): row 123 — the tuning control touched (ROW123, EE 4751: the touch now executes in row123Tune below)
   SETTINGS.fov = clampVideoValue("fov", Number(e.target.value));
+  row123Tune("fov", SETTINGS.fov); // ROW123 (EE 4751): the tuning act -- its executed touch, and the active slider's settling S-COLD mark
   saveSettings();
   if (camera) { camera.fov = videoSetting(SETTINGS, "fov"); camera.updateProjectionMatrix(); }
   refreshMenuStates();
 });
 $("vid-fog").addEventListener("input", (e) => {
-  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) m4Touch(123, {}); // M4 (EE 2869): row 123 — the tuning control touched
+  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) // M4 (EE 2869): row 123 — the tuning control touched (ROW123, EE 4751: the touch now executes in row123Tune below)
   SETTINGS.fogScale = clampVideoValue("fogScale", Number(e.target.value));
+  row123Tune("fogScale", SETTINGS.fogScale); // ROW123 (EE 4751): the tuning act -- its executed touch, and the active slider's settling S-COLD mark
   saveSettings();
   applyRealmPalette(state.realm);
   refreshMenuStates();
 });
 $("vid-bright").addEventListener("input", (e) => {
-  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) m4Touch(123, {}); // M4 (EE 2869): row 123 — the tuning control touched
+  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) // M4 (EE 2869): row 123 — the tuning control touched (ROW123, EE 4751: the touch now executes in row123Tune below)
   SETTINGS.brightness = clampVideoValue("brightness", Number(e.target.value));
+  row123Tune("brightness", SETTINGS.brightness); // ROW123 (EE 4751): the tuning act -- its executed touch, and the active slider's settling S-COLD mark
   saveSettings();
   applyRealmPalette(state.realm);
   refreshMenuStates();
 });
 $("vid-stars").addEventListener("input", (e) => {
-  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) m4Touch(123, {}); // M4 (EE 2869): row 123 — the tuning control touched
+  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) // M4 (EE 2869): row 123 — the tuning control touched (ROW123, EE 4751: the touch now executes in row123Tune below)
   SETTINGS.starDensity = clampVideoValue("starDensity", Number(e.target.value) / 100);
+  row123Tune("starDensity", SETTINGS.starDensity); // ROW123 (EE 4751): the tuning act -- its executed touch, and the active slider's settling S-COLD mark
   saveSettings();
   if (skyStars) skyStars.geometry.setDrawRange(0, Math.round(SKY_STAR_COUNT * videoSetting(SETTINGS, "starDensity")));
   refreshMenuStates();
 });
 $("vid-sky").addEventListener("input", (e) => {
-  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) m4Touch(123, {}); // M4 (EE 2869): row 123 — the tuning control touched
+  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) // M4 (EE 2869): row 123 — the tuning control touched (ROW123, EE 4751: the touch now executes in row123Tune below)
   SETTINGS.skyBrightness = clampVideoValue("skyBrightness", Number(e.target.value));
+  row123Tune("skyBrightness", SETTINGS.skyBrightness); // ROW123 (EE 4751): the tuning act -- its executed touch, and the active slider's settling S-COLD mark
   saveSettings();
   applyRealmPalette(state.realm);
   refreshMenuStates();
 });
 $("vid-galaxy").addEventListener("input", (e) => {
-  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) m4Touch(123, {}); // M4 (EE 2869): row 123 — the tuning control touched
+  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) // M4 (EE 2869): row 123 — the tuning control touched (ROW123, EE 4751: the touch now executes in row123Tune below)
   SETTINGS.galaxyDensity = clampVideoValue("galaxyDensity", Number(e.target.value) / 100);
+  row123Tune("galaxyDensity", SETTINGS.galaxyDensity); // ROW123 (EE 4751): the tuning act -- its executed touch, and the active slider's settling S-COLD mark
   saveSettings();
   refreshMenuStates();
 });
@@ -97929,8 +98055,9 @@ $("vid-galaxy").addEventListener("change", () => {
   refreshMenuStates();
 });
 $("vid-bob").addEventListener("input", (e) => {
-  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) m4Touch(123, {}); // M4 (EE 2869): row 123 — the tuning control touched
+  sfx.uiSound("preview", { value: Number(e.target.value) }); // Q3 (EE 2482): the tunable previews itself in sound (row 123) // M4 (EE 2869): row 123 — the tuning control touched (ROW123, EE 4751: the touch now executes in row123Tune below)
   SETTINGS.bobScale = clampVideoValue("bobScale", Number(e.target.value));
+  row123Tune("bobScale", SETTINGS.bobScale); // ROW123 (EE 4751): the tuning act -- its executed touch, and the active slider's settling S-COLD mark
   saveSettings();
   refreshMenuStates();
 });
@@ -100375,6 +100502,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row123StepTune(now, dt); // ROW123 (EE 4751): the tuning mark settles in its own stages of seen time
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -101980,6 +102108,7 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  tune123: () => row123TuneLast || null, // ROW123 (EE 4751): the tuning act's frame, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
