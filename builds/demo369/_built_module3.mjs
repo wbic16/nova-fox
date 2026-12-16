@@ -77452,6 +77452,105 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW99SOTOSMTA-BEGIN
+// ---------- ROW 99 (EE 4749): F-GAME-129 the text density cut --
+// the missing sound (So), touch->sound (To), smell->color (Sm) and
+// taste->shape (Ta) legs, keyed to ONE event: a page of Joy's guide
+// turning under the cut. Census (PACKET-5, demo333): Si/Ti stand --
+// guidePagesFor pages a paragraph over 30 words at its sentence
+// boundaries, renderGuide shows ONE page, and the rest waits behind
+// the panel's advance ("And then?"); banterSay defers behind a
+// standing toast (proseBanterDeferred). Both are untouched and only
+// READ here. M4_ROWS[99] stays seam:null ("no scroll/tap event on a
+// text surface") -- the page turn IS that tap on the text surface,
+// and this row seams itself with its own record ROW99_TOUCH (the
+// Row 7/24/37/63/68/86/90/97 own-record precedent).
+//   The event: #guide-btn's click while the step still has pages
+//   waiting (the P3 branch that bumps state.guidePage and re-renders)
+//   -- never the step's own advance, never the dismiss. The Q3
+//   "press" every guide-btn click already makes is the button's;
+//   this row's legs fire only on the page turn.
+//   So -- the page itself turning: a two-slice paper riffle through
+//   the shipped kit.noise (bandpass, the page material's baseFreq x 2
+//   rising to x (1 + twelfths/12) on the second slice, so a step's
+//   later pages turn brighter). Counted in sfx.stats.pageTurns99.
+//   To -- the hand on the page: A7 (the light lift-and-lay of a
+//   turned leaf) on the page's material -- paper is wood pulp, so
+//   materialForBlockName("WOOD") (M2) -- force 0.3, through
+//   sfx.impactSound. Counted in sfx.stats.r99PageTouches.
+//   Sm -- the guide page is Joy's voice, and Joy is a companion light,
+//   an aperture wisp ("not a monster", FEEDBACK-995): GROK-1B's
+//   "crystal, rift, small bright magic" line, S-GLIMMER (the
+//   worn-form precedent of Row 2: a class chosen by the thing's own
+//   nature, never by its paint). Not the wisp MONSTER's S-COLD (Joy
+//   is not that kind) and not the rift's surface entry re-labelled.
+//   State-marked classes refused; hex only from SCENT_CLASSES, the
+//   accent through scentUiAccent at the SCENT_UI_ALPHA_MAX cap. Drawn
+//   as the page mark beside the advance: a dot ringed in the class.
+//   Ta -- shapeRecipe("joy") -> family ROUND (Joy's octahedron-torus,
+//   its ring the mark's ring); verb FILL keyed through the credit
+//   resolver (the Row 61/64/74 precedent): the pages shown of the
+//   step in twelfths (page 2 of 3 -> 8/12), the mark's conic fill
+//   sweeping twelfths x 30 degrees. The last page fills it (12/12).
+//   The frame is a RENDERING measure only: no page, step, word or
+//   narration state moves -- the facts are read, never written.
+// Pure: no DOM, no clock read.
+const ROW99_SOTOSMTA = { row: 99, legs: "So+To+Sm+Ta",
+  site: "#guide-btn's click, the F-GAME-129 P3 branch (state.guidePage < guideStepPages(step).length - 1): after the page turns and renderGuide shows it, row99PageTurn fires the paper riffle (So), the A7 touch on the page's paper (To), and flares the page mark beside the advance in S-GLIMMER (Sm) whose ring FILLs with the pages shown in twelfths (Ta); renderGuide draws the mark on every paged step (guidePagesFor > 1 page)" };
+const ROW99_TOUCH = { row: 99, action: "A7", block: "WOOD", force: 0.3 }; // the page is paper (wood pulp, M2); A7 the light lift-and-lay of a turned leaf
+const ROW99_SCENT_CLASS = "S-GLIMMER"; // Joy, a companion light: GROK-1B "small bright magic"
+const ROW99_RIFFLE_GAP_S = 0.045; // DERIVED: the second slice of the riffle follows the first by 45 ms
+const ROW99_FLARE_MS = 700;       // DERIVED: the mark's glow after a turn
+function row99ScentClass() {
+  const c = ROW99_SCENT_CLASS;
+  return Object.prototype.hasOwnProperty.call(SCENT_CLASSES, c) && !SCENT_CLASSES[c].state ? c : null;
+}
+function row99Twelfths(page, pages) {
+  const n = Math.max(1, Math.floor(Number(pages) || 1));
+  const p = Math.max(0, Math.min(n - 1, Math.floor(Number(page) || 0)));
+  return Math.max(1, Math.min(12, Math.round(12 * (p + 1) / n)));
+}
+function row99WordsHeld(pages, page) {
+  if (!Array.isArray(pages)) return 0;
+  const p = Math.max(0, Math.floor(Number(page) || 0));
+  let n = 0;
+  for (const t of pages.slice(p + 1)) n += String(t).split(/\s+/).filter(Boolean).length;
+  return n;
+}
+function row99PageFrame(pages, page) {
+  if (!Array.isArray(pages) || pages.length < 2) return null; // no cut on this step: nothing turns
+  const n = pages.length;
+  const p = Math.max(0, Math.min(n - 1, Math.floor(Number(page) || 0)));
+  const ring = shapeRecipe("joy", {});
+  const cls = row99ScentClass();
+  if (!ring || !cls) return null;
+  const twelfths = row99Twelfths(p, n);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  const mat = materialForBlockName(ROW99_TOUCH.block), m = IMPACT_MATERIALS[mat];
+  return { row: 99, verb: "FILL", family: ring.family, primitive: ring.primitive, appendages: ring.appendages.slice(),
+    page: p, pages: n, wordsHeld: row99WordsHeld(pages, p),
+    twelfths, fill: rec.fill, filledSegments: rec.filledSegments, sweepDeg: 30 * twelfths,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, accent: scentUiAccent(cls, SCENT_UI_ALPHA_MAX),
+    material: mat, action: ROW99_TOUCH.action, force: ROW99_TOUCH.force,
+    riffle: { type: "bandpass", lo: m.baseFreq * 2, hi: m.baseFreq * 2 * (1 + twelfths / 12), peak: 0.05, decay: IMPACT_ACTIONS.A7.decay * 1.5, gap: ROW99_RIFFLE_GAP_S } };
+}
+function playRow99Riffle(kit, f) {
+  if (!kit || typeof kit.noise !== "function" || !f || !f.riffle) return null;
+  const r = f.riffle;
+  kit.noise({ peak: r.peak, decay: r.decay, freq: r.lo, type: r.type });
+  kit.noise({ peak: r.peak * 0.8, decay: r.decay, freq: r.hi, type: r.type, delay: r.gap });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.pageTurns99 = (kit.stats.pageTurns99 || 0) + 1;
+  return r.hi;
+}
+function playRow99Touch(kit, f) {
+  if (!kit || typeof kit.impactSound !== "function" || !f) return null;
+  const r = kit.impactSound(f.material, f.action, f.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r99PageTouches = (kit.stats.r99PageTouches || 0) + 1;
+  return r;
+}
+// ROW99SOTOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -95090,6 +95189,56 @@ function toggleGuidePanel() {
   if (state.guideDone) { state.guideDone = false; state.guideStep = GUIDE.length - 2; saveGuide(); }
   renderGuide();
 }
+// ROW99-RUNTIME-BEGIN
+// ROW 99 (EE 4749): the page mark beside the guide's advance, drawn
+// on every paged step by renderGuide (row99DrawMark), and the page
+// turn itself (row99PageTurn, from #guide-btn's P3 branch). Session
+// memory only; the guide's step, page and narration are read, never
+// written. Frames recorded in row99PageLast (pageTurn99 hook).
+var row99PageLast = null;
+let row99FlareTimer = 0;
+function row99Mark(btn) {
+  let mk = document.getElementById("guide-page-mark");
+  if (!mk && btn && btn.parentNode) {
+    mk = document.createElement("span");
+    mk.id = "guide-page-mark";
+    mk.setAttribute("aria-hidden", "true");
+    mk.style.cssText = "display:none;flex:0 0 auto;width:14px;height:14px;border-radius:50%;vertical-align:middle;box-sizing:border-box;transition:box-shadow 0.35s ease-out"; // a flex item of .btnrow, before the advance
+    btn.parentNode.insertBefore(mk, btn);
+  }
+  return mk || null;
+}
+function row99DrawMark(pages, page, btn) {
+  const mk = row99Mark(btn);
+  if (!mk) return null;
+  const f = row99PageFrame(pages, page);
+  if (!f) { mk.style.display = "none"; return null; }
+  mk.style.display = "inline-block";
+  mk.style.border = `1.5px solid ${f.accent}`;
+  mk.style.background = `conic-gradient(${f.accent} 0deg ${f.sweepDeg}deg, transparent ${f.sweepDeg}deg 360deg)`;
+  mk.dataset.twelfths = String(f.twelfths);
+  return f;
+}
+function row99PageTurn(step) {
+  if (!step) return null;
+  const pages = guideStepPages(step);
+  const page = Math.min(state.guidePage || 0, pages.length - 1);
+  const f = row99PageFrame(pages, page);
+  if (!f) return null;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  playRow99Riffle(kit, f);
+  playRow99Touch(kit, f);
+  const mk = document.getElementById("guide-page-mark");
+  if (mk) {
+    mk.style.boxShadow = `0 0 7px ${f.accent}`;
+    clearTimeout(row99FlareTimer);
+    row99FlareTimer = setTimeout(() => { mk.style.boxShadow = "none"; }, ROW99_FLARE_MS);
+  }
+  row99PageLast = f;
+  return f;
+}
+// ROW99-RUNTIME-END
+
 function renderGuide() {
   const step = guideCurrent();
   const panel = $("guide");
@@ -95137,6 +95286,7 @@ function renderGuide() {
   const page = Math.min(state.guidePage || 0, pages.length - 1);
   $("guide-lines").innerHTML = `<p>${pages[page]}</p>`;
   const btn = $("guide-btn");
+  row99DrawMark(pages, page, btn); // ROW99 (EE 4749): the cut's page mark -- S-GLIMMER (Sm), filling with the pages shown in twelfths (Ta)
   if (page < pages.length - 1) {
     // More of this step waits behind the advance (P3).
     btn.style.display = "inline-block";
@@ -99985,6 +100135,7 @@ $("guide-btn").addEventListener("click", () => {
     // the step itself advances only from its last page.
     state.guidePage = (state.guidePage || 0) + 1;
     renderGuide();
+    row99PageTurn(step); // ROW99 (EE 4749): the page turning under the cut -- paper riffle (So), A7 on the page's paper (To), the mark's S-GLIMMER flare (Sm) at its new FILL (Ta)
     return;
   }
   if (step && step.button) guideAdvance();
@@ -101968,6 +102119,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  pageTurn99: () => row99PageLast || null, // ROW99 (EE 4749): the So+To+Sm+Ta frame the last guide page turn resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
