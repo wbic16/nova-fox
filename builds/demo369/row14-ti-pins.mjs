@@ -30,7 +30,28 @@ const BUILD3_LITERAL = `    PART_NAMES = ["three", "wasm-core", "narration", "in
 // build3.py with the EE 4061 NF-PART-TABLE blocks lifted and the PART_NAMES
 // literal put back at its Lite-branch site: byte-identical to the pre-item
 // producer when the hoist and the write are the only change.
+// Preserve the original KF-10 and BA2-4 hashes. Undo only the two exact
+// sense-trial edits before reconstructing the historical producer.
+const senseSetup = [
+  "subprocess.run([\"node\", \"--test\", str(HERE / \"sense-trials.test.mjs\")], check=True)",
+  "sense_source = read(\"sense-trials.mjs\")",
+  "sense_version = hashlib.sha256(sense_source.encode()).hexdigest()[:16]",
+  "sense_module = re.sub(r\"^export \", \"\", sense_source, flags=re.M)",
+  "sense_boot = f'var signalFoxSense = installFoxSenses(sfx, SCENT_CLASSES, \"nova.senses.{sense_version}.\" + playerName + \".\");'",
+  "",
+  "",
+].join("\n");
+// PORT-PR40 (EE 4877): the sense-trials page edits — the dialog's <style>, the dialog/HUD/beacon
+// markup and the Esc-menu button — exactly these three insertions, stripped before the page compare.
+const sensePage = [
+  "<style>\n#sense-hud { position:fixed; pointer-events:none; left:4vw; top:36%; width:clamp(88px,10vw,140px); z-index:95 }\n#sense-lab { box-sizing:border-box; width:min(94vw,500px); max-height:92dvh; overflow:auto; padding:18px; border:1px solid #647f98; border-radius:18px; background:#0a1726; color:#f1f6ff; font:calc(15px * var(--nf-text))/1.4 system-ui; }\n#sense-lab::backdrop { background:#020915dc }\n#sense-lab button,#sense-lab select { margin:3px 0; background:#192d43; border:1px solid #52718e; border-radius:8px; color:inherit; padding:8px; font:inherit; cursor:pointer }\n#sense-lab button:disabled { opacity:.5 }\n#sense-lab #sense-start,#sense-lab #sense-check { background:#94ead8; color:#071722 }\n#sense-lab label { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap }\n#sense-sample { width:124px; display:block; margin:auto }\n#sense-message,#sense-status { color:#94ead8; margin:6px 0 }\n#sense-lab h2 { margin:0; font:600 calc(22px * var(--nf-text)) system-ui }\n#sense-close { float:right }\n#sense-preview-panel { margin:8px 0; border-block:1px solid #395367; padding:8px 0; font:calc(14px * var(--nf-text)) system-ui }\n#sense-preview { width:20px; height:20px; accent-color:#94ead8 }\n#sense-preview-state,#sense-copy-state { color:#94ead8 }\n#sense-report { width:100%; min-height:110px; background:#07111d; color:inherit; padding:8px }\n#sense-beacon { position:fixed; pointer-events:none; z-index:96; left:4vw; top:29%; max-width:80vw; background:#07111ded; color:#94ead8; border-radius:8px; padding:6px 10px; font:calc(14px * var(--nf-text)) system-ui }\n</style>\n",
+  "<canvas hidden id=\"sense-hud\" width=\"300\" height=\"300\" aria-hidden=\"true\"></canvas>\n<div id=\"sense-beacon\" hidden role=\"status\"></div>\n<dialog id=\"sense-lab\" aria-labelledby=\"sense-title\">\n  <button id=\"sense-close\">Close</button>\n  <h2 id=\"sense-title\">Sense trials</h2>\n  <select aria-label=\"Feature\" id=\"sense-feature\"></select>\n  <section id=\"sense-preview-panel\">\n    <label>Preview this unreleased effect for this session <input type=\"checkbox\" autocomplete=\"off\" id=\"sense-preview\"></label>\n    <div id=\"sense-preview-state\" role=\"status\"></div>\n    <form id=\"sense-response\" hidden>\n      <div id=\"sense-live-fields\"></div>\n      <button>Record observation</button>\n      <button type=\"button\" id=\"sense-discard\">Discard</button>\n    </form>\n    <div id=\"sense-sharing\" hidden>\n      <p>Last 20 observations, stored in memory until reload. Copy and paste into feedback to share.</p>\n      <textarea aria-label=\"Preview report\" readonly id=\"sense-report\"></textarea>\n      <button id=\"sense-copy\">Copy report</button>\n      <button id=\"sense-feedback\">Open feedback \u2197</button>\n      <button id=\"sense-erase\">Clear report</button>\n      <div id=\"sense-copy-state\" role=\"status\"></div>\n    </div>\n  </section>\n  <section id=\"sense-training\">\n  <div id=\"sense-status\" role=\"status\"></div>\n  Recognize each signal in 4 of the last 5 trials to unlock this effect. Headphones help.\n  <details><summary>Read the dial</summary>\n    The diamond counts events clockwise. Listen for a low thud, dry tap or bright ping, then two notes tracking change.\n    Read scent from the colored ring and amount from the fill. The outer sweep lasts 0.8, 1.5 or 2.4 seconds depending on the gap between events.\n    Choose any signals below to practice them. Leave others blank for a surprise. Blind trials randomize all six. Scores stay in this browser.\n  </details>\n  <canvas id=\"sense-sample\" width=\"300\" height=\"300\"></canvas>\n  <button id=\"sense-practice\">Practice</button>\n  <button id=\"sense-start\">Blind trial</button>\n  <button id=\"sense-replay\">Replay</button>\n  <div id=\"sense-message\" role=\"status\"></div>\n  <form id=\"sense-form\"><div id=\"sense-fields\"></div><button id=\"sense-check\">Check all six</button></form>\n  <label>Show in play <input type=\"checkbox\" id=\"sense-enabled\"></label>\n  <button id=\"sense-reset\">Reset this effect</button>\n  </section>\n</dialog>\n\n",
+  "    <button class=\"menuitem\" id=\"menu-senses\">Sense trials &amp; previews</button>\n",
+];
+const stripSensePage = (s) => sensePage.reduce((t, x) => t.replace(x, ""), s);
 export function restorePartTable(b) {
+  b = b.replace(senseSetup, "")
+       .replace("    \"\\n\".join([sense_module, music_js + read(\"game3.js\"), sense_boot]),", '    music_js + read("game3.js"),');
   if (!b.includes("# NF-PART-TABLE-BEGIN")) return b;
   let t = b.replace(/# NF-PART-TABLE-BEGIN[\s\S]*?# NF-PART-TABLE-END\n\n/, "");
   t = t.replace(/# NF-PART-TABLE-WRITE-BEGIN[\s\S]*?# NF-PART-TABLE-WRITE-END\n/, "");
@@ -178,7 +199,7 @@ export async function row14Pins(treeUrl, baseUrl) {
       .replace('  if (desc.section === "parts") row14RenderSection(sec, desc); // ROW14: the parts section\'s own class glyph, shape fill and seam phase\n', "")
       .replace("      if (row.part) d.dataset.part = row.part; // row 14 (EE 4061): the package's own name for the part\n", "");
     const sect = strip(funcBody(game, "ba2AppendSection")) === funcBody(gb, "ba2AppendSection");
-    const normPage = (s) => s.replace(/Nova Fox \(EE\d+\)/, "Nova Fox (EE)");
+    const normPage = (s) => stripSensePage(s).replace(/Nova Fox \(EE\d+\)/, "Nova Fox (EE)"); // PORT-PR40: sense-trials page edits normalized
     const page = normPage(rd(treeUrl, "page3.html")) === normPage(rd(baseUrl, "page3.html"));
     const stamp = (game.match(/NF_SHIP_EE:\d+/g) || []).length === 1 && (gb.match(/NF_SHIP_EE:\d+/g) || []).length === 1;
     notes["PIN-R14-4"] = `producer ${prod}; regions ${regions}; renderer ${sect}; page ${page}; stamp ${stamp}`;

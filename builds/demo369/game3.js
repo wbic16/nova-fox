@@ -16239,6 +16239,7 @@ function row11PortraitFire(kind, now) {
   row11PortraitKind = key;
   const time = row11PortraitTimeFrame(row11PortraitStartedAt, row11PortraitShowings, row11PortraitShownAt, nowMs, typeof epochEE === "function" ? epochEE : null);
   row11RenderPortrait(scent, time);
+  if (typeof signalFoxSense === "function") signalFoxSense(11, { ...scent, fill: Math.min(1, row11PortraitShowings / 12) });
   return scent;
 }
 function row11StepPortrait(now) {
@@ -19916,6 +19917,7 @@ function row88StepFire(now) {
   row88StepAt = Number(now) || 0;
   row88StepLast = frame;
   row88RenderStep(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(88, frame);
   return frame;
 }
 function row88StepGlyph(now) {
@@ -21563,6 +21565,7 @@ function row92SwingFire(m, now) {
   row92SwingAt = Number(now) || 0;
   row92SwingLast = frame;
   row92RenderSwing(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(92, frame);
   return frame;
 }
 function row92StepSwing(now) {
@@ -21642,6 +21645,7 @@ function row93StrikeFire(target, now) {
   row93StrikeAt = Number(now) || 0;
   row93StrikeLast = frame;
   row93RenderStrike(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(93, frame);
   return frame;
 }
 function row93StepStrike(now) {
@@ -21719,6 +21723,7 @@ function row100FoldFire(open) {
   ROW100_SEAMS[100] = (ROW100_SEAMS[100] || 0) + 1;
   row100FoldLast = frame;
   row100RenderFold(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(100, frame);
   return frame;
 }
 function row100StepFold(now) {
@@ -21806,6 +21811,7 @@ function row106TouchFire(now) {
   row106TouchAt = Number(now) || 0;
   row106TouchLast = frame;
   row106RenderTouch(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(106, frame);
   return frame;
 }
 function row106StepTouch(now) {
@@ -21892,6 +21898,7 @@ function row112FallFire(descent, now) {
   row112FallAt = Number(now) || 0;
   row112FallLast = frame;
   row112RenderFall(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(112, frame);
   return frame;
 }
 function row112StepFall(now) {
@@ -21981,6 +21988,7 @@ function row113CrossFire(pullMs, now) {
   row113CrossAt = Number(now) || 0;
   row113CrossLast = frame;
   row113RenderCross(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(113, frame);
   return frame;
 }
 function row113StepCross(now) {
@@ -22068,6 +22076,7 @@ function row119TravelFire(crossings, now) {
   row119TravelAt = Number(now) || 0;
   row119TravelLast = frame;
   row119RenderTravel(frame);
+  if (typeof signalFoxSense === "function") signalFoxSense(119, frame);
   return frame;
 }
 function row119StepTravel(now) {
@@ -24288,6 +24297,7 @@ function row10PortalFire(code, kind, now) {
   row10PortalFrame = frame;
   const time = row10PortalTimeFrame(row10PortalStartedAt, row10PortalCrossings, row10PortalCrossAt, nowMs, typeof epochEE === "function" ? epochEE : null);
   row10RenderPortal(frame, time);
+  if (typeof signalFoxSense === "function") signalFoxSense(10, frame);
   return frame;
 }
 function row10StepPortal(now) {
@@ -27647,7 +27657,7 @@ function panelControls(id) {
     if (newGameArmed) return [$("menu-confirm-yes"), $("menu-confirm-no")];
     return ["menu-newgame", "menu-unstick", "menu-lan", "menu-mp", "menu-autoattack", "menu-extras", "menu-savephext", "menu-merge",
       "menu-keys", "menu-video", "menu-audio", "menu-collect",
-      "menu-board", "menu-realms", "menu-guide", "menu-dial", "menu-ideas", "menu-log", "menu-visualbar", "menu-report", "menu-proving", "menu-world", "menu-console", "menu-speedrun",
+      "menu-board", "menu-realms", "menu-guide", "menu-dial", "menu-ideas", "menu-log", "menu-visualbar", "menu-senses", "menu-report", "menu-proving", "menu-world", "menu-console", "menu-speedrun",
       "menu-feedback", "menu-quit", "menu-close"].map($);
   }
   if (id === "bindings-panel") {
