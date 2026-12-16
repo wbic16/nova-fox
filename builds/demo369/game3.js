@@ -11056,6 +11056,30 @@ function renderCollectBook() {
 // defeat->flux hook exists to ride (gap G1), and none is wired.
 let qgState = loadQuestGiverState(LS.get(QG_LS_KEY, null));
 function persistQuestGivers() { LS.set(QG_LS_KEY, qgState); }
+// PORT-STORYNEXT (EE 4877; STORY-NEXT, EE 3051): the story spine's own
+// record (questgivers.js storyState) — the direction after the first
+// Heart piece. Persisted beside the giver record, cleared by a new
+// game (NEW_GAME_KEYS).
+let storyState = loadStoryState(LS.get(STORY_LS_KEY, null));
+function persistStory() { LS.set(STORY_LS_KEY, storyState); }
+// The handoff rides the slide's landing (the last line of
+// slidersPullCross, after doCross to willow). The pull is armed at the
+// Heart-piece pickup (SLIDE-ON-PICKUP), so the landing carries the
+// piece; the questDone gate keeps any other willow landing silent.
+// Joy hands the quest over on her banter surface (which waits out the
+// arrival toast) and #objective turns to the new direction.
+function storyNextArrive() {
+  if (!storyHandOverFires(storyState, { questDone: !!sub.questDone, realm: state.realm })) return false;
+  storyHandOver(storyState);
+  persistStory();
+  banterSay({ id: "STORY-next-handover", text: storyHandOverText(storyState, keyName(BIND.sandMelt)) });
+  updateObjective();
+  return true;
+}
+// The quest's first step: a melt that flows in Best Willow.
+function storyNoteMelt() {
+  if (storyRecordMelt(storyState, state.realm)) { persistStory(); updateObjective(); }
+}
 const qgMeshes = new Map(); // giver id -> THREE.Group
 let qgNearId = null; // the giver whose range the fox currently stands in
 
@@ -21195,6 +21219,7 @@ function slidersPullCross() {
   toast("The hall lets go. Something in Best Willow has hold of you \u2014 and pulls.", 8000);
   doCross({ type: "realm", realmId: "willow" }, {});
   m4bTouch(27, {}); // M4b (EE 2876): row 27 — the Hall lets go (the exit beat)
+  if (typeof storyNextArrive === "function") storyNextArrive(); // PORT-STORYNEXT (EE 4877): the landing hands over the sand-weaving quest (after the first piece only)
 }
 function slidersPullStep(now) {
   if (state.slidersPull && now >= state.slidersPull.at) slidersPullCross();
@@ -21286,6 +21311,7 @@ function trySandMelt() {
     sfx.meltVoice({ cells: r.changed.length, deltaSum: r.changed.reduce((s, c) => s + c.delta, 0), cap });
     if (typeof xsSandWork !== "undefined") { xsSandWork.meltPresses++; xsSandWork.lastPress = "melt"; } // BA-3: a press made
     noteDiscoveryGlue("exosand-melt", "witnessed");
+    if (typeof storyNoteMelt === "function") storyNoteMelt(); // PORT-STORYNEXT (EE 4877): the sand-weaving quest's first step
     damagePopup("the sand melts — and flows", "#ffb37a");
   } else {
     damagePopup("the sand warms \u2014 but this ground will not flow \u2014 it takes sand under your paws to melt", "#8d99b0");
@@ -25588,6 +25614,8 @@ function guideNotify(kind) {
 }
 function updateObjective() {
   const el = $("objective");
+  const storyLine = storyObjectiveText(storyState, keyName(BIND.sandMelt)); // PORT-STORYNEXT
+  if (storyLine) { el.textContent = storyLine; return; }
   if (sub.questDone) {
     el.textContent = "The map is yours now. Explore.";
     return;
@@ -27792,6 +27820,7 @@ const NEW_GAME_KEYS = [
   "nova-phox-posted", "nova-phox-economy", "nova-phox-eco-outbox",
   "nova-phox-identity", "nova-phox-quest-givers",
   "nova-phox-snapshots", "nova-phox-discovery",
+  "nova-phox-story", // PORT-STORYNEXT (EE 4877)
 ];
 function startNewGame() {
   startingOver = true;
@@ -32376,6 +32405,7 @@ window.NOVA_FOX3 = {
   gridShape75: () => row75GridShapeLast || null, // ROW75 (EE 4193): the So+To+Sm+Ta frame the last landscape/grid edge resolved, readable in play
   gridTime75: () => row75GridTimeLast || null, // ROW75 (EE 4193): the Ti frame -- the landscape grid form's own session record, readable in play
   touchFormVoice69: () => row69FormVoiceLast || null, // ROW69 (EE 4193): the So frame -- the last engage / disengage voice resolved, readable in play
+  storyNext: () => ({ ...storyState, objective: (document.getElementById("objective") || {}).textContent || null }), // PORT-STORYNEXT (EE 4877): the story record + the live objective line, readable in play
   touchFormTouch69: () => row69FormTouchLast || null, // ROW69 (EE 4193): the To frame -- the last engagement's first touch contact resolved, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play
   strikeShape55: (id) => row55StrikeFrameFor(id), // ROW55 (EE 3996): the latest landed-strike Sm+Ta frame for a monster id, readable in play // ROW51 (EE 3987): the latest set Sm+Ta frame, readable in play

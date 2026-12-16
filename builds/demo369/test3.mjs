@@ -26249,5 +26249,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- PORT-STORYNEXT (EE 4877; carries STORY-NEXT, EE 3051): PIN-SN-* --
+// Will, played EE 3046: "storyline needs a direction after the first
+// piece of nova heart". After the first Heart piece, the Sliders
+// landing in Best Willow hands over the sand-weaving quest: Joy's line,
+// #objective, and a tracked story record (nova-phox-story). The pins
+// live in storynext-pins.mjs. They run the played path (pickup -> pull
+// -> landing) through this tree's own code, and run again on pristine
+// demo368, which gets no added file. There every leg pin (1-3) must
+// FAIL by name and the GUARD (pre-piece flow + the shipped slide) must
+// PASS.
+{
+  const { runStoryNext } = await import("./storynext-pins.mjs");
+  const R = await runStoryNext(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runStoryNext(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-SN-1", "PIN-SN-2", "PIN-SN-3"];
+    check("PIN-SN-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (1-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-SN-BG (guard on baseline): pristine demo368 PASSES PIN-SN-G (pre-piece objective lines and the shipped slide are the same on both trees)",
+      !failed.has("PIN-SN-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-SN-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

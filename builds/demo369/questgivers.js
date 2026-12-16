@@ -875,3 +875,73 @@ export function giverObjectiveText(state) {
   }
   return `Objective: ${giver.name} — bring home travelers overdue for Homecoming: ${Math.min(state.progress, giver.target)} of ${giver.target} met`;
 }
+
+// ---------- PORT-STORYNEXT (EE 4877; carries STORY-NEXT, EE 3051) -------
+// Will, played EE 3046: "storyline needs a direction after the first
+// piece of nova heart". Canon: the Nova Heart is in 11 pieces, one per
+// realm, each guarded by that realm's boss. Sliders ruling: after the
+// first piece the fox is pulled to Best Willow and handed a quest to
+// discover sand weaving (the pull is armed at the Heart-piece pickup —
+// SLIDE-ON-PICKUP, shipped). This record is the story spine's own,
+// beside the giver record: not a giver quest, it takes no giver slot
+// and leaves Joy's giver quest untouched. Pure logic, as above.
+export const STORY_LS_KEY = "nova-phox-story";
+export const HEART_PIECES_TOTAL = 11; // canon: one piece per realm
+export const STORY_QUEST_SAND_WEAVING = "sand-weaving";
+// The tracked steps: "find-sand" is the handed first step (DERIVED
+// D-SN-4: a melt that flows in Best Willow, the shipped melt verb);
+// "weave" is where this scope ends (the weaving verb is not built).
+export const STORY_STEPS = ["find-sand", "weave"];
+export function newStoryState() {
+  return { pieces: 0, quest: null, step: null };
+}
+export function loadStoryState(raw) {
+  const st = newStoryState();
+  if (!raw || typeof raw !== "object") return st;
+  if (Number.isFinite(raw.pieces)) st.pieces = Math.max(0, Math.min(HEART_PIECES_TOTAL, Math.floor(raw.pieces)));
+  if (raw.quest === STORY_QUEST_SAND_WEAVING) {
+    st.quest = raw.quest;
+    st.step = STORY_STEPS.includes(raw.step) ? raw.step : STORY_STEPS[0];
+    st.pieces = Math.max(1, st.pieces); // a handed quest means the first piece was taken
+  }
+  return st;
+}
+// The handoff's trigger: the first piece taken (questDone) AND the fox
+// landed in Best Willow. Before the piece nothing fires (pre-piece play
+// stays as shipped); a second landing never re-hands.
+export function storyHandOverFires(st, gate) {
+  if (!st || !gate) return false;
+  if (!gate.questDone) return false;
+  if (gate.realm !== "willow") return false;
+  return st.quest === null;
+}
+export function storyHandOver(st) {
+  st.pieces = Math.max(1, st.pieces);
+  st.quest = STORY_QUEST_SAND_WEAVING;
+  st.step = STORY_STEPS[0];
+  return st;
+}
+// The first step completes on a melt that flows in Best Willow.
+export function storyRecordMelt(st, realmId) {
+  if (!st || st.quest !== STORY_QUEST_SAND_WEAVING || st.step !== "find-sand") return false;
+  if (realmId !== "willow") return false;
+  st.step = "weave";
+  return true;
+}
+// Joy's handoff line (her banter surface, at the landing). DERIVED
+// D-SN-1 (Joy is the hand), D-SN-2 (the weaving is the way to the next
+// piece), D-SN-5 ("keeper" for the canon's boss).
+export function storyHandOverText(st, meltKey) {
+  const n = Math.max(1, st ? st.pieces : 1);
+  return `One piece of the Nova Heart is yours, Fox — ${n} of ${HEART_PIECES_TOTAL}. There is one in every realm, and each realm's keeper guards its own. Best Willow pulled you here: its sand can be woven, and the weaving is your way to the next piece. Find sand here and melt it [${meltKey}].`;
+}
+// The objective line after the slide: where (Best Willow), what for
+// (sand weaving, toward the next piece), and the 11-piece count.
+export function storyObjectiveText(st, meltKey) {
+  if (!st || st.quest !== STORY_QUEST_SAND_WEAVING) return null;
+  const count = `Heart ${Math.max(1, st.pieces)} of ${HEART_PIECES_TOTAL}`;
+  if (st.step === "find-sand") {
+    return `Objective: Joy — in Best Willow, find sand and melt it [${meltKey}] to discover sand weaving, the way to the next Heart piece · ${count}`;
+  }
+  return `Objective: Joy — Best Willow's sand flows: sand weaving is next, the way to the next Heart piece · ${count}`;
+}
