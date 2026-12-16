@@ -26249,5 +26249,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW121SOTATI (EE 4759): PIN-R121-* -- Graphics #6, portal frames
+// (the Workshop viewport-pane identity, row 121): the pane-use act's
+// own sound, shape and time, pre-registered. Pins live in
+// row121sotati-pins.mjs; on pristine demo368 every leg pin (0-3) must
+// FAIL by name and the GUARD must PASS.
+{
+  const { runRow121 } = await import("./row121sotati-pins.mjs");
+  const R = await runRow121(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow121(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R121-0", "PIN-R121-1", "PIN-R121-2", "PIN-R121-3"];
+    check("PIN-R121-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R121-BG (guard on baseline): pristine demo368 PASSES PIN-R121-G (the shipped viewport panes are the same on both trees)",
+      !failed.has("PIN-R121-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R121-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
