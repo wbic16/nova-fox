@@ -70039,7 +70039,7 @@ const M4_ROWS = {
   120: { fam: "M4-F4", feature: "F-GAME-144 music flows with events", seam: null, why: "design-named weak: no downbeat-contact event distinct from the events' own seams" },
   7: { fam: "M4-F4", feature: "Music wiring MW-1..MW-4", seam: null, why: "design-named weak: wiring has no contact event of its own" },
   63: { fam: "M4-F4", feature: "F-GAME-105 dance emote", seam: null, why: "the dance has a start (tryDance) and an end (walking off) but no per-step event; stepping rhythm would be invented" },
-  90: { fam: "M4-F5", feature: "Nova Wiki player surface", seam: null, why: "no Nova Wiki player panel open/close site found in game3.js; the wiki opens as an external tab" },
+  90: { fam: "M4-F5", feature: "Nova Wiki player surface", action: "A4", mat: "blockname:WOOD", force: 0.4, seam: "handleFKey case \"wiki\": the wiki open contact (ROW90, EE 4747; DERIVED: panel surface M2, the M4-F5 panel idiom)" },
   99: { fam: "M4-F5", feature: "F-GAME-129 text density cut", seam: null, why: "no scroll/tap event on a text surface" },
   114: { fam: "M4-F5", feature: "F-GAME-138 text 40% larger", seam: null, why: "no scroll/tap event on a text surface" },
   106: { fam: "M4-F5", feature: "F-GAME-131 phone screen busyness", seam: null, why: "the touch-row buttons carry only Q3's press uiSound; no distinct touch-row contact site separable from it" },
@@ -78878,6 +78878,67 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
     edges: e + r, phase, seamMs: ROW75_TICK_MS };
 }
 // ROW75SOTOSMTATI-END
+
+// ROW90TOSMTATI-BEGIN
+// ---------- ROW 90 (EE 4747): the Nova Wiki player surface -- the
+// missing touch->sound (To), smell->colour (Sm), taste->shape (Ta)
+// and TIME (Ti) legs. Census (EE 3080, PACKET-5): Si the F1 entry
+// (fkeys F1 "Opens Nova Wiki", the #help line) opens an EXTERNAL
+// tab -- thin; So m5Seam(90, "ui", "open") at the open act in
+// handleFKey's case "wiki"; To M4_ROWS[90] seam:null ("the wiki
+// opens as an external tab"); Sm/Ta/Ti nothing.
+//   The open act: case "wiki" in handleFKey (the F1 press). The
+//   game cannot draw on the external tab, so every leg lands on a
+//   game-owned surface at the open: the wiki90 mark beside #comms,
+//   which the player sees at the open and on returning to the game.
+//   To -- M4_ROWS[90] is now seamed in the M4-F5 UI-panel idiom the
+//   table already codifies (rows 100 / 115 / 116 / 85 / 126: A4
+//   placement, mat "blockname:WOOD" -- DERIVED: panel surface M2,
+//   force 0.4): the wiki is a panel of pages opened; m4Touch(90)
+//   fires at the open, before the tab is taken, counted in m4Rows.
+//   Sm -- the same surface through GROK-1B's block table:
+//   scentClassForBlock("WOOD") = S-GROWTH, hex from SCENT_CLASSES,
+//   state classes refused. Touch and smell agree on the panel's
+//   stuff (the Row 100 derivation: a panel's codified material
+//   names its scent).
+//   Ta -- the panel's own resolver entry: shapeRecipe("block") ->
+//   ANGULAR / cube, verb FILL; its measure the wiki's own -- the
+//   opens this visit, one twelfth each (full at twelve).
+//   Ti -- the open's own carried presentation: the mark rises in
+//   twelve stages of ROW90_STAGE_MS 250 ms of SEEN time (the frame
+//   loop's own dt, which stops while the wiki's tab hides the game
+//   -- so the presentation waits for the player and plays when they
+//   come back), holds ROW90_HOLD_STAGES 4 stages, then leaves
+//   (ROW90_SHOW_MS 4000 seen). DERIVED: named design values. Stepped
+//   by row90StepWiki in animate(); never a delay of the open itself.
+// Pure: callers supply the counts and the seen time.
+const ROW90_TOSMTATI = { row: 90, legs: "To+Sm+Ta+Ti",
+  site: "the wiki open act: handleFKey case \"wiki\" (F1) sounds m4Touch(90) and calls row90WikiOpen beside the shipped m5Seam(90) and window.open; row90StepWiki in animate() carries the wiki90 mark beside #comms -- S-GROWTH, the panel cube filling by opens, risen in twelve stages of seen time" };
+const ROW90_BLOCK = "WOOD"; // the M4-F5 panel surface (M4_ROWS rows 100/115/116/85/126: blockname:WOOD, DERIVED panel surface M2)
+const ROW90_STAGES = 12;
+const ROW90_STAGE_MS = 250;
+const ROW90_HOLD_STAGES = 4;
+const ROW90_SHOW_MS = (ROW90_STAGES + ROW90_HOLD_STAGES) * ROW90_STAGE_MS; // 4000 ms of seen time
+function row90WikiScentClass() {
+  const cls = scentClassForBlock(ROW90_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row90WikiFrame(opens, seenMs) {
+  const n = Math.floor(Number(opens)), t = Number(seenMs);
+  if (!Number.isFinite(n) || n < 1 || !Number.isFinite(t) || t < 0) return null;
+  const cls = row90WikiScentClass();
+  if (!cls) return null;
+  const rec = shapeRecipe("block");
+  const twelfths = Math.min(ROW90_STAGES, n);
+  const cr = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive || !cr) return null;
+  const stage = Math.max(0, Math.min(ROW90_STAGES, Math.floor(t / ROW90_STAGE_MS)));
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, block: ROW90_BLOCK,
+    opens: n, twelfths, fill: cr.fill, stage, shown: cr.fill * stage / ROW90_STAGES,
+    done: t >= ROW90_SHOW_MS, seamMs: ROW90_SHOW_MS };
+}
+// ROW90TOSMTATI-END
 
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
@@ -93914,6 +93975,74 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW90-RUNTIME-BEGIN
+// ROW 90 (EE 4747): the wiki open, carried on the game's own
+// surface. row90WikiOpen is called in handleFKey's case "wiki" (the
+// F1 open act); it counts the open and starts the presentation at
+// zero seen time. row90StepWiki(now, dt) rides animate() beside
+// row69StepForm, adding the frame's own dt (animate does not run
+// while the tab is hidden, so only seen time counts) and drawing
+// the wiki90 mark in #bottombar beside #comms: a cube outline in
+// the S-GROWTH accent (scentUiAccent, <= 0.35) whose fill shows the
+// opens measure risen stage by stage, with the line "Nova Wiki --
+// opened n" (dataset shapeFamily / shapeVerb / primitive /
+// twelfths / scentClass / stage). Removed when done. Frame:
+// row90WikiLast; hook wiki90.
+var row90Opens = 0, row90SeenMs = null, row90WikiLast, row90Mark = null;
+function row90WikiOpen(now) {
+  row90Opens++;
+  row90SeenMs = 0;
+  return row90Opens;
+}
+function row90StepWiki(now, dt) {
+  if (row90SeenMs === null) return null;
+  row90SeenMs += Math.max(0, Number(dt) || 0) * 1000;
+  const f = row90WikiFrame(row90Opens, row90SeenMs);
+  row90WikiLast = f;
+  if (typeof document === "undefined") return f;
+  if (!f || f.done) {
+    if (row90Mark && row90Mark.parentNode) row90Mark.parentNode.removeChild(row90Mark);
+    row90Mark = null; row90SeenMs = null;
+    return f;
+  }
+  const host = typeof $ === "function" ? $("bottombar") : null;
+  const comms = typeof $ === "function" ? $("comms") : null;
+  if (!host || !host.insertBefore) return f;
+  let m = row90Mark;
+  if (!m || m.parentNode !== host) {
+    m = document.createElement("div");
+    m.className = "wiki90-mark";
+    m.style.cssText = "display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;pointer-events:none;";
+    const box = document.createElement("div");
+    box.className = "wiki90-box";
+    box.style.cssText = "position:relative;width:18px;height:18px;border:1px solid transparent;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "wiki90-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    box.appendChild(fillEl);
+    m.appendChild(box);
+    const t = document.createElement("span");
+    t.className = "wiki90-line";
+    t.style.cssText = "font-size:calc(11px * var(--nf-text));color:#c9efff;";
+    m.appendChild(t);
+    host.insertBefore(m, comms && comms.parentNode === host ? comms.nextSibling : host.firstChild);
+    row90Mark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  const box = m.querySelector ? m.querySelector(".wiki90-box") : null;
+  if (box) {
+    if (acc) box.style.borderColor = acc;
+    box.dataset.shapeFamily = f.family; box.dataset.shapeVerb = f.verb; box.dataset.primitive = f.primitive;
+    box.dataset.twelfths = String(f.twelfths); box.dataset.scentClass = f.scentClass; box.dataset.stage = String(f.stage);
+    const fillEl = box.querySelector(".wiki90-fill");
+    if (fillEl) { if (acc) fillEl.style.background = acc; fillEl.style.height = `${Math.round(f.shown * 100)}%`; }
+  }
+  const t = m.querySelector ? m.querySelector(".wiki90-line") : null;
+  if (t) t.textContent = `Nova Wiki — opened ${f.opens}`;
+  return f;
+}
+// ROW90-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -99285,7 +99414,7 @@ function handleFKey(action, e) {
   if (e && e.repeat && action !== "uismaller" && action !== "uibigger" &&
       action !== "lookback") return;
   switch (action) {
-    case "wiki": m5Seam(90, "ui", "open"); window.open(WIKI_URL, "_blank", "noopener"); break; // M5 (EE 2869) row 90: the wiki surface opens in the Q3 panel voice, at the open act
+    case "wiki": m5Seam(90, "ui", "open"); m4Touch(90, {}); row90WikiOpen(performance.now()); window.open(WIKI_URL, "_blank", "noopener"); break; // M5 (EE 2869) row 90: the wiki surface opens in the Q3 panel voice, at the open act
     case "debug": toggleDebugInfo(); break;
     case "view": toggleViewMode(); break;
     case "lookback": lookBackHeld = true; break;
@@ -100375,6 +100504,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row90StepWiki(now, dt); // ROW90 (EE 4747): the wiki open's mark rises in its own stages of seen time
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -101980,6 +102110,7 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  wiki90: () => row90WikiLast || null, // ROW90 (EE 4747): the wiki open's frame, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
