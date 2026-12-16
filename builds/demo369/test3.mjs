@@ -26249,5 +26249,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW70SMTATI (EE 4763): PIN-R70-* -- the historic-variants registry
+// regeneration (row 70): the regenerated registry's own smell->colour,
+// taste->shape and TIME on the splash, pre-registered. Pins live in
+// row70smtati-pins.mjs; on pristine demo368 every leg pin (0-3) must
+// FAIL by name and the GUARD must PASS.
+{
+  const { runRow70 } = await import("./row70smtati-pins.mjs");
+  const R = await runRow70(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow70(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R70-0", "PIN-R70-1", "PIN-R70-2", "PIN-R70-3"];
+    check("PIN-R70-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R70-BG (guard on baseline): pristine demo368 PASSES PIN-R70-G (the shipped registry surface is the same on both trees)",
+      !failed.has("PIN-R70-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R70-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
