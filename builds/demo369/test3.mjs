@@ -26249,5 +26249,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW101-SOTOTA (EE 4764): PIN-R101-* -- Graphics #1, realm
+// palettes (row 101): sound, touch->sound and taste->shape keyed to
+// the palette record where applyRealmPalette applies it,
+// pre-registered ---
+// The pins live in row101sotota-pins.mjs (the
+// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-5) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow101SoToTa } = await import("./row101sotota-pins.mjs");
+  const R = await runRow101SoToTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow101SoToTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R101-0", "PIN-R101-1", "PIN-R101-2", "PIN-R101-3", "PIN-R101-4", "PIN-R101-5"];
+    check("PIN-R101-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-5)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R101-BG (guard on baseline): pristine demo368 PASSES PIN-R101-G (the palette record, its phased light and the null M4 record are the same on both trees)",
+      !failed.has("PIN-R101-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R101-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
