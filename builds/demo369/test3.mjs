@@ -26249,5 +26249,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW5-SMTA (EE 4769): PIN-R5SMTA-* -- World geometry wg7+wg8+wg9
+// (row 5): each gummy bear's own ring -- its candy's GROK-1B hue class
+// (Sm) and a ROUND FILL of its wander from home in twelfths of the
+// leash (Ta), pre-registered ---
+// The pins live in row5smta-pins.mjs (the
+// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-3) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow5SmTa } = await import("./row5smta-pins.mjs");
+  const R = await runRow5SmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow5SmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R5SMTA-0", "PIN-R5SMTA-1", "PIN-R5SMTA-2", "PIN-R5SMTA-3"];
+    check("PIN-R5SMTA-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R5SMTA-BG (guard on baseline): pristine demo368 PASSES PIN-R5SMTA-G (the gummy records, their tick, mesh motion and candy lean, and the muffin's legs are the same on both trees)",
+      !failed.has("PIN-R5SMTA-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R5SMTA-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
