@@ -7209,17 +7209,9 @@ const BEAT_LINES = {
 };
 
 // ---------- persistence helpers --------------------------------------------
-const LS = {
-  get(k, d) {
-    try {
-      const v = localStorage.getItem(k);
-      return v === null ? d : JSON.parse(v);
-    } catch (e) { return d; }
-  },
-  set(k, v) {
-    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ }
-  },
-};
+// EXTRACT-2 (EE 4875): the store is the engine's (persistence.js
+// PERSIST-ENGINE: persistStore); the game names only its storage.
+const LS = persistStore(() => localStorage);
 const playerName = LS.get("nova-phox-name", null) || (() => {
   const n = "fox-" + Math.floor(1000 + Math.random() * 9000);
   LS.set("nova-phox-name", n);
@@ -12705,21 +12697,25 @@ function todayStr() {
 }
 // Local standings: your own best and your daily results, kept on
 // this machine and mirrored into the inscription physics above.
-const standings = LS.get("nova-phox-standings", { best: 0, daily: {} });
-// EE 4259: startNewGame() sets this before wiping, so no standings
-// writer firing in the removeItem -> unload window (the standing
-// 5 s interval, syncHud, a late save) can resurrect the wiped key
-// with the old in-memory record. See diag-menu-b415-ee4256.
-let startingOver = false;
+// EXTRACT-2 (EE 4875): the record and its race guard are the engine's
+// (persistStandings); the game supplies the key, the fresh record and
+// how a score is recorded. EE 4259: startNewGame() disarms the record
+// before wiping, so no standings writer firing in the removeItem ->
+// unload window (the standing 5 s interval, syncHud, a late save) can
+// resurrect the wiped key with the old in-memory record. See
+// diag-menu-b415-ee4256.
+const STANDINGS_KEY = "nova-phox-standings";
+const standingsStore = persistStandings(LS, STANDINGS_KEY, { best: 0, daily: {} });
+const standings = standingsStore.record;
 function recordStandings() {
-  if (startingOver) return;
-  const score = totalScore(sub);
-  if (score > standings.best) standings.best = score;
-  const today = todayStr();
-  if (sub.dailyClaimed.has(today)) {
-    standings.daily[today] = { claimed: true, score };
-  }
-  LS.set("nova-phox-standings", standings);
+  standingsStore.update((rec) => {
+    const score = totalScore(sub);
+    if (score > rec.best) rec.best = score;
+    const today = todayStr();
+    if (sub.dailyClaimed.has(today)) {
+      rec.daily[today] = { claimed: true, score };
+    }
+  });
 }
 
 // ---------- textures: a small hand-drawn atlas ----------------------------
@@ -27526,6 +27522,27 @@ function downloadLocalSave() {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   saveNote("Saved. The copy holds your name, your record, your purse, and every waiting mark. You can load it from this panel on any machine.");
 }
+// EXTRACT-2 (EE 4875): what a save copy restores is the game's fact —
+// this plan, in this order; persistRestore (persistence.js) is the
+// machinery that writes it.
+const SAVE_RESTORE_PLAN = [
+  ["nova-phox-name", (data) => data.name || playerName],
+  [STANDINGS_KEY, (data) => data.standings],
+  ["nova-phox-outbox", (data) => data.outbox],
+  ["nova-phox-outbox-folded", (data) => (Array.isArray(data.folded) ? data.folded : [])],
+  ["nova-phox-outbox-dropped", (data) => (Number.isFinite(data.dropped) ? data.dropped : 0)],
+  ["nova-phox-posted", (data) => (Number.isFinite(data.posted) ? data.posted : -1)],
+  // v3 copies carry the purse; a v2 copy simply starts one fresh.
+  ["nova-phox-economy", (data) => loadEconomyState(data.economy), (data) => !!data.economy],
+  ["nova-phox-eco-outbox", (data) => (Array.isArray(data.ecoOutbox) ? data.ecoOutbox : [])],
+  // A copy's form passes the loader's gate before it is
+  // worn: over the ceiling, unparseable, or unfit, and the
+  // copy simply carries no form (v2/v3-era copies predate it).
+  ["nova-phox-form", (data) => loadFormState(data.form || null)],
+  ["nova-phox-idea-outbox", (data) => (Array.isArray(data.ideaOutbox) ? data.ideaOutbox : [])],
+  ["nova-phox-snapshots", (data) => (Array.isArray(data.snapshots) ? data.snapshots : [])],
+  ["nova-phox-discovery", (data) => loadDiscoveryState(data.discovery || null)],
+];
 function loadLocalSave(file) {
   const reader = new FileReader();
   reader.onload = () => {
@@ -27534,22 +27551,7 @@ function loadLocalSave(file) {
       if (data.kind !== "nova-phox-save" || !data.standings || !Array.isArray(data.outbox)) {
         throw new Error("not a nova-phox save");
       }
-      LS.set("nova-phox-name", data.name || playerName);
-      LS.set("nova-phox-standings", data.standings);
-      LS.set("nova-phox-outbox", data.outbox);
-      LS.set("nova-phox-outbox-folded", Array.isArray(data.folded) ? data.folded : []);
-      LS.set("nova-phox-outbox-dropped", Number.isFinite(data.dropped) ? data.dropped : 0);
-      LS.set("nova-phox-posted", Number.isFinite(data.posted) ? data.posted : -1);
-      // v3 copies carry the purse; a v2 copy simply starts one fresh.
-      if (data.economy) LS.set("nova-phox-economy", loadEconomyState(data.economy));
-      LS.set("nova-phox-eco-outbox", Array.isArray(data.ecoOutbox) ? data.ecoOutbox : []);
-      // A copy's form passes the loader's gate before it is
-      // worn: over the ceiling, unparseable, or unfit, and the
-      // copy simply carries no form (v2/v3-era copies predate it).
-      LS.set("nova-phox-form", loadFormState(data.form || null));
-      LS.set("nova-phox-idea-outbox", Array.isArray(data.ideaOutbox) ? data.ideaOutbox : []);
-      LS.set("nova-phox-snapshots", Array.isArray(data.snapshots) ? data.snapshots : []);
-      LS.set("nova-phox-discovery", loadDiscoveryState(data.discovery || null));
+      persistRestore(LS, data, SAVE_RESTORE_PLAN); // EXTRACT-2: the engine writes the copy back, in the plan's order
       location.reload();
     } catch (e) {
       saveNote("that file is not a Nova Phox save copy — nothing was loaded.");
@@ -27794,12 +27796,9 @@ const NEW_GAME_KEYS = [
   "nova-phox-snapshots", "nova-phox-discovery",
 ];
 function startNewGame() {
-  startingOver = true;
-  standings.best = 0;
-  standings.daily = {};
-  for (const k of NEW_GAME_KEYS) {
-    try { localStorage.removeItem(k); } catch (e) { /* private mode */ }
-  }
+  // EXTRACT-2: disarm (and zero) the record first, then the engine's wipe.
+  standingsStore.disarm((rec) => { rec.best = 0; rec.daily = {}; });
+  persistWipe(() => localStorage, NEW_GAME_KEYS);
   location.reload();
 }
 
@@ -29738,7 +29737,7 @@ function saveGameNow() {
   // run together — plus the standings and the layer's own stores.
   persistEco(); persistIdentity(); persistSnapshots(); persistDiscovery();
   persistOutbox(); persistEcoOutbox(); persistIdeaOutbox(); persistChatOutbox();
-  if (!startingOver) LS.set("nova-phox-standings", standings);
+  standingsStore.write(); // EXTRACT-2: the engine's guarded write — a no-op once a start-over has disarmed the record
   saveBindings(); saveSettings(); saveCtlPrefs(); persistBar(); persistPod();
   toast("Saved — your record is written on this machine.", 2400);
   renderSaveState();
