@@ -26249,5 +26249,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW126-SOSMTA (EE 4760): PIN-R126-* -- Gameplay #3, the mouse
+// auto-capture cut leg (row 126): the hold's lock and release voices
+// (So), its WOOD class (Sm) and its ANGULAR FILL with stillness toward
+// the 750 ms cut (Ta), pre-registered ---
+// The pins live in row126sosmta-pins.mjs (the
+// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-4) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow126SoSmTa } = await import("./row126sosmta-pins.mjs");
+  const R = await runRow126SoSmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow126SoSmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R126-0", "PIN-R126-1", "PIN-R126-2", "PIN-R126-3", "PIN-R126-4"];
+    check("PIN-R126-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R126-BG (guard on baseline): pristine demo368 PASSES PIN-R126-G (the auto-capture lock, its stillness release, its touch and the capture edge's seams are the same on both trees)",
+      !failed.has("PIN-R126-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R126-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
