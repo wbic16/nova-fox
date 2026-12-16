@@ -77452,6 +77452,100 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW97SOTOSMTA-BEGIN
+// ---------- ROW 97 (EE 4748): F-GAME-127 enemies walk, never
+// teleport -- the missing sound (So), touch->sound (To), smell->color
+// (Sm) and taste->shape (Ta) legs, keyed to ONE event: an enemy's
+// step in its continuous walk. Census (PACKET-5, demo333): Si/Ti
+// stand -- syncMonsterMeshes sets each mesh to the interpolated
+// position every frame (interpMonsterPos at monsterRenderAlpha,
+// MONSTER_TICK_MS 650; a displacement over MONSTER_SNAP_CELLS 2.0 is
+// a re-placement, never locomotion). That interpolation is untouched
+// and only READ here; world.js is not edited. M4_ROWS[97] stays
+// seam:null ("enemy steps are a per-frame pose, with no step-contact
+// event") -- this row seams itself with its own record ROW97_TOUCH
+// (the Row 7/24/37/63/68/86 own-record precedent).
+//   The step: the distance the body actually walks along its
+//   interpolated path, frame to frame, accumulates; each time it
+//   crosses ROW97_STRIDE_CELLS (1 cell, the grid unit the walk
+//   crosses) the walker takes a step. A frame jump over
+//   MONSTER_SNAP_CELLS is a re-placement (spawn, rift carry), not a
+//   step: it is never counted. The wisp (stationary) and the
+//   guardian (whose stride already sounds through the shipped
+//   captainPegStrike, his own seam) are not this row's walkers.
+//   So -- the walker's own footfall: a short burst through the
+//   shipped kit.noise filtered at its OWN body's material
+//   (materialForKind -> IMPACT_MATERIALS filterType, baseFreq / 2),
+//   with the A8 step envelope's decay x 2; level by the scent
+//   distance ramp (scentRamp) so a far walker is quiet and one past
+//   48 blocks is silent. Counted in sfx.stats.footfalls97.
+//   To -- the shipped step envelope A8 on the GROUND it steps on
+//   (materialForBlockName of the block under the walker), force
+//   0.15 + 0.2 x ramp. Counted in sfx.stats.r97StepTouches.
+//   One voice per ROW97_VOICE_GAP_MS across all walkers (a pack
+//   is a patter, never a roar); every step still draws its mark.
+//   Sm -- the walker's kind, scentClassFor(kind) through GROK-1B;
+//   state-marked refused; hex only from SCENT_CLASSES. Drawn as the
+//   step mark it leaves on the ground (not its M3 halo) at the
+//   SCENT_UI_ALPHA_MAX cap, fading over ROW97_MARK_MS.
+//   Ta -- shapeRecipe("monster:" + kind) -> family BEAST with the
+//   kind's own silhouette key; verb FILL: the steps of the current
+//   walk in twelfths (1 on the first step after a rest of
+//   ROW97_REST_MS, up to 12); the step mark is a ring whose arc
+//   sweeps twelfths/12 of a turn -- a walk building up fills its
+//   prints.
+// Pure: no DOM, no THREE, no clock read.
+const ROW97_SOTOSMTA = { row: 97, legs: "So+To+Sm+Ta",
+  site: "syncMonsterMeshes: right after the mesh takes its interpolated position (ip127, F-GAME-127), row97StepWalk accumulates the distance walked along it; each ROW97_STRIDE_CELLS crossed (never a MONSTER_SNAP_CELLS re-placement) is a step: the footfall on the walker's body material (So), the A8 touch on the ground it steps on (To), and a step mark in its kind's class (Sm) whose ring FILLs with the walk's steps in twelfths (Ta)" };
+const ROW97_TOUCH = { row: 97, action: "A8", forceMin: 0.15, forceSpan: 0.2 }; // the shipped step envelope (M4's DERIVED E-STEP)
+const ROW97_STRIDE_CELLS = 1;     // DERIVED: one grid cell (2 blocks) per step -- the unit the walk crosses
+const ROW97_REST_MS = 1300;       // DERIVED: 2 x MONSTER_TICK_MS -- two ticks without a step is a rest; the next step starts a new walk
+const ROW97_MARK_MS = 1300;       // DERIVED: a print lasts two ticks
+const ROW97_VOICE_GAP_MS = 120;   // DERIVED: at most one footfall voice per 120 ms across all walkers
+function row97Walks(kind) {
+  return typeof kind === "string" && kind !== "wisp" && kind !== "guardian" && !!shapeRecipe("monster:" + kind, {});
+}
+function row97Advance(prev, cur, snapCells) {
+  if (!prev || !cur) return null;
+  const d = Math.hypot(Number(cur.px) - Number(prev.px), Number(cur.py) - Number(prev.py));
+  if (!isFinite(d) || d > snapCells) return null; // a re-placement is not a step
+  return d;
+}
+function row97Accumulate(acc, d) {
+  const a = (Number(acc) || 0) + (Number(d) || 0);
+  if (a < ROW97_STRIDE_CELLS) return { acc: a, stepped: false };
+  return { acc: a % ROW97_STRIDE_CELLS, stepped: true };
+}
+function row97StepFrame(kind, groundName, steps, ramp) {
+  if (!row97Walks(kind)) return null;
+  const rec = shapeRecipe("monster:" + kind, {});
+  const r = Math.max(0, Math.min(1, Number(ramp) || 0));
+  const n = Math.max(1, Math.floor(Number(steps) || 1));
+  const twelfths = Math.min(12, n);
+  let cls = scentClassFor(kind);
+  if (cls && (!Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state)) cls = null;
+  const body = materialForKind(kind), bm = IMPACT_MATERIALS[body];
+  return { row: 97, kind, classId: "monster:" + kind, family: rec.family, silhouetteKey: rec.silhouetteKey || null, verb: "FILL",
+    steps: n, twelfths, sweep: 2 * Math.PI * twelfths / 12, ramp: r,
+    scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null, alpha: cls ? SCENT_UI_ALPHA_MAX : 0,
+    bodyMaterial: body, footfall: { freq: bm.baseFreq / 2, type: bm.filterType, peak: 0.06 * r, decay: IMPACT_ACTIONS.A8.decay * 2 },
+    ground: typeof groundName === "string" ? groundName : "", groundMaterial: materialForBlockName(groundName),
+    force: ROW97_TOUCH.forceMin + ROW97_TOUCH.forceSpan * r };
+}
+function playRow97Footfall(kit, f) {
+  if (!kit || typeof kit.noise !== "function" || !f || !(f.ramp > 0)) return null;
+  kit.noise({ peak: f.footfall.peak, decay: f.footfall.decay, freq: f.footfall.freq, type: f.footfall.type });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.footfalls97 = (kit.stats.footfalls97 || 0) + 1;
+  return f.footfall.freq;
+}
+function playRow97Touch(kit, f) {
+  if (!kit || typeof kit.impactSound !== "function" || !f || !(f.ramp > 0)) return null;
+  const r = kit.impactSound(f.groundMaterial, ROW97_TOUCH.action, f.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r97StepTouches = (kit.stats.r97StepTouches || 0) + 1;
+  return r;
+}
+// ROW97SOTOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -87506,8 +87600,79 @@ function syncSmallOne(m, mesh, now, dt) {
   }
 }
 
+// ROW97-RUNTIME-BEGIN
+// ROW 97 (EE 4748): the walk's steps, read off the interpolated
+// position each frame (row97StepWalk, beside the mesh's position
+// set in syncMonsterMeshes) and the prints they leave (row97StepMarks,
+// at the head of syncMonsterMeshes). Session memory only; the
+// interpolation is read, never written. Frames recorded in
+// row97WalkLast (walkStep97 hook).
+var row97WalkLast = null;
+const row97Marks = []; // { mesh, at }
+const row97RingGeo = new Map(); // twelfths -> shared ring geometry
+const ROW97_MARK_CAP = 24;
+let row97LastVoiceAt = -Infinity;
+function row97GroundName(realmId, p) {
+  try {
+    const id = baseBlockAt(sub, realmId, Math.floor(p.x), Math.floor(p.y) - 1, Math.floor(p.z));
+    return Object.keys(BLOCK).find((k) => BLOCK[k] === id) || "";
+  } catch (e) { return ""; }
+}
+function row97StepWalk(m, mesh, ip, p, now) {
+  if (!row97Walks(m.kind)) return null;
+  const u = mesh.userData;
+  const prev = u.row97Prev;
+  u.row97Prev = { px: ip.px, py: ip.py };
+  if (!prev) { u.row97Acc = 0; u.row97Steps = 0; u.row97LastStepAt = -Infinity; return null; }
+  const d = row97Advance(prev, ip, MONSTER_SNAP_CELLS);
+  if (d === null) { u.row97Acc = 0; return null; } // re-placed: the walk starts over from here
+  const st = row97Accumulate(u.row97Acc, d);
+  u.row97Acc = st.acc;
+  if (!st.stepped) return null;
+  u.row97Steps = now - u.row97LastStepAt > ROW97_REST_MS ? 1 : (u.row97Steps || 0) + 1;
+  u.row97LastStepAt = now;
+  const ramp = scentRamp(Math.hypot(p.x - state.pos.x, p.z - state.pos.z));
+  const f = row97StepFrame(m.kind, row97GroundName(m.realmId, p), u.row97Steps, ramp);
+  if (!f) return null;
+  if (f.ramp > 0 && now - row97LastVoiceAt >= ROW97_VOICE_GAP_MS) {
+    row97LastVoiceAt = now;
+    const kit = typeof sfx !== "undefined" ? sfx : null;
+    playRow97Footfall(kit, f);
+    playRow97Touch(kit, f);
+  }
+  if (f.ramp > 0 && f.hex !== null) row97DropMark(f, p, now);
+  row97WalkLast = f;
+  return f;
+}
+function row97DropMark(f, p, now) {
+  let geo = row97RingGeo.get(f.twelfths);
+  if (!geo) { geo = new THREE.RingGeometry(0.16, 0.3, 12, 1, 0, f.sweep); row97RingGeo.set(f.twelfths, geo); }
+  let mk;
+  if (row97Marks.length >= ROW97_MARK_CAP) { mk = row97Marks.shift(); mk.mesh.geometry = geo; }
+  else {
+    mk = { mesh: new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })) };
+    mk.mesh.rotation.x = -Math.PI / 2;
+    scene.add(mk.mesh);
+  }
+  mk.mesh.material.color.setHex(f.hex);
+  mk.mesh.material.opacity = f.alpha;
+  mk.mesh.position.set(p.x, p.y + 0.03, p.z);
+  mk.mesh.visible = true;
+  mk.at = now; mk.alpha = f.alpha;
+  row97Marks.push(mk);
+}
+function row97StepMarks(now) {
+  for (const mk of row97Marks) {
+    const age = now - mk.at;
+    if (age >= ROW97_MARK_MS) { mk.mesh.visible = false; continue; }
+    mk.mesh.material.opacity = mk.alpha * (1 - age / ROW97_MARK_MS);
+  }
+}
+// ROW97-RUNTIME-END
+
 function syncMonsterMeshes(dt) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
+  row97StepMarks(performance.now()); // ROW97 (EE 4748): the walkers' prints fade
   clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
   const seen = new Set();
   const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
@@ -87702,6 +87867,7 @@ function syncMonsterMeshes(dt) {
       const p = monsterWorldPosAt(m, ip127.px * 2 + 1, ip127.py * 2 + 1);
       const target3 = new THREE.Vector3(p.x, p.y, p.z);
       mesh.position.set(target3.x, target3.y, target3.z); // F-GAME-127: the interpolated base, set directly — the old exponential chase is REMOVED for base position (replaced, not stacked); every pose offset below composes on this base
+      row97StepWalk(m, mesh, ip127, p, now); // ROW97 (EE 4748): each cell walked along the interpolated path is a step -- footfall (So), ground touch (To), a print in the kind's class (Sm) filling with the walk (Ta)
       const bob = m.kind === "wisp" ? Math.sin(now / 480) * 0.12 : 0;
       mesh.position.y += bob;
       // A2-MONSTER: the morph shows — each stage stands larger.
@@ -101968,6 +102134,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  walkStep97: () => row97WalkLast || null, // ROW97 (EE 4748): the So+To+Sm+Ta frame the last enemy step resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
