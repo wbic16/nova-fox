@@ -55,6 +55,19 @@ for item in m.group(1).split(","):
 three = three[: m.start()] + "const THREE = {\n" + ",\n".join(entries) + "\n};\n"
 
 world = re.sub(r"^export ", "", read("world.js"), flags=re.M)
+# EXTRACT-1 (EE 4872): the sense vocabularies (Grok 1a / GROK-1B /
+# GROK-1C) are data in sense-vocab.json, loaded at world.js's one seam
+# (SENSE-VOCAB-LOAD). Node reads the file as a JSON module; the bundle
+# carries the same file baked in place of that import line (the SHIPLOG
+# idiom), parsed fail-closed: no file, no vocabulary, no build.
+_SENSE_IMPORT = 'import SENSE_VOCAB_DATA from "./sense-vocab.json" with { type: "json" };'
+assert world.count(_SENSE_IMPORT) == 1, "world.js must carry the sense-vocab load seam exactly once"
+_sense_vocab = json.loads(read("sense-vocab.json"))
+for _v in ("touch", "smell", "taste"):
+    assert isinstance(_sense_vocab.get(_v), dict), f"sense-vocab.json: the {_v} vocabulary is missing"
+world = world.replace(_SENSE_IMPORT, "const SENSE_VOCAB_DATA = " +
+                      json.dumps(_sense_vocab, ensure_ascii=False, separators=(",", ":")) + ";")
+print("sense vocab: touch/smell/taste baked from sense-vocab.json")
 economy = re.sub(r"^export ", "", read("economy.js"), flags=re.M)
 identity = re.sub(r"^export ", "", read("identity.js"), flags=re.M)
 persistence = re.sub(r"^export ", "", read("persistence.js"), flags=re.M)

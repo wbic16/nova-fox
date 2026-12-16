@@ -2,6 +2,7 @@
 //   node sleep-pins.mjs [treeDir]     (a tree without the sleep render FAILS 1,2,3,4,8; guards 5,7 hold on both)
 // Also run inside test3.mjs. How the sleep LOOKS is HUMAN-EYES evidence; nothing here claims it.
 import { readFileSync, existsSync } from "node:fs";
+import { restoreSenseVocab } from "./extract1-pins.mjs"; // EXTRACT-1 (EE 4872) named re-pin: the sense-vocab seam restored to the literals it replaced (PIN-EX1-2 proves them equal)
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -98,7 +99,7 @@ export async function sleepPins(check, treeUrl, baselineUrl) {
 
   check("PIN-SLEEP-7 (GUARD, mesh-only and nothing else moved): world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin; modulo the marked EE 4041 BORE block, stripped on the current side, EE 4041 re-pin), and the sleep block writes no m.gx/m.gy/m.vx/m.vy/m.hp/m.heading/m.accel (no sim write)",
     safe(() => {
-      const wa = readFileSync(new URL("./world.js", treeUrl), "utf8"), wb = baselineUrl && existsSync(fileURLToPath(new URL("./world.js", baselineUrl))) ? readFileSync(new URL("./world.js", baselineUrl), "utf8") : null;
+      const wa = restoreSenseVocab("world.js", readFileSync(new URL("./world.js", treeUrl), "utf8")), wb = baselineUrl && existsSync(fileURLToPath(new URL("./world.js", baselineUrl))) ? readFileSync(new URL("./world.js", baselineUrl), "utf8") : null;
       // Consumer re-pin (EE 3076, ship 28): byte-identity is measured modulo the
       // DARKBASE block — DARK-BASE (EE 3051) added that named, delimited block to
       // world.js after this guard was written; the sleep delta still touches no

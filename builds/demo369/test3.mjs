@@ -65,7 +65,8 @@ import {
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
 } from "./world.js";
 import * as WORLD from "./world.js";
-import { restorePartTable } from "./row14-ti-pins.mjs"; // ROW-14-TI (EE 4061): build3.py measured with its NF-PART-TABLE hoist lifted (PIN-BA2-4, PIN-KF-10)
+import { restorePartTable } from "./row14-ti-pins.mjs";
+import { restoreSenseVocab } from "./extract1-pins.mjs"; // EXTRACT-1 (EE 4872): the standing byte guards measure world.js / game3.js / build3.py with the sense-vocab seam restored to the literals it replaced (PIN-EX1-2 proves them equal) // ROW-14-TI (EE 4061): build3.py measured with its NF-PART-TABLE hoist lifted (PIN-BA2-4, PIN-KF-10)
 import * as GLASS from "./glass.js"; // L2 (EE 2820): the pure glint/tint readers
 import {
   ECO_RATES, LANCE, newEconomyState, loadEconomyState, isGenerator,
@@ -230,6 +231,11 @@ import {
   TELEMETRY_KINDS, telemetryFormatEvent, telemetrySanitizeMsg,
   telemetryPercentiles, telemetryEntitySolid, createTelemetrySink,
 } from "./telemetry.js";
+// EXTRACT-1 (EE 4872): the sense vocabularies are data (sense-vocab.json),
+// loaded at world.js's one seam. In the bundle game3.js reads SENSE_VOCAB
+// from the world part's scope; the pins that evaluate game3.js blocks in a
+// new Function sandbox get the same loaded object here, as the bundle does.
+globalThis.SENSE_VOCAB = WORLD.SENSE_VOCAB;
 
 let pass = 0, fail = 0;
 function check(name, cond, extra = "") {
@@ -20168,7 +20174,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // DARK-BASE (EE 3051) named re-pin: the DARKBASE block (world.js, after L6-WORLD-END) is stripped before the hash; the rest of world.js must still stand byte-exact.
   const restoreBoss143 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block is restored to the shipped gate before the hash (P10)
   const stripBore143 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
-const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(stripBore143(readFileSync(new URL("./world.js", import.meta.url), "utf8"))));
+const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(stripBore143(restoreSenseVocab("world.js", readFileSync(new URL("./world.js", import.meta.url), "utf8")))));
   const html143 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const slice143 = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
   const openRift143 = slice143(game143, "function openRift", "function carryMonsterThrough");
@@ -21448,7 +21454,7 @@ const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 30
     const stripBore2448 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
 const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block restored to the shipped gate before the hash (P9)
   check("P9 EE2448 worldgen: the named re-pins landed and nothing else moved — world.js sha is the standing re-pinned value (F-GAME-143 P10; EE 2460 Q1 scent module re-pin rides it, EE 2462 scent-table completion re-pin rides that; EE 2869 M3 class-atlas re-pin rides that; EE 3007 Row 65 grain-carrier re-pin rides that (PIN-GRAIN-10); EE 3007 M2 batch-1 carriers re-pin rides that), the Ashfall/Nova column hashes carry this item's re-pinned values (sub-surface carve), and every GOLDEN_HEIGHTS entry and Ashfall's surface golden stand at their pre-item values (EE 4041 named re-pin: the marked BORE block is stripped before this hash; PIN-BORE-1..3)",
-    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(stripBore2448(readFileSync(new URL("./world.js", import.meta.url), "utf8"))))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
+    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(stripBore2448(restoreSenseVocab("world.js", readFileSync(new URL("./world.js", import.meta.url), "utf8")))))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
       "1faba2e126534f2f4f6eba730865c7e4c337111c8653429fa89590a3a2c41997" &&
     columnHashW("ashfall") === "5bf91969" && columnHashExclSurfaceW("nova") === "51749f2c" &&
     REALMS.every((r) => realmFingerprint(r.id).heights === ORIG_GOLDEN_HEIGHTS[r.id]) &&
@@ -23701,7 +23707,7 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
       const a = gameBA2.indexOf("function nfOpenBridgeRift()"), b = gameBA2.indexOf("const NF_COMMANDS = {");
       const probeOk = a >= 0 && b > a && sha(gameBA2.slice(a, b)) === "e5fc477dc88fe1bbf06163b04422f07aafc22204d91344f65e09dae08323b738";
       const musicOk = sha(readFileSync(new URL("./music.js", import.meta.url))) === "481cdcb0bbe356ba31ae35019658d9422af1b1317b803fa1ca2569b23e544f0c";
-      const bp = readFileSync(new URL("./build3.py", import.meta.url));
+      const bp = Buffer.from(restoreSenseVocab("build3.py", readFileSync(new URL("./build3.py", import.meta.url), "utf8")), "utf8"); // EXTRACT-1 named re-pin (EE 4872): the sense-vocab bake lifted
       const prodOk = sha(restorePartTable(bp.toString("utf8"))) === "e18c2ff99d3b993276d47c173ccda56111029017c55e675f2e77888788347647" && bp.toString("utf8").includes('PART_NAMES = ["three", "wasm-core", "narration", "intro", "world",'); // RE-PINNED EE 4061 (ROW-14-TI): measured with the NF-PART-TABLE hoist + write lifted and the literal restored (row14-pins.mjs restorePartTable) — the sha constant is unchanged
       const m = descOf("modules", { modules: mods5, bar: BAR ? BAR(92, 5) : null });
       const noHex = !hasBA2 ? m === null : !!m && m !== "THREW" && m.musicTint === null && m.accent === "S-GLIMMER" && !/#[0-9a-fA-F]{3,8}\b|0x[0-9a-fA-F]{6}/.test(JSON.stringify(m));
@@ -23820,8 +23826,8 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
 {
   console.log("\n== WATER (EE 3044): the sea, the river, the material ==");
   const W = WORLD;
-  const gW = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
-  const wSrcW = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+  const gW = restoreSenseVocab("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8"));
+  const wSrcW = restoreSenseVocab("world.js", readFileSync(new URL("./world.js", import.meta.url), "utf8"));
   const has = (n) => typeof W[n] === "function";
   const okW = {};
   const pinW = (id, label, v) => { okW[id] = !!v; check(label, !!v); };
@@ -24142,8 +24148,8 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
 // ===== EE 3049 — GUARDIAN-DORMANCY: the Hall Guardian acts before the fox comes (PIN-GUARDIAN-1..6; -6 is this whole section) =====
 {
   const W = WORLD;
-  const gameGD = readFileSync(new URL("./game3.js", import.meta.url), "utf8");
-  const worldGD = readFileSync(new URL("./world.js", import.meta.url), "utf8");
+  const gameGD = restoreSenseVocab("game3.js", readFileSync(new URL("./game3.js", import.meta.url), "utf8"));
+  const worldGD = restoreSenseVocab("world.js", readFileSync(new URL("./world.js", import.meta.url), "utf8"));
   const baseDir = new URL("../demo324/", import.meta.url);
   const haveBase = existsSync(new URL("game3.js", baseDir)) && existsSync(new URL("world.js", baseDir));
   const baseGame = haveBase ? readFileSync(new URL("game3.js", baseDir), "utf8") : "";
@@ -26247,6 +26253,23 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     const LEGS = ["PIN-R28S-0", "PIN-R28S-1", "PIN-R28S-2", "PIN-R28S-3", "PIN-R28S-4"];
     check("PIN-R28S-B (fail-on-baseline): pristine demo368 FAILS every silhouette pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// EXTRACT-1 (EE 4872): the sense vocabularies are data (sense-vocab.json),
+// loaded through world.js's one seam. PIN-EX1-1..5 on this tree; the demo368
+// baseline (tables still literal) FAILS them by name and HOLDS the guard.
+{
+  const { extract1Pins } = await import("./extract1-pins.mjs");
+  for (const [n, ok, x] of await extract1Pins(new URL("./", import.meta.url))) check(n, ok, x);
+  const base = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("world.js", base))) {
+    const B = await extract1Pins(base);
+    const failed = B.filter((r) => !r[1]).map((r) => r[0].split(/[: ]/)[0]);
+    check("PIN-EX1-B (fail-on-baseline): demo368 FAILS PIN-EX1-1, PIN-EX1-2, PIN-EX1-3, PIN-EX1-4 and PIN-EX1-5 by name",
+      ["PIN-EX1-1", "PIN-EX1-2", "PIN-EX1-3", "PIN-EX1-4", "PIN-EX1-5"].every((n) => failed.includes(n)), failed.join(","));
+    check("PIN-EX1-BG (guard on baseline): demo368 HOLDS PIN-EX1-G — the vocabularies the player meets are the same on both trees",
+      B.some((r) => r[0].startsWith("PIN-EX1-G") && r[1]));
+  } else check("PIN-EX1-B (fail-on-baseline): the demo368 baseline tree is present", false, "../demo368 missing");
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

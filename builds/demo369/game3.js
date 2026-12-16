@@ -264,39 +264,19 @@ const NOTE_SCALE = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17]; // semitones
 // default; pitch only for M4 (metal) / M8 (glimmer), drawn from the
 // realm musical table via whistleNoteHz / WHISTLE_SEMITONES — never a
 // hard-coded pitch frequency in this block.
-const IMPACT_MATERIALS = {
-  M1: { name: "flesh",   filterType: "lowpass",  baseFreq: 240,  bodyHz: 92,  noiseShare: 0.85, toneType: "sine",     lowBody: 0.9,  brightnessBase: 0.10, brightnessSpan: 0.35, pitched: false },
-  M2: { name: "wood",    filterType: "bandpass", baseFreq: 640,  bodyHz: 176, noiseShare: 0.55, toneType: "triangle", lowBody: 0.6,  brightnessBase: 0.20, brightnessSpan: 0.45, pitched: false },
-  M3: { name: "stone",   filterType: "bandpass", baseFreq: 980,  bodyHz: 118, noiseShare: 0.65, toneType: "sawtooth", lowBody: 0.7,  brightnessBase: 0.30, brightnessSpan: 0.50, pitched: false },
-  M4: { name: "metal",   filterType: "highpass", baseFreq: 2100, bodyHz: 392, noiseShare: 0.35, toneType: "triangle", lowBody: 0.25, brightnessBase: 0.55, brightnessSpan: 0.40, pitched: true },
-  M5: { name: "glass",   filterType: "highpass", baseFreq: 2600, bodyHz: 520, noiseShare: 0.45, toneType: "sine",     lowBody: 0.15, brightnessBase: 0.60, brightnessSpan: 0.35, pitched: false },
-  M6: { name: "earth",   filterType: "lowpass",  baseFreq: 380,  bodyHz: 74,  noiseShare: 0.95, toneType: "sine",     lowBody: 0.8,  brightnessBase: 0.08, brightnessSpan: 0.30, pitched: false },
-  M7: { name: "melt",    filterType: "bandpass", baseFreq: 520,  bodyHz: 64,  noiseShare: 1.0,  toneType: "sine",     lowBody: 0.5,  brightnessBase: 0.15, brightnessSpan: 0.40, pitched: false },
-  M8: { name: "glimmer", filterType: "bandpass", baseFreq: 1750, bodyHz: 660, noiseShare: 0.30, toneType: "sine",     lowBody: 0.2,  brightnessBase: 0.65, brightnessSpan: 0.30, pitched: true },
-  // M4 (EE 2869) DERIVED: M9 water (Grok 1a T-WATER) — unpitched (Q2's pitch boundary stands; Grok's pitch-wobble is not carried, a recorded deliberate deviation).
-  M9: { name: "water",   filterType: "bandpass", baseFreq: 900,  bodyHz: 300, noiseShare: 1.0,  toneType: "sine",     lowBody: 0.4,  brightnessBase: 0.25, brightnessSpan: 0.45, pitched: false },
-};
-const IMPACT_ACTIONS = {
-  A1: { name: "strike",    attack: 0.004, decay: 0.12, body: 0.30 },
-  A2: { name: "hitTaken",  attack: 0.009, decay: 0.24, body: 0.58 },
-  A3: { name: "recoil",    attack: 0.005, decay: 0.10, body: 0.42 },
-  A4: { name: "placement", attack: 0.006, decay: 0.09, body: 0.50 },
-  A5: { name: "landing",   attack: 0.007, decay: 0.20, body: 0.85 },
-  A6: { name: "melt",      attack: 0.120, decay: 1.20, body: 0.35 },
-  A7: { name: "pickup",    attack: 0.003, decay: 0.06, body: 0.18 },
-  // M4 (EE 2869) DERIVED envelopes (Grok 1a E-STEP / E-BREAK / E-HOLD), parameters from the design's neighbours.
-  A8: { name: "step",      attack: 0.005, decay: 0.05, body: 0.15 },
-  A9: { name: "break",     attack: 0.004, decay: 0.30, body: 0.40, tail: true },
-  A10: { name: "hold",     attack: 0.050, decay: 0.40, body: 0.50, sustained: true },
-};
+// EXTRACT-1 (EE 4872): the vocabulary is DATA — sense-vocab.json's touch
+// section, read through the one load seam (world.js SENSE-VOCAB-LOAD).
+// M1-M8 as Q2 shipped them; M9 water (Grok 1a T-WATER) unpitched — Q2's
+// pitch boundary stands, Grok's pitch-wobble is not carried (a recorded
+// deliberate deviation). A8 step / A9 break / A10 hold are M4's DERIVED
+// envelopes (Grok 1a E-STEP / E-BREAK / E-HOLD).
+const IMPACT_MATERIALS = SENSE_VOCAB.touch.materials;
+const IMPACT_ACTIONS = SENSE_VOCAB.touch.actions;
 // Per-kind material (§2): a kind's own record wins (the Bouncer's
 // spring -> M4 metal; stony stratum/pillar/mesa -> M3); growth kinds
 // moss/thicket -> M6 earth, bloom -> M1 living; every other living
 // kind, and any unknown kind, resolves M1 — never a throw.
-const IMPACT_KIND_MATERIAL = {
-  bouncer: "M4", stratum: "M3", pillar: "M3", mesa: "M3",
-  moss: "M6", thicket: "M6", bloom: "M1",
-};
+const IMPACT_KIND_MATERIAL = SENSE_VOCAB.touch.kindMaterial; // EXTRACT-1: data (sense-vocab.json touch.kindMaterial)
 function materialForKind(kind) {
   if (typeof kind !== "string" || !kind) return "M1";
   return Object.prototype.hasOwnProperty.call(IMPACT_KIND_MATERIAL, kind)
@@ -306,15 +286,8 @@ function materialForKind(kind) {
 // landed on): wood->M2, stone family->M3, glass->M5, earth/sand->M6,
 // crystal (starstuff)->M8, ember (melt-adjacent)->M7; unknown -> M6
 // (the ground default), never a throw.
-const IMPACT_BLOCK_MATERIAL = {
-  WOOD: "M2", LEAF: "M2",
-  STONE: "M3", BRICK: "M3", BASALT: "M3", DEEPSTONE: "M3", BEDROCK: "M3",
-  SHALE: "M3", REDROCK: "M3", SCAR: "M3", VAULT: "M3",
-  GLASS: "M5",
-  GRASS: "M6", DIRT: "M6", MOSS: "M6", ASH: "M6", SANDSTONE: "M6",
-  CRYSTAL: "M8", EMBER: "M7",
-  WATER: "M9", // WATER (EE 3044): water's Q2 entry — M9 as M4 shipped it (Grok 1a T-WATER, unpitched); the sea and the river resolve here
-};
+// WATER (EE 3044): water's Q2 entry is M9 — the sea and the river resolve there.
+const IMPACT_BLOCK_MATERIAL = SENSE_VOCAB.touch.blockMaterial; // EXTRACT-1: data (sense-vocab.json touch.blockMaterial)
 function materialForBlockName(name) {
   if (typeof name !== "string" || !name) return "M6";
   return Object.prototype.hasOwnProperty.call(IMPACT_BLOCK_MATERIAL, name)
@@ -1344,7 +1317,7 @@ const Q4_ARCHETYPES = [
   { name: "broad", proportions: { w: 1.3, h: 0.88 }, appendages: ["shoulder-studs"] },
   { name: "slight", proportions: { w: 0.9, h: 1.0 }, appendages: ["ear-columns"] },
 ];
-const Q4_MONSTER_KINDS = ["guardian", "surface", "husk", "bracehold", "flicker", "undercut", "stratum", "thicket", "withe", "bloom", "reach", "pale", "pillar", "mesa", "moss", "bouncer", "smallone", "wisp"];
+const Q4_MONSTER_KINDS = SENSE_VOCAB.taste.monsterKinds; // EXTRACT-1: data (sense-vocab.json taste.monsterKinds)
 const Q4_CLASSES = ["lance", "sword", "muffin", "swift", "ward", "bright", "gummy", "joy", "block", "player-form", "flux", "credit", "ee-pill", "heart-piece", "collect", "giver"];
 function q4Hash(id) {
   let h = 2166136261;
@@ -1443,36 +1416,11 @@ function shapeRecipe(classId, state) {
 // the wiring lives at the item view, the sfx kit, and the voxel hooks.
 // The families, verbs, ward completion, block rule and motif hook are
 // DERIVED in GROK-1C itself and stay DERIVED here.
-const M6_SILHOUETTE_KEYS = { // GROK-1C's 18 keys, verbatim — each from its branch's own header
-  guardian: "bulk, belly, peg leg, fills a door",
-  surface: "round belly, small ears",
-  husk: "near-black, ember seams, ×1.3",
-  bracehold: "squat, wide, on a terrace plinth",
-  flicker: "round ears, jointed hands, tail chain",
-  undercut: "long, low, sunk, scored flank",
-  stratum: "stacked bands",
-  thicket: "close vertical strokes",
-  withe: "hanging strands",
-  bloom: "open petal planes",
-  reach: "long, low, level, leading end",
-  pale: "flat, spread, dust planes",
-  pillar: "tall, narrow, capital slab",
-  mesa: "low, wide, flat-topped cap",
-  moss: "low mat of slabs",
-  bouncer: "long, striped, spring hindquarters",
-  smallone: "smallest body, ×0.6",
-  wisp: "pale plastic brick",
-};
+const M6_SILHOUETTE_KEYS = SENSE_VOCAB.taste.silhouetteKeys; // GROK-1C's 18 keys, verbatim — EXTRACT-1: data (sense-vocab.json taste.silhouetteKeys)
 // The five families (the taste of a thing: give is round, harm is
 // pointed, hold is angular), every shipped Q4 class placed as 1c KEPT
 // it. player-form stays outside the families (it is the player).
-const M6_FAMILIES = {
-  ROUND: { taste: "give, heal, carry", articulation: "legato", classes: ["muffin", "gummy", "joy", "flux", "heart-piece", "ee-pill"] },
-  POINTED: { taste: "harm, reach, speed", articulation: "staccato", classes: ["lance", "sword", "swift", "bright"] },
-  ANGULAR: { taste: "hold, guard, measure", articulation: "syncopated", classes: ["ward", "block", "credit"] },
-  FIGURE: { taste: "a person", articulation: null, classes: ["collect", "giver"] },
-  BEAST: { taste: "a thing that hunts", articulation: "signature", classes: Q4_MONSTER_KINDS.map((k) => "monster:" + k) },
-};
+const M6_FAMILIES = SENSE_VOCAB.taste.families; // EXTRACT-1: data (sense-vocab.json taste.families; BEAST = monster:<kind> per monsterKinds)
 function m6FamilyOf(classId) {
   if (typeof classId !== "string" || !classId) return null;
   if (classId.indexOf("monster:") === 0) return Q4_MONSTER_KINDS.indexOf(classId.slice(8)) >= 0 ? "BEAST" : null;
