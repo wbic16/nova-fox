@@ -26249,5 +26249,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW67-SMTATI (EE 4762): PIN-R67-* -- Historic variants (menu,
+// first form) (row 67): the variants mark -- its ground class (Sm),
+// its ANGULAR FILL with the chosen release's era depth (Ta), staged on
+// its own clock while #variants stands (Ti), pre-registered ---
+// The pins live in row67smtati-pins.mjs (the
+// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-4) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow67SmTaTi } = await import("./row67smtati-pins.mjs");
+  const R = await runRow67SmTaTi(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow67SmTaTi(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R67-0", "PIN-R67-1", "PIN-R67-2", "PIN-R67-3", "PIN-R67-4"];
+    check("PIN-R67-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R67-BG (guard on baseline): pristine demo368 PASSES PIN-R67-G (the #variants surface, its host script and the shared press legs are the same on both trees)",
+      !failed.has("PIN-R67-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R67-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

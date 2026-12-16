@@ -7837,6 +7837,81 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW67SMTATI-BEGIN
+// ---------- ROW 67 (EE 4762): Historic variants (menu, first form) --
+// the missing smell->color (Sm), taste->shape (Ta) and TIME (Ti)
+// legs, keyed to the variants act itself: choosing an earlier Nova
+// Fox in the splash's "Earlier Nova Foxes" select (#variant-pick) and
+// reading its delta (#variant-delta). Census (PACKET-4, demo333): Si
+// -- page3.html's #variants select + #variant-delta text (the
+// NF-VARIANT-HOST script, untouched); So -- the Q3 #variant-go
+// listener's uiSound("press", {era}) era shade; To -- the same
+// listener's m4bTouch(67) (M4B_ASSIGN[67]: A4, mat "ground", rows
+// 67/70/72). So/To are shared with rows 70/72 and are only READ here;
+// page3.html is not edited.
+//   Sm -- the variant's subject is a release laid down earlier: an
+//   older layer of the same ground. The row already carries its
+//   material: M4B_ASSIGN[67]'s mat "ground" resolves
+//   materialForBlockName("") = M6 earth. GROK-1B's block table is Q2's
+//   map block for block ("so touch and smell agree"), and the bare
+//   earth block whose Q2 material IS that M6 is DIRT -> S-EARTH ("dry
+//   soil, dust, ash"). So the mark resolves scentClassForBlock("DIRT"),
+//   guarded so that DIRT's Q2 material must equal the row's own ground
+//   material (else no class: never a hand mapping). State-marked
+//   refused; hex only from SCENT_CLASSES; accent through scentUiAccent
+//   at the SCENT_UI_ALPHA_MAX cap.
+//   Ta -- shapeRecipe("block") -> ANGULAR ("hold, guard, measure": the
+//   stratum the release lies in), verb FILL keyed through the credit
+//   resolver. The quantity is the chosen release's era depth: how far
+//   back it lies from this build (SHIP_EE - its EE), in twelfths of
+//   the span the menu itself offers (SHIP_EE - the oldest pinned EE),
+//   at least one twelfth for any earlier release. Today's Nova Fox
+//   (the empty choice) lies at depth 0: no mark.
+//   Ti -- the mark stages on its own clock, ROW67_STAGE_MS: while the
+//   variants surface stands in view (the splash), row67StepVariants in
+//   animate() moves the shown fill ONE twelfth per tick toward the
+//   chosen depth and holds there; a new choice resets it to empty and
+//   it digs down again. Not the static drop-down, not the per-press
+//   era shade.
+// Pure: no DOM, no clock read; the callers supply the pins and stamp.
+const ROW67_SMTATI = { row: 67, legs: "Sm+Ta+Ti",
+  site: "the splash's #variants surface: a change of #variant-pick (game3's own listener; page3.html's host script untouched) sets the chosen release's era depth; row67StepVariants in animate() stages the mark beside #variant-delta one twelfth per ROW67_STAGE_MS toward that depth (Ti) as an ANGULAR FILL (Ta), worn in scentClassForBlock('DIRT') = S-EARTH -- the row's own M4B 'ground' material M6 (Sm)" };
+const ROW67_GROUND_BLOCK = "DIRT"; // the bare-earth block whose Q2 material is the row's own "ground" (M6)
+const ROW67_STAGE_MS = 120;        // DERIVED: one twelfth per 120 ms -- the deepest release digs in over ~1.4 s
+function row67ScentClass() {
+  if (materialForBlockName(ROW67_GROUND_BLOCK) !== materialForBlockName("")) return null; // touch and smell must agree on the ground
+  const c = scentClassForBlock(ROW67_GROUND_BLOCK);
+  return c && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, c) && !SCENT_CLASSES[c].state ? c : null;
+}
+function row67Depth(pinEE, shipEE, oldestEE) {
+  const p = Number(pinEE), s = Number(shipEE), o = Number(oldestEE);
+  if (!isFinite(p) || !isFinite(s) || !isFinite(o) || !(p > 0) || !(p < s) || !(o < s)) return 0;
+  return Math.max(1, Math.min(12, Math.round(12 * (s - p) / (s - o))));
+}
+function row67Stage(shown, target, carryMs, dtMs) {
+  let sh = Math.max(0, Math.min(12, Math.floor(Number(shown) || 0)));
+  const tg = Math.max(0, Math.min(12, Math.floor(Number(target) || 0)));
+  let carry = Math.max(0, Number(carryMs) || 0) + Math.max(0, Number(dtMs) || 0);
+  let moved = 0;
+  while (carry >= ROW67_STAGE_MS && sh !== tg) { sh += sh < tg ? 1 : -1; carry -= ROW67_STAGE_MS; moved++; }
+  if (sh === tg) carry = 0; // holding: no banked time at rest
+  return { shown: sh, carryMs: carry, moved, holding: sh === tg };
+}
+function row67Frame(pinEE, shipEE, oldestEE, shown) {
+  const depth = row67Depth(pinEE, shipEE, oldestEE);
+  if (!depth) return null; // today's Nova Fox: no earlier layer
+  const cls = row67ScentClass();
+  const shape = shapeRecipe("block", {});
+  if (!cls || !shape) return null;
+  const twelfths = Math.max(0, Math.min(depth, Math.floor(Number(shown) || 0)));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { row: 67, ee: String(pinEE), depth, verb: "FILL", family: shape.family, primitive: shape.primitive,
+    twelfths, fill: rec.fill, filledSegments: rec.filledSegments, fillPct: Math.round(100 * twelfths / 12),
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, accent: scentUiAccent(cls, SCENT_UI_ALPHA_MAX) };
+}
+// ROW67SMTATI-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -28402,6 +28477,74 @@ for (const q3BtnId of ["btn-board", "btn-realms", "btn-guide", "btn-dial", "btn-
     m4bTouch(67, {}); // M4b (EE 2876): rows 67/70/72 — the contact leg rides this same listener as its own impactSound call
   });
 }
+// ROW67-RUNTIME-BEGIN
+// ROW 67 (EE 4762): the variants surface's own mark -- a square
+// beside #variant-delta that digs down to the chosen release's era
+// depth. game3's own change listener on #variant-pick sets the choice
+// (page3.html's host script keeps its own sync() untouched);
+// row67StepVariants in animate() stages it while #variants stands in
+// view. Read-only: no pin, store or route is written. Frames in
+// row67VariantLast (variantMark67).
+var row67VariantLast = null;
+let row67Choice = null, row67Shown = 0, row67Carry = 0, row67LastAt = 0, row67MarkEl = null;
+function row67Pins() {
+  const h = typeof window !== "undefined" ? window.NF_VARIANT_HOST : null;
+  return h && Array.isArray(h.pins) ? h.pins : [];
+}
+function row67OldestEE() {
+  let o = Infinity;
+  for (const p of row67Pins()) { const n = Number(p.ee); if (isFinite(n) && n < o) o = n; }
+  return isFinite(o) ? o : null;
+}
+function row67Mark() {
+  if (row67MarkEl) return row67MarkEl;
+  const delta = document.getElementById("variant-delta");
+  if (!delta || !delta.parentNode) return null;
+  const mk = document.createElement("div");
+  mk.id = "variant-mark67";
+  mk.setAttribute("aria-hidden", "true");
+  mk.style.cssText = "width:16px;height:16px;margin-top:6px;box-sizing:border-box;border-radius:2px;display:none";
+  delta.parentNode.insertBefore(mk, delta.nextSibling);
+  row67MarkEl = mk;
+  return mk;
+}
+function row67Draw(f) {
+  const mk = row67Mark();
+  if (!mk) return;
+  if (!f) { mk.style.display = "none"; return; }
+  mk.style.border = `1.5px solid ${f.accent}`;
+  mk.style.background = `linear-gradient(to top, ${f.accent} 0% ${f.fillPct}%, transparent ${f.fillPct}% 100%)`;
+  mk.style.display = "block";
+}
+function row67Choose(ee) {
+  row67Choice = ee ? String(ee) : null;
+  row67Shown = 0; row67Carry = 0; row67LastAt = performance.now(); // a new choice digs down from the surface again
+  const f = row67Choice ? row67Frame(row67Choice, SHIP_EE, row67OldestEE(), 0) : null;
+  if (!f) row67Choice = null;
+  row67VariantLast = f;
+  row67Draw(f);
+  return f;
+}
+function row67StepVariants(now) {
+  if (!row67Choice) return null;
+  const box = document.getElementById("variants");
+  if (!box || box.offsetParent === null) { row67LastAt = now; return row67VariantLast; } // out of view: the clock does not run
+  const dt = now - row67LastAt;
+  if (dt < ROW67_STAGE_MS) return row67VariantLast;
+  row67LastAt = now;
+  const oldest = row67OldestEE();
+  const st = row67Stage(row67Shown, row67Depth(row67Choice, SHIP_EE, oldest), row67Carry, dt);
+  if (!st.moved && row67VariantLast) return row67VariantLast;
+  row67Shown = st.shown; row67Carry = st.carryMs;
+  const f = row67Frame(row67Choice, SHIP_EE, oldest, row67Shown);
+  if (f) { f.holding = st.holding; row67VariantLast = f; row67Draw(f); }
+  return f;
+}
+{
+  const r67Pick = document.getElementById("variant-pick");
+  if (r67Pick) r67Pick.addEventListener("change", () => row67Choose(r67Pick.value)); // ROW67 (EE 4762): the choice sets the mark's depth (Ta) and restarts its staging (Ti)
+}
+// ROW67-RUNTIME-END
 // A locked dial button pressed sounds its refusal (§5.3 rule 3: only
 // where the game already refuses visibly — the locked class in renderDial).
 {
@@ -30931,6 +31074,7 @@ function animate() {
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
+  row67StepVariants(now); // ROW67 (EE 4762): the variants mark digs down one twelfth per ROW67_STAGE_MS to the chosen release's era depth while the splash's #variants stands in view
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
   row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
@@ -32353,6 +32497,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  variantMark67: () => row67VariantLast || null, // ROW67 (EE 4762): the Sm+Ta+Ti frame of the variants mark, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
