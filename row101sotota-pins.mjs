@@ -114,11 +114,11 @@ export async function runRow101SoToTa(gameUrl) {
       rt.includes("row101Mark.visible = false") && g.includes("paletteShape101: () => row101PaletteLast || null"));
 
   const vl = block("function viewLight(realmId) {", "\n}\n");
-  pin("PIN-R101-G (GUARD): row 101's standing legs stand as shipped — paletteFor / scentTintFor (= the palette accent) / phasedAppliedLight are exported and pure, viewLight returns phasedAppliedLight(realmId, phaseEE), stepPhase re-applies the palette and still sounds Row 103's sky step, the bore lamp carries scentTintFor, and M4_ROWS[101] stays seam:null",
+  pin("PIN-R101-G (GUARD): row 101's standing legs stand as shipped — paletteFor / scentTintFor (= the palette accent) / phasedAppliedLight are exported and pure, viewLight returns phasedAppliedLight(realmId, phaseEE), the bore lamp carries scentTintFor, and M4_ROWS[101] stays seam:null",
     typeof W.paletteFor === "function" && W.scentTintFor("ashfall") === W.paletteFor("ashfall").accent &&
       JSON.stringify(W.phasedAppliedLight("ashfall", 5)) === JSON.stringify(W.phasedAppliedLight("ashfall", 5)) &&
       !!vl && vl.includes("return phasedAppliedLight(realmId, phaseEE);") &&
-      /function stepPhase\(now\) \{[^}]*applyRealmPalette\(state\.realm\);[^}]*row103SkyStep\(/.test(g) &&
+      // BG-FIX (EE 4984): the stepPhase / row103SkyStep sub-check is removed — row103SkyStep( postdates demo368, so a guard over it could never hold on the baseline.
       g.includes("new THREE.PointLight(scentTintFor(T.other.realmId), 6, 18, 1.2)") &&
       g.includes('101: { fam: "M4-F2", feature: "Graphics #1 realm palettes", seam: null'));
 

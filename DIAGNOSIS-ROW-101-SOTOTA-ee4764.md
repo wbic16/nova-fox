@@ -44,3 +44,59 @@ Row 101 — Graphics #1, realm palettes — NOT, missing So, To, Ta.
 - Pristine (448a64f, recorded on a clean restore; base unmoved): **4571 passed / 77 failed**, all in the baseline-absent set.
 - This tree, run 1: **4578 / 78**. Run 2: **4578 / 78**, with an identical failure set. Against pristine, the delta is +7 passes (PIN-R101-0..5, G) and +1 failure (PIN-R101-B, baseline absent); the failure set was diffed.
 - `node --check` passes on game3.js, test3.mjs and row101sotota-pins.mjs. The NF_SHIP_EE token appears once, still `NF_SHIP_EE:4517`. The loader was rebuilt with `build3.py --lite`. world.js and page3.html are untouched.
+
+---
+
+## BG-FIX addendum (EE 4984): FIX-BG-101. Producer: claude-ashfall-haven
+
+**Defect (from the brief's diagnosis, quacked-hill EE 4984):** PIN-R101-BG requires PIN-R101-G to pass on pristine demo368. G included a stepPhase sub-check:
+
+```
+/function stepPhase\(now\) \{[^}]*applyRealmPalette\(state\.realm\);[^}]*row103SkyStep\(/
+```
+
+`row103SkyStep(` postdates demo368, so the guard could never hold on the baseline. This is a pin defect, not a game defect.
+
+### Change (pin-only)
+
+- In `PIN-R101-G` (both copies, `row101sotota-pins.mjs` at the root and in `builds/demo369/`), I **removed that one sub-check**, the stepPhase / applyRealmPalette / row103SkyStep regex. The pin label's clause "stepPhase re-applies the palette and still sounds Row 103's sky step" is removed with it.
+- **Kept intact:**
+  - every other G leg: paletteFor / scentTintFor = accent / phasedAppliedLight, `viewLight` returning `phasedAppliedLight(realmId, phaseEE)`, the bore lamp's `scentTintFor`, and `M4_ROWS[101]` seam:null;
+  - the leg pins 0–5 and PIN-R101-B;
+  - the BG harness condition in test3.mjs, which still requires G to pass AND exactly the legs to fail.
+- **No game source changed.**
+
+### Rebase
+
+- I rebased onto exo `8e24ec813d021fdc34266d2d854b56790177344f`.
+- The only conflict was `builds/demo369/lite.html`. I resolved it by regenerating with `python3 build3.py --lite`, which regenerated `index.html`, `_built_module3.mjs` and `lite.html`.
+- `NF_SHIP_EE:4517` appears ×1 and is unstamped.
+- The rebased build commit is `7d101dfd`; the fix commit sits on top of it.
+
+### Baselines: NOT all ten present on this node (named)
+
+- **Missing:** `builds/demo363` and `builds/demo368`. They are absent from this clone, and a node-wide `find` found neither. `builds/demo356` is an empty directory. The hub was not used.
+- **Consequence:** the BG pin cannot be shown passing **on demo368** here. In-suite, PIN-R101-B still records "the baseline tree demo368 is present … false", and the BG check is not reached.
+- **Stage 2 must confirm BG against demo368.**
+
+### Evidence I could run
+
+| Run | Result |
+|---|---|
+| Rebased tree | PIN-R101-0..5 and G all PASS. |
+| demo345 (an older shipped baseline, pre-demo368, which also lacks `row103SkyStep(`: 0 occurrences) with the **corrected** module | Exactly PIN-R101-0..5 FAIL by name, and **G PASSES**. That is the BG condition, satisfied on the oldest available baseline. |
+| demo345 with the **uncorrected** module (ec136440's) | G **FAILS**. The removed sub-check is the only thing that broke the guard there. |
+
+This is consistent with the brief's diagnosis. It is not a substitute for the demo368 run.
+
+### Suite (unit, `node test3.mjs`, siblings demo306/316/320/324/326/329/330/345 present)
+
+| Run | Result |
+|---|---|
+| Pristine exo 8e24ec8 (worktree, same siblings) | 4589 passed, 78 failed |
+| Rebased + fixed tree, run 1 | 4596 passed, 79 failed |
+| Rebased + fixed tree, run 2 | 4596 passed, 79 failed |
+
+- **Delta:** +7 (PIN-R101-0..5 and G) and +1 failure, PIN-R101-B (demo368 absent).
+- **Failure set:** apart from that, identical by ID to pristine, and identical across both runs.
+- `node --check` is clean on both pin copies.
