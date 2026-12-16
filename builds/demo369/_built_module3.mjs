@@ -77452,6 +77452,89 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW68SOTOSMTA-BEGIN
+// ---------- ROW 68 (EE 4744): the telemetry client emitter --
+// the missing sound (So), touch->sound (To), smell->color (Sm) and
+// taste->shape (Ta) legs, on the emitter's one player surface: the
+// Esc menu's "Where you have been" report (q6RenderReport, fed by
+// window.NF_TELEM.state() + snapshotIndex through
+// q6ReportCounters). Census (PACKET-4, demo333): Si the report;
+// Ti its durS line re-read at every open; So none (#menu-report is
+// not in Q3's press list); To M4_ROWS[68] / M4B_ASSIGN[68]
+// seam:null -- both stay byte-identical: this row seams the
+// report's own act (the #menu-report press that opens it) with its
+// own record ROW68_TOUCH (the Row 7/24/37/63 own-record precedent),
+// never the per-packet emitter M4B refused.
+//   The report's facts: realms walked (q6ReportCounters' realms,
+//   counted against the REALMS table), crossings, deaths, durS. A
+//   disabled emitter keeps no wander, so the frame is null.
+//   Ta -- the wander's measure: realms walked of the REALMS table,
+//   in twelfths (max(1, round(12 x walked / REALMS.length)) once
+//   any realm stands). Through the M6 resolver's measuring class:
+//   shapeRecipe("credit", {twelfths}) -> family ANGULAR (GROK-1C:
+//   hold, guard, MEASURE), primitive shield-hex, verb FILL (the
+//   Row 7/82 route). Drawn as a glyph in the report panel.
+//   Sm -- what the wander holds: its crossings are made through the
+//   rift (each "cross" snapshot is a rift crossing), and GROK-1B's
+//   codified surface row says the rift is small bright magic:
+//   scentSurfaceClass("rift") = S-GLIMMER -- only when the report
+//   records a crossing. A wander that never crossed carries no
+//   class, and the panel wears none (colour must not lie). Hex only
+//   from SCENT_CLASSES; drawn as the report panel's left rule and
+//   the glyph's fill at the SCENT_UI_ALPHA_MAX accent cap.
+//   To -- the shipped placement envelope A4 (the report set open)
+//   on the material that agrees with the smell: a crossed wander
+//   meets the rift's own stuff, materialForBlockName("CRYSTAL") =
+//   M8 glimmer (the class S-GLIMMER names); an uncrossed one the
+//   ground's, materialForBlockName("") = M6 (M4B's "ground" rule).
+//   Force 0.2 + 0.4 x fill. Counted in sfx.stats.r68ReportTouches.
+//   So -- the report reads itself back: one note per realm walked
+//   (1..5), rising on the realm WHISTLE table from
+//   WHISTLE_BASE_HZ/2, struck through the shipped kit.tone at
+//   110 ms steps. Counted in sfx.stats.reportReads68. Not the
+//   menu's open sound, not Q3's uiSound.
+// Pure: no DOM, no clock read.
+const ROW68_SOTOSMTA = { row: 68, legs: "So+To+Sm+Ta",
+  site: "the #menu-report press that opens the Esc menu's Where-you-have-been report (q6RenderReport / q6ReportCounters): row68ReportPress reads the report's own facts, sounds the realms-walked phrase (So) and the A4 touch (To), and row68RenderReport draws the ANGULAR FILL glyph of realms walked (Ta) and the S-GLIMMER rule when the wander crossed the rift (Sm) on #report-lines" };
+const ROW68_TOUCH = { row: 68, action: "A4", forceMin: 0.2, forceSpan: 0.4 }; // DERIVED: the placement envelope -- the report set open
+const ROW68_NOTE_STEP_S = 0.11, ROW68_NOTE_MAX = 5; // DERIVED: one whistle-table degree per realm walked, capped at the table's five
+function row68Walked(counters) {
+  const r = counters && counters.realms && typeof counters.realms === "object" ? counters.realms : {};
+  let n = 0;
+  for (const id of Object.keys(r)) if ((Math.floor(+r[id]) || 0) > 0 && REALMS.some((x) => x.id === id)) n++;
+  return n;
+}
+function row68ReportFrame(counters) {
+  if (!counters || typeof counters !== "object" || counters.disabled) return null;
+  const walked = row68Walked(counters);
+  const crossings = Math.max(0, Math.floor(+counters.crossings) || 0);
+  const twelfths = walked > 0 ? Math.max(1, Math.min(12, Math.round(12 * walked / REALMS.length))) : 0;
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  let cls = crossings > 0 ? scentSurfaceClass("rift") : null;
+  if (cls && (!Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state)) cls = null;
+  const fill = twelfths / 12;
+  const notes = [];
+  const nNotes = Math.max(1, Math.min(ROW68_NOTE_MAX, walked));
+  for (let i = 0; i < nNotes; i++) notes.push({ hz: (WHISTLE_BASE_HZ / 2) * Math.pow(2, WHISTLE_SEMITONES[i] / 12), delay: i * ROW68_NOTE_STEP_S });
+  return { row: 68, walked, realmsTotal: REALMS.length, crossings, family: rec.family, primitive: rec.primitive, verb: "FILL",
+    twelfths, fill, scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null,
+    material: materialForBlockName(cls ? "CRYSTAL" : ""), force: ROW68_TOUCH.forceMin + ROW68_TOUCH.forceSpan * fill, notes };
+}
+function playRow68Voice(kit, f) {
+  if (!kit || typeof kit.tone !== "function" || !f) return null;
+  for (const n of f.notes) kit.tone(n.hz, { type: "sine", peak: 0.05, decay: 0.22, delay: n.delay });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.reportReads68 = (kit.stats.reportReads68 || 0) + 1;
+  return f.notes.length;
+}
+function playRow68Touch(kit, f) {
+  if (!kit || typeof kit.impactSound !== "function" || !f) return null;
+  const r = kit.impactSound(f.material, ROW68_TOUCH.action, f.force, {});
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r68ReportTouches = (kit.stats.r68ReportTouches || 0) + 1;
+  return r;
+}
+// ROW68SOTOSMTA-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -88076,6 +88159,45 @@ function q6ReportCounters() {
 function q6RenderReport() {
   q6RenderLines("report-lines", surfaceRecipe("report", q6ReportCounters()));
 }
+// ROW68-RUNTIME-BEGIN
+// ROW 68 (EE 4744): the report's own surface. row68RenderReport
+// draws the FILL glyph and the scent rule into #report-lines after
+// every q6RenderReport (menu open and the #menu-report press);
+// row68ReportPress sounds the voice and the touch when the press
+// opens the report. Frames recorded in row68ReportLast
+// (reportShape68 hook).
+var row68ReportLast = null;
+function row68RenderReport() {
+  const f = row68ReportFrame(q6ReportCounters());
+  row68ReportLast = f;
+  const el = $("report-lines");
+  if (!el || typeof document === "undefined") return f;
+  const acc = f && f.scentClass && typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  el.style.borderLeft = acc ? `3px solid ${acc}` : "";
+  el.style.paddingLeft = acc ? "8px" : "";
+  el.dataset.row68scent = f && f.scentClass ? f.scentClass : "";
+  if (!f) return f;
+  const g = document.createElement("div");
+  g.className = "row68-glyph";
+  g.style.cssText = "position:relative;width:22px;height:25px;margin:4px 0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:rgba(207,224,255,0.18);";
+  const fillEl = document.createElement("div");
+  fillEl.className = "row68-fill";
+  fillEl.style.cssText = `position:absolute;left:0;bottom:0;width:100%;height:${Math.round(f.fill * 100)}%;background:${acc || "rgba(207,224,255,0.55)"};`;
+  g.appendChild(fillEl);
+  g.dataset.shapeFamily = f.family; g.dataset.shapeVerb = f.verb; g.dataset.primitive = f.primitive;
+  g.dataset.twelfths = String(f.twelfths); g.title = `${f.walked} of ${f.realmsTotal} realms walked`;
+  el.insertBefore(g, el.firstChild);
+  return f;
+}
+function row68ReportPress(opened) {
+  const f = row68RenderReport();
+  if (!opened || !f) return f;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  playRow68Voice(kit, f);
+  playRow68Touch(kit, f);
+  return f;
+}
+// ROW68-RUNTIME-END
 // ---------- BA-2 (EE 3007) wiring: what the world is made of + the slope record
 // BA2-WIRE-BEGIN
 // Row 14's facts source (EE 4061, closing F-BA-1): the Lite package's own
@@ -97248,7 +97370,7 @@ function toggleMenu(force) {
   const show = force !== undefined ? force : $("menu").style.display !== "block";
   sfx.uiSound(show ? "open" : "close"); // Q3 (EE 2482): the Esc menu's open/close edges
   m4Touch(116, {}); // M4 (EE 2869): row 116 — the hand on the menu rows
-  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); closeTouchSheet(); openPanel("menu"); q6RenderVisualBar(); q6RenderReport(); ba1RenderProving(); ba2RenderWorld(); } // BA-1 (EE 2972): the proving report renders live at open
+  if (show) { newGameArmed = false; mergeArmed = false; syncMenuConfirm(); closeTouchSheet(); openPanel("menu"); q6RenderVisualBar(); q6RenderReport(); if (typeof row68RenderReport === "function") row68RenderReport(); ba1RenderProving(); ba2RenderWorld(); } // BA-1 (EE 2972): the proving report renders live at open
   else openPanel(null);
 }
 function closeMenu() { openPanel(null); }
@@ -98106,7 +98228,7 @@ $("menu-dial").addEventListener("click", () => { closeMenu(); toggleDial(); });
 $("menu-ideas").addEventListener("click", () => { closeMenu(); toggleIdeas(); });
 $("menu-log").addEventListener("click", () => { closeMenu(); toggleReadout(); });
 $("menu-visualbar").addEventListener("click", () => { q6RenderVisualBar(); const el = $("visualbar-lines"); if (el) el.style.display = el.style.display === "block" ? "none" : "block"; });
-$("menu-report").addEventListener("click", () => { q6RenderReport(); const el = $("report-lines"); if (el) el.style.display = el.style.display === "block" ? "none" : "block"; });
+$("menu-report").addEventListener("click", () => { q6RenderReport(); const el = $("report-lines"); if (el) el.style.display = el.style.display === "block" ? "none" : "block"; if (typeof row68ReportPress === "function") row68ReportPress(!!(el && el.style.display === "block")); }); // ROW68 (EE 4744): the report opened -- its own phrase (So), A4 touch (To), FILL glyph (Ta) and rift rule (Sm)
 $("menu-proving").addEventListener("click", () => { ba1RenderProving(); const el = $("proving-lines"); if (!el) return; const show = el.style.display !== "block"; el.style.display = show ? "block" : "none"; if (show) ba1ProvingChannels(); }); // BA-1 (EE 2972): the proving report — So + To at each section seam on the act of opening it
 $("menu-world").addEventListener("click", () => { ba2RenderWorld(); const el = $("world-lines"); if (!el) return; const show = el.style.display !== "block"; el.style.display = show ? "block" : "none"; if (show) ba2WorldChannels(); }); // BA-2 (EE 3007): what the world is made of — So + To on the act of opening it
 setInterval(ba2PollWorld, 250); // BA-2 (EE 3007): the modules marker rides the music core's bar clock while the section stands open
@@ -101968,6 +102090,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  reportShape68: () => row68ReportLast || null, // ROW68 (EE 4744): the So+To+Sm+Ta frame the report last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
