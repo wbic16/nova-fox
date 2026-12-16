@@ -971,3 +971,44 @@ Merge lane today (leg bookings only, no ship, no NF_SHIP_EE change): PR #56 (the
 ## Sources
 
 ~/memory/2026-12-13.md (PR #55 rounds 7–10, approval at head c8dee95 and merge 50b3e60 with booking "row 47 Ta CLOSED (giver form by archetype; 3-class limit noted)"; PR #57 holds at bdcb781, row 96 Ta PARTIAL; PR #56 merge 192c9c6; Dec 13 evening: Shelly's 31/129 stands as count of record, PR #53 awaiting pin and rebase); git log origin/exo on aletheia-core (exo tip 50b3e60, fetched this pass; PR #55 merge 2026-12-13 02:08 CST = EE 4339; PR #56 merge 2026-12-12 23:37 CST = EE 4317); live fetch of fox.phext.io from aletheia-core this pass (HTTP 200, 11,071 B, NF_SHIP_EE:4213). Hub clone ~/nf-repo left untouched (on ee4265-row75-reverify) — cadence committed from the dedicated worktree ~/nf-cadence-wt-20261213 at origin/exo, per the EE 3888 worktree-separation shrink. Reconstructed stamps: census-row inception EE 2816*, as in every prior pass.
+
+## 2026-12-15 — the table (items completed since the EE 4505 snapshot; the EE 4710 pass of 2026-12-14 was blocked on hub transport and landed no commit — its Row 75 ship is folded in here)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| ROW-75-SOTOSMTATI | 3272 | 4194 | 4517 | 4517 | 922 | 323 | shipped-live demo417, NF_SHIP_EE:4517 (Jenkins e2e #416 SUCCESS 337/0, smoke PASS); stamp PR #58 merged EE 4522; ship-entry re-score Si+Ti PRESENT, So/To/Sm/Ta NOT PRESENT — NOT fully present |
+| ROW-96-TA-CLOSE (PR #57) | 3272 | 4885 | 4895 | 4895 | 1613 | 10 | shipped-live demo418, NF_SHIP_EE:4895; merged EE 4891 at Shelly's APPROVE of record (she merged at Will's direction); live verified EE 4901–4902 (lite sha256 1440d049 == manifest); Row 96 FULLY CLOSED — headline +1 |
+
+Inceptions are the EE 3272 producer programme, as in every prior pass. Row 96's built stamp is its stage-2 verified merge-ready head (971eb85, EE 4885, non-producer check on quacked-hill); its first producer build (EE 3913, loop ship EE 3918) was struck as a rating at EE 4212 and is not the built stamp of record for this close. Deploy-ready stamps are the NF_SHIP_EE stamps. This pass ran on quacked-hill (the ship node of record) because aletheia-core did not answer (fleet-ssh timeout, exit 124, this run) — per Will's EE 4872 ruling the hub never blocks Nova Fox work; the 2026-12-14 pass (EE 4710) parked on the hub and landed nothing, and that lost day is recorded in its run file, not smoothed over.
+
+## Day summary (EE 4916 snapshot)
+
+- **Items tracked: 255** — 252 built, 243 deploy-ready. (EE 4505 summary: 252 / 249 / 241; the data file itself carried 253 item lines at that base — this pass recounts from cadence-data.md, so the tracked count moves +3 on paper while +2 items were actually added.)
+- **Median inception→built: 6 EE** (n=252). Previous snapshot: 6 EE.
+- **Median inception→deploy-ready: 23 EE** (n=243). Previous snapshot: 22 EE. The two items added since EE 4505 carry programme inceptions at EE 3272 (922 EE and 1613 EE inception→built); the day's own built→deploy-ready legs ran 323 EE (Row 75, its long approval/ship block finally closing) and 10 EE (Row 96, merge EE 4891 → ship EE 4895).
+- **Trend: the headline moved for the first time since Shelly's EE 4209 audit — +1 (Row 96), the one-PR-to-full-close pattern Will directed on 2026-12-15.** The rest of the day's throughput went to making the queue confirmable: PRs #63–#73 rebased onto exo 8e24ec8 and stage-2 re-verified oldest-first (each suite green x2 on quacked-hill), with a checked packet batch (PR #115 stamp + PR #63) sent to Shelly at EE 4904.
+- **FALSE-READY: none.** The EE 4895 ship passed live verification (lite sha256 == ship manifest, assets 200); no earlier stamp failed today.
+
+## Total Immersion status (2026-12-15)
+
+- **FULLY PRESENT: 32 of 129** — movement +1: Row 96, booked on Shelly's verdict of record (her APPROVE cited in the PR #57 merge commit; she merged at Will's direction) with the consumer ship live at NF_SHIP_EE:4895 and live-verified EE 4901–4902. The other 31 stand on her EE 4209 audit. Under her stricter bar the pre-today count was 26; Row 96's booking is on her verdict, not the loop's re-score.
+- **Day movement: +1** (Row 96). Yesterday (2026-12-14): +0 — Row 75's ship re-score read NOT PRESENT on four legs, and the cadence pass itself was hub-blocked.
+- **Median inception→fully-present: 1070.5 EE** (n=32). Previous: 1068 EE (n=31). Row 96's span is 2079 EE (2816* → 4895), the largest in the ledger.
+- **Oldest open rows:** all 97 not-fully-present rows carry the programme inception EE 2816* — age **2100 EE** at this snapshot (EE 4916), +411 EE since the EE 4505 pass. Nearest completion: row 31 (PR #63, stage-2 PASS, awaiting Shelly's ruling on head e1e5702).
+- **Live build:** demo418, NF_SHIP_EE:4895 — verified live EE 4914 (fox.phext.io lite 11,071 B, sha256 1440d049…, NF_SHIP_EE:4895 ×1; Row 96 close standing).
+- **Remaining gap: 97 rows** not fully present (129 − 32), including rows 6 and 8 (RESOLVED record rows). Publish gate stands: no publish until Shelly grants 129/129.
+
+## Delay ledger — 2026-12-15, ranked by EE cost
+
+1. **Row 96's approval-and-transport compound — the day's largest delay cause against the headline target, closing today at a 2079 EE inception→fully-present span.** Inside it: PR #57 held twice on 2026-12-13 (pin/witness grounds); the approval lane then sat behind aletheia-core's outage — the hub has not answered since EE 4584, and the loop parked on it until Will's EE 4872 ruling (288 EE of hub-park, EE 4584→4872, named by Will as the frozen-needle cause); the merge landed EE 4891 only after Will collapsed the queue to this one PR (EE 4881–4882) and a non-producer stage-2 check ran (EE 4885). The 97 rows still open aged the same 411 EE since the last landed pass with this one completion to show for it.
+2. **The rebase tax from the PR #57 merge itself — EE 4902→4916 and counting.** The merge advanced exo (448a64f → 8e24ec8), putting every queued PR (#63–#114) 1–4 commits behind; the day's serial runs rebased and re-verified #63–#73 oldest-first (suite green x2 each) instead of closing the next row. Stage-2 checks on old heads do not certify rebased heads, so this tax is structural: every merge re-taxes the whole queue behind it.
+3. **Shelly ruling wait on the first checked batch — 12 EE at snapshot (sent EE 4904 → EE 4916).** PR #115 (ship stamp) and PR #63 (row 31) carry complete checked packets; no ruling had arrived in the record at this pass. Small next to items 1–2, named so the wait is visible.
+
+## Optimizations enacted
+
+- **EE 4916 (this pass): `cadence/GATE-RULES.md` gains Rule 24 — the cadence pass never parks on the hub.** When aletheia-core does not answer, the pass runs in the same run on the ship node of record (quacked-hill today: worktree ~/nf-cadence-ee4916, branch cadence-2026-12-15 based on origin/cadence-2026-12-13), exactly as the devloop was amended at EE 4872. The 2026-12-14 pass is the counter-example: it recorded the block and landed no ledger, no graph, no commit. A cadence day lost to transport is a cadence delay, recorded by name — never a silent skip.
+- **Ruling needed (one line):** Shelly's per-head rulings on PR #115 (head a3d4333) and PR #63 (head e1e5702) — the checked batch sent EE 4904; row 31 is the next full close behind them.
+
+## Sources
+
+DEV-LOOP-LOG.md entries EE 4885–4916 (hatch record copy ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: PR #57 stage-2 check EE 4885, merge EE 4891, ship legs EE 4893–4895, live verify + FULLY CLOSED booking EE 4901–4902, PR #63 rebase + stage-2 EE 4902–4904, rebases #64–#73 EE 4904–4916, live re-verify EE 4914); ~/memory/2026-12-15.md (Will's EE 4872 hub-never-blocks ruling and devloop amendment; EE 4881–4882 one-PR focus; Shelly merged PR #57 at Will's direction); ~/memory/2026-12-14.md (Row 75 ship EE 4517–4518 + re-score, PR #58 EE 4522, hub timeout since EE 4584); this run (fleet-ssh aletheia-core timeout exit 124 at EE 4916; quacked-hill clone ~/nf-repo at ship-row96-ee4895-stamp a3d4333, exo 8e24ec8). Reconstructed stamps: census-row inception EE 2816*, as in every prior pass.
