@@ -86,7 +86,20 @@ export async function runRow96Sm(gameUrl) {
     try {
       class Sprite { constructor(mt) { this.material = mt; this.position = { set: (x, y, z) => { this.p = [x, y, z]; } }; this.scale = { setScalar: (s) => { this.s = s; } }; this.visible = true; this.userData = {}; } }
       class SpriteMaterial { constructor(o) { Object.assign(this, o); } }
-      const THREE = { Sprite, SpriteMaterial, CanvasTexture: class { constructor(c) { this.c = c; } }, AdditiveBlending: 2, NormalBlending: 1,
+      class BufferAttribute { constructor(array, itemSize) { this.array = array; this.itemSize = itemSize; } }
+      class BufferGeometry { constructor() { this.attributes = {}; } setAttribute(name, attr) { this.attributes[name] = attr; } }
+      class MeshBasicMaterial { constructor(opts) { Object.assign(this, opts || {}); this.userData = {}; } }
+      class Mesh {
+        constructor(geo, mat) {
+          this.geometry = geo; this.material = mat; this.userData = {}; this.children = []; this.visible = true; this.renderOrder = 0;
+          this.position = { set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
+          this.scale = { setScalar(v) { this.s = v; } };
+        }
+        add(c) { c.parent = this; this.children.push(c); }
+        remove(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); }
+      }
+      class Group extends Mesh { constructor() { super(null, null); } }
+      const THREE = { Sprite, SpriteMaterial, Group, Mesh, BufferGeometry, BufferAttribute, MeshBasicMaterial, CanvasTexture: class { constructor(c) { this.c = c; } }, AdditiveBlending: 2, NormalBlending: 1,
         PointLight: class { constructor() { throw new Error("light made"); } }, SpotLight: class { constructor() { throw new Error("light made"); } } };
       const document = { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, set fillStyle(v) {} }) }) };
       const state = { pos: { x: 0, y: 0, z: 0 } };
@@ -105,10 +118,13 @@ export async function runRow96Sm(gameUrl) {
       const h = mesh.userData.row96Halo;
       const frame0 = P.row96ScatterShapeFrame(0);
       const scale0 = frame0 ? P.row96ScatterHaloScale(frame0) : null;
-      const lit = !!h && kids.length === 1 && h.visible === true && Math.abs(h.material.opacity - 0.6) < 1e-9 &&
+      const fig = mesh.userData.row96Figure;
+      const ears = !!(fig && fig.userData && fig.userData.row96Parts && fig.userData.row96Parts.indexOf("ear") >= 0 && fig.userData.row96Flat && fig.userData.row96Flat.length > 60);
+      const lit = !!h && kids.length === 2 && ears && h.visible === true && Math.abs(h.material.opacity - 0.6) < 1e-9 &&
         h.material.color === 0xb8a0ff && h.material.blending === THREE.AdditiveBlending && h.material.depthWrite === false &&
         h.p && h.p[1] === P.ROW96_HALO_Y && mats.length === 1 &&
-        !!frame0 && frame0.verb === "SHRINK" && scale0 !== null && Math.abs(h.s - scale0) < 1e-9 &&
+        !!frame0 && frame0.verb === "SHRINK" && frame0.family === "BEAST" && frame0.primitive === "monster-smallone" &&
+        scale0 !== null && Math.abs(h.s - scale0) < 1e-9 &&
         mesh.userData.scatterShape96 && mesh.userData.scatterShape96.fill === frame0.fill;
       R.row96StepScatter(m, mesh, 1000 + P.ROW96_FLASH_MS / 2);
       const frameMid = P.row96ScatterShapeFrame(P.ROW96_FLASH_MS / 2);
@@ -117,17 +133,17 @@ export async function runRow96Sm(gameUrl) {
         scaleMid !== null && scaleMid < scale0 && Math.abs(h.s - scaleMid) < 1e-9 &&
         mesh.userData.scatterShape96 && mesh.userData.scatterShape96.filledSegments === frameMid.filledSegments;
       R.row96StepScatter(m, mesh, 1000 + P.ROW96_FLASH_MS);
-      const spent = h && h.visible === false && !P.row96ScatterAt.has(m.id);
+      const spent = h && h.visible === false && !P.row96ScatterAt.has(m.id) && fig && fig.visible === false;
       P.scatterDodgeScent(m, 5000);
       R.row96StepScatter(m, mesh, 5000);
-      const again = h && h.visible && kids.length === 1;
+      const again = h && h.visible && kids.length === 2 && mesh.userData.row96Figure === fig;
       const other = { userData: { mats: [] }, add: () => { throw new Error("added"); } };
       R.row96StepScatter({ id: 42, kind: "husk" }, other, 5000);
       run = quiet && lit && mid && spent && again;
       runNote = JSON.stringify({ quiet, lit, mid, spent, again });
     } catch (err) { run = false; runNote = String(err && err.message); }
   }
-  pin("PIN-R96-5: in the runtime (fake THREE), nothing is drawn before a dodge; a dodge shows a S-GLIMMER (#b8a0ff) additive halo at the body centre at k 0.6, outside the body's mats; the harness supplies row96ScatterShapeFrame and row96ScatterHaloScale, so the disk's scale is that frame (full at the dodge, smaller at half the flash) rather than the constant fallback; it fades mid-flash, hides and clears its record at ROW96_FLASH_MS, re-uses its one sprite on the next dodge, and makes no light", run, runNote);
+  pin("PIN-R96-5: in the runtime (fake THREE), nothing is drawn before a dodge; a dodge draws the Small One's own figure (family BEAST, primitive monster-smallone, ears in the geometry) beside the S-GLIMMER (#b8a0ff) additive halo at the body centre at k 0.6, outside the body's mats; the halo's scale is still that shape frame (full at the dodge, smaller at half the flash); the figure hides with the flash at ROW96_FLASH_MS, the one sprite and the one figure are re-used on the next dodge, and nothing makes a light", run, runNote);
 
   // --- GUARD: the row's shipped legs and the popup word are unchanged ---
   pin("PIN-R96-G (GUARD): row 96's shipped legs stand as shipped — the dodge word is exact, both sites record So m5Seam(96,\"ui\",\"dodge\") and To m4Touch(96,...), and syncSmallOne's swing-keyed startle stands",

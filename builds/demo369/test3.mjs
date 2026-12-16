@@ -26181,6 +26181,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R96T-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW96 figure: the dodge draws the Small One's own figure.
+// PIN-R96F-* . A disk, a size-only scale, and a throwing material
+// all fail. ---
+{
+  const { runRow96Figure } = await import("./row96figure-pins.mjs");
+  const R = await runRow96Figure(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow96Figure(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R96F-0", "PIN-R96F-1", "PIN-R96F-2", "PIN-R96F-3", "PIN-R96F-4", "PIN-R96F-5", "PIN-R96F-6", "PIN-R96F-7", "PIN-R96F-8", "PIN-R96F-9", "PIN-R96F-10", "PIN-R96F-12", "PIN-R96F-13", "PIN-R96F-14", "PIN-R96F-15", "PIN-R96F-16", "PIN-R96F-17", "PIN-R96F-18"];
+    check("PIN-R96F-B (fail-on-baseline): pristine demo368 FAILS every figure pin by name (0-10, 12-18)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+  } else check("PIN-R96F-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 // --- ROW14 (audit follow-up): PIN-R14G-* -- the parts section's
 // own class glyph, shape measure and seam phase. PIN-R14-1..3
 // still grade the recipe. ---
