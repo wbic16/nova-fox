@@ -26269,7 +26269,7 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
     const LEGS = ["PIN-R120-0", "PIN-R120-1", "PIN-R120-2", "PIN-R120-3", "PIN-R120-4"];
     check("PIN-R120-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
-    check("PIN-R120-BG (guard on baseline): pristine demo368 PASSES PIN-R120-G (the music machine, Row 7's seam and the null M4/M4B records are the same on both trees)",
+    check("PIN-R120-BG (guard on baseline): pristine demo368 PASSES PIN-R120-G (the music machine, q5ApplyMusicTint and the null M4/M4B records are the same on both trees)",
       !failed.has("PIN-R120-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R120-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
