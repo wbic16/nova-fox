@@ -26249,5 +26249,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW22TOSMTATI (EE 4741): PIN-R22-* -- F-GAME-50 Hall name
+// (row 22): the naming's own touch, scent, shape and time,
+// pre-registered. Pins live in row22tosmtati-pins.mjs; on pristine
+// demo368 every leg pin (0-3) must FAIL by name and the GUARD must
+// PASS.
+{
+  const { runRow22 } = await import("./row22tosmtati-pins.mjs");
+  const R = await runRow22(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow22(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R22-0", "PIN-R22-1", "PIN-R22-2", "PIN-R22-3"];
+    check("PIN-R22-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R22-BG (guard on baseline): pristine demo368 PASSES PIN-R22-G (the shipped Hall naming is the same on both trees)",
+      !failed.has("PIN-R22-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R22-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
