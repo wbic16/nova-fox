@@ -77452,6 +77452,105 @@ function row103SkyStep(realmId, ee) {
 }
 // ROW103SOTO-END
 
+// ROW161SOTOSMTATI-BEGIN
+// ---------- ROW 161 (EE 4754): Worldgen, large-scale caves and
+// mountains -- the missing sound (So), touch->sound (To),
+// smell->color (Sm), taste->shape (Ta) and TIME (Ti) legs, keyed to
+// the player's MEETING with the generated landform: the terrain under
+// the fox. Census (PACKET-6, demo333): Si mountainLiftAt
+// (MOUNTAIN_CELL 112, MOUNTAIN_PEAK_LIFT 17) + the cave carve
+// (caveBlockAt), rendered as terrain. Generation stays static and
+// untouched: world.js is not edited; its pure routes are only READ at
+// the fox's column. M4_ROWS[161] stays seam:null, byte-identical;
+// this row seams the traversal with its own record ROW161_TOUCH (the
+// Row 7/24/37/63/68/86/97/117/122 precedent).
+//   The terrain under the fox: lift = mountainLiftAt(realm, x, z) at
+//   the fox's column; in a cave = caveBlockAt(realm, x, feetY, z, h)
+//   is AIR (the gallery carves the cell the fox stands in); depth =
+//   h - feetY (rock overhead, h = heightAt of the column). Large
+//   terrain is a cave (first) or a lifted cell (lift > 0); anything
+//   else is not this row's ground.
+//   Ta -- GROK-1C's own rule for terrain: "blocks carry no per-class
+//   silhouette ... a block's SHAPE state is the voxel itself" --
+//   shapeRecipe("block") -> family ANGULAR (hold, measure),
+//   primitive cube; verb FILL. The measure is the landform itself:
+//   on a range, lift / MOUNTAIN_PEAK_LIFT; in a cave, depth /
+//   ROW161_CAVE_DEPTH (10 -- the gallery's amidships depth, 8-10 in
+//   the carve's own profile); in twelfths, at least 1.
+//   Sm -- the terrain's own kind: scentClassForBlock(the block the
+//   fox stands on) through GROK-1B's block rows (a range's stone
+//   reads S-STONE, its grass S-GROWTH; a cave floor its own block);
+//   state-marked refused; hex only from SCENT_CLASSES.
+//   So -- the landform's own voice: on a range, wind (the shipped
+//   kit.noise, bandpass) at the realm WHISTLE degree = twelfths from
+//   WHISTLE_BASE_HZ/4 -- higher with the lift; in a cave, the rock's
+//   hum (kit.tone, triangle) at the stone body (IMPACT_MATERIALS.M3
+//   bodyHz) lowered by the depth share. Fired on ENTERING large
+//   terrain and on crossing a twelfth band, after audio unlock, at
+//   most once per ROW161_VOICE_GAP_MS. Counted in
+//   sfx.stats.terrainVoices161.
+//   To -- the shipped step envelope A8 on the ground block under the
+//   fox (materialForBlockName), force 0.2 + 0.3 x share, at the same
+//   moments. Counted in sfx.stats.r161TerrainTouches.
+//   Ti -- the ground mark at the fox's feet (12 segments around the
+//   block footprint) stages up to the measure one segment per
+//   ROW161_STEP_MS (150 ms) on entering / on a band change, holds
+//   while the fox stays on large terrain, and fades over
+//   ROW161_FADE_MS (600 ms) on leaving; stepped in animate().
+// Pure: no DOM, no THREE, no clock read.
+const ROW161_SOTOSMTATI = { row: 161, legs: "So+To+Sm+Ta+Ti",
+  site: "animate() -> row161StepTerrain: the terrain under the fox read through the shipped worldgen routes (mountainLiftAt at the fox's column, caveBlockAt at its feet cell, heightAt for the rock overhead) -- on entering large terrain or crossing a twelfth band it voices the landform (So) and the A8 ground touch (To); the 12-segment ground mark at the fox's feet wears the ground block's class (Sm) as the block-class ANGULAR FILL of lift or cave depth (Ta), staged, held and faded on animate()'s clock (Ti)" };
+const ROW161_TOUCH = { row: 161, action: "A8", forceMin: 0.2, forceSpan: 0.3 };
+const ROW161_CAVE_DEPTH = 10;      // DERIVED: the gallery's amidships depth (the carve's own 8-10 block profile)
+const ROW161_STEP_MS = 150, ROW161_FADE_MS = 600, ROW161_VOICE_GAP_MS = 400; // DERIVED: the staging step, the fade on leaving, the voice gate
+function row161TerrainFrame(input) {
+  const st = input && typeof input === "object" ? input : null;
+  if (!st) return null;
+  const lift = Math.max(0, Math.floor(Number(st.lift) || 0));
+  const cave = st.inCave === true;
+  const depth = Math.max(0, Math.floor(Number(st.depth) || 0));
+  let kind = null, share = 0;
+  if (cave) { kind = "cave"; share = Math.min(1, depth / ROW161_CAVE_DEPTH); }
+  else if (lift > 0) { kind = "range"; share = Math.min(1, lift / MOUNTAIN_PEAK_LIFT); }
+  if (!kind) return null;
+  const twelfths = Math.max(1, Math.min(12, Math.round(12 * share)));
+  const rec = shapeRecipe("block", {});
+  if (!rec) return null;
+  const ground = typeof st.ground === "string" ? st.ground : "";
+  let cls = scentClassForBlock(ground);
+  if (cls && (!Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state)) cls = null;
+  const n = WHISTLE_SEMITONES.length;
+  const windHz = (WHISTLE_BASE_HZ / 4) * Math.pow(2, (WHISTLE_SEMITONES[twelfths % n] + 12 * Math.floor(twelfths / n)) / 12);
+  const rockHz = IMPACT_MATERIALS.M3.bodyHz * (1 - 0.4 * share);
+  return { row: 161, kind, lift, depth, share, twelfths, fill: twelfths / 12, segments: 12,
+    family: rec.family, primitive: rec.primitive, verb: "FILL", ground,
+    scentClass: cls, hex: cls ? SCENT_CLASSES[cls].hex : null, alpha: cls ? SCENT_UI_ALPHA_MAX : 0,
+    material: materialForBlockName(ground), force: ROW161_TOUCH.forceMin + ROW161_TOUCH.forceSpan * share,
+    voice: kind === "range" ? { kind: "wind", hz: windHz } : { kind: "rock", hz: rockHz } };
+}
+function row161Edge(prev, f) {
+  if (!f) return null;
+  if (!prev || prev.kind !== f.kind) return "enter";
+  if (prev.twelfths !== f.twelfths) return "band";
+  return null;
+}
+function playRow161(kit, f) {
+  if (!kit || !f) return null;
+  if (f.voice.kind === "wind" && typeof kit.noise === "function") kit.noise({ peak: 0.03 + 0.03 * f.share, decay: 0.5 + 0.4 * f.share, freq: f.voice.hz, type: "bandpass" });
+  else if (f.voice.kind === "rock" && typeof kit.tone === "function") kit.tone(f.voice.hz, { type: "triangle", peak: 0.04 + 0.03 * f.share, decay: 0.6 + 0.4 * f.share });
+  if (kit.stats && kit.ctx && !kit.muted) kit.stats.terrainVoices161 = (kit.stats.terrainVoices161 || 0) + 1;
+  const r = typeof kit.impactSound === "function" ? kit.impactSound(f.material, ROW161_TOUCH.action, f.force, {}) : null;
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.r161TerrainTouches = (kit.stats.r161TerrainTouches || 0) + 1;
+  return r;
+}
+function row161Stage(stagedFrom, target, sinceMs) {
+  const from = Math.max(0, Math.floor(Number(stagedFrom) || 0)), to = Math.max(0, Math.floor(Number(target) || 0));
+  const el = Math.max(0, Number(sinceMs) || 0);
+  if (to <= from) return to;
+  return Math.min(to, from + 1 + Math.floor(el / ROW161_STEP_MS));
+}
+// ROW161SOTOSMTATI-END
+
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
 // presence -- the missing touch->sound (To) and
@@ -87505,6 +87604,84 @@ function syncSmallOne(m, mesh, now, dt) {
     }
   }
 }
+
+// ROW161-RUNTIME-BEGIN
+// ROW 161 (EE 4754): the fox's meeting with the large terrain,
+// stepped in animate() (row161StepTerrain). The worldgen routes are
+// read at the fox's column only when the column or feet cell
+// changes (they are pure; caveBlockAt memoises its columns). Frames
+// recorded in row161TerrainLast (terrain161 hook).
+var row161TerrainLast = null;
+let row161Key = "", row161Frame = null, row161Prev = null, row161Lit = 0, row161StageFrom = 0, row161StageAt = 0;
+let row161LeftAt = null, row161LastVoiceAt = -Infinity, row161Mark = null, row161MarkHex = null, row161MarkAlpha = 0;
+function row161ReadTerrain() {
+  const bx = Math.floor(state.pos.x), bz = Math.floor(state.pos.z);
+  const groundY = Math.floor(state.pos.y - 1.01), feetY = groundY + 1;
+  const key = `${state.realm}|${bx}|${feetY}|${bz}`;
+  if (key === row161Key) return row161Frame;
+  row161Key = key;
+  let input = null;
+  try {
+    const h = heightAt(state.realm, bx, bz);
+    const inCave = caveBlockAt(state.realm, bx, feetY, bz, h) === BLOCK.AIR;
+    const gid = baseBlockAt(sub, state.realm, bx, groundY, bz);
+    input = { lift: mountainLiftAt(state.realm, bx, bz), inCave, depth: h - feetY,
+      ground: Object.keys(BLOCK).find((k) => BLOCK[k] === gid) || "" };
+  } catch (e) { input = null; }
+  row161Frame = row161TerrainFrame(input);
+  return row161Frame;
+}
+function row161BuildMark() {
+  const grp = new THREE.Group();
+  const segs = [];
+  for (let side = 0; side < 4; side++) {
+    for (let k = 0; k < 3; k++) {
+      const t = -0.8 + (k + 0.5) * (1.6 / 3);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.06),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      if (side === 0) seg.position.set(t, 0, -0.8);
+      else if (side === 1) { seg.position.set(0.8, 0, t); seg.rotation.y = Math.PI / 2; }
+      else if (side === 2) seg.position.set(-t, 0, 0.8);
+      else { seg.position.set(-0.8, 0, -t); seg.rotation.y = Math.PI / 2; }
+      grp.add(seg); segs.push(seg);
+    }
+  }
+  grp.userData.segs = segs;
+  grp.visible = false;
+  scene.add(grp);
+  return grp;
+}
+function row161StepTerrain(now) {
+  if (state.dead || state.transit) return null;
+  const f = row161ReadTerrain();
+  const edge = row161Edge(row161Prev, f);
+  if (edge) {
+    row161StageFrom = edge === "enter" ? 0 : Math.min(row161Lit, f.twelfths);
+    row161StageAt = now;
+    const kit = typeof sfx !== "undefined" ? sfx : null;
+    if (kit && kit.ctx && now - row161LastVoiceAt >= ROW161_VOICE_GAP_MS) { row161LastVoiceAt = now; playRow161(kit, f); }
+  }
+  if (f) { row161Prev = f; row161LeftAt = null; row161TerrainLast = f; }
+  else if (row161Prev) { row161LeftAt = now; row161Prev = null; }
+  if (!row161Mark) row161Mark = row161BuildMark();
+  const segs = row161Mark.userData.segs;
+  if (f && f.hex !== null) {
+    row161Lit = row161Stage(row161StageFrom, f.twelfths, now - row161StageAt);
+    row161MarkHex = f.hex; row161MarkAlpha = f.alpha;
+    for (let i = 0; i < segs.length; i++) {
+      segs[i].material.color.setHex(f.hex);
+      segs[i].material.opacity = i < row161Lit ? f.alpha : f.alpha * 0.3;
+    }
+  } else if (row161LeftAt !== null && row161MarkHex !== null) {
+    const k = 1 - (now - row161LeftAt) / ROW161_FADE_MS;
+    if (k <= 0) { row161Mark.visible = false; row161LeftAt = null; row161Lit = 0; return null; }
+    for (let i = 0; i < segs.length; i++) segs[i].material.opacity = (i < row161Lit ? row161MarkAlpha : row161MarkAlpha * 0.3) * k; // the last drawn levels, fading linearly
+  } else { row161Mark.visible = false; return f; }
+  row161Mark.position.set(Math.floor(state.pos.x) + 0.5, Math.floor(state.pos.y - 1.01) + 1.03, Math.floor(state.pos.z) + 0.5);
+  row161Mark.visible = true;
+  return f;
+}
+// ROW161-RUNTIME-END
 
 function syncMonsterMeshes(dt) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
@@ -100384,6 +100561,7 @@ function animate() {
   stepGlassGlint(now); // EE 2820 (L2): glass answers the sun
   stepAtmosphere(now); // F-GAME-112: motes ride the wind
   m5DanceEdge(now); // M5 (EE 2869) row 63
+  if (typeof row161StepTerrain === "function") row161StepTerrain(now); // ROW161 (EE 4754): the fox meets the large terrain -- landform voice + ground touch on entering/crossing a band (So/To), the ground mark's class FILL staged, held and faded (Sm/Ta/Ti)
   humTick(now);
   chunkMaintenance();
   syncMonsterMeshes(dt);
@@ -101968,6 +102146,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  terrain161: () => row161TerrainLast || null, // ROW161 (EE 4754): the So+To+Sm+Ta+Ti frame the large terrain under the fox last resolved, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
