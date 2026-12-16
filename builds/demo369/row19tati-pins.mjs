@@ -6,11 +6,12 @@
 // tree (every pin must pass) and on pristine demo368 (the base). On
 // demo368 every leg pin (0-6) must FAIL by name and the GUARD must PASS.
 import { readFileSync } from "node:fs";
+import { restoreTuning } from "./extract3-pins.mjs"; // EXTRACT-3 (EE 4877) named re-pin: the tuning seam restored to the literals it replaced (PIN-EX3-2 proves them equal)
 
 export async function runRow19TaTi(gameUrl) {
   const pins = [];
   const pin = (id, ok, note = "") => pins.push({ id, ok: !!ok, note: String(note) });
-  const g = readFileSync(gameUrl, "utf8");
+  const g = restoreTuning("game3.js", readFileSync(gameUrl, "utf8"));
   const W = await import(new URL("./world.js", gameUrl).href);
   const block = (a, b) => { const i = g.indexOf(a), j = g.indexOf(b); return i >= 0 && j > i ? g.slice(i, j) : null; };
   const funcBody = (name) => { const i = g.indexOf("function " + name + "("); if (i < 0) return ""; const j = g.indexOf("\n}\n", i); return j < 0 ? "" : g.slice(i, j + 2); };

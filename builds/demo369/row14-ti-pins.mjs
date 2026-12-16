@@ -8,6 +8,7 @@
 // HOLDS PIN-R14-4 (the guard). The expectations below are written here,
 // never read from the tree under test (a tree cannot grade itself).
 import { readFileSync, existsSync } from "node:fs";
+import { restoreTuning } from "./extract3-pins.mjs"; // EXTRACT-3 (EE 4877) named re-pin: the tuning seam restored to the literals it replaced (PIN-EX3-2 proves them equal)
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 
@@ -70,7 +71,7 @@ function wiringHarness(game, recipe, table) {
 const NOW_REF = { t: 0 };
 
 export async function row14Pins(treeUrl, baseUrl) {
-  const rd = (u, f) => { try { return readFileSync(new URL(f, u), "utf8"); } catch (e) { return ""; } };
+  const rd = (u, f) => { try { return restoreTuning(String(f).replace(/^\.\//, ""), readFileSync(new URL(f, u), "utf8")); } catch (e) { return ""; } };
   const game = rd(treeUrl, "game3.js"), built = rd(treeUrl, "_built_module3.mjs"), b3 = rd(treeUrl, "build3.py");
   const ee = (game.match(/NF_SHIP_EE:(\d+)/) || [])[1] || "";
   const recipe = recipeOf(game);

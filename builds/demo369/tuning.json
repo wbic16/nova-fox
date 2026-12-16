@@ -1,0 +1,137 @@
+{
+ "parameters": "Nova Fox tuning constants — the one parameter file the game reads (world.js TUNING-LOAD seam). status: RECORD = a fact of record (the clock); KEPT = a shipped value kept as shipped; DERIVED = chosen by derivation, not measured or ruled — it stays DERIVED here and may be moved by a ruling.",
+ "params": {
+  "EE_EPOCH_UNIX": {
+   "value": 1795327200,
+   "status": "RECORD",
+   "home": "world.js L6 (EE_EPOCH_UNIX); game3.js q4pill epoch",
+   "note": "2026-11-22 00:00 CST — the Exocortical Epoch origin the ship stamp counts from"
+  },
+  "EE_SECONDS": {
+   "value": 420,
+   "status": "RECORD",
+   "home": "world.js L6 (EE_SECONDS); game3.js q4pill epoch; ROW69_TICK_MS / ROW75_TICK_MS (x1000)",
+   "note": "one Exocortical Epoch, in seconds"
+  },
+  "L6_PHASE_CYCLE": {
+   "value": 4,
+   "status": "RECORD",
+   "home": "world.js lightPhaseFor (c = EE mod L6_PHASE_CYCLE)",
+   "note": "the day/night period in EEs: dawn, day, dusk, night — one EE each"
+  },
+  "DARK_BASE_DAY_EE": {
+   "value": 1,
+   "status": "RECORD",
+   "home": "world.js DARK_BASE_DAY_EE",
+   "note": "any EE with c == 1 names the day record (EE 1 mod 4 == 1)"
+  },
+  "L6_MOON_FACTOR": {
+   "value": 0.18,
+   "status": "KEPT",
+   "home": "world.js L6_MOON_FACTOR",
+   "note": "the moon's intensity, as a fraction of the record's sun intensity"
+  },
+  "L6_NIGHT_FOG_SCALE": {
+   "value": 0.8,
+   "status": "KEPT",
+   "home": "world.js L6_NIGHT_FOG_SCALE",
+   "note": "phased fog distances at night = record x 0.8"
+  },
+  "L6_NIGHT_DARKEN": {
+   "value": 0.3,
+   "status": "KEPT",
+   "home": "world.js L6_NIGHT_DARKEN",
+   "note": "the night grade: the record's own colours, darkened"
+  },
+  "L6_DUSK_FOG_MIX": {
+   "value": 0.6,
+   "status": "DERIVED",
+   "home": "world.js L6_DUSK_FOG_MIX",
+   "note": "how far the record's fog goes toward the place-dusk"
+  },
+  "L6_DUSK_SKY_MIX": {
+   "value": 0.5,
+   "status": "KEPT",
+   "home": "world.js L6_DUSK_SKY_MIX",
+   "note": "the Hall's own hemi mix (hallAir*0.5 at full), reused"
+  },
+  "NOCTURNAL_SURGE": {
+   "value": 1.25,
+   "status": "DERIVED",
+   "home": "world.js NOCTURNAL_SURGE",
+   "note": "awake nocturnal kinds at c in {2,3}: accel and strike damage x1.25"
+  },
+  "NOCTURNAL_DAY_SLUG": {
+   "value": 0.5,
+   "status": "DERIVED",
+   "home": "world.js NOCTURNAL_DAY_SLUG",
+   "note": "a sluggish kind's accel factor (and fight-clock rate) at c in {0,1}"
+  },
+  "NOCTURNAL_ACCEL_CEILING": {
+   "value": 2.0,
+   "status": "KEPT",
+   "home": "world.js NOCTURNAL_ACCEL_CEILING",
+   "note": "the shipped spool ceiling (flicker/withe/smallone) — a surge never creates a value above it"
+  },
+  "NOCTURNAL_NIGHT_REGISTER": {
+   "value": 0.75,
+   "status": "DERIVED",
+   "home": "world.js NOCTURNAL_NIGHT_REGISTER",
+   "note": "a night call is the kind's own motif a perfect fourth down (no new instrument)"
+  },
+  "NOCTURNAL_EYE_SHINE_FACTOR": {
+   "value": 1.5,
+   "status": "DERIVED",
+   "home": "world.js NOCTURNAL_EYE_SHINE_FACTOR",
+   "note": "the deep-night glow factor (L6 glowFactor at c=3) — the L4 hook's shine strength"
+  },
+  "POOL_K": {
+   "value": 4,
+   "status": "DERIVED",
+   "home": "game3.js L3-POOL-CORE POOL_K",
+   "note": "glow K: the point-light pool cap (DERIVED in the build; Neon's perf read may move it)"
+  },
+  "DYNAMIC_LIGHT_CAP": {
+   "value": 9,
+   "status": "KEPT",
+   "home": "game3.js L3-POOL-CORE DYNAMIC_LIGHT_CAP",
+   "note": "falsifier (d): the dynamic-light ceiling"
+  },
+  "HYSTERESIS_BLOCKS": {
+   "value": 1.5,
+   "status": "KEPT",
+   "home": "game3.js L3-POOL-CORE HYSTERESIS_BLOCKS",
+   "note": "a challenger must be this much NEARER than the farthest incumbent to displace it"
+  },
+  "RANGE_BLOCKS": {
+   "value": 40,
+   "status": "KEPT",
+   "home": "game3.js L3-POOL-CORE RANGE_BLOCKS",
+   "note": "clusters farther than this from the camera are never pooled"
+  },
+  "MIN_CLUSTER": {
+   "value": 3,
+   "status": "KEPT",
+   "home": "game3.js L3-POOL-CORE MIN_CLUSTER",
+   "note": "a face-connected same-type component needs >= 3 blocks"
+  },
+  "SPLIT_ABOVE": {
+   "value": 48,
+   "status": "KEPT",
+   "home": "game3.js L3-POOL-CORE SPLIT_ABOVE",
+   "note": "components bigger than this split into world-aligned cells"
+  },
+  "SPLIT_CELL": {
+   "value": 4,
+   "status": "KEPT",
+   "home": "game3.js L3-POOL-CORE SPLIT_CELL",
+   "note": "the split cell edge (4x4x4)"
+  },
+  "POLL_SEAM_MS": {
+   "value": 20000,
+   "status": "KEPT",
+   "home": "game3.js the standing poll setInterval; ROW15_SEAM_MS, ROW17_SEAM_MS, ROW19_SEAM_MS, BA2_SEAM_MS, ROW62_FRESH_MS",
+   "note": "the standing 20 s poll: chart-line re-probe, the proving report's re-read and the renewal seams that ride it"
+  }
+ }
+}
