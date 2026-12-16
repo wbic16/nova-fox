@@ -58,3 +58,22 @@ Readable in play: `NOVA_FOX3.autoHold126()` (:32232) returns the last frame: cla
 - NF_SHIP_EE appears exactly once, still reading `NF_SHIP_EE:4517`; no stamp was minted.
 - The loader was rebuilt with `build3.py --lite`. The lite.html LOADER hash record is regenerated, and assets/4517 stays ignored.
 - world.js is untouched.
+
+## BG-FIX addendum (EE 4984, claude-rock-mountain, 2026-12-16)
+
+**Removed sub-check (PIN-R126-G, both copies: `row126sosmta-pins.mjs` and `builds/demo369/row126sosmta-pins.mjs`):**
+`cc.includes("row85CaptureFire(performance.now())")` (cc = the m4CaptureContact body)
+
+Why: that call entered demo369 in a4f52a9b (Row 85 Sm+Ta, EE 4079, 2026-12-11 19:58), after demo369 was cut from demo368. A guard over post-baseline code can never pass on demo368, so PIN-R126-BG (`!failed.has("PIN-R126-G") && failed.size === 5`) was unsatisfiable. Every other G leg is kept verbatim, including `cc.includes("m4Touch(85, {}); m4Touch(126, {});")`. The leg pins (0-4), PIN-R126-B, the BG condition and the test3.mjs harness are unchanged; the G description text says what is no longer guarded. No game source changed. The branch was rebased onto exo 8e24ec81, and lite.html was regenerated with `build3.py --lite` (NF_SHIP_EE:4517 appears once in each file, unstamped).
+
+**Baseline evidence:** demo368 is not on this node (not in git history, no ranch host reachable). The stand-in for it is the demo369 tree at af9ad6e5 (2026-12-11 01:04). That is the first commit that carries game3.js and world.js, and it predates the call (grep count 0).
+- Old pin on the stand-in: legs 0-4 FAIL, **G FAILS**, so BG would fail. This reproduces the diagnosis.
+- Corrected pin on the stand-in: legs 0-4 FAIL by name, **G PASSES**. The failed set is exactly {0,1,2,3,4}, so the BG condition holds.
+- Corrected pin on pristine exo 8e24ec81: legs 0-4 FAIL, G PASSES.
+- Corrected pin on this tree: all 6 pass.
+
+**Suite** (`node test3.mjs`, same clone and layout: seven baselines present, restored from history (demo306/316/320/324/326/329/330); demo345, demo363 and demo368 absent):
+- pristine exo 8e24ec81: 4587 passed, 79 failed;
+- rebased tree: 4593 passed, 80 failed ×2.
+
+The two runs have identical failure sets. Each equals pristine's set plus PIN-R126-B, which reports that "the baseline tree demo368 is present" is false, the same absent-baseline failure pristine shows for 75 other pins (75 of its 79 failures are "baseline tree ... is present"). With demo368 present, B and BG run in place of that line.

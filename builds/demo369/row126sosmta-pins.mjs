@@ -110,10 +110,10 @@ export async function runRow126SoSmTa(gameUrl) {
       g.includes("autoHold126: () => row126HoldLast || null"));
 
   const step = funcBody("autoCaptureStep");
-  pin("PIN-R126-G (GUARD): row 126's shipped legs stand as shipped -- autoCaptureStep still locks on movement with cause 'auto' under the cooldown/retry gates and still releases after AUTO_CAPTURE_RELEASE_MS stillness by raising autoCap.autoUnlock (Si/Ti, 750/1300/500), m4CaptureContact still touches m4Touch(126, {}) on an auto capture (To) beside row 85's fire, the capture edge still carries row 85's m5Seam press and m5Seam(126, 'own'), M4_ROWS[126] still names WOOD A4, and world.js carries no ROW126 code",
+  pin("PIN-R126-G (GUARD): row 126's shipped legs stand as shipped -- autoCaptureStep still locks on movement with cause 'auto' under the cooldown/retry gates and still releases after AUTO_CAPTURE_RELEASE_MS stillness by raising autoCap.autoUnlock (Si/Ti, 750/1300/500), m4CaptureContact still touches m4Touch(126, {}) on an auto capture (To) beside row 85's touch (row 85's capture fire is NOT guarded: it postdates demo368, BG-FIX EE 4984), the capture edge still carries row 85's m5Seam press and m5Seam(126, 'own'), M4_ROWS[126] still names WOOD A4, and world.js carries no ROW126 code",
     step.includes('m4CaptureCause = "auto";') && step.includes("pointerLocked && now - autoCap.stillSince >= AUTO_CAPTURE_RELEASE_MS") && step.includes("autoCap.autoUnlock = true;") &&
       g.includes("const AUTO_CAPTURE_RELEASE_MS = 750") && g.includes("const AUTO_CAPTURE_COOLDOWN_MS = 1300") && g.includes("const AUTO_CAPTURE_RETRY_MS = 500") &&
-      cc.includes("m4Touch(85, {}); m4Touch(126, {});") && cc.includes("row85CaptureFire(performance.now())") &&
+      cc.includes("m4Touch(85, {}); m4Touch(126, {});") &&
       g.includes('m5Seam(85, "ui", "press"); m5Seam(107, "own"); m5Seam(110, "own"); m5Seam(126, "own");') &&
       g.includes('126: { fam: "M4-F5", feature: "Gameplay #3 mouse auto-capture cut leg", action: "A4", mat: "blockname:WOOD"') &&
       !/ROW126|row126/.test(readFileSync(new URL("./world.js", gameUrl), "utf8")));
