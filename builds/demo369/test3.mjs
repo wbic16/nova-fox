@@ -26249,5 +26249,21 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- PORT-SPARKS (EE 4879): sparks blind, then dissipate to normal.
+// PIN-PSPK-* run the tree's real spark core + runtime on one spark. ---
+{
+  const { runPortSparks } = await import("./portsparks-pins.mjs");
+  const R = await runPortSparks(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runPortSparks(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-PSPK-1", "PIN-PSPK-2", "PIN-PSPK-3"];
+    check("PIN-PSPK-B (fail-on-baseline): pristine demo368 FAILS every blind pin by name (1-3) and PASSES PIN-PSPK-G",
+      LEGS.every((n) => failed.has(n)) && !failed.has("PIN-PSPK-G"), [...failed].join(","));
+  } else check("PIN-PSPK-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -13681,6 +13681,33 @@ function sparkBrightness(ageMs, lifeMs) {
   const f = 1 - ageMs / lifeMs;
   return f * f;
 }
+// PORT-SPARKS (EE 4879; Will, 2026-12-12: sparks blind, then dissipate
+// to normal). A spark is born BLINDING — white-hot, SPARK_BLIND_PEAK x
+// its normal light, which saturates to white under additive blending —
+// and over the first SPARK_BLIND_MS it dissipates (ease-out) to its
+// normal accent glow; from there sparkBrightness fades it to nothing by
+// the end of its life (<= SPARK_LIFE_MS + SPARK_LIFE_JITTER_MS), so the
+// scene is back to normal. A pure function of the spark's own age: no
+// global brightness, no overlay, nothing that outlives the spark.
+const SPARK_BLIND_MS = 120;        // the blind: birth -> normal glow, ms (bounded, well inside the 750 ms life floor)
+const SPARK_BLIND_PEAK = 3.0;      // light multiple at birth (day 0.45 x 3 = 1.35, night 1.0 x 3 = 3: both saturate)
+// The blind's light multiple at age: PEAK at birth, ease-out to exactly 1 at SPARK_BLIND_MS, 1 after.
+function sparkBlindBoost(ageMs) {
+  if (!(ageMs > 0)) return SPARK_BLIND_PEAK;
+  if (!(ageMs < SPARK_BLIND_MS)) return 1;
+  const f = 1 - ageMs / SPARK_BLIND_MS;
+  return 1 + (SPARK_BLIND_PEAK - 1) * f * f;
+}
+// How white-hot the spark is at age: 1 at birth (pure white), 0 from SPARK_BLIND_MS on (the realm accent).
+function sparkBlindWhite(ageMs) { return (sparkBlindBoost(ageMs) - 1) / (SPARK_BLIND_PEAK - 1); }
+// The spark's light at age as [r, g, b] (before the phase gain): white-hot and blinding at birth,
+// the accent at SPARK_BLIND_MS, faded to [0, 0, 0] at end of life.
+function sparkLight(ageMs, lifeMs, rgb) {
+  const k = sparkBrightness(ageMs, lifeMs);
+  if (!(k > 0)) return [0, 0, 0];
+  const b = sparkBlindBoost(ageMs) * k, w = sparkBlindWhite(ageMs);
+  return [(rgb[0] * (1 - w) + w) * b, (rgb[1] * (1 - w) + w) * b, (rgb[2] * (1 - w) + w) * b];
+}
 // The realm accent, lifted to a light colour: hue kept, brightest channel -> 1, 25% toward white.
 function sparkRgbFrom(accent) {
   const h = Number(accent) >>> 0;
@@ -13781,7 +13808,8 @@ function stepSparks(now, dt) {
     const k = sparkBrightness(now - R.birth[i], R.life[i]) * gain;
     if (!(k > 0)) { R.alive[i] = 0; R.live--; R.col[i * 3] = R.col[i * 3 + 1] = R.col[i * 3 + 2] = 0; continue; }
     R.pos[i * 3 + 1] += SPARK_RISE * dt;
-    R.col[i * 3] = R.rgb[0] * k; R.col[i * 3 + 1] = R.rgb[1] * k; R.col[i * 3 + 2] = R.rgb[2] * k;
+    const L = sparkLight(now - R.birth[i], R.life[i], R.rgb); // PORT-SPARKS: blind at birth, dissipating to the normal glow
+    R.col[i * 3] = L[0] * gain; R.col[i * 3 + 1] = L[1] * gain; R.col[i * 3 + 2] = L[2] * gain;
   }
   R.pts.geometry.getAttribute("position").needsUpdate = true;
   R.pts.geometry.getAttribute("color").needsUpdate = true;
