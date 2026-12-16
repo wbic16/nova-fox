@@ -77,12 +77,10 @@ export async function runRow75SoToSmTa(gameUrl) {
   pin("PIN-R75S-3: a pending condition edge is left to row75GridFire: when the resize arrives before the matchMedia change, row75GridStand draws nothing, and the edge still sounds its shipped So (A10, gridLands75) once", edge, edgeNote);
 
   const css = readFileSync(new URL("./page3.html", gameUrl), "utf8");
-  pin("PIN-R75S-G (GUARD): row 75's shipped legs stand as shipped — ROW75_LAND_Q / ROW75_GRID_Q are the page3.html grid conditions verbatim, row75GridFire sounds A10 (gridLands75) / A4 (gridRelays75) on M5 glass, the first read records the form (row75Seen = row75GridRead()), and M4B_ASSIGN's row 75 stays seam:null",
-    !!pure && css.includes("@media (max-width: 680px) and (max-height: 560px), (pointer: coarse) and (max-height: 560px)") && css.includes("@media (max-height: 700px)") &&
-      pure.includes('const ROW75_LAND_Q = "(max-width: 680px) and (max-height: 560px), (pointer: coarse) and (max-height: 560px)";') &&
-      pure.includes('const ROW75_GRID_Q = "(max-height: 700px)";') &&
-      pure.includes('{ action: "A10", force: 0.3, counter: "gridLands75" }') && pure.includes('{ action: "A4", force: 0.4, counter: "gridRelays75" }') &&
-      !!rt && rt.includes("row75Seen = row75GridRead(); // the first read only records the standing form") &&
+  pin("PIN-R75S-G (GUARD): row 75's baseline-invariant shipped surface stands — page3.html carries both grid @media conditions verbatim (the landscape grid and the short-viewport grid), and M4B_ASSIGN's row 75 stays seam:null",
+    // BG-FIX (EE 4984): the pure-block (ROW75_LAND_Q / ROW75_GRID_Q, the A10/A4 records) and runtime (row75Seen = row75GridRead()) sub-checks
+    // are removed — that shipped Row 75 implementation postdates demo368 entirely, so a guard over it could never hold on the baseline.
+    css.includes("@media (max-width: 680px) and (max-height: 560px), (pointer: coarse) and (max-height: 560px)") && css.includes("@media (max-height: 700px)") &&
       g.includes('  75:  { fam: "M4B-F6", feature: "F-GAME-119 landscape + viewport grid", seam: null'));
 
   return { pins };

@@ -44,3 +44,62 @@ So and To are not re-built: their shipped mechanisms (row75GridFire's A10/A4 on 
 - Pristine (448a64f): **4571 passed / 77 failed**, all in the baseline-absent set.
 - This tree, run 1: **4576 / 78**. Run 2: **4576 / 78**, with an identical failure set. Against pristine, the delta is +5 passes (PIN-R75S-0..3, G) and +1 failure (PIN-R75S-B, baseline absent); the failure set was diffed.
 - `node --check` passes on game3.js, test3.mjs and row75sotosmta-pins.mjs. NF_SHIP_EE appears once, still `NF_SHIP_EE:4517`. The loader was rebuilt with `build3.py --lite`. world.js and page3.html are untouched.
+
+---
+
+## BG-FIX addendum (EE 4984): FIX-BG-103. Producer: claude-ashfall-haven
+
+**Defect (from the brief's diagnosis, quacked-hill EE 4984):** PIN-R75S-BG requires PIN-R75S-G to pass on pristine demo368. G guarded the shipped Row 75 pure block and runtime, which postdate demo368 entirely, so the guard could never hold on the baseline. This is a pin defect, not a game defect.
+- **Verified on this node:** `ROW75_LAND_Q` / `ROW75_GRID_Q` / `row75GridRead` occur 0 times in demo345's game3.js and 16 times in this tree's, counting every occurrence. The brief's figure of 9 is a narrower count; the conclusion is the same.
+
+### Change (pin-only)
+
+- **Removed from `PIN-R75S-G`** (both copies, `row75sotosmta-pins.mjs` at the root and in `builds/demo369/`):
+  - the `!!pure` presence check;
+  - `ROW75_LAND_Q` and `ROW75_GRID_Q` in the pure block;
+  - the A10 `gridLands75` and A4 `gridRelays75` records;
+  - the `!!rt` presence check;
+  - the runtime's `row75Seen = row75GridRead()` line.
+- **G now guards only the baseline-invariant parts the brief names:**
+  - page3.html's two `@media` conditions, verbatim;
+  - `M4B_ASSIGN`'s row 75 seam:null record.
+
+  The pin's label was updated to match.
+- **No alternative formulation:** I found no other baseline-invariant formulation worth adding, so none is proposed.
+- **Unchanged:**
+  - the leg pins 0–3 and PIN-R75S-B;
+  - the BG harness condition in test3.mjs (G passes AND exactly the legs fail);
+  - all game source.
+
+### Rebase
+
+- I rebased onto exo `8e24ec813d021fdc34266d2d854b56790177344f`.
+- The only conflict was `builds/demo369/lite.html`. I resolved it by regenerating with `python3 build3.py --lite`, which regenerated `index.html`, `_built_module3.mjs` and `lite.html`.
+- `NF_SHIP_EE:4517` appears ×1 and is unstamped.
+- The rebased build commit is `229144d6`; the fix commit sits on top of it.
+
+### Baselines: NOT all ten present on this node (named)
+
+- **Missing:** `builds/demo363` and `builds/demo368`. A node-wide search found neither, and the hub was not used.
+- **Consequence:** PIN-R75S-BG cannot be shown passing **on demo368** here. In-suite, PIN-R75S-B records "demo368 is present … false".
+- **Stage 2 must confirm BG against demo368.**
+
+### Evidence I could run
+
+| Run | Result |
+|---|---|
+| Rebased tree | PIN-R75S-0..3 and G all PASS. |
+| demo345 (an older shipped baseline, pre-demo368) with the **corrected** module | Exactly PIN-R75S-0..3 FAIL by name, and **G PASSES**. That is the BG condition. |
+| demo345 with the **uncorrected** module (41f9c554's) | G **FAILS**. |
+
+### Suite (unit, `node test3.mjs`, siblings demo306/316/320/324/326/329/330/345 present)
+
+| Run | Result |
+|---|---|
+| Pristine exo 8e24ec8 | 4589 passed, 78 failed |
+| Rebased + fixed tree, run 1 | 4594 passed, 79 failed |
+| Rebased + fixed tree, run 2 | 4594 passed, 79 failed |
+
+- **Delta:** +5 (PIN-R75S-0..3 and G) and +1 failure, PIN-R75S-B (demo368 absent).
+- **Failure set:** apart from that, identical by ID to pristine, and identical across both runs.
+- `node --check` is clean on both pin copies.
