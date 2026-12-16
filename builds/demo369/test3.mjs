@@ -26233,5 +26233,33 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- PORT-168LAG (EE 4878): PIN-168L-* — the Workshop arrival, executed ---
+// The pins live in port168lag-pins.mjs. They extract the tree's own
+// viewport section, renderFrame, identityEnterRealm and
+// identityLeaveWorkshop from game3.js and DRIVE the crossing into the
+// Workshop frame by frame (animate()'s order), counting the pane work
+// each frame does. They run on this tree (all must pass) and on
+// pristine demo368, the pre-fix baseline of record (no added file).
+// There the arrival pins (1-2) must FAIL by name — the crossing frame
+// builds every pane — and the GUARDS (3 settle, 4 control portal,
+// 5 leave mid-build) must PASS; the settled room must be the same
+// room on both trees (nothing about the Workshop's content changes).
+{
+  const { runPort168Lag } = await import("./port168lag-pins.mjs");
+  const R = await runPort168Lag(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runPort168Lag(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-168L-1", "PIN-168L-2"];
+    check("PIN-168L-B (fail-on-baseline): pristine demo368 FAILS every arrival pin by name (1-2) — its crossing frame builds every pane", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-168L-BG (guard on baseline): pristine demo368 PASSES PIN-168L-3/4/5 (the room settles whole, a control portal does no viewport work, leaving leaves nothing behind)",
+      ["PIN-168L-3", "PIN-168L-4", "PIN-168L-5"].every((n) => !failed.has(n)) && failed.size === LEGS.length, [...failed].join(","));
+    check("PIN-168L-BR (guard, content): the settled Workshop is the same room on both trees — the same panes in the same order, each live and rendered over the same 3x3 chunks",
+      JSON.stringify(R.room) === JSON.stringify(B.room), JSON.stringify({ tree: R.room, baseline: B.room }));
+  } else check("PIN-168L-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

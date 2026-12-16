@@ -4963,6 +4963,10 @@ try {
     }
     check("F-GAME-125: the 168 tune carries the fox to the Workshop",
       arrived125);
+    // PORT-168LAG (EE 4878) rider: the panes' live views now build across
+    // the frames after the arrival (one step per frame); the legs below
+    // read the settled room, so wait for the queue to drain first.
+    if (arrived125) await waitFor("NOVA_FOX3.viewportState().pendingBuilds === 0", 30000, "Workshop panes settled (PORT-168LAG)");
     const vs125 = await evalJs("NOVA_FOX3.viewportState()");
     check("F-GAME-125: Workshop arrival in a normal (non-rescue) presence — at least two viewports, one of them golden",
       !!vs125 && vs125.broken === false && vs125.list.length >= 2 &&
@@ -5075,6 +5079,7 @@ try {
       await key("8", "Digit8");
       back125 = await walkThroughRift("workshop");
     }
+    if (back125) await waitFor("NOVA_FOX3.viewportState().pendingBuilds === 0", 30000, "Workshop panes settled (PORT-168LAG)"); // PORT-168LAG rider: the aim leg needs the built panes
     const vs2_125 = await evalJs("NOVA_FOX3.viewportState()");
     const goldIdx125 = !!vs2_125 && Array.isArray(vs2_125.list)
       ? vs2_125.list.findIndex((v) => v.golden) : -1;
@@ -5156,6 +5161,7 @@ try {
       await waitFor("NOVA_FOX3.state.realm === 'workshop'",
         5000, "rescue arrival in the Workshop");
     }
+    if (broken125) await waitFor("NOVA_FOX3.viewportState().pendingBuilds === 0", 30000, "Workshop panes settled (PORT-168LAG)"); // PORT-168LAG rider: the rescue room settles before its legs read it
     check("F-GAME-125: a real Hardcore death lands the broken (rescue) visit in the Workshop",
       broken125 === true && await evalJs("NOVA_FOX3.state.realm") === "workshop",
       await evalJs("NOVA_FOX3.state.realm"));

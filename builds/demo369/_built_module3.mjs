@@ -93241,6 +93241,26 @@ function viewportFrameColor(vp) {
 const viewportPanes = []; // { vp, x, z, view, rt, held }
 let viewportPaneCursor = 0;
 let viewportPaneOrder = [];
+// PORT-168LAG (EE 4878): the Workshop arrival hitch. syncViewports
+// used to build EVERY pane's far scene (9 chunk gens + 9 chunk
+// meshes + critters/items) and render it once, all inside the
+// crossing frame — one full pane per realm visited, so the lag into
+// 168 grew with play (measured EE 4878: 657 ms of a 2398 ms crossing
+// frame with ONE pane). The frames still hang at sync; each pane's
+// live view is now built by steps queued here, drained ONE step per
+// frame by stepViewportBuilds from renderFrame (the existing frame
+// tick — no new loop, an empty queue costs one length check). Bound
+// (DERIVED from EE 2367's frame-locked refresh, ONE pane re-render
+// per frame): the crossing frame runs ZERO pane-build steps; every
+// later frame runs at most VIEWPORT_BUILD_STEPS_PER_FRAME (one
+// scroll raise, or one chunk gen+mesh, or one pane assembly + its
+// first render). Nothing is dropped: every pane is built, pushed and
+// rendered exactly as before, in list order, once the queue drains.
+const VIEWPORT_BUILD_STEPS_PER_FRAME = 1;
+const viewportBuildQueue = []; // pending pane-build steps, oldest first
+const viewportBuildJobs = []; // their chunk meshes, released on re-sync
+let viewportBuildAfter = 0; // the sync instant: the frame that queued a step never runs it
+let viewportPanePrebuilt = null; // the job whose chunk meshes buildViewportPaneView takes
 function buildViewportPaneView(vp) {
   const look = viewportLookView(identity, vp);
   // EE 1984 (BUILD return): the far scene is built around the
@@ -93257,9 +93277,7 @@ function buildViewportPaneView(vp) {
   // as a standing link's far end does, and the chunk / critter /
   // item neighbourhood below centres there. The camera itself is
   // unchanged (the look's own fixed point, held as before).
-  const dest = look.at === "death"
-    ? portalDestInfo({ type: "point", realmId: look.realmId, bx: Math.floor(look.x), bz: Math.floor(look.z) })
-    : portalDestInfo({ type: "realm", realmId: look.realmId });
+  const dest = viewportPaneDest(look);
   ensureNeighborhood(dest.realmId, dest.sx, dest.sy);
   const pal = viewPalette(dest.realmId);
   const plight = viewLight(dest.realmId); // EE 2086: the preview shows the destination's own light
@@ -93273,13 +93291,22 @@ function buildViewportPaneView(vp) {
   pscene.add(psun);
   const tex = atlasForRealm(dest.realmId);
   const ccx = Math.floor(dest.bx / CHUNK), ccz = Math.floor(dest.bz / CHUNK);
+  // PORT-168LAG: a deferred build hands over the 3x3 chunk meshes it
+  // built on earlier frames (same chunks, same order, same options);
+  // a mismatched or missing hand-over is released and built here.
+  const pre = viewportPanePrebuilt;
+  viewportPanePrebuilt = null;
+  const preOk = !!pre && pre.realmId === dest.realmId && pre.ccx === ccx && pre.ccz === ccz;
   for (let dx = -1; dx <= 1; dx++) {
     for (let dz = -1; dz <= 1; dz++) {
+      const k = (dx + 1) * 3 + (dz + 1);
+      if (preOk && pre.meshes[k]) { pscene.add(pre.meshes[k]); pre.meshes[k] = null; continue; }
       const data = genChunk(sub, dest.realmId, ccx + dx, ccz + dz);
       pscene.add(buildChunkMesh(ccx + dx, ccz + dz, data,
         { realmId: dest.realmId, atlas: tex, register: false }));
     }
   }
+  if (pre) releaseViewportBuildJob(pre);
   const critters = [];
   for (const m of sub.monsters) {
     if (!m.alive || m.realmId !== dest.realmId) continue;
@@ -93321,6 +93348,25 @@ function buildViewportPaneView(vp) {
     c.mesh.visible = vis > 0.03;
   }
   return view;
+}
+// The pane's destination, resolved from the look (EE 1984: the golden
+// pane centres on the death spot as a point; a plain pane on the
+// destination's Arrival). Shared by the build and its deferred steps.
+function viewportPaneDest(look) {
+  return look.at === "death"
+    ? portalDestInfo({ type: "point", realmId: look.realmId, bx: Math.floor(look.x), bz: Math.floor(look.z) })
+    : portalDestInfo({ type: "realm", realmId: look.realmId });
+}
+function releaseViewportBuildJob(job) {
+  for (let k = 0; k < job.meshes.length; k++) {
+    const g = job.meshes[k];
+    if (!g) continue;
+    g.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+    job.meshes[k] = null;
+  }
 }
 function disposeViewportPaneView(view) {
   if (!view) return;
@@ -93390,6 +93436,12 @@ function syncViewports() {
   // and materials with them (the pre-live-view no-dispose
   // behaviour does not extend to RTs and far scenes).
   disposeViewportPanes();
+  // PORT-168LAG: a re-sync (leaving, a rescue, a re-entry) drops the
+  // pending steps of the old room and releases their chunk meshes.
+  for (const job of viewportBuildJobs) releaseViewportBuildJob(job);
+  viewportBuildJobs.length = 0;
+  viewportBuildQueue.length = 0;
+  viewportBuildAfter = performance.now();
   viewportGroup.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) o.material.dispose();
@@ -93434,35 +93486,83 @@ function syncViewports() {
     }
     mkBar(W, T, 0, -H / 2);
     mkBar(T, H, -W / 2, 0); mkBar(T, H, W / 2, 0);
-    const pane = { vp, x: p.x, z: p.z, view: null, rt: null, held: false };
-    try {
-      pane.view = buildViewportPaneView(vp);
-      pane.rt = new THREE.WebGLRenderTarget(160, 220);
-      pane.held = !!pane.view.held;
-    } catch (e) { pane.view = null; pane.rt = null; }
-    if (!pane.view) {
-      // EE 2367 (D3): build failure = empty frame. The frame bars
-      // hang with no inner mesh; the pane is not pushed to
-      // viewportPanes / viewportMeshes, so it is never rotated,
-      // aimed at, or stepped through, and the remaining panes
-      // build normally. No flat colour, no placeholder texture,
-      // no retry until the next sync.
-      grp.position.set(p.x, cy, p.z);
-      grp.rotation.y = p.yaw;
-      viewportGroup.add(grp);
-      return;
-    }
-    const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - T, H - T),
-      new THREE.MeshBasicMaterial({ map: pane.rt.texture, side: THREE.DoubleSide }));
-    inner.position.z = -0.02;
-    grp.add(inner);
+    // The frame hangs NOW, in the crossing frame (PORT-168LAG): the
+    // room's arc is whole at arrival; the place within follows.
     grp.position.set(p.x, cy, p.z);
     grp.rotation.y = p.yaw;
     viewportGroup.add(grp);
-    viewportPanes.push(pane);
-    viewportMeshes.push({ vp, x: p.x, z: p.z, mesh: grp, pane });
-    renderViewportPane(pane, performance.now());
+    // PORT-168LAG: the pane's live view, queued as 20 steps drained
+    // one per later frame — the destination; its 3x3 scroll
+    // neighbourhood, one scroll per step (ensureNeighborhood's own
+    // calls, in its order: a realm not yet raised this session costs
+    // ~100 ms a scroll, measured EE 4878); each of the 3x3 chunks
+    // (gen + mesh); then the assembly (whose own ensureNeighborhood
+    // call now finds every scroll raised).
+    const job = { realmId: null, sx: 0, sy: 0, ccx: 0, ccz: 0, tex: null, meshes: [] };
+    viewportBuildJobs.push(job);
+    viewportBuildQueue.push(() => {
+      const d = viewportPaneDest(viewportLookView(identity, vp));
+      job.sx = d.sx; job.sy = d.sy;
+      job.ccx = Math.floor(d.bx / CHUNK); job.ccz = Math.floor(d.bz / CHUNK);
+      job.tex = atlasForRealm(d.realmId);
+      job.realmId = d.realmId;
+    });
+    for (let k = 0; k < 9; k++) {
+      viewportBuildQueue.push(() => {
+        if (job.realmId === null) return; // the destination step failed: the assembly builds inline
+        const dy = Math.floor(k / 3) - 1, dx = (k % 3) - 1;
+        sub.getScroll(job.realmId, job.sx + dx, job.sy + dy, true);
+      });
+    }
+    for (let k = 0; k < 9; k++) {
+      viewportBuildQueue.push(() => {
+        if (job.realmId === null) return; // the destination step failed: the assembly builds inline
+        const dx = Math.floor(k / 3) - 1, dz = (k % 3) - 1;
+        const data = genChunk(sub, job.realmId, job.ccx + dx, job.ccz + dz);
+        job.meshes[k] = buildChunkMesh(job.ccx + dx, job.ccz + dz, data,
+          { realmId: job.realmId, atlas: job.tex, register: false });
+      });
+    }
+    viewportBuildQueue.push(() => {
+      const pane = { vp, x: p.x, z: p.z, view: null, rt: null, held: false };
+      viewportPanePrebuilt = job;
+      try {
+        pane.view = buildViewportPaneView(vp);
+        pane.rt = new THREE.WebGLRenderTarget(160, 220);
+        pane.held = !!pane.view.held;
+      } catch (e) { pane.view = null; pane.rt = null; }
+      if (viewportPanePrebuilt) { releaseViewportBuildJob(viewportPanePrebuilt); viewportPanePrebuilt = null; }
+      if (!pane.view) {
+        // EE 2367 (D3): build failure = empty frame. The frame bars
+        // hang with no inner mesh; the pane is not pushed to
+        // viewportPanes / viewportMeshes, so it is never rotated,
+        // aimed at, or stepped through, and the remaining panes
+        // build normally. No flat colour, no placeholder texture,
+        // no retry until the next sync.
+        return;
+      }
+      const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - T, H - T),
+        new THREE.MeshBasicMaterial({ map: pane.rt.texture, side: THREE.DoubleSide }));
+      inner.position.z = -0.02;
+      grp.add(inner);
+      viewportPanes.push(pane);
+      viewportMeshes.push({ vp, x: p.x, z: p.z, mesh: grp, pane });
+      renderViewportPane(pane, performance.now());
+    });
   });
+}
+// PORT-168LAG: the drain — VIEWPORT_BUILD_STEPS_PER_FRAME queued
+// pane-build steps per frame, never in the frame that queued them
+// (renderFrame's `now` was read before the crossing ran). A step
+// that throws is dropped: the pane's assembly step then builds that
+// pane inline and judges failure exactly as shipped (EE 2367 D3).
+function stepViewportBuilds(now) {
+  if (!viewportBuildQueue.length || now <= viewportBuildAfter) return;
+  for (let s = 0; s < VIEWPORT_BUILD_STEPS_PER_FRAME && viewportBuildQueue.length; s++) {
+    const step = viewportBuildQueue.shift();
+    try { step(); } catch (e) { /* see above */ }
+  }
+  if (!viewportBuildQueue.length) viewportBuildJobs.length = 0;
 }
 function viewportAimed() {
   if (state.realm !== "workshop") return null;
@@ -100304,6 +100404,7 @@ function animate() {
 let warpLevelNow = 0; // the warp's old strength handle: honestly zero now
 
 function renderFrame(now, dt) {
+  stepViewportBuilds(now); // PORT-168LAG: one queued Workshop pane-build step per frame
   if (state.viewportLook && portalView) { renderViewportLook(); return; }
   stepViewportPanes(now);
   renderer.render(scene, camera);
@@ -102054,6 +102155,7 @@ window.NOVA_FOX3 = {
       renders: pane.view ? pane.view.renders : 0,
       hardcoreShape: pane.vp.golden ? lastHardcoreDeathShape : null,
     })),
+    pendingBuilds: viewportBuildQueue.length, // PORT-168LAG: pane-build steps still queued (0 = the room has settled)
   }),
   craftingToggle: (force) => toggleCrafting(force),
   applyPalette: (id) => applyRealmPalette(id),
