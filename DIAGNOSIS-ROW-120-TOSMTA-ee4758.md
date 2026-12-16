@@ -83,4 +83,4 @@ Why: that Row 7 seam call entered demo369 in 27e3bc7e (EE 4173, 2026-12-12), aft
 - pristine exo 8e24ec81: 4587 passed, 79 failed;
 - rebased tree: 4593 passed, 80 failed ×2.
 
-The two runs have identical failure sets. Each equals pristine's set plus PIN-R120-B, which reports that "the baseline tree demo368 is present" is false, the same absent-baseline failure pristine shows for 26 other -B pins. With demo368 present, B and BG run in place of that line.
+The two runs have identical failure sets. Each equals pristine's set plus PIN-R120-B, which reports that "the baseline tree demo368 is present" is false, the same absent-baseline failure pristine shows for 75 other pins (75 of its 79 failures are "baseline tree ... is present"). With demo368 present, B and BG run in place of that line.
