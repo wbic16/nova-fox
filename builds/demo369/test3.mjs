@@ -26249,5 +26249,30 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW107-SOSMTA (EE 4756): PIN-R107-* -- F-GAME-132 drag
+// re-captures (row 107): the grip voice (So), the drag mark's WOOD
+// class (Sm) and its ANGULAR FILL with the look turned (Ta), keyed to
+// a held drag re-taking the pointer lock, pre-registered ---
+// The pins live in row107sosmta-pins.mjs (the
+// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-4) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow107SoSmTa } = await import("./row107sosmta-pins.mjs");
+  const R = await runRow107SoSmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow107SoSmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R107-0", "PIN-R107-1", "PIN-R107-2", "PIN-R107-3", "PIN-R107-4"];
+    check("PIN-R107-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R107-BG (guard on baseline): pristine demo368 PASSES PIN-R107-G (the drag capture, its touches and the capture edge's seams are the same on both trees)",
+      !failed.has("PIN-R107-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R107-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
