@@ -78879,6 +78879,63 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
 }
 // ROW75SOTOSMTATI-END
 
+// ROW110SOSMTA-BEGIN
+// ---------- ROW 110 (EE 4757): F-GAME-133, context-sensitive mouse
+// capture -- the missing sound (So), smell->colour (Sm) and
+// taste->shape (Ta) legs. Census (EE 3080, PACKET-6): Si
+// intentCaptureTry -> lockPointer, the view follows the mouse; To
+// m4Touch(110) in m4CaptureContact's "intent" branch; Ti the
+// INTENT_* windows. The shared capture edge's uiSound("press") is
+// row 85's (m5Seam(85)); m5Seam(110, "own") recorded no voice of
+// this row's own; row 107's drag sounds are row 107's.
+//   The surface: an intent capture -- the lock intentCaptureTry asked
+//   for (m4CaptureCause "intent") -- and its intent release (the
+//   surplus-motion exit: pitch pushed into the clamp past
+//   INTENT_PITCH_SAT_PX over INTENT_PITCH_SAT_MS, or a spin past
+//   INTENT_SPIN_PX inside INTENT_SPIN_WINDOW_MS; intentCap.intentUnlock).
+//   So -- the row's own voice through the shipped impact kit on the
+//   row's own material (M4_ROWS[110] blockname:WOOD -> M2): the
+//   capture takes HOLD of the mouse (A10, E-HOLD, force 0.35, counted
+//   r110Captures); the intent release springs the hold back (A3
+//   recoil, force 0.25, counted r110Releases). No new Q3 vocabulary
+//   (the Q3_UI table stays its eleven keys). Fires on the lock's
+//   answer, after a gesture -- the audio is unlocked by then.
+//   Sm -- the class the row's touch already carries: WOOD through
+//   GROK-1B's block table, scentClassForBlock("WOOD") = S-GROWTH,
+//   hex from SCENT_CLASSES, state classes refused.
+//   Ta -- the intent capture's own live quantity: how near the
+//   player's push stands to the intent release -- the larger of
+//   exitCumY / INTENT_PITCH_SAT_PX and |spinCumX| / INTENT_SPIN_PX,
+//   in twelfths -- through shapeRecipe("block") -> ANGULAR / cube,
+//   verb FILL. Empty while the player simply plays; filling as they
+//   push to leave.
+// Both drawn on the capture's own mark under the crosshair, standing
+// only while the intent holds the mouse.
+// Pure: callers supply the accumulators.
+const ROW110_SOSMTA = { row: 110, legs: "So+Sm+Ta",
+  site: "the intent capture: m4CaptureContact's \"intent\" branch (beside m4Touch(110)) calls row110CaptureFire -- the capture's A10 hold and the intent110 mark under the crosshair; the pointerlockchange intent release calls row110ReleaseFire -- the A3 recoil; row110StepCapture in animate() fills the mark with the push toward release" };
+const ROW110_BLOCK = "WOOD"; // M4_ROWS[110]: blockname:WOOD -- the row's own capture contact material
+const ROW110_CAPTURE = { action: "A10", force: 0.35 };
+const ROW110_RELEASE = { action: "A3", force: 0.25 };
+function row110ScentClass() {
+  const cls = scentClassForBlock(ROW110_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row110PushFrame(exitCumY, spinCumX, pitchSatPx, spinPx) {
+  const py = Number(exitCumY), sx = Number(spinCumX), ps = Number(pitchSatPx), sp = Number(spinPx);
+  if (![py, sx, ps, sp].every(Number.isFinite) || !(ps > 0) || !(sp > 0)) return null;
+  const cls = row110ScentClass();
+  if (!cls) return null;
+  const push = Math.max(0, Math.min(1, Math.max(Math.abs(py) / ps, Math.abs(sx) / sp)));
+  const twelfths = Math.min(12, Math.floor(push * 12));
+  const rec = shapeRecipe("block");
+  const cr = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive || !cr) return null;
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, push, twelfths, fill: cr.fill };
+}
+// ROW110SOSMTA-END
+
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
 function stepGrains(now) {
@@ -93914,6 +93971,72 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW110-RUNTIME-BEGIN
+// ROW 110 (EE 4757): the intent capture's own voice and mark.
+// row110CaptureFire is called in m4CaptureContact's "intent" branch
+// (the lock intentCaptureTry asked for has been granted): it sounds
+// the hold (sfx.impactSound A10 on M2, counted r110Captures) and
+// stands the intent110 mark. row110ReleaseFire is called in the
+// pointerlockchange handler when the unlock was an intent release:
+// the recoil (A3, counted r110Releases). row110StepCapture rides
+// animate() beside row69StepForm: while the intent holds the mouse
+// (pointerLocked and row110Held) it fills the mark from intentCap's
+// push toward release (row110PushFrame); on any unlock the mark
+// hides. The mark: a small cube under the crosshair, its border and
+// fill in the S-GROWTH accent (scentUiAccent, <= 0.35), dataset
+// shapeFamily / shapeVerb / primitive / twelfths / scentClass.
+// Frames: row110PushLast; hook intent110.
+var row110Held = false, row110PushLast, row110Mark = null;
+function row110Sound(spec, counter) {
+  const material = materialForBlockName(ROW110_BLOCK);
+  if (!material || typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(material, spec.action, spec.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) sfx.stats[counter] = (sfx.stats[counter] || 0) + 1;
+  return r;
+}
+function row110CaptureFire() {
+  row110Held = true;
+  row110Sound(ROW110_CAPTURE, "r110Captures");
+  return row110StepCapture(0);
+}
+function row110ReleaseFire() {
+  row110Held = false;
+  row110Sound(ROW110_RELEASE, "r110Releases");
+  row110StepCapture(0);
+}
+function row110StepCapture(now) {
+  const held = row110Held && typeof pointerLocked !== "undefined" && pointerLocked;
+  if (!held) {
+    if (typeof pointerLocked !== "undefined" && !pointerLocked) row110Held = false;
+    if (row110Mark) row110Mark.style.display = "none";
+    return null;
+  }
+  const f = row110PushFrame(intentCap.exitCumY, intentCap.spinCumX, INTENT_PITCH_SAT_PX, INTENT_SPIN_PX);
+  row110PushLast = f;
+  if (!f || typeof document === "undefined" || !document.body) return f;
+  let m = row110Mark;
+  if (!m) {
+    m = document.createElement("div");
+    m.className = "intent110-mark";
+    m.style.cssText = "position:fixed;left:50%;top:50%;width:12px;height:12px;margin:18px 0 0 -6px;pointer-events:none;z-index:59;border:1px solid transparent;";
+    const fillEl = document.createElement("div");
+    fillEl.className = "intent110-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    m.appendChild(fillEl);
+    document.body.appendChild(m);
+    row110Mark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  if (acc) m.style.borderColor = acc;
+  const fillEl = m.querySelector(".intent110-fill");
+  if (fillEl) { if (acc) fillEl.style.background = acc; fillEl.style.height = `${Math.round(f.fill * 100)}%`; }
+  m.dataset.shapeFamily = f.family; m.dataset.shapeVerb = f.verb; m.dataset.primitive = f.primitive;
+  m.dataset.twelfths = String(f.twelfths); m.dataset.scentClass = f.scentClass;
+  m.style.display = "block";
+  return f;
+}
+// ROW110-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -98308,7 +98431,7 @@ function m4CaptureContact() {
   if (cause === "auto") { m4Touch(85, {}); m4Touch(126, {});
     if (typeof row85CaptureFire === "function") row85CaptureFire(performance.now()); // ROW85 (EE 4079): the auto-capture answers in its own WOOD scent class and block frame (Sm+Ta) at the same capture edge
   }
-  else if (cause === "intent") m4Touch(110, {});
+  else if (cause === "intent") { m4Touch(110, {}); row110CaptureFire(); } // ROW110 (EE 4757): the intent capture's own hold voice and capture mark
   else if (cause === "drag") m4Touch(107, {});
 }
 function dragCaptureEnd(button) {
@@ -98426,6 +98549,7 @@ document.addEventListener("pointerlockchange", () => {
   autoCap.autoUnlock = false;
   const intentReleased = intentCap.intentUnlock;
   intentCap.intentUnlock = false;
+  if (intentReleased) row110ReleaseFire(); // ROW110 (EE 4757): the intent release springs the hold back -- its own recoil voice
   if (!pointerLocked) intentResetAccumulators();
   // EE 995 (item 2): while pointer-locked the browser reserves
   // Esc for itself — the keydown never reaches the page; the lock
@@ -100375,6 +100499,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row110StepCapture(now); // ROW110 (EE 4757): the intent capture's mark fills with the push toward release
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -101980,6 +102105,7 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  intent110: () => row110PushLast || null, // ROW110 (EE 4757): the intent capture's push frame, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
