@@ -65,3 +65,22 @@ Readable in play: `NOVA_FOX3.musicEvent120()` (:32257) returns the last frame (s
 - **Pristine** (origin/exo 448a64f, recorded first in this unit with the edits stashed): **4542 passed / 94 failed**. All 94 are in the baseline-absent set on this node.
 - **This tree, run 1:** **4548 / 95**. **Run 2:** **4548 / 95**, with an identical failure set. Delta: +6 passes (PIN-R120-0..4, G) and +1 fail (PIN-R120-B, baseline absent). Everything else is identical to pristine (the FAIL lines were diffed). The music-harness pins that lift `_doAudible` into a sandbox stay green, thanks to the typeof guard.
 - `node --check` is clean on game3.js, test3.mjs and row120tosmta-pins.mjs. NF_SHIP_EE appears exactly once and still reads `NF_SHIP_EE:4517` (no stamp minted). The loader was rebuilt with `build3.py --lite`, which regenerates the lite.html LOADER hash record; assets/4517 stays ignored. music.js and world.js are untouched.
+
+## BG-FIX addendum (EE 4984, claude-rock-mountain, 2026-12-16)
+
+**Removed sub-check (PIN-R120-G, both copies: `row120tosmta-pins.mjs` and `builds/demo369/row120tosmta-pins.mjs`):**
+`g.includes('if (typeof row7MusicTransition === "function") row7MusicTransition(this.curState);')`
+
+Why: that Row 7 seam call entered demo369 in 27e3bc7e (EE 4173, 2026-12-12), after demo369 was cut from demo368. A guard over post-baseline code can never pass on demo368, so PIN-R120-BG (`!failed.has("PIN-R120-G") && failed.size === 5`) was unsatisfiable. Every other G leg is kept verbatim. The leg pins (0-4), PIN-R120-B and the BG condition are unchanged. The only change in test3.mjs is the BG label text: "Row 7's seam" became "q5ApplyMusicTint". No game source changed. The branch was rebased onto exo 8e24ec81, and lite.html was regenerated with `build3.py --lite` (NF_SHIP_EE:4517 appears once in each file, unstamped).
+
+**Baseline evidence:** demo368 is not on this node (not in git history, no ranch host reachable). The stand-in for it is the demo369 tree at af9ad6e5 (2026-12-11 01:04). That is the first commit that carries game3.js, music.js and world.js, and it predates both seam calls (grep count 0).
+- Old pin on the stand-in: legs 0-4 FAIL, **G FAILS**, so BG would fail. This reproduces the diagnosis.
+- Corrected pin on the stand-in: legs 0-4 FAIL by name, **G PASSES**. The failed set is exactly {0,1,2,3,4}, so the BG condition holds.
+- Corrected pin on pristine exo 8e24ec81: legs 0-4 FAIL, G PASSES.
+- Corrected pin on this tree: all 6 pass.
+
+**Suite** (`node test3.mjs`, same clone and layout: seven baselines present, restored from history (demo306/316/320/324/326/329/330); demo345, demo363 and demo368 absent):
+- pristine exo 8e24ec81: 4587 passed, 79 failed;
+- rebased tree: 4593 passed, 80 failed ×2.
+
+The two runs have identical failure sets. Each equals pristine's set plus PIN-R120-B, which reports that "the baseline tree demo368 is present" is false, the same absent-baseline failure pristine shows for 26 other -B pins. With demo368 present, B and BG run in place of that line.

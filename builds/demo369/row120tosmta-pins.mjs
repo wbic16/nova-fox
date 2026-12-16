@@ -110,11 +110,11 @@ export async function runRow120ToSmTa(gameUrl) {
       rt.includes("music.audibleState !== row120Cur.st") &&
       g.includes("musicEvent120: () => row120MusicLast || null"));
 
-  pin("PIN-R120-G (GUARD): row 120's shipped legs stand as shipped -- tick() still resolves musicResolveStateEx(bossOn, battleOn, transit, exploreOn) and transitions on change, exploration still needs musicExploreOn (> MUSIC_EXPLORE_AFTER_S), _doAudible still plays BOSS/FIGHT/TRANSIT/EXPLORE slots, Row 7's transition seam and q5ApplyMusicTint still stand in tick(), M4_ROWS[120]/M4B_ASSIGN[120] stay seam:null, and music.js and world.js carry no ROW120 code",
+  pin("PIN-R120-G (GUARD): row 120's shipped legs stand as shipped -- tick() still resolves musicResolveStateEx(bossOn, battleOn, transit, exploreOn) and transitions on change, exploration still needs musicExploreOn (> MUSIC_EXPLORE_AFTER_S), _doAudible still plays BOSS/FIGHT/TRANSIT/EXPLORE slots, q5ApplyMusicTint still stands in tick() (Row 7's transition seam is NOT guarded: it postdates demo368, BG-FIX EE 4984), M4_ROWS[120]/M4B_ASSIGN[120] stay seam:null, and music.js and world.js carry no ROW120 code",
     g.includes("if (want !== this.curState) this.transition(want);") &&
       g.includes("const exploreOn = musicExploreOn(this.exploreWalkS) &&") &&
       g.includes('this.playSlot("BOSS", MUSIC_BOSS_FILE, fade);') && g.includes('this.playSlot("EXPLORE", MUSIC_EXPLORE_FILE, fade);') &&
-      g.includes('if (typeof row7MusicTransition === "function") row7MusicTransition(this.curState);') && g.includes("q5ApplyMusicTint(this.curState);") &&
+      g.includes("q5ApplyMusicTint(this.curState);") &&
       g.includes('120: { fam: "M4-F4", feature: "F-GAME-144 music flows with events", seam: null') &&
       !/ROW120|row120/.test(readFileSync(new URL("./music.js", gameUrl), "utf8")) &&
       !/ROW120|row120/.test(readFileSync(new URL("./world.js", gameUrl), "utf8")));
