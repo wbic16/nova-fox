@@ -26249,5 +26249,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R28S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- PORT-MRELEASE (EE 4877): m opens the realm list and releases
+// the mouse; closing it re-captures. PIN-MREL-* execute the tree's
+// real toggleRealms and pointerlockchange handler. ---
+{
+  const { runMRelease } = await import("./mrelease-pins.mjs");
+  const R = await runMRelease(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runMRelease(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-MREL-1", "PIN-MREL-2", "PIN-MREL-3"];
+    check("PIN-MREL-B (fail-on-baseline): pristine demo368 FAILS every release pin by name (1-3) and PASSES PIN-MREL-G",
+      LEGS.every((n) => failed.has(n)) && !failed.has("PIN-MREL-G"), [...failed].join(","));
+  } else check("PIN-MREL-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -99047,12 +99047,36 @@ function renderRealms() {
       <span class="realmname2"><span class="realmchip" style="background:${chip}"></span>${r.name}</span><span class="realmstatus">${status}</span></div>`;
   }).join("");
 }
+// PORT-MRELEASE (EE 4877; Will, EE 3046: "bringing up the realm list
+// with m should release the mouse"): the list is worked with the
+// mouse (its rows bring up portals), so opening it hands a held
+// pointer lock back, as the board does (F-GAME-98). realmsUnlock is
+// the one-shot flag the pointerlockchange handler consumes so the
+// list's own release is not answered with the Esc menu; it goes up
+// BEFORE the exit. realmsReleasedLock remembers that this open took
+// the lock, so the close re-captures through the shipped
+// lockPointer() (the Esc menu's back-to-the-world re-capture) only
+// then; a list opened with the mouse already free never captures.
+let realmsUnlock = false;
+let realmsReleasedLock = false;
 function toggleRealms(force) {
   const el = $("realms");
-  const show = force !== undefined ? force : el.style.display !== "block";
+  const wasShown = el.style.display === "block";
+  const show = force !== undefined ? force : !wasShown;
   sfx.uiSound(show ? "open" : "close"); // Q3 (EE 2482): the realms panel's open/close
   el.style.display = show ? "block" : "none";
   if (show) renderRealms();
+  if (show && !wasShown) {
+    realmsReleasedLock = false;
+    if (pointerLocked && document.exitPointerLock) {
+      realmsUnlock = true;
+      realmsReleasedLock = true;
+      document.exitPointerLock();
+    }
+  } else if (!show && wasShown && realmsReleasedLock) {
+    realmsReleasedLock = false;
+    lockPointer();
+  }
 }
 
 // ---------- the Esc menu (2026-11-26) ----------------------------------
@@ -100261,6 +100285,8 @@ document.addEventListener("pointerlockchange", () => {
   autoCap.autoUnlock = false;
   const intentReleased = intentCap.intentUnlock;
   intentCap.intentUnlock = false;
+  const realmsReleased = realmsUnlock; // PORT-MRELEASE: the realm list's own release
+  realmsUnlock = false;
   if (!pointerLocked) intentResetAccumulators();
   // EE 995 (item 2): while pointer-locked the browser reserves
   // Esc for itself — the keydown never reaches the page; the lock
@@ -100271,7 +100297,7 @@ document.addEventListener("pointerlockchange", () => {
   // F-GAME-98: an unlock the board asked for (toggleBoard hands the
   // pointer back so its fields can be clicked) is not the player's
   // Esc — the menu does not answer it.
-  if (wasLocked && !pointerLocked && !autoReleased && !intentReleased && !state.splash && !menuIsOpen() &&
+  if (wasLocked && !pointerLocked && !autoReleased && !intentReleased && !realmsReleased && !state.splash && !menuIsOpen() &&
       !nfCon.open && !bindingCapture &&
       $("board").style.display !== "block" &&
       $("ideas").style.display !== "block" &&
