@@ -26273,6 +26273,24 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
       !failed.has("PIN-R75S-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R75S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
+// ROW-31 Ta (FIX-63, EE 4883): the Hardcore golden frame's SPLIT survives
+// a reload (identity.js deathPlan + game3.js row31ShapeFromIdentity at
+// boot). PIN-R31P-1..3 on this tree; demo368 FAILS them by name and HOLDS
+// the guard.
+{
+  const { runRow31Persist } = await import("./row31persist-pins.mjs");
+  const R = await runRow31Persist(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow31Persist(bPath);
+    const failed = B.pins.filter((p) => !p.ok).map((p) => p.id.split(/[: ]/)[0]);
+    check("PIN-R31P-B (fail-on-baseline): demo368 FAILS PIN-R31P-1, PIN-R31P-2 and PIN-R31P-3 by name",
+      ["PIN-R31P-1", "PIN-R31P-2", "PIN-R31P-3"].every((n) => failed.includes(n)), failed.join(","));
+    check("PIN-R31P-BG (guard on baseline): demo368 HOLDS PIN-R31P-G — the ward SPLIT and applyDeath's plan stand on both trees",
+      B.pins.some((p) => p.id.startsWith("PIN-R31P-G") && p.ok));
+  } else check("PIN-R31P-B (fail-on-baseline): the demo368 baseline tree is present", false, "../demo368 missing");
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -202,6 +202,7 @@ export function newIdentityState() {
     hardcoreUnlocked: false, hardcore: false,
     knows168: false,
     hasDied: false, deathMoment: null,
+    deathPlan: null, // ROW31 (EE 4883, FIX-63): the latest death's plan as the golden frame reads it — { hardcore, burned }; kept so a reload draws the same frame
     visitedLife: [], lastLifeVisited: null,
     rescue: null,
     scentSR: { s: 0, c: {} }, // EE 3044: the scent pads' spaced-repetition record (per class: e, p, since, ls)
@@ -251,6 +252,13 @@ export function loadIdentityState(raw) {
       x: +raw.deathMoment.x || 0, y: +raw.deathMoment.y || 0, z: +raw.deathMoment.z || 0,
       ts: idNum(raw.deathMoment.ts),
     };
+  }
+  // ROW31 (EE 4883, FIX-63): the latest death's plan rides beside its
+  // moment — only with a moment, only as two booleans; a burn without
+  // Hardcore is not a plan the game can have made, so it reads unburned.
+  if (s.deathMoment && raw.deathPlan && typeof raw.deathPlan === "object" &&
+      typeof raw.deathPlan.hardcore === "boolean" && typeof raw.deathPlan.burned === "boolean") {
+    s.deathPlan = { hardcore: raw.deathPlan.hardcore, burned: raw.deathPlan.hardcore && raw.deathPlan.burned };
   }
   s.scentSR = loadScentSR(raw.scentSR);
   s.visitedLife = loadRealmList(raw.visitedLife);
@@ -389,8 +397,9 @@ export function beginLife(st, realmId) {
 // by the glue on the respawn path).
 export function applyDeath(st, deathRealm, x, y, z, ts, takenHomes) {
   captureDeath(st, deathRealm, x, y, z, ts);
-  if (!st.hardcore) return { burned: false, rescue: false };
+  if (!st.hardcore) { st.deathPlan = { hardcore: false, burned: false }; return { burned: false, rescue: false }; } // ROW31 (EE 4883): the plan rides with the moment
   const burned = burnChosenHome(st, takenHomes);
+  st.deathPlan = { hardcore: true, burned }; // ROW31 (EE 4883, FIX-63): kept, so the golden frame's SPLIT survives a reload
   st.lastLifeVisited = [...st.visitedLife];
   st.visitedLife = [];
   st.rescue = { deathRealm };

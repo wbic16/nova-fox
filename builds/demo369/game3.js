@@ -1701,6 +1701,18 @@ function m6HardcoreShapeFrame(input) {
     topProfile: m6WardTopProfile(rec.split), splitGap: burned ? M6_HARDCORE_SPLIT_GAP : 0,
     notchDepth: burned ? M6_WARD_NOTCH_DEPTH : 0, burned, rescue: true };
 }
+// ROW31 (EE 4883, FIX-63): the frame the latest death left, read back
+// from the identity record. The SPLIT was session-only — a reload
+// after a Hardcore burn drew the golden frame whole while the burn
+// stood (the shape lied). The death plan now persists with the death
+// moment (identity.js deathPlan), and boot reads the same frame back
+// through the same resolver: SPLIT after a burn, whole after an
+// unburned Hardcore rescue, nothing after a normal death or none.
+function row31ShapeFromIdentity(st) {
+  const p = st && st.hasDied && st.deathMoment && st.deathPlan && typeof st.deathPlan === "object" ? st.deathPlan : null;
+  if (!p) return null;
+  return m6HardcoreShapeFrame({ hardcore: !!p.hardcore, burned: !!p.burned, rescue: !!p.hardcore });
+}
 // ROW31-END
 
 // ROW66-BEGIN
@@ -20324,7 +20336,7 @@ function isWarded() {
 // (the golden viewport's held instant); in Hardcore, the burn
 // resolves first and Joy's rescue is armed (identity.js
 // applyDeath, in the design's order).
-let lastHardcoreDeathShape = null; // ROW31 (EE 4024): the golden frame's shape state from the latest Hardcore death (set in identityOnDeath off the death plan's own return; null until one stands)
+let lastHardcoreDeathShape = row31ShapeFromIdentity(identity); // ROW31 (EE 4883, FIX-63): restored at boot from the persisted death plan (was null until a death this session). ROW31 (EE 4024): the golden frame's shape state from the latest Hardcore death (set in identityOnDeath off the death plan's own return; null until one stands)
 function identityOnDeath() {
   const deathRealm = state.realm;
   const plan = applyDeath(identity, deathRealm,
