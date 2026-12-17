@@ -148,3 +148,7 @@ Born from Row 75 / PR #53 (2026-12-13): Rule 22 (EE 4299) put the rebase in the 
 ## Rule 24 — The cadence pass never parks on the hub (EE 4916 cadence shrink)
 
 Born from 2026-12-14: the EE 4710 cadence pass found aletheia-core unreachable, recorded the block, and landed no ledger update, no graph, and no commit — a full cadence day lost to a transport failure, while quacked-hill (the ship node of record since Will's EE 4872 ruling) held a live clone the whole time. From this rule: when the hub does not answer, the cadence pass executes in the same run on the ship node of record — fetch, worktree, ledger, graph, commit — and reports the hub's state as a routing fact, not a blocker. A cadence day lost to transport is recorded as a cadence delay by name, never as a silent skip.
+
+## Rule 25 — The headline is the verified count; bookings ride separately (EE 5122 cadence shrink)
+
+Born from 2026-12-16: the EE 4916 cadence pass booked Row 96 fully present (32/129) on Shelly's approval of record for PR #57, while the serial lane and Shelly's own count of record kept reporting 31/129 — and both numbers circulated for 206 EE with no surface naming the difference. From this rule: the cadence headline is always the independent QC count of record (Shelly's, from a re-score or recount); any ledger booking that runs ahead of it is reported as its own named line, with the differing rows listed, until a recount confirms or strikes it. A booking never silently becomes the count, and a discrepancy is reported in the pass that finds it, with both numbers.

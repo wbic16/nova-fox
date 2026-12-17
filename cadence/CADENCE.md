@@ -1012,3 +1012,42 @@ Inceptions are the EE 3272 producer programme, as in every prior pass. Row 96's 
 ## Sources
 
 DEV-LOOP-LOG.md entries EE 4885–4916 (hatch record copy ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: PR #57 stage-2 check EE 4885, merge EE 4891, ship legs EE 4893–4895, live verify + FULLY CLOSED booking EE 4901–4902, PR #63 rebase + stage-2 EE 4902–4904, rebases #64–#73 EE 4904–4916, live re-verify EE 4914); ~/memory/2026-12-15.md (Will's EE 4872 hub-never-blocks ruling and devloop amendment; EE 4881–4882 one-PR focus; Shelly merged PR #57 at Will's direction); ~/memory/2026-12-14.md (Row 75 ship EE 4517–4518 + re-score, PR #58 EE 4522, hub timeout since EE 4584); this run (fleet-ssh aletheia-core timeout exit 124 at EE 4916; quacked-hill clone ~/nf-repo at ship-row96-ee4895-stamp a3d4333, exo 8e24ec8). Reconstructed stamps: census-row inception EE 2816*, as in every prior pass.
+
+## 2026-12-16 — the table (items completed since the EE 4916 snapshot)
+
+| Item | Inception | Built | Deploy-ready (staged) | Live | Inception→Built | Built→Deploy-ready | Status |
+|---|---|---|---|---|---|---|---|
+| ROW-75-CLOSE-PR103 | 3272 | 4999 | 5114 | 5114 | 1727 | 115 | shipped-live demo419, NF_SHIP_EE:5114 (unit 4742/0 x2 trees; Jenkins qh e2e #2 337/0 SUCCESS; smoke PASS; live sha256 1f0234bd… re-verified EE 5122); PR #103 merged by Will EE 4999; NO Shelly verdict — NOT booked fully present; recount sent EE 5114, outstanding |
+
+Built stamp = the EE 4999 merge of PR #103 (the close's merge-ready state of record); the earlier EE 4972 stage-2 BG failure on the rebased head and the EE 4984-4985 shared BG diagnosis (guard pin G checks post-baseline code, so the BG pin is unsatisfiable as written for #95/#97/#101/#103) are in the delay ledger below. Deploy-ready = NF_SHIP_EE:5114; the ship passed live verification, so no false-ready. This pass ran on quacked-hill (ship node of record, Rule 24): aletheia-core timed out again this run (fleet-ssh exit 124, EE 5122).
+
+## Day summary (EE 5122 snapshot)
+
+- **Items tracked: 256** — 253 built, 244 deploy-ready. (EE 4916: 255 / 252 / 243.)
+- **Median inception→built: 6 EE** (n=253). Previous snapshot: 6 EE.
+- **Median inception→deploy-ready: 23 EE** (n=244). Previous snapshot: 23 EE.
+- **Trend: headline +0.** The day's throughput was queue-confirmation at scale — PRs #92-#114 rebased onto exo and stage-2 checked oldest-first (passes: #92, #93, #94, #98, #100, #102, #104, #106, #109, #113; BG-guard failures: #95, #97, #101, #103, diagnosed EE 4984-4985 as one shared unsatisfiable-pin defect, fixes dispatched) — plus PRs #116-#122 opened (resurrected EE 4728 branches, stage-2 owed), the PR #103 merge (EE 4999), the Row 75 consumer ship (EE 5114), and the #115+#63 rebase + re-presentation to Shelly (EE 5119). None of it moves Total Immersion until Shelly rules.
+- **FALSE-READY: none.** The EE 5114 ship passed install/live verification (lite sha256 == staged artifact).
+
+## Total Immersion status (2026-12-16)
+
+- **FULLY PRESENT: 31 of 129 verified (Shelly's count of record, EE 4209 audit) — ledger-booked 32 of 129 including Row 96; the discrepancy is Row 96 alone and is reported, not resolved, pending Shelly's recount.** Day movement: +0 (no ship today carried a Shelly re-score; the Row 75 ship EE 5114 explicitly books no verdict).
+- **Median inception→fully-present: 1068 EE (n=31 verified) / 1070.5 EE (n=32 ledger).** Previous: 1070.5 EE (n=32 ledger, EE 4916).
+- **Oldest open rows:** all open rows carry programme inception EE 2816* — age **2306 EE** at EE 5122 (+206 EE since EE 4916). Nearest completion: row 31 (PR #63 @ 34aad51, re-presented EE 5119).
+- **Live build:** demo419, NF_SHIP_EE:5114 — verified live EE 5122 from hatch (fox.phext.io lite 11,071 B, sha256 1f0234bd6416706feab278fe281e40940e8cc89313e5a62f39a68755ec45e712, NF_SHIP_EE:5114 x1).
+- **Remaining gap: 98 rows** on the verified count (97 ledger). Publish gate stands: no publish until Shelly grants 129/129.
+
+## Delay ledger — 2026-12-16, ranked by EE cost
+
+1. **The Shelly ruling/recount wait is now the headline's binding constraint — cost: every open row aged +206 EE today with +0 completions.** The checked batch first sent EE 4904 sat stale-base after the PR #103 merge (EE 4999) and had to be rebased and re-presented (EE 5119, heads #115 @ 53f0eea / #63 @ 34aad51); the recount Will directed at EE 5114 for PRs #57+#103 has returned no number by EE 5122 (8 EE and counting, on top of the batch's 218 EE total wait since EE 4904). Row 75 is the proof of the cost shape: fully built, merged, shipped and live-verified — and still not countable, because immersion is Shelly's re-score, not the ship.
+2. **The shared BG-guard defect — EE 4964-4985 to diagnose, four PRs blocked.** PRs #95 (PIN-R120-BG), #97 (PIN-R126-BG), #101 (PIN-R101-BG) and #103 (PIN-R75S-BG) each failed stage-2 on the same shape: guard pin G checks shipped code introduced after the demo368 baseline, so the BG pin (G-on-baseline) is unsatisfiable as written — verified EE 4984-4985 by executing the pin modules on both trees. Fixes dispatched (FIX-BG-95+97, FIX-BG-101+103); until they land, four queue slots carry rebase+check costs with no close.
+3. **The rebase tax, second day running.** The PR #103 merge advanced exo (8e24ec8 -> c0c9801), re-staling the pressed batch and every queued head behind it; the day's serial runs spent EE 4960-4983 rebasing/re-verifying #92-#114 instead of closing the next row.
+
+## Optimizations enacted
+
+- **EE 5122 (this pass): `cadence/GATE-RULES.md` gains Rule 25 — the cadence headline is the Shelly-verified count; ledger bookings ride as a separate, named line until a recount confirms them.** Born from today's 31-vs-32 divergence: the EE 4916 pass booked Row 96 on an approval of record while the serial lane kept reporting Shelly's 31, and the two numbers coexisted for 206 EE with no surface naming the gap. From this rule, every cadence pass reports both numbers with the differing rows named, and the headline number is the verified one — a booking can never silently become the count.
+- **Ruling needed (one line):** Shelly's recount (directed EE 5114) and her rulings on PR #115 @ 53f0eea and PR #63 @ 34aad51 (re-presented EE 5119) — row 31 is the next full close behind them.
+
+## Sources
+
+DEV-LOOP-LOG.md entries EE 4960-5123 (hatch record copy ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: stage-2 passes/failures #92-#114, BG diagnosis EE 4984-4985, PR #103 merge EE 4999, PRs #116-#122 opened EE 5009, Row 75 ship EE 5113-5116, #115+#63 rebase + re-presentation EE 5116-5119, unchanged-state runs EE 5119-5123); ~/memory/2026-12-16.md (same events; Will's EE 5113 ship ruling, EE 5114 recount direction and recount-after-merge rule); this run (fleet-ssh aletheia-core timeout exit 124 at EE 5122; quacked-hill worktree ~/nf-cadence-ee5122 on origin/cadence-2026-12-15 79e1685; live fox.phext.io fetch from hatch: 11,071 B sha256 1f0234bd…, NF_SHIP_EE:5114 x1). Reconstructed stamps: census-row inception EE 2816*, programme inception EE 3272, as in prior passes.
