@@ -69510,8 +69510,93 @@ const KF_CYCLES = {
     ] },
   },
 };
-// Which cycles each kind has (the design lists them; the rest of the roster is follow-on work, NOT this item).
+// FIX-ANIM (EE 5330; Will, 2026-12-16, playtest of EE 5114: "enemies aren't animated - we need keyframe/kinematics", F-GAME-148): THE ROSTER ROLL-OUT.
+// Every kind buildMonsterMesh renders gets keyed cycles in the withe's form and under the one law: a locomotion loop (four named beats: two
+// plants, two pushes — a trot; swing is the leg/appendage stride, each diagonal leg pair opposite), an additive action one-shot started by the
+// kind's attack event (wind / strike / recover -> exactly zero at the end), and a sleep loop for every kind that sleeps (nocturnalStateFor .resting:
+// the withe and the pillar). Two builders keep the authoring idiom (named keys, pose parameters at named beats) without retyping the mirror beats:
+// kfLoop4 mirrors the stride (beats 3-4 are beats 1-2 with the swing reversed); kfShot is the withe's action shape (rest -> wind 0.3 -> strike 0.5
+// -> recover 0.75 -> rest at 1). Amplitudes and periods per kind are DERIVED (DIAGNOSIS-FIX-ANIM-ee5330.md §3) from each kind's shipped
+// character (body scale, accel, epithet); every cycle is measured against KF_STILLNESS_BOUND_MS by PIN-ANIM-2.
+const kfMirror = (p) => ({ ...p, swing: -p.swing });
+function kfLoop4(periodMs, names, plant, push) {
+  return { kind: "loop", periodMs, keys: [
+    { name: names[0], t: 0.0, pose: plant }, { name: names[1], t: 0.25, pose: push },
+    { name: names[2], t: 0.5, pose: kfMirror(plant) }, { name: names[3], t: 0.75, pose: kfMirror(push) },
+  ] };
+}
+function kfShot(periodMs, names, wind, strike, recover) {
+  return { kind: "oneshot", additive: true, periodMs, keys: [
+    { name: "rest", t: 0.0, pose: P(0, 0, 0, 0) }, { name: names[0], t: 0.3, pose: wind },
+    { name: names[1], t: 0.5, pose: strike }, { name: names[2], t: 0.75, pose: recover },
+  ] };
+}
+const KF_STRIDE = ["plant", "push", "plant2", "push2"];
+const KF_ROSTER = {
+  // THE HONEYBEAR (surface): a slow familiar amble; the lunge rears and drops.
+  surface: { locomotion: kfLoop4(1150, ["amble", "lift", "amble2", "lift2"], P(0.95, 0.08, 0.0, -0.3), P(1.05, 0.02, 0.06, 0.0)),
+    action: kfShot(700, ["rear", "lunge", "settle"], P(0.10, -0.20, 0.08, 0.3), P(-0.10, 0.30, -0.04, -0.5), P(0.03, 0.05, 0.02, 0.1)) },
+  // THE HUSK: heavy, banked heat — a deep stomp; the spit heaves up from the belly.
+  husk: { locomotion: kfLoop4(1100, ["stomp", "heave", "stomp2", "heave2"], P(0.93, 0.12, 0.0, -0.35), P(1.05, 0.03, 0.06, 0.0)),
+    action: kfShot(760, ["heave", "spit", "slump"], P(0.12, -0.25, 0.08, 0.4), P(-0.14, 0.32, -0.05, -0.6), P(0.03, 0.06, 0.02, 0.15)) },
+  // THE WHISTLER (flicker): a narrow, loping prowl — body only; syncWhistler keeps his own legs, tail and grin.
+  flicker: { locomotion: kfLoop4(800, ["lope", "rise", "lope2", "rise2"], P(0.97, 0.06, 0.0, -0.3), P(1.03, 0.0, 0.04, 0.0)),
+    action: kfShot(600, ["coil", "dart", "unwind"], P(0.06, -0.15, 0.05, 0.3), P(-0.08, 0.28, -0.03, -0.5), P(0.02, 0.04, 0.01, 0.1)) },
+  // THE BRACEHOLD: rooted — a wide low sway; its strike is a crouch then a shove.
+  bracehold: { locomotion: kfLoop4(1000, ["brace", "shift", "brace2", "shift2"], P(0.94, 0.08, 0.0, -0.3), P(1.04, 0.0, 0.05, 0.0)),
+    action: kfShot(720, ["crouch", "shove", "reset"], P(-0.12, -0.15, -0.06, 0.3), P(0.08, 0.35, 0.06, -0.5), P(0.02, 0.05, 0.01, 0.1)) },
+  // THE UNDERCUT: skims low and fast, leaned into the cut.
+  undercut: { locomotion: kfLoop4(720, ["skim", "carve", "skim2", "carve2"], P(0.95, 0.18, 0.0, -0.45), P(1.04, 0.08, 0.05, 0.0)),
+    action: kfShot(600, ["draw", "cut", "follow"], P(-0.08, -0.10, 0.05, 0.4), P(-0.10, 0.40, -0.08, -0.6), P(0.02, 0.08, 0.01, 0.15)) },
+  // THE STRATUM: layers grinding over one another — a shear, little lift.
+  stratum: { locomotion: kfLoop4(960, ["settle", "shear", "settle2", "shear2"], P(0.94, 0.06, 0.0, -0.3), P(1.05, 0.0, 0.04, 0.0)),
+    action: kfShot(800, ["fault", "slip", "lock"], P(0.10, -0.18, 0.06, 0.3), P(-0.12, 0.30, -0.05, -0.5), P(0.03, 0.05, 0.02, 0.1)) },
+  // THE THICKET: a canopy that walks — rustle and sway.
+  thicket: { locomotion: kfLoop4(1180, ["rustle", "sway", "rustle2", "sway2"], P(0.96, 0.08, 0.0, -0.4), P(1.05, 0.02, 0.06, 0.0)),
+    action: kfShot(760, ["gather", "lash", "rest-in"], P(0.08, -0.20, 0.06, 0.4), P(-0.10, 0.30, -0.04, -0.6), P(0.02, 0.05, 0.02, 0.15)) },
+  // THE BLOOM: petals open and close as it goes.
+  bloom: { locomotion: kfLoop4(1300, ["close", "open", "close2", "open2"], P(0.92, 0.05, 0.0, -0.3), P(1.08, -0.02, 0.07, 0.0)),
+    action: kfShot(700, ["swell", "burst", "fold"], P(0.14, -0.15, 0.08, 0.3), P(-0.14, 0.25, -0.05, -0.5), P(0.04, 0.04, 0.02, 0.1)) },
+  // THE REACH: long flat strides, leaned out.
+  reach: { locomotion: kfLoop4(880, KF_STRIDE, P(0.95, 0.14, 0.0, -0.5), P(1.05, 0.04, 0.08, 0.0)),
+    action: kfShot(640, ["extend", "cross", "return"], P(0.06, -0.20, 0.06, 0.4), P(-0.10, 0.38, -0.06, -0.7), P(0.02, 0.06, 0.02, 0.15)) },
+  // THE PALE: dust drifting — a light, uneven step.
+  pale: { locomotion: kfLoop4(1040, ["drift", "lift", "drift2", "lift2"], P(0.95, 0.07, 0.0, -0.3), P(1.04, 0.01, 0.06, 0.0)),
+    action: kfShot(700, ["gather", "spit", "scatter"], P(0.08, -0.18, 0.06, 0.3), P(-0.10, 0.28, -0.04, -0.5), P(0.02, 0.05, 0.02, 0.1)) },
+  // THE LONG-EARS (pillar): the stillest body on the roster, never still — a slow post-to-post shift; syncLongEars keeps the ears and lids.
+  pillar: { locomotion: kfLoop4(1400, ["post", "shift", "post2", "shift2"], P(0.97, 0.04, 0.0, -0.2), P(1.03, 0.0, 0.03, 0.0)),
+    action: kfShot(760, ["rise", "strike", "settle"], P(0.06, -0.15, 0.05, 0.2), P(-0.08, 0.25, -0.04, -0.4), P(0.02, 0.04, 0.01, 0.1)),
+    // asleep by day: breath stays sleepRenderTerms' (scaleY keyed at 1 — no double breath); the keyed rest is lean, settle and a leg drift, in quadrature
+    sleep: { kind: "loop", periodMs: 4800, keys: [
+      { name: "settle", t: 0.0, pose: P(1.0, 0.06, -0.05, 0.0) },
+      { name: "drift-in", t: 0.25, pose: P(1.0, 0.0, 0.0, 0.2) },
+      { name: "lift", t: 0.5, pose: P(1.0, -0.06, 0.05, 0.0) },
+      { name: "drift-out", t: 0.75, pose: P(1.0, 0.0, 0.0, -0.2) },
+    ] } },
+  // THE PRINCE (mesa): a stately, deliberate pace; syncPrince keeps the head.
+  mesa: { locomotion: kfLoop4(1200, ["pace", "carry", "pace2", "carry2"], P(0.96, 0.05, 0.0, -0.3), P(1.04, 0.0, 0.05, 0.0)),
+    action: kfShot(760, ["draw", "strike", "compose"], P(0.06, -0.18, 0.05, 0.3), P(-0.10, 0.28, -0.04, -0.5), P(0.02, 0.04, 0.01, 0.1)) },
+  // THE MOSS: creeps — a slow ooze, low and wide.
+  moss: { locomotion: kfLoop4(1500, ["spread", "creep", "spread2", "creep2"], P(0.90, 0.05, 0.0, -0.25), P(1.06, 0.0, 0.03, 0.0)),
+    action: kfShot(820, ["swell", "smother", "ebb"], P(0.12, -0.12, 0.05, 0.25), P(-0.14, 0.25, -0.04, -0.45), P(0.03, 0.04, 0.01, 0.1)) },
+  // THE BOUNCER: the bounce is syncBouncer's (bob keyed 0 everywhere — never a doubled arc); the keyed part is squash, lean and the legs.
+  bouncer: { locomotion: kfLoop4(940, ["squash", "spring", "squash2", "spring2"], P(0.92, 0.08, 0.0, -0.45), P(1.06, 0.02, 0.0, 0.0)),
+    action: kfShot(600, ["coil", "launch", "land"], P(-0.12, -0.12, 0.0, 0.4), P(0.12, 0.30, 0.0, -0.6), P(-0.04, 0.05, 0.0, 0.15)) },
+  // THE SMALL ONE: a quick scurry; syncSmallOne keeps the startle.
+  smallone: { locomotion: kfLoop4(520, ["scurry", "hop", "scurry2", "hop2"], P(0.94, 0.12, 0.0, -0.5), P(1.05, 0.04, 0.04, 0.0)),
+    action: kfShot(480, ["tuck", "nip", "scamper"], P(-0.08, -0.12, -0.03, 0.4), P(0.06, 0.30, 0.04, -0.6), P(0.02, 0.05, 0.01, 0.15)) },
+  // THE CAPTAIN (guardian): a heavy rolling gait (the peg); syncCaptain keeps his legs, head and grip. The shadow-spit rocks the bulk.
+  guardian: { locomotion: kfLoop4(1400, ["roll", "peg", "roll2", "peg2"], P(0.96, 0.06, 0.0, -0.3), P(1.04, 0.01, 0.05, 0.0)),
+    action: kfShot(900, ["draw", "spit", "rock"], P(0.08, -0.18, 0.06, 0.3), P(-0.10, 0.25, -0.04, -0.5), P(0.03, 0.05, 0.02, 0.1)) },
+  // THE TRAINING WISP: never attacks (MONSTER_ACTIONS.wisp is empty) — a hover breath over its shipped bob.
+  wisp: { locomotion: kfLoop4(2400, ["hover", "rise", "hover2", "rise2"], P(0.96, 0.04, 0.0, -0.2), P(1.04, -0.04, 0.06, 0.0)) },
+};
+Object.assign(KF_CYCLES, KF_ROSTER);
+// Which cycles each kind has: every rendered kind (FIX-ANIM); null for a kind the builder does not render.
 function kfCyclesFor(kind) { return KF_CYCLES[kind] || null; }
+// The roster's appendage law for the shared brick legs (buildMonsterMesh's four legs, in its [-,-] [+,-] [-,+] [+,+] order): a trot —
+// each diagonal pair (0 & 3, 1 & 2) swings opposite the other. The pose's swing is the stride.
+const KF_LEG_SIGN = [1, -1, -1, 1];
 // The pose a kind wears at a moment: the state picks the loop; an action overlay (if any) is ADDED. state: "locomotion" | "sleep".
 function kfPoseFor(kind, state, nowMs, offsetMs, actionAgeMs) {
   const set = kfCyclesFor(kind); if (!set || !set[state]) return null;
@@ -84708,10 +84793,12 @@ function buildMonsterMesh(kind) {
     g.add(stud);
   }
   const legMat = mat(0x05080f, 0x000000, 0);
+  const kfLegs = []; // FIX-ANIM (EE 5330): the shared brick legs, in build order — the roster player's trot poses them (KF_LEG_SIGN)
   for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
     leg.position.set(dx, 0.22, dz);
     g.add(leg);
+    kfLegs.push(leg);
   }
   const eyeMat = mat(0x140a00,
     kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
@@ -85735,6 +85822,7 @@ function buildMonsterMesh(kind) {
   strikeNotchWedge.visible = false;
   g.add(strikeNotchWedge);
   g.userData.strikeNotchMesh = strikeNotchWedge;
+  g.userData.kfLegs = kfLegs.filter((leg) => leg.parent === g); // FIX-ANIM (EE 5330): only legs still standing — a kind rebuilt whole (g.clear(): the captain, the honeybear, the whistler) walks on its own legs, posed by its own sync
   g.userData.mats = mats;
   g.userData.opacity = 0;
   g.userData.kind = kind; // BIOLUM (EE 3007): the living candidates read the kind off the mesh
@@ -86266,6 +86354,30 @@ function syncWithe(m, mesh, now, dt) {
   }
 }
 // KEYFRAME-ANIM-GAME-END
+// FIX-ANIM-GAME-BEGIN
+// THE ROSTER ROLL-OUT (FIX-ANIM, EE 5330; Will, 2026-12-16: "enemies aren't animated - we need keyframe/kinematics", F-GAME-148): the same
+// cycle player for every other kind the build renders. The state picks the loop (sleep while nocturnalStateFor says resting, for a kind that
+// has a sleep cycle; locomotion otherwise); the kind's attack event starts its additive action (kfActionAt, the withe's map). Mesh-only, ADDED
+// to the pose every earlier term composed (scale/stance/flinch/recoil and the kind's own sync), never a write to the monster's sim fields.
+// The shared brick legs trot (diagonal pairs opposite); a kind rebuilt whole keeps its own legs (its sync poses them) and wears the body terms.
+function syncKeyframed(m, mesh, now, dt) {
+  if (m.kind === "withe") return null; // the withe has her own player (syncWithe, above): strands, and the sleep breath she owns
+  const set = kfCyclesFor(m.kind);
+  if (!set) return null;
+  const st = set.sleep && restingFor(m) ? "sleep" : "locomotion";
+  const off = kernels.hash(`kf|${m.id}`) % 10000;
+  const at = kfActionAt.get(m.id);
+  const pose = kfPoseFor(m.kind, st, now, off, at === undefined ? null : now - at);
+  if (!pose) return null;
+  mesh.scale.y *= pose.scaleY;
+  mesh.rotation.z -= pose.leanFwd;
+  mesh.position.y += pose.bob;
+  const legs = mesh.userData.kfLegs;
+  if (legs) legs.forEach((leg, i) => { leg.rotation.z = pose.swing * KF_LEG_SIGN[i % KF_LEG_SIGN.length]; });
+  mesh.userData.kfState = st; // the state surface: which cycle the body wears this frame
+  return pose;
+}
+// FIX-ANIM-GAME-END
 // THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker's redesign
 // animation — split blink, held grin, lagging tail chain, absolute
 // stillness, mid-stride re-entry. All timing reads the pure helpers
@@ -87822,6 +87934,7 @@ function syncMonsterMeshes(dt) {
       if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
       if (m.kind === "bouncer") syncBouncer(m, mesh, now, dt); // THE BOUNCER: 47-frame bounce, 350 ms apex hang, drifting stripes, spring 180 ms early
       if (m.kind === "smallone") syncSmallOne(m, mesh, now, dt); // THE SMALL ONE: the 120 ms swing-keyed startle, posed mesh-only, voice once per flinch
+      syncKeyframed(m, mesh, now, dt); // FIX-ANIM (EE 5330): every other rendered kind's keyed locomotion / action / sleep cycles, composed after its own sync
       if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt because he is uncanny, not charming (MONSTER-REDESIGN-UNCANNY §3.1); his motion is his prowl and his gesture clock (WHISTLER-REWORK EE 3044: stillness is no longer the reason)
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
@@ -90146,6 +90259,7 @@ function stepFightEvents() {
     if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); m5Seam(28, "own"); /* CAND-LEGS-1 (EE 3007): row 28's So leg IS the roar (M5 "own" rule), recorded, never doubled */ } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
     if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
     if (ev.kind === "withe") kfActionAt.set(ev.monsterId, performance.now()); // KEYFRAME-ANIM (EE 3052): the withe's attack starts its action cycle
+    else if (typeof kfCyclesFor === "function" && kfCyclesFor(ev.kind) && kfCyclesFor(ev.kind).action) kfActionAt.set(ev.monsterId, performance.now()); // FIX-ANIM (EE 5330): every other kind's attack starts its own action cycle (the typeof guard: the row125ThreatFire precedent — a sandboxed slice of this handler without the keyframe module stays inert)
     // EE 1998 (death-band fix, F-GAME-44 sibling): two landing gates
     // beside the height gate, for lunge/spit/shadow-spit only.
     // D2 — horizontal re-check at landing: _fightTick gated the

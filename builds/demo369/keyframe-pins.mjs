@@ -93,9 +93,14 @@ export async function keyframePins(check, treeUrl, baselineUrl) {
       return K.KF_LAW === "KF-COS";
     }));
 
-  check("PIN-KF-7 (the one build kind, and only it): KF_CYCLES lists exactly the withe with exactly locomotion, action and sleep; no other kind has a cycle; the withe is a kind that sleeps (nocturnalStateFor day .resting) and hunts",
-    safe(() => K && JSON.stringify(Object.keys(K.KF_CYCLES)) === '["withe"]' && JSON.stringify(Object.keys(K.KF_CYCLES.withe).sort()) === '["action","locomotion","sleep"]' &&
-      K.kfCyclesFor("flicker") === null && K.kfCyclesFor("pillar") === null && W.nocturnalStateFor("withe", EE_DAY).resting === true && W.nocturnalStateFor("withe", EE_NIGHT).resting === false));
+  // RE-PINNED FIX-ANIM (EE 5330, named): "the one build kind, and only it" was the EE 3052 item's SCOPE ("the rest of the roster is follow-on
+  // work, NOT this item"); Will's F-GAME-148 (2026-12-16: "enemies aren't animated - we need keyframe/kinematics") IS that follow-on. The pin
+  // now holds the withe's own shape (exactly locomotion, action, sleep; a sleeper and a hunter) and that the roster carries cycles — the
+  // per-kind coverage, the bound and the actions are PIN-ANIM-1..3 (fixanim-pins.mjs). On a pre-roll-out tree (withe only) it still passes.
+  check("PIN-KF-7 (the build kind's shape; RE-PINNED FIX-ANIM EE 5330 — the roster roll-out is PIN-ANIM-1..3): KF_CYCLES lists the withe FIRST with exactly locomotion, action and sleep; every other kind listed has a locomotion cycle; the withe is a kind that sleeps (nocturnalStateFor day .resting) and hunts",
+    safe(() => K && Object.keys(K.KF_CYCLES)[0] === "withe" && JSON.stringify(Object.keys(K.KF_CYCLES.withe).sort()) === '["action","locomotion","sleep"]' &&
+      Object.entries(K.KF_CYCLES).every(([, set]) => set.locomotion && set.locomotion.kind === "loop") && K.kfCyclesFor("no-such-kind") === null &&
+      W.nocturnalStateFor("withe", EE_DAY).resting === true && W.nocturnalStateFor("withe", EE_NIGHT).resting === false));
 
   check("PIN-KF-8 (GUARD, mesh-only and nothing else moved): the player block writes no sim field (m.gx/gy/vx/vy/hp/heading/accel), world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin), and the Whistler is untouched (no keyframe reference in syncWhistler)",
     safe(() => {

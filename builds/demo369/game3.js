@@ -15093,10 +15093,12 @@ function buildMonsterMesh(kind) {
     g.add(stud);
   }
   const legMat = mat(0x05080f, 0x000000, 0);
+  const kfLegs = []; // FIX-ANIM (EE 5330): the shared brick legs, in build order — the roster player's trot poses them (KF_LEG_SIGN)
   for (const [dx, dz] of [[-0.34, -0.34], [0.34, -0.34], [-0.34, 0.34], [0.34, 0.34]]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 0.24), legMat);
     leg.position.set(dx, 0.22, dz);
     g.add(leg);
+    kfLegs.push(leg);
   }
   const eyeMat = mat(0x140a00,
     kind === "guardian" ? 0xff9500 : kind === "wisp" ? 0xbfe8ff
@@ -16120,6 +16122,7 @@ function buildMonsterMesh(kind) {
   strikeNotchWedge.visible = false;
   g.add(strikeNotchWedge);
   g.userData.strikeNotchMesh = strikeNotchWedge;
+  g.userData.kfLegs = kfLegs.filter((leg) => leg.parent === g); // FIX-ANIM (EE 5330): only legs still standing — a kind rebuilt whole (g.clear(): the captain, the honeybear, the whistler) walks on its own legs, posed by its own sync
   g.userData.mats = mats;
   g.userData.opacity = 0;
   g.userData.kind = kind; // BIOLUM (EE 3007): the living candidates read the kind off the mesh
@@ -16651,6 +16654,30 @@ function syncWithe(m, mesh, now, dt) {
   }
 }
 // KEYFRAME-ANIM-GAME-END
+// FIX-ANIM-GAME-BEGIN
+// THE ROSTER ROLL-OUT (FIX-ANIM, EE 5330; Will, 2026-12-16: "enemies aren't animated - we need keyframe/kinematics", F-GAME-148): the same
+// cycle player for every other kind the build renders. The state picks the loop (sleep while nocturnalStateFor says resting, for a kind that
+// has a sleep cycle; locomotion otherwise); the kind's attack event starts its additive action (kfActionAt, the withe's map). Mesh-only, ADDED
+// to the pose every earlier term composed (scale/stance/flinch/recoil and the kind's own sync), never a write to the monster's sim fields.
+// The shared brick legs trot (diagonal pairs opposite); a kind rebuilt whole keeps its own legs (its sync poses them) and wears the body terms.
+function syncKeyframed(m, mesh, now, dt) {
+  if (m.kind === "withe") return null; // the withe has her own player (syncWithe, above): strands, and the sleep breath she owns
+  const set = kfCyclesFor(m.kind);
+  if (!set) return null;
+  const st = set.sleep && restingFor(m) ? "sleep" : "locomotion";
+  const off = kernels.hash(`kf|${m.id}`) % 10000;
+  const at = kfActionAt.get(m.id);
+  const pose = kfPoseFor(m.kind, st, now, off, at === undefined ? null : now - at);
+  if (!pose) return null;
+  mesh.scale.y *= pose.scaleY;
+  mesh.rotation.z -= pose.leanFwd;
+  mesh.position.y += pose.bob;
+  const legs = mesh.userData.kfLegs;
+  if (legs) legs.forEach((leg, i) => { leg.rotation.z = pose.swing * KF_LEG_SIGN[i % KF_LEG_SIGN.length]; });
+  mesh.userData.kfState = st; // the state surface: which cycle the body wears this frame
+  return pose;
+}
+// FIX-ANIM-GAME-END
 // THE WHISTLER (F-GAME-90 slice 1, EE 1589): the flicker's redesign
 // animation — split blink, held grin, lagging tail chain, absolute
 // stillness, mid-stride re-entry. All timing reads the pure helpers
@@ -18207,6 +18234,7 @@ function syncMonsterMeshes(dt) {
       if (m.kind === "mesa") syncPrince(m, mesh, now, dt); // THE PRINCE: 12 deg/s head, doubled shine, off-sun shadow, blind-interval watch, once-only mis-panned snap
       if (m.kind === "bouncer") syncBouncer(m, mesh, now, dt); // THE BOUNCER: 47-frame bounce, 350 ms apex hang, drifting stripes, spring 180 ms early
       if (m.kind === "smallone") syncSmallOne(m, mesh, now, dt); // THE SMALL ONE: the 120 ms swing-keyed startle, posed mesh-only, voice once per flinch
+      syncKeyframed(m, mesh, now, dt); // FIX-ANIM (EE 5330): every other rendered kind's keyed locomotion / action / sleep cycles, composed after its own sync
       if (m.kind !== "flicker") cuteMotion(m, mesh, now, dt); // EE 1023 (item 3): charm, when nothing is wrong — THE WHISTLER is exempt because he is uncanny, not charming (MONSTER-REDESIGN-UNCANNY §3.1); his motion is his prowl and his gesture clock (WHISTLER-REWORK EE 3044: stillness is no longer the reason)
       // Featured introduction, once per kind (feedback #8).
       if (target === 1 && next > 0.6 && !state.introduced.has(introKindKey(m.kind))) {
@@ -20531,6 +20559,7 @@ function stepFightEvents() {
     if (ev.action === "roar") { if (ev.kind === "guardian") { captainRoarAt.set(ev.monsterId, performance.now()); sfx.captainRoar(); m5Seam(28, "own"); /* CAND-LEGS-1 (EE 3007): row 28's So leg IS the roar (M5 "own" rule), recorded, never doubled */ } else sfx.monsterMorph(ev.kind); damagePopup("the Shadow roars — bolder now", "#ffb37f", ev.monsterId); continue; } // THE CAPTAIN: his roar is his own (captainRoarHz) and opens his mouth (captainRoarAt)
     if (ev.action === "guard" || ev.action === "brace") { damagePopup("it braces", "#8d99b0", ev.monsterId); continue; }
     if (ev.kind === "withe") kfActionAt.set(ev.monsterId, performance.now()); // KEYFRAME-ANIM (EE 3052): the withe's attack starts its action cycle
+    else if (typeof kfCyclesFor === "function" && kfCyclesFor(ev.kind) && kfCyclesFor(ev.kind).action) kfActionAt.set(ev.monsterId, performance.now()); // FIX-ANIM (EE 5330): every other kind's attack starts its own action cycle (the typeof guard: the row125ThreatFire precedent — a sandboxed slice of this handler without the keyframe module stays inert)
     // EE 1998 (death-band fix, F-GAME-44 sibling): two landing gates
     // beside the height gate, for lunge/spit/shadow-spit only.
     // D2 — horizontal re-check at landing: _fightTick gated the

@@ -26274,5 +26274,22 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R75S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// ===== FIX-ANIM (EE 5330) — enemies animated: the keyframe system rolled out to every rendered kind (F-GAME-148; Will, 2026-12-16 21:28 CST:
+// "enemies aren't animated - we need keyframe/kinematics"). PIN-ANIM-1..4 + G on this tree (fixanim-pins.mjs); -B: 1..4 FAIL by name on
+// the demo368 baseline (the withe-only system); -BG: the guard holds there. DIAGNOSIS-FIX-ANIM-ee5330.md. =====
+{
+  const { runFixAnim } = await import("./fixanim-pins.mjs");
+  const here = await runFixAnim(new URL("./", import.meta.url));
+  for (const p of here.pins) check(p.id, p.ok);
+  const b368 = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("./game3.js", b368))) {
+    const base = await runFixAnim(b368);
+    const failed = base.pins.filter((p) => !p.ok).map((p) => p.id.split(" ")[0]);
+    check("PIN-ANIM-B: on the demo368 baseline PIN-ANIM-1, -2, -3 and -4 FAIL by name (the withe-only system: no roster player, no other kind keyed) — " + failed.join(","),
+      JSON.stringify(failed) === '["PIN-ANIM-1","PIN-ANIM-2","PIN-ANIM-3","PIN-ANIM-4"]');
+    check("PIN-ANIM-BG: on the demo368 baseline the guard PIN-ANIM-G holds (the EE 3052 system the roll-out stands on)", base.pins.find((p) => p.id.startsWith("PIN-ANIM-G")).ok);
+  } else check("PIN-ANIM-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
