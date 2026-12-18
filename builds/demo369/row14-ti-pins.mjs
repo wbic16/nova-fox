@@ -30,7 +30,21 @@ const BUILD3_LITERAL = `    PART_NAMES = ["three", "wasm-core", "narration", "in
 // build3.py with the EE 4061 NF-PART-TABLE blocks lifted and the PART_NAMES
 // literal put back at its Lite-branch site: byte-identical to the pre-item
 // producer when the hoist and the write are the only change.
+// FIX-LOAD (EE 5330, F-GAME-145) named re-pin: the Lite producer links the
+// Penny font beside the package and writes the loader's <head> preloads.
+// Exactly its marked FIX-LOAD blocks and the one shell line are undone here,
+// so every hash guard measured through this function still sees the
+// pre-item producer when those are the only change.
+export function undoFixLoad(b) {
+  return b
+    .replace(/# FIX-LOAD-BEGIN \(EE 5330, F-GAME-145\)[\s\S]*?# FIX-LOAD-END\n\n\n/, "")
+    .replace(/ {4}# FIX-LOAD-BEGIN \(EE 5330\): the linked font ships beside the package\.\n[\s\S]*? {4}# FIX-LOAD-END\n/, "")
+    .replace(/ {4}# FIX-LOAD-BEGIN \(EE 5330\): the package request starts from <head>,\n[\s\S]*? {4}# FIX-LOAD-END\n/, "")
+    .replace('    shell_text = stamp(link_font(read("page3.html")))  # FIX-LOAD: font rides beside the package\n',
+             '    shell_text = stamp(embed_font(read("page3.html")))\n');
+}
 export function restorePartTable(b) {
+  b = undoFixLoad(b);
   if (!b.includes("# NF-PART-TABLE-BEGIN")) return b;
   let t = b.replace(/# NF-PART-TABLE-BEGIN[\s\S]*?# NF-PART-TABLE-END\n\n/, "");
   t = t.replace(/# NF-PART-TABLE-WRITE-BEGIN[\s\S]*?# NF-PART-TABLE-WRITE-END\n/, "");

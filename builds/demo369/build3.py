@@ -450,6 +450,19 @@ def embed_font(text):
     return text.replace("/*__PENNY_FONT_WOFF2__*/", PENNY_FONT_URI)
 
 
+# FIX-LOAD-BEGIN (EE 5330, F-GAME-145): the Lite shell links the Penny
+# font as a sibling asset (assets/<EE>/Penny-v1.woff2) instead of
+# carrying it base64 inside the package: 651 KB of base64 that gzip
+# cannot shrink was ~40% of the bytes every cold load fetched before
+# the world could open. The loader preloads the file beside the
+# package; Full (index.html) keeps the embed so it still opens from
+# file:// with no network.
+def link_font(text):
+    assert "/*__PENNY_FONT_WOFF2__*/" in text, "page carries no Penny font token"
+    return text.replace("/*__PENNY_FONT_WOFF2__*/", f"assets/{EE}/{_font_path.name}")
+# FIX-LOAD-END
+
+
 page = embed_font(read("page3.html"))
 assert "/*__BUILT_MODULE__*/" in page
 page = page.replace("/*__BUILT_MODULE__*/", module)
@@ -499,7 +512,7 @@ if LITE:
         else:
             module_names[_c] = "join"
     assert _ci == len(PART_NAMES), f"expected {len(PART_NAMES)} content parts, got {_ci}"
-    shell_text = stamp(embed_font(read("page3.html")))
+    shell_text = stamp(link_font(read("page3.html")))  # FIX-LOAD: font rides beside the package
     assert "/*__BUILT_MODULE__*/" in shell_text
 
     # The asset directory: the same raw files Full embeds, plus the
@@ -626,6 +639,12 @@ if LITE:
     man_files["nova-fox.phext"] = {"bytes": len(phext_bytes), "sha256": phext_sha}
     man_files["nova-fox.phext.gz"] = {"bytes": len(gz_bytes),
                                       "sha256": hashlib.sha256(gz_bytes).hexdigest()}
+    # FIX-LOAD-BEGIN (EE 5330): the linked font ships beside the package.
+    shutil.copyfile(_font_path, adir / _font_path.name)
+    _font_bytes = _font_path.read_bytes()
+    man_files[_font_path.name] = {"bytes": len(_font_bytes),
+                                  "sha256": hashlib.sha256(_font_bytes).hexdigest()}
+    # FIX-LOAD-END
     print(f"package: phext {len(phext_bytes)} B -> gz {len(gz_bytes)} B "
           f"({len(gz_bytes) / len(phext_bytes):.3f}), {len(scrolls)} scrolls")
 
@@ -638,6 +657,14 @@ if LITE:
     loader = read("loader3.html")
     loader = loader.replace("/*__LOADER_CONFIG__*/", json.dumps(loader_cfg))
     loader = loader.replace("/*__TRAIL_FLAVOR__*/", json.dumps(flavor))
+    # FIX-LOAD-BEGIN (EE 5330): the package request starts from <head>,
+    # at high priority, before the body (and its cover poster) parses;
+    # the font follows at low priority so it never starves the package.
+    assert "<!--__LOADER_PRELOAD__-->" in loader, "loader carries no preload token"
+    loader = loader.replace("<!--__LOADER_PRELOAD__-->", "\n".join([
+        f'<link rel="preload" href="{loader_cfg["packageUrl"]}" as="fetch" crossorigin="anonymous" fetchpriority="high">',
+        f'<link rel="preload" href="assets/{EE}/{_font_path.name}" as="font" type="font/woff2" crossorigin="anonymous" fetchpriority="low">']))
+    # FIX-LOAD-END
     loader = stamp(loader)
     assert loader.count("NF_SHIP_EE:") == 1, "loader must carry the ship stamp exactly once"
     assert len(loader) < 100_000, f"loader page too big: {len(loader)}"
