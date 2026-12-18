@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nova Fox</title>
+<link rel="preload" href="assets/5114/nova-fox.phext.gz" as="fetch" crossorigin="anonymous" fetchpriority="high">
+<link rel="preload" href="assets/5114/Penny-v1.woff2" as="font" type="font/woff2" crossorigin="anonymous" fetchpriority="low">
 <!-- NF_SHIP_EE:5114 -->
 <style>
   :root { color-scheme: dark; --nf-text: 1.4; }
@@ -50,17 +52,42 @@
     border-radius: 6px; padding: 7px 12px; font-size: calc(12.5px * var(--nf-text)); cursor: pointer; margin-right: 8px;
   }
   #nf-load-err a { color: #7fd8ff; font-size: calc(12.5px * var(--nf-text)); }
+  /* FIX-LOAD (EE 5330, F-GAME-146): the world arrives while it loads.
+     --nf-dawn is the real arrival fraction (bytes fetched, opened,
+     scrolls read) — set only from progress, never from a clock. The
+     light rises with it; one star per package scroll lights as the
+     bytes reach it. Transitions only: nothing animates at rest. */
+  :root { --nf-dawn: 0; }
+  #nf-dawn {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse 90% 60% at 50% 105%, #f9dd74, #cc964d 38%, transparent 72%);
+    opacity: calc(0.04 + 0.5 * var(--nf-dawn));
+    transform: translateY(calc((1 - var(--nf-dawn)) * 22vh));
+    transition: opacity 400ms ease-out, transform 600ms ease-out;
+  }
+  #nf-stars { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: min(420px, 80vw); margin: 0 auto 12px; }
+  #nf-stars i {
+    width: 4px; height: 4px; border-radius: 50%; background: #f9dd74;
+    opacity: 0.12; transform: scale(0.6);
+    transition: opacity 500ms ease-out, transform 500ms ease-out, box-shadow 500ms ease-out;
+  }
+  #nf-stars i.lit { opacity: 1; transform: scale(1); box-shadow: 0 0 6px #f9dd74; }
+  #nf-load-listen { color: #41618c; font: calc(11px * var(--nf-text)) ui-sans-serif, system-ui, sans-serif; margin-top: 8px; min-height: 14px; }
+  @media (prefers-reduced-motion: reduce) { #nf-dawn, #nf-stars i { transition: none; } }
 </style>
 </head>
 <body>
+  <div id="nf-dawn" aria-hidden="true"></div>
   <div class="splash-panel">
-    <img id="nf-cover-poster" src="assets/cover.jpg" alt="Nova Fox cover art">
+    <img id="nf-cover-poster" src="assets/cover.jpg" fetchpriority="low" decoding="async" alt="Nova Fox cover art">
     <div class="splash-word">phext</div>
     <div class="splash-sub">NOVA FOX</div>
     <div id="nf-load-ee"></div>
     <div id="trail-line"></div>
+    <div id="nf-stars" aria-hidden="true"></div>
     <div id="nf-load-track"><div id="nf-load-fill"></div></div>
     <div id="nf-load-phase">fetching the world</div>
+    <div id="nf-load-listen"></div>
     <div id="nf-load-err">
       <div id="nf-load-err-msg" style="margin-bottom:10px"></div>
       <button id="nf-load-retry" type="button">try again</button>
@@ -76,9 +103,13 @@
 // scroll, assembles the game page from its scrolls, and hands the
 // document over to it. The bar is real work only: compressed bytes
 // fetched, decompressed bytes produced, scrolls parsed — no timers.
-const LOADER_MIN_VISIBLE_MS = 5000; // A2-LOAD item 1: at least 5 seconds of visibility
-const loaderShownAt = Date.now();
-const LOADER = {"ee": "5114", "packageUrl": "assets/5114/nova-fox.phext.gz", "packageBytes": 1206951, "phextBytes": 3692349, "phextSha256": "b97318f95a73e82356809ad11baaf0e63cc0f24206b90c2cfdb90caeb2700fba", "scrollCount": 57, "fullUrl": "index.html"};
+// FIX-LOAD (EE 5330, F-GAME-145): no minimum-visibility hold here. The
+// A2-LOAD / F-GAME-5 floor (a loading bar visible >= 5 s, never a flash)
+// is carried past the hand-off by the game's own #nf-progress bar
+// (BOOT_MIN_VISIBLE_MS from boot completion; Joy's prefetch keeps the
+// same 5000 ms total), which never blocks play. The loader now hands
+// the world over the moment it is in hand.
+const LOADER = {"ee": "5114", "packageUrl": "assets/5114/nova-fox.phext.gz", "packageBytes": 728663, "phextBytes": 3041144, "phextSha256": "4884788c6c9c866d4d621c4ff2d578715978b32773c98de7af1478e42ac62f06", "scrollCount": 57, "fullUrl": "index.html"};
 const TRAIL_FLAVOR = ["reticulating splines", "charging batteries", "greasing the gears", "polishing the portals", "counting backwards from infinity", "untangling the cables", "feeding the hamsters", "sharpening the pencils", "inflating the tires", "brewing the coffee", "sorting the mail", "winding the clockwork", "dusting the shelves", "aligning the stars", "tuning the instruments", "oiling the hinges", "stacking the crates", "herding the electrons", "shuffling the deck", "tightening the bolts", "waxing the moon", "folding the laundry", "priming the pump", "sweeping the hangar", "labeling the boxes", "testing the echoes", "raising the periscope", "calibrating the compass"];
 
 const $ = (id) => document.getElementById(id);
@@ -94,8 +125,102 @@ function setPhase(phase, frac, detail) {
   $("nf-load-fill").style.width = pct + "%";
   $("nf-load-phase").textContent = detail;
   state.history.push({ phase, pct, t: Date.now() });
+  const span = ARRIVAL_SPANS[phase];
+  if (span) arrive(span[0] + (span[1] - span[0]) * Math.max(0, Math.min(1, frac)));
+}
+
+// FIX-LOAD (EE 5330, F-GAME-146): the world arriving. Each phase owns a
+// span of one arrival fraction (fetch is most of the wall time); the
+// fraction only ever rises, and only from real work.
+const ARRIVAL_SPANS = { fetch: [0, 0.7], open: [0.7, 0.9], read: [0.9, 1], boot: [1, 1] };
+const stars = [];
+for (let i = 0; i < LOADER.scrollCount; i++) stars.push($("nf-stars").appendChild(document.createElement("i")));
+let arrival = 0, lit = 0;
+function arrive(frac) {
+  if (!(frac > arrival)) return;
+  arrival = Math.min(1, frac);
+  state.arrival = arrival;
+  document.documentElement.style.setProperty("--nf-dawn", arrival.toFixed(3));
+  const want = Math.floor(arrival * stars.length);
+  while (lit < want) { stars[lit].classList.add("lit"); lit++; loadSound.star(lit / stars.length); }
+  state.lit = lit;
+  loadSound.swell(arrival);
+}
+
+// The sound of it: browsers keep audio silent until the player acts, so
+// the first touch or key starts it (and that activation carries into the
+// game). A low fifth opens its filter as the world arrives; each star
+// that lights rings once, rising through the scale. Scheduled on the
+// audio clock — no timers — and faded out and closed at the hand-off.
+const LOAD_SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+const loadSound = {
+  ctx: null, master: null, filter: null, lastRing: -1,
+  start() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    this.ctx = ctx;
+    this.master = ctx.createGain();
+    this.master.gain.value = 0;
+    this.master.connect(ctx.destination);
+    this.filter = ctx.createBiquadFilter();
+    this.filter.type = "lowpass";
+    this.filter.frequency.value = 220;
+    this.filter.connect(this.master);
+    for (const hz of [110, 164.81]) {
+      const o = ctx.createOscillator();
+      o.type = "sine"; o.frequency.value = hz;
+      o.connect(this.filter); o.start();
+    }
+    state.sound = "on";
+    $("nf-load-listen").textContent = "";
+    this.swell(arrival);
+  },
+  swell(a) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.filter.frequency.setTargetAtTime(220 + 2200 * a, t, 0.25);
+    this.master.gain.setTargetAtTime(0.03 + 0.05 * a, t, 0.3);
+  },
+  star(pos) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    if (t - this.lastRing < 0.07) return;
+    this.lastRing = t;
+    const step = LOAD_SCALE[Math.min(LOAD_SCALE.length - 1, Math.floor(pos * LOAD_SCALE.length))];
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.value = 440 * Math.pow(2, step / 12);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.06, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + 0.55);
+  },
+  end() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    this.master.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
+    setTimeout(() => ctx.close().catch(() => {}), 700); // after the fade; one bounded timer
+    this.ctx = null;
+    state.sound = "closed";
+  },
+};
+const LISTEN_EVENTS = ["pointerdown", "keydown", "touchstart"];
+function listen() { loadSound.start(); }
+if (window.AudioContext || window.webkitAudioContext) {
+  $("nf-load-listen").textContent = "touch or press any key to hear the world arrive";
+  for (const ev of LISTEN_EVENTS) window.addEventListener(ev, listen, { once: true, passive: true });
+}
+// The load ends here, one way or the other: every loader timer and
+// listener stops, so nothing of the loader runs on into the game.
+function settle() {
+  clearInterval(trailTimer);
+  for (const ev of LISTEN_EVENTS) window.removeEventListener(ev, listen);
+  loadSound.end();
 }
 function fail(err) {
+  settle();
   $("nf-load-fill").classList.add("err");
   $("nf-load-phase").textContent = "the world did not arrive";
   $("nf-load-err-msg").textContent = String((err && err.message) || err);
@@ -121,7 +246,7 @@ function trailNext() {
   return TRAIL_FLAVOR[flavorIdx++ % TRAIL_FLAVOR.length];
 }
 const trailWindow = [];
-setInterval(() => {
+const trailTimer = setInterval(() => {
   trailWindow.push(trailNext());
   while (trailWindow.length > 9) trailWindow.shift();
   $("trail-line").textContent = trailWindow.join(" ");
@@ -161,7 +286,7 @@ async function boot() {
   if (typeof DecompressionStream !== "function") {
     throw new Error("this browser cannot open gzip streams (no DecompressionStream)");
   }
-  const resp = await fetch(LOADER.packageUrl);
+  const resp = await fetch(LOADER.packageUrl, { priority: "high" });
   if (!resp.ok || !resp.body) throw new Error(`package fetch failed: HTTP ${resp.status}`);
   const counter = new TransformStream({
     transform(chunk, ctrl) {
@@ -204,12 +329,7 @@ async function boot() {
     return s;
   });
   setPhase("boot", 1, "the world is here");
-  // A2-LOAD item 1: hold the bar until it has been visible at least
-  // LOADER_MIN_VISIBLE_MS — a fast fetch must not flash it past.
-  const loaderElapsed = Date.now() - loaderShownAt;
-  if (loaderElapsed < LOADER_MIN_VISIBLE_MS) {
-    await new Promise((r) => setTimeout(r, LOADER_MIN_VISIBLE_MS - loaderElapsed));
-  }
+  state.handoffAt = Date.now();
   // The hand-off: the shell goes through document.write (the URL
   // stays lite.html, storage and assets keep their meaning), but
   // the module rides as a blob-URL module script. Written inline,
@@ -223,6 +343,7 @@ async function boot() {
     .replace("/*__BUILT_MODULE__*/", "")
     .replace('<script type="module">', `<script type="module" src="${blobUrl}">`);
   if (!page.includes(`src="${blobUrl}"`)) throw new Error("the shell's module script took no source");
+  settle();
   document.open();
   document.write(page);
   document.close();

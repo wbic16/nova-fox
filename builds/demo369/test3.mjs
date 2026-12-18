@@ -10746,10 +10746,13 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const lite = readFileSync(new URL("./lite.html", import.meta.url), "utf8");
 
   // Item 1: at least 5 seconds of visibility, not behind the opening menu.
-  check("a2-load1: the Lite loader holds its bar at least 5000 ms before hand-off",
-    loaderSrc.includes("LOADER_MIN_VISIBLE_MS = 5000") &&
-    loaderSrc.includes("LOADER_MIN_VISIBLE_MS - loaderElapsed") &&
-    lite.includes("LOADER_MIN_VISIBLE_MS = 5000"));
+  // FIX-LOAD (EE 5330, F-GAME-145) named re-pin: Will, 2026-12-16, "Takes too long to load".
+  // The loader's blocking 5 s hold is gone; the >=5000 ms visibility floor rides past the
+  // hand-off on the game's own non-blocking bars (boot milestones + Joy's prefetch).
+  check("a2-load1 (FIX-LOAD EE 5330 named re-pin): the Lite loader hands off without a blocking hold; the game's own bars carry the >=5000 ms visibility floor",
+    !loaderSrc.includes("LOADER_MIN_VISIBLE_MS") && !lite.includes("LOADER_MIN_VISIBLE_MS") &&
+    game.includes("const BOOT_MIN_VISIBLE_MS = 5000") && game.includes("const waitMs = BOOT_MIN_VISIBLE_MS;") &&
+    game.includes("5000 - (Date.now() - shownAt)") && page.includes('id="nf-progress"'));
   check("a2-load1: the in-game progress bar enforces 5000 ms of visibility",
     game.includes("5000 - (Date.now() - shownAt)") && game.includes("progressShownAt"));
   check("a2-load1: the progress bar stands above the opening menu",
@@ -11512,10 +11515,9 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
         return inTree.length === ofRecord.length && inTree.equals(ofRecord) && inTree.length === 622811;
       } catch { return false; }
     })());
-  check("a2-polish: the built Lite loader carries the poster and the intact 5 s bar hold",
+  check("a2-polish (FIX-LOAD EE 5330 named re-pin): the built Lite loader carries the poster; the 5 s floor is the game's bar, not a loader hold",
     liteSrc.includes('id="nf-cover-poster"') && liteSrc.includes('src="assets/cover.jpg"') &&
-    liteSrc.includes("LOADER_MIN_VISIBLE_MS = 5000") &&
-    loaderSrc.includes("LOADER_MIN_VISIBLE_MS = 5000"));
+    !liteSrc.includes("LOADER_MIN_VISIBLE_MS") && !loaderSrc.includes("LOADER_MIN_VISIBLE_MS"));
 }
 
 
@@ -11809,9 +11811,9 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("F-GAME-5: the bar stands above the opening menu on the Full surface",
     /#nf-progress \{[^}]*z-index: 60/.test(fgPage) && /#splash \{[^}]*z-index: 40/.test(fgPage) &&
     /#nf-progress \{[^}]*pointer-events: auto/.test(fgPage));
-  check("F-GAME-5: the Lite loader's hold is untouched by the Full fix",
-    fgLoader.includes("LOADER_MIN_VISIBLE_MS = 5000") &&
-    fgLoader.includes("LOADER_MIN_VISIBLE_MS - loaderElapsed"));
+  check("F-GAME-5 (FIX-LOAD EE 5330 named re-pin): the Lite loader carries no blocking hold; the Full boot hold (5000 ms, from completion) carries the floor for Lite too",
+    !fgLoader.includes("LOADER_MIN_VISIBLE_MS") &&
+    fgGame.includes("const BOOT_MIN_VISIBLE_MS = 5000") && fgGame.includes("const waitMs = BOOT_MIN_VISIBLE_MS;"));
 }
 
 // === A2-SKYSSO fixture-fix pins (F-GAME-5) ===
@@ -26272,6 +26274,24 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-R75S-BG (guard on baseline): pristine demo368 PASSES PIN-R75S-G (the shipped grid legs are the same on both trees)",
       !failed.has("PIN-R75S-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R75S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- FIX-LOAD (EE 5330): PIN-FL-* -- Will's playtest of EE 5114, 2026-12-16:
+// "Takes too long to load" (F-GAME-145), "Needs immersion during load, too"
+// (F-GAME-146). Pins live in fixload-pins.mjs; on pristine demo368 every leg
+// pin (1-3) must FAIL by name and the GUARD must PASS.
+{
+  const { runFixLoad } = await import("./fixload-pins.mjs");
+  const R = await runFixLoad(new URL("./", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bDir = new URL("../demo368/", import.meta.url);
+  if (existsSync(new URL("lite.html", bDir))) {
+    const B = await runFixLoad(bDir);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-FL-1", "PIN-FL-2", "PIN-FL-3"];
+    check("PIN-FL-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (1-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-FL-BG (guard on baseline): pristine demo368 PASSES PIN-FL-G", !failed.has("PIN-FL-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-FL-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
