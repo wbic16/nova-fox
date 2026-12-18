@@ -26356,6 +26356,25 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-AC-BG (guard on baseline): pristine demo368 PASSES PIN-AC-G (the sense-cue tables, the recipe's force law, m4Touch's route and the music bus are the same on both trees)",
       !failed.has("PIN-AC-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-AC-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+// --- SR-QUEUE (EE 5413): PIN-SRQ-* -- speedrun-stream one-shot queue.
+// Diagnosis EE 5408-5412: pristine Jenkins builds lost exactly split +
+// run-finish at a not-ready socket; telemetry (repeating) survived.
+// The pins live in srqueue-pins.mjs. They run on this tree (all must
+// pass) and on pristine demo368: every leg pin (1-4) must FAIL by name
+// and the GUARD must PASS.
+{
+  const { runSrQueue } = await import("./srqueue-pins.mjs");
+  const R = await runSrQueue(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runSrQueue(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-SRQ-1", "PIN-SRQ-2", "PIN-SRQ-3", "PIN-SRQ-4"];
+    check("PIN-SRQ-B (fail-on-baseline): pristine demo368 FAILS every sr-queue leg pin by name (1-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-SRQ-BG (guard on baseline): pristine demo368 PASSES PIN-SRQ-G (the witness send is the same on both trees)",
+      !failed.has("PIN-SRQ-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-SRQ-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
