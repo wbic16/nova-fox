@@ -40,12 +40,12 @@ function fakeWs(rs) {
 export async function runSrQueue(gameUrl) {
   let g = "";
   try { g = readFileSync(gameUrl, "utf8"); } catch { g = ""; }
-  const Q = loadSrq(g);
   const pins = [];
   const P = (id, ok, note) => pins.push({ id, ok: !!ok, note: note || "" });
 
   {
     let ok = false, note = "sr queue code absent";
+    const Q = loadSrq(g);
     if (Q) {
       Q.sr.ws = fakeWs(0);
       Q.srSend("split", { player: "fox", beat: "BEAT-barrow" });
@@ -58,6 +58,7 @@ export async function runSrQueue(gameUrl) {
   }
   {
     let ok = false, note = "sr queue code absent";
+    const Q = loadSrq(g);
     if (Q) {
       Q.sr.ws = fakeWs(0);
       Q.srSend("telemetry", { player: "fox", elapsedMs: 500 });
@@ -69,6 +70,7 @@ export async function runSrQueue(gameUrl) {
   }
   {
     let ok = false, note = "sr queue code absent";
+    const Q = loadSrq(g);
     if (Q) {
       Q.sr.ws = fakeWs(0);
       Q.srSend("split", { player: "fox", beat: "BEAT-barrow" });
