@@ -26358,5 +26358,47 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-AC-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- SR-QUEUE (EE 5413): PIN-SRQ-* -- speedrun-stream one-shot queue.
+// Diagnosis EE 5408-5412: pristine Jenkins builds lost exactly split +
+// run-finish at a not-ready socket; telemetry (repeating) survived.
+// The pins live in srqueue-pins.mjs. They run on this tree (all must
+// pass) and on pristine demo368: every leg pin (1-4) must FAIL by name
+// and the GUARD must PASS.
+{
+  const { runSrQueue } = await import("./srqueue-pins.mjs");
+  const R = await runSrQueue(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runSrQueue(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-SRQ-1", "PIN-SRQ-2", "PIN-SRQ-3", "PIN-SRQ-4"];
+    check("PIN-SRQ-B (fail-on-baseline): pristine demo368 FAILS every sr-queue leg pin by name (1-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-SRQ-BG (guard on baseline): pristine demo368 PASSES PIN-SRQ-G (the witness send is the same on both trees)",
+      !failed.has("PIN-SRQ-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-SRQ-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- GAHOLD (EE 5426): PIN-GH-* -- G-again Correction toast hold.
+// Lumora's HOLD on abeaed9 (EE 5425, amendment 1): the toast-hold claim
+// had fail-on-base but no targeted mutant. The pins live in
+// gahold-pins.mjs. They run on this tree (all must pass) and on pristine
+// demo368: the leg pin GH-1 must FAIL by name and the GUARDS (GH-2,
+// GH-G) must PASS. Mutant of record (EE 5426): disabling the hold
+// (_holdText=null, _holdUntil=0 on Correction) kills PIN-GH-1 alone.
+{
+  const { runGaHold } = await import("./gahold-pins.mjs");
+  const R = await runGaHold(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runGaHold(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    check("PIN-GH-B (fail-on-baseline): pristine demo368 FAILS the hold leg pin GH-1 by name", failed.has("PIN-GH-1"), [...failed].join(","));
+    check("PIN-GH-BG (guards on baseline): pristine demo368 PASSES PIN-GH-2 and PIN-GH-G and fails no other gahold pin",
+      !failed.has("PIN-GH-2") && !failed.has("PIN-GH-G") && failed.size === 1, [...failed].join(","));
+  } else check("PIN-GH-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

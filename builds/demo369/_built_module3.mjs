@@ -69846,8 +69846,31 @@ function toast(text, ms) {
   // P8: informational toasts stand 4 s; critical beats keep 6.5 s.
   // A caller-passed duration always stands as passed.
   if (ms === undefined || ms === null) ms = critical ? 6500 : 4000;
+  const isCorrection = typeof text === "string" && text.startsWith("Correction \u2014");
+  // G-again fix (EE 5371, reworked EE 5376, EE 5384, EE 5397): a Correction
+  // announcement holds #comms with NO wall-clock expiry (probe EE 5382:
+  // build #14 still failed because the fixed 15 s hold expired before the
+  // harness comms read completed under Jenkins load, and the recurring
+  // Arrival toast landed in the gap). The hold persists until a real
+  // superseding event: a critical beat clears it, a fresh Correction
+  // replaces it. Rework 3 (EE 5397, diag EE 5394-5396): a Correction is
+  // EXEMPT from proseDeferToast - diag confirmed the Correction was
+  // prose-deferred behind a banter line (visible 583 ms, inside the
+  // 2000 ms window), so it never wrote at call time and the hold
+  // never set. The deferred "Gravity restored." beat that precedes
+  // it is then blocked by the hold guard above once the Correction
+  // has written. INDEPENDENT of its visible life
+  // (probe EE 5375: the overwriting guide toast lands AFTER the fade, when a
+  // visible-life-bounded hold is already dead; the fade timer must not clear
+  // the hold either). Only a critical beat (or a fresh Correction) supersedes
+  // it inside the window. Original EE 5371 note: a Correction announcement holds #comms for its
+  // visible life \u2014 an ordinary toast never overwrites it; only a critical
+  // beat (or a fresh Correction) supersedes it. The overwriter was the next
+  // guide toast ("It is done."), landing ~5 s after the Correction while the
+  // realm-shift check still had to read #comms (probe EE 5368\u20135371).
+  if (!critical && !isCorrection && toast._holdText && toast._lastText === toast._holdText) return;
   if (!critical && proseRefireBlocked(toast._lastText, toast._lastAt || 0, text, now)) return;
-  if (!critical && proseDeferToast(now, banterShownAt, banterVisibleUntil)) {
+  if (!critical && !isCorrection && proseDeferToast(now, banterShownAt, banterVisibleUntil)) {
     // Joy's line is in its first breath — the toast waits it out
     // rather than talking over her (P5). Nothing is dropped.
     clearTimeout(toast._deferT);
@@ -69858,6 +69881,8 @@ function toast(text, ms) {
   el.style.opacity = "1";
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { el.style.opacity = "0"; toast._visibleUntil = 0; }, ms);
+  if (critical) { toast._holdText = null; toast._holdUntil = 0; }
+  if (isCorrection) { toast._holdText = text; toast._holdUntil = Infinity; }
   toast._lastText = text;
   toast._lastAt = now;
   toast._visibleUntil = now + ms;
@@ -101653,9 +101678,31 @@ function srSaveRecording(rec) {
 
 // The stream is a witness, never a gate: a dead socket must never
 // touch the run, so every send is wrapped and silent on failure.
+// SR-QUEUE fix (EE 5413, diagnosis EE 5408-5412): ONE-SHOT events are
+// the exception to fire-and-forget. Pristine Jenkins builds #20/#21/
+// #23 lost exactly split + run-finish (repeating telemetry x11-15
+// present) while instrumented build #22 passed clean -- one-shots
+// sent at a not-ready instant were dropped silently, and a one-shot
+// never repeats, so the drop was the whole event. One-shots now
+// queue while the socket is not open and flush, in order, on open;
+// repeating telemetry is never queued (PIN-SRQ-2).
+const SR_ONESHOT_TYPES = new Set(["split", "run-finish"]);
+let srPendingOneShots = [];
+function srFlushOneShots() {
+  if (!sr.ws || sr.ws.readyState !== 1) return;
+  const pending = srPendingOneShots;
+  srPendingOneShots = [];
+  for (const m of pending) {
+    try { sr.ws.send(telemetryMessage(m.type, m.payload)); }
+    catch (e) { srPendingOneShots.push(m); /* witness only: requeue, never throw */ }
+  }
+}
 function srSend(type, payload = {}) {
   if (sr.ws && sr.ws.readyState === 1) {
+    srFlushOneShots();
     try { sr.ws.send(telemetryMessage(type, payload)); } catch (e) { /* witness only */ }
+  } else if (SR_ONESHOT_TYPES.has(type)) {
+    srPendingOneShots.push({ type, payload });
   }
 }
 function srStreamConnect(url) {
@@ -101673,6 +101720,7 @@ function srStreamConnect(url) {
     sr.wsState = "open";
     srRenderPanel();
     srSend("hello", { player: playerName, shipEE: SHIP_EE });
+    srFlushOneShots();
   };
   ws.onclose = () => {
     if (sr.ws === ws) { sr.ws = null; sr.wsState = "closed"; srRenderPanel(); }
