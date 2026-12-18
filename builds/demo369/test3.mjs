@@ -26294,5 +26294,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-FL-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW-84-SM presence (EE 4728): PIN-R84Y-* -- the struck Bouncer's
+// halo is row 84's own while its flash lasts (Row 55's generic struck
+// halo yields on that body), and struck84 reads it in play ---
+// The pins live in row84yield-pins.mjs. They run on this tree (all must
+// pass) and on pristine demo368: there every leg pin (0-2) must FAIL by
+// name and the GUARD must PASS.
+{
+  const { runRow84Yield } = await import("./row84yield-pins.mjs");
+  const R = await runRow84Yield(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow84Yield(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R84Y-0", "PIN-R84Y-1", "PIN-R84Y-2"];
+    check("PIN-R84Y-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-2)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R84Y-BG (guard on baseline): pristine demo368 PASSES PIN-R84Y-G (the GROK-1B Bouncer class and the halo cap are the same on both trees)",
+      !failed.has("PIN-R84Y-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R84Y-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

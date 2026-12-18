@@ -88906,7 +88906,20 @@ function row84StepHalo(m, mesh, now) {
   u.row84Halo.material.opacity = k; // Ti: the flash age is the opacity
   u.row84Halo.scale.setScalar(frame ? row84StrikeHaloScale(frame) : ROW84_HALO_SIZE); // Ta: the disk's scale follows the remaining twelfths, else the shipped disk
   u.strikeShape84 = frame;
+  // EE 4728 (Row 84 Sm, presence): the struck Bouncer's halo is this
+  // row's own while its flash lasts. Row 55's generic struck halo
+  // (the same S-METAL, tier 0.6, 700 ms) lands on the same body at the
+  // same strike; drawn together the two additive brass disks stacked
+  // past SCENT_HALO_CAP (0.85) and Row 55's wider steady disk masked
+  // this flash's SHRINK. Row 55's step runs first in the frame (the
+  // halo block in syncMonsterMeshes), syncBouncer runs after, so the
+  // yield is one line here and Row 55's code is untouched: its halo
+  // stands hidden for these 450 ms and shows its own tail after.
+  if (u.row55Halo) u.row55Halo.visible = false;
+  row84StruckLast = { id: m.id, kind: m.kind, scentClass: frame ? frame.scentClass : null, hex: row84FlashHex(m.kind),
+    k, ageMs: age, frame, row55Yielded: !!u.row55Halo };
 }
+var row84StruckLast = null; // EE 4728: the latest drawn Row 84 struck-halo state, read by the struck84 play hook
 // ROW84-RUNTIME-END
 
 // ROW96-RUNTIME-BEGIN
@@ -103810,6 +103823,7 @@ window.NOVA_FOX3 = {
   princeFlick79: () => row79FlickLast || null,
   snapshot82: () => row82SnapshotLast || null,
   chirp83: () => row83ChirpLast || null,
+  struck84: () => row84StruckLast || null, // ROW-84-SM (EE 4728): the struck Bouncer's own S-METAL halo as last drawn (class, hex, k, SHRINK frame, Row 55 yielded), readable in play
   capture85: () => row85CaptureLast || null,
   stride88: () => row88StepLast || null,
   swing92: () => row92SwingLast || null,
