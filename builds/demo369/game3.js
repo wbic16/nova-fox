@@ -232,8 +232,13 @@ function toast(text, ms) {
   // A caller-passed duration always stands as passed.
   if (ms === undefined || ms === null) ms = critical ? 6500 : 4000;
   const isCorrection = typeof text === "string" && text.startsWith("Correction \u2014");
-  // G-again fix (EE 5371, reworked EE 5376): a Correction announcement holds
-  // #comms for a bounded 15 s hold window INDEPENDENT of its visible life
+  // G-again fix (EE 5371, reworked EE 5376, reworked EE 5384): a Correction
+  // announcement holds #comms with NO wall-clock expiry (probe EE 5382:
+  // build #14 still failed because the fixed 15 s hold expired before the
+  // harness comms read completed under Jenkins load, and the recurring
+  // Arrival toast landed in the gap). The hold persists until a real
+  // superseding event: a critical beat clears it, a fresh Correction
+  // replaces it. INDEPENDENT of its visible life
   // (probe EE 5375: the overwriting guide toast lands AFTER the fade, when a
   // visible-life-bounded hold is already dead; the fade timer must not clear
   // the hold either). Only a critical beat (or a fresh Correction) supersedes
@@ -242,7 +247,7 @@ function toast(text, ms) {
   // beat (or a fresh Correction) supersedes it. The overwriter was the next
   // guide toast ("It is done."), landing ~5 s after the Correction while the
   // realm-shift check still had to read #comms (probe EE 5368\u20135371).
-  if (!critical && !isCorrection && toast._holdText && toast._lastText === toast._holdText && now < (toast._holdUntil || 0)) return;
+  if (!critical && !isCorrection && toast._holdText && toast._lastText === toast._holdText) return;
   if (!critical && proseRefireBlocked(toast._lastText, toast._lastAt || 0, text, now)) return;
   if (!critical && proseDeferToast(now, banterShownAt, banterVisibleUntil)) {
     // Joy's line is in its first breath — the toast waits it out
@@ -256,7 +261,7 @@ function toast(text, ms) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { el.style.opacity = "0"; toast._visibleUntil = 0; }, ms);
   if (critical) { toast._holdText = null; toast._holdUntil = 0; }
-  if (isCorrection) { toast._holdText = text; toast._holdUntil = now + 15000; }
+  if (isCorrection) { toast._holdText = text; toast._holdUntil = Infinity; }
   toast._lastText = text;
   toast._lastAt = now;
   toast._visibleUntil = now + ms;
