@@ -26356,6 +26356,8 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-AC-BG (guard on baseline): pristine demo368 PASSES PIN-AC-G (the sense-cue tables, the recipe's force law, m4Touch's route and the music bus are the same on both trees)",
       !failed.has("PIN-AC-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-AC-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 // --- SR-QUEUE (EE 5413): PIN-SRQ-* -- speedrun-stream one-shot queue.
 // Diagnosis EE 5408-5412: pristine Jenkins builds lost exactly split +
 // run-finish at a not-ready socket; telemetry (repeating) survived.
