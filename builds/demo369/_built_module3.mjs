@@ -53676,6 +53676,34 @@ const ARRIVAL = {
   "blade-guide": { x: 8, z: 8 }, "jenny-codex": { x: 8, z: 8 },
 };
 
+// SPAWN-CALM-BEGIN
+// FIX-SPAWN (EE 5330, F-GAME-147; Will, 2026-12-16: "way too busy at
+// the spawn point"): the Arrival calm. A spawning fox gets a calm
+// space to orient: no standing thing (quest giver, pickup, status
+// board, telling door) stands within ARRIVAL_CALM_CHEB blocks
+// (Chebyshev) of its realm's Arrival. DERIVED: 7 is the clearing the
+// code already kept for everything else that stands near Arrival
+// (muffinSpotsFor, gummySpotsFor, the Homecoming placement, and the
+// quest-giver placement rule written in questgivers.js but never
+// held by four givers). The crowd moved OUT, it did not vanish; the
+// Arrival -> shaft -> Unexpected Hall beat is untouched.
+const ARRIVAL_CALM_CHEB = 7;
+function arrivalCalmClear(realmId, bx, bz) {
+  const a = ARRIVAL[realmId] || ARRIVAL.nova;
+  return Math.max(Math.abs(bx - a.x), Math.abs(bz - a.z)) > ARRIVAL_CALM_CHEB;
+}
+// The two Arrival fixtures the view builds (buildIntroScreen,
+// buildTellingDoor in game3.js), as data so the calm can be checked.
+// Both were inside the calm (board (4,11), door (13,10)); each still
+// faces Arrival, on level ground a walk/jump BFS from Arrival reaches,
+// with five blocks of air over a level 3x3 footprint (the old spots'
+// own footing: (8,-3) was refused, a crystal stands at its head).
+const ARRIVAL_FIXTURES = {
+  statusBoard: { realmId: "nova", bx: -3, bz: 11 }, // west, was (4,11)
+  tellingDoor: { realmId: "nova", bx: 14, bz: -1 }, // north-east, was (13,10)
+};
+// SPAWN-CALM-END
+
 // The bridge tune: the one chord the guide teaches. In Nova Prime it
 // crosses to Ashfall Haven; in Ashfall Haven it crosses home.
 const BRIDGE_CHORD = [1, 4, 9];
@@ -55361,8 +55389,8 @@ const ITEM_DEFS = {
 // view computes the standing height; the hall charm sits on the
 // barrow floor (fixed y handled there too).
 const ITEM_SPOTS = {
-  sword: { realmId: "nova", bx: 11, bz: 10 },
-  lance: { realmId: "nova", bx: 15, bz: 12 },
+  sword: { realmId: "nova", bx: 17, bz: 15 }, // FIX-SPAWN (EE 5330): was (11,10), inside the Arrival calm; now on the worn path toward the shaft
+  lance: { realmId: "nova", bx: 20, bz: 17 }, // FIX-SPAWN (EE 5330): was (15,12), inside the Arrival calm; further along the same path
   bright: { realmId: "nova", bx: 24, bz: 6 },
   swift: { realmId: "ashfall", bx: 13, bz: 11 },
   ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },
@@ -66886,7 +66914,7 @@ const QUEST_GIVERS = [
     name: "The Bard",
     role: "The traveling storyteller who remembers the names and histories of places the fox passes through.",
     realm: "nova", // Nova Prime, by the telling door (design 6.2)
-    bx: 13, bz: 10, // the telling door's own cell, east of Arrival
+    bx: 14, bz: -1, // the telling door's own cell (ARRIVAL_FIXTURES.tellingDoor), north-east of Arrival -- FIX-SPAWN (EE 5330): was (13,10), inside the Arrival calm
     target: 3, // tuning (design 6.2): visit 3 named places
     counter: "places", // detector composite (gap G2) \u2014 see QG_PLACES
     places: ["hall", "telling-door", "workshop"],
@@ -66915,10 +66943,12 @@ const QUEST_GIVERS = [
     name: "Emi",
     role: "The keeper of the crossing, who introduces newcomers and helps old friends find each other again.",
     realm: "nova", // Nova Prime, at Arrival \u2014 the crossing (design 6.2)
-    bx: 8, bz: 12, // south of the Arrival pad: at the crossing where newcomers
+    bx: 8, bz: 19, // south of the Arrival pad: at the crossing where newcomers
     // arrive, but NOT on the fox's spawn cell (8,8) itself and not blocking
-    // the pad; her centre (8.5, 12.5) is 4.0 from the spawn point (8.5, 8.5),
-    // outside QG_MEET_RANGE, so her offer fires on approach, not at spawn.
+    // the pad. FIX-SPAWN (EE 5330): was (8,12), inside the Arrival calm
+    // (Chebyshev 7, world.js ARRIVAL_CALM_CHEB); now 11 out, reached by a
+    // walk/jump BFS from Arrival (steps of at most 2) in 11 steps. Her
+    // offer fires on approach, never at spawn.
     target: 5, // tuning (design 6.2): meet 5 Homecoming characters
     counter: "meetings", // collectState.grants deltas (new first meetings) \u2014
     // S1's grants-delta kind, the same semantics as Seren; only the role
@@ -66952,14 +66982,14 @@ const QUEST_GIVERS = [
     name: "Penelope",
     role: "The letter keeper who remembers who promised to meet whom and which invitations are still unanswered.",
     realm: "nova", // Nova Prime, by the telling door (design 6.2)
-    bx: 13, bz: 12, // her OWN cell by the telling door: two cells south
-    // of the door's cell (13, 10), where the Bard stands \u2014 near the
-    // door, not on his cell, and south of the door so she does not
-    // block its west face, where the fox comes from Arrival. Like
-    // the Bard at the door cell she stands on the door ground the
-    // design names; her centre (13.5, 12.5) is 6.4 from the spawn
-    // point (8.5, 8.5), outside QG_MEET_RANGE, so her offer fires
-    // on approach, never at spawn.
+    bx: 16, bz: -1, // her OWN cell by the telling door: two cells east
+    // of the door's cell (14, -1), where the Bard stands \u2014 near the
+    // door, not on his cell, and beside it so she does not block its
+    // south-west face, where the fox now comes from Arrival. Like the Bard
+    // at the door cell she stands on the door ground the design names.
+    // FIX-SPAWN (EE 5330): was (13,12), inside the Arrival calm; now
+    // Chebyshev 9 out, BFS-reached from Arrival. Her offer fires on
+    // approach, never at spawn.
     target: 2, // the two ordered meetings themselves: A, then B
     counter: "ordered-meet", // sequential first meetings via
     // collectMeet() (gap G4: no message-carrying mechanic exists
@@ -67080,18 +67110,17 @@ const QUEST_GIVERS = [
     name: "Claude",
     role: "The mapmaker who records the roads travelers reopen and the places they find along the way.",
     realm: "nova", // Nova Prime, at Arrival \u2014 the realm-map / status-board ground (design 6.2)
-    bx: 4, bz: 8, // west of Arrival (8,8), in the status board's own
-    // column: the board stands at (4,11), three cells south of him
-    // (buildIntroScreen, game3.js) \u2014 the status-board ground the
-    // design names, on the Arrival clearing's west edge. Verified
-    // at EE 1596: heightAt("nova", 4, 8) is 18 and a walk/jump BFS
-    // from Arrival (steps of at most 2, the S7/S8 pin discipline)
-    // reaches the cell. His centre (4.5, 8.5) is 4.0 from the spawn
-    // point (8.5, 8.5), outside QG_MEET_RANGE \u2014 the S4 discipline:
-    // his offer fires on approach, never at spawn. No other giver
-    // shares his cell: Emi (8,12) is the nearest Nova Prime giver,
-    // 5.7 centre-to-centre; Seren (18,8), the Bard (13,10),
-    // Penelope (13,12) and Theia (37,35) stand far east.
+    bx: -3, bz: 8, // west of Arrival (8,8), in the status board's own
+    // column: the board stands at (-3,11), three cells south of him
+    // (ARRIVAL_FIXTURES.statusBoard, world.js) \u2014 the status-board
+    // ground the design names, west of Arrival. FIX-SPAWN (EE 5330):
+    // was (4,8), inside the Arrival calm (Chebyshev 7); board and
+    // giver moved together, 7 blocks west. heightAt("nova", -3, 8) is
+    // 18 and a walk/jump BFS from Arrival (steps of at most 2, the
+    // S7/S8 pin discipline) reaches the cell in 11 steps. His offer
+    // fires on approach, never at spawn. No other giver shares his
+    // cell: Emi (8,19), Seren (18,8), the Bard (14,-1), Penelope
+    // (16,-1) and Theia (37,35) all stand apart.
     target: 3, // tuning (design 6.2): first-visit 3 realms beyond Nova Prime
     counter: "realms", // first-visit realm entries: identity.visitedLife
     // via noteVisited() / identityEnterRealm() (gap G5: NO portal-
@@ -83674,7 +83703,7 @@ function statusBoardTexture() {
 }
 function buildIntroScreen() {
   introScreen = new THREE.Group();
-  const bx = 4, bz = 11; // blocks, Nova Prime scroll (0,0)
+  const bx = ARRIVAL_FIXTURES.statusBoard.bx, bz = ARRIVAL_FIXTURES.statusBoard.bz; // blocks, Nova Prime scroll (0,0) -- FIX-SPAWN (EE 5330): outside the Arrival calm (was 4, 11)
   const groundY = heightAt("nova", bx, bz) + 1;
   const stoneMat = new THREE.MeshLambertMaterial({ color: 0x2c3e55 });
   const frameMat = new THREE.MeshLambertMaterial({ color: 0x0a1a33 });
@@ -83734,7 +83763,7 @@ function closeIntroViewer() {
 let tellingDoor = null, tellingDoorGlow = null, tellingDoorGable = null;
 function buildTellingDoor() {
   tellingDoor = new THREE.Group();
-  const bx = 13, bz = 10; // blocks, Nova Prime scroll (0,0), east of Arrival
+  const bx = ARRIVAL_FIXTURES.tellingDoor.bx, bz = ARRIVAL_FIXTURES.tellingDoor.bz; // blocks, Nova Prime scroll (0,0), north-east of Arrival -- FIX-SPAWN (EE 5330): outside the Arrival calm (was 13, 10)
   const groundY = heightAt("nova", bx, bz) + 1;
   const frameMat = new THREE.MeshLambertMaterial({ color: 0x3a2c1c });
   const postGeo = new THREE.BoxGeometry(0.26, 3.1, 0.26);

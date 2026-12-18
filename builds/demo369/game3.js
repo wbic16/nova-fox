@@ -14059,7 +14059,7 @@ function statusBoardTexture() {
 }
 function buildIntroScreen() {
   introScreen = new THREE.Group();
-  const bx = 4, bz = 11; // blocks, Nova Prime scroll (0,0)
+  const bx = ARRIVAL_FIXTURES.statusBoard.bx, bz = ARRIVAL_FIXTURES.statusBoard.bz; // blocks, Nova Prime scroll (0,0) -- FIX-SPAWN (EE 5330): outside the Arrival calm (was 4, 11)
   const groundY = heightAt("nova", bx, bz) + 1;
   const stoneMat = new THREE.MeshLambertMaterial({ color: 0x2c3e55 });
   const frameMat = new THREE.MeshLambertMaterial({ color: 0x0a1a33 });
@@ -14119,7 +14119,7 @@ function closeIntroViewer() {
 let tellingDoor = null, tellingDoorGlow = null, tellingDoorGable = null;
 function buildTellingDoor() {
   tellingDoor = new THREE.Group();
-  const bx = 13, bz = 10; // blocks, Nova Prime scroll (0,0), east of Arrival
+  const bx = ARRIVAL_FIXTURES.tellingDoor.bx, bz = ARRIVAL_FIXTURES.tellingDoor.bz; // blocks, Nova Prime scroll (0,0), north-east of Arrival -- FIX-SPAWN (EE 5330): outside the Arrival calm (was 13, 10)
   const groundY = heightAt("nova", bx, bz) + 1;
   const frameMat = new THREE.MeshLambertMaterial({ color: 0x3a2c1c });
   const postGeo = new THREE.BoxGeometry(0.26, 3.1, 0.26);

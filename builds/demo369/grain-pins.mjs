@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { restoreSpawnCalm } from "./spawncalm-pins.mjs"; // FIX-SPAWN (EE 5330) named re-pin: the SPAWN-CALM block and moved item spots are restored before the world.js guards read
 
 const between = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b); return i >= 0 && j > i ? src.slice(i, j) : ""; };
 const stripC = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
@@ -14,7 +15,7 @@ export async function grainPins(check, treeUrl, baselineUrl) {
   const W = await import(new URL("./world.js", treeUrl).href);
   const game = readFileSync(new URL("./game3.js", treeUrl), "utf8");
   // DARK-BASE (EE 3051) named re-pin: the DARKBASE block (world.js, after L6-WORLD-END) is stripped before the hash; the rest of world.js must still stand byte-exact.
-  const world = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(readFileSync(new URL("./world.js", treeUrl), "utf8"));
+  const world = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreSpawnCalm(readFileSync(new URL("./world.js", treeUrl), "utf8")));
   const has = (n) => typeof W[n] === "function";
   const safe = (fn) => { try { return !!fn(); } catch { return false; } };
   const realms = ["nova", "ashfall", "elven", "delta", "halycon", "willow", "plain"];

@@ -1222,7 +1222,7 @@ try {
   await evalJs("NOVA_FOX3.state.pitch = -0.05;");
   // The Star Lance (feedback #9): the fight beat's own coda — taken
   // up after the practice kill, as the guide's text tells it.
-  await evalJs("NOVA_FOX3.teleportTo(15, 12)");
+  await evalJs("NOVA_FOX3.teleportTo(20, 17)"); // FIX-SPAWN re-pin (EE 5330): the Star Lance moved (15,12) -> (20,17)
   check("the Star Lance is taken up",
     await waitFor("NOVA_FOX3.state.weapon === 'lance'", 6000, "lance pickup"));
   check("the taking is inscribed",
@@ -4396,9 +4396,9 @@ try {
   // — probe, flush, read-back — does the work; only the network
   // is pretend, and the stub keeps the chart the way the real one
   // does: an insert appends, a select reads back what landed).
-  check("idea door: the door stands in Nova Prime at blocks (13, 10)",
+  check("idea door: the door stands in Nova Prime at blocks (14, -1) (FIX-SPAWN re-pin, EE 5330: was (13, 10), inside the Arrival calm)",
     await evalJs("(() => { const p = NOVA_FOX3.doorPos(); " +
-      "return !!p && p.x === 13.5 && p.z === 10.5; })()") === true);
+      "return !!p && p.x === 14.5 && p.z === -0.5; })()") === true);
   check("idea door: the aiming check answers (doorAimed is a live boolean)",
     typeof (await evalJs("NOVA_FOX3.doorAimed()")) === "boolean");
   await evalJs("NOVA_FOX3.ideaToggle(true)");

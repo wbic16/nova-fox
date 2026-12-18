@@ -203,9 +203,9 @@ try {
     await evalJs("NOVA_FOX3.speedrun.phase()") !== "armed");
 
   // ---- 5. idea door -------------------------------------------------
-  check("idea door: the door stands in Nova Prime at blocks (13, 10)",
+  check("idea door: the door stands in Nova Prime at blocks (14, -1) (FIX-SPAWN re-pin, EE 5330: was (13, 10), inside the Arrival calm)",
     await evalJs("(() => { const p = NOVA_FOX3.doorPos(); " +
-      "return !!p && p.x === 13.5 && p.z === 10.5; })()") === true);
+      "return !!p && p.x === 14.5 && p.z === -0.5; })()") === true);
   check("idea door: the aiming check answers (doorAimed is a live boolean)",
     typeof (await evalJs("NOVA_FOX3.doorAimed()")) === "boolean");
   await evalJs("NOVA_FOX3.ideaToggle(true)");

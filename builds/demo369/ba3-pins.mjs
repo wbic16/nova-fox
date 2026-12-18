@@ -7,6 +7,7 @@
 // evidence: demo320 must FAIL PIN-BA3-1 and PIN-BA3-2 and HOLD PIN-BA3-3.
 import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { restoreSpawnCalm } from "./spawncalm-pins.mjs"; // FIX-SPAWN (EE 5330) named re-pin: the SPAWN-CALM block and moved item spots are restored before the world.js guards read
 
 const BANNED = ["harness", "probe", "instrumentation", "telemetry", "snapshot", "micro-optimization", "modularization", "part_names", "cache"];
 
@@ -201,7 +202,7 @@ export async function ba3Pins(treeUrl, baseUrl) {
     // gate (restoreBoss) between the DARK-BASE strip and the grain strip; the six-state enumeration stands.
     const restoreBoss = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); };
     const stripBore = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
-const darkStripped = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(readFileSync(new URL("world.js", treeUrl), "utf8"));
+const darkStripped = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreSpawnCalm(readFileSync(new URL("world.js", treeUrl), "utf8")));
     const boreStripped = stripBore(darkStripped); // EE 4041 BORE re-pin composed here
     const strippedSha = createHash("sha256").update(stripGrain(restoreBoss(boreStripped))).digest("hex");
     worldSame = strippedSha === "2380a051341e82ec2960290a8e20ad7d3070061520aef54c8ef6b7d7cf4b80b9" ||

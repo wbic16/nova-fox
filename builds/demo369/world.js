@@ -199,6 +199,34 @@ export const ARRIVAL = {
   "blade-guide": { x: 8, z: 8 }, "jenny-codex": { x: 8, z: 8 },
 };
 
+// SPAWN-CALM-BEGIN
+// FIX-SPAWN (EE 5330, F-GAME-147; Will, 2026-12-16: "way too busy at
+// the spawn point"): the Arrival calm. A spawning fox gets a calm
+// space to orient: no standing thing (quest giver, pickup, status
+// board, telling door) stands within ARRIVAL_CALM_CHEB blocks
+// (Chebyshev) of its realm's Arrival. DERIVED: 7 is the clearing the
+// code already kept for everything else that stands near Arrival
+// (muffinSpotsFor, gummySpotsFor, the Homecoming placement, and the
+// quest-giver placement rule written in questgivers.js but never
+// held by four givers). The crowd moved OUT, it did not vanish; the
+// Arrival -> shaft -> Unexpected Hall beat is untouched.
+export const ARRIVAL_CALM_CHEB = 7;
+export function arrivalCalmClear(realmId, bx, bz) {
+  const a = ARRIVAL[realmId] || ARRIVAL.nova;
+  return Math.max(Math.abs(bx - a.x), Math.abs(bz - a.z)) > ARRIVAL_CALM_CHEB;
+}
+// The two Arrival fixtures the view builds (buildIntroScreen,
+// buildTellingDoor in game3.js), as data so the calm can be checked.
+// Both were inside the calm (board (4,11), door (13,10)); each still
+// faces Arrival, on level ground a walk/jump BFS from Arrival reaches,
+// with five blocks of air over a level 3x3 footprint (the old spots'
+// own footing: (8,-3) was refused, a crystal stands at its head).
+export const ARRIVAL_FIXTURES = {
+  statusBoard: { realmId: "nova", bx: -3, bz: 11 }, // west, was (4,11)
+  tellingDoor: { realmId: "nova", bx: 14, bz: -1 }, // north-east, was (13,10)
+};
+// SPAWN-CALM-END
+
 // The bridge tune: the one chord the guide teaches. In Nova Prime it
 // crosses to Ashfall Haven; in Ashfall Haven it crosses home.
 export const BRIDGE_CHORD = [1, 4, 9];
@@ -1884,8 +1912,8 @@ export const ITEM_DEFS = {
 // view computes the standing height; the hall charm sits on the
 // barrow floor (fixed y handled there too).
 export const ITEM_SPOTS = {
-  sword: { realmId: "nova", bx: 11, bz: 10 },
-  lance: { realmId: "nova", bx: 15, bz: 12 },
+  sword: { realmId: "nova", bx: 17, bz: 15 }, // FIX-SPAWN (EE 5330): was (11,10), inside the Arrival calm; now on the worn path toward the shaft
+  lance: { realmId: "nova", bx: 20, bz: 17 }, // FIX-SPAWN (EE 5330): was (15,12), inside the Arrival calm; further along the same path
   bright: { realmId: "nova", bx: 24, bz: 6 },
   swift: { realmId: "ashfall", bx: 13, bz: 11 },
   ward: { realmId: "nova", bx: 52, bz: 35, y: DUNGEON.floorY + 1 },

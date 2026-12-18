@@ -63,8 +63,10 @@ import {
   JOY_WAYPOINT_LEAN, JOY_GUIDE_MAX_OFF_AXIS_RAD, joyGuidedAnchor,
   BREAKTHROUGH_POPUP_CAP, breakthroughPopupAllowed,
   PHEXT_LEVEL_BYTES, phextImplode, worldToPhext,
+  arrivalCalmClear, ARRIVAL_FIXTURES, // FIX-SPAWN (EE 5330)
 } from "./world.js";
 import * as WORLD from "./world.js";
+import { restoreSpawnCalm } from "./spawncalm-pins.mjs"; // FIX-SPAWN (EE 5330) named re-pin: the SPAWN-CALM block and moved item spots are restored before the world.js guards read
 import { restorePartTable } from "./row14-ti-pins.mjs"; // ROW-14-TI (EE 4061): build3.py measured with its NF-PART-TABLE hoist lifted (PIN-BA2-4, PIN-KF-10)
 import * as GLASS from "./glass.js"; // L2 (EE 2820): the pure glint/tint readers
 import {
@@ -3380,9 +3382,13 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("the Small Sword is a weapon between bare paw and Star Lance",
     ITEM_DEFS.sword.weapon === true && ITEM_DEFS.sword.range > 4.4 &&
     ITEM_DEFS.sword.range < ITEM_DEFS.lance.range && ITEM_DEFS.sword.damage >= 1);
-  check("the sword waits a few steps from the Arrival",
-    ITEM_SPOTS.sword.realmId === "nova" &&
-    Math.hypot(ITEM_SPOTS.sword.bx - ARRIVAL.nova.x, ITEM_SPOTS.sword.bz - ARRIVAL.nova.z) <= 6);
+  // FIX-SPAWN re-pin (EE 5330, F-GAME-147): was "a few steps from the
+  // Arrival" (<= 6). The sword moved out of the Arrival calm onto the
+  // worn path toward the shaft; it is still the first thing found there.
+  check("the sword waits on the worn path a short walk from the Arrival, outside the Arrival calm (FIX-SPAWN re-pin)",
+    ITEM_SPOTS.sword.realmId === "nova" && arrivalCalmClear("nova", ITEM_SPOTS.sword.bx, ITEM_SPOTS.sword.bz) &&
+    hallPathWear(ITEM_SPOTS.sword.bx, ITEM_SPOTS.sword.bz) &&
+    Math.hypot(ITEM_SPOTS.sword.bx - ARRIVAL.nova.x, ITEM_SPOTS.sword.bz - ARRIVAL.nova.z) <= 12);
 
   // Item 9 — engagement: entered the sphere means staying.
   {
@@ -17409,14 +17415,14 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   const bard = giverById("the-bard");
   check("F-GAME-84 S2 pin: The Bard role line verbatim from the cast",
     bard && bard.role === "The traveling storyteller who remembers the names and histories of places the fox passes through.");
-  check("F-GAME-84 S2 pin: The Bard stands in Nova Prime by the telling door (bx 13, bz 10, east of Arrival), target 3 (tuning)",
-    bard.realm === "nova" && bard.bx === 13 && bard.bz === 10 && bard.target === 3);
+  check("F-GAME-84 S2 pin: The Bard stands in Nova Prime by the telling door (bx 14, bz -1, north-east of Arrival; FIX-SPAWN re-pin, was 13, 10), target 3 (tuning)",
+    bard.realm === "nova" && bard.bx === 14 && bard.bz === -1 && bard.bx === ARRIVAL_FIXTURES.tellingDoor.bx && bard.bz === ARRIVAL_FIXTURES.tellingDoor.bz && bard.target === 3);
   check("F-GAME-84 S2 pin: The Bard's quest is a places quest naming the three shipped places, in offer order",
     bard.counter === "places" && JSON.stringify(bard.places) === '["hall","telling-door","workshop"]' &&
     JSON.stringify(QG_PLACES.map((p) => p.id)) === '["hall","telling-door","workshop"]' &&
     qgPlaceById("hall").name === "the Unexpected Hall" && qgPlaceById("workshop").name === "The Workshop");
   check("F-GAME-84 S2 pin: offer fires at the Bard's placement (nearest giver at the telling door is the Bard)",
-    qgNearestGiver(QUEST_GIVERS, "nova", 13.5, 10.5, COLLECT_MEET_RANGE).giver.id === "the-bard");
+    qgNearestGiver(QUEST_GIVERS, "nova", 14.5, -0.5, COLLECT_MEET_RANGE).giver.id === "the-bard"); // FIX-SPAWN re-pin: the door's cell moved (13,10) -> (14,-1)
   check("F-GAME-84 S2 pin: the Bard's offer beat names all three places; both beats carry BEAT_LINES text (no takes \u2014 gap G9)",
     game.includes('"BEAT-giver-bard-offer": "The Bard: I am the traveling storyteller') &&
     game.includes("the Unexpected Hall, the telling door, and The Workshop") &&
@@ -17611,11 +17617,15 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     emi && emi.role === "The keeper of the crossing, who introduces newcomers and helps old friends find each other again.");
   check("F-GAME-84 S4 pin: Emi stands in Nova Prime, target 5 (tuning), a meetings quest on S1's grants-delta kind",
     emi.realm === "nova" && emi.target === 5 && emi.counter === "meetings");
-  check("F-GAME-84 S4 pin: Emi's placement is NOT the fox's spawn cell (8,8) and does not block the Arrival pad",
-    !(emi.bx === 8 && emi.bz === 8) && emi.bx === 8 && emi.bz === 12 &&
+  check("F-GAME-84 S4 pin: Emi's placement is NOT the fox's spawn cell (8,8) and does not block the Arrival pad (FIX-SPAWN re-pin: (8,19), was (8,12))",
+    !(emi.bx === 8 && emi.bz === 8) && emi.bx === 8 && emi.bz === 19 &&
     Math.hypot(emi.bx + 0.5 - 8.5, emi.bz + 0.5 - 8.5) > QG_MEET_RANGE);
-  check("F-GAME-84 S4 pin: Emi stands at Arrival (within the Arrival clearing, south of the pad)",
-    Math.max(Math.abs(emi.bx - 8), Math.abs(emi.bz - 8)) <= 7);
+  // FIX-SPAWN re-pin (EE 5330, F-GAME-147): this check said the
+  // opposite (<= 7, inside the clearing). Will's "way too busy at the
+  // spawn point" moves Emi OUT of the Arrival calm; she still stands
+  // south of the pad, on foot from it.
+  check("F-GAME-84 S4 pin: Emi stands south of the Arrival pad, OUTSIDE the Arrival calm (Chebyshev > 7; FIX-SPAWN re-pin)",
+    Math.max(Math.abs(emi.bx - 8), Math.abs(emi.bz - 8)) > 7 && arrivalCalmClear("nova", emi.bx, emi.bz) && emi.bz > 8);
   check("F-GAME-84 S4 pin: offer fires at Emi's placement (nearest giver at her cell is Emi)",
     qgNearestGiver(QUEST_GIVERS, "nova", emi.bx + 0.5, emi.bz + 0.5, COLLECT_MEET_RANGE).giver.id === "emi");
   check("F-GAME-84 S4 pin: no giver offer fires on the spawn point itself (8.5, 8.5) — Emi is approached, not spawned onto",
@@ -17839,9 +17849,9 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("F-GAME-84 S6 pin: Penelope role line verbatim from the cast",
     pen && pen.role === "The letter keeper who remembers who promised to meet whom and which invitations are still unanswered.");
   check("F-GAME-84 S6 pin: Penelope stands in Nova Prime by the telling door \u2014 her own cell, not the Bard's, not blocking the door",
-    pen.realm === "nova" && pen.bx === 13 && pen.bz === 12 &&
+    pen.realm === "nova" && pen.bx === 16 && pen.bz === -1 && // FIX-SPAWN re-pin: (16,-1) beside the door at (14,-1); was (13,12) south of (13,10)
     !(pen.bx === bard.bx && pen.bz === bard.bz) &&
-    Math.max(Math.abs(pen.bx - 13), Math.abs(pen.bz - 10)) <= 2 && pen.bz > 10);
+    Math.max(Math.abs(pen.bx - bard.bx), Math.abs(pen.bz - bard.bz)) <= 2 && pen.bx > bard.bx);
   check("F-GAME-84 S6 pin: no offer fires at spawn for Penelope (her centre is outside the meet range of the Arrival point)",
     Math.hypot(pen.bx + 0.5 - 8.5, pen.bz + 0.5 - 8.5) > COLLECT_MEET_RANGE &&
     qgNearestGiver(QUEST_GIVERS, "nova", 8.5, 8.5, COLLECT_MEET_RANGE) === null);
@@ -18441,8 +18451,9 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
     claude.realm === realmById("nova").id && realmById("nova").name === "Nova Prime");
   // Placement, grounded in the shipped terrain (probed at EE 1596):
   // west of Nova Prime's Arrival, in the status board's own column.
-  check("F-GAME-84 S10 pin: Claude's cell stands west of Nova Prime's Arrival in the status board's column (the board stands at (4,11)) — heightAt 18",
-    claude.bx === 4 && claude.bz === 8 && heightAt("nova", claude.bx, claude.bz) === 18);
+  check("F-GAME-84 S10 pin: Claude's cell stands west of Nova Prime's Arrival in the status board's column (the board stands at (-3,11); FIX-SPAWN re-pin, was (4,11) / Claude (4,8)) — heightAt 18",
+    claude.bx === -3 && claude.bz === 8 && claude.bx === ARRIVAL_FIXTURES.statusBoard.bx && ARRIVAL_FIXTURES.statusBoard.bz === claude.bz + 3 &&
+    heightAt("nova", claude.bx, claude.bz) === 18);
   check("F-GAME-84 S10 pin: Claude's cell is reachable on foot from Nova Prime's Arrival (walk + jump steps of at most 2)",
     (() => { const seen = new Set(["8,8"]); const q = [[8, 8]];
       while (q.length) { const [x, z] = q.shift(); const h = heightAt("nova", x, z);
@@ -18450,7 +18461,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
           if (seen.has(k) || nx < -16 || nz < -16 || nx > 110 || nz > 110) continue;
           if (Math.abs(heightAt("nova", nx, nz) - h) <= 2) { seen.add(k); q.push([nx, nz]); } } }
       return seen.has(claude.bx + "," + claude.bz); })());
-  check("F-GAME-84 S10 pin: no giver shares another giver's cell in the same realm (Claude collides with none of Seren (18,8), the Bard (13,10), Penelope (13,12), Theia (37,35), Emi (8,12))",
+  check("F-GAME-84 S10 pin: no giver shares another giver's cell in the same realm (Claude collides with none of Seren (18,8), the Bard (14,-1), Penelope (16,-1), Theia (37,35), Emi (8,19); FIX-SPAWN re-pin of the label)",
     QUEST_GIVERS.every((a, i) => QUEST_GIVERS.every((b, j) => i === j || a.realm !== b.realm || a.bx !== b.bx || a.bz !== b.bz)));
   check("F-GAME-84 S10 pin: Claude is not on the fox's spawn cell (8,8) and his centre is outside QG_MEET_RANGE of the spawn point — he is approached, not spawned onto (the S4 discipline)",
     !(claude.bx === 8 && claude.bz === 8) &&
@@ -20168,7 +20179,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   // DARK-BASE (EE 3051) named re-pin: the DARKBASE block (world.js, after L6-WORLD-END) is stripped before the hash; the rest of world.js must still stand byte-exact.
   const restoreBoss143 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block is restored to the shipped gate before the hash (P10)
   const stripBore143 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
-const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(stripBore143(readFileSync(new URL("./world.js", import.meta.url), "utf8"))));
+const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss143(stripBore143(restoreSpawnCalm(readFileSync(new URL("./world.js", import.meta.url), "utf8")))));
   const html143 = readFileSync(new URL("./index.html", import.meta.url), "utf8");
   const slice143 = (src, a, b) => src.slice(src.indexOf(a), src.indexOf(b, src.indexOf(a)));
   const openRift143 = slice143(game143, "function openRift", "function carryMonsterThrough");
@@ -21448,7 +21459,7 @@ const world143 = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 30
     const stripBore2448 = (t) => { const i = t.indexOf("\n  // BORE-BEGIN"), e = "  // BORE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); }; // EE 4041 BORE named re-pin: the marked BORE block (genChunk bore-interior re-assertion) is stripped before this guard reads; accounted by PIN-BORE-1..3
 const restoreBoss2448 = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane): the marked block restored to the shipped gate before the hash (P9)
   check("P9 EE2448 worldgen: the named re-pins landed and nothing else moved — world.js sha is the standing re-pinned value (F-GAME-143 P10; EE 2460 Q1 scent module re-pin rides it, EE 2462 scent-table completion re-pin rides that; EE 2869 M3 class-atlas re-pin rides that; EE 3007 Row 65 grain-carrier re-pin rides that (PIN-GRAIN-10); EE 3007 M2 batch-1 carriers re-pin rides that), the Ashfall/Nova column hashes carry this item's re-pinned values (sub-surface carve), and every GOLDEN_HEIGHTS entry and Ashfall's surface golden stand at their pre-item values (EE 4041 named re-pin: the marked BORE block is stripped before this hash; PIN-BORE-1..3)",
-    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(stripBore2448(readFileSync(new URL("./world.js", import.meta.url), "utf8"))))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
+    createHash("sha256").update(((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE 3051)"), e = "// DARKBASE-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + t.slice(j + e.length); })(restoreBoss2448(stripBore2448(restoreSpawnCalm(readFileSync(new URL("./world.js", import.meta.url), "utf8")))))).digest("hex") === // DARK-BASE (EE 3051) named re-pin: its block stripped first
       "1faba2e126534f2f4f6eba730865c7e4c337111c8653429fa89590a3a2c41997" &&
     columnHashW("ashfall") === "5bf91969" && columnHashExclSurfaceW("nova") === "51749f2c" &&
     REALMS.every((r) => realmFingerprint(r.id).heights === ORIG_GOLDEN_HEIGHTS[r.id]) &&
@@ -24256,7 +24267,7 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     // guardian delta is unchanged; the sea extension is accounted by PIN-WATER-SEA-SET.
     const normSea3454 = (t) => t.replace(/export const SEA_REALMS = \[[^\n]*\];[^\n]*/, "export const SEA_REALMS = <EE3454-SEA-LIST>;").replace(/return realmId === "delta" \|\| realmId === "willow"[^\n]*;[^\n]*/, "return <EE3454-SEA-CHAIN>;");
     const restoreBossGD = (t) => { const i = t.indexOf("// BOSS-IMMUNITY-BEGIN\n"), e = "// BOSS-IMMUNITY-END\n", j = t.indexOf(e); return (i < 0 || j < i) ? t : t.slice(0, i) + "export function guardianStrikeDamage(m, opts = {}) {\n  const base = opts.damage ?? 1;\n  if (!m || m.kind !== \"guardian\") return base;\n  const exposed = !!(m.boss && m.boss.state === \"exposed\");\n  if (exposed) return base + (opts.charged ? 1 : 0);\n  return opts.charged ? 1 : 0;\n}\n" + t.slice(j + e.length); }; // BOSS-IMMUNITY restore (Grok/xAI lane)
-    const worldGDx = normSea3454(restoreBossGD(stripDarkGD(stripBoreGD(worldGD)))); // ship 28: the guardian scope surplus is measured modulo the DARKBASE block (EE 3051's named world.js addition, composed after this guard); BOSS-IMMUNITY restore: also modulo the marked BOSS-IMMUNITY block restored to the shipped gate — the recorded 7-removed / 59-added surplus stands
+    const worldGDx = normSea3454(restoreBossGD(stripDarkGD(stripBoreGD(restoreSpawnCalm(worldGD))))); // ship 28: the guardian scope surplus is measured modulo the DARKBASE block (EE 3051's named world.js addition, composed after this guard); BOSS-IMMUNITY restore: also modulo the marked BOSS-IMMUNITY block restored to the shipped gate — the recorded 7-removed / 59-added surplus stands
     const stackWorldN = normSea3454(stackWorld);
     const rem = surplus(stackWorldN.split("\n"), worldGDx.split("\n")), add = surplus(worldGDx.split("\n"), stackWorldN.split("\n"));
     const scopeOk = (rem.length === 0 && add.length === 0) || rem.length === 7 && shaGD(rem.join("\n")) === "8708c0dd5ee4a8733ff0a3a50967c400d4bbae576b3fb56aa3644e729e595633" && add.length === 59 && shaGD(add.join("\n")) === "787442aa5f85fe4f1c62bab93c9380e3b53c24e618a024a66c083e6af9c43619";
@@ -26272,6 +26283,27 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-R75S-BG (guard on baseline): pristine demo368 PASSES PIN-R75S-G (the shipped grid legs are the same on both trees)",
       !failed.has("PIN-R75S-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-R75S-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+// --- FIX-SPAWN (EE 5330): PIN-SC-* -- F-GAME-147 "way too busy at the
+// spawn point" (Will, 2026-12-16): the Arrival calm (Chebyshev 7 around
+// Nova Prime's Arrival) holds no standing crowd member at spawn ---
+// The pins live in spawncalm-pins.mjs. They run on this tree (all must
+// pass) and on pristine demo368, where every leg pin (1-4) must FAIL by
+// name and the GUARD must PASS. demo368 gets no added file.
+{
+  const { runSpawnCalm } = await import("./spawncalm-pins.mjs");
+  const R = await runSpawnCalm(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runSpawnCalm(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-SC-1", "PIN-SC-2", "PIN-SC-3", "PIN-SC-4"];
+    check("PIN-SC-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (1-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-SC-BG (guard on baseline): pristine demo368 PASSES PIN-SC-G (the crowd stands in Nova Prime and the Arrival beat is the same on both trees)",
+      !failed.has("PIN-SC-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-SC-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

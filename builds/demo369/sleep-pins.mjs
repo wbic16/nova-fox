@@ -4,6 +4,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { restoreSpawnCalm } from "./spawncalm-pins.mjs"; // FIX-SPAWN (EE 5330) named re-pin: the SPAWN-CALM block and moved item spots are restored before the world.js guards read
 
 const between = (src, a, b) => { const i = src.indexOf(a), j = src.indexOf(b); return i >= 0 && j > i ? src.slice(i, j) : ""; };
 const fnBody = (src, sig) => { const i = src.indexOf(sig); if (i < 0) return ""; let d = 0, k = src.indexOf("{", i); for (let j = k; j < src.length; j++) { if (src[j] === "{") d++; else if (src[j] === "}" && --d === 0) return src.slice(i, j + 1); } return ""; };
@@ -98,7 +99,7 @@ export async function sleepPins(check, treeUrl, baselineUrl) {
 
   check("PIN-SLEEP-7 (GUARD, mesh-only and nothing else moved): world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin; modulo the marked EE 4041 BORE block, stripped on the current side, EE 4041 re-pin), and the sleep block writes no m.gx/m.gy/m.vx/m.vy/m.hp/m.heading/m.accel (no sim write)",
     safe(() => {
-      const wa = readFileSync(new URL("./world.js", treeUrl), "utf8"), wb = baselineUrl && existsSync(fileURLToPath(new URL("./world.js", baselineUrl))) ? readFileSync(new URL("./world.js", baselineUrl), "utf8") : null;
+      const wa = restoreSpawnCalm(readFileSync(new URL("./world.js", treeUrl), "utf8")), wb = baselineUrl && existsSync(fileURLToPath(new URL("./world.js", baselineUrl))) ? readFileSync(new URL("./world.js", baselineUrl), "utf8") : null;
       // Consumer re-pin (EE 3076, ship 28): byte-identity is measured modulo the
       // DARKBASE block — DARK-BASE (EE 3051) added that named, delimited block to
       // world.js after this guard was written; the sleep delta still touches no
