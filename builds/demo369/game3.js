@@ -4986,6 +4986,67 @@ function surfaceRecipe(kind, facts) {
 }
 // Q6-END
 
+// AUDIO-CALM-BEGIN
+// ---------- FIX-AUDIO (EE 5330, F-GAME-151/152): the cues stay, the
+// annoyance goes. Will (2026-12-16, verbatim): "total immersion doesn't
+// mean 'annoying audio'" and "sounds need to be generally pleasing".
+// The sense-cue channel (impactSound: material = timbre, action =
+// envelope, force = loudness) keeps teaching the mapping. Every cue
+// still sounds its own material and action. What changes is how they
+// sit together and how they start:
+//   - one contact, one voice: the same material x action arriving
+//     inside CUE_MERGE_S is ONE contact. A landed strike fired four or
+//     five identical-material touches at once (rows 55/45/57/58/92);
+//     the auto-capture fired two identical WOOD A4 (rows 85/126).
+//   - a rate cap: at most CUE_MAX_PER_WINDOW impact voices in any
+//     CUE_WINDOW_S, so a burst cannot pile into a wall of noise. A2
+//     (hitTaken, the fox being reached) is exempt: it is never dropped.
+//   - variation: an unpitched repeat walks CUE_VARIANTS (a few percent
+//     on its filter and body), so a run of hits is not one sample
+//     looped. Pitched notes (metal, glimmer) keep the realm's pitch.
+//   - soft onset: noise bursts ramp in over the action's own attack
+//     (the recipe always carried it; the kit dropped it), never below
+//     CUE_NOISE_ATTACK_S. Before this they started at full level, a click.
+//   - an air ceiling: cue noise is low-passed at CUE_AIR_HZ, so the
+//     metal and glass highpass noise is no longer open up to Nyquist.
+//   - a cue-bus limiter (CUE_LIMIT) between the kit and the master,
+//     so stacked cues cannot spike over the music bed. The music bus
+//     does not pass through it.
+//   - the coin ring spaced: COIN_RING_MIN_S between rings, rotating
+//     COIN_RING_PAIRS. Before this, an identical B5/E6 chime sounded on
+//     every 5 s economy tick. The coin floater still marks each mint.
+// Pure decisions here (no audio context, no clock of their own); the
+// sfx kit below asks them. No verdict is claimed: F-GAME-151/152 close
+// on Will's ears.
+const CUE_MERGE_S = 0.05;
+const CUE_WINDOW_S = 0.15;
+const CUE_MAX_PER_WINDOW = 3;
+const CUE_NOISE_ATTACK_S = 0.004;
+const CUE_AIR_HZ = 6500;
+const CUE_VARIANTS = [1, 1.035, 0.97, 1.02, 0.985];
+const CUE_LIMIT = { threshold: -12, knee: 6, ratio: 12, attack: 0.003, release: 0.25 };
+const COIN_RING_MIN_S = 15;
+const COIN_RING_PAIRS = [[987.77, 1318.51], [880, 1174.66], [783.99, 1046.5]];
+function cueGateDecide(log, key, now) {
+  // log: { last: {key: t}, times: [t, ...] } -- mutated only on "play".
+  if (!log || typeof key !== "string" || !Number.isFinite(now)) return { play: true, why: "unguarded" };
+  log.last = log.last || {}; log.times = (log.times || []).filter((s) => now - s < CUE_WINDOW_S);
+  const prev = log.last[key];
+  if (prev !== undefined && now - prev >= 0 && now - prev < CUE_MERGE_S) return { play: false, why: "merged" };
+  if (log.times.length >= CUE_MAX_PER_WINDOW && !key.endsWith("|A2")) return { play: false, why: "rate" }; // A2 (hitTaken) is never capped: being reached must always be heard
+  log.last[key] = now; log.times.push(now);
+  return { play: true, why: "ok" };
+}
+function cueVariant(n) {
+  const k = Math.floor(Number(n) || 0);
+  return CUE_VARIANTS[((k % CUE_VARIANTS.length) + CUE_VARIANTS.length) % CUE_VARIANTS.length];
+}
+function coinRingDecide(lastAt, now, rings) {
+  if (lastAt !== null && lastAt !== undefined && now - lastAt >= 0 && now - lastAt < COIN_RING_MIN_S) return { ring: false, pair: null };
+  const k = Math.floor(Number(rings) || 0);
+  return { ring: true, pair: COIN_RING_PAIRS[((k % COIN_RING_PAIRS.length) + COIN_RING_PAIRS.length) % COIN_RING_PAIRS.length] };
+}
+// AUDIO-CALM-END
 const sfx = {
   ctx: null, master: null, windGain: null, stepAlt: false, muted: false,
   heldSuspend: false, // the unwatched-tab hold froze the clock (2026-11-26)
@@ -5000,6 +5061,14 @@ const sfx = {
       this.master = this.ctx.createGain();
       this.master.gain.value = SETTINGS.master;
       this.master.connect(this.ctx.destination);
+      // FIX-AUDIO (EE 5330): the cue bus -- every kit voice but the
+      // wind rides it -- through a gentle limiter into the master.
+      // The music bus joins at the master and does not pass through it.
+      this.cueBus = this.ctx.createGain();
+      this.cueLimiter = this.ctx.createDynamicsCompressor();
+      this.cueLimiter.threshold.value = CUE_LIMIT.threshold; this.cueLimiter.knee.value = CUE_LIMIT.knee;
+      this.cueLimiter.ratio.value = CUE_LIMIT.ratio; this.cueLimiter.attack.value = CUE_LIMIT.attack; this.cueLimiter.release.value = CUE_LIMIT.release;
+      this.cueBus.connect(this.cueLimiter).connect(this.master);
       // Ambient wind: looped noise through a low filter, barely there.
       const len = this.ctx.sampleRate * 2;
       const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -5025,6 +5094,8 @@ const sfx = {
       this.ctx = null; // audio failed; the game goes on
     }
   },
+  cueBus: null, cueLimiter: null, cueLog: { last: {}, times: [] }, cueN: 0, coinRingAt: null, coinRings: 0,
+  out() { return this.cueBus || this.master; }, // FIX-AUDIO (EE 5330): where a cue voice connects
   env(gain, t, peak, decay) {
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(peak, t + 0.012);
@@ -5039,7 +5110,7 @@ const sfx = {
     osc.frequency.setValueAtTime(freq, t);
     if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + decay);
     this.env(g, t, peak, decay);
-    osc.connect(g).connect(this.master);
+    osc.connect(g).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
     osc.start(t); osc.stop(t + decay + 0.05);
   },
   // The gravity dial's voice: the same oscillator, stacked as
@@ -5067,7 +5138,7 @@ const sfx = {
   sos() {
     sosCadence().forEach((n, i) => this.partial(n.hz, { peak: 0.1, decay: n.hold + 0.35, delay: i * 0.26 }));
   },
-  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0 } = {}) {
+  noise({ peak = 0.2, decay = 0.15, freq = 800, type = "bandpass", delay = 0, attack = CUE_NOISE_ATTACK_S } = {}) {
     if (!this.ctx || this.muted) return;
     const t = this.ctx.currentTime + delay;
     const len = Math.max(1, (decay + 0.05) * this.ctx.sampleRate);
@@ -5078,9 +5149,12 @@ const sfx = {
     src.buffer = buf;
     const f = this.ctx.createBiquadFilter();
     f.type = type; f.frequency.value = freq;
+    const air = this.ctx.createBiquadFilter(); // FIX-AUDIO (EE 5330): the air ceiling
+    air.type = "lowpass"; air.frequency.value = CUE_AIR_HZ;
     const g = this.ctx.createGain();
-    g.gain.value = peak;
-    src.connect(f).connect(g).connect(this.master);
+    g.gain.setValueAtTime(0, t); // FIX-AUDIO (EE 5330): soft onset, never a full-level click
+    g.gain.linearRampToValueAtTime(peak, t + Math.max(CUE_NOISE_ATTACK_S, Number(attack) || 0));
+    src.connect(f).connect(air).connect(g).connect(this.out());
     src.start(t);
   },
   // Row 105 (W-2): the two primitives the melt's voice needs and the kit
@@ -5103,7 +5177,7 @@ const sfx = {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(peak, t + Math.min(attack, decay));
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
-    src.connect(f).connect(g).connect(this.master);
+    src.connect(f).connect(g).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
     src.start(t);
   },
   glide(from, to, { type = "sine", peak = 0.2, attack = 0.012, glide = 0.5, hold = 0.3, mid = 0.5, delay = 0 } = {}) {
@@ -5118,7 +5192,7 @@ const sfx = {
     g.gain.linearRampToValueAtTime(peak, t + attack);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0001, peak * mid), t + glide);
     g.gain.exponentialRampToValueAtTime(0.0001, t + glide + hold);
-    osc.connect(g).connect(this.master);
+    osc.connect(g).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
     osc.start(t); osc.stop(t + glide + hold + 0.05);
   },
   // The melt's own voices (Row 105): each is the feature's event spoken
@@ -5145,7 +5219,7 @@ const sfx = {
     gn.gain.linearRampToValueAtTime(peak, t + 0.09);
     gn.gain.exponentialRampToValueAtTime(0.0001, t + decay);
     const g2 = this.ctx.createGain(); g2.gain.value = 0.25;
-    osc.connect(filt); osc2.connect(g2).connect(filt); filt.connect(gn).connect(this.master);
+    osc.connect(filt); osc2.connect(g2).connect(filt); filt.connect(gn).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
     osc.start(t); osc2.start(t); osc.stop(t + decay + 0.05); osc2.stop(t + decay + 0.05);
   },
   step() {
@@ -5371,7 +5445,7 @@ const sfx = {
       const f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = PRINCE_BRANCH_SNAP_HZ;
       const g = this.ctx.createGain(); g.gain.value = PRINCE_BRANCH_SNAP_GAIN;
       const pn = this.ctx.createStereoPanner(); pn.pan.value = pan; // panned ~40 degrees off his true position
-      src.connect(f); f.connect(g); g.connect(pn); pn.connect(this.master);
+      src.connect(f); f.connect(g); g.connect(pn); pn.connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
       src.start(t);
     } else {
       this.noise({ peak: PRINCE_BRANCH_SNAP_GAIN, decay: 0.08, freq: PRINCE_BRANCH_SNAP_HZ, type: "bandpass" });
@@ -5622,7 +5696,7 @@ const sfx = {
     f.frequency.linearRampToValueAtTime(300, t + dur);
     const g = this.ctx.createGain();
     g.gain.value = 0.5;
-    src.connect(f).connect(g).connect(this.master);
+    src.connect(f).connect(g).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
     src.start(t);
     // The swell: the instrument's root chord blooming — root, third,
     // fifth, octave, ninth — sines arriving in turn, ringing long,
@@ -5636,7 +5710,7 @@ const sfx = {
       og.gain.setValueAtTime(0, t0);
       og.gain.linearRampToValueAtTime(0.11, t0 + 1.1);
       og.gain.exponentialRampToValueAtTime(0.0001, t0 + 5.2);
-      o.connect(og).connect(this.master);
+      o.connect(og).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
       o.start(t0); o.stop(t0 + 5.4);
     });
   },
@@ -5673,7 +5747,7 @@ const sfx = {
         gn.gain.linearRampToValueAtTime(0.035, this.ctx.currentTime + 0.6);
         const o1 = this.ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 82;
         const o2 = this.ctx.createOscillator(); o2.type = "triangle"; o2.frequency.value = 164.5;
-        o1.connect(gn); o2.connect(gn); gn.connect(this.master);
+        o1.connect(gn); o2.connect(gn); gn.connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
         o1.start(); o2.start();
         this.whirrNodes = { g: gn, o1, o2 };
       } catch (e) { /* no whirr; the portal still pulses */ }
@@ -5708,8 +5782,8 @@ const sfx = {
     this.stats.melodies++;
     notes.forEach((n, i) => {
       const f = 196 * Math.pow(2, NOTE_SCALE[(n - 1) % 11] / 12);
-      this.tone(f, { type: "square", peak: 0.15, decay: 0.32, delay: (i * gap) / 1000 });
-      this.tone(f * 2, { type: "square", peak: 0.05, decay: 0.18, delay: (i * gap) / 1000 });
+      this.tone(f, { type: "square", peak: 0.11, decay: 0.32, delay: (i * gap) / 1000 }); // FIX-AUDIO (EE 5330): 0.15 -> 0.11, the chip voice kept, its edge lowered
+      this.tone(f * 2, { type: "triangle", peak: 0.05, decay: 0.18, delay: (i * gap) / 1000 }); // FIX-AUDIO (EE 5330): the octave layer square -> triangle
     });
   },
   // v5 (feedback #24): the contact cue that replaced the retired
@@ -5723,11 +5797,15 @@ const sfx = {
     const r = impactRecipe(material, action, force, opts);
     if (!r) return null;
     if (!this.ctx || this.muted) return r;
+    // FIX-AUDIO (EE 5330): one contact, one voice; a rate cap; a varied repeat.
+    const gate = cueGateDecide(this.cueLog, `${material}|${action}`, this.ctx.currentTime);
+    if (!gate.play) { this.stats.impactHeld = (this.stats.impactHeld || 0) + 1; return r; }
+    const vary = r.pitchHz ? 1 : cueVariant(this.cueN++);
     this.stats.impactSounds = (this.stats.impactSounds || 0) + 1;
-    this.noise({ peak: r.gain * r.noiseShare, decay: r.decay, freq: r.filterFreq, type: r.filterType });
+    this.noise({ peak: r.gain * r.noiseShare, decay: r.decay, freq: r.filterFreq * vary, type: r.filterType, attack: r.attack });
     if (r.pitchHz) this.tone(r.pitchHz, { type: "sine", peak: r.gain * 0.7, decay: r.decay * 1.8 });
-    else if (r.lowBody > 0) this.tone(r.bodyHz, { type: r.toneType, peak: r.gain * r.lowBody, decay: r.decay });
-    if (r.tail) for (let g = 1; g <= 3; g++) this.noise({ peak: r.gain * r.noiseShare * 0.35 / g, decay: r.decay * 0.4, freq: r.filterFreq, type: r.filterType, delay: 0.05 * g }); // M4 (EE 2869) A9: grains of the same material after the head
+    else if (r.lowBody > 0) this.tone(r.bodyHz * vary, { type: r.toneType, peak: r.gain * r.lowBody, decay: r.decay });
+    if (r.tail) for (let g = 1; g <= 3; g++) this.noise({ peak: r.gain * r.noiseShare * 0.35 / g, decay: r.decay * 0.4, freq: r.filterFreq * vary, type: r.filterType, delay: 0.05 * g }); // M4 (EE 2869) A9: grains of the same material after the head
     if (r.sustained && r.lowBody > 0) this.tone(r.bodyHz, { type: r.toneType, peak: r.gain * r.lowBody * 0.6, decay: r.decay * 2 }); // M4 (EE 2869) A10: the held material hums on past the contact
     return r;
   },
@@ -5806,7 +5884,7 @@ const sfx = {
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.001, t);
       g.gain.exponentialRampToValueAtTime(r.gain, t + r.durationMs / 1000);
-      src.connect(filt).connect(g).connect(this.master);
+      src.connect(filt).connect(g).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
       src.start(t); src.stop(t + r.durationMs / 1000 + 0.05);
       this.q3PullNodes = { src, g };
     } catch (e) { this.q3PullNodes = null; }
@@ -5848,7 +5926,7 @@ const sfx = {
       g.gain.linearRampToValueAtTime(r.gain, t + 0.012);
       g.gain.exponentialRampToValueAtTime(Math.max(0.0001, r.gain * r.mid), t + r.glideS);
       g.gain.exponentialRampToValueAtTime(0.0001, t + r.glideS + r.holdS);
-      osc.connect(f).connect(g).connect(this.master);
+      osc.connect(f).connect(g).connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
       osc.start(t); osc.stop(t + r.glideS + r.holdS + 0.05);
     } catch (e) { /* no glide; the crossing still stands */ }
     return r;
@@ -5911,7 +5989,7 @@ const sfx = {
         g.gain.linearRampToValueAtTime(0.03, this.ctx.currentTime + 0.8);
         const o1 = this.ctx.createOscillator(); o1.type = "sine"; o1.frequency.value = 55;
         const o2 = this.ctx.createOscillator(); o2.type = "sine"; o2.frequency.value = 55.4;
-        o1.connect(g); o2.connect(g); g.connect(this.master);
+        o1.connect(g); o2.connect(g); g.connect(this.out()); // FIX-AUDIO (EE 5330): the cue bus
         o1.start(); o2.start();
         this.droneNodes = { g, o1, o2 };
       } catch (e) { /* no drone; the edge cues still speak */ }
@@ -5931,11 +6009,16 @@ const sfx = {
     // most four, so a rich drop chimes as a little fall of rings.
     if (!this.ctx || this.muted) return;
     this.stats.coinDrops = (this.stats.coinDrops || 0) + 1;
+    // FIX-AUDIO (EE 5330): spaced and varied -- it rang identically on
+    // every 5 s economy tick. The floater still marks every mint.
+    const ring = coinRingDecide(this.coinRingAt, this.ctx.currentTime, this.coinRings);
+    if (!ring.ring) { this.stats.coinHeld = (this.stats.coinHeld || 0) + 1; return; }
+    this.coinRingAt = this.ctx.currentTime; this.coinRings++;
     const pings = Math.max(1, Math.min(4, Math.floor(n) || 1));
     for (let i = 0; i < pings; i++) {
-      const f = i % 2 === 0 ? 987.77 : 1318.51;
+      const f = ring.pair[i % 2];
       this.tone(f, { type: "sine", peak: 0.06, decay: 0.4, delay: i * 0.06 });
-      this.tone(f * 2, { type: "sine", peak: 0.02, decay: 0.22, delay: i * 0.06 });
+      this.tone(f * 2, { type: "sine", peak: 0.012, decay: 0.22, delay: i * 0.06 });
     }
   },
   creditFanfare() {

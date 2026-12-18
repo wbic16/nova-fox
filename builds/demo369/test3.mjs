@@ -26336,5 +26336,27 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-REGEN-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- FIX-AUDIO (EE 5330): PIN-AC-* -- F-GAME-151 "total immersion doesn't
+// mean 'annoying audio'" and F-GAME-152 "sounds need to be generally
+// pleasing" (Will, 2026-12-16): structural pins on the changed cue
+// definitions (rate caps, level caps, variation present). They prove the
+// change exists, not that it pleases -- that is Will's ears (HUMAN-EARS).
+// The pins live in audiocalm-pins.mjs. On pristine demo368 every leg pin
+// (1-4) must FAIL by name and the GUARD must PASS.
+{
+  const { runAudioCalm } = await import("./audiocalm-pins.mjs");
+  const R = await runAudioCalm(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runAudioCalm(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-AC-1", "PIN-AC-2", "PIN-AC-3", "PIN-AC-4"];
+    check("PIN-AC-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (1-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-AC-BG (guard on baseline): pristine demo368 PASSES PIN-AC-G (the sense-cue tables, the recipe's force law, m4Touch's route and the music bus are the same on both trees)",
+      !failed.has("PIN-AC-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-AC-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
