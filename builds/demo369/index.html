@@ -77959,8 +77959,9 @@ function row7MusicTransition(st) {
   const frame = row7MusicFrame(st);
   if (!frame) return null;
   const first = row7MusicStateSeen === null;
+  const from = row7MusicStateSeen;
   row7MusicStateSeen = st;
-  if (!first) row7Touch(st);
+  if (!first) row7Touch(st, from); // EE 4730: the touch is keyed to the transition (from -> to)
   row7RenderMusic(frame);
   return frame;
 }
@@ -79699,8 +79700,30 @@ function row7TouchResolve(state) {
   if (!recipe) return null;
   return { row: String(ROW7_TOUCH.row), material: ROW7_TOUCH.material, action: ROW7_TOUCH.action, force: ROW7_TOUCH.force, state, recipe };
 }
-function row7Touch(state) {
-  const a = row7TouchResolve(state);
+// EE 4730 (Row 7 To, presence): the touch keyed to the transition
+// itself. Shipped, every transition sounded the one record touch
+// (M8 / A7 / 0.4), so the swell into BOSS and the fall back to BASE
+// touched alike. Now the force reads the move in the Q5 weight from
+// the state left to the state entered: a rise into a heavier state
+// lands harder, a fall back lands softer, a level move (EXPLORE <->
+// TRANSIT, both weight 1) keeps the record's 0.4 exactly. DERIVED:
+// force = 0.4 x (1 + delta / (2 x ROW7_MUSIC_WEIGHT_MAX)) -- BASE ->
+// BOSS 0.6, BOSS -> BASE 0.2; same material, same action, so the
+// touch stays the music's own glimmer and only its weight moves.
+function row7TransitionTouch(fromState, toState) {
+  const a = row7TouchResolve(toState);
+  if (!a) return null;
+  const from = row7MusicFrame(fromState);
+  const to = row7MusicFrame(toState);
+  if (!from || !to || fromState === toState) return a;
+  const delta = to.weight - from.weight;
+  const force = Math.round(ROW7_TOUCH.force * (1 + delta / (2 * ROW7_MUSIC_WEIGHT_MAX)) * 1000) / 1000;
+  const recipe = impactRecipe(ROW7_TOUCH.material, ROW7_TOUCH.action, force, {});
+  if (!recipe) return null;
+  return { ...a, force, recipe, from: fromState, delta, motion: delta > 0 ? "rise" : delta < 0 ? "fall" : "level" };
+}
+function row7Touch(state, fromState) {
+  const a = typeof fromState === "string" && fromState ? row7TransitionTouch(fromState, state) : row7TouchResolve(state);
   if (!a) return null;
   ROW7_SEAMS[7] = (ROW7_SEAMS[7] || 0) + 1;
   row7MusicTouchLast = a;
@@ -104426,6 +104449,7 @@ window.NOVA_FOX3 = {
   barShape109: () => row109BarShapeLast || null, // ROW109 (EE 4167): the Ta frame the action bar resolves, readable in play
   barTime109: () => row109BarTimeLast || null, // ROW109 (EE 4167): the Ti frame -- the bar's own session record, readable in play
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
+  musicTouch7: () => row7MusicTouchLast || null, // ROW7 (EE 4730): the transition touch as last sounded (from, to, motion, force), readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   flightTime9: () => row9FlightTimeLast || null,
   crossRetryShape35: () => row35ShapeLast || null, // ROW35 (EE 4193): the Si/Sm/Ta frame the home crossing's follow-up last drew, readable in play
