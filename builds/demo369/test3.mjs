@@ -26512,5 +26512,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R9G-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW-10 Ta presence (EE 4734): PIN-R10D-* -- every named portal code
+// draws its own glyph (the digit sum on the twelve-segment dial, wrapped) ---
+// The pins live in row10dial-pins.mjs. They run on this tree (all must pass)
+// and on pristine demo368: there every leg pin (0-1) must FAIL by name and
+// the GUARD must PASS.
+{
+  const { runRow10Dial } = await import("./row10dial-pins.mjs");
+  const R = await runRow10Dial(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow10Dial(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R10D-0", "PIN-R10D-1"];
+    check("PIN-R10D-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-1)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R10D-BG (guard on baseline): pristine demo368 PASSES PIN-R10D-G (the named portal codes are the same on both trees)",
+      !failed.has("PIN-R10D-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R10D-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -60,8 +60,8 @@ export async function runRow10SmTaTi(gameUrl) {
     const rec = H.shapeRecipe("credit", { twelfths: 8 });
     ta1 = !!a && !!b && !!c && !!rec &&
       a.digitSum === 8 && a.twelfths === 8 && Math.abs(a.fill - 8 / 12) < 1e-12 &&
-      b.digitSum === 18 && b.twelfths === 12 && b.fill === 1 && b.code === 666 &&
-      c.digitSum === 17 && c.twelfths === 12 && c.code === 539 && b.digitSum !== c.digitSum &&
+      b.digitSum === 18 && b.twelfths === 6 && Math.abs(b.fill - 6 / 12) < 1e-12 && b.code === 666 &&
+      c.digitSum === 17 && c.twelfths === 5 && c.code === 539 && b.digitSum !== c.digitSum && b.twelfths !== c.twelfths &&
       b.family === "ANGULAR" && b.family === rec.family && b.primitive === "shield-hex" && b.primitive === rec.primitive &&
       b.verb === "FILL" && b.filledSegments === b.twelfths && b.segments === 12 &&
       P.row10PortalShapeFrame(null) === null && P.row10PortalShapeFrame({}) === null &&
@@ -70,7 +70,7 @@ export async function runRow10SmTaTi(gameUrl) {
       P.row10PortalShapeFrame({ block: "STONE", code: "x" }) === null;
     taNote = b ? `666 sum ${b.digitSum} tw ${b.twelfths} fam ${b.family}` : "no frame";
   }
-  pin("PIN-R10-2: the Ta frame is the portal code's own quantity, purely read, and its shape resolves through the M6 resolver itself: row10PortalShapeFrame({block, code}) keys shapeRecipe('credit', {twelfths}) — family ANGULAR, primitive shield-hex, verb FILL — with twelfths keyed to the code's own digit sum (314 -> 8, 666 -> 18 capped at 12 twelfths with the sum uncapped on the frame, so codes stay distinct); invalid input resolves null", ta1, taNote);
+  pin("PIN-R10-2: the Ta frame is the portal code's own quantity, purely read, and its shape resolves through the M6 resolver itself: row10PortalShapeFrame({block, code}) keys shapeRecipe('credit', {twelfths}) — family ANGULAR, primitive shield-hex, verb FILL — with twelfths keyed to the code's own digit sum (314 -> 8, 666 -> 18 read on the twelve-segment dial with wrap, ((sum - 1) mod 12) + 1 = 6 twelfths, EE 4734 — the sum uncapped on the frame, and every named code draws its own fill); invalid input resolves null", ta1, taNote);
 
   let ti1 = false, tiNote = "";
   if (P) {

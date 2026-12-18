@@ -8616,7 +8616,14 @@ function row10PortalShapeFrame(input) {
   const cls = row10PortalScentClass(st.block);
   if (!cls) return null;
   const digitSum = String(code).split("").reduce((a, d) => a + (d.charCodeAt(0) - 48), 0);
-  const twelfths = Math.min(12, digitSum);
+  // EE 4734 (Row 10 Ta, presence): the digit sum is read on the
+  // twelve-segment dial with wrap, not capped. Capped, 666 (18), 867
+  // (21), 539 (17) and 168 (15) all drew the same full glyph -- four
+  // of the five named codes indistinguishable on the crossing's own
+  // surface. Wrapped (DERIVED: ((sum - 1) mod 12) + 1, never 0), the
+  // five codes fill 6 / 9 / 5 / 8 / 3 twelfths -- every named code
+  // draws its own glyph; digitSum still rides the frame uncapped.
+  const twelfths = ((digitSum - 1) % 12 + 12) % 12 + 1;
   const rec = shapeRecipe("credit", { twelfths });
   if (!rec || !rec.primitive) return null;
   return { verb: "FILL", family: rec.family, primitive: rec.primitive,
