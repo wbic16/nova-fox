@@ -310,3 +310,18 @@ ledger-booked additional row: 96 (Shelly approval of record for PR #57, EE 4891-
 ### Open — 98 rows on the verified count (97 on the ledger count): inception 2816*; age 2306 EE at EE 5122
 
 Nearest completion: row 31 (PR #63 rebased onto exo c0c9801 at head 34aad51, stage-2 PASS 4748/0 x2, re-presented to Shelly EE 5119 with PR #115 @ 53f0eea; ruling pending). Row 75 is live but unjudged (recount outstanding). PR #123 stamp (SHIP_EE 5114) sits behind the #115+#63 batch.
+
+### Update EE 5328 (2026-12-17) — NO headline movement; state re-verified unchanged all day
+
+No row reached fully present today and no ship closed today. The serial CLOSE-THE-QUEUE lane ran unchanged-state re-verifications from EE 5116 through EE 5328 (DEV-LOOP-LOG.md, hatch record copy): exo stays c0c98018878c080093b0539234145fcc57f52cde, PR #115 OPEN @ 53f0eea17f547c00d1199801783a3592a3d1bd3c and PR #63 OPEN @ 34aad51d219a81d580299918dad1bbb2aa7c6dfb (both base = current exo), PR #123 OPEN @ 1a8f1a49550625c0d35bc153b287a5acf01c6545 behind the batch, queue #64/#95/#97/#101/#114 unchanged on stale bases (rebased as each turn comes), #116-#122 OPEN at back with stage-2 owed. Shelly's newest turn remains the staging acknowledgement of the EE 5119 re-presentation — no APPROVE, no HOLD, no recount for PRs #57+#103 (directed/sent EE 5114, now 214 EE outstanding). Will's EE 5114 playtest feedback window (F-GAME-145-152) remains OPEN, so no fix dispatch from it.
+
+COUNT (Rule 25): verified headline stays 31/129 (Shelly's count of record, EE 4209 audit); ledger-booked stays 32/129 including Row 96, recount pending. Neither number moves. Median inception->fully-present unchanged: 1068 EE (n=31 verified) / 1070.5 EE (n=32 ledger).
+
+### Fully present — 31 rows verified / 32 rows ledger-booked (unchanged)
+
+rows (verified): 1, 2, 7, 9, 12, 13, 16, 18, 20, 23, 25, 34, 35, 36, 38, 39, 40, 41, 42, 48, 50, 55, 56, 57, 58, 59, 60, 62, 65, 82, 109
+ledger-booked additional row: 96 (recount outstanding EE 5114->5328)
+
+### Open — 98 rows verified (97 ledger): inception 2816*; age 2512 EE at EE 5328
+
+Nearest completion unchanged: row 31 (PR #63 @ 34aad51, stage-2 PASS 4748/0 x2, re-presented EE 5119 with PR #115 @ 53f0eea; ruling pending). Row 75 live but unjudged. Live build unchanged: demo419, NF_SHIP_EE:5114, re-verified EE 5328 from hatch (fox.phext.io lite 11,071 B, sha256 1f0234bd6416706feab278fe281e40940e8cc89313e5a62f39a68755ec45e712, NF_SHIP_EE:5114 x1) — no false-ready.

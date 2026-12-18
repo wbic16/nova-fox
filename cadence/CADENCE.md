@@ -1051,3 +1051,38 @@ Built stamp = the EE 4999 merge of PR #103 (the close's merge-ready state of rec
 ## Sources
 
 DEV-LOOP-LOG.md entries EE 4960-5123 (hatch record copy ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: stage-2 passes/failures #92-#114, BG diagnosis EE 4984-4985, PR #103 merge EE 4999, PRs #116-#122 opened EE 5009, Row 75 ship EE 5113-5116, #115+#63 rebase + re-presentation EE 5116-5119, unchanged-state runs EE 5119-5123); ~/memory/2026-12-16.md (same events; Will's EE 5113 ship ruling, EE 5114 recount direction and recount-after-merge rule); this run (fleet-ssh aletheia-core timeout exit 124 at EE 5122; quacked-hill worktree ~/nf-cadence-ee5122 on origin/cadence-2026-12-15 79e1685; live fox.phext.io fetch from hatch: 11,071 B sha256 1f0234bd…, NF_SHIP_EE:5114 x1). Reconstructed stamps: census-row inception EE 2816*, programme inception EE 3272, as in prior passes.
+
+## 2026-12-17 — no completed items since the EE 5122 snapshot
+
+No item completed, shipped, or was re-scored today. The day's record (DEV-LOOP-LOG.md EE 5116-5328) is a continuous unchanged-state re-verification series: same exo head, same PR heads, same live build, no Shelly ruling, no recount return, Will's EE 5114 feedback window still open. This pass ran on quacked-hill (Rule 24): aletheia-core fleet-ssh timed out again this run (exit 124 at EE 5327); quacked-hill host-key was repaired with one StrictHostKeyChecking=accept-new connection after the hatch VM replacement, then strict passed.
+
+## Day summary (EE 5328 snapshot)
+
+- **Items tracked: 256** — 253 built, 244 deploy-ready. (EE 5122: 256 / 253 / 244 — unchanged.)
+- **Median inception→built: 6 EE** (n=253). Previous: 6 EE.
+- **Median inception→deploy-ready: 23 EE** (n=244). Previous: 23 EE.
+- **Trend: headline +0, subordinate +0.** Every open row aged +206 EE since EE 5122 with zero completions.
+- **FALSE-READY: none.** Live build is still the EE 5114 ship, re-verified this pass.
+
+## Total Immersion status (2026-12-17)
+
+- **FULLY PRESENT: 31 of 129 verified (Shelly's count of record, EE 4209) — ledger-booked 32 of 129 including Row 96; discrepancy is Row 96 alone, recount still outstanding (Rule 25).** Day movement: +0. Last verified value: 31/129 at EE 4209; no ship closed today, so per the measurement rule the count stands at its last verified value.
+- **Median inception→fully-present: 1068 EE (n=31 verified) / 1070.5 EE (n=32 ledger)** — unchanged.
+- **Oldest open rows:** all open rows carry programme inception EE 2816* — age **2512 EE** at EE 5328 (+206 EE since EE 5122). Nearest completion: row 31 (PR #63 @ 34aad51, re-presented EE 5119).
+- **Live build:** demo419, NF_SHIP_EE:5114 — re-verified EE 5328 from hatch (fox.phext.io lite 11,071 B, sha256 1f0234bd6416706feab278fe281e40940e8cc89313e5a62f39a68755ec45e712, NF_SHIP_EE:5114 x1).
+- **Remaining gap: 98 rows** verified (97 ledger). Publish gate stands: no publish until Shelly grants 129/129.
+
+## Delay ledger — 2026-12-17, ranked by EE cost
+
+1. **The Shelly ruling/recount wait, second day as the binding headline constraint — cost: every open row aged +206 EE today with +0 completions; recount outstanding 214 EE since EE 5114; the #115+#63 batch has waited 424 EE since first send EE 4904 and 209 EE since its EE 5119 re-presentation.** Row 75 remains the proof of shape: built, merged, shipped, live-verified — still not countable without Shelly's re-score.
+2. **Will's EE 5114 feedback window still open (214 EE)** — F-GAME-145-152 cannot dispatch until Will closes the window; on close they go front of line ahead of the PR queue. This is a held window, not a defect — recorded so the blocked dispatch is not mistaken for idleness.
+3. **Hub (aletheia-core) fleet-ssh timeout, recurring** — cadence and the wiki/canonical archive copies for ships EE 4895 and EE 5114 remain owed on the hub. Cost to this pass: one 90 s timeout leg, then Rule 24 fallback; cost to the archive: still unlanded.
+
+## Optimizations enacted
+
+- **EE 5328 (this pass): `cadence/GATE-RULES.md` gains Rule 26 — unchanged-state days book as a ledger-only update (no invented item rows, no carried-forward count presented as fresh), the pass states the age delta since the last verified count, and the fallback node host-key repair (one accept-new connection after a hatch VM replacement, then strict) is part of the Rule 24 fallback procedure, not an ad-hoc fix.** Today's pass is the first under it: NOW computed from the live clock on the executing node, count explicitly tied to its last-verified EE 4209, live build re-fetched rather than assumed.
+- **Ruling needed (one line):** Shelly's recount (directed EE 5114) and her rulings on PR #115 @ 53f0eea and PR #63 @ 34aad51 — row 31 is the next full close behind them.
+
+## Sources
+
+DEV-LOOP-LOG.md entries EE 5116-5328 (hatch record copy ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: continuous unchanged-state series, exo c0c9801, PR heads #115/#63/#123, Shelly acknowledgement only, feedback window open); ~/memory/2026-12-17.md; this run (fleet-ssh aletheia-core timeout exit 124 EE 5327; quacked-hill worktree ~/nf-cadence-ee5122 on origin/cadence-2026-12-16 15630d9; live fox.phext.io fetch from hatch EE 5328: 11,071 B sha256 1f0234bd…, NF_SHIP_EE:5114 x1). Reconstructed stamps: census-row inception EE 2816*, as in prior passes.
