@@ -26425,5 +26425,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R114-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+
+// --- ROW32SMTA (EE 4729): PIN-R32-* -- Slope-probe hardening
+// (row 32): smell->colour and taste->shape on #sloperecord,
+// pre-registered. The pins live in row32smta-pins.mjs; they run
+// on this tree (all must pass) and on pristine demo368, where
+// every leg pin (0-3) must FAIL by name and the GUARD must PASS.
+{
+  const { runRow32SmTa } = await import("./row32smta-pins.mjs");
+  const R = await runRow32SmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow32SmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R32-0", "PIN-R32-1", "PIN-R32-2", "PIN-R32-3"];
+    check("PIN-R32-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R32-BG (guard on baseline): pristine demo368 PASSES PIN-R32-G (the shipped slope-record legs are the same on both trees)",
+      !failed.has("PIN-R32-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R32-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
