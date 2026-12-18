@@ -26315,5 +26315,26 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R84Y-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- FIX-REGEN (EE 5330): PIN-REGEN-* -- F-GAME-149 automatic health
+// regen (Will, 2026-12-16 21:28 CST: "need automatic health regen").
+// The pins live in fixregen-pins.mjs. They run on this tree (all must
+// pass) and on pristine demo368, the base this item builds on. demo368
+// gets no added file. There every leg pin (1-5) must FAIL by name and
+// the GUARD (the shipped health model regen sits on) must PASS.
+{
+  const { runFixRegen } = await import("./fixregen-pins.mjs");
+  const R = await runFixRegen(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runFixRegen(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-REGEN-1", "PIN-REGEN-2", "PIN-REGEN-3", "PIN-REGEN-4", "PIN-REGEN-5"];
+    check("PIN-REGEN-B (fail-on-baseline): pristine demo368 FAILS every regen leg pin by name (1-5)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-REGEN-BG (guard on baseline): pristine demo368 PASSES PIN-REGEN-G (the health model is the same on both trees)",
+      !failed.has("PIN-REGEN-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-REGEN-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

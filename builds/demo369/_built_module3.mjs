@@ -89997,6 +89997,52 @@ function rescueArrive(deathRealm) {
   syncReadout();
 }
 
+// ---------- FIX-REGEN (EE 5330): automatic health regen (F-GAME-149) -------------------
+// Will, playtest 2026-12-16 21:28 CST (verbatim): "need automatic health
+// regen". The MECHANIC is Will's; every NUMBER below is DERIVED (EE 5330,
+// claude-ashfall-haven) -- proposed, not ruled -- and is replaced the
+// moment Will rules a rate. See DIAGNOSIS-FIX-REGEN-ee5330.md.
+//   REGEN_DELAY_MS   DERIVED: a damaged fox holds still in health for 6 s
+//                    after the last LANDED hit (5x the 1.2 s post-hit
+//                    invulnerability), so regen never runs inside an
+//                    ongoing exchange -- combat pressure stands.
+//   REGEN_STEP_MS    DERIVED: then +1 HP (half a heart) every 4 s --
+//                    the respawn's 10 HP back to 20 in 40 s, a Muffin's
+//                    +2 HP worth 8 s of rest, so the item keeps its use.
+//   REGEN_STEP_MS_HARDCORE  DERIVED: Hardcore heals at half rate (8 s per
+//                    HP) after the same delay: the mode stays harder, it
+//                    is not made a no-regen trap.
+// The delay clock: hurtPlayer stamps state.lastHurtAt at every LANDED
+// hit (past the ward/invuln returns); regenStep banks nothing while the
+// delay runs, so a fresh hit restarts it.
+// Dead is dead: regen never raises health from the death state (dead,
+// or hp <= 0) -- the death band and Joy's rescue stand untouched.
+// Pure (no DOM, no clock): the caller supplies the clock and dt.
+const REGEN_DELAY_MS = 6000;          // DERIVED (EE 5330), not Will's ruling
+const REGEN_STEP_MS = 4000;           // DERIVED (EE 5330), not Will's ruling
+const REGEN_STEP_MS_HARDCORE = 8000;  // DERIVED (EE 5330), not Will's ruling
+const REGEN_DT_CAP_MS = 250;          // one frame never banks more than this (tab return)
+function regenStep(s, nowMs, dtMs, hardcore) {
+  const acc0 = Number(s.regenAcc) || 0;
+  if (s.dead || !(s.hp > 0) || !(s.hp < s.maxHp)) return { hp: s.hp, acc: 0 };
+  const since = nowMs - (Number.isFinite(s.lastHurtAt) ? s.lastHurtAt : -Infinity);
+  if (since < REGEN_DELAY_MS) return { hp: s.hp, acc: 0 };
+  const step = hardcore ? REGEN_STEP_MS_HARDCORE : REGEN_STEP_MS;
+  let acc = acc0 + Math.max(0, Math.min(REGEN_DT_CAP_MS, Number(dtMs) || 0));
+  let hp = s.hp;
+  while (acc >= step && hp < s.maxHp) { acc -= step; hp += 1; }
+  if (hp >= s.maxHp) acc = 0;
+  return { hp, acc };
+}
+// The glue: one call per frame from animate(). The health display is
+// the teacher -- the hearts and "HP x / y" move as health returns
+// (syncHud); no text, no toast.
+function regenTick(now, dt) {
+  const r = regenStep(state, now, dt * 1000, !!(identity && identity.hardcore));
+  state.regenAcc = r.acc;
+  if (r.hp !== state.hp) { state.hp = r.hp; syncHud(); }
+}
+
 let lastIncomingHit = null; // CX5-3: the last LANDED monster hit's author { id, kind, at } — recorded only past the ward/invuln early returns, at the hurtPlayer seam
 function hurtPlayer(amount, fromPos, why, author) {
   const now = performance.now();
@@ -90026,6 +90072,7 @@ function hurtPlayer(amount, fromPos, why, author) {
   }
   q2HurtSound(amount, fromPos, author); // Q2 (EE 2469): the hit taken sounds, past every gate above
   state.hp -= amount;
+  state.lastHurtAt = now;
   banterFire({ type: "hurt", hpFrac: state.hp / state.maxHp });
   state.invulnUntil = now + 1200;
   sfx.hurt();
@@ -100394,6 +100441,7 @@ function animate() {
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   if (!state.dead && !state.viewportLook) updatePlayer(dt);
+  if (!state.dead) regenTick(now, dt); // FIX-REGEN (EE 5330): automatic health regen (F-GAME-149), DERIVED delay/rate
   slidersPullStep(now); // F-GAME-136: the pull matures beside the passage (before the transit if/else — a statement between if and else would break the chain)
   if (state.transit) transitStep(now, dt); // EE 995: walking the passage
   else if (!state.dead) riftStep(now, dt);
