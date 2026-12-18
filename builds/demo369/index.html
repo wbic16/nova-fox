@@ -71682,12 +71682,17 @@ function toast(text, ms) {
   // A caller-passed duration always stands as passed.
   if (ms === undefined || ms === null) ms = critical ? 6500 : 4000;
   const isCorrection = typeof text === "string" && text.startsWith("Correction \u2014");
-  // G-again fix (EE 5371): a Correction announcement holds #comms for its
+  // G-again fix (EE 5371, reworked EE 5376): a Correction announcement holds
+  // #comms for a bounded 15 s hold window INDEPENDENT of its visible life
+  // (probe EE 5375: the overwriting guide toast lands AFTER the fade, when a
+  // visible-life-bounded hold is already dead; the fade timer must not clear
+  // the hold either). Only a critical beat (or a fresh Correction) supersedes
+  // it inside the window. Original EE 5371 note: a Correction announcement holds #comms for its
   // visible life \u2014 an ordinary toast never overwrites it; only a critical
   // beat (or a fresh Correction) supersedes it. The overwriter was the next
   // guide toast ("It is done."), landing ~5 s after the Correction while the
   // realm-shift check still had to read #comms (probe EE 5368\u20135371).
-  if (!critical && !isCorrection && toast._holdText && toast._lastText === toast._holdText && now < (toast._visibleUntil || 0)) return;
+  if (!critical && !isCorrection && toast._holdText && toast._lastText === toast._holdText && now < (toast._holdUntil || 0)) return;
   if (!critical && proseRefireBlocked(toast._lastText, toast._lastAt || 0, text, now)) return;
   if (!critical && proseDeferToast(now, banterShownAt, banterVisibleUntil)) {
     // Joy's line is in its first breath — the toast waits it out
@@ -71699,9 +71704,9 @@ function toast(text, ms) {
   el.textContent = text;
   el.style.opacity = "1";
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { el.style.opacity = "0"; toast._visibleUntil = 0; if (toast._holdText === text) toast._holdText = null; }, ms);
-  if (critical) toast._holdText = null;
-  if (isCorrection) toast._holdText = text;
+  toast._t = setTimeout(() => { el.style.opacity = "0"; toast._visibleUntil = 0; }, ms);
+  if (critical) { toast._holdText = null; toast._holdUntil = 0; }
+  if (isCorrection) { toast._holdText = text; toast._holdUntil = now + 15000; }
   toast._lastText = text;
   toast._lastAt = now;
   toast._visibleUntil = now + ms;
