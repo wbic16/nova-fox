@@ -7383,6 +7383,85 @@ function humNoteFoxAction(now = performance.now()) {
   if (!humEpisodeActive) { humEpisodeActive = true; humEpisodeActions = 0; humDanceFiredEpisode = false; humEpisodeNotes = 0; humNextNoteAt = 0; }
   humEpisodeActions++;
 }
+// ROW46-RUNTIME-BEGIN
+// ROW 46 (EE 4739): the Joy hum cue's own touch, scent and shape.
+// row46HumTouch is called in humTick on the line after the shipped
+// humTone line, only when that note is the episode's first (the cue's
+// own contact); it sounds ROW46_TOUCH through sfx.impactSound and
+// counts it in sfx.stats.r46TouchRows. row46StepHum rides animate():
+// while an episode sounds (humEpisodeActive, not hushed, at least one
+// note sung) it draws the ba2-46 hum mark into #bottombar, Joy's own
+// strip -- a ROUND mark (the joy recipe's family: border-radius 50%)
+// filled from its base by the frame's twelfths, the fill and ring glow
+// wearing S-GLIMMER through scentUiAccent at the <=0.35 cap, dataset
+// shapeFamily / shapeVerb / primitive / twelfths / scentClass, and a
+// short line "Joy hums · k/16"; when the episode ends or Joy is hushed
+// the mark is hidden. DOM is written only when the shown state
+// changes. Frames recorded in row46HumLast / row46TouchLast, exposed
+// by the humCue46 play hook. No hum note, budget, gate or phrase
+// timing is read back from the record.
+var row46HumLast = null, row46TouchLast = null, row46HumEl = null, row46HumKey = "";
+function row46HumTouch() {
+  const a = row46TouchResolve();
+  if (!a) return null;
+  row46TouchLast = a;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) {
+    sfx.stats.r46TouchRows = sfx.stats.r46TouchRows || {};
+    sfx.stats.r46TouchRows[a.row] = (sfx.stats.r46TouchRows[a.row] || 0) + 1;
+  }
+  return r;
+}
+function row46StepHum(now) {
+  const sounding = !!(humEpisodeActive && !humSilenced && humEpisodeNotes > 0);
+  const frame = sounding ? row46HumFrame(humEpisodeNotes) : null;
+  row46HumLast = frame;
+  const key = frame ? `${frame.twelfths}|${frame.notes}` : "off";
+  if (key === row46HumKey) return frame;
+  row46HumKey = key;
+  if (typeof document === "undefined") return frame;
+  const bar = typeof $ === "function" ? $("bottombar") : null;
+  if (!bar || !bar.appendChild) return frame;
+  let el = row46HumEl;
+  if (!el || el.parentNode !== bar) {
+    el = document.createElement("div");
+    el.className = "ba2-46";
+    el.style.cssText = "display:none;align-items:center;justify-content:center;gap:8px;pointer-events:none;color:#e8f6ff;font-size:12px;";
+    const g = document.createElement("div");
+    g.className = "ba2-46-glyph";
+    g.style.cssText = "position:relative;width:22px;height:22px;border-radius:50%;overflow:hidden;border:2px solid rgba(207,224,255,0.9);";
+    const f = document.createElement("div");
+    f.className = "ba2-46-fill";
+    f.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    g.appendChild(f);
+    el.appendChild(g);
+    const t = document.createElement("span");
+    t.className = "ba2-46-line";
+    el.appendChild(t);
+    bar.appendChild(el);
+    row46HumEl = el;
+  }
+  if (!frame) { el.style.display = "none"; return frame; }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
+  el.style.display = "flex";
+  el.dataset.row46scent = frame.scentClass;
+  const g = el.querySelector(".ba2-46-glyph");
+  if (g) {
+    g.dataset.shapeFamily = frame.family;
+    g.dataset.shapeVerb = frame.verb;
+    g.dataset.primitive = frame.primitive;
+    g.dataset.twelfths = String(frame.twelfths);
+    g.dataset.scentClass = frame.scentClass;
+    g.style.boxShadow = acc ? `0 0 6px ${acc}` : "";
+    const f = g.querySelector(".ba2-46-fill");
+    if (f) { if (acc) f.style.background = acc; f.style.height = `${Math.round(frame.fill * 100)}%`; }
+  }
+  const t = el.querySelector(".ba2-46-line");
+  if (t) t.textContent = `Joy hums · ${frame.notes}/${frame.cap}`;
+  return frame;
+}
+// ROW46-RUNTIME-END
 function humTick(now) {
   const sched = humPhraseStep(humActionTimes, now);
   if (!sched.active) { humEpisodeActive = false; return; }
@@ -7400,6 +7479,7 @@ function humTick(now) {
       toast("Joy is humming along with you, Fox \u2014 she does that when you move. Press Esc to hush her.", 6500);
     }
     sfx.humTone(humNoteHz(humNoteStep++), { peak: 0.06, decay: Math.max(0.25, sched.noteLengthMs / 1000) });
+    if (humEpisodeNotes === 0) row46HumTouch(); // ROW46 (EE 4739): the hum cue's own touch -- Joy takes up the fox's movement at the episode's first note
     humEpisodeNotes++; humSessionNotes++;
     humNextNoteAt = now + sched.spacingMs;
   }
@@ -10060,6 +10140,74 @@ function row44SandSettleFrame(cueAtMs, nowMs) {
     stage, twelfths, scale: twelfths / ROW44_STAGES, settled: stage === ROW44_STAGES, seamMs: ROW44_SETTLE_MS };
 }
 // ROW44SMTATI-END
+// ROW46TOSMTA-BEGIN
+// ---------- ROW 46 (EE 4739): F-GAME-87 Joy hum cue -- the missing
+// touch->sound (To), smell->colour (Sm) and taste->shape (Ta) legs.
+// Census (EE 3080, PACKET-3): Si the BEAT-dance and "Joy is humming
+// along" toasts; So sfx.humTone(humNoteHz(...)) in humTick; Ti
+// humPhraseStep (world.js) -- episodes start and end on the fox's
+// own action deltas. To: M4_ROWS[46] and M4B_ASSIGN[46] seam:null.
+// Sm, Ta: nothing.
+//   The cue's own stuff: Joy's recorded shape is the M6 "joy" recipe
+//   (Q4: octahedron core + torus ring, family ROUND -- "give, heal,
+//   carry"). Her core is an octahedron, a crystal's form, so the cue
+//   resolves CRYSTAL through the shipped tables (DERIVED):
+//   materialForBlockName("CRYSTAL") = M8 glimmer (touch),
+//   scentClassForBlock("CRYSTAL") = S-GLIMMER ("crystal, rift, small
+//   bright magic") (smell) -- touch and smell agree (the Row 75/26
+//   route). No new material, class or table row; hex only from
+//   SCENT_CLASSES; never a state-marked class.
+//   To -- the hum cue's own contact: the moment Joy takes up the
+//   fox's movement, i.e. the FIRST note of each sounding episode (the
+//   episode's start, which humPhraseStep owns). Own record ROW46_TOUCH
+//   (M8 / A7 pickup / 0.3, DERIVED: the lightest glimmer touch, under
+//   the glimmer seams' 0.4 -- a hum is softer than a crossing),
+//   counted in sfx.stats.r46TouchRows. M4_ROWS[46] / M4B_ASSIGN[46]
+//   stand seam:null -- their whys (no bubble-contact, nothing the fox
+//   touches) stay true for those passes; this is the row's own record
+//   (the Row 7 / 37 route).
+//   Ta -- the cue's shape is shapeRecipe("joy") itself (ROUND,
+//   octahedron-torus), and GROK-1C's FILL is the episode's own
+//   measure: notes sung this episode over HUM_EPISODE_NOTE_CAP (16),
+//   in twelfths -- the mark fills as the hum phrase builds and stands
+//   full when Joy rests for the episode.
+// Pure (no DOM, no clock): callers pass the episode facts.
+const ROW46_TOSMTA = { row: 46, legs: "To+Sm+Ta",
+  site: "the Joy hum cue in humTick: row46HumTouch sounds the glimmer touch at the first note of each sounding episode beside the shipped humTone line; row46StepHum in animate() draws the ba2-46 hum mark (ROUND joy recipe, FILL by notes over the episode cap, S-GLIMMER accent) in #bottombar while the hum sounds" };
+const ROW46_RECORD_BLOCK = "CRYSTAL"; // Joy's octahedron core: a crystal's form (DERIVED)
+const ROW46_NOTE_CAP = 16; // = world.js HUM_EPISODE_NOTE_CAP (PIN-R46-3 holds them equal); a literal so the carrier region evaluates with no world binding
+const ROW46_TOUCH = { row: 46, action: "A7", force: 0.3,
+  why: "DERIVED: the cue's own contact -- Joy taking up the fox's movement at an episode's first note; M8 glimmer through materialForBlockName(ROW46_RECORD_BLOCK), the same stuff the Sm leg smells; the lightest glimmer touch" };
+function row46HumMaterial() {
+  return materialForBlockName(ROW46_RECORD_BLOCK);
+}
+function row46HumScentClass() {
+  const cls = scentClassForBlock(ROW46_RECORD_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row46HumHex() {
+  const cls = row46HumScentClass();
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row46HumFrame(episodeNotes) {
+  const n = Number(episodeNotes);
+  if (!Number.isFinite(n) || n < 0) return null;
+  const rec = shapeRecipe("joy");
+  const cls = row46HumScentClass();
+  if (!rec || !rec.primitive || !cls) return null;
+  const notes = Math.min(ROW46_NOTE_CAP, Math.floor(n));
+  const twelfths = Math.round(notes * 12 / ROW46_NOTE_CAP);
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, appendages: rec.appendages.slice(),
+    notes, cap: ROW46_NOTE_CAP, twelfths, segments: 12, filledSegments: twelfths, fill: twelfths / 12,
+    scentClass: cls, hex: row46HumHex(), material: row46HumMaterial() };
+}
+function row46TouchResolve() {
+  const mat = row46HumMaterial();
+  if (!mat) return null;
+  const recipe = impactRecipe(mat, ROW46_TOUCH.action, ROW46_TOUCH.force, {});
+  return recipe ? { row: "46", material: mat, action: ROW46_TOUCH.action, force: ROW46_TOUCH.force, recipe } : null;
+}
+// ROW46TOSMTA-END
 
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
@@ -32168,6 +32316,7 @@ function animate() {
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row75StepGrid(now); // ROW75 (EE 4193): the landscape grid form's own step -- ages its session record's time line in the reserved strip
   row26StepIdentity(now); // ROW26 (EE 4736): the identity record renews itself -- steps the token's staged twelfths while the account section stands
+  row46StepHum(now); // ROW46 (EE 4739): the Joy hum cue mark -- ROUND, FILLs as the phrase builds, S-GLIMMER -- while the hum sounds
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
   row11StepPlate(now); // ROW11 (EE 4735): the intro plate's class glow rises in its own twelve stages across the card window
   row11StepPortrait(now); // ROW11 (EE 4193): repeated anchor at the composition seam -- ROW114's step rides beside the portrait step too (EE 4735 + EE 4193 adjacencies); row11StepPortrait is a pure render from the current time, idempotent within a frame
@@ -33825,6 +33974,7 @@ window.NOVA_FOX3 = {
   touchFormShape69: () => row69FormShapeLast || null, // ROW69 (EE 4193): the Ta frame -- ANGULAR FILL by the parts that stand, SHRINK on disengage, readable in play
   touchFormTime69: () => row69FormTimeLast || null, // ROW69 (EE 4193): the Ti frame -- the form's engagements' own session record, readable in play
   identity26: () => row26IdentityLast || null, // ROW26 (EE 4736): the identity token frame (S-GLIMMER, TURN by number, FILL by the EE renewal), readable in play
+  humCue46: () => ({ shape: row46HumLast || null, touch: row46TouchLast || null }), // ROW46 (EE 4739): the hum cue mark and its touch, readable in play
   gridShape75: () => row75GridShapeLast || null, // ROW75 (EE 4193): the So+To+Sm+Ta frame the last landscape/grid edge resolved, readable in play
   gridTime75: () => row75GridTimeLast || null, // ROW75 (EE 4193): the Ti frame -- the landscape grid form's own session record, readable in play
   touchFormVoice69: () => row69FormVoiceLast || null, // ROW69 (EE 4193): the So frame -- the last engage / disengage voice resolved, readable in play
