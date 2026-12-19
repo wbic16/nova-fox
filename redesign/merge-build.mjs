@@ -69,6 +69,23 @@ const cmpCoord = (a, b) => {
   for (let i = 0; i < 9; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
   return 0;
 };
+const isData = (c) =>
+  c[8] === 2 || c[8] === 3 || c.every((x) => x === 1);
+const esc = (txt) => {
+  let out = "";
+  for (const ch of txt) {
+    const o = ch.codePointAt(0);
+    if (ch === '"') out += '\\"';
+    else if (ch === "\\") out += "\\\\";
+    else if (ch === "\n") out += "\\n";
+    else if (ch === "\r") out += "\\r";
+    else if (ch === "\t") out += "\\t";
+    else if (o < 0x20 || o === 0x2028 || o === 0x2029)
+      out += "\\u" + o.toString(16).padStart(4, "0");
+    else out += ch;
+  }
+  return out;
+};
 const cstr = (c) =>
   `${c[0]}.${c[1]}.${c[2]}/${c[3]}.${c[4]}.${c[5]}/${c[6]}.${c[7]}.${c[8]}`;
 
@@ -99,10 +116,16 @@ const header =
 const chunks = [
   Buffer.from(header, "utf8"),
   Buffer.from(qmod, "utf8"),
+  Buffer.from("\nconst __NF_DATA__ = {};\n", "utf8"),
   Buffer.from("\n// === Components (nova-fox.phext, coordinate order) ===\n", "utf8"),
 ];
 for (const [k, v] of nonempty) {
-  chunks.push(Buffer.from(`\n// --- ${cstr(keyOf(k))} ---\n`, "utf8"), v);
+  const c = keyOf(k);
+  if (isData(c)) {
+    chunks.push(Buffer.from(`\n// --- ${cstr(c)} data ---\n__NF_DATA__["${cstr(c)}"] = "${esc(v.toString("utf8"))}";`, "utf8"));
+  } else {
+    chunks.push(Buffer.from(`\n// --- ${cstr(c)} ---\n`, "utf8"), v);
+  }
 }
 const mine = Buffer.concat(chunks);
 const canonical = readFileSync(join(HERE, "dist", "nova-fox-merged.js"));

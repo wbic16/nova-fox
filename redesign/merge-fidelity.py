@@ -11,7 +11,7 @@
 # duplicated body cannot mask a missing one. Any mismatch is loud: the
 # walk asserts every expected section header in order, so a body that
 # swallowed a header fails here instead of passing silently.
-import hashlib, pathlib, sys
+import hashlib, json, pathlib, sys
 from collections import Counter
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -36,6 +36,9 @@ def cstr(coord):
             ".".join(str(x) for x in coord[3:6]) + "/" +
             ".".join(str(x) for x in coord[6:]))
 
+def is_data(coord):
+    return coord[8] in (2, 3) or coord == (1,1,1,1,1,1,1,1,1)
+
 def main():
     blob = (REPO / "nova-fox.phext").read_bytes()
     nonempty = {k: v for k, v in explode(blob).items() if v}
@@ -48,14 +51,33 @@ def main():
     coords = sorted(nonempty)
     bodies = []
     for i, coord in enumerate(coords):
+        if is_data(coord):
+            hdr = f"\n// --- {cstr(coord)} data ---\n"
+            if not mono.startswith(hdr, pos):
+                print(f"FAIL body fidelity: data section header for {cstr(coord)} not at expected position {pos}")
+                return 1
+            start = pos + len(hdr)
+            prefix = f'__NF_DATA__["{cstr(coord)}"] = "'
+            if not mono.startswith(prefix, start):
+                print(f"FAIL body fidelity: data assignment for {cstr(coord)} not at expected position {start}")
+                return 1
+            vstart = start + len(prefix)
+            vend = mono.find('";', vstart)
+            if vend < 0:
+                print(f"FAIL body fidelity: data assignment for {cstr(coord)} unterminated")
+                return 1
+            bodies.append(json.loads('"' + mono[vstart:vend] + '"').encode())
+            pos = vend + 2
+            continue
         hdr = f"\n// --- {cstr(coord)} ---\n"
         if not mono.startswith(hdr, pos):
             print(f"FAIL body fidelity: section header for {cstr(coord)} not at expected position {pos}")
             return 1
         start = pos + len(hdr)
         if i + 1 < len(coords):
-            nhdr = f"\n// --- {cstr(coords[i + 1])} ---\n"
-            end = mono.find(nhdr, start)
+            ncoord = coords[i + 1]
+            nhdrs = [f"\n// --- {cstr(ncoord)} data ---\n"] if is_data(ncoord) else [f"\n// --- {cstr(ncoord)} ---\n"]
+            end = mono.find(nhdrs[0], start)
             if end < 0:
                 print(f"FAIL body fidelity: next section header ({cstr(coords[i + 1])}) not found after {cstr(coord)}")
                 return 1

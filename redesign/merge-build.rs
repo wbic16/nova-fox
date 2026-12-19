@@ -169,6 +169,28 @@ impl ScrollIter {
     }
 }
 
+fn is_data(coord: &[u32; 9]) -> bool {
+    coord[8] == 2 || coord[8] == 3 || coord.iter().all(|&x| x == 1)
+}
+fn esc(txt: &str) -> String {
+    let mut out = String::with_capacity(txt.len());
+    for ch in txt.chars() {
+        let o = ch as u32;
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            _ if o < 0x20 || o == 0x2028 || o == 0x2029 => {
+                out.push_str(&format!("\\u{:04x}", o));
+            }
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 fn fail(msg: &str) -> ! {
     eprintln!("merge-build.rs: {}", msg);
     exit(1);
@@ -273,6 +295,7 @@ fn main() {
     );
     emit(header.as_bytes(), &mut out, &mut mhash, &mut mbytes);
     emit(qmod.as_bytes(), &mut out, &mut mhash, &mut mbytes);
+    emit(b"\nconst __NF_DATA__ = {};\n", &mut out, &mut mhash, &mut mbytes);
     emit(b"\n// === Components (nova-fox.phext, coordinate order) ===\n", &mut out, &mut mhash, &mut mbytes);
     {
         let mut it = ScrollIter::new(&phext_path).unwrap_or_else(|_| fail("phext open pass2"));
@@ -284,8 +307,13 @@ fn main() {
                 "{}.{}.{}/{}.{}.{}/{}.{}.{}",
                 coord[0], coord[1], coord[2], coord[3], coord[4], coord[5], coord[6], coord[7], coord[8]
             );
-            emit(format!("\n// --- {} ---\n", cstr).as_bytes(), &mut out, &mut mhash, &mut mbytes);
-            emit(&body, &mut out, &mut mhash, &mut mbytes);
+            if is_data(&coord) {
+                let txt = String::from_utf8(body).unwrap_or_else(|_| fail("data scroll body is not UTF-8; F2 string-literal form cannot carry it"));
+                emit(format!("\n// --- {} data ---\n__NF_DATA__[\"{}\"] = \"{}\";", cstr, cstr, esc(&txt)).as_bytes(), &mut out, &mut mhash, &mut mbytes);
+            } else {
+                emit(format!("\n// --- {} ---\n", cstr).as_bytes(), &mut out, &mut mhash, &mut mbytes);
+                emit(&body, &mut out, &mut mhash, &mut mbytes);
+            }
         }
     }
     out.flush().unwrap_or_else(|_| fail("merged flush"));
