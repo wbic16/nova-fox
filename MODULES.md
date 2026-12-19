@@ -128,11 +128,11 @@ The grid: 10 families × 10 modules × 4 template methods = 400 methods. Each mo
 
 ## Generated from the phext (F6)
 
-Generated at EE 5617 by `redesign/docs-gen.py` from `nova-fox.phext` (SHA-256 `03efa99a2640029be924322d313dd97cbb635e9702706cea390541670d4719f0`). Every number below is recomputed from the phext on each run; recompute by running the generator.
+Generated at EE 5659 by `redesign/docs-gen.py` from `nova-fox.phext` (SHA-256 `213836bfd758ddca2aa170c412707225fef0fafbce80f5856d4dd744b9600042`). Every number below is recomputed from the phext on each run; recompute by running the generator.
 
-- Phext bytes: 2,886,662
+- Phext bytes: 2,886,680
 - Non-empty scrolls: 3,564
-- Body bytes (sum of non-empty scroll bodies): 2,845,033
+- Body bytes (sum of non-empty scroll bodies): 2,845,051
 - Kind census (D9): kind 1 = 3,244, kind 2 = 130, kind 3 = 130, kind 4 = 60
 - Module-index scrolls (kind 2): 130 - 85 modules, 45 sub-modules
 - Residue scrolls (kind 4, family 11): 60
