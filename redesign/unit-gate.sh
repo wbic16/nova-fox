@@ -39,6 +39,8 @@ node redesign/kernel-1.8-queues-test.mjs 2>&1 | tail -20
 node redesign/nf-core-wasm/nfstage5-test.mjs redesign/nf-core-wasm/nf_core_wasm.wasm nova-fox.phext "$EXPECTED" 2>&1 | tail -25
 # F8 cull shape leg (EE 5655): no per-frame allocation, no dist2 recompute in cull_batch.
 python3 redesign/nf-core-wasm/f8-cull-check.py
+# R2 CLF field leg (EE 5666): field storage + lamp/spark deposits, phase, decay - executed against the WASM.
+python3 redesign/nf-core-wasm/clf-field-check.py
 # F9 board escape leg (EE 5659): leaderboard name interpolations must pass through fkeyEsc.
 python3 redesign/f9-board-escape-check.py
 # F10 residue reconciliation leg (EE 5661): phext residue set == manifest, bodies == demo369 source slices, v2 dispositions recompute.

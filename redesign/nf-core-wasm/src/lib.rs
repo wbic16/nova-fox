@@ -301,6 +301,142 @@ pub extern "C" fn cull_batch(cx: f32, cy: f32, cz: f32, view_radius: f32) -> u32
     }
 }
 
+
+// ------------------------------------------------- D. CLF field (4.5)
+// Cultivated Light Field (renderer R2, queue 3.5): persistent field
+// storage + deposits behind the existing 4.5 names. A cell's light is
+// its phased baseline (the phasedLightFor / phasedAppliedLight seed
+// API: baseline selected by lightPhaseFor) plus a stored excess grown
+// by deposits (applyLamp lamps, sparksTrailLight sparks). Decay moves
+// the excess toward zero, so sampled light moves toward the phased
+// baseline and stops there. Sampling never mutates the field: a
+// zero-change frame is served entirely from stored light, and the
+// reuse counters below measure that (samples / stored-served).
+// All state is static, sized by FCAP x NPHASE; no allocation in any
+// field path (the F8 pattern). Nothing here fires at game start:
+// every entry point is called explicitly by an emitter or a sampler.
+pub const FCAP: usize = 256;
+pub const NPHASE: usize = 4;
+static mut CLF_CELL: [i32; FCAP] = [-1; FCAP];
+static mut CLF_BASE: [f32; FCAP * NPHASE] = [0.0; FCAP * NPHASE];
+static mut CLF_EXCESS: [f32; FCAP] = [0.0; FCAP];
+static mut CLF_NCELL: usize = 0;
+static mut CLF_SAMPLES: u64 = 0;
+static mut CLF_REUSE: u64 = 0;
+
+fn clf_find(cell: i32) -> Option<usize> {
+    unsafe {
+        for i in 0..CLF_NCELL { if CLF_CELL[i] == cell { return Some(i); } }
+        None
+    }
+}
+fn clf_slot(cell: i32) -> Option<usize> {
+    if let Some(i) = clf_find(cell) { return Some(i); }
+    unsafe {
+        if CLF_NCELL >= FCAP { return None; }
+        let i = CLF_NCELL;
+        CLF_CELL[i] = cell;
+        CLF_EXCESS[i] = 0.0;
+        for ph in 0..NPHASE { CLF_BASE[i * NPHASE + ph] = 0.0; }
+        CLF_NCELL += 1;
+        Some(i)
+    }
+}
+fn clf_base_at(i: usize, phase: u32) -> f32 {
+    let ph = (phase as usize) % NPHASE;
+    unsafe { CLF_BASE[i * NPHASE + ph] }
+}
+
+/// Clear the whole field (world build / test reset). Not a start hook.
+#[no_mangle]
+pub extern "C" fn clf_clear() {
+    unsafe {
+        CLF_CELL = [-1; FCAP];
+        CLF_BASE = [0.0; FCAP * NPHASE];
+        CLF_EXCESS = [0.0; FCAP];
+        CLF_NCELL = 0; CLF_SAMPLES = 0; CLF_REUSE = 0;
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn clf_cell_count() -> u32 { unsafe { CLF_NCELL as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_samples() -> u32 { unsafe { CLF_SAMPLES as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_reuse() -> u32 { unsafe { CLF_REUSE as u32 } }
+
+/// Set a cell's phased baseline (its phasedAppliedLight target for a
+/// phase). Returns the cell slot, or -1 when the field is full.
+#[no_mangle]
+pub extern "C" fn clf_set_baseline(cell: i32, phase: u32, value: f32) -> i32 {
+    match clf_slot(cell) {
+        Some(i) => { let ph = (phase as usize) % NPHASE; unsafe { CLF_BASE[i * NPHASE + ph] = value; } i as i32 }
+        None => -1,
+    }
+}
+
+/// The phased baseline alone for (cell, phase); 0 for an unknown cell.
+#[no_mangle]
+pub extern "C" fn clf_baseline(cell: i32, phase: u32) -> f32 {
+    match clf_find(cell) { Some(i) => clf_base_at(i, phase), None => 0.0 }
+}
+
+/// The stored excess for a cell; 0 for an unknown cell.
+#[no_mangle]
+pub extern "C" fn clf_excess(cell: i32) -> f32 {
+    match clf_find(cell) { Some(i) => unsafe { CLF_EXCESS[i] }, None => 0.0 }
+}
+
+fn clf_deposit(cell: i32, amount: f32) -> f32 {
+    if amount <= 0.0 { return clf_excess(cell); }
+    match clf_slot(cell) {
+        Some(i) => unsafe { CLF_EXCESS[i] += amount; CLF_EXCESS[i] },
+        None => 0.0,
+    }
+}
+
+/// Lamp deposit (applyLamp / lampIntensity behind the 4.5 names):
+/// grows the cell's stored light by amount; returns the new excess.
+#[no_mangle]
+pub extern "C" fn clf_deposit_lamp(cell: i32, amount: f32) -> f32 { clf_deposit(cell, amount) }
+
+/// Spark deposit (sparksTrailLight / sparkCastsLight): a spark grows
+/// the light of the cell it trails through; returns the new excess.
+#[no_mangle]
+pub extern "C" fn clf_deposit_spark(cell: i32, amount: f32) -> f32 { clf_deposit(cell, amount) }
+
+/// Sample the field: phased baseline for the given phase plus the
+/// stored excess. Sampling is read-only (zero-change zero-trace for
+/// the field itself) and is counted as reuse: the sample is served
+/// from stored light, never recomputed.
+#[no_mangle]
+pub extern "C" fn clf_sample(cell: i32, phase: u32) -> f32 {
+    unsafe { CLF_SAMPLES += 1; CLF_REUSE += 1; }
+    match clf_find(cell) {
+        Some(i) => clf_base_at(i, phase) + unsafe { CLF_EXCESS[i] },
+        None => 0.0,
+    }
+}
+
+/// Decay one cell toward its phased baseline by amount: the excess
+/// shrinks toward zero and clamps there, never overshooting the
+/// baseline. Returns the sampled light after decay.
+#[no_mangle]
+pub extern "C" fn clf_decay(cell: i32, phase: u32, amount: f32) -> f32 {
+    if amount > 0.0 {
+        if let Some(i) = clf_find(cell) {
+            unsafe {
+                CLF_EXCESS[i] -= amount;
+                if CLF_EXCESS[i] < 0.0 { CLF_EXCESS[i] = 0.0; }
+            }
+        }
+    }
+    match clf_find(cell) {
+        Some(i) => clf_base_at(i, phase) + unsafe { CLF_EXCESS[i] },
+        None => 0.0,
+    }
+}
+
 /// THE snapshot gate (4.1 Render Core): one crossing per frame.
 /// Steps the sim by frame_dt_ms, then culls and batches; the draw list is
 /// read back from draw_ptr()/draw_count(). Returns the draw count.
