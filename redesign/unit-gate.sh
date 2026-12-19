@@ -37,6 +37,8 @@ python3 redesign/merge-fidelity.py
 node redesign/merge-build.mjs
 node redesign/kernel-1.8-queues-test.mjs 2>&1 | tail -20
 node redesign/nf-core-wasm/nfstage5-test.mjs redesign/nf-core-wasm/nf_core_wasm.wasm nova-fox.phext "$EXPECTED" 2>&1 | tail -25
+# F8 cull shape leg (EE 5655): no per-frame allocation, no dist2 recompute in cull_batch.
+python3 redesign/nf-core-wasm/f8-cull-check.py
 # F6 doc-consistency leg (EE 5623): regenerate the F6-GENERATED block of
 # MODULES.md from nova-fox.phext in a scratch copy and compare against the
 # committed MODULES.md, normalizing only the "Generated at EE" stamp line
