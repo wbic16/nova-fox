@@ -159,6 +159,11 @@ static mut ALIVE: [u8; ECAP] = [0; ECAP];
 static mut NENT: usize = 0;
 // Draw list record: 8 f32 slots [id, x, y, z, radius, material, scent, dist]
 static mut DRAW: [f32; ECAP * 8] = [0.0; ECAP * 8];
+// F8 cull scratch (panel fix F8): the visible-index list and the per-entity
+// precomputed distance keys live in static memory, sized by ECAP. cull_batch
+// writes them in place; nothing in the cull path allocates per frame.
+static mut VIS: [usize; ECAP] = [0; ECAP];
+static mut DKEY: [f32; ECAP] = [0.0; ECAP];
 static mut NDRAW: usize = 0;
 
 // Step/Timing state (5.1 / 5.8): Rust owns the clock.
@@ -260,20 +265,27 @@ pub extern "C" fn advance(frame_dt_ms: f64) -> u32 {
 pub extern "C" fn cull_batch(cx: f32, cy: f32, cz: f32, view_radius: f32) -> u32 {
     unsafe {
         let r2 = view_radius * view_radius;
-        let mut vis: Vec<usize> = Vec::with_capacity(NENT);
+        // One distance computation per entity per cull: the key is stored
+        // in DKEY[i] and the entity index in the static VIS scratch buffer.
+        // No heap allocation in this path (F8; the per-frame Vec is gone).
+        let mut nvis = 0usize;
         for i in 0..NENT {
             if ALIVE[i] == 0 { continue; }
             let dx = POS[i * 3] - cx;
             let dy = POS[i * 3 + 1] - cy;
             let dz = POS[i * 3 + 2] - cz;
-            if dx * dx + dy * dy + dz * dz <= r2 { vis.push(i); }
+            let d2 = dx * dx + dy * dy + dz * dz;
+            if d2 <= r2 { DKEY[i] = d2; VIS[nvis] = i; nvis += 1; }
         }
+        // Sort on the precomputed keys only: no distance recomputation in
+        // the comparator, and the DRAW fill reuses the same keys.
+        let vis = &mut VIS[..nvis];
         vis.sort_by(|&a, &b| {
             MAT[a].cmp(&MAT[b])
                 .then(SCENT[a].cmp(&SCENT[b]))
-                .then(dist2(a, cx, cy, cz).partial_cmp(&dist2(b, cx, cy, cz)).unwrap())
+                .then(DKEY[a].partial_cmp(&DKEY[b]).unwrap())
         });
-        NDRAW = vis.len();
+        NDRAW = nvis;
         for (k, &i) in vis.iter().enumerate() {
             let o = k * 8;
             DRAW[o] = i as f32;
@@ -283,18 +295,9 @@ pub extern "C" fn cull_batch(cx: f32, cy: f32, cz: f32, view_radius: f32) -> u32
             DRAW[o + 4] = RAD[i];
             DRAW[o + 5] = MAT[i] as f32;
             DRAW[o + 6] = SCENT[i] as f32;
-            DRAW[o + 7] = dist2(i, cx, cy, cz).sqrt();
+            DRAW[o + 7] = DKEY[i].sqrt();
         }
         NDRAW as u32
-    }
-}
-
-fn dist2(i: usize, cx: f32, cy: f32, cz: f32) -> f32 {
-    unsafe {
-        let dx = POS[i * 3] - cx;
-        let dy = POS[i * 3 + 1] - cy;
-        let dz = POS[i * 3 + 2] - cz;
-        dx * dx + dy * dy + dz * dz
     }
 }
 
