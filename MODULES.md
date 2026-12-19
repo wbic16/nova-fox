@@ -128,7 +128,7 @@ The grid: 10 families × 10 modules × 4 template methods = 400 methods. Each mo
 
 ## Generated from the phext (F6)
 
-Generated at EE 5659 by `redesign/docs-gen.py` from `nova-fox.phext` (SHA-256 `213836bfd758ddca2aa170c412707225fef0fafbce80f5856d4dd744b9600042`). Every number below is recomputed from the phext on each run; recompute by running the generator.
+Generated at EE 5662 by `redesign/docs-gen.py` from `nova-fox.phext` (SHA-256 `213836bfd758ddca2aa170c412707225fef0fafbce80f5856d4dd744b9600042`). Every number below is recomputed from the phext on each run; recompute by running the generator.
 
 - Phext bytes: 2,886,680
 - Non-empty scrolls: 3,564
@@ -286,7 +286,7 @@ Generated at EE 5659 by `redesign/docs-gen.py` from `nova-fox.phext` (SHA-256 `2
 
 ### Residue - family 11 (kind-4 scrolls)
 
-Family 11 holds 60 residue scrolls, counted from the current phext. The 36-vs-60 census reconciliation is panel fix F10, still open; this section does not claim that reconciliation.
+Family 11 holds 60 residue scrolls, counted from the current phext. Reconciled at EE 5661 (panel fix F10): the placement-v2 residue list (36 entries) records a different placement pass - 4 of its entries are residue here, 32 are placed in this phext, and the remaining 56 scrolls below were placed under v2's rules. The record of record is redesign/f10-residue-manifest.json; redesign/f10-residue-check.py enforces it in the unit gate.
 
 - `11.1.1/8.1.1/1.1.4` // RESIDUE — owner unresolved, not guessed into a module
 - `11.1.2/8.1.1/1.1.4` // RESIDUE — owner unresolved, not guessed into a module
