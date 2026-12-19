@@ -41,6 +41,8 @@ node redesign/nf-core-wasm/nfstage5-test.mjs redesign/nf-core-wasm/nf_core_wasm.
 python3 redesign/nf-core-wasm/f8-cull-check.py
 # R2 CLF field leg (EE 5666): field storage + lamp/spark deposits, phase, decay - executed against the WASM.
 python3 redesign/nf-core-wasm/clf-field-check.py
+# R3 CLF probe leg (EE 5668): probe tracer + bounded budget + bridge buffer - executed against the WASM.
+python3 redesign/nf-core-wasm/clf-probe-check.py
 # F9 board escape leg (EE 5659): leaderboard name interpolations must pass through fkeyEsc.
 python3 redesign/f9-board-escape-check.py
 # F10 residue reconciliation leg (EE 5661): phext residue set == manifest, bodies == demo369 source slices, v2 dispositions recompute.
