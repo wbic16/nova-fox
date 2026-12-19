@@ -37,4 +37,27 @@ python3 redesign/merge-fidelity.py
 node redesign/merge-build.mjs
 node redesign/kernel-1.8-queues-test.mjs 2>&1 | tail -20
 node redesign/nf-core-wasm/nfstage5-test.mjs redesign/nf-core-wasm/nf_core_wasm.wasm nova-fox.phext "$EXPECTED" 2>&1 | tail -25
+# F6 doc-consistency leg (EE 5623): regenerate the F6-GENERATED block of
+# MODULES.md from nova-fox.phext in a scratch copy and compare against the
+# committed MODULES.md, normalizing only the "Generated at EE" stamp line
+# (the one line docs-gen.py is allowed to change on a no-drift run).
+# Any other difference is doc-vs-phext drift and fails the gate loudly.
+# The committed tree is never mutated by this leg.
+NF_DOC_TMP=$(mktemp -d)
+mkdir -p "$NF_DOC_TMP/redesign"
+cp redesign/docs-gen.py "$NF_DOC_TMP/redesign/docs-gen.py"
+cp nova-fox.phext "$NF_DOC_TMP/nova-fox.phext"
+cp MODULES.md "$NF_DOC_TMP/MODULES.md"
+python3 "$NF_DOC_TMP/redesign/docs-gen.py" >/dev/null
+sed -E 's/Generated at EE [0-9]+/Generated at EE N/' MODULES.md > "$NF_DOC_TMP/committed.norm"
+sed -E 's/Generated at EE [0-9]+/Generated at EE N/' "$NF_DOC_TMP/MODULES.md" > "$NF_DOC_TMP/regen.norm"
+if cmp -s "$NF_DOC_TMP/committed.norm" "$NF_DOC_TMP/regen.norm"; then
+  echo "PASS doc consistency (MODULES.md generated block matches phext; EE stamp line normalized)"
+else
+  echo "FAIL doc consistency (MODULES.md drifted from phext; regenerate with redesign/docs-gen.py)"
+  diff "$NF_DOC_TMP/committed.norm" "$NF_DOC_TMP/regen.norm" | head -40
+  rm -rf "$NF_DOC_TMP"; exit 1
+fi
+rm -rf "$NF_DOC_TMP"
+
 echo "UNIT-GATE PASS"
