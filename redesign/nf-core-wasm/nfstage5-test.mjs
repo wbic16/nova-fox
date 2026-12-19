@@ -111,7 +111,8 @@ t('synthetic big phext exceeds the old 4,200,000 cap', big.length > 4200000, `by
 const brc = ex.in_reserve(big.length);
 t('in_reserve accepts >old-cap input', brc === 0, `rc=${brc}`);
 new Uint8Array(mem.buffer, ex.in_ptr(), big.length).set(big);
-t('big phext scroll_count = 7150', ex.scroll_count(big.length) === 7150, `got ${ex.scroll_count(big.length)}`);
+const bigExpected = expected * 2;
+t(`big phext scroll_count = ${bigExpected}`, ex.scroll_count(big.length) === bigExpected, `got ${ex.scroll_count(big.length)}`);
 cl = write(ex.coord_ptr(), '1.1.1/1.1.1/1.1.1');
 const bfl = ex.fetch_scroll(big.length, cl);
 const rfl = ex.fetch_scroll(real.length, cl);
