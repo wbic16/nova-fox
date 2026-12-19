@@ -41,6 +41,8 @@ node redesign/nf-core-wasm/nfstage5-test.mjs redesign/nf-core-wasm/nf_core_wasm.
 python3 redesign/nf-core-wasm/f8-cull-check.py
 # F9 board escape leg (EE 5659): leaderboard name interpolations must pass through fkeyEsc.
 python3 redesign/f9-board-escape-check.py
+# F10 residue reconciliation leg (EE 5661): phext residue set == manifest, bodies == demo369 source slices, v2 dispositions recompute.
+python3 redesign/f10-residue-check.py
 # F6 doc-consistency leg (EE 5623): regenerate the F6-GENERATED block of
 # MODULES.md from nova-fox.phext in a scratch copy and compare against the
 # committed MODULES.md, normalizing only the "Generated at EE" stamp line

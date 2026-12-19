@@ -9,10 +9,11 @@
 # Generated block: phext bytes / SHA-256 / non-empty scroll count /
 # body bytes, kind census (D9), per-family counts, the module-index
 # list (kind-2 scrolls, modules and sub-modules distinguished by D6),
-# and the family-11 residue list (kind-4 scrolls). The residue count is
-# presented as counted from the current phext; the 36-vs-60 census
-# reconciliation is panel fix F10, still open - this generator does
-# not claim it.
+# and the family-11 residue list (kind-4 scrolls). The 36-vs-60 census
+# gap was reconciled at EE 5661 (panel fix F10): the two lists record
+# two different placement passes - see redesign/f10-residue-manifest.json
+# and redesign/f10-residue-check.py, which enforces the reconciliation
+# in the unit gate.
 #
 # Deterministic: two runs over the same phext in the same EE produce
 # byte-identical MODULES.md. Paths are derived from this file's
@@ -91,8 +92,10 @@ def main():
     lines.append("### Residue - family 11 (kind-4 scrolls)")
     lines.append("")
     lines.append(f"Family 11 holds {len(residue):,} residue scrolls, counted from the current phext. "
-                 "The 36-vs-60 census reconciliation is panel fix F10, still open; this section "
-                 "does not claim that reconciliation.")
+                 "Reconciled at EE 5661 (panel fix F10): the placement-v2 residue list (36 entries) records a "
+                 "different placement pass - 4 of its entries are residue here, 32 are placed in this phext, "
+                 "and the remaining 56 scrolls below were placed under v2's rules. The record of record is "
+                 "redesign/f10-residue-manifest.json; redesign/f10-residue-check.py enforces it in the unit gate.")
     lines.append("")
     for coord, first in residue:
         lines.append(f"- `{cstr(coord)}` {first}")
