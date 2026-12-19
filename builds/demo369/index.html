@@ -79482,6 +79482,86 @@ function row29RescueFrame(startedAtMs, nowMs) {
     scentClass: cls, hex: row29RescueHex(), tint: cls ? SCENT_UI_ALPHA_MAX : 0 };
 }
 // ROW29SOSMTA-END
+// ROW30SOSMTA-BEGIN
+// ---------- ROW 30 (EE 4737): F-GAME-44 no dead zone in the
+// bubble -- the missing sound (So), smell->color (Sm) and
+// taste->shape (Ta) legs, at the bubble's own event: the
+// admission edge in syncMonsterMeshes where a body turns
+// engaged/aggro and m4bTouch(30) already sounds (To). Census
+// (PACKET-2, demo333): Si _monsterEnterable keeps the fox's cell
+// clear; To m4bTouch(30, {kind}) once per admission; Ti the
+// constraint on every pursuit move. Refused by the census as
+// INDIRECT and NOT used here: Row 56's aggro press
+// (m5Seam(56)) and the S-DANGER aggro lerp.
+//   The bubble's own surface is the cell it keeps clear: the
+//   fox's monster-grid cell (cellOfBlock, 2x2 blocks), the one
+//   cell _monsterEnterable refuses. Its own state is its
+//   pressure: how many admitted bodies stand at its edge (at
+//   most the cell's 8 neighbours -- the only cell refused is
+//   the fox's own).
+//   So -- the shipped held envelope A10 (M4's DERIVED E-HOLD:
+//   "the held material hums on past the contact") at admission:
+//   the bubble holds. Same material the To leg resolves for the
+//   admitted body (materialForKind, the M4B row 30 "ctxkind"
+//   rule), its own envelope and force keyed to the bubble's
+//   pressure (ROW30_SO_FORCE_BASE + STEP x (count-1)), counted
+//   in sfx.stats.bubbleAdmits30 (the Row 103 grammar: To A8 /
+//   So A10 on one material, each under its own counter).
+//   Sm -- scentClassFor(kind): what came into the bubble is
+//   what the bubble smells of. GROK-1B: touch and smell agree
+//   on what a thing is -- the To leg's material is the same
+//   kind's. Hex only from SCENT_CLASSES; S-DANGER (state-marked)
+//   refused. Drawn on the bubble's own surface (the cell outline
+//   on the ground) at the SCENT_UI_ALPHA_MAX cap, while any
+//   admitted body stands.
+//   Ta -- shapeRecipe("block") through the M6 resolver: the
+//   bubble is one cell held clear -- family ANGULAR (GROK-1C:
+//   hold, guard, measure), primitive cube (its footprint drawn).
+//   Verb FILL: the measure is the pressure, in twelfths of the
+//   8 neighbour cells (ceil(12 x n / 8)); drawn as the 12
+//   perimeter segments of the cell's square, the first twelfths
+//   lit, the rest faint.
+// Pure: no DOM, no THREE, no clock -- the caller supplies kind,
+// count and kit.
+const ROW30_SOSMTA = { row: 30, legs: "So+Sm+Ta",
+  site: "syncMonsterMeshes: the bubble's admission edge (a body turns engaged/aggro, beside m4bTouch(30)): row30BubbleAdmit sounds the bubble's held A10 voice (So) and row30StepBubble draws the fox's kept-clear cell outline in the admitted kind's class (Sm) as an ANGULAR block FILL of the bubble's pressure (Ta) while any admitted body stands" };
+const ROW30_NEIGHBOUR_CELLS = 8; // the cells around the fox's one refused cell: the bubble's whole edge
+const ROW30_SO_FORCE_BASE = 0.25, ROW30_SO_FORCE_STEP = 0.05; // DERIVED: a hold under the To touch's 0.4 at one body, rising to 0.6 at a full edge
+function row30BubbleScentClass(kind) {
+  const cls = scentClassFor(kind);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row30BubbleHex(kind) {
+  const cls = row30BubbleScentClass(kind);
+  return cls ? SCENT_CLASSES[cls].hex : null;
+}
+function row30BubbleTwelfths(count) {
+  const n = Math.floor(Number(count) || 0);
+  if (n <= 0) return 0;
+  return Math.min(12, Math.ceil(12 * Math.min(n, ROW30_NEIGHBOUR_CELLS) / ROW30_NEIGHBOUR_CELLS));
+}
+function row30BubbleFrame(kind, count) {
+  const twelfths = row30BubbleTwelfths(count);
+  if (!twelfths) return null;
+  const rec = shapeRecipe("block", {});
+  if (!rec) return null;
+  const cls = row30BubbleScentClass(kind);
+  return { row: 30, classId: "block", family: rec.family, primitive: rec.primitive, verb: "FILL",
+    count: Math.min(Math.floor(Number(count)), ROW30_NEIGHBOUR_CELLS), twelfths, segments: 12, fill: twelfths / 12,
+    kind: typeof kind === "string" ? kind : null, scentClass: cls, hex: row30BubbleHex(kind), alpha: cls ? SCENT_UI_ALPHA_MAX : 0 };
+}
+function playRow30Voice(kit, kind, count) {
+  if (!kit || typeof kit.impactSound !== "function") return null;
+  const n = Math.floor(Number(count) || 0);
+  if (n <= 0) return null;
+  const mat = materialForKind(kind);
+  if (!mat) return null;
+  const force = ROW30_SO_FORCE_BASE + ROW30_SO_FORCE_STEP * (Math.min(n, ROW30_NEIGHBOUR_CELLS) - 1);
+  const r = kit.impactSound(mat, "A10", force);
+  if (r && kit.stats && kit.ctx && !kit.muted) kit.stats.bubbleAdmits30 = (kit.stats.bubbleAdmits30 || 0) + 1;
+  return r;
+}
+// ROW30SOSMTA-END
 
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
@@ -90057,8 +90137,74 @@ function syncSmallOne(m, mesh, now, dt) {
   }
 }
 
+// ROW30-RUNTIME-BEGIN
+// ROW 30 (EE 4737): the bubble's own surface -- the fox's
+// kept-clear cell, drawn as its square outline on the ground (12
+// perimeter segments) in the admitted kind's class, lit to the
+// FILL of the bubble's pressure, while any admitted body stands.
+// row30BubbleAdmit rides the admission edge beside m4bTouch(30);
+// row30StepBubble rides syncMonsterMeshes each frame. Frames are
+// recorded in row30BubbleShapeLast (bubbleShape30 play hook).
+var row30BubbleShapeLast = null;
+let row30BubbleKind = null, row30BubbleMesh = null;
+function row30AdmittedCount() {
+  let n = 0;
+  for (const m of sub.monsters) {
+    if (m.alive && m.realmId === state.realm && (m.engaged || m.aggro) && m4bAdmitted.has(m.id)) n++;
+  }
+  return n;
+}
+function row30BubbleAdmit(kind) {
+  row30BubbleKind = kind;
+  const kit = typeof sfx !== "undefined" ? sfx : null;
+  return playRow30Voice(kit, kind, row30AdmittedCount());
+}
+function row30BuildBubbleMesh() {
+  const g = new THREE.Group();
+  const segs = [];
+  // clockwise from the north-west corner: 3 segments a side, each 2/3 of the cell's 2-block side
+  for (let side = 0; side < 4; side++) {
+    for (let k = 0; k < 3; k++) {
+      const t = -1 + (k + 0.5) * (2 / 3);
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.08),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+      if (side === 0) seg.position.set(t, 0, -1);
+      else if (side === 1) { seg.position.set(1, 0, t); seg.rotation.y = Math.PI / 2; }
+      else if (side === 2) seg.position.set(-t, 0, 1);
+      else { seg.position.set(-1, 0, -t); seg.rotation.y = Math.PI / 2; }
+      g.add(seg); segs.push(seg);
+    }
+  }
+  g.userData.segs = segs;
+  g.visible = false;
+  scene.add(g);
+  return g;
+}
+function row30StepBubble() {
+  const n = row30AdmittedCount();
+  const f = n > 0 ? row30BubbleFrame(row30BubbleKind, n) : null;
+  if (!f || f.hex === null) {
+    if (row30BubbleMesh) row30BubbleMesh.visible = false;
+    if (!f) row30BubbleKind = n > 0 ? row30BubbleKind : null;
+    return f;
+  }
+  if (!row30BubbleMesh) row30BubbleMesh = row30BuildBubbleMesh();
+  const cx = cellOfBlock(Math.floor(state.pos.x)), cz = cellOfBlock(Math.floor(state.pos.z));
+  row30BubbleMesh.position.set(cx * 2 + 1, Math.floor(state.pos.y - 1.01) + 1.04, cz * 2 + 1);
+  const segs = row30BubbleMesh.userData.segs;
+  for (let i = 0; i < segs.length; i++) {
+    segs[i].material.color.setHex(f.hex);
+    segs[i].material.opacity = i < f.twelfths ? f.alpha : f.alpha * 0.35; // lit to the FILL; the rest of the cell's edge faint
+  }
+  row30BubbleMesh.visible = true;
+  row30BubbleShapeLast = f;
+  return f;
+}
+// ROW30-RUNTIME-END
+
 function syncMonsterMeshes(dt) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
+  if (typeof row30StepBubble === "function") row30StepBubble(); // ROW30 (EE 4737): the bubble's kept-clear cell, drawn in the admitted kind's class as the FILL of its pressure (Sm+Ta)
   clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
   const seen = new Set();
   const barSeen = new Set(); // F-GAME-94: monsters whose HP bar stands this frame
@@ -90071,7 +90217,7 @@ function syncMonsterMeshes(dt) {
     if (typeof row56AggroFlip === "function") row56AggroFlip(m, typeof performance !== "undefined" ? performance.now() : 0); // ROW56 (EE 4000): the aggro flip answers in the aggroed kind's own scent class and its own silhouette frame (Sm+Ta) - apart from the shared S-DANGER heat; the recorder itself keeps the rising edge (its own seen set), so this line may run every frame // M5 (EE 2869) row 56 (F-GAME-93): the aggro flip has a voice - the press tick, once per flip
     { // M4b (EE 2876): row 30 — the bubble's edge is touched at admission (the engaged/aggro edge)
       const adm = !!(m.engaged || m.aggro);
-      if (adm && !m4bAdmitted.has(m.id)) { m4bAdmitted.add(m.id); m4bTouch(30, { kind: m.kind }); }
+      if (adm && !m4bAdmitted.has(m.id)) { m4bAdmitted.add(m.id); m4bTouch(30, { kind: m.kind }); if (typeof row30BubbleAdmit === "function") row30BubbleAdmit(m.kind); } // ROW30 (EE 4737): the bubble holds -- its own A10 voice at admission (So)
       else if (!adm && m4bAdmitted.has(m.id)) m4bAdmitted.delete(m.id);
     }
     if (syncHpBarSprite(m)) barSeen.add(m.id); // F-GAME-94: the bar follows the fight state, updated on the same frame the mesh syncs (strikes land through strikeMonster -> hp, read here)
@@ -104991,6 +105137,7 @@ window.NOVA_FOX3 = {
   musicShape7: () => row7MusicShapeLast || null, // ROW7 (EE 4173): the To+Sm+Ta frame the music transition last resolved, readable in play
   musicTouch7: () => row7MusicTouchLast || null, // ROW7 (EE 4730): the transition touch as last sounded (from, to, motion, force), readable in play
   joyRescue29: () => row29RescueShapeLast || null, // ROW29 (EE 4731): the Sm+Ta frame Joy's rescue pull last drew on her ring, readable in play
+  bubbleShape30: () => row30BubbleShapeLast || null, // ROW30 (EE 4737): the Sm+Ta frame the bubble's kept-clear cell last drew, readable in play
   flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame the flight last resolved, readable in play
   gateShape9: () => row9GateShapeLast || null, // ROW9 (EE 4732): the Sm+Ta frame the gate's opening last drew, readable in play
   gateStage9: () => row9GateStageLast || null, // ROW9 (EE 4732): the Ti frame -- the gate's staged opening, readable in play
