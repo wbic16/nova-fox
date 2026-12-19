@@ -45,6 +45,8 @@ python3 redesign/nf-core-wasm/clf-field-check.py
 python3 redesign/nf-core-wasm/clf-probe-check.py
 # R4 CLF cull/batch leg (EE 5670): field-aware cull on precomputed keys + field-cell batching - executed against the WASM.
 python3 redesign/nf-core-wasm/clf-cull-batch-check.py
+# R5 CLF sampling leg (EE 5673): materials + glass sample the field, 4.9 evidence - executed against the WASM.
+python3 redesign/nf-core-wasm/clf-sample-check.py
 # F9 board escape leg (EE 5659): leaderboard name interpolations must pass through fkeyEsc.
 python3 redesign/f9-board-escape-check.py
 # F10 residue reconciliation leg (EE 5661): phext residue set == manifest, bodies == demo369 source slices, v2 dispositions recompute.
