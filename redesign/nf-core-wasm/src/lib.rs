@@ -354,7 +354,7 @@ pub extern "C" fn clf_clear() {
         CLF_CELL = [-1; FCAP];
         CLF_BASE = [0.0; FCAP * NPHASE];
         CLF_EXCESS = [0.0; FCAP];
-        CLF_NCELL = 0; CLF_SAMPLES = 0; CLF_REUSE = 0; CLF_PROBE_BUDGET = CLF_PROBE_BUDGET_DEFAULT; CLF_PROBE_USED = 0; CLF_PROBE_TRACED = 0; CLF_PROBE_SKIPPED = 0; CLF_BRIDGE_N = 0; CLF_CULL_N = 0; CLF_KEPT = 0; CLF_CULLED = 0; CLF_BATCH_N = 0; CLF_BATCH_SAMPLES = 0; CLF_ECELL = [-1; ECAP];
+        CLF_NCELL = 0; CLF_SAMPLES = 0; CLF_REUSE = 0; CLF_PROBE_BUDGET = CLF_PROBE_BUDGET_DEFAULT; CLF_PROBE_USED = 0; CLF_PROBE_TRACED = 0; CLF_PROBE_SKIPPED = 0; CLF_BRIDGE_N = 0; CLF_CULL_N = 0; CLF_KEPT = 0; CLF_CULLED = 0; CLF_BATCH_N = 0; CLF_BATCH_SAMPLES = 0; CLF_ECELL = [-1; ECAP]; CLF_MAT_N = 0; CLF_SURF_SAMPLES = 0; CLF_SURF_TRACED_DELTA = 0; CLF_GLASS_FACTOR = 1.0;
     }
 }
 
@@ -702,6 +702,118 @@ pub extern "C" fn clf_batch_field(phase: u32) -> u32 {
         }
         CLF_BATCH_N as u32
     }
+}
+
+
+// ------------------------------------------------- G. CLF sampling surfaces + evidence (4.4/4.10/4.9)
+// Cultivated Light Field sampling surfaces (renderer R5, queue 3.5):
+// 4.4 Materials modulate sampled field light (materialForKind /
+// renderMaterials): a material kind registers one modulation factor
+// in the static registry below, and a surface sample samples the
+// field exactly once via clf_sample and returns the sampled light
+// times that factor. No material traces rays or computes its own
+// lighting. An unregistered kind is the identity (modulation 1.0).
+// 4.10 Glass & post: the glint (glassGlintFactor / glassGlintLevel)
+// samples the field exactly once per call and modulates the sampled
+// light by the glass factor; post never re-lights the frame.
+// 4.9 Visual Bar evidence: the evidence record takes the
+// visualBarEntry {verdict, evidence} shape as scalar accessors --
+// surface samples served, the field reuse counter they were served
+// from, the probe rays traced across sampling (measured as the
+// delta of the probe tracer counter around each sample; it is
+// zero), and a budget-honoured flag computed live from the probe
+// budget counters. Every value is measured from the actual
+// counters, never an asserted constant. All state is static; no
+// allocation in the sampling path. This section touches no draw
+// state: the drawn set is unchanged. Nothing here fires at game
+// start: every entry point is called explicitly by a surface.
+pub const CLF_MCAP: usize = 64;
+static mut CLF_MAT_KIND: [u32; CLF_MCAP] = [0; CLF_MCAP];
+static mut CLF_MAT_MOD: [f32; CLF_MCAP] = [1.0; CLF_MCAP];
+static mut CLF_MAT_N: usize = 0;
+static mut CLF_GLASS_FACTOR: f32 = 1.0;
+static mut CLF_SURF_SAMPLES: u64 = 0;
+static mut CLF_SURF_TRACED_DELTA: u64 = 0;
+
+fn clf_mat_find(kind: u32) -> Option<usize> {
+    unsafe { for i in 0..CLF_MAT_N { if CLF_MAT_KIND[i] == kind { return Some(i); } } }
+    None
+}
+
+/// Register (or re-register) a material kind with its modulation
+/// factor. Returns the registry slot, or -1 when the registry is
+/// full and the kind is new.
+#[no_mangle]
+pub extern "C" fn clf_register_material(kind: u32, modulation: f32) -> i32 {
+    if let Some(i) = clf_mat_find(kind) { unsafe { CLF_MAT_MOD[i] = modulation; } return i as i32; }
+    unsafe {
+        if CLF_MAT_N >= CLF_MCAP { return -1; }
+        let i = CLF_MAT_N;
+        CLF_MAT_KIND[i] = kind; CLF_MAT_MOD[i] = modulation; CLF_MAT_N += 1;
+        i as i32
+    }
+}
+#[no_mangle]
+pub extern "C" fn clf_material_count() -> u32 { unsafe { CLF_MAT_N as u32 } }
+
+/// The modulation factor for a kind; 1.0 (identity) when the kind
+/// is unregistered -- the named default.
+#[no_mangle]
+pub extern "C" fn clf_material_modulation(kind: u32) -> f32 {
+    match clf_mat_find(kind) { Some(i) => unsafe { CLF_MAT_MOD[i] }, None => 1.0 }
+}
+
+/// Material surface sample (4.4): sample the field once for
+/// (cell, phase) and return the sampled light modulated by the
+/// material kind's factor.
+#[no_mangle]
+pub extern "C" fn clf_sample_material(cell: i32, phase: u32, kind: u32) -> f32 {
+    let traced_before = unsafe { CLF_PROBE_TRACED };
+    let sampled = clf_sample(cell, phase);
+    unsafe { CLF_SURF_TRACED_DELTA += CLF_PROBE_TRACED - traced_before; CLF_SURF_SAMPLES += 1; }
+    sampled * clf_material_modulation(kind)
+}
+
+/// Set the glass glint factor (glassGlintFactor); returns it.
+#[no_mangle]
+pub extern "C" fn clf_set_glass_factor(factor: f32) -> f32 { unsafe { CLF_GLASS_FACTOR = factor; CLF_GLASS_FACTOR } }
+#[no_mangle]
+pub extern "C" fn clf_glass_factor() -> f32 { unsafe { CLF_GLASS_FACTOR } }
+
+/// Glass glint (4.10): sample the field once for (cell, phase) and
+/// return the sampled light modulated by the glass factor. Post
+/// does not re-light: this is the only field read in the glint.
+#[no_mangle]
+pub extern "C" fn clf_glass_glint(cell: i32, phase: u32) -> f32 {
+    let traced_before = unsafe { CLF_PROBE_TRACED };
+    let sampled = clf_sample(cell, phase);
+    unsafe { CLF_SURF_TRACED_DELTA += CLF_PROBE_TRACED - traced_before; CLF_SURF_SAMPLES += 1; }
+    sampled * unsafe { CLF_GLASS_FACTOR }
+}
+
+/// Evidence (4.9), visual-bar record shape as scalar accessors:
+/// surface samples served by sections 4.4/4.10.
+#[no_mangle]
+pub extern "C" fn clf_evidence_samples() -> u32 { unsafe { CLF_SURF_SAMPLES as u32 } }
+/// Evidence: the field reuse counter the surface samples were
+/// served from (reuse basis: clf_reuse over clf_samples).
+#[no_mangle]
+pub extern "C" fn clf_evidence_reuse() -> u32 { unsafe { CLF_REUSE as u32 } }
+/// Evidence: probe rays traced across all surface sampling,
+/// measured as the accumulated tracer-counter delta. Zero.
+#[no_mangle]
+pub extern "C" fn clf_evidence_traced_delta() -> u32 { unsafe { CLF_SURF_TRACED_DELTA as u32 } }
+/// Evidence: 1 when the probe budget is honoured (used <= budget),
+/// computed live from the probe counters; 0 otherwise.
+#[no_mangle]
+pub extern "C" fn clf_evidence_budget_honoured() -> u32 {
+    unsafe { if CLF_PROBE_USED <= CLF_PROBE_BUDGET { 1 } else { 0 } }
+}
+/// Evidence verdict (the visualBarEntry verdict leg): 1 when no
+/// surface sample traced a ray and the budget is honoured.
+#[no_mangle]
+pub extern "C" fn clf_evidence_verdict() -> u32 {
+    if clf_evidence_traced_delta() == 0 && clf_evidence_budget_honoured() == 1 { 1 } else { 0 }
 }
 
 /// THE snapshot gate (4.1 Render Core): one crossing per frame.
