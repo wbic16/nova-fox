@@ -1,0 +1,52 @@
+# Nova Fox complexity gate — thresholds
+# Copyright (c) Phext, Inc.
+#
+# Every trip line for redesign/complexity-gate.py lives in this one file.
+# These are settings, not measurements: the gate measures all values from
+# the artifacts at run time and compares against the lines drawn here.
+# Retune a line here and the gate's behaviour changes everywhere at once;
+# no other file is ever edited to move a threshold.
+
+module_trip_bytes = 52776
+#   2x the 26388 B grid average (100 modules, ~2.6 MB of placed code at
+#   redesign). A unit (module, or sub-module where a parent was split)
+#   past this line is split along its content seams.
+
+module_watch_bytes = 26388
+#   The grid average itself. Units past it are reported, not tripped:
+#   the watch list is where the next splits come from.
+
+function_trip_bytes = 30000
+#   One function past this line is a named rewrite candidate. A function
+#   this large has no internal seam a placement round can cut; it leaves
+#   only as a deliberate rewrite.
+
+abi_cap_bytes = 4200000
+#   The libphext WASM wrapper's fixed buffer (redesign/nf-core-wasm).
+#   The phext must fit through this buffer for every wrapper verb.
+
+abi_trip_percent = 80
+#   Occupancy of the ABI buffer that obliges the streaming/chunked ABI
+#   evolution before any further growth is landed.
+
+build_wall_trip_seconds = 5
+#   Merge build wall clock, measured live each run. The build is the
+#   feedback loop of every round; past 5 s it stops being one.
+
+build_rss_trip_bytes = 1073741824
+#   1 GiB. Peak merge-build RSS, projected to the growth target below,
+#   may not pass this line. A build that needs more memory than the
+#   machines doing the work can casually give is a build that breaks.
+
+build_target_multiplier = 100
+#   The standing shard factor. Growth is planned in x100 events, so the
+#   build is judged at x100 the current phext size, not at today's size.
+
+# Acknowledged single-function exceptions (metric 2).
+# An acknowledgement keeps a mega-function visible on every report as
+# TRIPPED-ACKNOWLEDGED; it never converts it into a PASS, and it expires
+# the moment the named rewrite lands (the function leaves the list by
+# leaving the phext, not by editing this file to forget it).
+# Format: exception_function = name@family.module
+exception_function = buildMonsterMesh@6.3
+exception_function = tick@5.8

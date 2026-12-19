@@ -2,7 +2,7 @@
 // Copyright (c) Phext, Inc.
 //
 // One WASM module, three parts:
-//   A. libphext wrapper — fixed-buffer ABI (extends the EE 5555 feasibility
+//   A. libphext wrapper — dynamic-buffer ABI (extends the EE 5555 feasibility
 //      wrapper, which had scroll_count + phext_index, with the remaining
 //      verbs: fetch, replace, insert, next_scroll).
 //   B. Step/Timing (modules 5.1 Step, 5.8 Timing) — Rust owns the clock:
@@ -18,87 +18,133 @@
 //   OUT   — result text written by Rust         (out_ptr)
 //   CBUF  — coordinate string, e.g. "1.1.1/1.1.1/1.1.1" (coord_ptr)
 //   SBUF  — scroll text argument for replace/insert     (scroll_ptr)
-// All verb signatures take explicit lengths and return the OUT byte length
-// (0 = result did not fit / error).
+// IN / OUT / SBUF are dynamically sized: JS calls in_reserve(n) /
+// scroll_reserve(n) before writing, the buffer grows to exactly n bytes,
+// and emit() grows OUT to exactly the result size. The bound is
+// libphext's MAX_PHEXT_BYTES (1 GB) — a limit, never an allocation.
+// Phext verbs return i32: >0 = OUT byte length, 0 = legitimately empty
+// result, <0 = error (see the ERR_* constants below). Nothing is
+// silently truncated.
 
 use libphext::phext;
 
 // ---------------------------------------------------------------- A. phext
-const CAP: usize = 4_200_000;
+// Error codes for the phext verbs (negative, mutually distinguishable):
+pub const ERR_INPUT_OVER_CAP: i32 = -1; // input length > MAX_PHEXT_BYTES
+pub const ERR_OUTPUT_OVER_CAP: i32 = -2; // result length > MAX_PHEXT_BYTES
+pub const ERR_INVALID_UTF8: i32 = -3; // input bytes are not valid UTF-8
+pub const ERR_NOT_RESERVED: i32 = -4; // length beyond the reserved buffer
+
 const CCAP: usize = 128;
-const SCAP: usize = 1_048_576;
-static mut IN: [u8; CAP] = [0; CAP];
-static mut OUT: [u8; CAP] = [0; CAP];
+static mut INBUF: Vec<u8> = Vec::new();
+static mut OUTBUF: Vec<u8> = Vec::new();
+static mut SBUF: Vec<u8> = Vec::new();
 static mut CBUF: [u8; CCAP] = [0; CCAP];
-static mut SBUF: [u8; SCAP] = [0; SCAP];
+
+fn reserve(buf: &mut Vec<u8>, len: usize) -> i32 {
+    if !phext::phext_within_cap(len) { return ERR_INPUT_OVER_CAP; }
+    buf.resize(len, 0);
+    0
+}
+
+/// Grow IN to exactly len bytes so JS can write the phext text at
+/// in_ptr(). Returns 0 on success, ERR_INPUT_OVER_CAP when len exceeds
+/// MAX_PHEXT_BYTES (refused before any allocation is attempted).
+#[no_mangle]
+pub extern "C" fn in_reserve(len: usize) -> i32 { unsafe { reserve(&mut INBUF, len) } }
+
+/// Grow SBUF to exactly len bytes for the scroll argument at
+/// scroll_ptr(). Same contract as in_reserve.
+#[no_mangle]
+pub extern "C" fn scroll_reserve(len: usize) -> i32 { unsafe { reserve(&mut SBUF, len) } }
+
+/// The library cap this ABI answers to: phext::MAX_PHEXT_BYTES.
+#[no_mangle]
+pub extern "C" fn max_phext_bytes() -> u32 { phext::MAX_PHEXT_BYTES as u32 }
 
 #[no_mangle]
-pub extern "C" fn in_ptr() -> *mut u8 { unsafe { IN.as_mut_ptr() } }
+pub extern "C" fn in_ptr() -> *mut u8 { unsafe { INBUF.as_mut_ptr() } }
 #[no_mangle]
-pub extern "C" fn out_ptr() -> *mut u8 { unsafe { OUT.as_mut_ptr() } }
+pub extern "C" fn out_ptr() -> *mut u8 { unsafe { OUTBUF.as_mut_ptr() } }
 #[no_mangle]
 pub extern "C" fn coord_ptr() -> *mut u8 { unsafe { CBUF.as_mut_ptr() } }
 #[no_mangle]
 pub extern "C" fn scroll_ptr() -> *mut u8 { unsafe { SBUF.as_mut_ptr() } }
 
-fn input(len: usize) -> String {
-    let n = len.min(CAP);
-    unsafe { String::from_utf8_lossy(&IN[..n]).into_owned() }
+fn buf_text(buf: &Vec<u8>, len: usize) -> Result<String, i32> {
+    if !phext::phext_within_cap(len) { return Err(ERR_INPUT_OVER_CAP); }
+    if len > buf.len() { return Err(ERR_NOT_RESERVED); }
+    String::from_utf8(buf[..len].to_vec()).map_err(|_| ERR_INVALID_UTF8)
 }
-fn coord_arg(len: usize) -> phext::Coordinate {
-    let n = len.min(CCAP);
-    let s = unsafe { String::from_utf8_lossy(&CBUF[..n]).into_owned() };
-    phext::to_coordinate(&s)
+fn input(len: usize) -> Result<String, i32> { unsafe { buf_text(&INBUF, len) } }
+fn scroll_arg(len: usize) -> Result<String, i32> { unsafe { buf_text(&SBUF, len) } }
+fn coord_arg(len: usize) -> Result<phext::Coordinate, i32> {
+    if len > CCAP { return Err(ERR_NOT_RESERVED); }
+    let s = unsafe { String::from_utf8(CBUF[..len].to_vec()).map_err(|_| ERR_INVALID_UTF8)? };
+    Ok(phext::to_coordinate(&s))
 }
-fn scroll_arg(len: usize) -> String {
-    let n = len.min(SCAP);
-    unsafe { String::from_utf8_lossy(&SBUF[..n]).into_owned() }
-}
-fn emit(s: &str) -> u32 {
+fn emit(s: &str) -> i32 {
     let b = s.as_bytes();
-    if b.len() > CAP { return 0; }
-    unsafe { OUT[..b.len()].copy_from_slice(b); }
-    b.len() as u32
+    if !phext::phext_within_cap(b.len()) { return ERR_OUTPUT_OVER_CAP; }
+    unsafe {
+        OUTBUF.resize(b.len(), 0);
+        OUTBUF[..b.len()].copy_from_slice(b);
+    }
+    b.len() as i32
 }
 
 /// Number of scrolls in the phext text in IN[..len].
+/// Returns the count, or a negative ERR_* code.
 #[no_mangle]
-pub extern "C" fn scroll_count(len: usize) -> u32 {
-    phext::phokenize(&input(len)).len() as u32
+pub extern "C" fn scroll_count(len: usize) -> i32 {
+    match input(len) {
+        Ok(text) => phext::phokenize(&text).len() as i32,
+        Err(e) => e,
+    }
 }
 
 /// Index of the phext text in IN[..len] -> OUT, returns byte length.
 #[no_mangle]
-pub extern "C" fn phext_index(len: usize) -> u32 {
-    emit(&phext::index(&input(len)))
+pub extern "C" fn phext_index(len: usize) -> i32 {
+    match input(len) {
+        Ok(text) => emit(&phext::index(&text)),
+        Err(e) => e,
+    }
 }
 
 /// fetch: scroll at CBUF coordinate -> OUT.
 #[no_mangle]
-pub extern "C" fn fetch_scroll(len: usize, clen: usize) -> u32 {
-    emit(&phext::fetch(&input(len), coord_arg(clen)))
+pub extern "C" fn fetch_scroll(len: usize, clen: usize) -> i32 {
+    let text = match input(len) { Ok(t) => t, Err(e) => return e };
+    let coord = match coord_arg(clen) { Ok(c) => c, Err(e) => return e };
+    emit(&phext::fetch(&text, coord))
 }
 
 /// replace: scroll at CBUF coordinate with SBUF text -> full phext in OUT.
 #[no_mangle]
-pub extern "C" fn replace_scroll(len: usize, clen: usize, slen: usize) -> u32 {
-    let text = input(len);
-    emit(&phext::replace(&text, coord_arg(clen), &scroll_arg(slen)))
+pub extern "C" fn replace_scroll(len: usize, clen: usize, slen: usize) -> i32 {
+    let text = match input(len) { Ok(t) => t, Err(e) => return e };
+    let coord = match coord_arg(clen) { Ok(c) => c, Err(e) => return e };
+    let scroll = match scroll_arg(slen) { Ok(s) => s, Err(e) => return e };
+    emit(&phext::replace(&text, coord, &scroll))
 }
 
 /// insert: SBUF text at CBUF coordinate -> full phext in OUT.
 #[no_mangle]
-pub extern "C" fn insert_scroll(len: usize, clen: usize, slen: usize) -> u32 {
-    let text = input(len);
-    emit(&phext::insert(text, coord_arg(clen), &scroll_arg(slen)))
+pub extern "C" fn insert_scroll(len: usize, clen: usize, slen: usize) -> i32 {
+    let text = match input(len) { Ok(t) => t, Err(e) => return e };
+    let coord = match coord_arg(clen) { Ok(c) => c, Err(e) => return e };
+    let scroll = match scroll_arg(slen) { Ok(s) => s, Err(e) => return e };
+    emit(&phext::insert(text, coord, &scroll))
 }
 
 /// next_scroll: first scroll at/after CBUF coordinate in IN text ->
 /// OUT as "<coordinate>\n<scroll text>".
 #[no_mangle]
-pub extern "C" fn next_scroll(len: usize, clen: usize) -> u32 {
-    let text = input(len);
-    let (ps, _next, _remaining) = phext::next_scroll(&text, coord_arg(clen));
+pub extern "C" fn next_scroll(len: usize, clen: usize) -> i32 {
+    let text = match input(len) { Ok(t) => t, Err(e) => return e };
+    let coord = match coord_arg(clen) { Ok(c) => c, Err(e) => return e };
+    let (ps, _next, _remaining) = phext::next_scroll(&text, coord);
     emit(&format!("{}\n{}", ps.coord.to_string(), ps.scroll))
 }
 
