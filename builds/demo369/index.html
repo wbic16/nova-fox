@@ -78954,6 +78954,7 @@ function sandMeltCue() {
   sandMeltCuesShown++;
   playBeat("BEAT-sandmelt");
   toast(BEAT_LINES["BEAT-sandmelt"], 4000);
+  row44SandCueFire(Date.now()); // ROW44 (EE 4738): the cue's own Sm+Ta+Ti -- the sand mark settles in its own twelve stages
 }
 
 // ExoSand XS-1 (F-GAME-77, EE 1588): the thermal field in play. The
@@ -81456,6 +81457,59 @@ function row26IdentityFrame(acct, nowMs, epochUnix, eeSeconds) {
     n: acct.n, id: acct.id, scentClass: cls, hex: row26IdentityHex(), renewal: ren };
 }
 // ROW26SMTATI-END
+// ROW44SMTATI-BEGIN
+// ---------- ROW 44 (EE 4738): F-GAME-86 sand-shaping cue -- the
+// missing smell->colour (Sm), taste->shape (Ta) and TIME (Ti)
+// legs. Census (EE 3080, PACKET-3): Si the BEAT-sandmelt toast;
+// So playBeat("BEAT-sandmelt"); To (thin) the shaping strike's
+// own impact at the cue's trigger sites (tryShapeStrike's struck
+// sandstone, tryChisel's shapedSand). Sm: sand's S-EARTH stood
+// only on row 111's placement glow and row 65's grain carrier --
+// other rows' surfaces; the cue wore no class. Ta: nothing in
+// the cue changed shape. Ti: only the generic toast expiry
+// (refused, DESIGN-M2-TIME 2.6) and the per-session cap (a
+// count).
+//   Sm -- the cue's subject is the block both trigger sites
+//   name, BLOCK.SANDSTONE: scentClassForBlock("SANDSTONE") =
+//   S-EARTH (GROK-1B: "dry soil, dust, ash"; BLOCK DIRT,
+//   SANDSTONE, ASH), hex from SCENT_CLASSES, state classes
+//   refused. Drawn on the cue's own mark beside the line.
+//   Ta -- the shaped sand is a block, and GROK-1C's block rule
+//   is "SHRINK for dug": shapeRecipe("block") -> ANGULAR /
+//   cube, verb SHRINK, its measure the sand still standing in
+//   twelfths. No sixth verb.
+//   Ti -- the cue's OWN settle: from the cue, twelve stages of
+//   ROW44_STAGE_MS 500 ms (ROW44_SETTLE_MS 6000, DERIVED: a
+//   named design value, one half-second per twelfth, longer than
+//   the line's own stand so the mark is not the toast's timer);
+//   stage n leaves (12 - n) twelfths, and the mark is gone at
+//   twelve. Stepped by row44StepSandCue in animate() -- never the
+//   toast expiry, never the cap.
+// Pure: callers supply the times.
+const ROW44_SMTATI = { row: 44, legs: "Sm+Ta+Ti",
+  site: "the sand-shaping cue itself: sandMeltCue (BEAT-sandmelt, fired by tryShapeStrike's struck sandstone and tryChisel's shapedSand) calls row44SandCueFire on the line after its toast; row44StepSandCue in animate() draws the sand44 mark beside #comms -- S-EARTH, the block cube shrinking twelfth by twelfth across ROW44_SETTLE_MS" };
+const ROW44_BLOCK = "SANDSTONE"; // the block both trigger sites name (BLOCK.SANDSTONE)
+const ROW44_STAGES = 12;
+const ROW44_STAGE_MS = 500;
+const ROW44_SETTLE_MS = ROW44_STAGES * ROW44_STAGE_MS; // DERIVED design value: 6000 ms, one half-second per twelfth
+function row44SandScentClass() {
+  const cls = scentClassForBlock(ROW44_BLOCK);
+  return cls && Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) && !SCENT_CLASSES[cls].state ? cls : null;
+}
+function row44SandSettleFrame(cueAtMs, nowMs) {
+  const at = Number(cueAtMs), now = Number(nowMs);
+  if (!Number.isFinite(at) || !(at > 0) || !Number.isFinite(now) || now < at) return null;
+  const cls = row44SandScentClass();
+  if (!cls) return null;
+  const rec = shapeRecipe("block");
+  if (!rec || !rec.primitive) return null;
+  const stage = Math.max(0, Math.min(ROW44_STAGES, Math.floor((now - at) / ROW44_STAGE_MS)));
+  const twelfths = ROW44_STAGES - stage;
+  return { verb: "SHRINK", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, block: ROW44_BLOCK,
+    stage, twelfths, scale: twelfths / ROW44_STAGES, settled: stage === ROW44_STAGES, seamMs: ROW44_SETTLE_MS };
+}
+// ROW44SMTATI-END
 
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
@@ -96956,6 +97010,59 @@ function row32SlopeDraw() { // ROW32: read the slope record as the panel's re-re
   return row32RenderSlope(surfaceRecipe("sloperecord", null), Array.isArray(ba2SlopeLog) ? ba2SlopeLog.slice() : []);
 }
 // ROW32-RUNTIME-END
+// ROW44-RUNTIME-BEGIN
+// ROW 44 (EE 4738): the sand-shaping cue's own mark.
+// row44SandCueFire is called from sandMeltCue on the line after
+// its toast (only when the cue actually fires -- past the
+// session cap it never runs); it opens the cue's settle
+// (row44SandCueAt). row44StepSandCue rides animate() beside
+// row69StepForm: while a settle stands it reads
+// row44SandSettleFrame and draws the sand44 mark in #bottombar
+// beside #comms -- a cube whose size is the SHRINK measure
+// (twelfths of sand still standing), filled and bordered in the
+// S-EARTH accent through scentUiAccent (<= 0.35); dataset
+// shapeFamily / shapeVerb / primitive / twelfths / scentClass /
+// stage. At the twelfth stage the mark is removed. Frame:
+// row44SandCueLast, hook sandCue44.
+var row44SandCueAt = null, row44SandCueLast, row44SandMark = null;
+function row44SandCueFire(nowMs) {
+  row44SandCueAt = Number.isFinite(Number(nowMs)) && Number(nowMs) > 0 ? Number(nowMs) : Date.now();
+  return row44StepSandCue(0);
+}
+function row44StepSandCue(now) {
+  if (row44SandCueAt === null) return null;
+  const f = row44SandSettleFrame(row44SandCueAt, Date.now());
+  row44SandCueLast = f;
+  if (typeof document === "undefined") return f;
+  const host = typeof $ === "function" ? $("bottombar") : null;
+  const comms = typeof $ === "function" ? $("comms") : null;
+  if (!f || f.settled) {
+    if (row44SandMark && row44SandMark.parentNode) row44SandMark.parentNode.removeChild(row44SandMark);
+    row44SandMark = null;
+    row44SandCueAt = null;
+    return f;
+  }
+  if (!host || !host.insertBefore) return f;
+  let m = row44SandMark;
+  if (!m || m.parentNode !== host) {
+    m = document.createElement("div");
+    m.className = "sand44-mark";
+    m.style.cssText = "width:18px;height:18px;margin:4px auto 0;pointer-events:none;border:1px solid transparent;";
+    host.insertBefore(m, comms && comms.parentNode === host ? comms.nextSibling : host.firstChild);
+    row44SandMark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  if (acc) { m.style.background = acc; m.style.borderColor = acc; }
+  m.style.transform = `scale(${f.scale})`;
+  m.dataset.shapeFamily = f.family;
+  m.dataset.shapeVerb = f.verb;
+  m.dataset.primitive = f.primitive;
+  m.dataset.twelfths = String(f.twelfths);
+  m.dataset.scentClass = f.scentClass;
+  m.dataset.stage = String(f.stage);
+  return f;
+}
+// ROW44-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -103518,6 +103625,7 @@ function animate() {
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
+  row44StepSandCue(now); // ROW44 (EE 4738): the sand-shaping cue's mark settles twelfth by twelfth
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -105155,6 +105263,7 @@ window.NOVA_FOX3 = {
   textScaleShape114: () => row114TextScaleShapeLast || null, // ROW114 (EE 4193): the Sm+Ta frame the last text-scale application resolved, readable in play
   textScaleTime114: () => row114TextScaleTimeLast || null, // ROW114 (EE 4193): the Ti frame -- the text scale's own applications record, readable in play
   slopeShape32: () => row32SlopeShapeLast || null, // ROW32 (EE 4729): the Sm+Ta frame the slope record last drew, readable in play
+  sandCue44: () => row44SandCueLast || null, // ROW44 (EE 4738): the sand-shaping cue's settle frame, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
