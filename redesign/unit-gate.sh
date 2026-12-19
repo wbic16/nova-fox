@@ -43,6 +43,8 @@ python3 redesign/nf-core-wasm/f8-cull-check.py
 python3 redesign/f9-board-escape-check.py
 # F10 residue reconciliation leg (EE 5661): phext residue set == manifest, bodies == demo369 source slices, v2 dispositions recompute.
 python3 redesign/f10-residue-check.py
+# Renderer design leg (EE 5663): the CLF design doc is grounded in the phext it cites.
+python3 redesign/renderer-design-check.py
 # F6 doc-consistency leg (EE 5623): regenerate the F6-GENERATED block of
 # MODULES.md from nova-fox.phext in a scratch copy and compare against the
 # committed MODULES.md, normalizing only the "Generated at EE" stamp line
