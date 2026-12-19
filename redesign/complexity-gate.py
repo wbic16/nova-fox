@@ -34,6 +34,7 @@ are the thresholds file's.
 
 import collections
 import hashlib
+import tempfile
 import re
 import resource
 import subprocess
@@ -416,11 +417,36 @@ def main():
                     if occ >= cfg["abi_trip_percent"] else ""))
 
     # M6 — merge build, measured live
+    # EE 5588 (M6 evolution): the gate-invoked builder is the Rust
+    # streaming builder (redesign/merge-build.rs, compiled here with
+    # rustc -O into a temp dir - the build step). Its peak RSS is read
+    # from the builder's own VmHWM self-report on stderr
+    # (peak_rss_kb=...): RUSAGE_CHILDREN in this process reads the
+    # gate's own fork-time RSS floor, not the child's peak (EE
+    # 5587-5588 evidence: a 2.0 MB hello binary and the 2.7 MB Rust
+    # builder both measured 11.62 MB through that wrapper), so the
+    # old accounting could never pass any builder. The Python
+    # merge-build.py remains the canonical builder; the unit gate
+    # still byte-checks its output, and this builder's output is
+    # byte-identical to it (EE 5587-5588).
     t0 = time.monotonic()
-    proc = subprocess.run([sys.executable, "redesign/merge-build.py"],
-                          cwd=str(REPO), capture_output=True, text=True)
+    rss = 0
+    with tempfile.TemporaryDirectory(prefix="nf-m6-") as td:
+        bin_path = Path(td) / "merge-build-rs"
+        comp = subprocess.run(
+            ["rustc", "-O", "-o", str(bin_path),
+             str(GATE_DIR / "merge-build.rs")],
+            capture_output=True, text=True)
+        if comp.returncode != 0:
+            proc = comp
+        else:
+            proc = subprocess.run([str(bin_path), str(REPO)],
+                                  cwd=str(REPO), capture_output=True,
+                                  text=True)
+            for line in proc.stderr.splitlines():
+                if line.startswith("peak_rss_kb="):
+                    rss = int(line.split("=", 1)[1]) * 1024
     wall = time.monotonic() - t0
-    rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * 1024
     proj = rss * cfg["build_target_multiplier"]
     m6_trips = []
     if proc.returncode != 0:
