@@ -26482,13 +26482,29 @@ flickerShiftSide	1320a72d56d971c7	world.js	344886	126
 family 7dae1d7ca130 x6: <arrow@1718190>, <arrow@1718222>, <arrow@1718249>, <arrow@1722859>, run, run
 # 5.8.5 World Tick — sub-module of 5.8 Timing, family 5 SIMULATION
 Parent: 5.8 Timing · Breakdown round EE 5578 (Will's order 2026-12-19): the overloaded parent was split along content seams; bodies moved, none altered.
-Siblings: 5.8.1 Transit (12,341 B) · 5.8.2 Actor Ticks (16,415 B) · 5.8.3 System Ticks (17,615 B) · 5.8.4 Tick Tables & Glue (5,331 B) · 5.8.5 World Tick (33,938 B)
-Components: 1
+Siblings: 5.8.1 Transit (12,341 B) · 5.8.2 Actor Ticks (16,415 B) · 5.8.3 System Ticks (17,615 B) · 5.8.4 Tick Tables & Glue (5,331 B) · 5.8.5 World Tick (34,895 B)
+Components: 8
 
-1. tick — world.js@216648 (method, 33938 B, stamp ab94ad46b43a0d51)
+1. tick — world.js@216648 (method, 1521 B, stamp c2c60ece182168d1)
+2. tickWorldActiveScrolls — world.js@217866 (decl, 1626 B, stamp 44927f3086dd3e7f)
+3. tickWorldLife — world.js@219403 (decl, 1357 B, stamp 57a220cf4263bf56)
+4. tickWorldGrowth — world.js@220704 (decl, 2156 B, stamp 17ca7b68e68bd391)
+5. tickWorldMonsterPrelude — world.js@222794 (decl, 3287 B, stamp 4ef9af15860dd19a)
+6. tickWorldMonsters — world.js@225967 (decl, 19392 B, stamp c7fd55eaf1aebb6c)
+7. tickWorldSpawn — world.js@245281 (decl, 3047 B, stamp 068a0a69474092cb)
+8. tickWorldReap — world.js@248260 (decl, 2509 B, stamp a692caf20f93d7e4)
+
+Mega rewrite #2 (EE 5700): tick split into smol single-purpose helpers, behaviour identical; every non-blank line of the original body preserved verbatim in the union of the components above.
 # 5.8.5 data scroll — instance table (sub-module of 5.8 Timing)
 
-tick	ab94ad46b43a0d51	world.js	216648	33938
+tick	c2c60ece182168d1	world.js	216648	1521
+tickWorldActiveScrolls	44927f3086dd3e7f	world.js	217866	1626
+tickWorldLife	57a220cf4263bf56	world.js	219403	1357
+tickWorldGrowth	17ca7b68e68bd391	world.js	220704	2156
+tickWorldMonsterPrelude	4ef9af15860dd19a	world.js	222794	3287
+tickWorldMonsters	c7fd55eaf1aebb6c	world.js	225967	19392
+tickWorldSpawn	068a0a69474092cb	world.js	245281	3047
+tickWorldReap	a692caf20f93d7e4	world.js	248260	2509
 // nova-fox component transitPitchFor
 // module 5.8.1 Transit · parent 5.8 Timing · slot 1 · placed by breakdown-ee5578
 // source game3.js@66408 kind=decl bytes=141 stamp=c27dce72ec3a0a8a exact=c20ae265d2996cb1
@@ -27699,8 +27715,8 @@ function flickerShiftSide(clock, snared) {
   return Math.floor((clock || 0) / flickerCycleTicks(snared)) % 2 === 0 ? 1 : -1;
 }
 // nova-fox component tick
-// module 5.8.5 World Tick · parent 5.8 Timing · slot 68 · placed by breakdown-ee5578
-// source world.js@216648 kind=method bytes=33938 stamp=ab94ad46b43a0d51 exact=cbee7c9216512683
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 68 · placed by mega2-ee5700
+// source world.js@216648 kind=method bytes=1521 stamp=c2c60ece182168d1 exact=5e4567adc3d0c037
 
 
   // --- physics tick ------------------------------------------------------
@@ -27723,6 +27739,20 @@ function flickerShiftSide(clock, snared) {
   // With no player (tests, tools), every scroll steps, as before.
   tick(player) {
     this.tickCount++;
+    const ctx = { player };
+    tickWorldActiveScrolls.call(this, ctx);
+    tickWorldLife.call(this, ctx);
+    tickWorldGrowth.call(this, ctx);
+    tickWorldMonsterPrelude.call(this, ctx);
+    tickWorldMonsters.call(this, ctx);
+    tickWorldSpawn.call(this, ctx);
+    tickWorldReap.call(this, ctx);
+  }
+// nova-fox component tickWorldActiveScrolls
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 69 · placed by mega2-ee5700
+// source world.js@217866 kind=decl bytes=1626 stamp=44927f3086dd3e7f exact=d89de51cf20be90e
+function tickWorldActiveScrolls(ctx) {
+  const player = ctx.player;
     let live = [...this.scrolls.values()];
     if (player) {
       const psx = scrollOfBlock(player.bx), psy = scrollOfBlock(player.bz);
@@ -27762,6 +27792,13 @@ function flickerShiftSide(clock, snared) {
       }
       live = active;
     }
+  ctx.live = live;
+}
+// nova-fox component tickWorldLife
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 70 · placed by mega2-ee5700
+// source world.js@219403 kind=decl bytes=1357 stamp=57a220cf4263bf56 exact=8f6c3424201409f1
+function tickWorldLife(ctx) {
+  const { live } = ctx;
     // Life, coupled. Snapshot the stepping grids first so every
     // active scroll steps from the same instant; a sleeping
     // neighbor's border reads its last state.
@@ -27792,6 +27829,12 @@ function flickerShiftSide(clock, snared) {
       }
       s.grid = next;
     }
+}
+// nova-fox component tickWorldGrowth
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 71 · placed by mega2-ee5700
+// source world.js@220704 kind=decl bytes=2156 stamp=17ca7b68e68bd391 exact=e95e66b4b9e265df
+function tickWorldGrowth(ctx) {
+  const { player, live } = ctx;
     const pcxG = player ? cellOfBlock(player.bx) : 0;
     const pcyG = player ? cellOfBlock(player.bz) : 0;
     // Growth: the accelerator, not the switch (feedback #6). Every
@@ -27831,6 +27874,12 @@ function flickerShiftSide(clock, snared) {
         }
       }
     }
+}
+// nova-fox component tickWorldMonsterPrelude
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 72 · placed by mega2-ee5700
+// source world.js@222794 kind=decl bytes=3287 stamp=4ef9af15860dd19a exact=fb4eaa944148f5c0
+function tickWorldMonsterPrelude(ctx) {
+  const { player } = ctx;
     // Monsters. A thing of the dark hunts the ground it haunts —
     // and only that ground. (Playtest 1, 2026-11-22: homing had no
     // range limit and nothing ever despawned, so every scroll a
@@ -27889,6 +27938,14 @@ function flickerShiftSide(clock, snared) {
         : { x: 0, y: 0 };
       this._playerCell = { x: pvx, y: pvy };
     }
+  ctx.guardOn = guardOn;
+  ctx.speed = speed;
+}
+// nova-fox component tickWorldMonsters
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 73 · placed by mega2-ee5700
+// source world.js@225967 kind=decl bytes=19392 stamp=c7fd55eaf1aebb6c exact=cceadb3022a50923
+function tickWorldMonsters(ctx) {
+  const { player, guardOn, speed } = ctx;
     for (const m of this.monsters) {
       if (!m.alive) continue;
       if ((m.strikeFlinchTicks || 0) > 0) m.strikeFlinchTicks--; // F-GAME-95: the reaction timer counts down for EVERY kind (incl. the wisp and the guardian, which the loop below treats specially) — visual only, no motion reads it
@@ -28162,6 +28219,12 @@ function flickerShiftSide(clock, snared) {
       // flinch costs it movement above, not time.)
       if ((m.engaged || m.aggro) && !heldOff && !guardOn) this._fightTick(m, pcx, pcy);
     }
+}
+// nova-fox component tickWorldSpawn
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 74 · placed by mega2-ee5700
+// source world.js@245281 kind=decl bytes=3047 stamp=068a0a69474092cb exact=df3066b0c617e0cd
+function tickWorldSpawn(ctx) {
+  const { player, guardOn } = ctx;
     // EE 995 (item 9): things of the dark also RISE at random
     // intervals while the fox walks a realm — not only when a
     // scroll is first opened. The wait is drawn fresh each time
@@ -28202,6 +28265,12 @@ function flickerShiftSide(clock, snared) {
         }
       }
     }
+}
+// nova-fox component tickWorldReap
+// module 5.8.5 World Tick · parent 5.8 Timing · slot 75 · placed by mega2-ee5700
+// source world.js@248260 kind=decl bytes=2509 stamp=a692caf20f93d7e4 exact=4f927ee294f68b47
+function tickWorldReap(ctx) {
+  const { player } = ctx;
     // Despawn and reaping (v5, feedback #1).
     if (this.monsters.length) {
       const psx = player ? scrollOfBlock(player.bx) : 0;
@@ -28242,9 +28311,7 @@ function flickerShiftSide(clock, snared) {
       }
       this.monsters = kept;
     }
-  }
-
-  
+}
 # 5.9 Difficulty — family 5 SIMULATION
 Components: 12
 
