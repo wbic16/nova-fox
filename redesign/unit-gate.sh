@@ -51,6 +51,8 @@ python3 redesign/nf-core-wasm/clf-sample-check.py
 python3 redesign/f9-board-escape-check.py
 # F10 residue reconciliation leg (EE 5661): phext residue set == manifest, bodies == demo369 source slices, v2 dispositions recompute.
 python3 redesign/f10-residue-check.py
+# F12 skeleton-families leg (EE 5675): phext inscribed families == manifest, must-not-rise counter printed.
+python3 redesign/f12-skeleton-check.py
 # Renderer design leg (EE 5663): the CLF design doc is grounded in the phext it cites.
 python3 redesign/renderer-design-check.py
 # F6 doc-consistency leg (EE 5623): regenerate the F6-GENERATED block of
