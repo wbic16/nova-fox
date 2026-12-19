@@ -37,8 +37,6 @@ python3 redesign/merge-fidelity.py
 node redesign/merge-build.mjs
 node redesign/kernel-1.8-queues-test.mjs 2>&1 | tail -20
 node redesign/nf-core-wasm/nfstage5-test.mjs redesign/nf-core-wasm/nf_core_wasm.wasm nova-fox.phext "$EXPECTED" 2>&1 | tail -25
-echo "UNIT-GATE PASS"
-
 # F6 doc-consistency leg (EE 5623): regenerate the F6-GENERATED block of
 # MODULES.md from nova-fox.phext in a scratch copy and compare against the
 # committed MODULES.md, normalizing only the "Generated at EE" stamp line
@@ -61,3 +59,5 @@ else
   rm -rf "$NF_DOC_TMP"; exit 1
 fi
 rm -rf "$NF_DOC_TMP"
+
+echo "UNIT-GATE PASS"
