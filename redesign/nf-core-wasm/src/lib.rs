@@ -354,7 +354,7 @@ pub extern "C" fn clf_clear() {
         CLF_CELL = [-1; FCAP];
         CLF_BASE = [0.0; FCAP * NPHASE];
         CLF_EXCESS = [0.0; FCAP];
-        CLF_NCELL = 0; CLF_SAMPLES = 0; CLF_REUSE = 0;
+        CLF_NCELL = 0; CLF_SAMPLES = 0; CLF_REUSE = 0; CLF_PROBE_BUDGET = CLF_PROBE_BUDGET_DEFAULT; CLF_PROBE_USED = 0; CLF_PROBE_TRACED = 0; CLF_PROBE_SKIPPED = 0; CLF_BRIDGE_N = 0;
     }
 }
 
@@ -435,6 +435,102 @@ pub extern "C" fn clf_decay(cell: i32, phase: u32, amount: f32) -> f32 {
         Some(i) => clf_base_at(i, phase) + unsafe { CLF_EXCESS[i] },
         None => 0.0,
     }
+}
+
+
+// ------------------------------------------------- E. CLF probe (4.1/4.8)
+// Cultivated Light Field probe tracer + budget (renderer R3, queue
+// 3.5): sparse probe rays traced from an emitter into the persistent
+// CLF field (section D), only where light changes, under a bounded
+// ray budget. 4.1 Render Core owns the per-frame ray budget and the
+// staggered refresh: each clf_probe_set_budget call opens a new
+// frame window with a bounded allowance; a refresh slice is a trace
+// whose step count fits that window, and successive windows resume
+// wherever the caller directs them. 4.8 Three Bridge: traced cells
+// are written, in trace order, into a static bridge buffer (cell id
+// + sampled light) so the field crosses the three.js boundary as
+// data, not as per-object light objects; nothing recomputes behind
+// it. Falloff in this smallest faithful form is the caller's amount
+// deposited per visited cell (no occlusion model is claimed: the
+// phext names no occlusion component for the field, and none is
+// invented here). Zero-change zero-trace: a trace with no amount,
+// no steps, or no step deposits nothing, consumes no budget, and
+// traces no rays. Drawn set unchanged: no draw/cull path is touched.
+// All state is static; no allocation in the probe path (the F8
+// pattern). Nothing here fires at game start: every entry point is
+// called explicitly on a deposit, a phase change, or a refresh due.
+pub const CLF_PROBE_BUDGET_DEFAULT: u32 = 64;
+static mut CLF_PROBE_BUDGET: u32 = CLF_PROBE_BUDGET_DEFAULT;
+static mut CLF_PROBE_USED: u32 = 0;
+static mut CLF_PROBE_TRACED: u64 = 0;
+static mut CLF_PROBE_SKIPPED: u64 = 0;
+static mut CLF_BRIDGE_CELL: [i32; FCAP] = [-1; FCAP];
+static mut CLF_BRIDGE_LIGHT: [f32; FCAP] = [0.0; FCAP];
+static mut CLF_BRIDGE_N: usize = 0;
+
+/// Open a new frame window with this bounded ray budget; the used
+/// counter for the window resets. Returns the budget now in force.
+#[no_mangle]
+pub extern "C" fn clf_probe_set_budget(budget: u32) -> u32 {
+    unsafe { CLF_PROBE_BUDGET = budget; CLF_PROBE_USED = 0; CLF_PROBE_BUDGET }
+}
+#[no_mangle]
+pub extern "C" fn clf_probe_budget() -> u32 { unsafe { CLF_PROBE_BUDGET } }
+#[no_mangle]
+pub extern "C" fn clf_probe_used() -> u32 { unsafe { CLF_PROBE_USED } }
+#[no_mangle]
+pub extern "C" fn clf_probe_remaining() -> u32 { unsafe { CLF_PROBE_BUDGET - CLF_PROBE_USED } }
+#[no_mangle]
+pub extern "C" fn clf_probe_traced() -> u32 { unsafe { CLF_PROBE_TRACED as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_probe_skipped() -> u32 { unsafe { CLF_PROBE_SKIPPED as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_bridge_count() -> u32 { unsafe { CLF_BRIDGE_N as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_bridge_cell_at(idx: u32) -> i32 {
+    unsafe { if (idx as usize) < CLF_BRIDGE_N { CLF_BRIDGE_CELL[idx as usize] } else { -1 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_bridge_light_at(idx: u32) -> f32 {
+    unsafe { if (idx as usize) < CLF_BRIDGE_N { CLF_BRIDGE_LIGHT[idx as usize] } else { 0.0 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_bridge_clear() { unsafe { CLF_BRIDGE_N = 0; } }
+
+/// Trace one sparse probe ray from an emitter: visit cells
+/// start_cell, start_cell+step, start_cell+2*step, ... for at most
+/// steps cells, depositing amount into each visited cell's stored
+/// excess and appending each visited cell to the bridge buffer.
+/// Each visited cell costs one ray from the current window's budget;
+/// when the budget is exhausted the remaining steps are counted as
+/// skipped and are not traced. Returns the number of rays traced.
+#[no_mangle]
+pub extern "C" fn clf_probe_trace(start_cell: i32, step: i32, steps: u32, amount: f32) -> i32 {
+    if amount <= 0.0 || steps == 0 || step == 0 { return 0; }
+    let mut traced: i32 = 0;
+    for k in 0..steps {
+        unsafe {
+            if CLF_PROBE_USED >= CLF_PROBE_BUDGET {
+                CLF_PROBE_SKIPPED += (steps - k) as u64;
+                break;
+            }
+        }
+        let cell = start_cell + step * (k as i32);
+        let j = match clf_slot(cell) { Some(v) => v, None => break };
+        unsafe {
+            CLF_EXCESS[j] += amount;
+            CLF_PROBE_USED += 1;
+            CLF_PROBE_TRACED += 1;
+            if CLF_BRIDGE_N < FCAP {
+                let b = CLF_BRIDGE_N;
+                CLF_BRIDGE_CELL[b] = cell;
+                CLF_BRIDGE_LIGHT[b] = CLF_BASE[j * NPHASE] + CLF_EXCESS[j];
+                CLF_BRIDGE_N += 1;
+            }
+        }
+        traced += 1;
+    }
+    traced
 }
 
 /// THE snapshot gate (4.1 Render Core): one crossing per frame.
