@@ -354,7 +354,7 @@ pub extern "C" fn clf_clear() {
         CLF_CELL = [-1; FCAP];
         CLF_BASE = [0.0; FCAP * NPHASE];
         CLF_EXCESS = [0.0; FCAP];
-        CLF_NCELL = 0; CLF_SAMPLES = 0; CLF_REUSE = 0; CLF_PROBE_BUDGET = CLF_PROBE_BUDGET_DEFAULT; CLF_PROBE_USED = 0; CLF_PROBE_TRACED = 0; CLF_PROBE_SKIPPED = 0; CLF_BRIDGE_N = 0;
+        CLF_NCELL = 0; CLF_SAMPLES = 0; CLF_REUSE = 0; CLF_PROBE_BUDGET = CLF_PROBE_BUDGET_DEFAULT; CLF_PROBE_USED = 0; CLF_PROBE_TRACED = 0; CLF_PROBE_SKIPPED = 0; CLF_BRIDGE_N = 0; CLF_CULL_N = 0; CLF_KEPT = 0; CLF_CULLED = 0; CLF_BATCH_N = 0; CLF_BATCH_SAMPLES = 0; CLF_ECELL = [-1; ECAP];
     }
 }
 
@@ -531,6 +531,177 @@ pub extern "C" fn clf_probe_trace(start_cell: i32, step: i32, steps: u32, amount
         traced += 1;
     }
     traced
+}
+
+
+// ------------------------------------------------- F. CLF cull/batch (4.2/4.3)
+// Cultivated Light Field cull + batch (renderer R4, queue 3.5):
+// 4.2 Cull is field-aware culling on precomputed keys (the F8
+// pattern): each field cell's distance key from the view centre is
+// computed exactly once per cull, stored in the static CLF_CKEY
+// buffer, and reused by the ordering and the output fill. Cells
+// outside the view radius, and cells whose stored light at the
+// sampled phase is zero (their light cannot reach the view), are
+// culled from field work before any probe or draw work and counted
+// in CLF_CULLED; kept cells land in the static cull buffer ordered
+// near-to-far by their precomputed keys. 4.3 Batch groups the
+// current draw list (produced by cull_batch, section C) by field
+// cell and material: the caller assigns each entity a field cell
+// via clf_assign_cell, and a batch samples the field exactly once
+// (clf_sample), however many items it carries -- the measured
+// batch-sample counter CLF_BATCH_SAMPLES and the field's own
+// sample/reuse counters prove it. Drawn set unchanged: neither
+// the cull nor the batch mutates DRAW or NDRAW; cull_batch's
+// output is asserted byte-identical after both run. Zero-change
+// zero-trace: this section traces no rays at all, and the harness
+// asserts the probe tracer's counters do not move across a
+// cull+batch. All state is static; no allocation in the cull or
+// batch path (the F8 pattern). Nothing here fires at game start:
+// every entry point is called explicitly per frame by the caller.
+static mut CLF_ECELL: [i32; ECAP] = [-1; ECAP];
+static mut CLF_CKEY: [f32; FCAP] = [0.0; FCAP];
+static mut CLF_CVIS: [usize; FCAP] = [0; FCAP];
+static mut CLF_CULL_CELL: [i32; FCAP] = [-1; FCAP];
+static mut CLF_CULL_LIGHT: [f32; FCAP] = [0.0; FCAP];
+static mut CLF_CULL_N: usize = 0;
+static mut CLF_KEPT: u64 = 0;
+static mut CLF_CULLED: u64 = 0;
+static mut CLF_BATCH_CELL: [i32; ECAP] = [-1; ECAP];
+static mut CLF_BATCH_MAT: [u16; ECAP] = [0; ECAP];
+static mut CLF_BATCH_COUNT: [u32; ECAP] = [0; ECAP];
+static mut CLF_BATCH_LIGHT: [f32; ECAP] = [0.0; ECAP];
+static mut CLF_BATCH_N: usize = 0;
+static mut CLF_BATCH_SAMPLES: u64 = 0;
+
+/// Assign an entity (by index from spawn_entity) to a field cell.
+/// Returns the assigned cell, or -1 when the entity index is out
+/// of range. Unassigned entities keep cell -1.
+#[no_mangle]
+pub extern "C" fn clf_assign_cell(entity: u32, cell: i32) -> i32 {
+    unsafe {
+        if (entity as usize) >= NENT { return -1; }
+        CLF_ECELL[entity as usize] = cell;
+        cell
+    }
+}
+#[no_mangle]
+pub extern "C" fn clf_assigned_cell(entity: u32) -> i32 {
+    unsafe { if (entity as usize) < ECAP { CLF_ECELL[entity as usize] } else { -1 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_cull_count() -> u32 { unsafe { CLF_CULL_N as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_cull_cell_at(idx: u32) -> i32 {
+    unsafe { if (idx as usize) < CLF_CULL_N { CLF_CULL_CELL[idx as usize] } else { -1 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_cull_light_at(idx: u32) -> f32 {
+    unsafe { if (idx as usize) < CLF_CULL_N { CLF_CULL_LIGHT[idx as usize] } else { 0.0 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_kept_count() -> u32 { unsafe { CLF_KEPT as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_culled_count() -> u32 { unsafe { CLF_CULLED as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_batch_count() -> u32 { unsafe { CLF_BATCH_N as u32 } }
+#[no_mangle]
+pub extern "C" fn clf_batch_cell_at(idx: u32) -> i32 {
+    unsafe { if (idx as usize) < CLF_BATCH_N { CLF_BATCH_CELL[idx as usize] } else { -1 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_batch_material_at(idx: u32) -> u32 {
+    unsafe { if (idx as usize) < CLF_BATCH_N { CLF_BATCH_MAT[idx as usize] as u32 } else { 0 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_batch_items_at(idx: u32) -> u32 {
+    unsafe { if (idx as usize) < CLF_BATCH_N { CLF_BATCH_COUNT[idx as usize] } else { 0 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_batch_light_at(idx: u32) -> f32 {
+    unsafe { if (idx as usize) < CLF_BATCH_N { CLF_BATCH_LIGHT[idx as usize] } else { 0.0 } }
+}
+#[no_mangle]
+pub extern "C" fn clf_batch_samples() -> u32 { unsafe { CLF_BATCH_SAMPLES as u32 } }
+
+/// Field-aware cull (4.2): visit every registered field cell once,
+/// compute its distance key from centre_cell exactly once and store
+/// it in CLF_CKEY, keep the cells inside radius whose stored light
+/// at phase is non-zero, cull and count the rest, and write the
+/// kept cells into the cull buffer ordered near-to-far by the
+/// precomputed keys. Returns the kept count. Cell ids are the
+/// field's own 1-D stepped coordinate (the R3 probe tracer visits
+/// start, start+step, ...), so the view is a centre cell + radius
+/// in that same space. The entity draw list is not touched.
+#[no_mangle]
+pub extern "C" fn clf_cull_cells(centre_cell: i32, radius: u32, phase: u32) -> u32 {
+    unsafe {
+        CLF_CULL_N = 0;
+        let r2 = (radius as i64) * (radius as i64);
+        let mut nkept = 0usize;
+        for j in 0..CLF_NCELL {
+            let cell = CLF_CELL[j];
+            let d = (cell - centre_cell) as i64;
+            CLF_CKEY[j] = (d * d) as f32;
+            let light = CLF_BASE[j * NPHASE + ((phase as usize) % NPHASE)] + CLF_EXCESS[j];
+            let keep = (d * d) <= r2 && light > 0.0;
+            if keep {
+                CLF_CVIS[nkept] = j;
+                nkept += 1;
+                CLF_KEPT += 1;
+            } else {
+                CLF_CULLED += 1;
+            }
+        }
+        let kept = &mut CLF_CVIS[..nkept];
+        kept.sort_by(|&a, &b| CLF_CKEY[a].partial_cmp(&CLF_CKEY[b]).unwrap());
+        for (k, &j) in kept.iter().enumerate() {
+            CLF_CULL_CELL[k] = CLF_CELL[j];
+            CLF_CULL_LIGHT[k] = CLF_BASE[j * NPHASE + ((phase as usize) % NPHASE)] + CLF_EXCESS[j];
+        }
+        CLF_CULL_N = nkept;
+        nkept as u32
+    }
+}
+
+/// Field-cell batching (4.3): group the current draw list by
+/// (field cell, material), preserving first-appearance group order
+/// and draw order within a group. Each new batch with an assigned
+/// cell samples the field exactly once for the whole batch;
+/// unassigned items (cell -1) batch by material with light 0 and
+/// take no sample. Returns the batch count. DRAW is read, never
+/// written: the drawn set is unchanged.
+#[no_mangle]
+pub extern "C" fn clf_batch_field(phase: u32) -> u32 {
+    unsafe {
+        CLF_BATCH_N = 0;
+        for k in 0..NDRAW {
+            let o = k * 8;
+            let id = DRAW[o] as usize;
+            let mat = DRAW[o + 5] as u16;
+            let cell = if id < ECAP { CLF_ECELL[id] } else { -1 };
+            let mut found: Option<usize> = None;
+            for b in 0..CLF_BATCH_N {
+                if CLF_BATCH_CELL[b] == cell && CLF_BATCH_MAT[b] == mat { found = Some(b); break; }
+            }
+            match found {
+                Some(b) => { CLF_BATCH_COUNT[b] += 1; }
+                None => {
+                    if CLF_BATCH_N >= ECAP { break; }
+                    let b = CLF_BATCH_N;
+                    CLF_BATCH_CELL[b] = cell;
+                    CLF_BATCH_MAT[b] = mat;
+                    CLF_BATCH_COUNT[b] = 1;
+                    CLF_BATCH_LIGHT[b] = if cell >= 0 {
+                        let sampled = clf_sample(cell, phase);
+                        CLF_BATCH_SAMPLES += 1;
+                        sampled
+                    } else { 0.0 };
+                    CLF_BATCH_N += 1;
+                }
+            }
+        }
+        CLF_BATCH_N as u32
+    }
 }
 
 /// THE snapshot gate (4.1 Render Core): one crossing per frame.
