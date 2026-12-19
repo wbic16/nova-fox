@@ -81658,6 +81658,71 @@ function row46TouchResolve() {
   return recipe ? { row: "46", material: mat, action: ROW46_TOUCH.action, force: ROW46_TOUCH.force, recipe } : null;
 }
 // ROW46TOSMTA-END
+// ROW53TOTA-BEGIN
+// ---------- ROW 53 (EE 4740): Presence fix (other foxes present)
+// -- the missing touch->sound (To) and taste->shape (Ta) legs;
+// smell->colour (Sm) is NOT-LOCATED (below). Census (EE 3080,
+// PACKET-3): Si mpSyncMeshes builds the remote fox through
+// buildRemoteFoxMesh; So uiSound("preview") once per roster
+// message that joins (M5b row 53); Ti mpSampleAt's interpolated
+// motion + the glint fade. To: M4_ROWS[53] seam null -- "no
+// remote-fox landing event on the client". Ta: the remote mesh
+// carried no Q4/M6 recipe. Sm: no class on the remote mesh.
+//   The landing event: a remote fox LANDS in this fox's world
+//   the first time mpSyncMeshes stands its mesh at a sampled
+//   position (the mesh is built there, from the relay's first
+//   heard state) -- distinct from the roster join (a join with no
+//   state yet stands nothing) and from the So tick (one per
+//   roster message). row53Presence fires once per mesh at that
+//   moment; M4_ROWS[53] stays byte-identical (the Row 103/114
+//   route: the row's own block carries the touch, never a forced
+//   table seam).
+//   To -- the landing's own impact: the remote fox's own
+//   material through materialForKind("fox") (the fox's flesh --
+//   the kind:fox route of M4 rows 2/29/31), the shipped landing
+//   envelope A5, force 0.4; counted r53Landings. A connect's
+//   whole roster lands in one frame: one sound per frame, never
+//   one per fox (the So rule: an arrival moment sounds once).
+//   Ta -- another fox is a person: GROK-1C FIGURE, through the
+//   M6 resolver itself, shapeRecipe("figure", {id: name}) (the
+//   archetype keyed to that fox's name). Verb FILL: the presence
+//   settles as its states are heard -- one twelfth per state
+//   heard from that fox since it landed (the relay's state rides
+//   every MP_STATE_MS 100 ms), through shapeRecipe("credit",
+//   {twelfths}); full at twelve. Drawn on the remote fox's own
+//   mesh as the row53 figure sprite above its name.
+//   Sm -- NOT-LOCATED: GROK-1B has no fox or player row (its
+//   kind table names monsters; player-form stands outside the
+//   families), and flesh (M1) maps to no class in 1B's material
+//   line-up. Lending a class (row 2's form S-GLIMMER, the heal
+//   glint's heart) would be spillover; the same finding as the
+//   Row 11 fox plate (EE 4735). Named in the diagnosis.
+// Pure: callers supply the name and the count heard.
+const ROW53_TOTA = { row: 53, legs: "To+Ta",
+  site: "the remote fox's landing in this fox's world: mpSyncMeshes stands a new remote mesh at its first heard position (buildRemoteFoxMesh) and row53Presence fires on the line after -- the landing's impact once, then the row53 figure sprite on the mesh filling one twelfth per state heard" };
+const ROW53_TOUCH = { row: 53, kind: "fox", action: "A5", force: 0.4,
+  why: "DERIVED: a fox lands in this world -- the shipped landing envelope A5 on the landing fox's own flesh (materialForKind('fox')); M4_ROWS[53] seam:null stands untouched" };
+const ROW53_STAGES = 12;
+function row53LandTouchResolve() {
+  const material = materialForKind(ROW53_TOUCH.kind);
+  if (!material) return null;
+  return { row: String(ROW53_TOUCH.row), material, action: ROW53_TOUCH.action, force: ROW53_TOUCH.force };
+}
+function row53PresenceShapeFrame(name, heard) {
+  const id = typeof name === "string" ? name : "";
+  const n = Number(heard);
+  if (!Number.isFinite(n) || n < 0) return null;
+  const fig = shapeRecipe("figure", { id });
+  if (!fig || fig.primitive !== "figure") return null;
+  const twelfths = Math.min(ROW53_STAGES, Math.floor(n));
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!rec) return null;
+  return { verb: "FILL", family: fig.family, primitive: fig.primitive, archetype: fig.archetype,
+    proportions: fig.proportions, appendages: fig.appendages.slice(),
+    fill: rec.fill, segments: rec.segments, filledSegments: rec.filledSegments, twelfths,
+    heard: Math.floor(n), settled: twelfths === ROW53_STAGES };
+}
+// ROW53TOTA-END
 
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
@@ -97211,6 +97276,78 @@ function row44StepSandCue(now) {
   return f;
 }
 // ROW44-RUNTIME-END
+// ROW53-RUNTIME-BEGIN
+// ROW 53 (EE 4740): a remote fox's landing touch and its settling
+// figure, on its own mesh. row53Presence(e, mesh, now) is called
+// in mpSyncMeshes on the line after the mesh is stood (or found)
+// for roster entry e: the first call for a mesh is the landing --
+// row53LandTouch sounds it (once per frame at most) and the
+// row53 figure sprite is added to the mesh above the name label;
+// every later call counts the states heard from e since landing
+// (a new e.lastSeen is one state heard) and redraws the figure
+// only when its twelfths change. Frames: row53PresenceLast,
+// row53LandTouchLast; hooks presence53 / landTouch53.
+var row53PresenceLast, row53LandTouchLast, row53LastLandAt = -1;
+function row53LandTouch(now) {
+  const a = row53LandTouchResolve();
+  if (!a) return null;
+  row53LandTouchLast = a;
+  if (now === row53LastLandAt) return null; // one arrival moment sounds once
+  row53LastLandAt = now;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) sfx.stats.r53Landings = (sfx.stats.r53Landings || 0) + 1;
+  return r;
+}
+function row53DrawFigure(ud, frame) {
+  const cv = ud.row53Canvas;
+  const cx = cv && cv.getContext ? cv.getContext("2d") : null;
+  if (!cx) return;
+  const W = cv.width, H = cv.height;
+  const w = Math.round(14 * frame.proportions.w), bh = Math.round(22 * frame.proportions.h);
+  cx.clearRect(0, 0, W, H);
+  const top = H - 4 - bh, left = (W - w) / 2;
+  const fillH = Math.round(bh * frame.fill);
+  cx.fillStyle = "rgba(255,233,184,0.7)";
+  if (fillH > 0) cx.fillRect(left, top + bh - fillH, w, fillH);
+  cx.strokeStyle = "rgba(255,233,184,0.95)"; cx.lineWidth = 2;
+  cx.strokeRect(left, top, w, bh);
+  cx.beginPath(); cx.arc(W / 2, top - 8, 6, 0, Math.PI * 2); cx.stroke();
+  if (frame.settled) cx.fill();
+  if (ud.row53Sprite && ud.row53Sprite.material && ud.row53Sprite.material.map) ud.row53Sprite.material.map.needsUpdate = true;
+}
+function row53Presence(e, mesh, now) {
+  if (!e || !mesh || !mesh.userData) return null;
+  const ud = mesh.userData;
+  if (ud.row53LandedAt === undefined) {
+    ud.row53LandedAt = now;
+    ud.row53Heard = 0;
+    ud.row53Seen = e.lastSeen;
+    ud.row53Twelfths = -1;
+    row53LandTouch(now);
+    if (typeof document !== "undefined" && typeof THREE !== "undefined") {
+      const cv = document.createElement("canvas");
+      cv.width = 40; cv.height = 56;
+      ud.row53Canvas = cv;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+      sp.scale.set(0.4, 0.56, 1); sp.position.y = 2.45;
+      ud.row53Sprite = sp;
+      if (mesh.add) mesh.add(sp);
+    }
+  } else if (e.lastSeen !== ud.row53Seen) {
+    ud.row53Seen = e.lastSeen;
+    ud.row53Heard++;
+  }
+  const frame = row53PresenceShapeFrame(e.name, ud.row53Heard);
+  row53PresenceLast = frame;
+  if (frame && frame.twelfths !== ud.row53Twelfths) {
+    ud.row53Twelfths = frame.twelfths;
+    ud.row53Frame = frame;
+    row53DrawFigure(ud, frame);
+  }
+  return frame;
+}
+// ROW53-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -101045,6 +101182,7 @@ function mpSyncMeshes(now) {
     if (!s) continue;
     let mesh = mp.meshes.get(e.id);
     if (!mesh) { mesh = buildRemoteFoxMesh(e.name); mp.meshes.set(e.id, mesh); }
+    row53Presence(e, mesh, now); // ROW53 (EE 4740): the remote fox lands in this world (its touch, once) and its figure settles as its states are heard
     mesh.position.set(s.p[0], s.p[1] - 1.01, s.p[2]);
     mesh.rotation.y = s.h;
       if (s.a === "dance") {
@@ -105413,6 +105551,8 @@ window.NOVA_FOX3 = {
   textScaleTime114: () => row114TextScaleTimeLast || null, // ROW114 (EE 4193): the Ti frame -- the text scale's own applications record, readable in play
   slopeShape32: () => row32SlopeShapeLast || null, // ROW32 (EE 4729): the Sm+Ta frame the slope record last drew, readable in play
   sandCue44: () => row44SandCueLast || null, // ROW44 (EE 4738): the sand-shaping cue's settle frame, readable in play
+  presence53: () => row53PresenceLast || null, // ROW53 (EE 4740): the remote fox's settling figure frame, readable in play
+  landTouch53: () => row53LandTouchLast || null, // ROW53 (EE 4740): the remote fox's landing touch, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
