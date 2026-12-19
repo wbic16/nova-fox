@@ -430,7 +430,8 @@ def main():
     # still byte-checks its output, and this builder's output is
     # byte-identical to it (EE 5587-5588).
     t0 = time.monotonic()
-    rss = 0
+    rss = None
+    rss_bad = False
     with tempfile.TemporaryDirectory(prefix="nf-m6-") as td:
         bin_path = Path(td) / "merge-build-rs"
         comp = subprocess.run(
@@ -445,10 +446,17 @@ def main():
                                   text=True)
             for line in proc.stderr.splitlines():
                 if line.startswith("peak_rss_kb="):
-                    rss = int(line.split("=", 1)[1]) * 1024
+                    try:
+                        rss = int(line.split("=", 1)[1]) * 1024
+                    except ValueError:
+                        rss_bad = True
     wall = time.monotonic() - t0
-    proj = rss * cfg["build_target_multiplier"]
+    proj = (rss or 0) * cfg["build_target_multiplier"]
     m6_trips = []
+    if rss is None or rss_bad:
+        m6_trips.append("peak RSS self-report absent or unparseable "
+                        "(peak_rss_kb=) - M6 FAIL: a builder that "
+                        "reports nothing cannot retire the trip")
     if proc.returncode != 0:
         m6_trips.append("merge build FAILED (exit "
                         f"{proc.returncode}): "
@@ -461,8 +469,9 @@ def main():
         m6_trips.append(
             f"projected RSS at x{cfg['build_target_multiplier']} = "
             f"{proj / 1e9:.2f} GB > {cfg['build_rss_trip_bytes'] / 1e9:.2f} GB")
+    rss_disp = f"{rss / 1e6:.1f} MB" if rss is not None else "unreported"
     results.append(("M6", "merge build",
-                    f"wall {wall:.2f} s; peak RSS {rss / 1e6:.1f} MB; "
+                    f"wall {wall:.2f} s; peak RSS {rss_disp}; "
                     f"projected at x{cfg['build_target_multiplier']}: "
                     f"{proj / 1e9:.2f} GB",
                     "TRIP" if m6_trips else "PASS",
