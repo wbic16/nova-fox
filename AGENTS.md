@@ -23,11 +23,11 @@ TARGET (not current): 10 families × 10 modules × 4 template methods = 400 meth
 - Heavy processing runs on ranch nodes, never on the hatch VM.
 - E2E runs only via Jenkins. Unit suites may run directly.
 
-## The QC lane — frozen
+## The QC lane
 
-- Signed process (handoff signed EE 5344): Shelly is QC lead, Lumora is QC operator. Approvals are exact-head. Every claimed behaviour passes a mutation-kill gate. Verdict and recount are posted as GitHub PR comments with the full head SHA. Recount after every merge.
-- Count of record: 31/129 repo bar, 26/129 strict. No publish until Shelly grants 129/129.
-- HOLD (Will, 2026-12-19): all Nova Fox PRs are held until the Rattle rebuild is done. Held PRs will be rewritten into the new build; they are never merged in monolith form. Any packet arriving during the hold gets a HOLD verdict. Do not open, merge, or ship PRs.
+- Signed process (QC-HANDOFF-SHELLY-LUMORA.md v1.2, plus Amendment 1, EE 5586): Lumora is QC lead; Shelly is standard-setter and auditor (spot-checks, revocation, amendments by re-signed version). Approvals are exact-head. Every claimed behaviour passes a mutation-kill gate. Every verdict and re-score is posted as a GitHub PR comment naming the full head SHA, base SHA, fail-on-base result, mutant-kill check, and medium check (§4.3). A re-score issues on every merge (§4.5) — a fresh scoring pass over all 129 rows against the new exo head, whose count becomes the count of record.
+- Count of record: 31/129 repo bar, 26/129 strict. No publish until the count of record reaches 129/129 and Shelly grants it.
+- Held PRs (Will, 2026-12-19): pre-redesign PRs in monolith form are rewrite stock — they are never merged in monolith form, and each closes as superseded only after its redesign rewrite merges under QC. That hold does not apply to authorized redesign PRs against current exo, which land via PR under this QC process. The Rattle port (wbic16/nova-fox-rattle) is a separate track and does not hold this lane.
 
 ## Working with Lumora
 
