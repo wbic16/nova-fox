@@ -80220,6 +80220,65 @@ function row11PortraitRecord(startedAtMs, showings, shownAtMs, nowMs) {
 }
 // ROW11TOSMTI-END
 
+// ROW11PLATE-BEGIN
+// ---------- ROW 11 (EE 4735): G-12 portraits -- the PLATE's own
+// touch (To), scent (Sm) and time (Ti). The EE 4193 port
+// (ROW11TOSMTI above, shipped at the EE 4196 stamp) put the legs
+// on the intro CARD beside the portrait: a showing's impact, a
+// scent bar under the plate and a showings time line. The brief
+// of record (EE 4735) names the portrait plate itself and a
+// selection/click contact; this block lands the legs there.
+//   To -- the portrait plate the player sees at all times is the
+//   fox's own HUD portrait (#portrait, drawPortrait ->
+//   drawPortraitFor("fox")). A click or tap on it is now a real
+//   contact: row11PlateTouchResolve("fox") resolves the subject's
+//   own material through materialForKind (the fox's own flesh --
+//   the kind:fox route M4 rows 2/29/31 already take), action A7
+//   (a light hand set on the plate), force 0.3, played through
+//   sfx.impactSound and counted r11PlateTouches. The portrait
+//   kind it names rides the record, so the contact is keyed to
+//   the portrait touched.
+//   Sm -- on the intro plate (#intro-portrait), where the subject
+//   has a GROK-1B class: the shipped row11PortraitScentClass (the
+//   shown kind's scentClassFor entry, state classes refused) is
+//   now drawn ON the plate canvas itself -- its glow in the class
+//   accent through scentUiAccent at <= SCENT_UI_ALPHA_MAX -- not
+//   only on the bar beside it, and not the realm palette.
+//   The fox plate takes no class: GROK-1B has no fox/player row
+//   (player-form stands outside the families) and the worn
+//   form's S-GLIMMER is row 2's own leg -- NOT-LOCATED for the fox,
+//   named in the diagnosis.
+//   Ti -- the intro plate's own staged change: from the showing
+//   (row11PortraitShownAt) the plate's class glow rises in twelve
+//   stages across ROW11_TICK_MS (2100 ms, the card's own window,
+//   already derived above): stage n wears alpha cap * n/12.
+//   Stepped by row11StepPlate in animate() -- row 11's own step,
+//   not row 2's form clock and not an event-keyed redraw.
+// Pure: callers supply the kind, the times.
+const ROW11_PLATE = { row: 11, legs: "To+Sm+Ti (plate)",
+  site: "the portrait plates themselves: a click on the fox's HUD plate #portrait sounds row11PlateTouch (materialForKind, A7); the intro plate #intro-portrait wears its subject's class glow, risen in twelve stages across ROW11_TICK_MS by row11StepPlate in animate()" };
+const ROW11_PLATE_TOUCH = { row: 11, action: "A7", force: 0.3,
+  why: "DERIVED: a hand set lightly on the portrait plate (A7, the lightest contact); the material is the touched portrait's subject through materialForKind" };
+const ROW11_PLATE_STAGES = 12;
+function row11PlateTouchResolve(kind) {
+  if (typeof kind !== "string" || !kind) return null;
+  const material = materialForKind(kind);
+  if (!material) return null;
+  return { row: String(ROW11_PLATE_TOUCH.row), kind, material, action: ROW11_PLATE_TOUCH.action, force: ROW11_PLATE_TOUCH.force };
+}
+function row11PlateStageFrame(kind, shownAtMs, nowMs, alphaMax) {
+  const cls = row11PortraitScentClass(kind);
+  if (!cls) return null;
+  const at = Number(shownAtMs), now = Number(nowMs);
+  if (!Number.isFinite(at) || !(at > 0) || !Number.isFinite(now) || now < at) return null;
+  const cap = Number.isFinite(Number(alphaMax)) && Number(alphaMax) > 0 ? Number(alphaMax) : 0;
+  const elapsed = now - at;
+  const stage = Math.max(0, Math.min(ROW11_PLATE_STAGES, Math.floor(elapsed / (ROW11_TICK_MS / ROW11_PLATE_STAGES))));
+  return { kind, scentClass: cls, hex: SCENT_CLASSES[cls].hex, stage, stages: ROW11_PLATE_STAGES,
+    alpha: Math.round(cap * stage / ROW11_PLATE_STAGES * 1000) / 1000, risen: stage === ROW11_PLATE_STAGES, seamMs: ROW11_TICK_MS };
+}
+// ROW11PLATE-END
+
 // ROW114SOTOSMTATI-BEGIN
 // ---------- ROW 114 (EE 4193): F-GAME-138 text 40%
 // larger -- the missing sound (So), touch->sound
@@ -88224,6 +88283,43 @@ function row11StepPortrait(now) {
   return scent;
 }
 // ROW11-RUNTIME-END
+
+// ROW11PLATE-RUNTIME-BEGIN
+// ROW 11 (EE 4735): the portrait plates' own touch, scent and
+// time. row11PlateTouch plays the touched portrait's contact
+// (wired as the click handler of the fox's HUD plate #portrait,
+// beside the purse's own click). row11StepPlate rides animate()
+// beside row11StepPortrait: while an intro showing stands
+// (row11PortraitShownAt, row11PortraitKind -- the shipped
+// record's own fields, read only) it resolves
+// row11PlateStageFrame and draws the class glow ON
+// #intro-portrait at the stage's alpha (dataset row11plate /
+// plateStage). Frames: row11PlateTouchLast / row11PlateStageLast,
+// hooks plateTouch11 / plateStage11.
+var row11PlateTouchLast, row11PlateStageLast;
+function row11PlateTouch(kind) {
+  const a = row11PlateTouchResolve(kind);
+  if (!a) return null;
+  row11PlateTouchLast = a;
+  if (typeof sfx === "undefined" || !sfx || typeof sfx.impactSound !== "function") return null;
+  const r = sfx.impactSound(a.material, a.action, a.force, {});
+  if (r && sfx.stats && sfx.ctx && !sfx.muted) sfx.stats.r11PlateTouches = (sfx.stats.r11PlateTouches || 0) + 1;
+  return r;
+}
+function row11StepPlate(now) {
+  if (typeof row11PortraitShownAt === "undefined" || row11PortraitShownAt === null || !row11PortraitKind) return null;
+  const f = row11PlateStageFrame(row11PortraitKind, row11PortraitShownAt, Date.now(), typeof SCENT_UI_ALPHA_MAX === "number" ? SCENT_UI_ALPHA_MAX : 0.35);
+  row11PlateStageLast = f;
+  if (!f || typeof document === "undefined") return f;
+  const plate = typeof $ === "function" ? $("intro-portrait") : null;
+  if (!plate || !plate.style) return f;
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass, f.alpha) : null;
+  plate.dataset.row11plate = f.scentClass;
+  plate.dataset.plateStage = String(f.stage);
+  if (acc) plate.style.boxShadow = `0 0 10px 2px ${acc}`;
+  return f;
+}
+// ROW11PLATE-RUNTIME-END
 // ROW69-RUNTIME-BEGIN
 // ROW 69 (EE 4193): the F-GAME-119 first form's own sound,
 // touch, scent, shape and time, at the form's own events.
@@ -102589,6 +102685,7 @@ $("btn-login-save").addEventListener("click", () => {
 });
 $("btn-save-local").addEventListener("click", () => downloadLocalSave());
 $("btn-redeem").addEventListener("click", () => redeemKeyFromField());
+$("portrait").addEventListener("click", () => row11PlateTouch("fox")); // ROW11 (EE 4735): the fox's portrait plate answers a hand with its own contact
 $("purse").addEventListener("click", () => {
   // EE 1034 (item 4): the purse opens the board.
   toggleBoard(true);
@@ -103112,6 +103209,8 @@ function animate() {
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row75StepGrid(now); // ROW75 (EE 4193): the landscape grid form's own step -- ages its session record's time line in the reserved strip
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
+  row11StepPlate(now); // ROW11 (EE 4735): the intro plate's class glow rises in its own twelve stages across the card window
+  row11StepPortrait(now); // ROW11 (EE 4193): repeated anchor at the composition seam -- ROW114's step rides beside the portrait step too (EE 4735 + EE 4193 adjacencies); row11StepPortrait is a pure render from the current time, idempotent within a frame
   row114StepTextScale(now); // ROW114 (EE 4193): the text scale's own step -- ages the applications' record time line beside #ee-line
   row35StepRetry(now); // ROW35 (EE 4193): the home crossing's follow-up -- drains the kept progress and fires the retry at crossingRetryAt
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
@@ -104755,6 +104854,8 @@ window.NOVA_FOX3 = {
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
+  plateTouch11: () => row11PlateTouchLast || null, // ROW11 (EE 4735): the plate's own contact, readable in play
+  plateStage11: () => row11PlateStageLast || null, // ROW11 (EE 4735): the intro plate's staged glow, readable in play
   portraitTouch11: () => row11PortraitTouchLast || null, // ROW11 (EE 4193): the To frame -- the last portrait showing's own impact resolution, readable in play
   touchFormState69: () => row69FormLast || null, // ROW69 (EE 4193): the F-GAME-119 first form's own engage state (stack / gate / parts), readable in play
   touchFormScent69: () => row69FormScentLast || null, // ROW69 (EE 4193): the Sm frame the form's chrome wears (S-COLD, the glass), readable in play

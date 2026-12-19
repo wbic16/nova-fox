@@ -26533,5 +26533,24 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
   } else check("PIN-R10D-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
 }
 
+// --- ROW11PLATE (EE 4735): PIN-R11P-* -- G-12 portraits (row 11):
+// the portrait plates' own touch, scent and time, pre-registered.
+// Pins live in row11plate-pins.mjs; on pristine demo368 every leg
+// pin (0-4) must FAIL by name and the GUARD must PASS.
+{
+  const { runRow11Plate } = await import("./row11plate-pins.mjs");
+  const R = await runRow11Plate(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow11Plate(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R11P-0", "PIN-R11P-1", "PIN-R11P-2", "PIN-R11P-3", "PIN-R11P-4"];
+    check("PIN-R11P-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R11P-BG (guard on baseline): pristine demo368 PASSES PIN-R11P-G (the shipped portrait legs are the same on both trees)",
+      !failed.has("PIN-R11P-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R11P-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
