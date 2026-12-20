@@ -108,7 +108,7 @@
   gtag('js', new Date());
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Fox (EE5734)</title>
+<title>Nova Fox (EE5744)</title>
 <style>
   :root { color-scheme: dark; --nf-text: 1.4; }
   /* F-GAME-68 (EE 1531): the Penny v1 font — Will's handwriting-program
@@ -223,6 +223,14 @@
      a press on the card's body land on the splash beneath and
      dismiss both, which is the dismissal F-GAME-98 ends. */
   #authprompt { pointer-events: auto; }
+  /* HUD-overlap fix (EE 5729, DESIGN REQUIREMENTS (1), Judy playtest):
+     the centered #authprompt sign-in card sat translucent over the
+     splash's own title/buttons, so splash letterforms bled through
+     its paragraph (capture EE 5728: #authprompt paragraph x
+     #splash .splash-sub). Scoped to #authprompt ONLY -- .hudpanel
+     is shared by every other panel and is untouched. The card is
+     opaque while it is up; centered placement unchanged (EE 1361). */
+  #authprompt { background: rgba(0, 8, 20, 1); backdrop-filter: none; }
   #authprompt button, #authprompt input { pointer-events: auto; }
   #gdial {
     left: 14px; top: 92px; width: min(440px, calc(100vw - 28px));

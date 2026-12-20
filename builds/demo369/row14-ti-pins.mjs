@@ -192,7 +192,10 @@ export async function row14Pins(treeUrl, baseUrl) {
       .replace('  if (desc.section === "parts") row14RenderSection(sec, desc); // ROW14: the parts section\'s own class glyph, shape fill and seam phase\n', "")
       .replace("      if (row.part) d.dataset.part = row.part; // row 14 (EE 4061): the package's own name for the part\n", "");
     const sect = strip(funcBody(game, "ba2AppendSection")) === funcBody(gb, "ba2AppendSection");
-    const normPage = (s) => s.replace(/Nova Fox \(EE\d+\)/, "Nova Fox (EE)");
+    // EE 5732 named re-pin (HUD-overlap fix, Lumora APPROVE + re-pin grant EE 5732): page3.html gains
+    // exactly the #authprompt opaque-card block (comment + one rule) — stripped here, nothing else excused.
+    const HUD_FIX = "  /* HUD-overlap fix (EE 5729, DESIGN REQUIREMENTS (1), Judy playtest):\n     the centered #authprompt sign-in card sat translucent over the\n     splash's own title/buttons, so splash letterforms bled through\n     its paragraph (capture EE 5728: #authprompt paragraph x\n     #splash .splash-sub). Scoped to #authprompt ONLY -- .hudpanel\n     is shared by every other panel and is untouched. The card is\n     opaque while it is up; centered placement unchanged (EE 1361). */\n  #authprompt { background: rgba(0, 8, 20, 1); backdrop-filter: none; }\n";
+    const normPage = (s) => s.replace(/Nova Fox \(EE\d+\)/, "Nova Fox (EE)").split(HUD_FIX).join("");
     const page = normPage(rd(treeUrl, "page3.html")) === normPage(rd(baseUrl, "page3.html"));
     const stamp = (game.match(/NF_SHIP_EE:\d+/g) || []).length === 1 && (gb.match(/NF_SHIP_EE:\d+/g) || []).length === 1;
     notes["PIN-R14-4"] = `producer ${prod}; regions ${regions}; renderer ${sect}; page ${page}; stamp ${stamp}`;
