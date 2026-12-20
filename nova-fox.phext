@@ -29517,7 +29517,7 @@ function monsterHpBar(m, damage = 1) {
 => ev.monsterId !== m.id
 // nova-fox component buildMonsterMesh
 // module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 27 · placed by mega1-ee5697
-// source game3.js@865851 kind=decl bytes=3204 stamp=9a2a099b982aec22 exact=f151cc3d015de070
+// source game3.js@865851 kind=decl bytes=3388 stamp=3dce0b954e6185a2 exact=a2728e4d46c5c4d3
 function buildMonsterMesh(kind) {
   // Brick-built (feedback #7): the dark things are assembled from
   // blocks and studs like everything else in the world — plastic,
@@ -29569,6 +29569,12 @@ function buildMonsterMesh(kind) {
   buildMonsterMeshWitheBloomReachPale(ctx);
   buildMonsterMeshPillar(ctx);
   buildMonsterMeshMesa(ctx);
+  buildMonsterMeshPrinceRemainder(ctx);
+  buildMonsterMeshMoss(ctx);
+  buildMonsterMeshBouncer(ctx);
+  buildMonsterMeshSmallOne(ctx);
+  buildMonsterMeshClosing(ctx, mats);
+  return g;
 }
 // nova-fox component mat
 // module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 28 · placed by breakdown-ee5578
@@ -31242,7 +31248,7 @@ function renderDial() {
   if 
 // nova-fox component buildMonsterMeshMesa
 // module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 52 · placed by mega1-ee5697
-// source game3.js@916269 kind=decl bytes=3094 stamp=ee14b8fab8d3c4e1 exact=284a10862312d092
+// source game3.js@916269 kind=decl bytes=999 stamp=a6b9cd3d706a188e exact=75a3a30fde451f1c
 function buildMonsterMeshMesa(ctx) {
   const { kind, g, mat, dark, body, studMat, legMat, eyeMat } = ctx;
   if (kind === "mesa") {
@@ -31263,6 +31269,30 @@ function buildMonsterMeshMesa(ctx) {
       slab.position.set(0, 0.9 + i * 0.05, 0);
       g.add(slab);
     });
+  }
+}
+// nova-fox component monstersNear
+// module 6.3.5 Perception & Contact · parent 6.3 Monsters · slot 52 · placed by breakdown-ee5578
+// source game3.js@1767872 kind=arrow bytes=543 stamp=37035630bdfc7578 exact=ddb99ed7edf6fced
+();
+    else if (b.id === "gdial-sos") { state.dialPattern = SOS_PATTERN; dialLock(); }
+    else if (b.id === "gdial-close") toggleDial(false);
+    else if (b.id === "gdial-ref-btn") {
+      const ref = $("gdial-ref");
+      if (!ref) return;
+      const on = ref.classList.toggle("on");
+      if (on) renderMorseChart();
+    } else if (b.dataset.mag != null) commitDialStops(Number(b.dataset.mag), state.dialFreq);
+    else if (b.dataset.freq != null) commitDialStops(state.dialMag, Number(b.dataset.freq));
+  });
+}
+$("sr-start").addEventList
+// nova-fox component buildMonsterMeshPrinceRemainder
+// module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 53 · placed by mesa-fix-ee5783
+// source game3.js@917157 kind=decl bytes=3749 stamp=4e7425915f6c8c2c exact=b9bed2da3e9063d0
+function buildMonsterMeshPrinceRemainder(ctx) {
+  const { kind, g, mat, dark, body, studMat, legMat, eyeMat } = ctx;
+  if (kind === "mesa") {
     // THE PRINCE (F-GAME-90 slice 5, EE 1760): the mesa redesigned
     // per MONSTER-REDESIGN-UNCANNY §3.5 — Salten's stag on the high
     // flat ground. The mesa body above stands; what is added is the
@@ -31300,29 +31330,66 @@ function buildMonsterMeshMesa(ctx) {
       princeHead.add(ear);
       if (sd > 0) princeEars.left = ear; else princeEars.right = ear;
     }
-    const pr
+    const princeSpeculars = [];
+    for (const sd of [-1, 1]) {
+      for (let k = 0; k < PRINCE_SPECULAR_PER_EYE; k++) { // two specular points per eye
+        const spec = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.025), mat(0xffffff, 0xffffff, 1.6)); // a specular point
+        spec.position.set(0.27, 0.06 + k * 0.05, sd * 0.11 + (k ? 0.02 : -0.02));
+        princeHead.add(spec);
+        princeSpeculars.push(spec);
+      }
+    }
+    const princeBreath = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.18), mat(0xdff2ff, 0x9fc8e8, 0.25)); // breath, visible in cold realms only (syncPrince)
+    princeBreath.position.set(0.34, -0.08, 0);
+    princeBreath.visible = false;
+    princeHead.add(princeBreath);
+    g.add(princeHead);
+    // His shadow: a dark cast shape laid 10 degrees off the realm
+    // sun (princeShadowAzimuthDeg, world.js) — the shadow disagrees
+    // with every other shadow in the realm by that offset.
+    const princeShadow = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.03, 1.15), mat(0x060402, 0x000000, 0)); // the Prince's shadow, cast off the realm sun
+    princeShadow.position.set(0.35, 0.04, 0.35);
+    princeShadow.rotation.y = -PRINCE_SHADOW_SUN_OFFSET_DEG * Math.PI / 180;
+    g.add(princeShadow);
+    g.userData.princeHead = princeHead;
+    g.userData.princeAntlers = princeAntlers;
+    g.userData.princeEars = princeEars;
+    g.userData.princeSpeculars = princeSpeculars;
+    g.userData.princeShadow = princeShadow;
+    g.userData.princeBreath = princeBreath;
+  }
 }
-// nova-fox component monstersNear
-// module 6.3.5 Perception & Contact · parent 6.3 Monsters · slot 52 · placed by breakdown-ee5578
-// source game3.js@1767872 kind=arrow bytes=543 stamp=37035630bdfc7578 exact=ddb99ed7edf6fced
-();
-    else if (b.id === "gdial-sos") { state.dialPattern = SOS_PATTERN; dialLock(); }
-    else if (b.id === "gdial-close") toggleDial(false);
-    else if (b.id === "gdial-ref-btn") {
-      const ref = $("gdial-ref");
-      if (!ref) return;
-      const on = ref.classList.toggle("on");
-      if (on) renderMorseChart();
-    } else if (b.dataset.mag != null) commitDialStops(Number(b.dataset.mag), state.dialFreq);
-    else if (b.dataset.freq != null) commitDialStops(state.dialMag, Number(b.dataset.freq));
-  });
-}
-$("sr-start").addEventList
-// nova-fox component <arrow@1767904>
+// nova-fox component <arrow@1767904>
 // module 6.3.5 Perception & Contact · parent 6.3 Monsters · slot 53 · placed by breakdown-ee5578
 // source game3.js@1767904 kind=arrow bytes=39 stamp=f946c75049f4ad56 exact=6f90644269ea55e9
 -sos") { state.dialPattern = SOS_PATTER
-// nova-fox component <arrow@1767958>
+// nova-fox component buildMonsterMeshMoss
+// module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 54 · placed by mesa-fix-ee5783
+// source game3.js@920763 kind=decl bytes=1087 stamp=9b05c3a897780d50 exact=f80b6d70067999a3
+function buildMonsterMeshMoss(ctx) {
+  const { kind, g, mat, dark, body, studMat, legMat, eyeMat } = ctx;
+  if (kind === "moss") {
+    // THE MOSS: a dark-thing body drawn low and wide like a mat
+    // — a broken cap of moss slabs across the crown in the
+    // realm's own greens, so at a distance it reads as one more
+    // moss patch of the Elven dressing until it moves; the shared
+    // eye pair sits low at the mat's front edge. Patterned on the
+    // thicket branch (the same realm family). NO PointLight of
+    // its own — the husk owns the low light.
+    dark.color.set(0x0d150b);
+    body.scale.set(1.15, 0.5, 1.15);
+    body.position.y = 0.5;
+    const capShades = [0x4a6a34, 0x5a7a3e, 0x3c5a2a, 0x6a8a48];
+    const capSpots = [[-0.3, -0.28], [0.3, -0.26], [-0.27, 0.29], [0.29, 0.27]];
+    capShades.forEach((shade, i) => {
+      const slabMat = mat(shade, 0x14200c, 0.3);
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.34), slabMat);
+      slab.position.set(capSpots[i][0], 0.78 + (i % 2) * 0.03, capSpots[i][1]);
+      g.add(slab);
+    });
+  }
+}
+// nova-fox component <arrow@1767958>
 // module 6.3.5 Perception & Contact · parent 6.3 Monsters · slot 54 · placed by breakdown-ee5578
 // source game3.js@1767958 kind=arrow bytes=456 stamp=c04ca7dc348e82c6 exact=1e8e29c6af83f3c9
 }
@@ -31337,7 +31404,78 @@ $("sr-start").addEventList
   });
 }
 $("sr-start").addEventLis
-// nova-fox component monsterVisible
+// nova-fox component buildMonsterMeshBouncer
+// module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 55 · placed by mesa-fix-ee5783
+// source game3.js@921743 kind=decl bytes=3216 stamp=db71e84ad64de336 exact=b4242df430e3b105
+function buildMonsterMeshBouncer(ctx) {
+  const { kind, g, mat, dark, body, studMat, legMat, eyeMat } = ctx;
+  if (kind === "bouncer") {
+    // THE BOUNCER (F-GAME-90 §4 item 4, EE 1782): a NEW KIND — a
+    // long, striped, spring-hindquartered figure after Shepard's
+    // 1928 drawings in The House at Pooh Corner: a long low body,
+    // hindquarters wound like springs that never compress, a long
+    // tail in articulated segments, and stripes INDIVIDUALLY
+    // modelled (one mesh each) so their spacing drift — x1.02 per
+    // bounce, world.js — survives a screenshot. Ordinary monster
+    // scale, the realm's palette worn dark. NO PointLight of its
+    // own — the husk owns the low light.
+    dark.color.set(0x1a0f06);
+    body.scale.set(1.35, 0.78, 0.8);
+    body.position.y = 0.82;
+    const stripeMat = mat(0xd9822b, 0x3a1c04, 0.35); // the bouncer's stripes — amber against the dark
+    const bouncerStripes = [];
+    for (let i = 0; i < BOUNCER_STRIPE_COUNT; i++) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.86, 0.86), stripeMat);
+      stripe.position.set(bouncerStripeOffsetAt(i, 0), 0.82, 0); // spacing at bounce zero; syncBouncer drifts it
+      g.add(stripe);
+      bouncerStripes.push(stripe);
+    }
+    // Hindquarters: two spring coils at the rear — torus stacks
+    // that read as springs and never shorten (syncBouncer moves
+    // the whole mesh on its arc; nothing here compresses).
+    const springMat = mat(0x8a5a20, 0x241204, 0.3);
+    const bouncerSprings = [];
+    for (const sd of [-1, 1]) {
+      const coil = new THREE.Group();
+      for (let r = 0; r < 4; r++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 18), springMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.12 + r * 0.13;
+        coil.add(ring);
+      }
+      coil.position.set(-0.52, 0, sd * 0.26);
+      g.add(coil);
+      bouncerSprings.push(coil);
+    }
+    // The tail: a long articulated chain of segments, each its
+    // own mesh, lagging behind the bounce in syncBouncer.
+    const tailMat = mat(0x120a04, 0x1c0e02, 0.25);
+    const bouncerTail = [];
+    for (let i = 0; i < 5; i++) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.3 - i * 0.03, 0.16 - i * 0.015, 0.16 - i * 0.015), i % 2 ? stripeMat : tailMat);
+      seg.position.set(-0.85 - i * 0.26, 0.95 + Math.sin(i * 0.7) * 0.08, 0);
+      g.add(seg);
+      bouncerTail.push(seg);
+    }
+    // The head: long, low, ears up — a face with no pinned
+    // measure (§3.6 pins none); the shared eye pair stands.
+    const bouncerHead = new THREE.Group();
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.4, 0.42), mat(0x241305, 0x140a02, 0.3));
+    bouncerHead.add(skull);
+    for (const sd of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.3, 0.14), mat(0x1c0e04, 0x100802, 0.25));
+      ear.position.set(-0.1, 0.32, sd * 0.14);
+      bouncerHead.add(ear);
+    }
+    bouncerHead.position.set(0.85, 1.05, 0);
+    g.add(bouncerHead);
+    g.userData.bouncerStripes = bouncerStripes;
+    g.userData.bouncerSprings = bouncerSprings;
+    g.userData.bouncerTail = bouncerTail;
+    g.userData.bouncerHead = bouncerHead;
+  }
+}
+// nova-fox component monsterVisible
 // module 6.3.5 Perception & Contact · parent 6.3 Monsters · slot 55 · placed by breakdown-ee5578
 // source world.js@286561 kind=method bytes=1534 stamp=9aa4812d477ee596 exact=d2fe6e8144a426d5
 
@@ -31359,7 +31497,43 @@ $("sr-start").addEventLis
     if (m.kind === "flicker") return m._flickerBursting ? m.phase === 2 : true;
     return m.phase === 0;
   }
-// nova-fox component carryMonsterThrough
+// nova-fox component buildMonsterMeshSmallOne
+// module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 56 · placed by mesa-fix-ee5783
+// source game3.js@924849 kind=decl bytes=1506 stamp=675588a2edc6285d exact=df0ec073d4b5323e
+function buildMonsterMeshSmallOne(ctx) {
+  const { kind, g, mat, dark, body, studMat, legMat, eyeMat } = ctx;
+  if (kind === "smallone") {
+    // THE SMALL ONE (F-GAME-90 §4 item 4, EE 1795-1796): a NEW
+    // KIND — a very small figure after Shepard's 1926 drawings:
+    // the smallest body in the cast (group scale
+    // SMALLONE_BODY_SCALE 0.6, world.js — the shared sync's scale
+    // ternary carries the same constant, so he stands small in
+    // the live view too) and ears that are the drawing's largest
+    // note, worn at +25% (SMALLONE_EAR_SCALE). His ears never
+    // move — no flick, no lag; his only motion is the flinch
+    // (syncSmallOne). NO PointLight of its own — the husk owns
+    // the low light.
+    g.scale.setScalar(SMALLONE_BODY_SCALE);
+    dark.color.set(0x140b12);
+    body.scale.set(0.72, 0.62, 0.62);
+    body.position.y = 0.55;
+    const smallOneHead = new THREE.Group();
+    const skull = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.36), mat(0x2a1622, 0x180a12, 0.3));
+    smallOneHead.add(skull);
+    const smallOneEars = [];
+    for (const sd of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34 * SMALLONE_EAR_SCALE, 0.15), mat(0x241019, 0x12060c, 0.25));
+      ear.position.set(-0.08, 0.3, sd * 0.13);
+      smallOneHead.add(ear);
+      smallOneEars.push(ear);
+    }
+    smallOneHead.position.set(0.5, 0.78, 0);
+    g.add(smallOneHead);
+    g.userData.smallOneHead = smallOneHead;
+    g.userData.smallOneEars = smallOneEars;
+  }
+}
+// nova-fox component carryMonsterThrough
 // module 6.3.6 Carrying & Rifts · parent 6.3 Monsters · slot 56 · placed by breakdown-ee5578
 // source game3.js@1309289 kind=decl bytes=559 stamp=58bb92ae0773ab66 exact=4edf9b4dc4b624d6
  a ring always stood on the
@@ -31373,7 +31547,36 @@ function standFeetY(realmId, x, z) {
   // — Subspace.groundHeightAt, the ground the fox physically
   // stands on (carved / placed / tunnel-stamped columns
   // included) — not generation's heightA
-// nova-fox component carryMonster
+// nova-fox component buildMonsterMeshClosing
+// module 6.3.3 Mesh Construction · parent 6.3 Monsters · slot 57 · placed by mesa-fix-ee5783
+// source game3.js@926244 kind=decl bytes=1333 stamp=976b56f34154d103 exact=89136aed11c6ff8d
+function buildMonsterMeshClosing(ctx, mats) {
+  const { kind, g, mat, dark, body, studMat, legMat, eyeMat } = ctx;
+  // EE 1023 (item 3): each material's true colors, kept so a struck
+  // thing can burn red and then be itself again.
+  for (const mt of mats) {
+    mt.userData.baseColor = mt.color.clone();
+    mt.userData.baseEmissive = mt.emissive.clone();
+  }
+  // ROW 124 (EE 4020 sequential): the strike-notch wedge — a
+  // diamond-section bar laid across the body's top-front edge,
+  // built for every kind at the one place all branches have already
+  // run. Hidden at rest; syncMonsterMeshes scales it in only while
+  // the landed strike's NOTCH frame is active, so the silhouette's
+  // top edge reads cut for the window and whole again after it.
+  // Its material rides the mesh's own mats (opacity follows the
+  // glimpse fade, like every other part).
+  const strikeNotchWedge = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 1.14), mat(0x05060a, 0x000000, 0));
+  strikeNotchWedge.position.set(0.42, 1.35, 0);
+  strikeNotchWedge.rotation.z = Math.PI / 4;
+  strikeNotchWedge.visible = false;
+  g.add(strikeNotchWedge);
+  g.userData.strikeNotchMesh = strikeNotchWedge;
+  g.userData.mats = mats;
+  g.userData.opacity = 0;
+  g.userData.kind = kind; // BIOLUM (EE 3007): the living candidates read the kind off the mesh
+}
+// nova-fox component carryMonster
 // module 6.3.6 Carrying & Rifts · parent 6.3 Monsters · slot 57 · placed by breakdown-ee5578
 // source world.js@285047 kind=method bytes=1514 stamp=543a741b10d5612f exact=b100f019d1ca2cbc
 
