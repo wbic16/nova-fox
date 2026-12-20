@@ -222,11 +222,127 @@ if _w.exists():
     else:
         print("v4 world placement: tickWorldActiveScrolls not found")
 
+# --- EE 5899: WASM CORE EMBED EMISSION RULE ---
+# The played check of the F1 step-5 consumer (EE 5898) found a fourth
+# assembly gap the consumer report had not named: game3.js reads the
+# const NOVA_CORE_WASM_B64 at top level (its boot awaits
+# kernels.init(wasmBytes) built from it), and the monolith builder
+# (build3.py) supplies that const by embedding
+# builds/demo369/nova_core_b64.js ahead of the game module. The phext
+# carries no component for that generated embed, so the assembler
+# emits it as a rule: the source file rides verbatim as its own module
+# file, and the whole-file step below places it immediately before
+# game3.js, so the definition precedes its first use in load order.
+# A missing embed source fails the assembly, never a silent skip.
+_b64p = root/"builds/demo369"/"nova_core_b64.js"
+if not _b64p.exists():
+    print("FAIL wasm core embed: builds/demo369/nova_core_b64.js missing")
+    sys.exit(1)
+_b64 = _b64p.read_text(encoding="utf-8")
+(outdir/"nova_core_b64.js").write_text(_b64, encoding="utf-8")
+report["nova_core_b64.js"] = {"src_chars": len(_b64), "out_chars": len(_b64),
+    "identical_to_source": True,
+    "emission_rule": "wasm-core-embed (EE 5899): source embed emitted verbatim; whole-file load-order rule places it (and world.js) immediately before game3.js"}
+print("wasm core embed: nova_core_b64.js emitted,", len(_b64), "chars")
+
+# --- EE 5899: THREE NAMESPACE EMISSION RULE ---
+# Named assembly gap 1 (consumer report, EE 5889) closes the same
+# way: the monolith builder (build3.py) supplies THREE by reading
+# builds/demo369/assets/three.module.js (vendored three.js r160) and
+# rewriting its trailing export block into a const THREE = {...}
+# namespace object. The assembler emits that exact transform as the
+# module three-namespace.js, and the whole-file step places it first
+# (build3.py's part order), before every consumer of THREE. The
+# transform is build3.py's, verbatim in effect: split the export list
+# on commas, map "X as Y" to "Y: X", keep plain names as-is. A missing
+# asset or export block fails the assembly, never a silent skip.
+_threep = root/"builds/demo369"/"assets"/"three.module.js"
+if not _threep.exists():
+    print("FAIL three namespace: builds/demo369/assets/three.module.js missing")
+    sys.exit(1)
+_three = _threep.read_text(encoding="utf-8")
+_tm = re.search(r"export\s*\{(.*)\};\s*$", _three, re.S)
+if not _tm:
+    print("FAIL three namespace: export block not found in three.module.js")
+    sys.exit(1)
+_entries = []
+for _item in _tm.group(1).split(","):
+    _item = _item.strip()
+    if not _item:
+        continue
+    if " as " in _item:
+        _local, _alias = [s.strip() for s in _item.split(" as ")]
+        _entries.append(f"{_alias}: {_local}")
+    else:
+        _entries.append(_item)
+_three_out = _three[:_tm.start()] + "const THREE = {\n" + ",\n".join(_entries) + "\n};\n"
+(outdir/"three-namespace.js").write_text(_three_out, encoding="utf-8")
+report["three-namespace.js"] = {"src_chars": len(_three), "out_chars": len(_three_out),
+    "identical_to_source": False,
+    "emission_rule": "three-namespace (EE 5899): build3.py export-block transform of assets/three.module.js; whole file places it first"}
+print("three namespace: three-namespace.js emitted,", len(_three_out), "chars")
+
+# --- EE 5899: SHIP LOG DATA EMISSION RULE ---
+# build3.py bakes the SHIP_LOG const from builds/demo369/SHIPLOG.md
+# (the source of record for the start screen's Recent builds panel)
+# and prepends it to shiplog.js; game3.js iterates SHIP_LOG
+# unguarded, so its absence is a ReferenceError in the medium
+# (played check EE 5899). The assembler emits that bake as the
+# module shiplog-data.js, placed immediately before shiplog.js in
+# the whole file. The parse is build3.py's, fail-closed like his:
+# rows are "| ee | name | note |" with ee "this" baking as 0, the
+# first row must be the build being made, and rows after the first
+# must descend strictly by EE. Any violation fails the assembly.
+_shipp = root/"builds/demo369"/"SHIPLOG.md"
+if not _shipp.exists():
+    print("FAIL ship log data: builds/demo369/SHIPLOG.md missing")
+    sys.exit(1)
+_ship_rows = []
+for _row in re.finditer(r"\| (this|\d+) \| ([^|]+?) \| ([^|]+?) \|",
+                        _shipp.read_text(encoding="utf-8")):
+    _ship_rows.append({"ee": 0 if _row.group(1) == "this" else int(_row.group(1)),
+        "name": _row.group(2).strip(), "note": _row.group(3).strip()})
+if not _ship_rows or _ship_rows[0]["ee"] != 0:
+    print("FAIL ship log data: SHIPLOG.md first row must be the build being made (EE 'this')")
+    sys.exit(1)
+if not all(a["ee"] > b["ee"] for a, b in zip(_ship_rows[1:], _ship_rows[2:])):
+    print("FAIL ship log data: SHIPLOG.md ship epochs must descend, newest first")
+    sys.exit(1)
+_ship_out = "const SHIP_LOG = " + json.dumps(_ship_rows) + ";\n"
+(outdir/"shiplog-data.js").write_text(_ship_out, encoding="utf-8")
+report["shiplog-data.js"] = {"src_chars": len(_shipp.read_text(encoding="utf-8")), "out_chars": len(_ship_out),
+    "identical_to_source": False,
+    "emission_rule": "ship-log-data (EE 5899): build3.py SHIPLOG.md bake, fail-closed; whole file places it immediately before shiplog.js"}
+print("ship log data: shiplog-data.js emitted,", len(_ship_rows), "rows")
+
 # --- EE 5788: whole file + report file + seam-conflict exit ---
 # The whole file is the assembled modules concatenated in filename
 # (source-band) order, each under a banner comment: the single file a
 # consumer receives and node --check parses whole (F1 step 4).
 _mods = sorted(p for p in outdir.glob("*.js") if p.name != "nova-fox-assembled.js")
+# EE 5899: WHOLE-FILE LOAD ORDER = build3.py's part order. The
+# alphabetical order the whole file carried through step 4 is a
+# parse order, not a load order: the played checks (EE 5898-5899)
+# hit, in sequence, NOVA_CORE_WASM_B64 not defined, a kernels TDZ,
+# THREE not defined, and a DIAL_LS_KEY TDZ -- each a definition the
+# monolith builder's part order places before game3.js. The rule:
+# modules ride in the order below (build3.py's parts list, with the
+# assembler-only modules at the positions build3.py gives their
+# content: three-namespace first, the WASM embed second, visualbar
+# with the ship log, boardfold/menufold/keyframes inside the
+# textscale part); any module not named here rides after, in
+# alphabetical order, so a new module is visible, never silent.
+_WHOLE_ORDER = ["three-namespace.js", "nova_core_b64.js", "world.js",
+    "economy.js", "identity.js", "persistence.js", "solver.js",
+    "forms.js", "speedrun.js", "banter.js", "scheme.js", "glass.js",
+    "ideas.js", "collectibles.js", "questgivers.js", "xfactor.js",
+    "gdial.js", "feedback.js", "shiplog-data.js", "shiplog.js", "visualbar.js", "mp.js",
+    "fkeys.js", "textscale.js", "boardfold.js", "menufold.js",
+    "keyframes.js", "music.js", "game3.js", "telemetry.js"]
+_by_name = {p.name: p for p in _mods}
+_ordered = [_by_name[n] for n in _WHOLE_ORDER if n in _by_name]
+_ordered += [p for p in _mods if p.name not in _WHOLE_ORDER]
+_mods = _ordered
 _whole = "".join("// ===== %s =====\n%s" % (p.name, p.read_text(encoding="utf-8"))
                  for p in _mods)
 (outdir/"nova-fox-assembled.js").write_text(_whole, encoding="utf-8")
