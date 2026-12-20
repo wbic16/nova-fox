@@ -88,4 +88,19 @@ else
 fi
 rm -rf "$NF_DOC_TMP"
 
+# F1 step 5 consumer leg (EE 5889): the ONE real consumer of the merged
+# build, form (A) ruled by Lumora EE 5791 -- the demo page shell
+# (builds/demo369/page3.html) with its module token replaced directly by
+# the pinned assembler's whole file. The leg builds the consumer into a
+# scratch dir, verifies the report names the assembled sha256, that the
+# built page carries no leftover module token, and that the page differs
+# from the bare shell (the assembled module actually rode in).
+NF_CONS=$(mktemp -d)
+python3 redesign/consumer-build.py "$REPO" "$NF_CONS" > "$NF_CONS/consumer.log" || { echo "FAIL consumer build (redesign/consumer-build.py)"; cat "$NF_CONS/consumer.log"; rm -rf "$NF_CONS"; exit 1; }
+grep -q '"assembled_sha256"' "$NF_CONS/consumer-report.json" || { echo "FAIL consumer report carries no assembled_sha256"; rm -rf "$NF_CONS"; exit 1; }
+if grep -q '__BUILT_MODULE__' "$NF_CONS/index.html"; then echo "FAIL consumer page still carries the module token"; rm -rf "$NF_CONS"; exit 1; fi
+cmp -s "$NF_CONS/index.html" builds/demo369/page3.html && { echo "FAIL consumer page is identical to the bare shell"; rm -rf "$NF_CONS"; exit 1; }
+echo "PASS consumer build (form A: page3 shell + assembled module; assembled sha256 in consumer-report.json)"
+rm -rf "$NF_CONS"
+
 echo "UNIT-GATE PASS"
