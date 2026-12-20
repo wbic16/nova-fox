@@ -37,6 +37,43 @@ done
 [ "$NF_MODFAIL" = 0 ] && echo "PASS assembled modules parse (node --check, $NF_NMOD modules)" || { rm -rf "$NF_ASM"; exit 1; }
 cp "$NF_ASM/nova-fox-assembled.js" "$NF_ASM/whole.mjs"
 node --check "$NF_ASM/whole.mjs" && echo "PASS whole assembled file parses (node --check whole-monolith)" || { echo "FAIL whole assembled file does not parse (node --check)"; rm -rf "$NF_ASM"; exit 1; }
+# EE 5899 WASM core embed leg: the whole file must carry the
+# NOVA_CORE_WASM_B64 definition (emitted by assemble.py from
+# builds/demo369/nova_core_b64.js) BEFORE its first use in game3.js.
+python3 - "$NF_ASM/nova-fox-assembled.js" <<'NFPYEOF'
+import sys
+t = open(sys.argv[1], encoding="utf-8").read()
+d = t.find("const NOVA_CORE_WASM_B64")
+u = t.find("atob(NOVA_CORE_WASM_B64)")
+if d < 0 or u < 0 or d > u:
+    print("FAIL wasm core embed: definition missing or after first use (def=%d use=%d)" % (d, u)); sys.exit(1)
+print("PASS wasm core embed (NOVA_CORE_WASM_B64 defined at %d, first use at %d)" % (d, u))
+k = t.find("const kernels")
+ki = t.find("kernels.init(")
+if k < 0 or ki < 0 or k > ki:
+    print("FAIL load order: world.js kernels definition missing or after game3.js kernels.init (def=%d use=%d)" % (k, ki)); sys.exit(1)
+print("PASS load order (kernels defined at %d, kernels.init at %d)" % (k, ki))
+d3 = t.find("const THREE = {")
+# First use is measured inside game3.js: the three library's own
+# body (which precedes its namespace const, exactly as in build3.py's
+# construction) contains inert "new THREE." text of its own.
+g3 = t.find("// ===== game3.js =====")
+u3 = t.find("new THREE.", g3) if g3 >= 0 else -1
+if d3 < 0 or u3 < 0 or d3 > u3:
+    print("FAIL three namespace: definition missing or after first use (def=%d use=%d)" % (d3, u3)); sys.exit(1)
+print("PASS three namespace (THREE defined at %d, first use at %d)" % (d3, u3))
+dd = t.find("const DIAL_LS_KEY")
+du = t.find("LS.get(DIAL_LS_KEY")
+if dd < 0 or du < 0 or dd > du:
+    print("FAIL load order: gdial DIAL_LS_KEY definition missing or after game3.js use (def=%d use=%d)" % (dd, du)); sys.exit(1)
+print("PASS load order gdial (DIAL_LS_KEY defined at %d, first use at %d)" % (dd, du))
+ds = t.find("const SHIP_LOG =")
+su = t.find("shipLogHeadline(SHIP_LOG)")
+if ds < 0 or su < 0 or ds > su:
+    print("FAIL ship log data: SHIP_LOG definition missing or after game3.js use (def=%d use=%d)" % (ds, su)); sys.exit(1)
+print("PASS ship log data (SHIP_LOG defined at %d, first use at %d)" % (ds, su))
+NFPYEOF
+[ $? = 0 ] || { rm -rf "$NF_ASM"; exit 1; }
 rm -rf "$NF_ASM"
 EXPECTED=$(grep '^scrolls_nonempty=' redesign/dist/merged-manifest.txt | cut -d= -f2)
 # Section count counts code sections ("// --- c ---") and data sections
