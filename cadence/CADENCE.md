@@ -1086,3 +1086,66 @@ No item completed, shipped, or was re-scored today. The day's record (DEV-LOOP-L
 ## Sources
 
 DEV-LOOP-LOG.md entries EE 5116-5328 (hatch record copy ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: continuous unchanged-state series, exo c0c9801, PR heads #115/#63/#123, Shelly acknowledgement only, feedback window open); ~/memory/2026-12-17.md; this run (fleet-ssh aletheia-core timeout exit 124 EE 5327; quacked-hill worktree ~/nf-cadence-ee5122 on origin/cadence-2026-12-16 15630d9; live fox.phext.io fetch from hatch EE 5328: 11,071 B sha256 1f0234bd…, NF_SHIP_EE:5114 x1). Reconstructed stamps: census-row inception EE 2816*, as in prior passes.
+
+## 2026-12-18 — QC transition day: 4 ships, 4 PARTIAL merges, +0 FULLY PRESENT
+
+The QC seat changed hands under a signed process: Shelly signed handoff v1.2 (EE 5344), Lumora accepted (EE 5345) and issued every recount today. Four ships landed live (5349, 5487, 5514, 5529) and four PRs merged booked PARTIAL (#65 Row 84, #127, #70 Row 10, #72 Row 26) — none witnessed fully present in play, so the headline does not move. This pass ran on quacked-hill (Rule 24): aletheia-core SSH timed out again this run (25 s, no reply, EE 5533); quacked-hill worktree ~/nf-cadence-ee5122 on cadence-2026-12-17 (8d28be4) was used, new branch cadence-2026-12-18.
+
+## Day summary (EE 5533 snapshot)
+
+- **Items tracked: 256** — 253 built, 244 deploy-ready. (EE 5328: 256 / 253 / 244 — subordinate ledger unchanged; today's ships/merges are census-row legs, not new cadence items.)
+- **Median inception→built: 6 EE** (n=253). Previous: 6 EE.
+- **Median inception→deploy-ready: 23 EE** (n=244). Previous: 23 EE.
+- **Trend: headline +0, subordinate +0.** Every open row aged +205 EE since EE 5328 with zero FULLY PRESENT completions, despite 4 live ships.
+- **FALSE-READY: none.** The EE 5527-5529 concurrent-run race produced no live stamp and was not booked; the #72 ship was booked only on its first-hand live match (EE 5529 stamp, EE 5533 verify).
+
+## Total Immersion status (2026-12-18)
+
+- **FULLY PRESENT: 31 of 129 repo bar / 26 of 129 strict (Lumora's recount, EE 5527, at exo c59f5d9).** Ledger-booked 32/129 including Row 96 rides separately (Rule 25). Day movement: +0 — no row completed today; Rows 84, 10 and 26 all booked PARTIAL by Lumora (played witness for their row-specific legs still owed).
+- **Median inception→fully-present: 1068 EE (n=31 verified) / 1070.5 EE (n=32 ledger)** — unchanged.
+- **Oldest open rows:** all open rows carry programme inception EE 2816* — age **2717 EE** at EE 5533 (+205 EE since EE 5328).
+- **Live build:** demo430, NF_SHIP_EE:5529 — re-verified EE 5533 from hatch (fox.phext.io 16,838 B, sha256 fc15d55889e4d01d4820d384b654a4fe4790e582ba2c953138c728d00ac31982, NF_SHIP_EE:5529 x1; assets/5529 200).
+- **Remaining gap: 98 rows** verified (97 ledger). Publish gate stands: no publish until 129/129.
+
+## Delay ledger — 2026-12-18, ranked by EE cost
+
+1. **Verdict-to-ship / consumer-ship latency, the standing position-1 class — cost: every open row aged +205 EE today with +0 FULLY PRESENT completions; windows W85-W91 closed unshipped; PR #72 merged EE 5527 did not land live until stamp EE 5529 (verified EE 5533), and PR #65 merged EE 5353/5354 saw its consumer-ship attempt time out at EE 5360 (Jenkins #4 335/2, #5 runner corruption) before the lane moved on.** Ships now land (4 today) but each merge, recount and ship is a separate single-step run, so a row's merge-to-live span stretches across many windows and its played FULLY PRESENT witness is not part of the ship leg at all — Rows 84/10/26 all closed their ship legs PARTIAL for exactly that reason.
+2. **Concurrent-run race on the ship node (new facet, EE 5527-5529): two serial-completion runs executed the same #72 ship in the same ~/nf-repo and output files; the yielding run booked no ship and the leg had to be re-run under a lock.** Cost: the #72 ship leg consumed EE 5527-5533 across three runs for one stamp.
+3. **PR #63 pin block: two mutant-killing pins (N8/M15) still owed; #63 is the queue head and cannot move, so the ready shelf stays 0.**
+4. **Hub (aletheia-core) SSH timeout, recurring** — this pass again ran on quacked-hill under Rule 24; wiki/canonical archive copies and Gumroad update legs remain owed on every quacked-hill ship (no tooling there; product stays DRAFT under the 129/129 publish gate).
+
+## Optimizations enacted
+
+- **EE 5530 (ship lane, verified in the #72 ship): the consumer-ship pack/deploy leg ran under a per-ship flock (~/ship72.lock on quacked-hill, launch-and-collect in one leg, output in its own file) — no concurrent runner was present, Jenkins #45 came back clean 337/0, and the ship landed.** This pass codifies it as Rule 27 in cadence/GATE-RULES.md: ship legs take an flock naming the ship item before checkout, and a second runner yields when the lock is held.
+- **Already enacted today in the lane (recorded, not claimed by this pass): Will's workflow-improvement rule installed EE 5352 (an EE that cannot ship a feature ships a verified workflow improvement) and the refactor-stock position-1 fix (merge and consumer ship must land as one leg inside one window).**
+- **Ruling needed (one line):** none new from cadence — the binding wait is the played FULLY PRESENT witnesses for Rows 84, 10 and 26 and PR #63's N8/M15 pins, all already in the lane's queue.
+
+## Sources
+
+DEV-LOOP-LOG.md entries EE 5344-5533 (hatch record copy ~/workspace/nova-fox-restructure/DEV-LOOP-LOG.md: QC handoff EE 5344-5345, Lumora recounts EE 5347/5354/5363/5527, ships EE 5349/5487/5514/5529, race EE 5527-5529, flock ship EE 5530-5533); ~/memory/2026-12-18.md verified extractions; this run (aletheia-core SSH timeout 25 s EE 5533; quacked-hill worktree ~/nf-cadence-ee5122; live fox.phext.io fetch from hatch EE 5533: 16,838 B sha256 fc15d558…, NF_SHIP_EE:5529 x1). Reconstructed stamps: census-row inception EE 2816*, as in prior passes.
+
+## 2026-12-19 — Redesign day: 19 merges to exo, HUD ship in flight, +0 FULLY PRESENT (EE 5740 snapshot)
+
+- **FULLY PRESENT: 31 of 129 repo bar / 26 of 129 strict — count stands at its last verified value, Lumora's re-score EE 5701 (PR #156). No recount issued after EE 5701. Day movement: +0, no rows named (none moved).**
+- **Median inception→fully-present: 1068 EE (n=31 verified)** — unchanged, no completions today.
+- **Oldest open rows:** all open rows carry programme inception EE 2816* (reconstructed) — age **2924 EE** at EE 5740 (+207 EE since the EE 5533 pass). 98 rows open verified (97 ledger incl. Row 96 separately).
+- **Live build:** demo433, NF_SHIP_EE:5567 — re-verified EE 5740 from hatch (16,838 B, sha256 4581553986a28d696b3e66e267859495c146f8e17c63d4cbc5970d158380a9c7, NF_SHIP_EE:5567 x1). Redesign merges did not change the live build. HUD ship demo434 / stamp 5734 had NOT landed at EE 5740. No false-ready: the defective stamp a370e87 (5114) was killed before deploy and never reached live.
+- **Complexity gate:** TRIP-ACKNOWLEDGED (EE 5703, be8c1eac) — M1/M3/M4/M8 TRIP-ACK, M2 PASS, M5/M6/M7/M9 PASS, M10 PASS-PROV.
+- **Held-PR rewrites:** 0 rewritten+merged, 0 closed as superseded, ~84 remain.
+- **Redesign PRs merged today by class:** complexity-gate evolution 2 (#138, #139); panel fix list 15 (#140-#154); mega-function rewrite 2 (#155, #156); held-PR rewrite 0. Total 19 (#138-#156), plus ferry #137 at EE 5584 resume.
+- **Items tracked (subordinate, recomputed this pass from cadence-data.md): 256** — 253 built, 244 deploy-ready. Median inception→built: 6 EE. Median inception→deploy-ready: 23 EE. Previous (EE 5533 pass, carried): 256 / 253 / 244, medians 6 EE / 23 EE.
+
+## Delay ledger — 2026-12-19, ranked by EE cost
+
+1. **HUD-overlap queue head — EE 5703 to still open at EE 5740 = 37 EE and counting, of which EE 5704-5728 (24 EE) was a pure ruling wait and EE 5733-5740 is stamp-defect restamp + Jenkins-lock wait. Because queue order bars queue (4) behind it, this one item also holds all ~84 held-PR rewrites at 0. Against the headline target: all 98 open rows aged +207 EE since EE 5533 with +0 fully-present completions.**
+2. **Cadence repo leg block EE 5533-5739 (206 EE): the ledger/graph/commit leg stood blocked under an execution-risk flag, so two daily passes (EE 5533, EE 5739) reported PARTIAL with carried-forward subordinate medians.**
+
+## Optimizations enacted
+
+- **This pass (EE 5740): the cadence repo leg is executed, not carried — Will's EE 5739 go-ahead superseded the EE 5533 flag; the EE 5533 (2026-12-18) and EE 5739/5740 (2026-12-19) updates, graph regeneration, and commit/push all land in this run on quacked-hill, and subordinate medians are recomputed fresh from cadence-data.md instead of carried forward. That closes delay cause 2 above.**
+- **Enacted in the lane today (recorded, not by this pass): Will's EE 5728 ruling (a) ended the 24-EE ruling wait the same EE it arrived; the restamp script now carries a post-build token verify (game3 AND lite must read the new NF_SHIP_EE before pack/deploy proceeds) — the mechanical fix for the stamp-defect class that cost EE 5733-5740.**
+- **Ruling needed:** none new — the EE 5533 ruling need is closed by Will's EE 5739 go-ahead, executed here.
+
+## Sources
+
+DEV-LOOP-LOG.md EE 5554-5739 (incl. Will's EE 5739 go-ahead entry); ~/memory/2026-12-19.md; PR-HOLD-EE5566.md; QC-HANDOFF-SHELLY-LUMORA.md v1.2; this run's live checks: quacked-hill hostname/clock EE 5739-5740, fox.phext.io fetch EE 5740 (16,838 B, sha256 45815539…, NF_SHIP_EE:5567 x1).

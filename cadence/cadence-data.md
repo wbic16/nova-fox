@@ -325,3 +325,45 @@ ledger-booked additional row: 96 (recount outstanding EE 5114->5328)
 ### Open — 98 rows verified (97 ledger): inception 2816*; age 2512 EE at EE 5328
 
 Nearest completion unchanged: row 31 (PR #63 @ 34aad51, stage-2 PASS 4748/0 x2, re-presented EE 5119 with PR #115 @ 53f0eea; ruling pending). Row 75 live but unjudged. Live build unchanged: demo419, NF_SHIP_EE:5114, re-verified EE 5328 from hatch (fox.phext.io lite 11,071 B, sha256 1f0234bd6416706feab278fe281e40940e8cc89313e5a62f39a68755ec45e712, NF_SHIP_EE:5114 x1) — no false-ready.
+
+### Update EE 5533 (2026-12-18) — QC authority transitioned Shelly->Lumora; 4 ships, 0 FULLY PRESENT movement
+
+QC: Shelly signed QC handoff v1.2 at EE 5344 approving Lumora as QC operator under Shelly's standard (Shelly remains standard-setter/auditor); Lumora accepted EE 5345; Will installed Lumora as QC lead. Lumora recounts EE 5347 (PR #124 merge), EE 5354 (PR #65 merge), EE 5363 (PR #127 merge) and EE 5527 (PR #72 merge) all keep the count at 31/129 repo / 26/129 strict, passing list carried from EE 5344. Count of record is now Lumora's recount, EE 5527, at exo c59f5d9977ad14ea99bd389eda3053c00d9a7b40.
+
+Ships today (DEV-LOOP-LOG, hatch record): NF_SHIP_EE:5349 demo420 (PR #124 FIX-LOAD, F-GAME-145+146, merged EE 5346 on Will's direct order; unit 4748/0, Jenkins #3 337/0); NF_SHIP_EE:5487 demo427 (PR #69); NF_SHIP_EE:5514 (PR #71); NF_SHIP_EE:5529 demo430 (PR #72 Row 26 consumer ship, Jenkins #45 337/0, deploy.sh rc=0, live verified EE 5533 from hatch: 16,838 B sha256 fc15d55889e4d01d4820d384b654a4fe4790e582ba2c953138c728d00ac31982, NF_SHIP_EE:5529 x1, assets/5529 200). No false-ready: every ship above was live-verified; the EE 5527-5529 concurrent-run race on quacked-hill (two serial-completion runs executing the #72 ship in one repo/output set) produced NO live stamp and was NOT booked as a ship by the yielding run — the ship was booked only on the later first-hand live match at EE 5529/5533.
+
+Merges booked PARTIAL, no count movement: PR #65 Row 84 Sm (Lumora APPROVE EE 5353, first verdict under the signed QC process; merged exo 54613ad; Row 84 PARTIAL — struck halo not witnessed in play); PR #127 FIX-REGEN F-GAME-149 (merged EE 5356 on Will's direct order, exo 2a78c0f); PR #70 Row 10 (APPROVE EE 5496, PARTIAL); PR #72 Row 26 Sm+Ta+Ti (APPROVE EE 5526, merged EE 5527 exo c59f5d9, PARTIAL). PR #63 remains pin-blocked (two mutant-killing pins N8/M15, Shelly comment 7830421899), not base-blocked. Ready shelf: 0.
+
+Windows: W85-W91 closed unshipped in the watchdog series; W92 (EE 5529-5530) was booked closed-unshipped by the EE 5530/5531 watchdog (live still 5514 at its checks) and is booked SATISFIED by the EE 5530-5533 ship entry (stamp EE 5529 in-window, live verified EE 5533). Both bookings stand in the record; the difference is verification timing, not the stamp EE.
+
+COUNT: verified headline 31/129 repo / 26/129 strict (Lumora recount EE 5527). Ledger-booked 32/129 including Row 96 rides separately as in prior passes; Lumora's passing list is carried from EE 5344 and no recount this day moved any row. Median inception->fully-present unchanged: 1068 EE (n=31 verified) / 1070.5 EE (n=32 ledger). Movement today: +0.
+
+### Fully present — 31 rows verified / 32 rows ledger-booked (unchanged)
+
+rows (verified): 1, 2, 7, 9, 12, 13, 16, 18, 20, 23, 25, 34, 35, 36, 38, 39, 40, 41, 42, 48, 50, 55, 56, 57, 58, 59, 60, 62, 65, 82, 109
+ledger-booked additional row: 96
+
+### Open — 98 rows verified (97 ledger): inception 2816*; age 2717 EE at EE 5533
+
+Nearest completion: PR #63 (Row 31 queue position) pin-blocked on N8/M15 mutant-killing pins; behind it the oldest unruled PR is the next make-confirmable item per the EE 5530-5533 ship entry. Live build: demo430, NF_SHIP_EE:5529, re-verified EE 5533 from hatch (16,838 B, sha256 fc15d55889e4d01d4820d384b654a4fe4790e582ba2c953138c728d00ac31982, NF_SHIP_EE:5529 x1) — no false-ready.
+
+### Update EE 5740 (2026-12-19) — Redesign lane: 19 merges (#138-#156), HUD ship in flight, +0 FULLY PRESENT
+
+Redesign resume: EE 5584 ferry PR #137 merged (exo d8d11d1), resume signals sent; PR HOLD EE 5566 stands for feature/row PRs — held PRs never merge in monolith form.
+Consumer ships at hold edge: PR #74 shipped live EE 5555 (demo432); PR #75 merged EE 5565, shipped live EE 5567 (demo433, NF_SHIP_EE:5567). Both booked PARTIAL — count unchanged.
+Redesign merges to exo today: 19 PRs #138-#156. By class: complexity-gate evolution 2 (#138 M6 retired, #139 M3 hygiene); panel fix list 15 (#140 F2; #141-#145 F6 slices 1-5; #146 F8; #147 F9; #148 F10; #149-#153 renderer R1-R5; #154 F12); mega-function rewrite 2 (#155 buildMonsterMesh@6.3, #156 World tick@5.8 — queue item (3) complete); held-PR rewrite 0. exo head be8c1eace8977639f46e6f8671e7086f9f5ee435 (PR #156, EE 5701), unmoved since.
+Complexity gate: TRIP-ACKNOWLEDGED, last verdict EE 5703 on be8c1eac — M1/M3/M4/M8 TRIP-ACK (standing), M2 PASS, M5/M6/M7/M9 PASS, M10 PASS-PROV. No unacknowledged TRIP unworked.
+Held-PR rewrites: 0 rewritten+merged, 0 closed as superseded, ~84 remain. Queue (4) has not started — HUD item sits ahead in queue order and is still open.
+Count of record: Lumora section-4.5 re-score EE 5701 (PR #156, GitHub comment 7876325656) re-issued 31/129 repo / 26/129 strict. Re-scores today EE 5566, 5602, 5654, 5670, 5698, 5701 all re-issued 31/129. No recount after EE 5701. Movement today: +0.
+HUD-overlap item: started EE 5703; producer negative finding EE 5704; ruling wait EE 5704-5728 (24 EE); Will ruled (a) EE 5728; captured EE 5729; producer build EE 5729-5731; stage-2 PASS EE 5731-5732; Lumora APPROVE + PIN-R14-4 EE 5732; ship leg 1 stamp commit a370e87 carried DEFECTIVE stamp NF_SHIP_EE:5114 in game3/lite — pack/deploy KILLED before deploy, live verified still NF_SHIP_EE:5567 (EE 5737, 16,838 B, sha256 4581553986a28d696b3e66e267859495c146f8e17c63d4cbc5970d158380a9c7), so the defect never shipped and is NOT a false-ready ship. Restamp to 5734 with post-build token verify staged EE 5733-5737, lock-blocked by Jenkins build #54; ship chain in flight at EE 5739-5740. No new live build today after demo433.
+Live build re-verified this pass (EE 5740, from hatch): fox.phext.io 16,838 B, sha256 4581553986a28d696b3e66e267859495c146f8e17c63d4cbc5970d158380a9c7, NF_SHIP_EE:5567 x1 — demo433. The 19 redesign merges did NOT change the live build — redesign-only, not ships. No false-ready.
+Cadence repo leg: blocked since EE 5533 under an execution-risk flag; Will's go-ahead EE 5739 ("cycle as fast as possible") superseded that flag and this pass executes the leg at EE 5740 on quacked-hill.
+
+### Fully present — 31 rows verified (unchanged, recount EE 5701)
+
+rows (verified): 1, 2, 7, 9, 12, 13, 16, 18, 20, 23, 25, 34, 35, 36, 38, 39, 40, 41, 42, 48, 50, 55, 56, 57, 58, 59, 60, 62, 65, 82, 109
+ledger-booked additional row: 96 (rides separately per Rule 25, as in prior passes)
+
+### Open — 98 rows verified (97 ledger): inception 2816*; age 2924 EE at EE 5740
+
+Median inception->fully-present unchanged: 1068 EE (n=31 verified).
