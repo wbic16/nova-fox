@@ -16,18 +16,28 @@ H1=$(sha256sum redesign/dist/nova-fox-merged.js | cut -d' ' -f1)
 python3 redesign/merge-build.py >/dev/null
 H2=$(sha256sum redesign/dist/nova-fox-merged.js | cut -d' ' -f1)
 [ "$H1" = "$H2" ] && echo "PASS merge deterministic $H1" || { echo "FAIL merge nondeterministic"; exit 1; }
-# F2 parse leg (EE 5609 fix): whole-monolith node --check cannot pass on
-# stored bodies -- code bodies include extraction fragments that begin
-# mid-expression (first: 1.2.3/8.1.1/1.1.1 tintChunkGroup, merged line 128).
-# The leg therefore parses the skeleton F2 actually governs: the
-# __NF_DATA__ preamble plus every data assignment, extracted verbatim.
-# Code-body syntax is deferred to the templating stage that completes
-# fragments; this leg claims data-as-data parse only, named as such.
-NF_SKEL=$(mktemp --suffix=.js)
-{ grep -E '^const __NF_DATA__ = ' redesign/dist/nova-fox-merged.js; grep -E '^__NF_DATA__\[' redesign/dist/nova-fox-merged.js; } > "$NF_SKEL"
-NF_NDATA=$(grep -cE '^__NF_DATA__\[' "$NF_SKEL")
-node --check "$NF_SKEL" && echo "PASS data skeleton parses (node --check, $NF_NDATA data assignments; fragment code bodies excluded by design)" || { echo "FAIL data skeleton does not parse (node --check)"; rm -f "$NF_SKEL"; exit 1; }
-rm -f "$NF_SKEL"
+# F1 step 4 assembly leg (EE 5788): the pinned assembler
+# (redesign/assemble.py) assembles the phext's component bodies into
+# their host structure -- the 27 loadable module files plus one whole
+# file (nova-fox-assembled.js). Every module and the whole file must
+# parse under node --check. This leg REPLACES the EE 5609 F2
+# data-skeleton-only parse leg it supersedes: fragment code bodies are
+# no longer excluded by design -- the assembly step completes them in
+# their host structure (split groups + world placement rule), and the
+# data scrolls ride as data inside the assembled modules (F2 form).
+NF_ASM=$(mktemp -d)
+python3 redesign/assemble.py "$REPO" "$NF_ASM" > "$NF_ASM/assemble.log"
+NF_NMOD=0; NF_MODFAIL=0
+for NF_F in "$NF_ASM"/*.js; do
+  [ "$(basename "$NF_F")" = "nova-fox-assembled.js" ] && continue
+  NF_NMOD=$((NF_NMOD+1))
+  cp "$NF_F" "$NF_ASM/check.mjs"
+  node --check "$NF_ASM/check.mjs" 2>/dev/null || { echo "FAIL assembled module does not parse: $(basename "$NF_F")"; NF_MODFAIL=1; }
+done
+[ "$NF_MODFAIL" = 0 ] && echo "PASS assembled modules parse (node --check, $NF_NMOD modules)" || { rm -rf "$NF_ASM"; exit 1; }
+cp "$NF_ASM/nova-fox-assembled.js" "$NF_ASM/whole.mjs"
+node --check "$NF_ASM/whole.mjs" && echo "PASS whole assembled file parses (node --check whole-monolith)" || { echo "FAIL whole assembled file does not parse (node --check)"; rm -rf "$NF_ASM"; exit 1; }
+rm -rf "$NF_ASM"
 EXPECTED=$(grep '^scrolls_nonempty=' redesign/dist/merged-manifest.txt | cut -d= -f2)
 # Section count counts code sections ("// --- c ---") and data sections
 # ("// --- c data ---") together: the pattern anchors on the coordinate
