@@ -329,6 +329,75 @@ report["shiplog-data.js"] = {"src_chars": len(_shipp.read_text(encoding="utf-8")
     "emission_rule": "ship-log-data (EE 5899): build3.py SHIPLOG.md bake, fail-closed; whole file places it immediately before shiplog.js"}
 print("ship log data: shiplog-data.js emitted,", len(_ship_rows), "rows")
 
+# --- EE 6056: NARRATION AUDIO EMBED EMISSION RULE ---
+# F1 step 6 fix item 2 (Jenkins build #63, quacked-hill: 323/8/6 --
+# all 8 fails the narration cluster). build3.py embeds Joy's recorded
+# voice as NARRATION_AUDIO (beat ID -> data URI) + NARRATION_MANIFEST
+# parsed from audio/narration-audio-joy/MANIFEST.md; the phext carries
+# no component for that generated embed, so the assembled consumer
+# carried only game3.js's guarded references and every beat read
+# not-ready. The assembler emits build3.py's bake as the module
+# narration-data.js, placed by the whole-file order immediately after
+# the WASM embed (build3.py's part order: three, wasm-core,
+# narration, ...), so both consts precede game3.js. The bake is
+# build3.py's, fail-closed like his: a missing set or manifest, a
+# manifest beat without an audio file, or an embedded set differing
+# from EXPECTED_BEATS fails the assembly, never a silent skip.
+import base64 as _b64
+def _beat_id_for(_stem):
+    if _stem.startswith("n-"):
+        return "N-" + _stem[2:].upper()
+    if _stem.startswith("beat-"):
+        return "BEAT-" + _stem[5:]
+    if _stem.startswith("banter-"):
+        return "JOY-" + _stem[7:].zfill(3)
+    return None
+_EXPECTED_BEATS = [
+    "N-01", "N-02", "N-03-WASD", "N-03-AWEF", "N-04", "N-05", "N-06",
+    "N-07", "N-08", "N-09",
+    "BEAT-arrival", "BEAT-cross-ashfall", "BEAT-cross-nova",
+    "BEAT-pocket", "BEAT-stay", "BEAT-flip-up", "BEAT-flip-down",
+    "BEAT-border-up", "BEAT-barrow", "BEAT-quest",
+    "BEAT-guardian-contact", "BEAT-strike-kill", "BEAT-guardian-kill",
+    "BEAT-death", "BEAT-fall", "BEAT-wash", "BEAT-sandmelt", "BEAT-dance",
+]
+_audiod = root/"audio"/"narration-audio-joy"
+if not _audiod.is_dir():
+    print("FAIL narration audio: audio/narration-audio-joy missing")
+    sys.exit(1)
+_manp = _audiod/"MANIFEST.md"
+if not _manp.exists():
+    print("FAIL narration audio: audio/narration-audio-joy/MANIFEST.md missing")
+    sys.exit(1)
+_narr_manifest = {}
+for _row in re.finditer(r"\| (BEAT-[\w-]+|N-\d+(?:-WASD|-AWEF)?) \| ([\w.-]+\.mp3) \| ([\d.]+) s \|",
+                        _manp.read_text(encoding="utf-8")):
+    _narr_manifest[_row.group(1)] = {"file": _row.group(2), "seconds": float(_row.group(3))}
+_narr_audio = {}
+_narr_carried = []
+for _mp3 in sorted(_audiod.glob("*.mp3")):
+    _beat = _beat_id_for(_mp3.stem)
+    if _beat is None:
+        _narr_carried.append(_mp3.name)
+        continue
+    _narr_audio[_beat] = "data:audio/mpeg;base64," + _b64.b64encode(_mp3.read_bytes()).decode()
+_missing = [b for b in _narr_manifest if b not in _narr_audio]
+if _missing:
+    print("FAIL narration audio: manifest beats without audio files:", _missing)
+    sys.exit(1)
+if sorted(k for k in _narr_audio if not k.startswith("JOY-")) != sorted(_EXPECTED_BEATS):
+    print("FAIL narration audio: embedded beats differ from EXPECTED_BEATS")
+    sys.exit(1)
+_narr_out = ("const NARRATION_AUDIO = " + json.dumps(_narr_audio) + ";\n"
+    "const NARRATION_MANIFEST = " + json.dumps(_narr_manifest) + ";\n")
+(outdir/"narration-data.js").write_text(_narr_out, encoding="utf-8")
+report["narration-data.js"] = {"src_chars": sum(f.stat().st_size for f in _audiod.glob("*.mp3")),
+    "out_chars": len(_narr_out), "identical_to_source": False,
+    "beats_embedded": len(_narr_audio), "manifest_rows": len(_narr_manifest),
+    "carried_unhooked": _narr_carried,
+    "emission_rule": "narration-audio-embed (EE 6056): build3.py narration bake of audio/narration-audio-joy, fail-closed; whole file places it immediately after nova_core_b64.js (build3.py part order)"}
+print("narration audio: narration-data.js emitted,", len(_narr_audio), "beats,", len(_narr_manifest), "manifest rows")
+
 # --- EE 5788: whole file + report file + seam-conflict exit ---
 # The whole file is the assembled modules concatenated in filename
 # (source-band) order, each under a banner comment: the single file a
@@ -346,7 +415,7 @@ _mods = sorted(p for p in outdir.glob("*.js") if p.name != "nova-fox-assembled.j
 # with the ship log, boardfold/menufold/keyframes inside the
 # textscale part); any module not named here rides after, in
 # alphabetical order, so a new module is visible, never silent.
-_WHOLE_ORDER = ["three-namespace.js", "nova_core_b64.js", "world.js",
+_WHOLE_ORDER = ["three-namespace.js", "nova_core_b64.js", "narration-data.js", "world.js",
     "economy.js", "identity.js", "persistence.js", "solver.js",
     "forms.js", "speedrun.js", "banter.js", "scheme.js", "glass.js",
     "ideas.js", "collectibles.js", "questgivers.js", "xfactor.js",
