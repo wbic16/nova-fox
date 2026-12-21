@@ -1149,3 +1149,31 @@ DEV-LOOP-LOG.md entries EE 5344-5533 (hatch record copy ~/workspace/nova-fox-res
 ## Sources
 
 DEV-LOOP-LOG.md EE 5554-5739 (incl. Will's EE 5739 go-ahead entry); ~/memory/2026-12-19.md; PR-HOLD-EE5566.md; QC-HANDOFF-SHELLY-LUMORA.md v1.2; this run's live checks: quacked-hill hostname/clock EE 5739-5740, fox.phext.io fetch EE 5740 (16,838 B, sha256 45815539…, NF_SHIP_EE:5567 x1).
+
+## 2026-12-20 — HUD ship closes, F1 steps 2-6 land 6 PRs, Jenkins leg blocks the F1 close, +0 FULLY PRESENT (EE 5945 snapshot)
+
+- **FULLY PRESENT: 31 of 129 repo bar / 26 of 129 strict — count stands at its last verified value, Lumora's re-score EE 5902 (PR #162, comment 7895875834) at exo 5ebcefe842a067d39649aa241a4b6d99ed5f1b8f. Recounts today EE 5762, 5768, 5770, 5787, 5789, 5890, 5902 all re-issued 31/129; no recount after EE 5902 and exo verified unmoved this pass. Day movement: +0, no rows named (none moved).**
+- **Median inception→fully-present: 1068 EE (n=31 verified)** — unchanged, no completions today.
+- **Oldest open rows:** all open rows carry programme inception EE 2816* (reconstructed) — age **3129 EE** at EE 5945 (+205 EE since the EE 5740 pass). 98 rows open verified (97 ledger incl. Row 96 separately).
+- **Live build:** demo435, NF_SHIP_EE:5744 — re-verified EE 5945 from hatch (16,838 B, sha256 2cea33f7049a463dc43cf70d39733ae1884fdf2d8062cf225b93a2062eaacedf, NF_SHIP_EE:5744 x1). The six F1 redesign merges did not change the live build. **False-ready booked plainly:** demo434 (NF_SHIP_EE:5734, landed EE 5743) lacked the #authprompt fix and PIN-R14-4 re-pin, so it was not deploy-ready for the HUD item; the corrected demo435 closed the HUD item at EE 5762 (span EE 5703→5762 = 59 EE).
+- **Complexity gate:** TRIP-ACKNOWLEDGED — run this pass EE 5945 on current exo 5ebcefe: raw TRIP on exactly the acknowledged set M1 (max unit 66,492 B, 6.3.3) / M3 / M4 (shapes 2,907→2,932) / M8 (5.10); M2 PASS, M5 PASS, M6 PASS, M7 PASS, M9 PASS, M10 PASS-PROV (4,456 sites, down from 4,473). No new trip.
+- **Held-PR rewrites:** 0 rewritten+merged, 0 closed as superseded, **78 remain (corrected this pass from the standing ~84 by the live GitHub check of 2026-12-20: exactly 78 open, monolith stock #5-#126)**.
+- **Redesign PRs merged today by class:** F1 cutover 6 (#157 hash-fidelity re-inscribe EE 5768; #158 current dist/ EE 5770; #159 Mesa fix (b) EE 5787; #160 pinned assembler + gate leg EE 5789; #161 step-5 consumer form (A) EE 5890; #162 step-6 WASM emission fix EE 5902); complexity-gate evolution 0; panel fix list 0; mega-function rewrite 0; held-PR rewrite 0. Total 6.
+- **Items tracked (subordinate, recomputed this pass from cadence-data.md): 256** — 253 built, 244 deploy-ready. Median inception→built: 6 EE. Median inception→deploy-ready: 23 EE. Previous (EE 5740 pass): 256 / 253 / 244, medians 6 EE / 23 EE.
+
+## Delay ledger — 2026-12-20, ranked by EE cost
+
+1. **F1 step-5 platform execution-risk stop — EE 5791→5884 = 93 EE: the largest single delay of the day. The producer and the parent seat both stopped on the flag; windows W224-W259 closed unlanded/log-only while it stood. Will's go-ahead at EE 5884 closed it, and the lane then landed #161 and #162 within 18 EE (5884→5902) — the stop, not the work, was the cost.**
+2. **F1 step-6 Jenkins e2e leg — EE 5902→still owed at EE 5945 = 43 EE and counting. aletheia-core (the Jenkins host) unreachable on every probe through EE 5915 and again this pass at EE 5945 (fleet-ssh timeout, rc=124); quacked-hill / rock-mountain / scroll-central carry no Jenkins (probed EE 5915). This leg alone blocks the F1 close, and queue (4) — all 78 held-PR rewrites at 0 — sits behind F1. Against the headline target: all 98 open rows aged +205 EE since EE 5740 with +0 fully-present completions.**
+3. **demo434 false-ready + Jenkins #56-#59 load failures — HUD close slipped EE 5743→5762 = 19 EE: the 5734 tree shipped without the fix it existed to carry, and the corrected 5744 tree then failed four Jenkins builds identically because an orphaned nfmcp chrome GPU process (1275% CPU, 47h) was saturating quacked-hill; killing it cleared the leg (Jenkins #60, 337/0).**
+
+## Optimizations enacted
+
+- **This pass (EE 5945): the held-PR ledger is corrected from ~84 to the exact live count 78 and the correction is propagated into cadence-data.md and CADENCE.md in the same commit — every later pass now plans queue (4) against 78, oldest-first from PR #5.**
+- **This pass (EE 5945): the complexity gate was run fresh on the current exo head (5ebcefe) in a detached worktree on quacked-hill instead of carrying the EE 5703 verdict forward, and aletheia-core was re-probed live (timeout, rc=124) so the Jenkins block is a verified transport fact at EE 5945, not an assumption.**
+- **Enacted in the lane today (recorded, not by this pass): Will's EE 5884 go-ahead ended the 93-EE step-5 stop; the orphaned chrome GPU process was killed on quacked-hill, clearing Jenkins #56-#59's failure class for #60.**
+- **Ruling needed:** none new for cadence. One line for the lane: F1 cannot close until aletheia-core returns or a Jenkins host is named — no alternate Jenkins exists on the probed nodes.
+
+## Sources
+
+~/memory/2026-12-20.md (devloop / Lumora QC / watchdog reports EE 5741-5915, incl. the live GitHub 78-PR check and Lumora's re-scores EE 5762-5902); QC-HANDOFF-SHELLY-LUMORA.md v1.2; this run's live checks EE 5945: quacked-hill hostname, git fetch origin/exo == 5ebcefe842a067d39649aa241a4b6d99ed5f1b8f, complexity-gate.py run on that head (raw TRIP M1/M3/M4/M8 only), fox.phext.io fetch (16,838 B, sha256 2cea33f7…, NF_SHIP_EE:5744 x1), aletheia-core fleet-ssh timeout rc=124.
