@@ -17648,7 +17648,7 @@ function closeRift() {
 // heightAt, feet rest a hair above
 // nova-fox component computeCarried
 // module 3.10 Gates · slot 16 · placed by body-kw
-// source game3.js@1310320 kind=decl bytes=672 stamp=cd6520a196e2f40c exact=9191c01cd99d339c
+// source game3.js@1310320 kind=decl bytes=672 stamp=2d9e631093967cc4 exact=17c76326dcaefe92
 r(z)) + 1.01;
 }
 function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
@@ -17665,7 +17665,7 @@ function riftEnd(realmId, landX, landZ, yaw, feetY, behind = false) {
 // Stand the local end of the standing link in the world: the ring,
 // wearing the far realm's accent, and the live view through it —
 // which looks at the OTHER end's landing ground.
-function showRiftEnd(which) {
+function showRiftEnd(which, opts = {}) {
   const link = state.riftLink;
   if (!link) return;
   i
@@ -17821,7 +17821,160 @@ tryStrike = func
 // module 3.10 Gates · slot 28 · placed by body-kw
 // source game3.js@1784007 kind=arrow bytes=25 stamp=e6cace0f3a511e6f exact=95865c60b8b63b95
 ): the sand-shaping cue's
-// nova-fox component portalState
+// nova-fox component arrivalWork
+// module 3.10 Gates · slot 29 · placed by EE 6069 fix (168-LAG arrival queue, PR #17 rewrite; new component, zero-length source span = assembler insertion point)
+// source game3.js@1347766 kind=decl bytes=0 stamp=01e6c089fd516455 exact=8da1582b92daafc6
+// EE 3051 (168-LAG): buildPortalView's construction as a generator, for a view that is built AFTER the crossing's own
+// frame (the Workshop arrival's return ring, showRiftEnd deferView): its far scene comes from farSceneSteps (a few steps
+// a frame), and it RETURNS the view and never touches the singleton portalView — the caller installs it only if the rift
+// it was built for still stands. buildPortalView above stays as it was, for every crossing that builds its view at once.
+function* buildPortalViewSteps(target) {
+  const dest = portalDestInfo(target);
+  const far = yield* farSceneSteps(dest);
+  return { scene: far.pscene, dest, critters: far.critters,
+    cam: new THREE.PerspectiveCamera(74, 1, 0.1, 220), renders: 0, lastRender: 0 };
+}
+// The return ring's live view, as a job (EE 3051): built across frames,
+// then — in one step — installed: the portal view, the render target, the
+// disc's picture, viewOk, and the first render. Until then the ring stands
+// with showRiftEnd's own no-view disc (the tinted disc a failed view has
+// always worn). It installs only if the rift it was built for still stands
+// and no other view holds the singleton (a viewport look owns it while it
+// stands); otherwise it releases what it built and ends.
+function* riftViewJob(rift, viewTarget) {
+  const steps = buildPortalViewSteps(viewTarget);
+  let r;
+  try { r = steps.next(); } catch (e) { return; }
+  while (!r.done) {
+    yield;
+    if (state.rift !== rift || state.viewportLook) { steps.return(); return; }
+    try { r = steps.next(); } catch (e) { return; }
+  }
+  const pv = r.value;
+  if (state.rift !== rift || state.viewportLook || portalView) { disposeViewportPaneView(pv); return; }
+  if (!portalRT) portalRT = new THREE.WebGLRenderTarget(320, 320);
+  portalView = pv;
+  rift.disc.material.dispose();
+  rift.disc.material = new THREE.MeshBasicMaterial({ map: portalRT.texture, side: THREE.DoubleSide });
+  rift.viewOk = true;
+  renderPortalView(performance.now(), true);
+}
+
+
+// EE 3051 (168-LAG): the far scene the two deferred builders share — buildViewportPaneView (a pane's picture) and
+// buildPortalViewSteps (the return ring's view) — is buildPortalView's own construction (the destination's palette
+// and light, nine chunk meshes, its critters and items) as steps: two per chunk (its terrain, then its mesh) and one
+// after the critters and items. It returns { pscene, critters }. A build cancelled between steps (the fox left, the
+// room re-synced) releases its half-built scene in the `finally` — nothing leaks, nothing shows.
+function* farSceneSteps(dest) {
+  ensureNeighborhood(dest.realmId, dest.sx, dest.sy);
+  const pal = viewPalette(dest.realmId);
+  const plight = viewLight(dest.realmId); // EE 2086: the preview shows the destination's own light
+  const pscene = new THREE.Scene();
+  pscene.background = new THREE.Color(pal.void);
+  pscene.fog = new THREE.Fog(plight.fogColor, plight.fogNear, plight.fogFar);
+  const phemi = new THREE.HemisphereLight(plight.hemiSky, plight.hemiGround, pal.hemiI);
+  pscene.add(phemi);
+  const psun = new THREE.DirectionalLight(plight.sunColor, plight.sunI);
+  psun.position.set(plight.sunPosition[0], plight.sunPosition[1], plight.sunPosition[2]);
+  pscene.add(psun);
+  const tex = atlasForRealm(dest.realmId);
+  const ccx = Math.floor(dest.bx / CHUNK), ccz = Math.floor(dest.bz / CHUNK);
+  let built = false;
+  try {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const data = genChunk(sub, dest.realmId, ccx + dx, ccz + dz);
+        yield; // a chunk is two steps — its terrain, then its mesh (each ~half a chunk's cost, so a frame stays smooth)
+        pscene.add(buildChunkMesh(ccx + dx, ccz + dz, data,
+          { realmId: dest.realmId, atlas: tex, register: false }));
+        yield;
+      }
+    }
+    const critters = [];
+    for (const m of sub.monsters) {
+      if (!m.alive || m.realmId !== dest.realmId) continue;
+      const p = monsterWorldPos(m);
+      if (Math.abs(p.x - dest.bx) > 26 || Math.abs(p.z - dest.bz) > 26) continue;
+      const mesh = buildMonsterMesh(m.kind);
+      mesh.position.set(p.x, p.y, p.z);
+      pscene.add(mesh);
+      critters.push({ m, mesh });
+    }
+    for (const it of sub.items) {
+      if (it.taken || it.realmId !== dest.realmId) continue;
+      const p = itemWorldPos(it);
+      if (Math.abs(p.x - dest.bx) > 26 || Math.abs(p.z - dest.bz) > 26) continue;
+      const mesh = buildItemMesh(it);
+      mesh.position.set(p.x, p.y, p.z);
+      pscene.add(mesh);
+    }
+    yield;
+    built = true;
+    return { pscene, critters };
+  } finally {
+    if (!built) disposeViewportPaneView({ scene: pscene });
+  }
+}
+// EE 3051 (168-LAG): the arrival's deferred work. One queue of
+// generators drained by stepArrivalWork() from the frame (animate), a
+// budget of ARRIVAL_BUDGET_MS per frame (arrivalDrain, below).
+// The budget is small against a 60 Hz frame; the queue drains as many steps as fit
+// it, at least one per call so a job can never starve, and an empty queue is one
+// length test (nothing polls, nothing burns CPU at rest). A step that throws ends
+// its own job, never the frame.
+const ARRIVAL_BUDGET_MS = 12;
+function arrivalDrain(queue, budgetMs, clock) {
+  const start = clock();
+  let steps = 0;
+  while (queue.length && (steps === 0 || clock() - start < budgetMs)) {
+    let r;
+    try { r = queue[0].next(); } catch (e) { queue.shift(); steps++; continue; }
+    steps++;
+    if (r.done) queue.shift();
+  }
+  return steps;
+}
+const arrivalQueue = [];
+let viewportSyncGen = 0; // bumped by every sync: a job from an older sync ends itself
+function stepArrivalWork() {
+  if (arrivalQueue.length) arrivalDrain(arrivalQueue, ARRIVAL_BUDGET_MS, () => performance.now());
+}
+// One pane's whole build, as a job: the far scene (a step per chunk), the
+// render target, then — in ONE synchronous step — the first render, the
+// picture's mesh, the registration (viewportPanes / viewportMeshes) and the
+// frame appearing. A frame is invisible until its picture exists and is
+// never aimable or steppable before then: nothing half-built reaches the
+// player. A pane whose view cannot be built hangs empty (EE 2367, D3).
+function* viewportPaneJob(vp, p, grp, cy, gen) {
+  const pane = { vp, x: p.x, z: p.z, view: null, rt: null, held: false };
+  try {
+    const steps = buildViewportPaneView(vp);
+    let r = steps.next();
+    while (!r.done) {
+      yield;
+      if (gen !== viewportSyncGen) { steps.return(); return; } // stale: its finally releases the far scene
+      r = steps.next();
+    }
+    pane.view = r.value;
+    pane.rt = new THREE.WebGLRenderTarget(160, 220);
+    pane.held = !!pane.view.held;
+  } catch (e) { pane.view = null; pane.rt = null; }
+  if (gen !== viewportSyncGen) { disposeViewportPaneView(pane.view); if (pane.rt) pane.rt.dispose(); return; }
+  if (!pane.view) { grp.visible = true; return; } // EE 2367 (D3): build failure = empty frame; never registered, rotated, aimed or stepped
+  yield; // the picture is rendered on a step of its own (a first render pays the shader programs)
+  if (gen !== viewportSyncGen) { disposeViewportPaneView(pane.view); pane.rt.dispose(); return; }
+  const W = 1.7, H = 2.3, T = 0.09;
+  const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - T, H - T),
+    new THREE.MeshBasicMaterial({ map: pane.rt.texture, side: THREE.DoubleSide }));
+  inner.position.z = -0.02;
+  grp.add(inner);
+  viewportPanes.push(pane);
+  viewportMeshes.push({ vp, x: p.x, z: p.z, mesh: grp, pane });
+  renderViewportPane(pane, performance.now());
+  grp.visible = true;
+}
+// nova-fox component portalState
 // module 3.10 Gates · slot 29 · placed by name-kw
 // source game3.js@1792713 kind=arrow bytes=898 stamp=727aac1c20c4cef8 exact=cd30e7e8a936859b
 s.plays, lastPlayedAt: bs.lastPlayedAt,
@@ -24325,9 +24478,10 @@ me's own left/right keys.
     //
 // nova-fox component stepGlassGlint
 // module 5.1.7 Viewport & UI Steps · parent 5.1 Step · slot 63 · placed by breakdown-ee5578
-// source game3.js@1704049 kind=decl bytes=695 stamp=c416b6aceeb1067c exact=c8762875f074616f
+// source game3.js@1704049 kind=decl bytes=695 stamp=716bbc11fe71eae3 exact=85c235c4af59bbab
 t window
   rowD2StepFlash(now); // ROWD2 (EE 4144): the flash glyph fades over its own flash window
+  stepArrivalWork(); // EE 3051 (168-LAG): the arrival's deferred work lands a few steps a frame (empty queue = one length test)
   renderFrame(now, dt);
 }
 
@@ -26685,7 +26839,7 @@ function crossThroughRift(carriedPre) {
     doCross({ type: "realm", realmId: other.realmId 
 // nova-fox component transitStep
 // module 5.8.1 Transit · parent 5.8 Timing · slot 10 · placed by breakdown-ee5578
-// source game3.js@1319963 kind=decl bytes=3479 stamp=af0e79ac958e35b8 exact=c4e5903677087067
+// source game3.js@1319963 kind=decl bytes=3479 stamp=be8cb687bce44856 exact=40f10de385de8d16
       other.landZ);
     state.vel.set(0, 0, 0);
     ensureNeighborhood(state.realm,
@@ -26694,7 +26848,7 @@ function crossThroughRift(carriedPre) {
     syncReadout();
   }
   for (const c of carried) carryMonsterThrough(c.m, fromEnd, c.mdx, c.mdz, 2.4);
-  showRiftEnd(fromEnd === "a" ? "b" : "a");
+  showRiftEnd(fromEnd === "a" ? "b" : "a", { deferView: state.realm === "workshop" }); // EE 3051 (168-LAG): a Workshop arrival's return-ring view is built across the next frames; every other crossing builds it at once, as before
   motif.onArrival(); // MW-3: on arrival the destination's loop is the base — the guest motif does not resume for this link
 }
 
@@ -41904,7 +42058,7 @@ flying itself -- the flight's own standing
 // draws bot
 // nova-fox component row10RenderPortal
 // module 9.1 Rows 1–13 · slot 94 · placed by row-band
-// source game3.js@1349142 kind=decl bytes=2165 stamp=12ad09a0708dfff0 exact=70a61aa0e020df34
+// source game3.js@1349142 kind=decl bytes=2165 stamp=52a8de8c0b404aff exact=32e0ef59f821d91e
 .MeshBasicMaterial({ color: viewportFrameColor(vp) });
     const W = 1.7, H = 2.3, T = 0.09;
     const mkBar = (w, h, x, y) => {
@@ -41932,38 +42086,15 @@ flying itself -- the flight's own standing
     }
     mkBar(W, T, 0, -H / 2);
     mkBar(T, H, -W / 2, 0); mkBar(T, H, W / 2, 0);
-    const pane = { vp, x: p.x, z: p.z, view: null, rt: null, held: false };
-    try {
-      pane.view = buildViewportPaneView(vp);
-      pane.rt = new THREE.WebGLRenderTarget(160, 220);
-      pane.held = !!pane.view.held;
-    } catch (e) { pane.view = null; pane.rt = null; }
-    if (!pane.view) {
-      // EE 2367 (D3): build failure = empty frame. The frame bars
-      // hang with no inner mesh; the pane is not pushed to
-      // viewportPanes / viewportMeshes, so it is never rotated,
-      // aimed at, or stepped through, and the remaining panes
-      // build normally. No flat colour, no placeholder texture,
-      // no retry until the next sync.
-      grp.position.set(p.x, cy, p.z);
-      grp.rotation.y = p.yaw;
-      viewportGroup.add(grp);
-      return;
-    }
-    const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - T, H - T),
-      new THREE.MeshBasicMaterial({ map: pane.rt.texture, side: THREE.DoubleSide }));
-    inner.positio
-// nova-fox component row10PortalFire
-// module 9.1 Rows 1–13 · slot 95 · placed by row-band
-// source game3.js@1351308 kind=decl bytes=691 stamp=812dbe7d7a191549 exact=e05b58c3ba58f651
-.z = -0.02;
-    grp.add(inner);
     grp.position.set(p.x, cy, p.z);
     grp.rotation.y = p.yaw;
     viewportGroup.add(grp);
-    viewportPanes.push(pane);
-    viewportMeshes.push({ vp, x: p.x, z: p.z, mesh: grp, pane });
-    renderViewportPane(pane, performance.now());
+    // EE 3051 (168-LAG): the synchronous pane build + inner mesh after this window is removed; the pane is built by viewportPaneJob from arrivalQueue (see 9.1.95). The old seam's final 'n' (of inner.position) rides the end of this comment line:// nova-fox component row10PortalFire
+// module 9.1 Rows 1–13 · slot 95 · placed by row-band
+// source game3.js@1351308 kind=decl bytes=691 stamp=ba908c21d932c698 exact=38e3c37e3d62ead2
+
+    grp.visible = false; // EE 3051: the frame stands when its picture does (viewportPaneJob)
+    arrivalQueue.push(viewportPaneJob(vp, p, grp, cy, viewportSyncGen));
   });
 }
 function viewportAimed() {
@@ -50461,7 +50592,7 @@ d the passage read as empty dark with a cyan rim
   // walk, stepped in stepTransitLight — dre
 // nova-fox component syncViewports
 // module 10.3 Sync · slot 21 · placed by name-kw
-// source game3.js@1339548 kind=decl bytes=3817 stamp=46c7379ae1751b5f exact=ba1b830b1b83672e
+// source game3.js@1339548 kind=decl bytes=3817 stamp=2b4591c9d716b049 exact=37f8c5aa7159bbc8
 stands now,
 // from that realm's Arrival — the portal view's own far-scene
 // machinery (buildPortalView), drawn full-view while the look
@@ -50494,7 +50625,7 @@ function viewportFrameColor(vp) {
 const viewportPanes = []; // { vp, x, z, view, rt, held }
 let viewportPaneCursor = 0;
 let viewportPaneOrder = [];
-function buildViewportPaneView(vp) {
+function* buildViewportPaneView(vp) { // EE 3051 (168-LAG): a generator — two steps per chunk; syncViewports drains it across frames (arrivalDrain)
   const look = viewportLookView(identity, vp);
   // EE 1984 (BUILD return): the far scene is built around the
   // camera's own fixed point. portalDestInfo's realm branch centres
@@ -50528,7 +50659,7 @@ function buildViewportPaneView(vp) {
   const c
 // nova-fox component <arrow@1340828>
 // module 10.3 Sync · slot 22 · placed by arrow-enclosing:syncViewports
-// source game3.js@1340828 kind=arrow bytes=2533 stamp=db8d7722ae05b1cb exact=552858f38785337c
+// source game3.js@1340828 kind=arrow bytes=2533 stamp=0a70b8f02a92d298 exact=8a1b7b4bff75fd28
 look defines held: fixed camera, critters NOT
 // re-positioned between refreshes. Plain panes re-position
 // critters from live state at each refresh, like renderPortalView.
@@ -50540,7 +50671,7 @@ look defines held: fixed camera, critters NOT
 const viewportPanes = []; // { vp, x, z, view, rt, held }
 let viewportPaneCursor = 0;
 let viewportPaneOrder = [];
-function buildViewportPaneView(vp) {
+function* buildViewportPaneView(vp) { // EE 3051 (168-LAG): a generator — two steps per chunk; syncViewports drains it across frames (arrivalDrain)
   const look = viewportLookView(identity, vp);
   // EE 1984 (BUILD return): the far scene is built around the
   // camera's own fixed point. portalDestInfo's realm branch centres

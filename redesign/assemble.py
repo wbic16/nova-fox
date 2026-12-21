@@ -102,7 +102,13 @@ for fname, lst in sorted(comps.items()):
     # #61). Strip exactly that one trailing newline, only in that case.
     midtoken_trims=[]
     for it in lst:
-        if len(it["body"])>it["byt"]+1 and it["body"].endswith("\n"):
+        # EE 6071 (PR #17 rewrite fix, approach 2): the mid-token trim also
+        # fires for a DIFFERING body of any length: an edited body keeps the
+        # phext scroll's raw trailing newline that the len==byt+1 trim
+        # handles for unedited bodies, and when the source continues
+        # mid-token at off+byt that newline splits the token in the
+        # assembled output (9.1.95 tail 'i\n' + 'f (!vm)' -> SyntaxError).
+        if (len(it["body"])>it["byt"]+1 or it["body"] != src[it["off"]:it["off"]+it["byt"]]) and it["body"].endswith("\n"):
             _nxt = src[it["off"]+it["byt"]] if it["off"]+it["byt"]<len(src) else ""
             if _nxt and (_nxt.isalnum() or _nxt in "_$"):
                 it["body"]=it["body"][:-1]
