@@ -20,8 +20,8 @@ contains a </script sequence (it could not ride inside the shell's
 module script element), or if the assembler fails.
 
 Named assembly gaps (Lumora condition 2, EE 5791): the assembled file
-does NOT carry build3.py's narration-audio embeds
-or Penny-font embed (the shell's /*__PENNY_FONT_WOFF2__*/ token is
+does NOT carry build3.py's Penny-font embed
+(the shell's /*__PENNY_FONT_WOFF2__*/ token is
 left exactly as the shell carries it). Those gaps are recorded in
 consumer-report.json, not patched here: any fix lands in
 redesign/assemble.py as emission rules, never as hand-edits to this
@@ -76,10 +76,10 @@ consumer_report = {
     "page_chars": len(page),
     "page_sha256": hashlib.sha256(page.encode("utf-8")).hexdigest(),
     "assembly_gaps_named": [
-        "narration-audio embeds (build3.py) absent from the assembled file",
         "Penny-font embed absent: shell /*__PENNY_FONT_WOFF2__*/ token left as carried",
     ],
     "assembly_emissions": [
+        "Narration audio embed: narration-data.js emitted by redesign/assemble.py from audio/narration-audio-joy via build3.py's fail-closed bake (NARRATION_AUDIO + NARRATION_MANIFEST), placed immediately after the WASM embed in build3.py part order (EE 6056 emission rule; Jenkins build #63 narration cluster)",
         "WASM core embed: nova_core_b64.js emitted by redesign/assemble.py immediately before game3.js (EE 5899 emission rule; played-check finding EE 5898)",
         "Load order: the whole file rides in build3.py's part order under redesign/assemble.py's EE 5899 rule (played-check findings EE 5898-5899: WASM const, kernels TDZ, DIAL_LS_KEY TDZ)",
         "three.js namespace: three-namespace.js emitted by redesign/assemble.py from assets/three.module.js via build3.py's export-block transform, placed first in the whole file (EE 5899 emission rule; named gap 1, EE 5889; played-check finding EE 5899: THREE not defined)",
