@@ -18863,7 +18863,7 @@ function lo
 document.addEventListener("pointerlo
 // nova-fox component <arrow@1596596>
 // module 4.1.2 Render Glue & Utilities · parent 4.1 Render Core · slot 25 · placed by breakdown-ee5578
-// source game3.js@1596596 kind=arrow bytes=2271 stamp=30c1e5c7cf8c47bb exact=3853edd82e38dd3f
+// source game3.js@1596596 kind=arrow bytes=2271 stamp=753b08fb0683ded0 exact=63dbdc5e211209de
 erLocked;
   pointerLocked = document.pointerLockElement === renderer.domElement;
   if (pointerLocked && !wasLocked) { // M5 (EE 2869): the capture act - rows 85/107/110/126 (F-GAME-123/-132/-133, Gameplay #3) share this one edge, on the lock's answer, never on the click
@@ -18880,6 +18880,8 @@ erLocked;
   autoCap.autoUnlock = false;
   const intentReleased = intentCap.intentUnlock;
   intentCap.intentUnlock = false;
+  const realmsReleased = realmsUnlock; // PORT-MRELEASE: the realm list's own release
+  realmsUnlock = false;
   if (!pointerLocked) intentResetAccumulators();
   // EE 995 (item 2): while pointer-locked the browser reserves
   // Esc for itself — the keydown never reaches the page; the lock
@@ -18890,7 +18892,7 @@ erLocked;
   // F-GAME-98: an unlock the board asked for (toggleBoard hands the
   // pointer back so its fields can be clicked) is not the player's
   // Esc — the menu does not answer it.
-  if (wasLocked && !pointerLocked && !autoReleased && !intentReleased && !state.splash && !menuIsOpen() &&
+  if (wasLocked && !pointerLocked && !autoReleased && !intentReleased && !realmsReleased && !state.splash && !menuIsOpen() &&
       !nfCon.open && !bindingCapture &&
       $("board").style.display !== "block" &&
       $("ideas").style.display !== "block" &&
@@ -35305,12 +35307,24 @@ function row29StepJoy(u, nowMs) {
   ro
 // nova-fox component syncHardcoreMenuItem
 // module 7.2 Items · slot 6 · placed by name-kw
-// source game3.js@1537874 kind=decl bytes=1028 stamp=5f80a590d7271396 exact=930b005307f58a73
+// source game3.js@1537874 kind=decl bytes=1028 stamp=60f669d1a7872651 exact=6d11f63c59f618b0
 const el = $("realms");
-  const show = force !== undefined ? force : el.style.display !== "block";
+  const wasShown = el.style.display === "block";
+  const show = force !== undefined ? force : !wasShown;
   sfx.uiSound(show ? "open" : "close"); // Q3 (EE 2482): the realms panel's open/close
   el.style.display = show ? "block" : "none";
   if (show) renderRealms();
+  if (show && !wasShown) {
+    realmsReleasedLock = false;
+    if (pointerLocked && document.exitPointerLock) {
+      realmsUnlock = true;
+      realmsReleasedLock = true;
+      document.exitPointerLock();
+    }
+  } else if (!show && wasShown && realmsReleasedLock) {
+    realmsReleasedLock = false;
+    lockPointer();
+  }
 }
 
 // ---------- the Esc menu (2026-11-26) ----------------------------------
@@ -35362,7 +35376,22 @@ ist.innerHTML = "";
 // module 7.2 Items · slot 10 · placed by arrow-body-kw
 // source game3.js@1656720 kind=arrow bytes=40 stamp=d82b81ff4e3660cf exact=e25410408f1418e8
  barEntryEq(barArm, item.entry) ? " arme
-// nova-fox component itemAt
+// nova-fox component realmsRelease
+// module 7.2 Items · slot 11 · placed by EE 6076 (M-RELEASE, PR #18 rewrite; new component, zero-length source span = assembler insertion point)
+// source game3.js@1537840 kind=decl bytes=0 stamp=0b7d37f157dd1973 exact=81ecc11eb0b0f596
+// PORT-MRELEASE (EE 4877; Will, EE 3046: "bringing up the realm list
+// with m should release the mouse"): the list is worked with the
+// mouse (its rows bring up portals), so opening it hands a held
+// pointer lock back, as the board does (F-GAME-98). realmsUnlock is
+// the one-shot flag the pointerlockchange handler consumes so the
+// list's own release is not answered with the Esc menu; it goes up
+// BEFORE the exit. realmsReleasedLock remembers that this open took
+// the lock, so the close re-captures through the shipped
+// lockPointer() (the Esc menu's back-to-the-world re-capture) only
+// then; a list opened with the mouse already free never captures.
+let realmsUnlock = false;
+let realmsReleasedLock = false;
+// nova-fox component itemAt
 // module 7.2 Items · slot 11 · placed by name-kw
 // source world.js@211231 kind=method bytes=277 stamp=c18daa6a2b93f75c exact=6290975c3243aa86
 
