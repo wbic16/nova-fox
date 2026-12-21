@@ -4563,7 +4563,7 @@ function compileShapes(lines, palette) {
 }
 // nova-fox component tryShapeStrike
 // module 1.7.4 Strokes & Gestures · parent 1.7 Hash & Stamp · slot 67 · placed by breakdown-ee5578
-// source game3.js@1207481 kind=decl bytes=3083 stamp=ea34c1c487d57314 exact=3d706a73b7fba2ed
+// source game3.js@1207481 kind=decl bytes=3083 stamp=f1b1b7b22caa53e4 exact=a25cc2a26d078483
 Text() {
   return BEAT_LINES["BEAT-sandskill"] + " [" + keyName(BIND.sandMelt) + "]";
 }
@@ -4608,10 +4608,10 @@ function slidersPullCross() {
   toast("The hall lets go. Something in Best Willow has hold of you \u2014 and pulls.", 8000);
   doCross({ type: "realm", realmId: "willow" }, {});
   m4bTouch(27, {}); // M4b (EE 2876): row 27 — the Hall lets go (the exit beat)
+  storyNextArrive(); // STORY-NEXT (EE 3051): the landing hands over the sand-weaving quest (after the first piece only)
 }
 function slidersPullStep(now) {
-  if (state.slidersPull && now >= state.slidersPull.at) sliders
-// nova-fox component fluteSnare
+  if (state.slidersPull && now >= state.slidersPull.at) sliders// nova-fox component fluteSnare
 // module 1.7.4 Strokes & Gestures · parent 1.7 Hash & Stamp · slot 68 · placed by breakdown-ee5578
 // source game3.js@1215642 kind=decl bytes=499 stamp=314c2fc0b9002c6c exact=c2d2386783d8d962
  under your paws to melt", "#8d99b0");
@@ -15019,7 +15019,11 @@ function _sandHeightAt(realmId, x, z) {
   if (!e.known[i]) { e.h[i] = heightAt(realmId, x, z); e.known[i] = 1; }
   return e.h[i];
 }
-// nova-fox component isSandBearingAt
+// nova-fox component storyNoteMeltCall
+// module 3.5 Melt · slot 30 · placed by EE 6081 (STORY-NEXT, PR #20 rewrite; new component, zero-length source span = assembler insertion point)
+// source game3.js@1215484 kind=decl bytes=0 stamp=d3f7168be9e65350 exact=47352df26e15ee8b
+    storyNoteMelt(); // STORY-NEXT (EE 3051): the sand-weaving quest's first step
+// nova-fox component isSandBearingAt
 // module 3.5 Melt · slot 30 · placed by name-kw
 // source world.js@150423 kind=decl bytes=158 stamp=98928464c2e036ee exact=98928464c2e036ee
 function isSandBearingAt(sub, realmId, x, z) {
@@ -19394,7 +19398,7 @@ eys under their hands.
   $("guide-hint").textContent = step.hin
 // nova-fox component drawPortraitFor
 // module 4.1.3 Portraits, Meshes & Glyphs · parent 4.1 Render Core · slot 72 · placed by breakdown-ee5578
-// source game3.js@1430571 kind=decl bytes=2535 stamp=af26e32dfed7aa7c exact=6828544d1be5387b
+// source game3.js@1430571 kind=decl bytes=2535 stamp=c462025dd1b9b2f0 exact=75b2510b11d5f840
  || "";
   updateObjective();
 }
@@ -19451,6 +19455,8 @@ function guideNotify(kind) {
 }
 function updateObjective() {
   const el = $("objective");
+  const storyLine = storyObjectiveText(storyState, keyName(BIND.sandMelt)); // STORY-NEXT (EE 3051)
+  if (storyLine) { el.textContent = storyLine; return; }
   if (sub.questDone) {
     el.textContent = "The map is yours now. Explore.";
     return;
@@ -19462,8 +19468,7 @@ function updateObjective() {
   const step = guideCurrent();
   if (state.guideDone || !step) {
     el.textContent = "Objective: the Deep Stone, east of Arrival";
-  
-// nova-fox component drawPortrait
+  // nova-fox component drawPortrait
 // module 4.1.3 Portraits, Meshes & Glyphs · parent 4.1 Render Core · slot 73 · placed by breakdown-ee5578
 // source game3.js@1434007 kind=decl bytes=68 stamp=df46a403676a1516 exact=b6d7c9b452b0c3ea
 de-drawn only (no image assets). Character
@@ -28730,13 +28735,14 @@ function tryChisel() {
  || fromPos) sfx.impactSound("M1", "A2", amount, { sourceMaterial: author ? materialForKind(author.k
 // nova-fox component buildRemoteFoxMesh
 // module 6.1 Fox · slot 7 · placed by name-kw
-// source game3.js@1547716 kind=decl bytes=1933 stamp=029eab317b0481dd exact=59e08b4e5e4a174d
+// source game3.js@1547716 kind=decl bytes=1933 stamp=b47b3b0911d6ceb0 exact=59efdd74c4f42e1c
 phox-guide",
   "nova-phox-name", "nova-phox-standings", "nova-phox-introduced",
   "nova-phox-outbox", "nova-phox-outbox-folded", "nova-phox-outbox-dropped",
   "nova-phox-posted", "nova-phox-economy", "nova-phox-eco-outbox",
   "nova-phox-identity", "nova-phox-quest-givers",
   "nova-phox-snapshots", "nova-phox-discovery",
+  "nova-phox-story", // STORY-NEXT (EE 3051)
 ];
 function startNewGame() {
   startingOver = true;
@@ -28771,8 +28777,7 @@ function startNewGame() {
 // same idiom as buildJoy and the monster meshes, with its name
 // on a canvas sprite in the Heart sprite's idiom. When the socket
 // drops, the game continues solo without a word of error noise;
-// the
-// nova-fox component mat
+// the// nova-fox component mat
 // module 6.1 Fox · slot 8 · placed by residue-enclosing:buildRemoteFoxMesh
 // source game3.js@1547801 kind=arrow bytes=46 stamp=b3c917505437286c exact=c4eb412fc50a3667
 va-phox-outbox", "nova-phox-outbox-folded", "n
@@ -32374,7 +32379,34 @@ re < best.occluded) best = { name: local.name, local: { x: local.x, y: local.y, 
 // source game3.js@1798037 kind=arrow bytes=38 stamp=1a300302be2b8edb exact=1a300302be2b8edb
 );
     return { bytes: s.bytes, refuse
-// nova-fox component checkQuest
+// nova-fox component storyNext
+// module 6.4 Questgivers · slot 14 · placed by EE 6081 (STORY-NEXT, PR #20 rewrite; new component, zero-length source span = assembler insertion point)
+// source game3.js@677217 kind=decl bytes=0 stamp=e3d3984df48c870a exact=4e3fa9861905527d
+// STORY-NEXT (EE 3051): the story spine's own record (questgivers.js
+// storyState) — the direction after the first Heart piece. Persisted
+// beside the giver record, cleared by a new game (NEW_GAME_KEYS).
+let storyState = loadStoryState(LS.get(STORY_LS_KEY, null));
+function persistStory() { LS.set(STORY_LS_KEY, storyState); }
+// The handoff, at the slide's landing (slidersPullCross, after the
+// crossing): the first piece taken and the fox in Best Willow, Joy
+// hands the sand-weaving quest over in her own voice (her banter
+// surface, which waits out the arrival toast) and the objective turns
+// to the new direction. Trigger-agnostic: whatever arms the slide
+// (the Guardian today, the pickup under SLIDE-ON-PICKUP), the
+// handoff rides the landing.
+function storyNextArrive() {
+  if (!storyHandOverFires(storyState, { questDone: !!sub.questDone, realm: state.realm })) return false;
+  storyHandOver(storyState);
+  persistStory();
+  banterSay({ id: "STORY-next-handover", text: storyHandOverText(storyState, keyName(BIND.sandMelt)) });
+  updateObjective();
+  return true;
+}
+// The quest's first step: a melt that flows in Best Willow.
+function storyNoteMelt() {
+  if (storyRecordMelt(storyState, state.realm)) { persistStory(); updateObjective(); }
+}
+// nova-fox component checkQuest
 // module 6.4 Questgivers · slot 14 · placed by name-kw
 // source world.js@316260 kind=method bytes=758 stamp=96b26cd946fe0c4a exact=f9370791984c98a2
 
@@ -32669,7 +32701,7 @@ function qgObjectiveChoice(questDone, hasActiveGiverQuest) {
 }
 // nova-fox component giverObjectiveText
 // module 6.4 Questgivers · slot 38 · placed by name-kw
-// source questgivers.js@43830 kind=decl bytes=2851 stamp=c4f184886d966a9c exact=4416484526d6e132
+// source questgivers.js@43830 kind=decl bytes=2851 stamp=9ff868f510e52a5f exact=c3cf302d62c6f902
 function giverObjectiveText(state) {
   if (!state || !state.active) return null;
   const giver = giverById(state.active);
@@ -32714,6 +32746,76 @@ function giverObjectiveText(state) {
     return `Objective: ${giver.name} — keep the crossing, meet newcomers and old friends: ${Math.min(state.progress, giver.target)} of ${giver.target} met`;
   }
   return `Objective: ${giver.name} — bring home travelers overdue for Homecoming: ${Math.min(state.progress, giver.target)} of ${giver.target} met`;
+}
+
+// ---------- STORY-NEXT (EE 3051): the direction after the first piece ----
+// Will, played EE 3046: "storyline needs a direction after the first
+// piece of nova heart". Canon (Will, EE 2251-era): the Nova Heart is in
+// 11 pieces, one per realm, each guarded by that realm's boss. Sliders
+// ruling: after the Hall the fox is pulled to Best Willow and handed a
+// quest to discover sand weaving. Design: DESIGN-STORY-NEXT-ee3051.md.
+// This record is the story spine's own, beside the giver record (it is
+// not a giver quest: no stationary giver, no one-active-giver slot is
+// taken, Joy's own giver quest is untouched). Pure logic, as above.
+export const STORY_LS_KEY = "nova-phox-story";
+export const HEART_PIECES_TOTAL = 11; // canon: one piece per realm, 11 realms
+export const STORY_QUEST_SAND_WEAVING = "sand-weaving";
+// The quest's tracked steps. "find-sand" is the handed-over first step
+// (DERIVED: melt sand in Best Willow with the shipped melt verb);
+// "weave" is where the handoff's scope ends — the weaving verb itself
+// is not built (named in the MR as what remains).
+export const STORY_STEPS = ["find-sand", "weave"];
+export function newStoryState() {
+  return { pieces: 0, quest: null, step: null };
+}
+export function loadStoryState(raw) {
+  const st = newStoryState();
+  if (!raw || typeof raw !== "object") return st;
+  if (Number.isFinite(raw.pieces)) st.pieces = Math.max(0, Math.min(HEART_PIECES_TOTAL, Math.floor(raw.pieces)));
+  if (raw.quest === STORY_QUEST_SAND_WEAVING) {
+    st.quest = raw.quest;
+    st.step = STORY_STEPS.includes(raw.step) ? raw.step : STORY_STEPS[0];
+    st.pieces = Math.max(1, st.pieces); // a handed quest means the first piece was taken
+  }
+  return st;
+}
+// The handoff's trigger, pinned: the first piece is taken (questDone)
+// AND the fox has just landed in Best Willow by the slide. Before the
+// piece nothing fires (pre-piece play stays as shipped); a second
+// landing never re-hands.
+export function storyHandOverFires(st, gate) {
+  if (!st || !gate) return false;
+  if (!gate.questDone) return false;
+  if (gate.realm !== "willow") return false;
+  return st.quest === null;
+}
+export function storyHandOver(st) {
+  st.pieces = Math.max(1, st.pieces);
+  st.quest = STORY_QUEST_SAND_WEAVING;
+  st.step = STORY_STEPS[0];
+  return st;
+}
+// The first step completes on a melt that flows in Best Willow.
+export function storyRecordMelt(st, realmId) {
+  if (!st || st.quest !== STORY_QUEST_SAND_WEAVING || st.step !== "find-sand") return false;
+  if (realmId !== "willow") return false;
+  st.step = "weave";
+  return true;
+}
+// Joy's handoff line (her banter surface, at the landing).
+export function storyHandOverText(st, meltKey) {
+  const n = Math.max(1, st ? st.pieces : 1);
+  return `One piece of the Nova Heart is yours, Fox — ${n} of ${HEART_PIECES_TOTAL}. There is one in every realm, and each realm's keeper guards its own. Best Willow pulled you here: its sand can be woven, and the weaving is your way to the next piece. Find sand here and melt it [${meltKey}].`;
+}
+// The objective line after the slide: where (Best Willow), what for
+// (sand weaving, toward the next piece), and the whole quest's count.
+export function storyObjectiveText(st, meltKey) {
+  if (!st || st.quest !== STORY_QUEST_SAND_WEAVING) return null;
+  const count = `Heart ${Math.max(1, st.pieces)} of ${HEART_PIECES_TOTAL}`;
+  if (st.step === "find-sand") {
+    return `Objective: Joy — in Best Willow, find sand and melt it [${meltKey}] to discover sand weaving, the way to the next Heart piece · ${count}`;
+  }
+  return `Objective: Joy — Best Willow's sand flows: sand weaving is next, the way to the next Heart piece · ${count}`;
 }
 // nova-fox component collectRequestBody
 // module 6.4 Questgivers · slot 39 · placed by name-kw
