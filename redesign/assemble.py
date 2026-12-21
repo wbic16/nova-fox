@@ -93,9 +93,23 @@ for fname, lst in sorted(comps.items()):
     srcp=root/"builds/demo369"/fname
     if not srcp.exists(): report[fname]={"error":"no source"}; continue
     src=srcp.read_text(encoding="utf-8")
+    # EE 6050 MID-TOKEN TRIM (F1 step 6 fix item 1, Jenkins build #61):
+    # a differing body that GREW past its recorded span (len > byt+1)
+    # keeps the scroll's trailing newline, which the len==byt+1 trim
+    # above misses; when the source continues mid-token at off+byt
+    # (identifier char), that newline is emitted inside the identifier
+    # and splits it (renderMorseGu\nide(); -> ReferenceError, build
+    # #61). Strip exactly that one trailing newline, only in that case.
+    midtoken_trims=[]
+    for it in lst:
+        if len(it["body"])>it["byt"]+1 and it["body"].endswith("\n"):
+            _nxt = src[it["off"]+it["byt"]] if it["off"]+it["byt"]<len(src) else ""
+            if _nxt and (_nxt.isalnum() or _nxt in "_$"):
+                it["body"]=it["body"][:-1]
+                midtoken_trims.append({"coord":str(it["coord"]),"off":it["off"],"byt":it["byt"],"eff_len":len(it["body"])})
     for it in lst:
         it["differing"] = it["body"] != src[it["off"]:it["off"]+it["byt"]]
-    notes={"reanchored":[],"groups":[],"singles":[]}
+    notes={"reanchored":[],"groups":[],"singles":[],"midtoken_trims":midtoken_trims}
     # --- re-anchor pass ---
     for it in lst:
         if not it["differing"]: continue
