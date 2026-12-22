@@ -83,6 +83,8 @@ grep -cE "^// --- [0-9]+\.[0-9]+\.[0-9]+/" redesign/dist/nova-fox-merged.js | gr
 python3 redesign/merge-fidelity.py
 node redesign/merge-build.mjs
 node redesign/kernel-1.8-queues-test.mjs 2>&1 | tail -20
+# Dragon of Light leg (EE 6250): the daily world boss, run as the assembled build carries it; every mutant must fail its own pin.
+node redesign/dragon-pins.mjs --mutants 2>&1 | grep -v "^KILLED"
 node redesign/nf-core-wasm/nfstage5-test.mjs redesign/nf-core-wasm/nf_core_wasm.wasm nova-fox.phext "$EXPECTED" 2>&1 | tail -25
 # F8 cull shape leg (EE 5655): no per-frame allocation, no dist2 recompute in cull_batch.
 python3 redesign/nf-core-wasm/f8-cull-check.py

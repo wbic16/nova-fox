@@ -2078,7 +2078,7 @@ rror");
       if (entry && entry.t === "recall") b.style.textShadow = candLegsRecallGlow(); // CAND-LEGS-1 (EE 3007): row 109, the touch mirror'
 // nova-fox component animate
 // module 1.3 Recall Glow · slot 48 · placed by body-kw
-// source game3.js@1682190 kind=decl bytes=13641 stamp=024db35456ae25af exact=a7b81dce66d9216d
+// source game3.js@1682190 kind=decl bytes=13641 stamp=bbcbb6a887d2979d exact=1771e2927b305db6
  dx;
       if (typeof window !== "undefined" && window.innerHeight && t.clientY > window.innerHeight - INTENT_TOUCH_EDGE_BAND_PX && dy > 0) outward133 += dy;
       touch.edgeTravel += outward133;
@@ -2321,6 +2321,7 @@ function animate() {
   syncGiverMeshes(); // EE 1576: the quest givers stand in their realms
   giverTick(); // EE 1576: approaching a quest giver offers / completes
   mpStep(now, dt); // MP-1: the room, the foxes in it, the pulse
+  dragonStep(now, dt); // the Dragon of Light (EE 6250): the day's song, its storms, its strip (another realm or an earlier day = two tests)
   syncItemMeshes(now);
   syncCraftTableShapes(now); // ROW-18-TA (EE 4064): the Workshop tables' shape leg (FILL + TURN)
   stepM6VoxelVerbs(now); // M6 (EE 2869): the voxel verbs' frames
@@ -2333,8 +2334,7 @@ function animate() {
   // for a quarter second — the blow is something you SEE.
   // EE 1023 (item 5): with the Small Sword in hand, the SWORD is
   // what you see — a held blade that lifts and sweeps on the same
-  // clock; the
-// nova-fox component barVerb
+  // clock; the// nova-fox component barVerb
 // module 1.3 Recall Glow · slot 49 · placed by body-kw
 // source fkeys.js@3810 kind=decl bytes=62 stamp=43a176fd52fd8372 exact=4373fc1120121b4b
 function barVerb(id) { return { t: "verb", id: String(id) }; }
@@ -17450,7 +17450,7 @@ function toggleLamp() {
 // lit. (J
 // nova-fox component buildPortalView
 // module 3.10 Gates · slot 11 · placed by name-kw
-// source game3.js@1295964 kind=decl bytes=1962 stamp=b08c405240f3b004 exact=c05531cccf866f52
+// source game3.js@1295964 kind=decl bytes=1962 stamp=84685f6bd4d2cd5f exact=53c7e43a60563104
 's Hall line already promised it: "Your vision
 // alone can fix it.") An N press outside the Hall is a quiet
 // non-response — the toggle rule in world.js simply declines.
@@ -17490,6 +17490,7 @@ function playNote(n) {
   sfx.unlock();
   sfx.pluck(n - 1); humNoteFoxAction();
   state.notesPlayed++;
+  if (dragonHearsNote(n)) { guideNotify("note"); return; } // the Dragon of Light (EE 6250): in its ring a note answers the song and opens no rift
   // v5 (feedback #9): repeats count. A tune is three notes played,
   // not three different notes — 2, 2, 2 is a coordinate like any
   // other, and it answers.
@@ -17500,8 +17501,7 @@ function playNote(n) {
     banterFire({ type: "note", n, seqIndex: state.notes.length,
       firstNote: state.notes[0],
       gapMs: banterLastNoteAt ? bNow - banterLastNoteAt : 0 });
-    bant
-// nova-fox component disposePortalView
+    bant// nova-fox component disposePortalView
 // module 3.10 Gates · slot 12 · placed by name-kw
 // source game3.js@1297928 kind=decl bytes=207 stamp=6b7dc2445bb24890 exact=39a85eb203afaa90
 LastNoteAt = bNow;
@@ -27267,7 +27267,7 @@ function longearsTickAudible(distCells) {
 }
 // nova-fox component tick
 // module 5.8.3 System Ticks · parent 5.8 Timing · slot 25 · placed by breakdown-ee5578
-// source game3.js@373266 kind=method bytes=3057 stamp=d392c717806913ec exact=0cee4d29e4385822
+// source game3.js@373266 kind=method bytes=3057 stamp=a54d5667a00c6722 exact=55c844157d38381d
 ,
   // Per frame (from animate, beside battleStep): realm tracking,
   // the state machine, and the narration duck (§1.3 — the duck is a
@@ -27311,15 +27311,15 @@ function longearsTickAudible(distCells) {
     const active = (typeof narration !== "undefined") && !!narration &&
       (!!narration.speakingId ||
         (narration.queue && narration.queue.length > 0));
-    const targetDb = musicDuckDbFor(active);
+    const targetDb = Math.min(musicDuckDbFor(active),
+      typeof dragonMusicDb === "function" ? dragonMusicDb() : 0); // the Dragon of Light (EE 6250): the realm's music steps back for its song (typeof-guarded, the shipped idiom)
     if (targetDb !== this.duckDb) {
       this.duckDb = targetDb;
       const tc = (targetDb < 0 ? MUSIC_DUCK_ATTACK_S : MUSIC_DUCK_RELEASE_S) / 3;
       this.duck.gain.setTargetAtTime(musicDbToGain(targetDb),
         sfx.ctx.currentTime, Math.max(0.01, tc));
     }
-  }
-// nova-fox component _tick
+  }// nova-fox component _tick
 // module 5.8.3 System Ticks · parent 5.8 Timing · slot 26 · placed by breakdown-ee5578
 // source game3.js@390181 kind=method bytes=709 stamp=73924bbe15531345 exact=9cdece7193f7c925
 ,
@@ -28735,7 +28735,7 @@ function tryChisel() {
  || fromPos) sfx.impactSound("M1", "A2", amount, { sourceMaterial: author ? materialForKind(author.k
 // nova-fox component buildRemoteFoxMesh
 // module 6.1 Fox · slot 7 · placed by name-kw
-// source game3.js@1547716 kind=decl bytes=1933 stamp=b47b3b0911d6ceb0 exact=59efdd74c4f42e1c
+// source game3.js@1547716 kind=decl bytes=1933 stamp=34dfb2ac54252ce2 exact=f6ac0540c6628870
 phox-guide",
   "nova-phox-name", "nova-phox-standings", "nova-phox-introduced",
   "nova-phox-outbox", "nova-phox-outbox-folded", "nova-phox-outbox-dropped",
@@ -28743,6 +28743,7 @@ phox-guide",
   "nova-phox-identity", "nova-phox-quest-givers",
   "nova-phox-snapshots", "nova-phox-discovery",
   "nova-phox-story", // STORY-NEXT (EE 3051)
+  "nova-phox-dragon", // the Dragon of Light (EE 6250): the days this fox has sung
 ];
 function startNewGame() {
   startingOver = true;
@@ -33905,14 +33906,22 @@ function visualBarLine(record, shipEE) {
   return `VISUAL-BAR: played (EE ${ee}) — all six surfaces read current; played by ${record.playedBy}`;
 }
 # 6.9 Bosses — family 6 ACTORS
-Components: 2
+Components: 6
 
 1. bossState — game3.js@1764435 (arrow, 264 B, stamp 00248693f872301b)
 2. <arrow@1764476> — game3.js@1764476 (arrow, 24 B, stamp 738dec069db3cefb)
+3. dragonSong — game3.js@1554292 (decl, 0 B, stamp 627b799c2647f826)
+4. dragonOfLight — game3.js@1554293 (decl, 0 B, stamp c2d99b859117e532)
+5. dragonView — game3.js@1555106 (decl, 0 B, stamp 7785b07f40831503)
+6. dragonHandles — game3.js@1772664 (decl, 0 B, stamp a10e34de10b7676a)
 # 6.9 data scroll — instance table (per-template instance data lands here in the templating stage)
 
 bossState	00248693f872301b	game3.js	1764435	264
 <arrow@1764476>	738dec069db3cefb	game3.js	1764476	24
+dragonSong	627b799c2647f826	game3.js	1554292	0
+dragonOfLight	c2d99b859117e532	game3.js	1554293	0
+dragonView	7785b07f40831503	game3.js	1555106	0
+dragonHandles	a10e34de10b7676a	game3.js	1772664	0
 // nova-fox component bossState
 // module 6.9 Bosses · slot 1 · placed by name-kw
 // source game3.js@1764435 kind=arrow bytes=264 stamp=12caa05f72514877 exact=7c597e871f07aad5
@@ -33929,6 +33938,736 @@ function srRenderTime
 // module 6.9 Bosses · slot 2 · placed by arrow-enclosing:bossState
 // source game3.js@1764476 kind=arrow bytes=24 stamp=199b53517a6ec523 exact=adc881d5a8f9405a
 lays a run's shape, not 
+// nova-fox component dragonSong
+// module 6.9 Bosses · slot 3 · placed by EE 6250 (Dragon of Light v1; new component, zero-length source span = assembler insertion point)
+// source game3.js@1554292 kind=decl bytes=0 stamp=627b799c2647f826 exact=da16378083b6610c
+// ---------- the Dragon of Light (Heart Quest v10 section 5; EE 6250) ---------
+// The daily world boss, won by harmony and never by damage: the
+// dragon sings the day's phrase, the foxes answer it on the numbered
+// instrument, and the notes that land together fill its song bar.
+// This block is the pure half: no DOM, no THREE, no clock and no
+// module state. Every function takes its time and its record as
+// arguments, so the pins run it as the assembled build carries it and
+// it can move into the WASM layer without its rules changing.
+// Numbers marked DERIVED are the producer's, not Will's rulings.
+const DRAGON_DAY_S = 86400;
+const DRAGON_FIRST_DAY = 33; // 2026-12-25: day 0 is 2026-11-22, the EE epoch's own Chicago midnight
+const DRAGON_LS_KEY = "nova-phox-dragon";
+const DRAGON_BEATS = 8;      // DERIVED: one phrase
+const DRAGON_BREATH = 4;     // DERIVED: beats between an answer and the next phrase
+const DRAGON_CYCLE = DRAGON_BEATS * 2 + DRAGON_BREATH; // he sings, you answer, both breathe
+const DRAGON_EARLY_MS = 170;  // DERIVED: a note may come this long before its beat
+const DRAGON_LATE_MS = 350;   // DERIVED: or this long after: a fox who waits for the light to move is on time
+const DRAGON_CHORD_PTS = [0, 1, 3, 6, 10]; // DERIVED: harmony for 0..4 voices sounding one beat together
+const DRAGON_PERFECT_PASSES = 5; // DERIVED: a lone fox who misses nothing wins on this pass
+const DRAGON_SOUR_PTS = 2;    // DERIVED: what one wrong note takes from its pass
+const DRAGON_ARENA = { realm: "nova", x: -40, z: 47, r: 14 }; // DERIVED: the clearing nearest Arrival with no tree, stone or water inside the ring but one
+const DRAGON_ROOST = { x: -40, z: 29 }; // DERIVED: north of the ring, facing it, on open ground
+// Six chords of the instrument's own scale (NOTE_SCALE is a natural
+// minor), each four rising notes: one for each voice.
+const DRAGON_CHORDS = [
+  [1, 3, 5, 8], [3, 5, 7, 10], [4, 6, 8, 11], [2, 5, 7, 9], [1, 3, 6, 8], [2, 4, 7, 9],
+];
+// One storm set per third of the bar. A storm is two waves, equal and
+// opposite, that cross the ring toward each other. Where their crests
+// meet they cancel: that is the still centre. `meets` holds the answer
+// beat on which each storm of a pass crosses. axes 1 leaves a still
+// line, axes 2 (two storms at right angles) a single still point.
+const DRAGON_STORM_REACH = 24; // DERIVED: blocks from the still centre where a wave starts and ends: outside the ring, so none begins on top of a fox
+const DRAGON_STORM_EDGE = 0.6; // DERIVED: discord above this hurts
+const DRAGON_STORM_HURT = 4;   // DERIVED: two hearts
+const DRAGON_STORMS = [
+  { meets: [3.5], speed: 4.5, width: 2.4, axes: 1 },
+  { meets: [1.5, 6], speed: 6, width: 2.2, axes: 1 },
+  { meets: [1.5, 6], speed: 6, width: 2.4, axes: 2 },
+];
+
+// The day index. The design writes it floor(EE x 7 / 1440); EE counts
+// from 1 and 1440 / 7 is not whole, so that form turns the day up to
+// seven minutes before midnight. Read from the epoch's own seconds,
+// the day turns at Chicago's midnight. (On daylight time it turns at
+// 1 AM: a day here is 86,400 seconds, as an epoch is 420.)
+function dragonDayIndex(nowMs) {
+  return Math.floor((nowMs / 1000 - EE_EPOCH_UNIX) / DRAGON_DAY_S);
+}
+function dragonRng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// The day's phrase: one rhythm of five or six notes over eight beats,
+// one chord to a beat, four voices. It opens and closes at home.
+function dragonPhrase(day) {
+  const rnd = dragonRng(Math.imul(day + 1, 0x9E3779B1));
+  const beatMs = Math.round(60000 / (72 + 4 * Math.floor(rnd() * 4))); // 72, 76, 80 or 84 to the minute
+  let mask = 1; // the first beat always sounds: it is where the ear finds the count
+  const want = 5 + Math.floor(rnd() * 2);
+  for (let n = 1; n < want;) {
+    const b = 1 + Math.floor(rnd() * (DRAGON_BEATS - 1));
+    if (!(mask & (1 << b))) { mask |= 1 << b; n++; }
+  }
+  const last = 31 - Math.clz32(mask);
+  const parts = [[], [], [], []];
+  let prev = -1;
+  for (let b = 0; b < DRAGON_BEATS; b++) {
+    const on = !!(mask & (1 << b));
+    let c = 0;
+    if (on && b !== 0 && b !== last) {
+      c = Math.floor(rnd() * DRAGON_CHORDS.length);
+      if (c === prev) c = (c + 1) % DRAGON_CHORDS.length;
+    }
+    if (on) prev = c;
+    for (let v = 0; v < 4; v++) parts[v].push(on ? DRAGON_CHORDS[c][v] : 0);
+  }
+  return { day, beatMs, mask, parts, notes: want };
+}
+function dragonTarget(phrase) {
+  // 1 + 3 + 6 + 10 harmony a note while the voices gather, then 10 a pass.
+  return phrase.notes * (1 + 3 + 6 + 10 * (DRAGON_PERFECT_PASSES - 3));
+}
+// Everyone's place in the song comes from the wall clock, so foxes
+// who have never spoken stand in the same bar.
+function dragonClock(phrase, nowMs) {
+  const cycleMs = phrase.beatMs * DRAGON_CYCLE;
+  const pass = Math.floor(nowMs / cycleMs);
+  const beat = (nowMs - pass * cycleMs) / phrase.beatMs;
+  const stage = beat < DRAGON_BEATS ? "listen" : beat < DRAGON_BEATS * 2 ? "answer" : "breath";
+  return { pass, beat, stage, answerAt: pass * cycleMs + DRAGON_BEATS * phrase.beatMs };
+}
+// One played note against one voice's line. Returns the beat it lands
+// on, or beat -1 and why: "number" for the wrong one, "time" for a
+// note between the beats or on a rest.
+function dragonJudge(phrase, part, nowMs, note) {
+  const c = dragonClock(phrase, nowMs);
+  const at = nowMs - c.answerAt;
+  const b = Math.round(at / phrase.beatMs);
+  const off = at - b * phrase.beatMs;
+  if (b < 0 || b >= DRAGON_BEATS) return { beat: -1, sour: false, why: "", pass: c.pass };
+  const timed = off >= -DRAGON_EARLY_MS && off <= DRAGON_LATE_MS && phrase.parts[part][b] > 0;
+  const lands = timed && phrase.parts[part][b] === note;
+  return { beat: lands ? b : -1, sour: !lands, why: lands ? "" : timed ? "number" : "time", pass: c.pass };
+}
+function dragonBits(m) { let n = 0; for (let v = m; v; v &= v - 1) n++; return n; }
+// Harmony: for each beat, how many different voices landed on it.
+function dragonHarmony(phrase, voices) {
+  let pts = 0;
+  for (let b = 0; b < DRAGON_BEATS; b++) {
+    if (!(phrase.mask & (1 << b))) continue;
+    let n = 0;
+    for (let v = 0; v < 4; v++) if (voices[v] & (1 << b)) n++;
+    pts += DRAGON_CHORD_PTS[n];
+  }
+  return pts;
+}
+
+// ---- the song: one fox's record of the fight --------------------------------
+function dragonNewSong(phrase) {
+  return { day: phrase.day, bar: 0, target: dragonTarget(phrase), pass: -1, part: 0, phase: 0,
+    own: 0, sour: 0, why: "", scattered: false, echoes: [0, 0, 0, 0], heard: {}, passes: 0, sung: false };
+}
+// Which voice a fox takes: foxes singing together take different ones
+// by their place in the room, and move round by one each pass so every
+// fox gathers echoes too; a lone fox takes the voice whose echo is
+// thinnest, so each pass adds a voice until all four sound.
+function dragonPartFor(echoes, pass, rank, foxes) {
+  if (foxes > 1) return ([0, 2, 1, 3][rank % 4] + pass) % 4; // a pair stands two voices apart, so by its second pass all four sound
+  let best = 0;
+  for (let v = 1; v < 4; v++) if (dragonBits(echoes[v]) < dragonBits(echoes[best])) best = v;
+  return best;
+}
+function dragonBeginPass(song, pass, rank, foxes) {
+  song.pass = pass;
+  song.own = 0; song.sour = 0; song.why = ""; song.scattered = false;
+  song.phase = Math.min(2, Math.floor((3 * song.bar) / song.target));
+  song.part = dragonPartFor(song.echoes, pass, rank, foxes);
+  for (const k of Object.keys(song.heard)) if (Number(k) < pass) delete song.heard[k];
+  return song;
+}
+// The voices sounding this pass: the fox's own line as it lands it,
+// the echoes of its earlier passes, and whatever other foxes carry.
+function dragonVoices(phrase, song) {
+  const other = song.heard[song.pass] || [0, 0, 0, 0];
+  return [0, 1, 2, 3].map((v) =>
+    ((v === song.part ? song.own : song.echoes[v]) | other[v]) & phrase.mask);
+}
+// What this fox tells the room: its own line and its echoes, never
+// what it heard, so no voice is passed around in a ring.
+function dragonCarried(phrase, song) {
+  return [0, 1, 2, 3].map((v) => (v === song.part ? song.own : song.echoes[v]) & phrase.mask);
+}
+function dragonHear(song, pass, voices) {
+  if (Math.abs(pass - song.pass) > 1) return false; // clocks a few seconds apart still meet; stale words do not
+  const h = song.heard[pass] || (song.heard[pass] = [0, 0, 0, 0]);
+  for (let v = 0; v < 4; v++) h[v] |= voices[v];
+  return true;
+}
+function dragonNote(phrase, song, nowMs, note) {
+  const j = dragonJudge(phrase, song.part, nowMs, note);
+  if (j.pass !== song.pass || song.scattered) return { beat: -1, sour: false };
+  if (j.beat >= 0) song.own |= 1 << j.beat;
+  else if (j.sour) song.sour++;
+  if (j.beat >= 0 || j.sour) song.why = j.why;
+  return j;
+}
+// Did this fox try to sing its pass at all? Storms come only to one who does.
+function dragonTried(song) { return song.own > 0 || song.sour > 0 || song.scattered; }
+// A storm caught the fox: this pass's line is scattered, and leaves no echo.
+function dragonScatter(song) { song.own = 0; song.scattered = true; return song; }
+function dragonEndPass(phrase, song) {
+  const voices = dragonVoices(phrase, song);
+  const alone = dragonBits(song.own);
+  const other = song.heard[song.pass];
+  const answered = alone > 0 || !!(other && other.some((m) => m));
+  let gain = 0;
+  if (answered) gain = Math.max(0, dragonHarmony(phrase, voices) - DRAGON_SOUR_PTS * song.sour);
+  else gain = -Math.min(song.bar, Math.ceil(song.target / 10)); // DERIVED: an unanswered phrase lets a tenth fade
+  song.bar = Math.min(song.target, song.bar + gain);
+  if (alone > 0) song.echoes[song.part] = song.own;
+  song.passes++;
+  song.sung = song.bar >= song.target;
+  return { gain, answered, voices, sung: song.sung };
+}
+
+// ---- the discord storms -----------------------------------------------------
+// The storms of one pass, the same for every fox in the same third.
+function dragonStormsFor(phrase, pass, phase) {
+  const set = DRAGON_STORMS[phase];
+  const rnd = dragonRng(Math.imul(phrase.day + 1, 0x85EBCA6B) ^ Math.imul(pass % 1048576, 0xC2B2AE35) ^ phase);
+  let at = rnd() * Math.PI * 2, x = 0, z = 0;
+  return set.meets.map((meet, i) => {
+    // Each still centre stands five blocks out. The second is well
+    // round the ring from the first, and its waves run along the way
+    // between them: a fox who stays where it was is caught.
+    if (i) at += Math.PI * (0.6 + 0.3 * rnd());
+    const fromX = x, fromZ = z;
+    x = Math.cos(at) * 5; z = Math.sin(at) * 5;
+    const angle = i ? Math.atan2(z - fromZ, x - fromX) + (rnd() - 0.5) * 0.8 : rnd() * Math.PI;
+    return { x, z, angle, meetMs: (DRAGON_BEATS + meet) * phrase.beatMs,
+      speed: set.speed, width: set.width, axes: set.axes };
+  });
+}
+// How far each wave of a storm stands from the still centre, in
+// blocks; null before it starts and after it has left the ring.
+function dragonWaveAt(storm, passMs) {
+  const s = ((storm.meetMs - passMs) / 1000) * storm.speed;
+  return Math.abs(s) <= DRAGON_STORM_REACH ? s : null;
+}
+// The discord at a point (blocks from the arena's middle). Along each
+// axis the two crests are equal and opposite: at the centre line they
+// cancel at every moment, not only when they meet.
+function dragonDiscord(storm, x, z, passMs) {
+  const s = dragonWaveAt(storm, passMs);
+  if (s === null) return 0;
+  const g = (d) => Math.exp(-(d * d) / (2 * storm.width * storm.width));
+  let sum = 0;
+  for (let a = 0; a < storm.axes; a++) {
+    const th = storm.angle + a * Math.PI / 2;
+    const u = (x - storm.x) * Math.cos(th) + (z - storm.z) * Math.sin(th);
+    const f = g(u - s) - g(u + s);
+    sum += f * f;
+  }
+  return Math.sqrt(sum);
+}
+
+// ---- the room's word, and the day's record ----------------------------------
+// The line rides the state frame's action tag beside "dance" and
+// "strike": day, pass, and four voices of eight beats. It only ever
+// grows within a pass, so a lost or repeated frame costs nothing.
+function dragonTag(day, pass, voices) {
+  return `drg1:${day}:${pass}:${voices.map((m) => (m & 255).toString(16).padStart(2, "0")).join("")}`;
+}
+function dragonReadTag(tag) {
+  const m = /^drg1:(\d{1,6}):(\d{1,12}):([0-9a-f]{8})$/.exec(typeof tag === "string" ? tag : "");
+  if (!m) return null;
+  return { day: Number(m[1]), pass: Number(m[2]),
+    voices: [0, 2, 4, 6].map((i) => parseInt(m[3].slice(i, i + 2), 16)) };
+}
+function dragonLoadRecord(raw) {
+  const days = {};
+  const from = raw && typeof raw === "object" && raw.days && typeof raw.days === "object" ? raw.days : {};
+  for (const k of Object.keys(from)) {
+    if (/^\d{1,6}$/.test(k) && Number.isFinite(from[k])) days[k] = from[k];
+  }
+  return { days, told: raw && Number.isInteger(raw.told) ? raw.told : -1 };
+}
+// nova-fox component dragonOfLight
+// module 6.9 Bosses · slot 4 · placed by EE 6250 (Dragon of Light v1; new component, zero-length source span = assembler insertion point)
+// source game3.js@1554293 kind=decl bytes=0 stamp=c2d99b859117e532 exact=a4eabcedc282ea5b
+// ---------- the Dragon of Light, in the world (EE 6250) ----------------------
+// The glue: it keeps today's phrase and this fox's song, sounds the
+// beats, draws the strip, and lands the storms. The rules are
+// dragonSong's; the drawing is dragonView's. The dragon stands in Nova
+// Prime from 2026-12-25 on, southwest of Arrival. Nothing here fires at
+// game start: the first word comes once the guide is done.
+let dragonRecord = dragonLoadRecord(LS.get(DRAGON_LS_KEY, null));
+function persistDragon() {
+  if (startingOver) return; // a new game is wiping the keys: a late save must not bring the days back
+  // Another tab may have won since this one loaded: its days are kept.
+  dragonRecord.days = { ...dragonLoadRecord(LS.get(DRAGON_LS_KEY, null)).days, ...dragonRecord.days };
+  LS.set(DRAGON_LS_KEY, dragonRecord);
+}
+// A day already sung is a standing fact of this fox's save. Set quietly:
+// setDragonKilled writes the log, and the log has that line already.
+if (Object.keys(dragonRecord.days).length) sub.dragonKilled = true;
+const DRAGON_HEARD_BLOCKS = 60; // DERIVED: how far its singing carries
+const DRAGON_AWAY_MS = 30000;   // DERIVED: a fox gone this long begins the song again
+const DRAGON_SPEAK_MS = 250;    // DERIVED: how often its voices go to the room
+const DRAGON_REST_MS = 30000;   // DERIVED: the bow, before it will sing again
+const DRAGON_QUIET_MS = 20000;  // DERIVED: how long the fox stands undisturbed before the word is given
+const DRAGON_AGAIN_MS = 600000; // DERIVED: and how long before it is given again to a fox who has not come
+const dragon = { summoned: null, phrase: null, song: null, view: null, inRing: false, storms: [], struck: [],
+  beat: -1, awayAt: 0, leftBeat: 0, quietAt: 0, toldAt: -Infinity, spokeAt: 0, restUntil: 0, bow: 0, mouth: 0, wings: 0, drawn: "", el: null, guard: null, guardTicks: 0 };
+function dragonDay(ms) {
+  if (dragon.summoned !== null) return dragon.summoned;
+  const d = dragonDayIndex(ms);
+  return d >= DRAGON_FIRST_DAY ? d : null;
+}
+function dragonSinging() { return dragon.inRing && !!dragon.song && !dragon.song.sung; }
+// In the ring, a played note belongs to the song and opens no rift.
+function dragonHearsNote(n) {
+  if (!dragonSinging()) return false;
+  // Two notes sound without being meant: a quick tap of W, which walks,
+  // is also note 2, and a sliding flute passes through every note on its
+  // way. Either may land a beat; neither is held against the fox.
+  const loose = n === 2 || !!state.flute;
+  if (loose && dragonJudge(dragon.phrase, dragon.song.part, Date.now(), n).beat < 0) return true;
+  dragonNote(dragon.phrase, dragon.song, Date.now(), n);
+  return true;
+}
+// While it sings, nothing hunts in the ring. The login guard already
+// means exactly that (what was engaged lets go, nothing new engages or
+// rises), so the song holds it over the ring and lets it run out after.
+function dragonCalm() {
+  const cx = cellOfBlock(DRAGON_ARENA.x), cz = cellOfBlock(DRAGON_ARENA.z), g = sub.loginGuard;
+  if (g && g === dragon.guard) g.ticksLeft = dragon.guardTicks;
+  else {
+    sub.armLoginGuard(cx, cz);
+    dragon.guard = sub.loginGuard;
+    dragon.guardTicks = dragon.guard.ticksLeft;
+  }
+}
+function dragonMusicDb() { return dragonSinging() ? -30 : 0; } // DERIVED: the realm's music steps back for the song
+// This fox's voices, told to the room: a state frame like mpStep's own,
+// in its place on the clock, with the song in its action tag.
+function dragonSpeak(now) {
+  if (!mp.connected || !mp.ws || now - dragon.spokeAt < DRAGON_SPEAK_MS) return;
+  if (now < danceUntil) return; // a dance has the tag; the voices only grow, so they can wait it out
+  dragon.spokeAt = now;
+  mp.lastSentAt = now;
+  mp.seq++;
+  try {
+    mp.ws.send(mpEncodeState(mp.seq, [state.pos.x, state.pos.y, state.pos.z], state.yaw,
+      dragonTag(dragon.phrase.day, dragon.song.pass, dragonCarried(dragon.phrase, dragon.song))));
+  } catch (e) { /* the close will tell */ }
+}
+function dragonVoiceSound(note, peak, low) {
+  const f = 196 * Math.pow(2, NOTE_SCALE[note - 1] / 12) * (low ? 0.5 : 1);
+  sfx.tone(f, { type: "sine", peak, decay: 0.75 });
+  sfx.tone(f * 2, { type: "triangle", peak: peak * 0.3, decay: 0.5 });
+}
+// The foxes in the ring with this one, and what their frames carry.
+function dragonRoom(now) {
+  const ids = [];
+  if (mp.connected) {
+    for (const e of mp.roster.values()) {
+      const last = e.samples[e.samples.length - 1];
+      if (!last || now - e.lastSeen > MP_STALE_MS) continue;
+      if (Math.hypot(last.p[0] - DRAGON_ARENA.x - 0.5, last.p[2] - DRAGON_ARENA.z - 0.5) > DRAGON_ARENA.r + 1) continue;
+      ids.push(e.id);
+      if (!dragon.song || dragon.song.pass < 0) continue;
+      for (const s of e.samples) {
+        const word = dragonReadTag(s.a);
+        if (word && word.day === dragon.phrase.day) dragonHear(dragon.song, word.pass, word.voices);
+      }
+    }
+  }
+  const all = mp.selfId ? [...ids, mp.selfId].sort() : [""];
+  return { rank: Math.max(0, all.indexOf(mp.selfId || "")), foxes: all.length };
+}
+function dragonBeatSounds(clock, dist) {
+  const b = Math.floor(clock.beat);
+  if (b === dragon.beat) return;
+  dragon.beat = b;
+  if (dist >= DRAGON_HEARD_BLOCKS) return;
+  const p = dragon.phrase, near = 1 - dist / DRAGON_HEARD_BLOCKS, song = dragon.song;
+  if (clock.stage === "listen") {
+    const lead = p.parts[song ? song.part : 0][b];
+    if (!lead) return;
+    dragon.mouth = 1;
+    dragonVoiceSound(lead, 0.34 * near, true);
+    dragonVoiceSound(lead, 0.16 * near, false);
+  } else if (clock.stage === "answer" && dragonSinging() && song.pass === clock.pass) {
+    const at = b - DRAGON_BEATS;
+    sfx.humTone(98, { peak: 0.09, decay: 0.2 }); // the count, under the answer
+    for (let v = 0; v < 4; v++) {
+      if (v !== song.part && (song.echoes[v] & p.mask & (1 << at))) dragonVoiceSound(p.parts[v][at], 0.12, false);
+    }
+  }
+}
+function dragonWon() {
+  const day = dragon.phrase.day;
+  dragon.restUntil = performance.now() + DRAGON_REST_MS;
+  if (!state.dead) state.hp = state.maxHp;
+  sfx.melody([1, 5, 8, 11, 8], { gap: 170 });
+  flashPortal();
+  // The day is this fox's own once it has landed a line of it. Friends
+  // can carry the bar; they cannot sing a fox's record for it.
+  const own = dragon.song.echoes.some((m) => m);
+  if (!own) toast("The song is whole, and the Dragon of Light bows its head to those who sang. Land a line of your own, and the day is yours too.", 8000);
+  else if (dragon.summoned === null && !dragonRecord.days[day]) {
+    dragonRecord.days[day] = dragon.song.passes;
+    persistDragon();
+    if (!sub.dragonKilled) sub.setDragonKilled(true);
+    toast("The song is whole. The Dragon of Light bows its head, and the dial's full range is yours. Tomorrow it brings a new song.", 9000);
+  } else toast("The song is whole. The Dragon of Light bows its head.", 6000);
+  syncHud();
+}
+// Close the pass the fox last stood in. True when that made the song whole.
+function dragonClosePass() {
+  const r = dragonEndPass(dragon.phrase, dragon.song);
+  dragon.bow = r.answered ? 0.6 : 0;
+  if (r.sung) dragonWon();
+  return r.sung;
+}
+function dragonTurnPass(clock, now) {
+  const song = dragon.song;
+  if (song.pass === clock.pass) return;
+  const tried = dragonTried(song);
+  if (song.pass >= 0) {
+    if (dragonClosePass()) return;
+    if (clock.pass - song.pass > 1) song.pass = -1; // the page slept: come back in at a phrase's start
+  }
+  // A fox who walks in mid-phrase waits for the next one.
+  if (song.pass < 0 && clock.beat > 1) return;
+  const room = dragonRoom(now);
+  dragonBeginPass(song, clock.pass, room.rank, room.foxes);
+  // Discord answers a voice: a fox who has not tried a line yet, or has
+  // stopped, hears the phrase in peace.
+  dragon.storms = tried ? dragonStormsFor(dragon.phrase, clock.pass, song.phase) : [];
+  dragon.struck = dragon.storms.map(() => false);
+}
+function dragonStormStrikes(passMs, now) {
+  if (menuIsOpen()) return;
+  const x = state.pos.x - DRAGON_ARENA.x - 0.5, z = state.pos.z - DRAGON_ARENA.z - 0.5;
+  dragon.storms.forEach((storm, i) => {
+    // The dash's untouchable breath turns a wave aside, as it does any blow.
+    if (dragon.struck[i] || now < state.invulnUntil) return;
+    if (dragonDiscord(storm, x, z, passMs) <= DRAGON_STORM_EDGE) return;
+    dragon.struck[i] = true;
+    const hp = state.hp;
+    hurtPlayer(DRAGON_STORM_HURT, null, "Discord scatters your song. Stand in the still light, where the waves cancel.");
+    if (state.hp < hp) dragonScatter(dragon.song); // a blow that was turned aside scatters nothing
+  });
+}
+function dragonStep(now, dt) {
+  const ms = Date.now(), day = dragonDay(ms);
+  const here = day !== null && state.realm === DRAGON_ARENA.realm;
+  if (dragon.view) dragon.view.root.visible = here;
+  if (!here) { dragon.inRing = false; dragon.song = null; dragonStrip(null); return; }
+  // Midnight waits for a song with something in its bar.
+  const midSong = dragonSinging() && dragon.song.bar > 0;
+  if (!dragon.phrase || (dragon.phrase.day !== day && !midSong)) { dragon.phrase = dragonPhrase(day); dragon.song = null; dragon.restUntil = 0; }
+  if (!dragon.view) { dragon.view = buildDragonView(); scene.add(dragon.view.root); }
+  const dist = Math.hypot(state.pos.x - DRAGON_ARENA.x - 0.5, state.pos.z - DRAGON_ARENA.z - 0.5);
+  const inRing = dist <= DRAGON_ARENA.r && !state.dead && !state.transit;
+  const clock = dragonClock(dragon.phrase, ms), passMs = clock.beat * dragon.phrase.beatMs;
+  // A pass left in its breath, every note already sung, still counts.
+  if (!dragon.inRing && dragon.song && !dragon.song.sung && dragon.song.pass >= 0 && dragon.song.pass !== clock.pass) {
+    if (dragon.leftBeat >= DRAGON_BEATS * 2) dragonClosePass();
+    dragon.song.pass = -1;
+  }
+  if (inRing && !dragon.inRing) {
+    if (dragon.song && now - dragon.awayAt > DRAGON_AWAY_MS) dragon.song = null;
+    if (dragon.summoned === null && dragonRecord.told !== day) { dragonRecord.told = day; persistDragon(); }
+    toast("The Dragon of Light sings. Hear the phrase, then play it back as the light reaches each number. Keep to the still light when the waves come.", 8000);
+  } else if (!inRing && dragon.inRing) { dragon.awayAt = now; dragon.leftBeat = clock.beat; }
+  dragon.inRing = inRing;
+  if (dragon.song && dragon.song.sung && now >= dragon.restUntil) dragon.song = null;
+  if (inRing && !dragon.song) dragon.song = dragonNewSong(dragon.phrase);
+  if (dragonSinging()) {
+    dragonCalm();
+    dragonTurnPass(clock, now);
+    if (dragonSinging() && dragon.song.pass === clock.pass) {
+      dragonRoom(now);
+      dragonSpeak(now);
+      dragonStormStrikes(passMs, now);
+    }
+  }
+  dragonBeatSounds(clock, dist);
+  const live = dragonSinging() && dragon.song.pass === clock.pass;
+  const shown = live ? dragon.storms : [];
+  dragon.view.storms.forEach((slot, i) => drawDragonStorm(slot, dragon.view, shown[i] || null, passMs, i > 0 && !!shown[0] && passMs < shown[0].meetMs + 300));
+  const rested = !!(dragon.song && dragon.song.sung);
+  dragon.bow += ((rested ? 1 : 0) - dragon.bow) * Math.min(1, dt * 1.5);
+  dragon.mouth = Math.max(0, dragon.mouth - dt * 2.2);
+  dragon.wings += ((live && clock.stage === "answer" ? 1 : 0) - dragon.wings) * Math.min(1, dt * 3);
+  poseDragon(dragon.view, ms % 1e7 / 1000, dragon);
+  dragonStrip(inRing ? clock : null);
+  dragonTell(now, day);
+}
+// Where the singing comes from: said once the guide is done and the fox
+// has stood a while with nothing else in front of it, and again now and
+// then until it has been to the ring that day.
+function dragonTell(now, day) {
+  if (dragonRecord.told === day || dragon.summoned !== null) return;
+  if (!state.guideDone || state.dead || state.transit || state.splash || menuIsOpen() || now < (toast._visibleUntil || 0)) dragon.quietAt = now;
+  if (now - Math.max(dragon.quietAt, state.realmSince) < DRAGON_QUIET_MS || now - dragon.toldAt < DRAGON_AGAIN_MS) return;
+  dragon.toldAt = now;
+  toast("Something golden is singing, southwest of Arrival. Follow the light.", 7000);
+}
+// ---- the strip: the bar, the voices, and the eight beats -----------------------
+function dragonStripMake() {
+  const el = document.createElement("div");
+  el.id = "dragonsong";
+  el.style.cssText = "display:none;margin:10px auto 0;width:min(520px,82vw);text-align:center;color:#fff;text-shadow:0 2px 8px #000;font-size:calc(14px * var(--nf-text))";
+  el.innerHTML = '<div style="font-family:Georgia,serif;letter-spacing:.1em">THE DRAGON OF LIGHT</div>' +
+    '<div style="height:12px;background:#3c2c10;border:1px solid #ffd98a;margin-top:4px"><div class="dsfill" style="height:100%;width:0;background:#ffd061"></div></div>' +
+    '<div class="dsrow" style="position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:5px"></div>' +
+    '<div class="dssay" style="margin-top:3px"></div>';
+  const row = el.querySelector(".dsrow");
+  for (let b = 0; b < DRAGON_BEATS; b++) {
+    const c = document.createElement("div");
+    c.style.cssText = "height:30px;line-height:30px;border-radius:5px;border:2px solid transparent;font-weight:700;font-size:calc(17px * var(--nf-text))";
+    row.appendChild(c);
+  }
+  const bar = $("bossbar");
+  bar.parentNode.insertBefore(el, bar.nextSibling);
+  return el;
+}
+function dragonStrip(clock) {
+  const song = dragon.song, on = !!clock && !!song;
+  if (!on) {
+    if (dragon.drawn !== "") {
+      dragon.drawn = "";
+      dragon.el.style.display = "none";
+      $("instrument").style.display = $("instrument").style.gridTemplateColumns = "";
+    }
+    return;
+  }
+  if (!dragon.el) dragon.el = dragonStripMake();
+  const waiting = song.pass !== clock.pass || song.sung;
+  const at = clock.stage === "breath" || waiting ? -1 : Math.floor(clock.beat) % DRAGON_BEATS;
+  const key = [song.sung, waiting, clock.stage, at, song.part, song.own, song.sour, song.why, song.scattered, song.bar, song.echoes, phoneUi131()].join();
+  if (key === dragon.drawn) return;
+  dragon.drawn = key;
+  dragon.el.style.display = "block";
+  const phone = phoneUi131();
+  if (phone) { // the pads are parked on a phone; the song needs them, in two rows a thumb can hit
+    $("instrument").style.display = "grid";
+    $("instrument").style.gridTemplateColumns = "repeat(6, 1fr)";
+  }
+  dragon.el.querySelector(".dsfill").style.width = `${Math.round((1000 * song.bar) / song.target) / 10}%`;
+  const p = dragon.phrase, cells = dragon.el.querySelector(".dsrow").children;
+  for (let b = 0; b < DRAGON_BEATS; b++) {
+    const n = song.sung ? 0 : p.parts[song.part][b], c = cells[b], hit = !!(song.own & (1 << b)) && !song.sung;
+    // The pads say 10 and 11; the keys for them are 0 and minus.
+    c.textContent = !n ? "\u00b7" : n < 10 || phone ? String(n) : `${n} [${n === 10 ? "0" : "\u2212"}]`;
+    c.style.background = hit ? "#ffd061" : n ? "rgba(60,44,16,0.85)" : "rgba(0,0,0,0.25)";
+    c.style.color = hit ? "#2a1a04" : "#ffe9b8";
+    c.style.borderColor = b !== at ? "transparent" : clock.stage === "answer" ? "#ffffff" : "#b98a3a";
+  }
+  const voices = dragonVoices(p, song).filter((m) => m).length;
+  dragon.el.querySelector(".dssay").textContent = song.sung ? "The song is whole." :
+    waiting ? "Wait for the next phrase." :
+    song.scattered ? "Scattered. Find your place in the next phrase." :
+    clock.stage === "listen" ? "Listen." :
+    clock.stage === "answer" ? (song.why === "number" ? "That is another number." :
+      song.why === "time" ? "Off the beat: play as the light moves." : "Now you: play each number as it lights.") :
+    `${voices} ${voices === 1 ? "voice" : "voices"} in harmony.`;
+}
+
+// nova-fox component dragonView
+// module 6.9 Bosses · slot 5 · placed by EE 6250 (Dragon of Light v1; new component, zero-length source span = assembler insertion point)
+// source game3.js@1555106 kind=decl bytes=0 stamp=7785b07f40831503 exact=feb5a52f6a537b58
+// ---------- the Dragon of Light, drawn (EE 6250) -----------------------------
+// Built from primitives the way this world builds everything: a coiled
+// body of tapering blocks in dawn gold with a silver seam down its
+// back, a neck that rises and leans over the ring, two wings, and a
+// head that opens its mouth when it sings and bows when it is answered.
+// Drawing only: it reads the pose it is given and writes no game state.
+const DRAGON_SEGMENTS = 26;
+const DRAGON_GOLD = 0xf0c052, DRAGON_IVORY = 0xfff1cf, DRAGON_SILVER = 0xdfe8ff;
+const DRAGON_DISCORD = [0x8f5cff, 0xff5c9e]; // the two crests, equal and opposite
+function dragonGlow(color, opacity) {
+  return new THREE.MeshBasicMaterial({ color, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false });
+}
+function dragonWing(side, mat) {
+  // Three panes of light between four fingers.
+  const tips = [[0, 0, 0], [2.2, 3.4, -0.4], [4.6, 2.6, -1.4], [5.4, 0.4, -2.2], [3.4, -1.0, -1.6]];
+  const v = [];
+  for (let i = 1; i < tips.length - 1; i++) {
+    for (const p of [tips[0], tips[i], tips[i + 1]]) v.push(p[0] * side, p[1], p[2]);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(v, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+function buildDragonBody() {
+  const g = new THREE.Group();
+  const solid = (color, glow) => new THREE.MeshLambertMaterial({ color, emissive: glow });
+  const gold = solid(DRAGON_GOLD, 0x5a3c0a), ivory = solid(DRAGON_IVORY, 0x5c4c2a), silver = solid(DRAGON_SILVER, 0x6a7694);
+  const dark = solid(0x3a2208, 0x000000), eye = new THREE.MeshBasicMaterial({ color: 0xfffbe0 });
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const box = (into, mat, sx, sy, sz, x, y, z) => {
+    const m = new THREE.Mesh(cube, mat);
+    m.scale.set(sx, sy, sz); m.position.set(x, y, z);
+    into.add(m);
+    return m;
+  };
+  const segments = [];
+  for (let i = 0; i < DRAGON_SEGMENTS; i++) {
+    const seg = new THREE.Group();
+    const w = 0.35 + 1.25 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.8 * (i / DRAGON_SEGMENTS)));
+    box(seg, gold, w, w, 1.25, 0, 0, 0);
+    box(seg, ivory, w * 0.7, 0.16, 1.1, 0, -w / 2, 0);
+    box(seg, silver, 0.16, 0.45, 0.7, 0, w / 2 + 0.16, 0);
+    g.add(seg); segments.push(seg);
+  }
+  const head = new THREE.Group();
+  box(head, gold, 1.5, 1.1, 1.6, 0, 0, 0);
+  box(head, gold, 1.0, 0.55, 1.5, 0, 0.05, 1.4);
+  box(head, ivory, 0.22, 0.2, 0.3, -0.3, 0.36, 2.05);
+  box(head, ivory, 0.22, 0.2, 0.3, 0.3, 0.36, 2.05);
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -0.38, 0.5);
+  box(jaw, ivory, 0.9, 0.24, 1.9, 0, -0.1, 0.9);
+  head.add(jaw);
+  for (const s of [-1, 1]) {
+    box(head, eye, 0.12, 0.28, 0.42, 0.76 * s, 0.22, 0.42);
+    box(head, dark, 0.13, 0.24, 0.12, 0.78 * s, 0.22, 0.46);
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1.7, 5), silver);
+    horn.position.set(0.48 * s, 0.95, -0.75); horn.rotation.x = -0.8; horn.rotation.z = -0.22 * s;
+    head.add(horn);
+    const whisker = box(head, silver, 0.07, 0.07, 1.9, 0.62 * s, -0.12, 1.5);
+    whisker.rotation.y = 0.5 * s;
+  }
+  g.add(head);
+  const pane = new THREE.MeshLambertMaterial({ color: DRAGON_IVORY, emissive: 0x8a6420, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+  const wings = [-1, 1].map((s) => { const w = dragonWing(s, pane); g.add(w); return w; });
+  return { g, segments, head, jaw, wings };
+}
+// Where the body lies, tail (f 0) to head (f 1): a turn and a half of
+// coil on the ground, then the neck, up and forward over the ring.
+function dragonSpine(f, t, bow) {
+  if (f < 0.62) {
+    const k = f / 0.62, a = 0.5 + k * Math.PI * 3.1;
+    const r = 5.2 - 2.9 * k;
+    return [Math.cos(a) * r, 0.7 + k * 1.5 + Math.sin(t * 1.1 - k * 7) * 0.14, Math.sin(a) * r - 1.2];
+  }
+  const k = (f - 0.62) / 0.38, a = 0.5 + Math.PI * 3.1;
+  const x0 = Math.cos(a) * 2.3, z0 = Math.sin(a) * 2.3 - 1.2;
+  const sway = Math.sin(t * 0.8 + k * 2) * 0.35 * k;
+  return [x0 * (1 - k) + sway, 2.2 + 6.2 * Math.sin(k * (1.75 + bow * 0.75)), z0 * (1 - k) + 5.4 * k * k + bow * 2.2 * k * k];
+}
+function buildDragonView() {
+  const root = new THREE.Group();
+  const body = buildDragonBody();
+  const gy = heightAt(DRAGON_ARENA.realm, DRAGON_ROOST.x, DRAGON_ROOST.z) + 1;
+  body.g.position.set(DRAGON_ROOST.x + 0.5, gy, DRAGON_ROOST.z + 0.5);
+  root.add(body.g);
+  // The dawn it stands in: a shaft of light, seen from Arrival.
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 5.5, 60, 20, 1, true), dragonGlow(0xffd98a, 0.07));
+  beam.position.set(DRAGON_ROOST.x + 0.5, gy + 28, DRAGON_ROOST.z + 0.5);
+  root.add(beam);
+  // The ring: a stone of light every few steps, on the ground's own height.
+  const cx = DRAGON_ARENA.x + 0.5, cz = DRAGON_ARENA.z + 0.5;
+  const stone = new THREE.BoxGeometry(0.35, 0.7, 0.35), glow = new THREE.MeshBasicMaterial({ color: DRAGON_GOLD });
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const x = cx + Math.cos(a) * DRAGON_ARENA.r, z = cz + Math.sin(a) * DRAGON_ARENA.r;
+    const m = new THREE.Mesh(stone, glow);
+    m.position.set(x, heightAt(DRAGON_ARENA.realm, Math.floor(x), Math.floor(z)) + 1.3, z);
+    root.add(m);
+  }
+  // Two storms can stand at once: each has its still light (nine
+  // columns for a line, one for a point) and up to four waves.
+  const floor = heightAt(DRAGON_ARENA.realm, DRAGON_ARENA.x, DRAGON_ARENA.z) + 1;
+  const column = new THREE.CylinderGeometry(1, 1, 3, 18, 1, true) /* low: a fox inside one still sees the dragon over it */;
+  const sheet = new THREE.BoxGeometry(1, 4, DRAGON_ARENA.r * 2);
+  const storms = [0, 1].map(() => {
+    const still = [], waves = [];
+    for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(column, dragonGlow(0xffe6a0, 0.1)); m.visible = false; root.add(m); still.push(m); }
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(sheet, dragonGlow(DRAGON_DISCORD[i % 2], 0.25)); m.visible = false; root.add(m); waves.push(m); }
+    return { still, waves };
+  });
+  return { root, body, storms, cx, cz, floor };
+}
+// How wide the still light is, and how thick a wave: both read off the
+// rule that hurts (dragonDiscord), so what is drawn is what is judged.
+function dragonStillWidth(storm) { return (DRAGON_STORM_EDGE * storm.width) / (2 * Math.exp(-0.5)); }
+function dragonWaveDepth(storm) { return 2 * storm.width * Math.sqrt(-2 * Math.log(DRAGON_STORM_EDGE)); }
+function poseDragon(view, t, pose) {
+  const { segments, head, jaw, wings } = view.body;
+  let prev = dragonSpine(0, t, pose.bow);
+  for (let i = 0; i < segments.length; i++) {
+    const p = dragonSpine((i + 1) / segments.length, t, pose.bow);
+    const s = segments[i];
+    s.position.set((p[0] + prev[0]) / 2, (p[1] + prev[1]) / 2, (p[2] + prev[2]) / 2);
+    const dx = p[0] - prev[0], dy = p[1] - prev[1], dz = p[2] - prev[2];
+    s.rotation.set(-Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(dx, dz), 0, "YXZ");
+    prev = p;
+  }
+  head.position.set(prev[0], prev[1] + 0.2, prev[2] + 0.5);
+  head.rotation.set(0.25 + pose.bow * 0.7 + Math.sin(t * 0.9) * 0.05, Math.sin(t * 0.5) * 0.12, 0);
+  jaw.rotation.x = 0.08 + pose.mouth * 0.6;
+  const root = dragonSpine(0.66, t, pose.bow);
+  for (let i = 0; i < 2; i++) {
+    const side = i ? 1 : -1;
+    wings[i].position.set(root[0] + 0.5 * side, root[1] + 0.6, root[2]);
+    wings[i].rotation.z = side * (0.1 + pose.wings * 0.5 + Math.sin(t * 1.6) * 0.08);
+  }
+}
+function drawDragonStorm(slot, view, storm, passMs, later) {
+  const s = storm ? dragonWaveAt(storm, passMs) : null;
+  const shown = !!storm && passMs < storm.meetMs + 700; // the still light stands until its waves have crossed
+  const len = DRAGON_ARENA.r;
+  for (let i = 0; i < slot.still.length; i++) {
+    const m = slot.still[i];
+    m.visible = shown && (storm.axes === 1 || i === 4);
+    if (!m.visible) continue;
+    const along = storm.axes === 1 ? (i - 4) * 3 : 0;
+    const x = storm.x - Math.sin(storm.angle) * along, z = storm.z + Math.cos(storm.angle) * along;
+    if (Math.hypot(x, z) > len) { m.visible = false; continue; }
+    const w = dragonStillWidth(storm);
+    m.scale.set(w, 1, w);
+    m.position.set(view.cx + x, view.floor + 1, view.cz + z);
+    // The next still light glows faintly until this one's waves have crossed.
+    m.material.opacity = later ? 0.04 : 0.08 + 0.08 * Math.max(0, 1 - Math.abs(storm.meetMs - passMs) / 4000);
+  }
+  for (let i = 0; i < slot.waves.length; i++) {
+    const m = slot.waves[i], axis = i >> 1;
+    m.visible = s !== null && axis < storm.axes;
+    if (!m.visible) continue;
+    const th = storm.angle + axis * Math.PI / 2, u = i % 2 ? -s : s;
+    m.position.set(view.cx + storm.x + Math.cos(th) * u, view.floor + 1.5, view.cz + storm.z + Math.sin(th) * u);
+    m.rotation.y = -th;
+    m.scale.x = dragonWaveDepth(storm);
+    m.material.opacity = 0.2 * Math.min(1, 0.15 + Math.abs(s) / 4); // meeting, they put each other out
+  }
+}
+
+// nova-fox component dragonHandles
+// module 6.9 Bosses · slot 6 · placed by EE 6250 (Dragon of Light v1; new component, zero-length source span = assembler insertion point)
+// source game3.js@1772664 kind=decl bytes=0 stamp=a10e34de10b7676a exact=82e024e605cb94eb
+  // The Dragon of Light (EE 6250): its state as the pins and a witness
+  // read it, and a summons for checking it before 2026-12-25. A
+  // summoned dragon is a rehearsal: it writes no record and no flag.
+  dragonState: () => ({ day: dragonDay(Date.now()), phrase: dragon.phrase, song: dragon.song,
+    clock: dragon.phrase ? dragonClock(dragon.phrase, Date.now()) : null, storms: dragon.storms,
+    inRing: dragon.inRing, singing: dragonSinging(), sung: { ...dragonRecord.days } }),
+  dragonSummon: (day) => {
+    dragon.summoned = Number.isInteger(day) ? day : null;
+    dragon.phrase = dragon.song = null;
+    return dragonDay(Date.now());
+  },
+
 # 6.10 Crowds — family 6 ACTORS
 Components: 9
 
@@ -52755,9 +53494,11 @@ hunkKey(cx, cz));
       s
 // nova-fox component handleMenuKey
 // module 10.6 Input Keys · slot 12 · placed by name-kw
-// source game3.js@1533424 kind=decl bytes=1348 stamp=75cb560d9747dd96 exact=a5136c2815052699
+// source game3.js@1533424 kind=decl bytes=1348 stamp=1475f184d88b6163 exact=8b50683540f6b097
 pshots: [...snapshotIndex],
     discovery: discoveryState,
+    // the Dragon of Light (EE 6250): the days this fox has sung ride too.
+    dragon: dragonRecord,
   }, null, 2);
 }
 function downloadLocalSave() {
@@ -52784,8 +53525,7 @@ function loadLocalSave(file) {
       LS.set("nova-phox-outbox-dropped", Number.isFinite(data.dropped) ? data.dropped : 0);
       LS.set("nova-phox-posted", Number.isFinite(data.posted) ? data.posted : -1);
       // v3 copies carry the purse; a v2 copy simply starts one fresh.
-      if (data.economy) LS.s
-// nova-fox component quitToTitle
+      if (data.economy) LS.s// nova-fox component quitToTitle
 // module 10.6 Input Keys · slot 13 · placed by body-kw
 // source game3.js@1557747 kind=decl bytes=273 stamp=723d25bd758cac90 exact=4fde5326155903fd
 alar(0.55); glint.position.y = 1.55; g.add(glint);
@@ -53734,7 +54474,7 @@ rmEdit.paint === "."
 // ---------- saving: two doors 
 // nova-fox component refreshMenuStates
 // module 10.8 Menus · slot 7 · placed by name-kw
-// source game3.js@1534773 kind=decl bytes=2448 stamp=c7de7a765322f05d exact=65f3ab302f935773
+// source game3.js@1534773 kind=decl bytes=2448 stamp=92ca34bee7402153 exact=5e66aa3d925d0106
 t("nova-phox-economy", loadEconomyState(data.economy));
       LS.set("nova-phox-eco-outbox", Array.isArray(data.ecoOutbox) ? data.ecoOutbox : []);
       // A copy's form passes the loader's gate before it is
@@ -53744,6 +54484,7 @@ t("nova-phox-economy", loadEconomyState(data.economy));
       LS.set("nova-phox-idea-outbox", Array.isArray(data.ideaOutbox) ? data.ideaOutbox : []);
       LS.set("nova-phox-snapshots", Array.isArray(data.snapshots) ? data.snapshots : []);
       LS.set("nova-phox-discovery", loadDiscoveryState(data.discovery || null));
+      LS.set(DRAGON_LS_KEY, dragonLoadRecord(data.dragon || null));
       location.reload();
     } catch (e) {
       saveNote("that file is not a Nova Phox save copy — nothing was loaded.");
@@ -53782,8 +54523,7 @@ function renderRealms() {
   // rainbow order with their band chips; choosing a realm brings
   // its portal up where the fox stands (openRift plants both ends
   // and raises the ring), ready to step into. Every realm is open.
-  $("realms-list").inn
-// nova-fox component intentResetAccumulators
+  $("realms-list").inn// nova-fox component intentResetAccumulators
 // module 10.8 Menus · slot 8 · placed by body-kw
 // source game3.js@1577844 kind=decl bytes=185 stamp=5fffd8fb2bd948ec exact=e43fbd36e330163a
 e (the echolocation key) heals the friends it finds, and theirs heals you."
