@@ -100,6 +100,7 @@ for fname, lst in sorted(comps.items()):
     # (identifier char), that newline is emitted inside the identifier
     # and splits it (renderMorseGu\nide(); -> ReferenceError, build
     # #61). Strip exactly that one trailing newline, only in that case.
+    for it in lst: it["rec_off"]=it["off"]
     midtoken_trims=[]
     for it in lst:
         # EE 6071 (PR #17 rewrite fix, approach 2): the mid-token trim also
@@ -129,6 +130,94 @@ for fname, lst in sorted(comps.items()):
             notes["reanchored"].append({"coord":str(it["coord"]),"recorded_off":it["off"],
                 "found_off":hits[0],"body_len":len(it["body"])})
             it["off"]=hits[0]; it["byt"]=len(it["body"]); it["differing"]=False
+    # --- EE 6166: SOURCE-SHIFT pass (Row 31 witness run; F1 step-6
+    # precedent class: an emission rule for a named assembly gap) ---
+    # PR #112 (exo 1c3738f) edited builds/demo369/game3.js DIRECTLY --
+    # ten typeof-guarded signalFoxSense insertions plus a panelControls
+    # entry -- without a phext port, so every recorded span after an
+    # insertion point sits stale by the cumulative insertion size
+    # (+784 chars at EOF). At that head the assembler reported 15 seam
+    # conflicts in game3.js and the whole file failed node --check
+    # (a component emitted mid-token: 'const REG' + 'EEE 5330)...').
+    # Two failure shapes, one cause:
+    # (a) a body that still occurs verbatim at its shifted position but
+    #     also elsewhere in the +/-12000 window fails the unique-hit
+    #     re-anchor above (multi-hit) and is emitted at its stale span;
+    # (b) a true phext edit (no verbatim occurrence anywhere) keeps its
+    #     stale span and corrupts the seam against shifted source.
+    # The pass builds the SHIFT FIELD from the components already
+    # placed (verbatim at recorded offset => shift 0; uniquely
+    # re-anchored => shift = found - recorded): shift is a step
+    # function of recorded offset, constant between insertion points.
+    # A multi-hit body re-anchors to the hit whose shift equals the
+    # field at its recorded offset (exact match only; no nearest-hit
+    # guessing). A still-differing body moves to its field position,
+    # its span grown by any insertion inside the span (field at span
+    # end minus field at span start), and the mid-token trim is
+    # re-checked at the corrected span end. Where the field is 0
+    # everywhere (every head before PR #112) the pass is a no-op.
+    _anchors=sorted((it["rec_off"], it["off"]-it["rec_off"]) for it in lst if not it["differing"])
+    def _shift_at(o):
+        sh=0
+        for ro,sv in _anchors:
+            if ro<=o: sh=sv
+            else: break
+        return sh
+    shift_moved=[]
+    for it in sorted((x for x in lst if x["differing"]), key=lambda x:x["rec_off"]):
+        want=_shift_at(it["rec_off"])
+        if want==0 and it["off"]==it["rec_off"]:
+            continue
+        lo=max(0,it["rec_off"]-12000); hi=min(len(src),it["rec_off"]+12000)
+        hits=[]; start=lo
+        while True:
+            j=src.find(it["body"],start,hi)
+            if j<0: break
+            hits.append(j); start=j+1
+        pick=[h for h in hits if h-it["rec_off"]==want]
+        if len(pick)==1:
+            notes["reanchored"].append({"coord":str(it["coord"]),"recorded_off":it["rec_off"],
+                "found_off":pick[0],"body_len":len(it["body"]),"via":"shift-field (EE 6166)"})
+            it["off"]=pick[0]; it["byt"]=len(it["body"]); it["differing"]=False
+            _anchors.append((it["rec_off"], want)); _anchors.sort()
+            continue
+        growth=_shift_at(it["rec_off"]+it["byt"])-want
+        it["off"]=it["rec_off"]+want; it["byt"]=it["byt"]+growth
+        shift_moved.append({"coord":str(it["coord"]),"rec_off":it["rec_off"],
+            "new_off":it["off"],"growth":growth})
+        # EE 6166 TAIL RECOVERY: the field cannot see an insertion that
+        # lands INSIDE a long span with no anchor component between the
+        # insertion point and the span end (component 1.2.8: the row-88
+        # signalFoxSense line lands inside its 14,049-char span; field
+        # growth read 0, true growth 71, and the seam resumed 71 chars
+        # early inside a comment). When the body's head aligns exactly
+        # at the field position and its last 120 chars occur exactly
+        # once within +/-4000 of the expected span end, the span end is
+        # the tail's end -- the divergence, phext edit or source
+        # insertion, is in the middle by construction. No unique tail,
+        # no head alignment, or a byt=0 insertion: field span stands.
+        if it["byt"]>0 and len(it["body"])>=120 and src[it["off"]:it["off"]+80]==it["body"][:80]:
+            _tail=it["body"][-120:]
+            _exp=it["off"]+it["byt"]-len(_tail)
+            _lo=max(0,_exp-4000); _hi=min(len(src),_exp+4000)
+            _hits=[]; _st=_lo
+            while True:
+                _j=src.find(_tail,_st,_hi)
+                if _j<0: break
+                _hits.append(_j); _st=_j+1
+            if len(_hits)==1:
+                _newbyt=_hits[0]+len(_tail)-it["off"]
+                if _newbyt>0 and _newbyt!=it["byt"]:
+                    shift_moved[-1]["tail_recovered_byt"]=_newbyt
+                    it["byt"]=_newbyt
+        # mid-token trim re-check at the corrected span end (EE 6050/6071 rule)
+        if it["body"].endswith("\n"):
+            _nxt = src[it["off"]+it["byt"]] if it["off"]+it["byt"]<len(src) else ""
+            if _nxt and (_nxt.isalnum() or _nxt in "_$"):
+                it["body"]=it["body"][:-1]
+                midtoken_trims.append({"coord":str(it["coord"]),"off":it["off"],"byt":it["byt"],"eff_len":len(it["body"]),"via":"shift-field (EE 6166)"})
+        it["differing"] = it["body"] != src[it["off"]:it["off"]+it["byt"]]
+    notes["shift_moved"]=shift_moved
     # --- split-group formation ---
     differing=[it for it in lst if it["differing"]]
     groups=[]; grouped=set()
