@@ -12417,7 +12417,7 @@ e's silence stands — this guard comes before
   if
 // nova-fox component tryChisel
 // module 3.1.8 Chisel & Blocks · parent 3.1 Realms · slot 151 · placed by breakdown-ee5578
-// source game3.js@1271294 kind=decl bytes=6664 stamp=335bc843b14cbe92 exact=488c21f0b55e9d99
+// source game3.js@1271294 kind=decl bytes=6664 stamp=3a911940c7d680f9 exact=3cc69788f31c0db9
 ad runs at most once per PROX_AUTO_MS, never per frame.
   if (strikeTarget() === target) { lastProxAt = now; return; }
   // EE 1970 (TEST EE 1969, Jenkins #185): widen the faced yield --
@@ -12481,7 +12481,7 @@ function tryStrike(opts = {}) {
   const swing = smallOneSwingOutcome(best, landed); // THE SCATTER (EE 2012): one roll for this swing, on the post-mpLanded total; a dodge never reaches strikeMonster
   if (swing.outcome === "dodge") {
     m5Seam(96, "ui", "dodge"); // M5 (EE 2869) row 96: on the dodge event (the answer), never on the click
-    damagePopup(SMALLONE_DODGE_POPUP, (typeof scatterDodgeScent === "function" ? scatterDodgeScent(best, performance.now()) : null) || "#d8f4ff"); // ROW-96-SM (EE 3911): the scatter wears the Small One's S-GLIMMER class -- the popup colour comes out of the class table, and the body flash is armed
+    damagePopup(SMALLONE_DODGE_POPUP, (typeof scatterDodgeScent === "function" ? scatterDodgeScent(best, performance.now()) : null) || "#d8f4ff", null, (typeof scatterPopupGlow === "function" ? scatterPopupGlow(best.kind) : null)); // ROW-96-SM (EE 3911) + ROW-96-SM-GLOW (EE 6120): the popup also wears the class glow as its textShadow: the scatter wears the Small One's S-GLIMMER class -- the popup colour comes out of the class table, and the body flash is armed
     m4Touch(96, { kind: best.kind }); // M4 (EE 2869): the Scatter's dodge contact — the Small One's own material
     syncReadout();
     syncHud();
@@ -31277,10 +31277,10 @@ function buildMonsterMeshWitheBloomReachPale(ctx) {
 }
 // nova-fox component proximityTarget
 // module 6.3.5 Perception & Contact · parent 6.3 Monsters · slot 50 · placed by breakdown-ee5578
-// source game3.js@1261064 kind=decl bytes=594 stamp=81d7879b41ce143b exact=a2f2377246cbaf56
+// source game3.js@1261064 kind=decl bytes=594 stamp=e2c2aff8c32a452d exact=6a663de9e9d0529b
 == "dodge") {
     m5Seam(96, "ui", "dodge"); // M5 (EE 2869) row 96: the dodge is heard as the Small One's act, not as silence where a hit was expected
-    damagePopup(SMALLONE_DODGE_POPUP, (typeof scatterDodgeScent === "function" ? scatterDodgeScent(m, performance.now()) : null) || "#d8f4ff"); // ROW-96-SM (EE 3911): the scatter wears the Small One's S-GLIMMER class -- the popup colour comes out of the class table, and the body flash is armed
+    damagePopup(SMALLONE_DODGE_POPUP, (typeof scatterDodgeScent === "function" ? scatterDodgeScent(m, performance.now()) : null) || "#d8f4ff", null, (typeof scatterPopupGlow === "function" ? scatterPopupGlow(m.kind) : null)); // ROW-96-SM (EE 3911) + ROW-96-SM-GLOW (EE 6120): the popup also wears the class glow as its textShadow: the scatter wears the Small One's S-GLIMMER class -- the popup colour comes out of the class table, and the body flash is armed
     m4Touch(96, { kind: m.kind }); // M4 (EE 2869): the Scatter's dodge contact — the Small One's own material
     syncReadout();
     syncHud();
@@ -33331,12 +33331,27 @@ collectMeetFloaterText	32764232e9529293	collectibles.js	13610	253
   }
 // nova-fox component scatterPopupCss
 // module 6.7 Creatures · slot 2 · placed by name-kw
-// source game3.js@85987 kind=decl bytes=211 stamp=83b4674303b18162 exact=56236486c7757670
+// source game3.js@85987 kind=decl bytes=211 stamp=82c486ecd99f1c51 exact=b6bb74ebdfacbcde
 function scatterPopupCss(kind) {
   const cls = scatterScentClass(kind);
   if (!cls) return null;
   const hex = scentSurfaceTint(ROW96_POPUP_BASE, cls);
   return "#" + (hex >>> 0).toString(16).padStart(6, "0");
+}
+
+// The dodge popup's class glow, from the same table lookup: the class
+// accent as an rgba string (scentUiAccent, <=0.35 cap), worn as the
+// popup's textShadow in the candLegsRecallGlow form (0 0 5px <accent>).
+// Null for any other kind, an unknown class, or a state class
+// (S-DANGER) -- the same guard scatterScentHex keeps; a dodge is not a
+// danger. ROW-96-SM-GLOW (EE 6120): the glow half of EE 3272's
+// scatterScentLook, which the EE 3911 port did not take; booked as the
+// live remainder in Lumora's PR #31 ruling (comment 7928531236).
+function scatterPopupGlow(kind) {
+  const cls = scatterScentClass(kind);
+  if (!cls) return null;
+  if (!Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state) return null;
+  return scentUiAccent(cls);
 }
 // nova-fox component scatterFlashK
 // module 6.7 Creatures · slot 3 · placed by name-kw
@@ -42118,7 +42133,7 @@ state.swingCharged, animScale: ATTACK_ANIM_SCALE });
     swoo
 // nova-fox component row9RenderGate
 // module 9.1 Rows 1–13 · slot 92 · placed by row-band
-// source game3.js@1189924 kind=decl bytes=2184 stamp=64eb76893c5e2fa3 exact=321b0f5991a5ae78
+// source game3.js@1189924 kind=decl bytes=2184 stamp=39dfbf3cbe863753 exact=7b6358918cc9e662
 h.userData.primitive = frame.primitive;
     if (state.weapon !== "sword") {
       swoosh.rotation.z = frame.turn;
@@ -42129,11 +42144,12 @@ h.userData.primitive = frame.primitive;
   return frame;
 }
 let dmgPopupOwner = null; // F-GROK-9 (d): the creature a status popup belongs to, if any
-function damagePopup(text, color = "#aee6ff", ownerId = null) {
+function damagePopup(text, color = "#aee6ff", ownerId = null, glow = null) {
   const el = $("dmgnum");
   dmgPopupOwner = ownerId;
   el.textContent = text;
   el.style.color = color;
+  el.style.textShadow = glow ? "0 0 5px " + glow : ""; // ROW-96-SM-GLOW (EE 6120): the class glow — EE 3272's 4th param, not taken by the EE 3911 port; cleared for every other popup
   el.classList.remove("pop");
   void el.offsetWidth;
   el.classList.add("pop");
@@ -42176,8 +42192,7 @@ function equipWeapon() {
 // ROW 9 (EE 4179): the flight's own scent, shape and
 // time, drawn on the HUD. row9StepFlight rides
 // animate() beside row104StepPresence: it watches
-// state
-// nova-fox component row9StepGate
+// state// nova-fox component row9StepGate
 // module 9.1 Rows 1–13 · slot 93 · placed by row-band
 // source game3.js@1192109 kind=decl bytes=322 stamp=661cf7ca24d47757 exact=51ef8c640557c586
 flying itself -- the flight's own standing
