@@ -91,7 +91,7 @@ export async function runRow125SmTa(gameUrl) {
   pin("PIN-R125-3: garbage answers null — no facts object, a missing or unknown presenting kind, or a negative, non-numeric or non-finite presenting count, resolves no frame", ta2);
 
   pin("PIN-R125-4: the Sm+Ta legs are rendered at the row's own event, not data-only. The threat-presentation first edge itself fires row125ThreatFire on the single line after its shipped sfx.signatureVoice line inside syncMonsterMeshes — the seam the row's own legs pass (the stance pose, the signature voice, the threat record), the shipped line byte-identical — and row125StepThreat, called beside row119StepTravel in the frame loop, fades the threat glyph over the canvas over the threat window: a glyph at a non-overlapping top slot wearing the frame's class hex as its fill (scentUiAccent), its fill height the frame's FILL measure, the frame recorded in row125ThreatLast and on the glyph's dataset, and the play hook exposes the recorded frame",
-    g.includes('if (typeof row125ThreatFire === "function") row125ThreatFire(m.kind, performance.now()); // ROW125') &&
+    g.includes('if (typeof row125ThreatFire === "function") row125ThreatFire(m.kind, frameNow); // ROW125') &&
       g.includes("row119StepTravel(now);") && g.includes("row125StepThreat(now);") &&
       g.includes("function row125StepThreat(now)") &&
       g.includes('g.className = "ba2-125-glyph";') &&

@@ -18955,7 +18955,7 @@ function row30StepBubble() {
 }
 // ROW30-RUNTIME-END
 
-function syncMonsterMeshes(dt) {
+function syncMonsterMeshes(dt,frameNow) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
   if (typeof row30StepBubble === "function") row30StepBubble(); // ROW30 (EE 4737): the bubble's kept-clear cell, drawn in the admitted kind's class as the FILL of its pressure (Sm+Ta)
   clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
@@ -19243,7 +19243,7 @@ function syncMonsterMeshes(dt) {
       if (stance97.active && !threatPresented.get(m.id)) {
         threatPresented.set(m.id, true);
         sfx.signatureVoice(m.kind, Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI);
-        if (typeof row125ThreatFire === "function") row125ThreatFire(m.kind, performance.now()); // ROW125 (EE 4130): the threat presentation's own Sm+Ta legs fire at its own first edge
+        if (typeof row125ThreatFire === "function") row125ThreatFire(m.kind, frameNow); // ROW125 (EE 4130): the threat presentation's own Sm+Ta legs fire at its own first edge
       } else if (!stance97.active && threatPresented.get(m.id)) threatPresented.set(m.id, false);
       if (stance97.active) {
         mesh.rotation.z -= stance97.leanRad;
@@ -31748,8 +31748,7 @@ $("chat-input").addEventListener("keydown", (e) => {
 });
 {
   const tRecall = $("t-recall");
-  if (tRecall) tRecall.addEventListener("click", () => { m4bTouch(106, {}); recallHome(); }); // M4b (EE 2876): row 106 — the hand on the recall stone
-  if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); // ROW106 (EE 4108): the recall stone press's own Sm+Ta legs
+  if (tRecall) tRecall.addEventListener("click", () => { m4bTouch(106, {}); if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); recallHome(); }); // M4b (EE 2876): row 106 — the hand on the recall stone
   const tSetup = $("t-barsetup");
   if (tSetup) tSetup.addEventListener("click", () => toggleBarSetup());
 }
@@ -32346,7 +32345,7 @@ function animate() {
   m5DanceEdge(now); // M5 (EE 2869) row 63
   humTick(now);
   chunkMaintenance();
-  syncMonsterMeshes(dt);
+  syncMonsterMeshes(dt, now);
   syncGummyMeshes(dt); // wg9: gummy bears render from their own roll
   stepScentGlows(performance.now()); // M3 (EE 2869): the placed-block class glow fades
   stepGiverScentHalos(performance.now()); // ROW-47-SM (EE 3272): the giver's S-GLIMMER halo fades

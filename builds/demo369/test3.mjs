@@ -23373,7 +23373,7 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 166452
     pin("-site-89: a spew arrival and the daily prize's win each fire row 89 beside the shipped credit seams",
       src("m4bTouch(89, {}); } // M4b (EE 2876): row 89 — a spew arrival") && src("if (prize.won && prize.credits > 0) m4bTouch(89, {}); // M4b (EE 2876): row 89 — the draw's prize claimed"));
     pin("-site-106: the touch row's own handlers fire row 106 — tBtn (dock ids), the run stone, the recall stone",
-      src("if (M4B_TOUCH_ROW.has(id)) m4bTouch(106, {});") && src("m4bTouch(106, {}); // M4b (EE 2876): row 106 — the hand on the run stone") && src("tRecall.addEventListener(\"click\", () => { m4bTouch(106, {}); recallHome(); });") &&
+      src("if (M4B_TOUCH_ROW.has(id)) m4bTouch(106, {});") && src("m4bTouch(106, {}); // M4b (EE 2876): row 106 — the hand on the run stone") && src("tRecall.addEventListener(\"click\", () => { m4bTouch(106, {}); if (typeof row106TouchFire === \"function\") row106TouchFire(performance.now()); recallHome(); });") &&
       M.M4B_TOUCH_ROW.has("t-jump") && M.M4B_TOUCH_ROW.has("t-strike") && M.M4B_TOUCH_ROW.has("t-more") && M.M4B_TOUCH_ROW.size === 3);
     pin("-site-109: fireBarEntry (the single action-button site) and #btn-recall's click fire row 109",
       /function fireBarEntry\(entry\) \{\n  if \(!entry\) return;\n  m4bTouch\(109, \{ recall: entry\.t === "recall" \}\);/.test(g) && src("$(\"btn-recall\").addEventListener(\"click\", () => { m4bTouch(109, { recall: true }); recallHome(); });"));

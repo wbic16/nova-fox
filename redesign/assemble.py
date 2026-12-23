@@ -493,6 +493,56 @@ report["narration-data.js"] = {"src_chars": sum(f.stat().st_size for f in _audio
     "emission_rule": "narration-audio-embed (EE 6056): build3.py narration bake of audio/narration-audio-joy, fail-closed; whole file places it immediately after nova_core_b64.js (build3.py part order)"}
 print("narration audio: narration-data.js emitted,", len(_narr_audio), "beats,", len(_narr_manifest), "manifest rows")
 
+# --- EE 6296: NF PART TABLE EMISSION RULE (Row 14) ---
+# build3.py's NF-PART-TABLE-WRITE (EE 4061) fills game3.js's
+# /*__NF_PART_TABLE__*/null mark with json.dumps(PART_NAMES) -- the ONE
+# list (build3.py's NF-PART-TABLE block) the Lite package map and
+# manifest.json's moduleNames are also named from. The phext assembler
+# never ran that write, so the assembled consumer carried the mark
+# literally: live ba2PartsFacts returned parts:null and the "What the
+# world is made of" surface rendered its honest-empty line (Row 14
+# mutant class M14-C, realized EE 6295). The assembler now performs
+# the same write as a post-pass on the assembled game3.js, in the
+# world-placement post-pass form: PART_NAMES is parsed fail-closed
+# from build3.py's NF-PART-TABLE-BEGIN/END block (never a second
+# literal here), the mark must occur exactly once in the assembled
+# game3.js, and any violation fails the assembly, never a silent skip.
+import ast as _ast
+_b3p = root/"builds/demo369"/"build3.py"
+if not _b3p.exists():
+    print("FAIL part table: builds/demo369/build3.py missing")
+    sys.exit(1)
+_b3 = _b3p.read_text(encoding="utf-8")
+_b3m = re.search(r"# NF-PART-TABLE-BEGIN.*?PART_NAMES\s*=\s*(\[.*?\])\s*\n# NF-PART-TABLE-END", _b3, re.S)
+if not _b3m:
+    print("FAIL part table: NF-PART-TABLE block not found in build3.py")
+    sys.exit(1)
+try:
+    _part_names = _ast.literal_eval(_b3m.group(1))
+except Exception:
+    print("FAIL part table: PART_NAMES in build3.py is not a literal list")
+    sys.exit(1)
+if not (isinstance(_part_names, list) and _part_names and all(isinstance(x, str) for x in _part_names)):
+    print("FAIL part table: PART_NAMES is not a non-empty list of names")
+    sys.exit(1)
+_g3p = outdir/"game3.js"
+if not _g3p.exists():
+    print("FAIL part table: assembled game3.js missing")
+    sys.exit(1)
+_g3 = _g3p.read_text(encoding="utf-8")
+_PT_MARK = "/*__NF_PART_TABLE__*/null"
+if _g3.count(_PT_MARK) != 1:
+    print("FAIL part table: assembled game3.js carries", _g3.count(_PT_MARK), "part-table marks, expected exactly 1")
+    sys.exit(1)
+_g3 = _g3.replace(_PT_MARK, json.dumps(_part_names))
+_g3p.write_text(_g3, encoding="utf-8")
+if isinstance(report.get("game3.js"), dict):
+    report["game3.js"]["part_table_emission"] = (
+        "nf-part-table (EE 6296): build3.py NF-PART-TABLE-WRITE performed on the assembled game3.js; "
+        "PART_NAMES parsed from build3.py's NF-PART-TABLE block, mark filled exactly once, "
+        f"{len(_part_names)} parts")
+print("part table: game3.js mark filled,", len(_part_names), "parts")
+
 # --- EE 5788: whole file + report file + seam-conflict exit ---
 # The whole file is the assembled modules concatenated in filename
 # (source-band) order, each under a banner comment: the single file a

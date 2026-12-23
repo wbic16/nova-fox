@@ -1,6 +1,6 @@
 # DRAGON-OF-LIGHT (EE 6250): the Dec 25 daily world boss
 
-Base: exo @ 5535839765c06de2d8c0d3c8bc343a29775f2596.
+Base: exo @ 5535839765c06de2d8c0d3c8bc343a29775f2596, merged up to exo @ 8178151ab78112897e78fd77869e27b933bb173b (PRs 172, 173, 174; one conflict, in 1.3.48 of nova-fox.phext, both edits kept).
 Source: Heart Quest design v10, section 5, "Harmony (the Christmas tier)": the daily phrase, the discord storms, the harmony bar, the solo echo voices.
 Left out on purpose: roles, the prism feather, the day archive, and everything else in tier 1.
 

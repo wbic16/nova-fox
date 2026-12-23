@@ -35,7 +35,7 @@ export async function sleepPins(check, treeUrl, baselineUrl) {
       if (S.sleepRenderTerms("withe", "x", false, 12345) !== null || S.sleepRenderTerms("pillar", "x", false, 99) !== null) return false;
       const stFn = (kind, ee) => W.nocturnalStateFor(kind, ee).resting;
       if (!stFn("withe", EE_DAY) || !stFn("pillar", EE_DAY) || stFn("withe", EE_NIGHT) || stFn("pillar", EE_NIGHT) || stFn("mesa", EE_DAY) || stFn("flicker", EE_DAY)) return false;
-      const sm = fnBody(game, "function syncMonsterMeshes(dt)");
+      const sm = fnBody(game, "function syncMonsterMeshes(dt,frameNow)");
       const le = fnBody(game, "function syncLongEars(m, mesh, now, dt)");
       return sm.includes("(sleepT ? (m.kind === \"withe\" ? 1 : sleepT.breath) : (1 + Math.sin(now / 260) * 0.05))") && le.includes(": w;") && le.includes("close.left);") && le.includes("sleepT ?");
     }));
@@ -94,7 +94,7 @@ export async function sleepPins(check, treeUrl, baselineUrl) {
 
   check("PIN-SLEEP-6 (own unit section): the sleep block and its three call sites exist in game3.js — SLEEP-RENDER-BEGIN/END once each, sleepRenderTerms called from syncMonsterMeshes and syncLongEars, restingFor from cuteMotion",
     safe(() => game.split("// SLEEP-RENDER-BEGIN").length === 2 && game.split("// SLEEP-RENDER-END").length === 2 &&
-      fnBody(game, "function syncMonsterMeshes(dt)").includes("sleepRenderTerms(") && fnBody(game, "function syncLongEars(m, mesh, now, dt)").includes("sleepRenderTerms(") && fnBody(game, "function cuteMotion(m, mesh, now, dt)").includes("restingFor(m)")));
+      fnBody(game, "function syncMonsterMeshes(dt,frameNow)").includes("sleepRenderTerms(") && fnBody(game, "function syncLongEars(m, mesh, now, dt)").includes("sleepRenderTerms(") && fnBody(game, "function cuteMotion(m, mesh, now, dt)").includes("restingFor(m)")));
 
   check("PIN-SLEEP-7 (GUARD, mesh-only and nothing else moved): world.js is byte-identical to the baseline tree's (modulo DARKBASE, EE 3076 re-pin; modulo the two EE 3454 sea-list lines, EE 3454 re-pin; modulo the marked EE 4041 BORE block, stripped on the current side, EE 4041 re-pin), and the sleep block writes no m.gx/m.gy/m.vx/m.vy/m.hp/m.heading/m.accel (no sim write)",
     safe(() => {
