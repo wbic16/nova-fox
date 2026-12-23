@@ -91,7 +91,7 @@ export async function runRow30SoSmTa(gameUrl) {
   }
   pin("PIN-R30-3: the So leg is the bubble's own voice, keyed to its own state: playRow30Voice(kit, kind, count) plays the shipped held envelope A10 (E-HOLD: the bubble holds) on the admitted kind's material (materialForKind, the M4B row 30 ctxkind rule) at a force keyed to the bubble's pressure (0.25 at one body, 0.6 at a full 8-cell edge), counted in sfx.stats.bubbleAdmits30 (not when muted); no body or no kit sounds nothing; Row 56's press (m5Seam) is not used", so, soNote);
 
-  const sm2 = block("function syncMonsterMeshes(dt) {", "if (syncHpBarSprite(m)) barSeen.add(m.id);");
+  const sm2 = block("function syncMonsterMeshes(dt,frameNow) {", "if (syncHpBarSprite(m)) barSeen.add(m.id);");
   const rt = block("// ROW30-RUNTIME-BEGIN", "// ROW30-RUNTIME-END");
   pin("PIN-R30-4: the legs are wired at the row's own event and drawn on the bubble's own surface: the admission line calls row30BubbleAdmit(m.kind) right after m4bTouch(30, { kind: m.kind }) inside the same first-admission branch; syncMonsterMeshes steps row30StepBubble each frame; the runtime places the 12-segment outline at the fox's own cell (cellOfBlock, 2-block cell centre), colours each segment with the frame's hex, lights the first twelfths at the frame's alpha, hides it when no admitted body stands; the frame is readable in play (bubbleShape30 hook)",
     !!sm2 && !!rt &&
