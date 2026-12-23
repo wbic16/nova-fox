@@ -21033,7 +21033,7 @@ function row88StepGlyph(now) {
 }
 // ROW88-RUNTIME-END
 
-function updatePlayer(dt) {
+function updatePlayer(dt,frameNow) {
   const { sx, sy } = playerScroll();
   const g = sub.gravityOf(state.realm, sx, sy);
   if (g !== state.gravDir) {
@@ -21195,7 +21195,7 @@ function updatePlayer(dt) {
       const dmg = fallDamageFor(descent);
       if (dmg > 0) hurtPlayer(dmg, null, "The landing bites — the higher the fall, the harder the ground."); // Q2: a damaging fall sounds ONCE, inside hurtPlayer, as A5+A2
       else if (descent >= 1) sfx.impactSound(landingSurfaceMaterial(), "A5", descent / 12, { fallHeight: descent }); // Q2: a zero-damage landing still sounds — surface material, force scaled by fall height
-      if (typeof row112FallFire === "function") row112FallFire(descent, performance.now()); // ROW112 (EE 4113): the landing's own Sm+Ta legs fire at its own landing
+      if (typeof row112FallFire === "function") row112FallFire(descent, frameNow); // ROW112 (EE 4113): the landing's own Sm+Ta legs fire at its own landing
     }
     state.fallFromY = null;
     state.vel.y = 0;
@@ -32306,7 +32306,7 @@ function animate() {
   const now = performance.now();
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
-  if (!state.dead && !state.viewportLook) updatePlayer(dt);
+  if (!state.dead && !state.viewportLook) updatePlayer(dt, now);
   if (!state.dead) regenTick(now, dt); // FIX-REGEN (EE 5330): automatic health regen (F-GAME-149), DERIVED delay/rate
   slidersPullStep(now); // F-GAME-136: the pull matures beside the passage (before the transit if/else — a statement between if and else would break the chain)
   if (state.transit) transitStep(now, dt); // EE 995: walking the passage
