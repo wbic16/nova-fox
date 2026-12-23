@@ -102,7 +102,7 @@ export async function runRow106SmTa(gameUrl) {
     g.includes("if (M4B_TOUCH_ROW.has(id)) m4bTouch(106, {});") &&
       g.includes('106: { fam: "M4B-F5"') && g.includes('mat: "ground"') && g.includes("force: 0.45") &&
       g.includes("m4bTouch(106, {}); // M4b (EE 2876): row 106 — the hand on the run stone") &&
-      g.includes('tRecall.addEventListener("click", () => { m4bTouch(106, {}); recallHome(); });') &&
+      g.includes('tRecall.addEventListener("click", () => { m4bTouch(106, {}); if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); recallHome(); });') &&
       g.includes('106: { fam: "M4-F5", feature: "F-GAME-131 phone screen busyness", seam: null') &&
       funcBody("fadeWardline").includes("ward-faded") &&
       g.includes("phoneUi131()) fadeWardline()"));
