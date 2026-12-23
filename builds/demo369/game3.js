@@ -31748,8 +31748,7 @@ $("chat-input").addEventListener("keydown", (e) => {
 });
 {
   const tRecall = $("t-recall");
-  if (tRecall) tRecall.addEventListener("click", () => { m4bTouch(106, {}); recallHome(); }); // M4b (EE 2876): row 106 — the hand on the recall stone
-  if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); // ROW106 (EE 4108): the recall stone press's own Sm+Ta legs
+  if (tRecall) tRecall.addEventListener("click", () => { m4bTouch(106, {}); if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); recallHome(); }); // M4b (EE 2876): row 106 — the hand on the recall stone
   const tSetup = $("t-barsetup");
   if (tSetup) tSetup.addEventListener("click", () => toggleBarSetup());
 }

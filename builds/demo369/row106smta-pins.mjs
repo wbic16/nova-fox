@@ -91,6 +91,7 @@ export async function runRow106SmTa(gameUrl) {
   pin("PIN-R106-4: the Sm+Ta legs are rendered at the row's own event, not data-only. The touch row's own handlers fire row106TouchFire at their own press, beside the shipped m4bTouch(106): inside tBtn for the dock buttons in M4B_TOUCH_ROW, at the run stone's touchstart, and at the recall stone's click; row106StepTouch, called beside row100StepFold in the frame loop, fades the touch glyph over the canvas over the press window: a glyph wearing the frame's class hex as its fill (scentUiAccent), its fill height the frame's FILL measure, the frame recorded in row106TouchLast and on the glyph's dataset, and the play hook exposes the recorded frame",
     g.includes("if (M4B_TOUCH_ROW.has(id) && typeof row106TouchFire === \"function\") row106TouchFire(performance.now());") &&
       g.includes("if (typeof row106TouchFire === \"function\") row106TouchFire(performance.now()); // ROW106") &&
+      g.includes("tRecall.addEventListener(\"click\", () => { m4bTouch(106, {}); if (typeof row106TouchFire === \"function\") row106TouchFire(performance.now()); recallHome(); });") &&
       g.includes("row100StepFold(now);") && g.includes("row106StepTouch(now);") &&
       g.includes("function row106StepTouch(now)") &&
       g.includes('g.className = "ba2-106-glyph";') &&
@@ -102,7 +103,6 @@ export async function runRow106SmTa(gameUrl) {
     g.includes("if (M4B_TOUCH_ROW.has(id)) m4bTouch(106, {});") &&
       g.includes('106: { fam: "M4B-F5"') && g.includes('mat: "ground"') && g.includes("force: 0.45") &&
       g.includes("m4bTouch(106, {}); // M4b (EE 2876): row 106 — the hand on the run stone") &&
-      g.includes('tRecall.addEventListener("click", () => { m4bTouch(106, {}); recallHome(); });') &&
       g.includes('106: { fam: "M4-F5", feature: "F-GAME-131 phone screen busyness", seam: null') &&
       funcBody("fadeWardline").includes("ward-faded") &&
       g.includes("phoneUi131()) fadeWardline()"));
