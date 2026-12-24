@@ -19475,7 +19475,7 @@ for (const s of ["", "nova-prime|scroll|0,0", "1,4,9", "x".repeat(300)]) {
   check("P13b F-GAME-137: far gummy spots exist across sx 3..40, deterministic, slope/y/dungeon rules hold",
     gSpots.length >= 1 && gDet && gRules, "spots=" + gSpots.length);
   // P14: no positional bound introduced.
-  const up = slice(fgGame, "function updatePlayer(dt)", "function animate()");
+  const up = slice(fgGame, "function updatePlayer(dt,frameNow)", "function animate()");
   check("P14 F-GAME-137: updatePlayer adds no clamp/wrap/modulo on pos.x/pos.z; the vertical fall-out catch stands",
     !/Math\.(min|max)\([^)]*state\.pos\.(x|z)/.test(up) && !/state\.pos\.(x|z)\s*%/.test(up) &&
     fgGame.includes("state.pos.y < -12"));

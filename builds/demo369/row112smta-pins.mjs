@@ -89,7 +89,7 @@ export async function runRow112SmTa(gameUrl) {
   pin("PIN-R112-3: garbage answers null — no facts object, a missing or unknown landing block, or a non-numeric, non-finite or sub-one descent, resolves no frame", ta2);
 
   pin("PIN-R112-4: the Sm+Ta legs are rendered at the row's own event, not data-only. The landing itself fires row112FallFire on the single line after its shipped landing branch — the one seam both of the landing's outcomes (the damaging hurtPlayer call and the zero-damage A5 impact line) pass on their way out, the shipped branch itself byte-identical — and row112StepFall, called beside row106StepTouch in the frame loop, fades the fall glyph over the canvas over the landing window: a glyph wearing the frame's class hex as its fill (scentUiAccent), its fill height the frame's FILL measure, the frame recorded in row112FallLast and on the glyph's dataset, and the play hook exposes the recorded frame",
-    g.includes("if (typeof row112FallFire === \"function\") row112FallFire(descent, performance.now()); // ROW112") &&
+    g.includes("if (typeof row112FallFire === \"function\") row112FallFire(descent, frameNow); // ROW112") &&
       g.includes("row106StepTouch(now);") && g.includes("row112StepFall(now);") &&
       g.includes("function row112StepFall(now)") &&
       g.includes('g.className = "ba2-112-glyph";') &&

@@ -93,7 +93,7 @@ export async function sparksPins(check, treeUrl) {
     return Math.abs(env.R.sparkRt.em.seq - want) <= 1;
   }));
   const animate = fnSource(game, "function animate()");
-  const wired1 = /updatePlayer\(dt\)[\s\S]*stepSparks\(now, dt\)/.test(animate) &&
+  const wired1 = /updatePlayer\(dt, now\)[\s\S]*stepSparks\(now, dt\)/.test(animate) &&
     /createGlowPool\(THREE, scene\)[^\n]*\n\s*createSparkPoints\(THREE, scene\)/.test(game);
   pin("PIN-SPARKS-1", "PIN-SPARKS-1 (FAIL on baseline): a moving fox emits at the stated rate — one spark per SPARK_SPACING (0.35) blocks travelled along a sampled 60 fps path, ±1 spark, so walk/run/swift-run make ≈12.6/19.4/26.2 per second; births on a straight path sit exactly SPARK_SPACING apart; the runtime (stepSparks) fed the played path births the same count; stepSparks runs in the frame loop after updatePlayer and the ring is created beside the pool",
     !!C && rate1 && spacing1 && played1 && wired1);
