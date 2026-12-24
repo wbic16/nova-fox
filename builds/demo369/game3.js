@@ -19645,7 +19645,7 @@ var ba2SlopeLog;
 function ba2NoteSlope(realmId, rise, verdict) {
   if (verdict !== "pass" && verdict !== "fail") return null; // a refused or not-run leg proves nothing
   if (!Array.isArray(ba2SlopeLog)) ba2SlopeLog = [];
-  const entry = { realm: realmName(realmId), rise: Number.isFinite(+rise) ? +rise : null, crossed: verdict === "pass", ee: epochEE() }; // ROW32TI: the walk's own EE -- the record's first stamped EE is the renewal anchor
+  const entry = { realm: realmName(realmId), rise: Number.isFinite(+rise) ? +rise : null, crossed: verdict === "pass", ee: typeof epochEE === "function" ? epochEE() : null }; // ROW32TI: the walk's own EE -- the record's first stamped EE is the renewal anchor
   ba2SlopeLog.push(entry);
   if (ba2SlopeLog.length > 12) ba2SlopeLog.shift();
   return entry;

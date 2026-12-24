@@ -92,8 +92,8 @@ export async function runRow32Ti(gameUrl) {
 
   const fb = (name) => { const i = g.indexOf("function " + name + "("); if (i < 0) return ""; const j = g.indexOf("\n}\n", i); return j < 0 ? "" : g.slice(i, j + 2); };
   const rt = block("// ROW32-RUNTIME-BEGIN", "// ROW32-RUNTIME-END") || "";
-  pin("PIN-R32TI-3: the Ti leg is DRAWN and STEPPED, never data-only: ba2NoteSlope stamps each entry with ee: epochEE(); row32RenderSlope records the renewal in the slopeShape32 frame and writes it to the panel and glyph dataset (row32renewals, row32twelfths); row32StepSlope rides animate() beside row26StepIdentity and re-draws through row32SlopeDraw when the EE stage changes",
-    fb("ba2NoteSlope").includes("ee: epochEE()") &&
+  pin("PIN-R32TI-3: the Ti leg is DRAWN and STEPPED, never data-only: ba2NoteSlope stamps each entry with ee: typeof epochEE === 'function' ? epochEE() : null (guarded, PIN-BA2-3b form); row32RenderSlope records the renewal in the slopeShape32 frame and writes it to the panel and glyph dataset (row32renewals, row32twelfths); row32StepSlope rides animate() beside row26StepIdentity and re-draws through row32SlopeDraw when the EE stage changes",
+    fb("ba2NoteSlope").includes("ee: typeof epochEE === \"function\" ? epochEE() : null") &&
       rt.includes("row32SlopeTimeFrame(desc, slopes, Date.now(), EE_EPOCH_UNIX, EE_SECONDS)") &&
       rt.includes("el.dataset.row32renewals = String(frame.renewal.renewals);") &&
       rt.includes("g.dataset.row32twelfths = String(frame.renewal.twelfths);") &&
