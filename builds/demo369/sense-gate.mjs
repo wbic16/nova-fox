@@ -61,6 +61,7 @@ const legacy = new Set([
   "row116", /* re-freeze EE 6671 rebase */
   "row32", /* re-freeze EE 6137 rebase */
   "row26", /* re-freeze EE 6137 rebase */
+  "row72", /* re-freeze EE 6568 rebase */
   "F-GAME-149", /* re-freeze EE 6137 rebase */
 ]);
 const tags = source => [...source.matchAll(/\bF-GAME-\d+\b|\brow\d+(?=[A-Z])|\browD2(?=[A-Z])/g)].map(m=>m[0]);
