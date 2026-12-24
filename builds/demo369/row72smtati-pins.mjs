@@ -68,14 +68,14 @@ export async function runRow72SmTaTi(gameUrl) {
   let ta = false, taNote = "";
   if (P && H) {
     const f = P.row72Frame(PINS, SHIP, 12);
-    ta = !!f && SHIP === "4517" && f.family === "ANGULAR" && H.m6FamilyOf("block") === "ANGULAR" && f.primitive === H.shapeRecipe("block", {}).primitive &&
-      f.verb === "FILL" && f.gap === 254 && f.span === 3112 && f.twelfths === 1 && f.filledSegments === H.shapeRecipe("credit", { twelfths: 1 }).filledSegments &&
+    ta = !!f && SHIP === "5114" && f.family === "ANGULAR" && H.m6FamilyOf("block") === "ANGULAR" && f.primitive === H.shapeRecipe("block", {}).primitive &&
+      f.verb === "FILL" && f.gap === 254 && f.span === 3709 && f.twelfths === 1 && f.filledSegments === H.shapeRecipe("credit", { twelfths: 1 }).filledSegments &&
       f.cells.length === 12 && f.cells.filter((c) => c.filled).length === 1 && f.cells[0].filled && !f.cells[11].filled &&
       P.row72Bracket([{ ee: "3000" }, { ee: "1405" }], "4517") === 7 && P.row72Bracket([{ ee: "4516" }, { ee: "1" }], "4517") === 12 &&
       P.row72Bracket([{ ee: "1405" }], "4517") === 0 && P.row72Frame([], "4517", 12) === null;
     taNote = f ? `gap ${f.gap} of span ${f.span} -> ${f.twelfths}/12` : "no frame";
   }
-  pin("PIN-R72-2: the Ta leg is shapeRecipe('block') -> ANGULAR (cube), verb FILL through the credit resolver, keyed to the trim's own bracket: the gap between the two anchor EEs in twelfths of the span from the oldest anchor to SHIP_EE, rounded up (254 of 3112 -> 1/12 on the base), filled at the track's left; anything but two anchors draws nothing", ta, taNote);
+  pin("PIN-R72-2: the Ta leg is shapeRecipe('block') -> ANGULAR (cube), verb FILL through the credit resolver, keyed to the trim's own bracket: the gap between the two anchor EEs in twelfths of the span from the oldest anchor to SHIP_EE, rounded up (254 of 3709 -> 1/12 on the base), filled at the track's left; anything but two anchors draws nothing", ta, taNote);
 
   let ti = false, tiNote = "";
   if (P) {
