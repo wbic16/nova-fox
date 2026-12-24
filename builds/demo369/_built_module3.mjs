@@ -80214,6 +80214,59 @@ function row46TouchResolve() {
   return recipe ? { row: "46", material: mat, action: ROW46_TOUCH.action, force: ROW46_TOUCH.force, recipe } : null;
 }
 // ROW46TOSMTA-END
+// ROW118SMTA-BEGIN
+// ---------- ROW 118 (EE 4761): F-GAME-142, stored flux speeds the
+// melt -- the missing smell->colour (Sm) and taste->shape (Ta) legs;
+// touch (To) is NOT-LOCATED under W-2 (below). Census (EE 3080,
+// PACKET-6): Si applyMelt + stepMeltFlow; So sfx.meltVoice sized by
+// this row's cap meltDeltaCap(eco.tokens) (Row 105's voice); Ti the
+// M2 flow (meltFlowOpen / meltFlowTick on the 120 ms thermalTick at
+// meltFlowFor(flux)). The thermal tint is a warmth multiplier, not a
+// class (Sm); M6_VOXEL_VERBS has no melt verb (Ta).
+//   The act: trySandMelt -- the press that spends flux and opens the
+//   flux-fed flow at the pressed cell (xsMeltFlow).
+//   Sm -- what is actually melting: the standing surface block at the
+//   pressed cell, read the way meltRefusal judges it (a session
+//   override first, then chiselYield's standing block), BEFORE the
+//   press yields it; through GROK-1B's block table
+//   (scentClassForBlock -- sand-bearing ground reads SANDSTONE /
+//   DIRT / ASH -> S-EARTH, GRASS -> S-GROWTH ...), hex from
+//   SCENT_CLASSES, state classes refused; a block with no class draws
+//   nothing (never a hand class).
+//   Ta -- the melt's own quantity: the flow's depth against its
+//   flux-set cap. The column's standing share (cap - applied) / cap,
+//   in twelfths, through shapeRecipe("block") -> ANGULAR / cube, verb
+//   SHRINK (GROK-1C's block rule: SHRINK for dug -- the column yields
+//   block by block); its fill steps down as the flow applies depth.
+//   Drawn as the melt118 mark standing over the pressed cell while
+//   the flow runs, held ROW118_HOLD_MS 800 after it ends (DERIVED),
+//   then gone. (Ti is standing -- the flow's own rate -- and is read,
+//   not rebuilt.)
+//   To -- NOT-LOCATED: W-2 (EE 2919) retired row 118's m4Touch and
+//   m5Seam at this press (the comment beside sfx.meltVoice); the press
+//   is the only player contact with the flux-fed melt, and no other
+//   act engages it. M4_ROWS[118] stands untouched.
+// Pure: callers supply the block and the flow.
+const ROW118_SMTA = { row: 118, legs: "Sm+Ta",
+  site: "the melt press: trySandMelt reads the pressed cell's standing block (row118MeltBlock) before applyMelt yields it and opens the melt118 mark with the flux-fed flow (row118MeltOpen); row118StepMelt in animate() shrinks the mark as the flow applies depth toward its flux cap" };
+const ROW118_HOLD_MS = 800;
+function row118MeltFrame(block, cap, applied) {
+  const name = typeof block === "string" && block ? block : null;
+  if (!name) return null;
+  const cls = scentClassForBlock(name);
+  if (!cls || !Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state) return null;
+  const c = Math.floor(Number(cap)), a = Number(applied);
+  if (!Number.isFinite(c) || c < 1 || !Number.isFinite(a) || a < 0) return null;
+  const standing = Math.max(0, Math.min(1, (c - Math.min(a, c)) / c));
+  const twelfths = Math.round(standing * 12);
+  const rec = shapeRecipe("block");
+  const cr = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive || !cr) return null;
+  return { verb: "SHRINK", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    block: name, scentClass: cls, hex: SCENT_CLASSES[cls].hex, cap: c, applied: Math.min(a, c),
+    twelfths, fill: cr.fill, done: a >= c };
+}
+// ROW118SMTA-END
 
 let xsGrainAt = 0, xsGrainRealm = null, xsGrainOffs = null, xsGrainKey = "", xsGrainGust = false;
 const xsGrainW = grainScentWeights();
@@ -88961,7 +89014,7 @@ function row30StepBubble() {
 }
 // ROW30-RUNTIME-END
 
-function syncMonsterMeshes(dt) {
+function syncMonsterMeshes(dt,frameNow) {
   q5StepContactFlashes(performance.now()); // Q5 (EE 2508): the contact rings' decay rides the mesh sync (§4.4)
   if (typeof row30StepBubble === "function") row30StepBubble(); // ROW30 (EE 4737): the bubble's kept-clear cell, drawn in the admitted kind's class as the FILL of its pressure (Sm+Ta)
   clearOrphanPopup(); // F-GROK-9 (d): no status word outlives its creature
@@ -89249,7 +89302,7 @@ function syncMonsterMeshes(dt) {
       if (stance97.active && !threatPresented.get(m.id)) {
         threatPresented.set(m.id, true);
         sfx.signatureVoice(m.kind, Math.atan2(state.pos.z - p.z, state.pos.x - p.x) * 180 / Math.PI);
-        if (typeof row125ThreatFire === "function") row125ThreatFire(m.kind, performance.now()); // ROW125 (EE 4130): the threat presentation's own Sm+Ta legs fire at its own first edge
+        if (typeof row125ThreatFire === "function") row125ThreatFire(m.kind, frameNow); // ROW125 (EE 4130): the threat presentation's own Sm+Ta legs fire at its own first edge
       } else if (!stance97.active && threatPresented.get(m.id)) threatPresented.set(m.id, false);
       if (stance97.active) {
         mesh.rotation.z -= stance97.leanRad;
@@ -91039,7 +91092,7 @@ function row88StepGlyph(now) {
 }
 // ROW88-RUNTIME-END
 
-function updatePlayer(dt) {
+function updatePlayer(dt,frameNow) {
   const { sx, sy } = playerScroll();
   const g = sub.gravityOf(state.realm, sx, sy);
   if (g !== state.gravDir) {
@@ -91201,7 +91254,7 @@ function updatePlayer(dt) {
       const dmg = fallDamageFor(descent);
       if (dmg > 0) hurtPlayer(dmg, null, "The landing bites — the higher the fall, the harder the ground."); // Q2: a damaging fall sounds ONCE, inside hurtPlayer, as A5+A2
       else if (descent >= 1) sfx.impactSound(landingSurfaceMaterial(), "A5", descent / 12, { fallHeight: descent }); // Q2: a zero-damage landing still sounds — surface material, force scaled by fall height
-      if (typeof row112FallFire === "function") row112FallFire(descent, performance.now()); // ROW112 (EE 4113): the landing's own Sm+Ta legs fire at its own landing
+      if (typeof row112FallFire === "function") row112FallFire(descent, frameNow); // ROW112 (EE 4113): the landing's own Sm+Ta legs fire at its own landing
     }
     state.fallFromY = null;
     state.vel.y = 0;
@@ -92497,9 +92550,11 @@ function trySandMelt() {
   // M2 row 118 (EE 3007, DERIVED): the press yields the first block at once
   // (MELT_FLOW_FIRST); the rest of the depth, up to the shipped cap, flows on
   // the 120 ms thermalTick (stepMeltFlow, in stepThermal) at meltFlowFor(flux).
+  const row118Melting = typeof row118MeltBlock === "function" ? row118MeltBlock(state.realm, state.pos.x, state.pos.z) : null; // ROW118 (EE 4761): what is melting -- the standing block, read before the press yields it
   const r = applyMelt(xsMeltLayer, xsThermalField, sub, state.realm,
     state.pos.x, state.pos.z, meltCols, MELT_FLOW_FIRST);
   xsMeltFlow = flow;
+  if (r.changed.length && typeof row118MeltOpen === "function") row118MeltOpen(flow, row118Melting); // ROW118 (EE 4761): the flux-fed melt's own class and shrinking column, over the pressed cell
   const seenChunks = new Set();
   for (const c of r.changed) {
     const k = chunkKey(Math.floor(c.x / CHUNK), Math.floor(c.z / CHUNK));
@@ -95777,6 +95832,69 @@ function row44StepSandCue(now) {
   return f;
 }
 // ROW44-RUNTIME-END
+// ROW118-RUNTIME-BEGIN
+// ROW 118 (EE 4761): the flux-fed melt, coloured and shaped.
+// row118MeltBlock(realm, x, z) reads the pressed cell's standing
+// surface block exactly as meltRefusal judges it -- called in
+// trySandMelt before applyMelt yields that block. row118MeltOpen(flow,
+// block) is called after the flow is armed (only when the press
+// melted cells): it ties the mark to that flow. row118StepMelt(now)
+// rides animate() beside row69StepForm: it reads the flow's cap and
+// applied depth (the shipped M2 flow, advanced by stepMeltFlow on the
+// thermalTick -- read, never driven here), resolves row118MeltFrame,
+// and draws the melt118 sprite over the pressed cell: a cube outline
+// whose fill (the column's standing share) is in the melting block's
+// class accent (scentUiAccent, <= 0.35). After the flow ends it holds
+// ROW118_HOLD_MS, then hides. Frame: row118MeltLast; hook melt118.
+var row118Flow = null, row118Block = null, row118EndAt = null, row118MeltLast, row118Mark = null, row118Drawn = -1;
+function row118MeltBlock(realmId, x, z) {
+  try {
+    const bx = Math.floor(x), bz = Math.floor(z);
+    const h = sub.groundHeightAt(realmId, bx, bz);
+    const ov = sub.overrides && sub.overrides.get(realmId) ? sub.overrides.get(realmId).get(bx + "," + h + "," + bz) : undefined;
+    const id = ov !== undefined ? ov : chiselYield(sub, realmId, bx, h, bz).block;
+    const name = Object.keys(BLOCK).find((k) => BLOCK[k] === id);
+    return name || null;
+  } catch (e) { return null; }
+}
+function row118MeltOpen(flow, block) {
+  row118Flow = flow; row118Block = block; row118EndAt = null; row118Drawn = -1;
+  return row118StepMelt(typeof performance !== "undefined" ? performance.now() : 0);
+}
+function row118StepMelt(now) {
+  const fl = row118Flow;
+  if (!fl) { if (row118Mark) row118Mark.visible = false; return null; }
+  const f = row118MeltFrame(row118Block, fl.cap, fl.applied);
+  row118MeltLast = f;
+  if (!f || fl.realmId !== state.realm) { row118Flow = null; if (row118Mark) row118Mark.visible = false; return f; }
+  if (!fl.active) {
+    if (row118EndAt === null) row118EndAt = now;
+    if (now - row118EndAt >= ROW118_HOLD_MS) { row118Flow = null; if (row118Mark) row118Mark.visible = false; return f; }
+  }
+  if (typeof THREE === "undefined" || typeof scene === "undefined" || typeof document === "undefined") return f;
+  if (!row118Mark) {
+    const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64;
+    row118Mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+    row118Mark.userData.canvas = cv;
+    row118Mark.scale.set(0.9, 0.9, 1);
+    scene.add(row118Mark);
+  }
+  if (f.twelfths !== row118Drawn) {
+    const cv = row118Mark.userData.canvas, cx = cv.getContext("2d");
+    const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+    cx.clearRect(0, 0, 64, 64);
+    if (acc) { cx.fillStyle = acc; const h = Math.round(44 * f.fill); cx.fillRect(10, 54 - h, 44, h); }
+    cx.strokeStyle = "rgba(255,255,255,0.8)"; cx.lineWidth = 3; cx.strokeRect(10, 10, 44, 44);
+    row118Mark.material.map.needsUpdate = true;
+    row118Drawn = f.twelfths;
+  }
+  let gy = 0;
+  try { gy = sub.groundHeightAt(fl.realmId, Math.floor(fl.x), Math.floor(fl.z)); } catch (e) { gy = state.pos.y; }
+  row118Mark.position.set(Math.floor(fl.x) + 0.5, gy + 2.2, Math.floor(fl.z) + 0.5);
+  row118Mark.visible = true;
+  return f;
+}
+// ROW118-RUNTIME-END
 // ROW75-RUNTIME-BEGIN
 // ROW 75 (EE 4193): the landscape + viewport grid form's
 // own sound, touch, scent, shape and time, on the form's
@@ -101754,8 +101872,7 @@ $("chat-input").addEventListener("keydown", (e) => {
 });
 {
   const tRecall = $("t-recall");
-  if (tRecall) tRecall.addEventListener("click", () => { m4bTouch(106, {}); recallHome(); }); // M4b (EE 2876): row 106 — the hand on the recall stone
-  if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); // ROW106 (EE 4108): the recall stone press's own Sm+Ta legs
+  if (tRecall) tRecall.addEventListener("click", () => { m4bTouch(106, {}); if (typeof row106TouchFire === "function") row106TouchFire(performance.now()); recallHome(); }); // M4b (EE 2876): row 106 — the hand on the recall stone
   const tSetup = $("t-barsetup");
   if (tSetup) tSetup.addEventListener("click", () => toggleBarSetup());
 }
@@ -102313,7 +102430,7 @@ function animate() {
   const now = performance.now();
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
-  if (!state.dead && !state.viewportLook) updatePlayer(dt);
+  if (!state.dead && !state.viewportLook) updatePlayer(dt, now);
   if (!state.dead) regenTick(now, dt); // FIX-REGEN (EE 5330): automatic health regen (F-GAME-149), DERIVED delay/rate
   slidersPullStep(now); // F-GAME-136: the pull matures beside the passage (before the transit if/else — a statement between if and else would break the chain)
   if (state.transit) transitStep(now, dt); // EE 995: walking the passage
@@ -102341,6 +102458,7 @@ function animate() {
   row13StepXFactor(now); // ROW13 (EE 4193): the x-factor surface's own step -- the granted read-back landing fires So+Sm+Ta and opens the Ti record; ages its time line on the HUD
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
   row44StepSandCue(now); // ROW44 (EE 4738): the sand-shaping cue's mark settles twelfth by twelfth
+  row118StepMelt(now); // ROW118 (EE 4761): the melt mark shrinks as the flux-fed flow applies depth
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -102352,7 +102470,7 @@ function animate() {
   m5DanceEdge(now); // M5 (EE 2869) row 63
   humTick(now);
   chunkMaintenance();
-  syncMonsterMeshes(dt);
+  syncMonsterMeshes(dt, now);
   syncGummyMeshes(dt); // wg9: gummy bears render from their own roll
   stepScentGlows(performance.now()); // M3 (EE 2869): the placed-block class glow fades
   stepGiverScentHalos(performance.now()); // ROW-47-SM (EE 3272): the giver's S-GLIMMER halo fades
@@ -103979,6 +104097,7 @@ window.NOVA_FOX3 = {
   textScaleTime114: () => row114TextScaleTimeLast || null, // ROW114 (EE 4193): the Ti frame -- the text scale's own applications record, readable in play
   slopeShape32: () => row32SlopeShapeLast || null, // ROW32 (EE 4729): the Sm+Ta frame the slope record last drew, readable in play
   sandCue44: () => row44SandCueLast || null, // ROW44 (EE 4738): the sand-shaping cue's settle frame, readable in play
+  melt118: () => row118MeltLast || null, // ROW118 (EE 4761): the flux-fed melt's frame, readable in play
   portalTime10: () => row10PortalTimeLast || null, // ROW10 (EE 4186): the Ti frame -- the code crossings' own session record, readable in play // ROW9 (EE 4179): the Ti frame -- the flight's own session record, readable in play // ROW104 (EE 4161): the presence frame the thermal tick last read, readable in play // ROW103 (EE 4156): the sky frame the presentation last read, readable in play // ROW98 (EE 4150): the drift frame the turning sky last read, readable in play // ROWD2 (EE 4144): the Sm+Ta frame the last off-screen hit resolves, readable in play // ROW127 (EE 4137): the Sm+Ta frame the last landed hit resolves, readable in play // ROW125 (EE 4130): the Sm+Ta frame the last threat presentation resolves, readable in play // ROW119 (EE 4124): the Sm+Ta frame the last travel landing resolves, readable in play // ROW113 (EE 4119): the Sm+Ta frame the last sliders crossing resolves, readable in play // ROW112 (EE 4113): the Sm+Ta frame the last landing resolves, readable in play // ROW106 (EE 4108): the Sm+Ta frame the last touch-row press resolves, readable in play // ROW100 (EE 4102): the Sm+Ta frame the last more-menu fold resolves, readable in play // ROW93 (EE 4096): the Sm+Ta frame the last true proximity auto-attack resolves, readable in play // ROW92 (EE 4091): the Sm+Ta frame the last preference-gated auto swing resolves, readable in play // ROW88 (EE 4085): the Sm+Ta frame the last stride resolves, readable in play // ROW85 (EE 4079): the Sm+Ta frame the last auto-capture resolves, readable in play // ROW83 (EE 4074): the Sm+Ta frame the last chirp resolves, readable in play // ROW82 (EE 4069): the Sm+Ta frame the last snapshot resolves, readable in play // ROW79 (EE 4062): the Sm+Ta frame the Prince's ear-flick resolves, readable in play
   portraitScent11: () => row11PortraitScentLast || null, // ROW11 (EE 4193): the Sm frame the last portrait showing resolves, readable in play
   portraitTime11: () => row11PortraitTimeLast || null, // ROW11 (EE 4193): the Ti frame -- the portrait showings' own session record, readable in play
