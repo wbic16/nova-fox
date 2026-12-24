@@ -8355,6 +8355,91 @@ function playRow120Touch(kit, f) {
 }
 // ROW120TOSMTA-END
 
+// ROW72SMTATI-BEGIN
+// ---------- ROW 72 (EE 4765): Variants trim to 2 anchors -- the
+// missing smell->color (Sm), taste->shape (Ta) and TIME (Ti) legs,
+// keyed to the trim itself: the registry cut down to exactly its two
+// anchor pins (regen-variants.py LISTED_EES = ["1405", "1659"];
+// variants-registry.json; page3.html's embedded PINS ->
+// window.NF_VARIANT_HOST.pins), as the player meets it in the
+// splash's #variants. Census (PACKET-4, demo333): Si -- the two pins
+// in the drop-down; So/To -- the shared #variant-go press (uiSound era
+// shade + m4bTouch(67), M4B record rows [67, 70, 72]): only READ here.
+// Not Row 67's chosen-release mark (keyed to the choice), not Row 70's
+// registry pill (keyed to the registry's reach from the first epoch).
+//   The mark: a twelve-cell span track -- the span the trim keeps
+//   watch over, from the oldest anchor (left) to this build (right).
+//   Sm -- the trim is two kept builds, both laid down long before
+//   this one. Each anchor's class comes from the shipped build-age
+//   route ba2PartClass(SHIP_EE - its EE) (BA-2 / Row 14); the trim's
+//   class stands only when the two anchors AGREE (one stratum), else
+//   none: never a hand mapping. On the 4517 base both are >= 1000
+//   epochs old -> S-STONE. State-marked refused; hex only from
+//   SCENT_CLASSES; accent through scentUiAccent at the cap.
+//   Ta -- shapeRecipe("block") -> ANGULAR ("hold, guard, measure": the
+//   anchors hold the set), verb FILL through the credit resolver. The
+//   quantity is the trim's own bracket: the gap between the two anchor
+//   EEs (1659 - 1405 = 254) in twelfths of the span (SHIP_EE - the
+//   oldest anchor = 3112), rounded UP so a real bracket is never
+//   empty -> 1/12 on the base. The filled cells are the bracket's
+//   cells at the left; the rest of the span -- what the trim left
+//   unpinned -- stays outlined.
+//   Ti -- the mark stages on its own clock, ROW72_STAGE_MS: while
+//   #variants stands in view, row72StepTrim in animate() reveals the
+//   track ONE cell per tick from today (right) back to the oldest
+//   anchor (left), the anchored bracket arriving last; it holds at 12
+//   and restages from empty whenever #variants leaves view and returns.
+// Pure: no DOM, no clock read; the callers supply the pins and stamp.
+const ROW72_SMTATI = { row: 72, legs: "Sm+Ta+Ti",
+  site: "the splash's #variants surface: the trim -- window.NF_VARIANT_HOST.pins, exactly the 2 anchors regen-variants.py LISTED_EES keeps -- drawn as #variants-trim72, a twelve-cell span track appended to #variants; row72StepTrim in animate() reveals one cell per ROW72_STAGE_MS from today back to the oldest anchor (Ti); the anchors' bracket FILLs its cells as an ANGULAR FILL (Ta), worn in the anchors' agreed ba2PartClass build-age class (Sm)" };
+const ROW72_ANCHORS = 2;          // the trim: exactly two anchors (regen-variants.py LISTED_EES)
+const ROW72_STAGE_MS = 150;       // DERIVED: one cell per 150 ms -- the span is walked back in 1.8 s
+function row72Anchors(pins, shipEE) {
+  const s = Number(shipEE);
+  if (!Array.isArray(pins) || pins.length !== ROW72_ANCHORS || !isFinite(s)) return null; // the trim is exactly two
+  const ees = pins.map((p) => Number(p && p.ee));
+  if (!ees.every((e) => isFinite(e) && e > 0 && e < s) || ees[0] === ees[1]) return null;
+  const oldest = Math.min(ees[0], ees[1]), newest = Math.max(ees[0], ees[1]);
+  return { oldest, newest, gap: newest - oldest, span: s - oldest };
+}
+function row72ScentClass(pins, shipEE) {
+  const a = row72Anchors(pins, shipEE);
+  if (!a) return null;
+  const s = Number(shipEE);
+  const c1 = ba2PartClass(s - a.oldest), c2 = ba2PartClass(s - a.newest);
+  if (c1 !== c2) return null; // the two anchors must lie in one stratum
+  return Object.prototype.hasOwnProperty.call(SCENT_CLASSES, c1) && !SCENT_CLASSES[c1].state ? c1 : null;
+}
+function row72Bracket(pins, shipEE) {
+  const a = row72Anchors(pins, shipEE);
+  if (!a || !(a.span > 0)) return 0;
+  return Math.max(1, Math.min(12, Math.ceil(12 * a.gap / a.span)));
+}
+function row72Stage(shown, carryMs, dtMs) {
+  let sh = Math.max(0, Math.min(12, Math.floor(Number(shown) || 0)));
+  let carry = Math.max(0, Number(carryMs) || 0) + Math.max(0, Number(dtMs) || 0);
+  let moved = 0;
+  while (carry >= ROW72_STAGE_MS && sh < 12) { sh++; carry -= ROW72_STAGE_MS; moved++; }
+  if (sh === 12) carry = 0; // held: no banked time at rest
+  return { shown: sh, carryMs: carry, moved, holding: sh === 12 };
+}
+function row72Frame(pins, shipEE, shown) {
+  const a = row72Anchors(pins, shipEE);
+  if (!a) return null;
+  const cls = row72ScentClass(pins, shipEE);
+  const shape = shapeRecipe("block", {});
+  const twelfths = row72Bracket(pins, shipEE);
+  const rec = shapeRecipe("credit", { twelfths });
+  if (!cls || !shape || !rec) return null;
+  const revealed = Math.max(0, Math.min(12, Math.floor(Number(shown) || 0)));
+  const cells = [];
+  for (let i = 0; i < 12; i++) cells.push({ seen: i >= 12 - revealed, filled: i < twelfths });
+  return { row: 72, anchors: [String(a.newest), String(a.oldest)], gap: a.gap, span: a.span,
+    verb: "FILL", family: shape.family, primitive: shape.primitive, twelfths, fill: rec.fill,
+    filledSegments: rec.filledSegments, revealed, cells,
+    scentClass: cls, hex: SCENT_CLASSES[cls].hex, accent: scentUiAccent(cls, SCENT_UI_ALPHA_MAX) };
+}
+// ROW72SMTATI-END
 
 // ROW104TOTA-BEGIN
 // ---------- ROW 104 (EE 4161): Graphics #4 -- ExoSand
@@ -30268,6 +30353,74 @@ for (const q3BtnId of ["btn-board", "btn-realms", "btn-guide", "btn-dial", "btn-
   });
 }
 
+// ROW72-RUNTIME-BEGIN
+// ROW 72 (EE 4765): the trim's own mark -- a twelve-cell span track
+// appended at the foot of the splash's #variants, standing for as long
+// as the trim (exactly two anchors in NF_VARIANT_HOST.pins) does.
+// row72StepTrim in animate() reveals it one cell per ROW72_STAGE_MS
+// while #variants is in view and restages it when #variants returns.
+// Read-only: no pin, store or route is written; #variant-pick's value
+// is never read (that is Row 67's subject). Frames in row72TrimLast
+// (variantsTrim72).
+var row72TrimLast = null;
+let row72Shown = 0, row72Carry = 0, row72LastAt = null, row72El = null;
+function row72Pins() {
+  const h = typeof window !== "undefined" ? window.NF_VARIANT_HOST : null;
+  return h && Array.isArray(h.pins) ? h.pins : null;
+}
+function row72Mark() {
+  if (row72El) return row72El;
+  const box = document.getElementById("variants");
+  if (!box) return null;
+  const mk = document.createElement("div");
+  mk.id = "variants-trim72";
+  mk.setAttribute("aria-hidden", "true");
+  mk.style.cssText = "display:flex;gap:2px;margin-top:8px;height:8px;width:122px";
+  for (let i = 0; i < 12; i++) {
+    const c = document.createElement("span");
+    c.style.cssText = "flex:1 1 0;box-sizing:border-box;border-radius:1px;visibility:hidden";
+    mk.appendChild(c);
+  }
+  box.appendChild(mk);
+  row72El = mk;
+  return mk;
+}
+function row72Draw(f) {
+  const mk = row72Mark();
+  if (!mk) return;
+  if (!f) { mk.style.display = "none"; return; }
+  mk.style.display = "flex";
+  for (let i = 0; i < 12; i++) {
+    const c = mk.children[i], cell = f.cells[i];
+    c.style.border = `1px solid ${f.accent}`;
+    c.style.background = cell.filled ? f.accent : "transparent";
+    c.style.visibility = cell.seen ? "visible" : "hidden";
+  }
+}
+function row72StepTrim(now) {
+  const box = document.getElementById("variants");
+  if (!box || box.offsetParent === null) { // out of view: the clock stops, and the walk restarts on return
+    if (row72Shown || row72LastAt !== null) { row72Shown = 0; row72Carry = 0; row72LastAt = null; row72Draw(null); }
+    return row72TrimLast;
+  }
+  if (row72LastAt === null) { // #variants (re)appears: the walk begins from today
+    row72LastAt = now; row72Shown = 0; row72Carry = 0;
+    const f0 = row72Frame(row72Pins(), SHIP_EE, 0);
+    row72TrimLast = f0; row72Draw(f0);
+    return f0;
+  }
+  const dt = now - row72LastAt;
+  if (dt < ROW72_STAGE_MS || row72Shown >= 12) { if (row72Shown >= 12) row72LastAt = now; return row72TrimLast; }
+  row72LastAt = now;
+  const st = row72Stage(row72Shown, row72Carry, dt);
+  row72Shown = st.shown; row72Carry = st.carryMs;
+  const f = row72Frame(row72Pins(), SHIP_EE, row72Shown);
+  if (f) f.holding = st.holding;
+  row72TrimLast = f; row72Draw(f);
+  return f;
+}
+// ROW72-RUNTIME-END
+
 // --- The feedback door (build 42, W-2) -----------------------------------
 // One action from the Esc menu to the Nova Wiki's feedback page:
 // the player tells us what the build did, in their own words. The
@@ -32796,6 +32949,7 @@ function animate() {
   if (introScreen) introScreen.visible = state.realm === "nova";
   doorStep();
   travelLineStep();
+  row72StepTrim(now); // ROW72 (EE 4765): the trim's span track walks back one cell per ROW72_STAGE_MS while the splash's #variants stands in view
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
   row120StepMusic(now); // ROW120 (EE 4758): the music's event mark FILLs one twelfth per bar of the answered state's music; it leaves when that state stops playing
@@ -34282,6 +34436,7 @@ window.NOVA_FOX3 = {
   humCue46: () => ({ shape: row46HumLast || null, touch: row46TouchLast || null }), // ROW46 (EE 4739): the hum cue mark and its touch, readable in play
   gridShape75: () => row75GridShapeLast || null, // ROW75 (EE 4193): the So+To+Sm+Ta frame the last landscape/grid edge resolved, readable in play
   gridTime75: () => row75GridTimeLast || null, // ROW75 (EE 4193): the Ti frame -- the landscape grid form's own session record, readable in play
+  variantsTrim72: () => row72TrimLast || null, // ROW72 (EE 4765): the Sm+Ta+Ti frame of the variants trim's span track, readable in play
   touchFormVoice69: () => row69FormVoiceLast || null, // ROW69 (EE 4193): the So frame -- the last engage / disengage voice resolved, readable in play
   touchFormTouch69: () => row69FormTouchLast || null, // ROW69 (EE 4193): the To frame -- the last engagement's first touch contact resolved, readable in play
   sandWorkTime64: () => row64SandWorkTimeLast || null, // ROW64 (EE 4052): the Ti frame -- the panel's own aging record, readable in play // ROW61 (EE 4046): the Sm+Ta frame the license key's paid answer resolves, readable in play

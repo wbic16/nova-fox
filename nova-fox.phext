@@ -14343,7 +14343,7 @@ Dir;
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaterni
 // nova-fox component stepWaterLife
 // module 3.4 Water · slot 9 · placed by name-kw
-// source game3.js@1719165 kind=decl bytes=1946 stamp=ce7392ea2efb5761 exact=ec0e1223384c38d1
+// source game3.js@1719165 kind=decl bytes=1946 stamp=29c62d6958f2ed3b exact=d2b7d9127c7ab9cf
 tation is the whole hot path: no
   // allocation, no re-projection; the per-realm geography in
   // world.js galaxyView/galaxyViewAt is untouched.
@@ -14371,6 +14371,7 @@ tation is the whole hot path: no
   if (introScreen) introScreen.visible = state.realm === "nova";
   doorStep();
   travelLineStep();
+  row72StepTrim(now); // ROW72 (EE 4765): the trim's span track walks back one cell per ROW72_STAGE_MS while the splash's #variants stands in view
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
   row120StepMusic(now); // ROW120 (EE 4758): the music's event mark FILLs one twelfth per bar of the answered state's music; it leaves when that state stops playing
@@ -34056,9 +34057,10 @@ rn;
 ven the leeway's cap — n
 // nova-fox component formStanding
 // module 6.10 Crowds · slot 7 · placed by name-kw
-// source game3.js@1805604 kind=arrow bytes=352 stamp=21dad92ca6e8bebb exact=55db6cb978e47cb9
+// source game3.js@1805604 kind=arrow bytes=352 stamp=cc509d1e761933ae exact=9f6f6ab7ee98b083
 ble in play
   gridTime75: () => row75GridTimeLast || null, // ROW75 (EE 4193): the Ti frame -- the landscape grid form's own session record, readable in play
+  variantsTrim72: () => row72TrimLast || null, // ROW72 (EE 4765): the Sm+Ta+Ti frame of the variants trim's span track, readable in play
   touchFormVoice69: () => row69FormVoiceLast || null, // ROW69 (EE 4193): the So frame -- the last engage / disengage voice resolved, readable in play
   touchFormTouch69: () => row69FormTouchLas
 // nova-fox component <arrow@1787789>
