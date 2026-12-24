@@ -58,7 +58,7 @@ export async function runRow118(gameUrl) {
     !!melt && melt.indexOf("row118MeltBlock(state.realm, state.pos.x, state.pos.z)") > 0 &&
       melt.indexOf("row118MeltBlock(") < melt.indexOf("const r = applyMelt(") &&
       melt.includes('if (r.changed.length && typeof row118MeltOpen === "function") row118MeltOpen(flow, row118Melting);') &&
-      /row69StepForm\(now\);[^\n]*\n  row118StepMelt\(now\); \/\/ ROW118/.test(g) &&
+      /row69StepForm\(now\);[^\n]*\n(  row44StepSandCue\(now\); [^\n]*\n)?  row118StepMelt\(now\); \/\/ ROW118/.test(g) &&
       g.includes("const f = row118MeltFrame(row118Block, fl.cap, fl.applied);") && g.includes("scene.add(row118Mark);") &&
       !/meltFlowTick\(/.test(block("// ROW118-RUNTIME-BEGIN", "// ROW118-RUNTIME-END") || "x meltFlowTick(") &&
       g.includes("melt118: () => row118MeltLast || null"));

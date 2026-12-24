@@ -60,6 +60,7 @@ const legacy = new Set([
   "row32", /* re-freeze EE 6137 rebase */
   "row26", /* re-freeze EE 6137 rebase */
   "F-GAME-149", /* re-freeze EE 6137 rebase */
+  "row118", /* re-freeze EE 6565 rebase of PR #98 onto dfea6378: the EE 4761 port predates the sense gate; its sites are row118MeltBlock/row118MeltOpen/row118StepMelt, no *Fire form */
 ]);
 const tags = source => [...source.matchAll(/\bF-GAME-\d+\b|\brow\d+(?=[A-Z])|\browD2(?=[A-Z])/g)].map(m=>m[0]);
 const priorMaterials = new Set([1, 2, 5, 7, 9, 10, 11, 13, 18, 23, 24, 26, 27, 28, 29, 30, 31, 35, 37, 45, 46, 47, 49, 51, 53, 54, 55, 56, 57, 58, 59, 61, 63, 66, 67, 68, 70, 72, 74, 75, 77, 79, 82, 83, 85, 89, 90, 92, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 106, 107, 109, 110, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 125, 126, 161,
