@@ -8355,11 +8355,12 @@ schemeBeatId	e4b60f3c79d663a5	scheme.js	3144	174
   }
 // nova-fox component _doAudible
 // module 2.7 Settings · slot 7 · placed by body-kw
-// source game3.js@371381 kind=method bytes=626 stamp=4b28b79e8b5fc1c0 exact=d1209c0473988a75
+// source game3.js@371381 kind=method bytes=841 stamp=0c6211eacc4b51fa exact=a049af373c09c771
 ,
   _doAudible(want, fade) {
     const prev = this.audibleState;
     this.audibleState = want;
+    if (prev !== want && typeof row120MusicAnswer === "function") row120MusicAnswer(want); // ROW120 (EE 4758): the music answers the event -- its subject's touch, class and form (typeof-guarded, the shipped idiom)
     if (prev !== want) this.setSlotLevel(prev, 0, fade);
     if (want === "BASE") this.playBase(state.realm, fade);
     else if (want === "TRANSIT") {
@@ -8372,8 +8373,7 @@ schemeBeatId	e4b60f3c79d663a5	scheme.js	3144	174
     } else if (want === "EXPLORE") {
       this.playSlot("EXPLORE", MUSIC_EXPLORE_FILE, fade);
     }
-  }
-// nova-fox component state
+  }// nova-fox component state
 // module 2.7 Settings · slot 8 · placed by body-kw
 // source game3.js@377355 kind=method bytes=639 stamp=0cde72b400c9b591 exact=2108b5d671b7e3a0
 ,
@@ -14342,7 +14342,7 @@ Dir;
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaterni
 // nova-fox component stepWaterLife
 // module 3.4 Water · slot 9 · placed by name-kw
-// source game3.js@1701573 kind=decl bytes=1946 stamp=16f0ce8e678ee4ee exact=cf0ab43fc6c02b2c
+// source game3.js@1711747 kind=decl bytes=1946 stamp=ce7392ea2efb5761 exact=ec0e1223384c38d1
 tation is the whole hot path: no
   // allocation, no re-projection; the per-realm geography in
   // world.js galaxyView/galaxyViewAt is untouched.
@@ -14372,12 +14372,10 @@ tation is the whole hot path: no
   travelLineStep();
   autoCaptureStep(now); // F-GAME-123: capture while moving, release while stopped
   row85StepCapture(now); // ROW85 (EE 4079): the capture glyph fades over the row's own release stillness
+  row120StepMusic(now); // ROW120 (EE 4758): the music's event mark FILLs one twelfth per bar of the answered state's music; it leaves when that state stops playing
   row88StepGlyph(now); // ROW88 (EE 4085): the stride glyph fades over its own step window
   row92StepSwing(now); // ROW92 (EE 4091): the swing glyph fades over its own cadence window
-  row93StepStrike(now); // ROW93 (EE 4096): the strike glyph fades over its own cadence window
-  row100StepFold(now); // ROW100 (EE 4102): the fold glyph stands while the fold is open
-  row106StepTouch(now); // R
-// nova-fox component <arrow@1708969>
+  row93StepStrike(now); // ROW93 (EE 4096): the// nova-fox component <arrow@1708969>
 // module 3.4 Water · slot 10 · placed by arrow-body-kw
 // source game3.js@1708969 kind=arrow bytes=979 stamp=b04c559c062e4b32 exact=13b6914ff7948248
 ate.realm, Math.floor(now / 50));
@@ -24485,27 +24483,24 @@ me's own left/right keys.
     //
 // nova-fox component stepGlassGlint
 // module 5.1.7 Viewport & UI Steps · parent 5.1 Step · slot 63 · placed by breakdown-ee5578
-// source game3.js@1704049 kind=decl bytes=695 stamp=716bbc11fe71eae3 exact=85c235c4af59bbab
-t window
-  rowD2StepFlash(now); // ROWD2 (EE 4144): the flash glyph fades over its own flash window
-  stepArrivalWork(); // EE 3051 (168-LAG): the arrival's deferred work lands a few steps a frame (empty queue = one length test)
-  renderFrame(now, dt);
-}
-
-// ---------- the frame (EE 1034, item 1) ------------------------------
-// The EE 1023 warp pass is GONE (Will: it felt forced/fake).
-// The scene renders straight to the canvas; the tunnel the fox
-// walks is geometry in the world and needs no screen effect.
-let warpLevelNow = 0; // the warp's old strength handle: honestly zero now
-
-function renderFrame(now, dt) {
-  if (state.viewportLook && portalView) { renderViewportLook(); return; }
-  stepViewportPanes(now);
-  renderer.render(scene, camera);
-}
-
-// F-GAME-111: water animation is transform-level only — a slo
-// nova-fox component uiScaleStep
+// source game3.js@1722741 kind=decl bytes=695 stamp=6257afad1246f0b0 exact=0628142b8339fab9
+function stepGlassGlint(now) {
+  if (!glassMats.size && glassGlintLevelNow === 0) return;
+  if (glassGlintRealm !== state.realm) {
+    const light = viewLight(state.realm);
+    glassGlintRealm = state.realm;
+    glassGlintSun = light.sunPosition;
+    glassGlintSunColor = light.sunColor;
+    glassGlintWritten = -1;
+  }
+  camera.getWorldDirection(GLASS_GLINT_VIEW);
+  const level = glassGlintLevel(glassGlintFactor(
+    [GLASS_GLINT_VIEW.x, GLASS_GLINT_VIEW.y, GLASS_GLINT_VIEW.z], glassGlintSun));
+  glassGlintLevelNow = level;
+  if (glassGlintWritten >= 0 && Math.abs(level - glassGlintWritten) < 0.004) return;
+  glassGlintWritten = level;
+  for (const m of glassMats) applyGlassGlintTo(m);
+}// nova-fox component uiScaleStep
 // module 5.1.7 Viewport & UI Steps · parent 5.1 Step · slot 64 · placed by breakdown-ee5578
 // source fkeys.js@3047 kind=decl bytes=264 stamp=82f9f3a85eb13b36 exact=9274af82984b294e
 function uiScaleStep(current, dir) {
@@ -24946,11 +24941,10 @@ creditedUnits.push(p.unitId);
     if (solverSession.runni
 // nova-fox component solverState
 // module 5.2 Solver · slot 14 · placed by name-kw
-// source game3.js@1781364 kind=arrow bytes=372 stamp=b2be8bd54daad24a exact=ec9c73f0d6ceb6a7
+// source game3.js@1791703 kind=arrow bytes=372 stamp=3563811888801db8 exact=99c0af22a3397144
 Rescue29: () => row29RescueShapeLast || null, // ROW29 (EE 4731): the Sm+Ta frame Joy's rescue pull last drew on her ring, readable in play
   bubbleShape30: () => row30BubbleShapeLast || null, // ROW30 (EE 4737): the Sm+Ta frame the bubble's kept-clear cell last drew, readable in play
-  flightShape9: () => row9FlightShapeLast || null, // ROW9 (EE 4179): the Sm+Ta frame 
-// nova-fox component solverTestDuty
+  musicEvent120: () => row120MusicLast || null, // ROW120 (EE 4758): the To+Sm+Ta fram// nova-fox component solverTestDuty
 // module 5.2 Solver · slot 15 · placed by name-kw
 // source game3.js@1781760 kind=arrow bytes=119 stamp=bce592de2f3be6df exact=00f0375b7e14672f
 , readable in play
