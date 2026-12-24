@@ -10001,6 +10001,52 @@ function row32SlopeShapeFrame(desc, slopes) {
     scentClass: cls, hex: SCENT_CLASSES[cls].hex };
 }
 // ROW32SMTA-END
+// ROW32TI-BEGIN
+// ---------- ROW 32 Ti (EE 6589): Slope-probe hardening -- the
+// missing TIME (Ti) leg on the #sloperecord panel, the later
+// unit PR #66 named and left unbuilt. Census (EE 3080,
+// PACKET-2): Sm+Ta shipped EE 4729 (ROW32SMTA); Ti was absent
+// -- the record carried no time of its own.
+//   Anchor -- ba2NoteSlope stamps every entry with the EE it
+//   was walked (ee: epochEE()); the record's FIRST stamped EE
+//   is the renewal anchor. No walks -> no anchor -> the Ti
+//   frame is null: an unwalked record has no time of its own.
+//   Renewal -- Row 26's exact arithmetic form: renewals = EEs
+//   since the first walk; within the current EE the record
+//   FILLs in staged twelfths (one twelfth per EE_SECONDS/12 =
+//   35 s of the 420 s EE), emptying at each renewal and
+//   filling again -- stepped by row32StepSlope in animate(),
+//   never a static stamp.
+// Pure (no DOM, no clock of its own): callers pass the time
+// bindings, so the carrier region evaluates with no world
+// binding at load. No slope, realm or probe number moves --
+// the facts are read, never written.
+const ROW32_TI = { row: 32, legs: "Ti",
+  site: "the #sloperecord panel ba2SlopeLook stands at the viewport look seam: row32SlopeTimeFrame extends the Sm+Ta frame of row32SlopeShapeFrame with the renewal read from ba2NoteSlope's stamped walk EEs; row32RenderSlope writes the renewal to the glyph/panel dataset (row32renewals, row32twelfths) and records it in the slopeShape32 frame; row32StepSlope in animate() re-draws when the EE stage changes" };
+const ROW32_TICK_MS = 420000; // DERIVED: one EE (world.js EE_SECONDS 420 x 1000 ms, PIN-R32TI-0 holds them equal), the epoch clock's own unit -- a literal so the carrier region evaluates with no world binding at load
+function row32SlopeRenewal(firstWalkEE, nowMs, epochUnix, eeSeconds) {
+  const a = Number(firstWalkEE), now = Number(nowMs), ep = Number(epochUnix), es = Number(eeSeconds);
+  if (!Number.isInteger(a) || a < 1 || !Number.isFinite(now) || !Number.isFinite(ep) || !(es > 0)) return null;
+  const t = now / 1000 - ep;
+  const ee = Math.floor(t / es) + 1;
+  if (ee < a) return null;
+  const into = t - (ee - 1) * es;
+  const twelfths = Math.max(0, Math.min(11, Math.floor(into / es * 12)));
+  const stageS = es / 12;
+  return { firstWalkEE: a, ee, renewals: ee - a, twelfths,
+    nextStageS: Math.max(0, Math.ceil((twelfths + 1) * stageS - into)),
+    nextRenewalS: Math.max(0, Math.ceil(es - into)), stageMs: stageS * 1000 };
+}
+function row32SlopeTimeFrame(desc, slopes, nowMs, epochUnix, eeSeconds) {
+  const base = row32SlopeShapeFrame(desc, slopes);
+  if (!base) return null;
+  const list = Array.isArray(slopes) ? slopes.filter((s) => s && typeof s === "object" && Number.isInteger(s.ee)) : [];
+  if (!list.length) return null; // no stamped walk -> no anchor -> no Ti frame
+  const renewal = row32SlopeRenewal(list[0].ee, nowMs, epochUnix, eeSeconds);
+  if (!renewal) return null;
+  return { ...base, renewal };
+}
+// ROW32TI-END
 // ROW26SMTATI-BEGIN
 // ---------- ROW 26 (EE 4736): Player identity (F-GAME-45) --
 // the missing smell->colour (Sm), taste->shape (Ta) and
@@ -19599,7 +19645,7 @@ var ba2SlopeLog;
 function ba2NoteSlope(realmId, rise, verdict) {
   if (verdict !== "pass" && verdict !== "fail") return null; // a refused or not-run leg proves nothing
   if (!Array.isArray(ba2SlopeLog)) ba2SlopeLog = [];
-  const entry = { realm: realmName(realmId), rise: Number.isFinite(+rise) ? +rise : null, crossed: verdict === "pass" };
+  const entry = { realm: realmName(realmId), rise: Number.isFinite(+rise) ? +rise : null, crossed: verdict === "pass", ee: typeof epochEE === "function" ? epochEE() : null }; // ROW32TI: the walk's own EE -- the record's first stamped EE is the renewal anchor
   ba2SlopeLog.push(entry);
   if (ba2SlopeLog.length > 12) ba2SlopeLog.shift();
   return entry;
@@ -25677,13 +25723,17 @@ function row114StepTextScale(now) {
 // slopeShape32 play hook.
 var row32SlopeShapeLast;
 function row32RenderSlope(desc, slopes) {
-  const frame = row32SlopeShapeFrame(desc, slopes);
+  let frame = row32SlopeShapeFrame(desc, slopes);
+  const tiFrame = frame && typeof EE_EPOCH_UNIX !== "undefined" && typeof EE_SECONDS !== "undefined"
+    ? row32SlopeTimeFrame(desc, slopes, Date.now(), EE_EPOCH_UNIX, EE_SECONDS) : null;
+  if (tiFrame) frame = tiFrame; // ROW32TI: the frame the slopeShape32 hook exposes carries the renewal when a stamped walk stands
   row32SlopeShapeLast = frame;
   if (!frame || typeof document === "undefined") return frame;
   const el = typeof $ === "function" ? $("sloperecord") : null;
   if (!el || !el.appendChild) return frame;
   const acc = typeof scentUiAccent === "function" ? scentUiAccent(frame.scentClass) : null;
   el.dataset.row32scent = frame.scentClass;
+  if (frame.renewal) { el.dataset.row32renewals = String(frame.renewal.renewals); el.dataset.row32twelfths = String(frame.renewal.twelfths); } // ROW32TI: the renewal stands on the panel
   if (acc) el.style.borderColor = acc;
   let g = el.querySelector ? el.querySelector(".slope32-glyph") : null;
   if (!g) {
@@ -25705,6 +25755,7 @@ function row32RenderSlope(desc, slopes) {
   g.dataset.primitive = frame.primitive;
   g.dataset.twelfths = String(frame.twelfths);
   g.dataset.scentClass = frame.scentClass;
+  if (frame.renewal) { g.dataset.row32renewals = String(frame.renewal.renewals); g.dataset.row32twelfths = String(frame.renewal.twelfths); } // ROW32TI: the renewal stands on the glyph
   const fillEl = g.querySelector(".slope32-fill");
   if (fillEl) {
     if (acc) fillEl.style.background = acc;
@@ -25716,6 +25767,20 @@ function row32RenderSlope(desc, slopes) {
 }
 function row32SlopeDraw() { // ROW32: read the slope record as the panel's re-read does, and draw its class and form
   return row32RenderSlope(surfaceRecipe("sloperecord", null), Array.isArray(ba2SlopeLog) ? ba2SlopeLog.slice() : []);
+}
+var row32SlopeStepKey = "";
+function row32StepSlope(now) { // ROW32TI: the slope record renews itself -- re-draws only when the EE stage (renewal count or staged twelfth) changes while the panel stands
+  if (typeof document === "undefined" || typeof $ !== "function") return null;
+  const el = $("sloperecord");
+  if (!el || !el.isConnected) return null;
+  const slopes = Array.isArray(ba2SlopeLog) ? ba2SlopeLog.slice() : [];
+  const frame = typeof EE_EPOCH_UNIX !== "undefined" && typeof EE_SECONDS !== "undefined"
+    ? row32SlopeTimeFrame(surfaceRecipe("sloperecord", null), slopes, Number.isFinite(+now) ? +now : Date.now(), EE_EPOCH_UNIX, EE_SECONDS) : null;
+  if (!frame || !frame.renewal) return frame;
+  const key = [frame.renewal.ee, frame.renewal.twelfths, frame.renewal.renewals].join("|");
+  if (key === row32SlopeStepKey) return frame;
+  row32SlopeStepKey = key;
+  return row32SlopeDraw();
 }
 // ROW32-RUNTIME-END
 // ROW44-RUNTIME-BEGIN
@@ -32325,6 +32390,7 @@ function animate() {
   row10StepPortal(now); // ROW10 (EE 4186): the portal codes' own Sm+Ta+Ti step -- ages the code-crossing record's time line on the HUD
   row75StepGrid(now); // ROW75 (EE 4193): the landscape grid form's own step -- ages its session record's time line in the reserved strip
   row26StepIdentity(now); // ROW26 (EE 4736): the identity record renews itself -- steps the token's staged twelfths while the account section stands
+  row32StepSlope(now); // ROW32TI (EE 6589): the slope record renews itself -- steps the renewal's staged twelfths while the panel stands
   row46StepHum(now); // ROW46 (EE 4739): the Joy hum cue mark -- ROUND, FILLs as the phrase builds, S-GLIMMER -- while the hum sounds
   row11StepPortrait(now); // ROW11 (EE 4193): the portrait showings' own To+Sm+Ti step -- ages the showing record's time line on the intro card
   row11StepPlate(now); // ROW11 (EE 4735): the intro plate's class glow rises in its own twelve stages across the card window
