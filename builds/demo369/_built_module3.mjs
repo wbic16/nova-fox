@@ -80105,6 +80105,56 @@ function row75GridTimeFrame(startedAtMs, engages, releases, edgeAtMs, nowMs, eeO
 }
 // ROW75SOTOSMTATI-END
 
+// ROW121SOTATI-BEGIN
+// ---------- ROW 121 (EE 4759): Graphics #6, portal frames -- the
+// Workshop viewport-pane identity (fc823fd: "portal frames at play
+// frame rates") -- the missing sound (So), taste->shape (Ta) and TIME
+// (Ti) legs. Census (EE 3080, PACKET-6): Si per-pane live views; To
+// m4bTouch(121) in useViewport (M4B_ASSIGN[121]: A4 on the ground);
+// Sm viewportFrameColor -> scentSurfaceTint(..., scentSurfaceClass
+// ("frame") = S-GLIMMER). The rift ring's shape and the travel
+// sounds are rows 87/94/119's -- not this row's.
+//   The act: useViewport -- the player takes up a Workshop pane (click
+//   or F at a frame) and its far view stands as the look.
+//   So -- the pane's own voice: the frame's standing class S-GLIMMER
+//   names its stuff through GROK-1B's block table (CRYSTAL is the
+//   S-GLIMMER block) and Q2's (CRYSTAL -> M8 glimmer):
+//   materialForBlockName("CRYSTAL"); the pane HOLDS the far place in
+//   view -- the shipped held-hum envelope A10, force 0.3, counted
+//   r121PaneLooks. Not the ground touch (To), not a travel sound.
+//   Ta -- the pane row's own quantity: the panes standing in the
+//   Workshop's viewport row (viewportMeshes, one per viewportList
+//   entry), one twelfth each (full at twelve), through
+//   shapeRecipe("block") -> ANGULAR / cube (a frame holds), verb
+//   FILL; the taken pane's place in the row rides the frame.
+//   Ti -- while the look stands, the mark rises to that measure in
+//   ROW121_STAGES 12 stages of ROW121_STAGE_MS 150 ms of seen time
+//   (animate's own dt), holds while the look stands, and leaves when
+//   the look ends (DERIVED: a named design value). The pane views
+//   themselves are untouched -- no gate, delay or throttle.
+// Pure: callers supply the counts and the seen time.
+const ROW121_SOTATI = { row: 121, legs: "So+Ta+Ti",
+  site: "the Workshop viewport pane taken up: useViewport (beside its shipped m4bTouch(121)) sounds the pane's A10 glimmer hold and opens the pane121 mark; row121StepPane in animate() raises the mark to the panes standing in twelve stages while the look stands; endViewportLook takes it away" };
+const ROW121_SOUND_BLOCK = "CRYSTAL"; // GROK-1B: the S-GLIMMER block; Q2: CRYSTAL -> M8 glimmer -- the frame's standing class names its stuff
+const ROW121_HOLD = { action: "A10", force: 0.3 };
+const ROW121_STAGES = 12;
+const ROW121_STAGE_MS = 150;
+function row121PaneFrame(standing, taken, seenMs) {
+  const n = Math.floor(Number(standing)), k = Math.floor(Number(taken)), s = Number(seenMs);
+  if (!Number.isFinite(n) || n < 1 || !Number.isFinite(k) || k < 1 || k > n || !Number.isFinite(s) || s < 0) return null;
+  const cls = scentSurfaceClass("frame");
+  if (!cls || !Object.prototype.hasOwnProperty.call(SCENT_CLASSES, cls) || SCENT_CLASSES[cls].state) return null;
+  const rec = shapeRecipe("block");
+  const twelfths = Math.min(ROW121_STAGES, n);
+  const cr = shapeRecipe("credit", { twelfths });
+  if (!rec || !rec.primitive || !cr) return null;
+  const stage = Math.max(0, Math.min(ROW121_STAGES, Math.floor(s / ROW121_STAGE_MS)));
+  return { verb: "FILL", family: rec.family, primitive: rec.primitive, proportions: rec.proportions,
+    scentClass: cls, standing: n, taken: k, twelfths, fill: cr.fill,
+    stage, shown: cr.fill * stage / ROW121_STAGES, risen: stage === ROW121_STAGES };
+}
+// ROW121SOTATI-END
+
 // ROW32SMTA-BEGIN
 // ---------- ROW 32 (EE 4729): Slope-probe hardening -- the
 // missing smell->colour (Sm) and taste->shape (Ta) legs on
@@ -95588,6 +95638,7 @@ function viewportAimed() {
 function useViewport(vm) {
   if (!vm) return;
   m4bTouch(121, {}); // M4b (EE 2876): row 121 — the hand on a viewport frame
+  row121PaneUse(vm); // ROW121 (EE 4759): the pane taken up -- its own glimmer hold, and the pane121 mark begins to rise
   const view = viewportLookView(identity, vm.vp);
   state.viewportLook = { vp: vm.vp, view };
   ba2SlopeLook(); // BA-2 (EE 3007): row 32 — the slope record stands at the look seam
@@ -95763,6 +95814,79 @@ function row10StepPortal(now) {
   return row10PortalFrame;
 }
 // ROW10-RUNTIME-END
+
+// ROW121-RUNTIME-BEGIN
+// ROW 121 (EE 4759): the pane taken up, heard and marked.
+// row121PaneUse(vm) is called in useViewport after the shipped
+// m4bTouch(121): it sounds the pane's hold (sfx.impactSound A10 on
+// materialForBlockName("CRYSTAL") = M8, counted r121PaneLooks),
+// counts the panes standing (viewportMeshes) and the taken pane's
+// place, and starts the rise at zero seen time. row121StepPane(now,
+// dt) rides animate() beside row69StepForm: while state.viewportLook
+// stands it adds the frame's own dt and draws the pane121 mark at the
+// top of the screen -- a cube in the frame's own S-GLIMMER accent
+// (scentUiAccent(scentSurfaceClass("frame")), <= 0.35) whose fill
+// rises to the panes standing, with the line "Pane k of n" (dataset
+// shapeFamily / shapeVerb / primitive / twelfths / scentClass /
+// stage); when the look ends the mark hides. Frame: row121PaneLast;
+// hook pane121.
+var row121Standing = null, row121Taken = null, row121Seen = null, row121PaneLast, row121Mark = null;
+function row121PaneUse(vm) {
+  const material = materialForBlockName(ROW121_SOUND_BLOCK);
+  if (material && typeof sfx !== "undefined" && sfx && typeof sfx.impactSound === "function") {
+    const r = sfx.impactSound(material, ROW121_HOLD.action, ROW121_HOLD.force, {});
+    if (r && sfx.stats && sfx.ctx && !sfx.muted) sfx.stats.r121PaneLooks = (sfx.stats.r121PaneLooks || 0) + 1;
+  }
+  row121Standing = viewportMeshes.length;
+  row121Taken = viewportMeshes.indexOf(vm) + 1;
+  row121Seen = 0;
+  return row121Standing;
+}
+function row121StepPane(now, dt) {
+  if (!state.viewportLook || row121Seen === null) {
+    if (row121Mark) row121Mark.style.display = "none";
+    if (!state.viewportLook) row121Seen = null;
+    return null;
+  }
+  row121Seen += Math.max(0, Number(dt) || 0) * 1000;
+  const f = row121PaneFrame(row121Standing, row121Taken, row121Seen);
+  row121PaneLast = f;
+  if (!f || typeof document === "undefined" || !document.body) return f;
+  let m = row121Mark;
+  if (!m) {
+    m = document.createElement("div");
+    m.className = "pane121-mark";
+    m.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:7;";
+    const box = document.createElement("span");
+    box.className = "pane121-box";
+    box.style.cssText = "position:relative;display:inline-block;width:16px;height:16px;border:1px solid transparent;";
+    const fillEl = document.createElement("span");
+    fillEl.className = "pane121-fill";
+    fillEl.style.cssText = "position:absolute;left:0;bottom:0;width:100%;";
+    box.appendChild(fillEl);
+    m.appendChild(box);
+    const t = document.createElement("span");
+    t.className = "pane121-line";
+    t.style.cssText = "font-size:calc(11px * var(--nf-text));color:#e8f6ff;text-shadow:0 1px 4px #000;";
+    m.appendChild(t);
+    document.body.appendChild(m);
+    row121Mark = m;
+  }
+  const acc = typeof scentUiAccent === "function" ? scentUiAccent(f.scentClass) : null;
+  const box = m.querySelector(".pane121-box");
+  if (box) {
+    if (acc) box.style.borderColor = acc;
+    box.dataset.shapeFamily = f.family; box.dataset.shapeVerb = f.verb; box.dataset.primitive = f.primitive;
+    box.dataset.twelfths = String(f.twelfths); box.dataset.scentClass = f.scentClass; box.dataset.stage = String(f.stage);
+    const fillEl = box.querySelector(".pane121-fill");
+    if (fillEl) { if (acc) fillEl.style.background = acc; fillEl.style.height = `${Math.round(f.shown * 100)}%`; }
+  }
+  const t = m.querySelector(".pane121-line");
+  if (t) t.textContent = `Pane ${f.taken} of ${f.standing}`;
+  m.style.display = "flex";
+  return f;
+}
+// ROW121-RUNTIME-END
 
 // ROW114-RUNTIME-BEGIN
 // ROW 114 (EE 4193): the text scale's own sound, touch,
@@ -102633,6 +102757,7 @@ function animate() {
   row69StepForm(now); // ROW69 (EE 4193): the F-GAME-119 first form's own So+To+Sm+Ta+Ti step -- reads the form's engage state, plays its queued voices once audio can sound, ages the engagement record on the ba69 chip
   row44StepSandCue(now); // ROW44 (EE 4738): the sand-shaping cue's mark settles twelfth by twelfth
   row116StepMenu(now, dt); // ROW116 (EE 4755): the open menu's mark rises to the row's busyness in its own stages
+  row121StepPane(now, dt); // ROW121 (EE 4759): the taken pane's mark rises to the panes standing in its own stages
   stepStrokeTrail(now); // M2 row 37 (EE 3007, DERIVED): the drawn stroke's trail lives while the hand moves and fades after release
   stepSparks(now, dt); // SPARKS (EE 3051): a moving fox sheds sparks of light; a still one sheds none
   stepGrains(now); // Row 65 (W-6): the grain field's temporal carrier, on the same 120 ms cadence
@@ -104269,6 +104394,7 @@ window.NOVA_FOX3 = {
   portalShape10: () => row10PortalShapeLast || null, // ROW10 (EE 4186): the Sm+Ta frame the last portal-code crossing resolves, readable in play
   doorCheck62: () => (typeof row62DoorCheckRecord === "function" ? row62DoorCheckRecord(Date.now()) : null), // ROW62 (EE 4193): the door check's record, readable in play
   doorShape62: () => row62DoorShapeLast || null, // ROW62 (EE 4193): the door check's POINTED frame
+  pane121: () => row121PaneLast || null, // ROW121 (EE 4759): the taken pane's frame, readable in play
   textScaleShape114: () => row114TextScaleShapeLast || null, // ROW114 (EE 4193): the Sm+Ta frame the last text-scale application resolved, readable in play
   textScaleTime114: () => row114TextScaleTimeLast || null, // ROW114 (EE 4193): the Ti frame -- the text scale's own applications record, readable in play
   slopeShape32: () => row32SlopeShapeLast || null, // ROW32 (EE 4729): the Sm+Ta frame the slope record last drew, readable in play
