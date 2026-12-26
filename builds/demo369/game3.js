@@ -21429,7 +21429,7 @@ function updatePlayer(dt,frameNow) {
   if (state.onGround && moving > 0.6) {
     const prevPhase = state.bobPhase;
     state.bobPhase += dt * moving * 1.9;
-    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); if (typeof row88StepFire === "function") row88StepFire(performance.now()); }
+    if (Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) { sfx.step(); humNoteFoxAction(); if (typeof row88StepFire === "function") row88StepFire(frameNow); }
     if (waterNow.wet && Math.sin(prevPhase) > 0 && Math.sin(state.bobPhase) <= 0) sfx.impactSound(materialForBlockName("WATER"), "A8", 0.22); // WATER (EE 3044): a wading footfall touches water (M9 x A8)
     state.movedTotal += moving * dt;
     if (state.movedTotal - state.dialWalkMark >= 48) {

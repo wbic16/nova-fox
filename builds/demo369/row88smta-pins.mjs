@@ -92,7 +92,7 @@ export async function runRow88SmTa(gameUrl) {
   pin("PIN-R88-3: garbage answers null — no facts object, a block the scent block table does not name, or a non-integer/non-positive step count, resolves no frame", ta2);
 
   pin("PIN-R88-4: the Sm+Ta legs are rendered at the row's own event, not data-only. updatePlayer's stride edge fires row88StepFire beside the shipped sfx.step; row88StepGlyph, called beside autoCaptureStep in the frame loop, draws the stride glyph low over the canvas (the fox's feet on the screen): a shield-hex glyph wearing the frame's class hex as its fill (scentUiAccent), its fill height the frame's FILL measure, the frame recorded in row88StepLast and on the glyph's dataset, and the play hook exposes the recorded frame",
-    funcBody("updatePlayer").includes("row88StepFire(performance.now())") &&
+    funcBody("updatePlayer").includes("row88StepFire(frameNow)") &&
       funcBody("updatePlayer").includes("sfx.step();") &&
       g.includes("autoCaptureStep(now);") && g.includes("row88StepGlyph(now);") &&
       g.includes("function row88StepGlyph(now)") &&
