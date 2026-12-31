@@ -262,7 +262,22 @@ for fname, lst in sorted(comps.items()):
            "seam_conflicts":[],"differing":len(differing)}
     for it in work:
         off,byt,body=it["off"],it["byt"],it["body"]; end=off+byt
-        if end<=cur: stats["covered_skip"]+=1; continue
+        if end<=cur:
+            stats["covered_skip"]+=1
+            # EE 7148: a zero-length (insertion) component whose point
+            # is already covered would be DROPPED by this skip --
+            # silently. The four game3.js insertions (storyNext,
+            # storyNoteMeltCall, arrivalWork, realmsRelease) were lost
+            # exactly this way when the EE 6680-7104 re-port re-based
+            # the covering spans over their recorded points: the gate
+            # stayed green while the assembled consumer stopped
+            # booting (storyState never defined). Fail closed: a
+            # covered insertion is a seam conflict, named with its
+            # coordinate, and the assembly exits 1 until the
+            # insertion is re-anchored to a live position.
+            if byt==0:
+                stats["seam_conflicts"].append((off,byt,cur-off,str(it["coord"])))
+            continue
         if off>=cur:
             parts.append(src[cur:off]); parts.append(body); cur=end; stats["emitted"]+=1
         else:
