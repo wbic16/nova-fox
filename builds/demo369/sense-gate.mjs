@@ -57,6 +57,8 @@ const legacy = new Set([
   "row46", /* re-freeze EE 6137 rebase */
   "row29", /* re-freeze EE 6137 rebase */
   "row30", /* re-freeze EE 6137 rebase */
+  "row120", /* re-freeze EE 6656 rebase */
+  "row116", /* re-freeze EE 6671 rebase */
   "row32", /* re-freeze EE 6137 rebase */
   "row26", /* re-freeze EE 6137 rebase */
   "F-GAME-149", /* re-freeze EE 6137 rebase */

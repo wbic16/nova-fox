@@ -26653,5 +26653,51 @@ const stripDarkGD = ((t) => { const i = t.indexOf("\n// ---------- DARK-BASE (EE
     check("PIN-PR40-BG (guard on baseline): pristine demo368 PASSES PIN-PR40-G", !failed.has("PIN-PR40-G") && failed.size === LEGS.length, [...failed].join(","));
   } else check("PIN-PR40-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);}
 
+// --- ROW120-TOSMTA (EE 4758): PIN-R120-* -- F-GAME-144 music flows
+// with events (row 120): the event the music answers -- its subject's
+// touch (To), GROK-1B class (Sm) and form filling bar by bar (Ta), at
+// music._doAudible's audible swap, pre-registered ---
+// The pins live in row120tosmta-pins.mjs (the
+// row103soto-pins.mjs precedent). They run on this tree
+// (all must pass) and on pristine demo368, the base
+// this item builds on. demo368 gets no added file.
+// There every leg pin (0-4) must FAIL by name and the
+// GUARD must PASS.
+{
+  const { runRow120ToSmTa } = await import("./row120tosmta-pins.mjs");
+  const R = await runRow120ToSmTa(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow120ToSmTa(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R120-0", "PIN-R120-1", "PIN-R120-2", "PIN-R120-3", "PIN-R120-4"];
+    check("PIN-R120-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-4)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R120-BG (guard on baseline): pristine demo368 PASSES PIN-R120-G (the music machine, q5ApplyMusicTint and the null M4/M4B records are the same on both trees)",
+      !failed.has("PIN-R120-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R120-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
+
+// --- ROW116SMTATI (EE 4755): PIN-R116-* -- F-GAME-140, the menu row is
+// not busy (row 116): the menu's own smell->colour, taste->shape and
+// TIME legs, pre-registered. Pins live in row116smtati-pins.mjs; on
+// pristine demo368 every leg pin (0-3) must FAIL by name and the GUARD
+// must PASS.
+{
+  const { runRow116 } = await import("./row116smtati-pins.mjs");
+  const R = await runRow116(new URL("./game3.js", import.meta.url));
+  for (const p of R.pins) check(p.id, p.ok, p.note);
+  const bPath = new URL("../demo368/game3.js", import.meta.url);
+  if (existsSync(bPath)) {
+    const B = await runRow116(bPath);
+    const failed = new Set(B.pins.filter((p) => !p.ok).map((p) => p.id.split(":")[0].split(" ")[0]));
+    const LEGS = ["PIN-R116-0", "PIN-R116-1", "PIN-R116-2", "PIN-R116-3"];
+    check("PIN-R116-B (fail-on-baseline): pristine demo368 FAILS every leg pin by name (0-3)", LEGS.every((n) => failed.has(n)), [...failed].join(","));
+    check("PIN-R116-BG (guard on baseline): pristine demo368 PASSES PIN-R116-G (the shipped menu row and toggle are the same on both trees)",
+      !failed.has("PIN-R116-G") && failed.size === LEGS.length, [...failed].join(","));
+  } else check("PIN-R116-B: the baseline tree demo368 is present for the fail-on-baseline comparison", false);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
