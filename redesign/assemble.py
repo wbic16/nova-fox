@@ -202,6 +202,7 @@ for fname, lst in sorted(comps.items()):
     # re-checked at the corrected span end. Where the field is 0
     # everywhere (every head before PR #112) the pass is a no-op.
     _anchors=sorted((it["rec_off"], it["off"]-it["rec_off"]) for it in lst if not it["differing"])
+    _placed_spans=sorted((it["off"], it["off"]+it["byt"]) for it in lst if not it["differing"])
     def _shift_at(o):
         sh=0
         for ro,sv in _anchors:
@@ -211,6 +212,42 @@ for fname, lst in sorted(comps.items()):
     shift_moved=[]
     for it in sorted((x for x in lst if x["differing"]), key=lambda x:x["rec_off"]):
         want=_shift_at(it["rec_off"])
+        # EE 8413 UNIQUE-OCCURRENCE RECOVERY: the shift field is built
+        # from anchors in RECORDED order, but a tree can mix frames --
+        # EE 8406's recorded-offset corrections left most components
+        # verbatim at corrected (new-frame) offsets with delta 0, while
+        # uncorrected components still carry pristine-frame offsets.
+        # A corrected delta-0 anchor recorded just before a stale
+        # component resets its field to 0 (or to an earlier step), so
+        # the field at the stale component is not its true delta and
+        # every field-equality pick fails; the plain re-anchor also
+        # fails when the true delta exceeds the +/-12000 window
+        # (EE 8413 evidence: 4.1.70/8.1.3/1.1.1 -- recorded 1445659,
+        # neighbours 4.1.69/4.1.71 corrected to delta 0, field at its
+        # recorded offset 0, true occurrence at +13247, past the
+        # window edge; emitted as a differing single at its recorded
+        # span it spliced the following glue mid-token:
+        # '/* the gap will open */uide");'). A long body that occurs
+        # EXACTLY ONCE in the whole source locates itself without the
+        # field: that is the plain re-anchor's uniqueness discipline
+        # without its window, restricted to bodies of >=120 chars so
+        # the EE 8191 M1 generic-fragment class (8-24 chars, many
+        # occurrences) can never qualify -- such a body by construction
+        # occurs many times or zero times, never exactly once at a
+        # duplicate position. The stripped variant is tried when the
+        # as-is body occurs nowhere (the EE 8191 trim class). A hit at
+        # the recorded offset itself is left to the existing machinery.
+        _ub=it["body"]; _uhit=-1
+        if len(_ub)>=120 and src.count(_ub)==1:
+            _uhit=src.find(_ub)
+        elif len(_ub)>=121 and _ub.endswith("\n") and src.count(_ub)==0 and src.count(_ub[:-1])==1:
+            _ub=_ub[:-1]; _uhit=src.find(_ub)
+        if _uhit>=0 and _uhit!=it["rec_off"]:
+            notes["reanchored"].append({"coord":str(it["coord"]),"recorded_off":it["rec_off"],
+                "found_off":_uhit,"body_len":len(_ub),"via":"shift-field unique-occurrence (EE 8413)"})
+            it["body"]=_ub; it["off"]=_uhit; it["byt"]=len(_ub); it["differing"]=False
+            _anchors.append((it["rec_off"], _uhit-it["rec_off"])); _anchors.sort()
+            continue
         if want==0 and it["off"]==it["rec_off"]:
             continue
         # EE 8191 TRIM RESTORE: the initial mid-token trim above reads
@@ -269,6 +306,49 @@ for fname, lst in sorted(comps.items()):
                 notes["reanchored"].append({"coord":str(it["coord"]),"recorded_off":it["rec_off"],
                     "found_off":_vpick[0],"body_len":len(_vb),"via":"shift-field trim-variant (EE 8191)"})
                 it["body"]=_vb; it["off"]=_vpick[0]; it["byt"]=len(_vb); it["differing"]=False
+                _anchors.append((it["rec_off"], want)); _anchors.sort()
+                continue
+        # EE 8413 TRIMMED-BODY FIELD PICK: the converse of the EE 8191
+        # trim-variant. The initial mid-token trim is shift-sensitive in
+        # BOTH directions (EE 8191 M3): in a shifted tree it can fire on
+        # a body whose pristine form reaches this pass untrimmed, because
+        # the source character at the RECORDED span end is shifted text
+        # (EE 8413 evidence: 3.1.151/8.1.8/1.1.1 -- pristine span-end char
+        # is a space, so no trim; in the Row 117 tree the recorded span
+        # end lands on 'G' of shifted text, the trim fires, and the body
+        # arrives here already stripped, 6664 chars ending in ')').
+        # The EE 8191 trim-restore cannot undo it: it re-evaluates the
+        # trim premise at rec+want+byt, but byt (6497) != len(body)
+        # (6664), so that index falls INSIDE the body's true occurrence
+        # (on 'r' of "struck out"), reads as mid-token, and the restore
+        # does not fire. The body then fails every existing pick: the
+        # standard pick's window search cannot see its true occurrence
+        # because the 6664-char body starting at rec+want ends 5790
+        # chars past the window edge (the EE 8191 M2 window-end cutoff,
+        # for an as-is body this time), and the trim-variant pick
+        # requires a trailing newline the already-trimmed body no
+        # longer has. It fell to a differing single emitted at the
+        # field position with its recorded byt, splicing the following
+        # glue mid-token ('dirtyChunks.add(chunkKey(cx, cz))ruck out').
+        # Recovery, same discipline as the trim-variant: when the
+        # initial trim fired on this body and the standard pick found
+        # nothing, search the body AS-IS with the window-end bypass
+        # (start inside the usual window, end may pass its edge) and
+        # accept only a hit at exactly rec_off+want. In the unshifted
+        # regime this pass is never reached with want != 0 for a
+        # trimmed body whose field position is not its true position,
+        # and the exact-field acceptance admits no nearest-hit guessing.
+        if it.get("trimmed_initial") and not pick:
+            _tpick=[]; _tstart=lo
+            while True:
+                _j=src.find(it["body"],_tstart,hi+len(it["body"]))
+                if _j<0: break
+                if _j<=hi and _j-it["rec_off"]==want: _tpick.append(_j)
+                _tstart=_j+1
+            if len(_tpick)==1:
+                notes["reanchored"].append({"coord":str(it["coord"]),"recorded_off":it["rec_off"],
+                    "found_off":_tpick[0],"body_len":len(it["body"]),"via":"shift-field trimmed-body (EE 8413)"})
+                it["off"]=_tpick[0]; it["byt"]=len(it["body"]); it["differing"]=False
                 _anchors.append((it["rec_off"], want)); _anchors.sort()
                 continue
         growth=_shift_at(it["rec_off"]+it["byt"])-want
