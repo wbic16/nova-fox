@@ -1,6 +1,6 @@
 # DRAGON-OF-LIGHT (EE 6250): the Dec 25 daily world boss
 
-Base: exo @ 5535839765c06de2d8c0d3c8bc343a29775f2596, merged up to exo @ b923f0a9a33c087f474c5bd76b5100865530e3e8 (conflicts only in 1.3.48 of nova-fox.phext, both edits kept).
+Base: exo @ 5535839765c06de2d8c0d3c8bc343a29775f2596, merged up to exo @ 6cea87ec0445e2274097f5a30995db1c59c5c5d9 (conflicts so far only in 1.3.48 of nova-fox.phext, both edits kept).
 Source: Heart Quest design v10, section 5, "Harmony (the Christmas tier)": the daily phrase, the discord storms, the harmony bar, the solo echo voices.
 Left out on purpose: roles, the prism feather, the day archive, and everything else in tier 1.
 
@@ -49,4 +49,4 @@ A summoned dragon is a rehearsal for before Dec 25: `NOVA_FOX3.dragonSummon(33)`
 - A peer's frames are trusted, as every MP-1 frame is. A forged frame can fill the bar; the day is recorded only for a fox that landed notes of its own.
 - AGENTS.md puts rendering and timing in Rust/WASM and cross-module traffic on Kernel 1.8 lanes. The assembled game carries neither yet, so this is JS that calls directly, like the scrolls around it. The rules half takes its clock and record as arguments so it can move.
 - AGENTS.md asks 10 to 20 KB per module stage; these four components are about 40 KB together.
-- On exo `b923f0a` the unit gate fails two legs without this change: F9 (board name escaping, since PR #179) and F10 (residue, since PR #112). This change neither causes nor repairs them.
+- On exo `b923f0a` and `6cea87e` the unit gate fails two legs without this change: F9 (board name escaping, since PR #179) and F10 (residue, since PR #112). This change neither causes nor repairs them.

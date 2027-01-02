@@ -113,10 +113,11 @@ for fname, lst in sorted(comps.items()):
             _nxt = src[it["off"]+it["byt"]] if it["off"]+it["byt"]<len(src) else ""
             if _nxt and (_nxt.isalnum() or _nxt in "_$"):
                 it["body"]=it["body"][:-1]
+                it["trimmed_initial"]=True
                 midtoken_trims.append({"coord":str(it["coord"]),"off":it["off"],"byt":it["byt"],"eff_len":len(it["body"])})
     for it in lst:
         it["differing"] = it["body"] != src[it["off"]:it["off"]+it["byt"]]
-    notes={"reanchored":[],"groups":[],"singles":[],"midtoken_trims":midtoken_trims}
+    notes={"reanchored":[],"groups":[],"singles":[],"midtoken_trims":midtoken_trims,"demoted":[]}
     # --- re-anchor pass ---
     for it in lst:
         if not it["differing"]: continue
@@ -129,7 +130,51 @@ for fname, lst in sorted(comps.items()):
         if len(hits)==1:
             notes["reanchored"].append({"coord":str(it["coord"]),"recorded_off":it["off"],
                 "found_off":hits[0],"body_len":len(it["body"])})
+            it["pre_byt"]=it["byt"]; it["plain_reanchored"]=True
             it["off"]=hits[0]; it["byt"]=len(it["body"]); it["differing"]=False
+    # --- EE 8191: RE-ANCHOR DEMOTION pass (Row 99 assembler fix) ---
+    # The plain re-anchor above trusts a UNIQUE hit inside a fixed
+    # +/-12000 window around the RECORDED offset. When the source has
+    # shifted (the EE 6166 regime: a long run of components re-anchor
+    # at one nonzero delta), that trust breaks:
+    # (A) a short, generic differing body (8-24 chars, many occurrences
+    #     file-wide) can be left with exactly one in-window hit at a
+    #     DUPLICATE position, as the shift drifts duplicates into and
+    #     out of the fixed window (EE 8186/8191 evidence: 3.1.3 found
+    #     at +11713, 5.1.3 at -9455, 7.1.13 at +9726, 4.1.86 at -9869,
+    #     against fields of +6241/+8261). The promotion is false: the
+    #     component's replacement is lost, and the bogus anchor poisons
+    #     the EE 6166 field for its window (7.3.2 was shift-moved by
+    #     3.1.3's +11713). A re-anchor flanked on BOTH sides (recorded
+    #     order) by anchors agreeing on one NONZERO delta, while its
+    #     own delta disagrees, is exactly this case. (In the unshifted
+    #     regime the flanks agree on 0 and the rule cannot fire, so
+    #     the known stale-record singletons -- 1.7.23, 8.4.18, 9.1.19,
+    #     4.1.119 at pristine heads -- are untouched.)
+    # Demotion restores the recorded span and differing status; the
+    # EE 6166 shift pass then positions the component by the field,
+    # which is the mechanism designed for bodies that cannot
+    # self-locate. (A length-mismatch condition -- recorded byt !=
+    # len(body) -- was considered and REJECTED as a second rule:
+    # most legitimate shift re-anchors carry a small byt/len
+    # discrepancy from the trailing-newline convention, so it does
+    # not identify the false class; the one component it was aimed
+    # at, 3.3.4, is genuinely verbatim at its field span in the
+    # shifted source and its re-anchor stands.)
+    _anch=sorted((it for it in lst if not it["differing"]), key=lambda x:x["rec_off"])
+    for _i,_it in enumerate(_anch):
+        if not _it.get("plain_reanchored"): continue
+        _own=_it["off"]-_it["rec_off"]; _why=None
+        if 0<_i<len(_anch)-1:
+            _pd=_anch[_i-1]["off"]-_anch[_i-1]["rec_off"]
+            _nd=_anch[_i+1]["off"]-_anch[_i+1]["rec_off"]
+            if _pd==_nd!=0 and _own!=_pd:
+                _why="delta disagrees with the agreeing nonzero field on both sides (EE 8191 rule A)"
+        if _why:
+            notes["demoted"].append({"coord":str(_it["coord"]),"recorded_off":_it["rec_off"],
+                "found_off":_it["off"],"why":_why})
+            notes["reanchored"]=[r for r in notes["reanchored"] if r["coord"]!=str(_it["coord"])]
+            _it["off"]=_it["rec_off"]; _it["byt"]=_it["pre_byt"]; _it["differing"]=True
     # --- EE 6166: SOURCE-SHIFT pass (Row 31 witness run; F1 step-6
     # precedent class: an emission rule for a named assembly gap) ---
     # PR #112 (exo 1c3738f) edited builds/demo369/game3.js DIRECTLY --
@@ -168,6 +213,23 @@ for fname, lst in sorted(comps.items()):
         want=_shift_at(it["rec_off"])
         if want==0 and it["off"]==it["rec_off"]:
             continue
+        # EE 8191 TRIM RESTORE: the initial mid-token trim above reads
+        # the source character at the RECORDED span end; under a
+        # source shift that is a different character, so a body whose
+        # trailing newline survives at the pristine head can be
+        # trimmed here (EE 8191 evidence: 1.2.8's "state\n.vel.x"
+        # split and the 3.5.30 storyNoteMelt insertion both lost
+        # their newline this way and rendered joined). The trim's
+        # premise is evaluated where it belongs -- at the CORRECTED
+        # span end: if the source does not continue mid-token there,
+        # the stripped newline is restored before any search/move.
+        # (The converse case -- trim did not fire here but the body
+        # only occurs stripped -- is the trim-variant pick below.)
+        if it.get("trimmed_initial"):
+            _cend=it["rec_off"]+want+it["byt"]
+            _ce=src[_cend] if _cend<len(src) else ""
+            if not (_ce.isalnum() or _ce in "_$"):
+                it["body"]=it["body"]+"\n"; it["trimmed_initial"]=False
         lo=max(0,it["rec_off"]-12000); hi=min(len(src),it["rec_off"]+12000)
         hits=[]; start=lo
         while True:
@@ -181,6 +243,34 @@ for fname, lst in sorted(comps.items()):
             it["off"]=pick[0]; it["byt"]=len(it["body"]); it["differing"]=False
             _anchors.append((it["rec_off"], want)); _anchors.sort()
             continue
+        # EE 8191 TRIM-VARIANT PICK: the EE 6050/6071 mid-token trim is
+        # itself shift-sensitive -- it reads the source character at
+        # the RECORDED span end, which under a source shift is a
+        # different character, so a body whose trailing newline was
+        # trimmed at the pristine head reaches this pass untrimmed
+        # (3.1.151: len 6665 vs 6664; 5.8.10: 3480 vs 3479) and occurs
+        # nowhere in the file. When the as-is body occurs nowhere in
+        # the whole source, the stripped variant is searched at the
+        # field position instead: a hit is accepted only at exactly
+        # rec_off+want, with its START inside the usual window (its
+        # end may pass the window edge -- the EE 8191 window-end
+        # cutoff: a long body starting inside the window but ending
+        # past rec+12000 was invisible to the plain search, e.g.
+        # 3.1.151's 6664-char body ending 906 chars past the edge).
+        if it["body"].endswith("\n") and src.count(it["body"])==0:
+            _vb=it["body"][:-1]
+            _vpick=[]; _vstart=lo
+            while True:
+                _j=src.find(_vb,_vstart,hi+len(_vb))
+                if _j<0: break
+                if _j<=hi and _j-it["rec_off"]==want: _vpick.append(_j)
+                _vstart=_j+1
+            if len(_vpick)==1:
+                notes["reanchored"].append({"coord":str(it["coord"]),"recorded_off":it["rec_off"],
+                    "found_off":_vpick[0],"body_len":len(_vb),"via":"shift-field trim-variant (EE 8191)"})
+                it["body"]=_vb; it["off"]=_vpick[0]; it["byt"]=len(_vb); it["differing"]=False
+                _anchors.append((it["rec_off"], want)); _anchors.sort()
+                continue
         growth=_shift_at(it["rec_off"]+it["byt"])-want
         it["off"]=it["rec_off"]+want; it["byt"]=it["byt"]+growth
         shift_moved.append({"coord":str(it["coord"]),"rec_off":it["rec_off"],
@@ -208,8 +298,24 @@ for fname, lst in sorted(comps.items()):
             if len(_hits)==1:
                 _newbyt=_hits[0]+len(_tail)-it["off"]
                 if _newbyt>0 and _newbyt!=it["byt"]:
-                    shift_moved[-1]["tail_recovered_byt"]=_newbyt
-                    it["byt"]=_newbyt
+                    # EE 8191 FIELD-CONSISTENCY CHECK: a genuine
+                    # in-span source insertion shifts EVERY later
+                    # component, so the field carried by the first
+                    # anchor at/after the recorded span end must
+                    # exceed the field at the span start by exactly
+                    # the recovered growth. When the flanking field
+                    # is flat, the tail match is the body's own
+                    # edited tail coinciding with source text past
+                    # its span, and extending the span would swallow
+                    # the following glue (EE 8191 evidence: 9.6.29 --
+                    # recovered growth 125 against a flat 6241 field
+                    # on both sides; the extension deleted the
+                    # media-lists comment lines after its span).
+                    _orig_byt=it["byt"]-growth
+                    _after=[sv for ro,sv in _anchors if ro>=it["rec_off"]+_orig_byt]
+                    if not _after or _after[0]-want==_newbyt-_orig_byt:
+                        shift_moved[-1]["tail_recovered_byt"]=_newbyt
+                        it["byt"]=_newbyt
         # mid-token trim re-check at the corrected span end (EE 6050/6071 rule)
         if it["body"].endswith("\n"):
             _nxt = src[it["off"]+it["byt"]] if it["off"]+it["byt"]<len(src) else ""
