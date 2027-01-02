@@ -42315,31 +42315,45 @@ flying itself -- the flight's own standing
     }
     mkBar(W, T, 0, -H / 2);
     mkBar(T, H, -W / 2, 0); mkBar(T, H, W / 2, 0);
-    grp.position.set(p.x, cy, p.z);
-    grp.rotation.y = p.yaw;
-    viewportGroup.add(grp);
-    // EE 3051 (168-LAG): the synchronous pane build + inner mesh after this window is removed; the pane is built by viewportPaneJob from arrivalQueue (see 9.1.95). The old seam's final 'n' (of inner.position) rides the end of this comment line:// nova-fox component row10PortalFire
+    const pane = { vp, x: p.x, z: p.z, view: null, rt: null, held: false };
+    try {
+      pane.view = buildViewportPaneView(vp);
+      pane.rt = new THREE.WebGLRenderTarget(160, 220);
+      pane.held = !!pane.view.held;
+    } catch (e) { pane.view = null; pane.rt = null; }
+    if (!pane.view) {
+      // EE 2367 (D3): build failure = empty frame. The frame bars
+      // hang with no inner mesh; the pane is not pushed to
+      // viewportPanes / viewportMeshes, so it is never rotated,
+      // aimed at, or stepped through, and the remaining panes
+      // build normally. No flat colour, no placeholder texture,
+      // no retry until the next sync.
+      grp.position.set(p.x, cy, p.z);
+      grp.rotation.y = p.yaw;
+      viewportGroup.add(grp);
+      return;
+    }
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - T, H - T),
+      new THREE.MeshBasicMaterial({ map: pane.rt.texture, side: THREE.DoubleSide }));
+    inner.positio// nova-fox component row10PortalFire
 // module 9.1 Rows 1–13 · slot 95 · placed by row-band
 // source game3.js@1362600 kind=decl bytes=691 stamp=ba908c21d932c698 exact=38e3c37e3d62ead2
-
-    grp.visible = false; // EE 3051: the frame stands when its picture does (viewportPaneJob)
-    arrivalQueue.push(viewportPaneJob(vp, p, grp, cy, viewportSyncGen));
-  });
-}
-function viewportAimed() {
-  if (state.realm !== "workshop") return null;
-  const dirx = -Math.sin(state.yaw), dirz = -Math.cos(state.yaw);
-  for (const vm of viewportMeshes) {
-    const dx = vm.x - state.pos.x, dz = vm.z - state.pos.z;
-    const d = Math.hypot(dx, dz);
-    if (d === 0 || d > 3.5) continue;
-    if ((dx * dirx + dz * dirz) / d > 0.5) return vm;
-  }
-  return null;
-}
-function useViewport(vm) {
-  i
-// nova-fox component row10StepPortal
+vp) });
+    const W = 1.7, H = 2.3, T = 0.09;
+    const mkBar = (w, h, x, y) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), frameMat);
+      m.position.set(x, y, 0);
+      grp.add(m);
+    };
+    const hs31 = vp.golden ? lastHardcoreDeathShape : null;
+    grp.userData.hardcoreShape = hs31;
+    if (hs31 && hs31.verb === "SPLIT") {
+      // ROW31 (EE 4024): the burned death splits the golden frame's
+      // top — two segments with the split gap between them and the
+      // notch diamond dropped into the cut (the ward top profile's
+      // dipped centre, drawn in the frame's own gold).
+      const gap31 = W * hs31.splitGap;
+      const seg31 = (W - gap31) / 2;// nova-fox component row10StepPortal
 // module 9.1 Rows 1–13 · slot 96 · placed by row-band
 // source game3.js@1365411 kind=decl bytes=386 stamp=4e4b3578d46ba3f1 exact=5981994e0154d1aa
  (!vm) return;
@@ -51034,7 +51048,7 @@ function viewportFrameColor(vp) {
 const viewportPanes = []; // { vp, x, z, view, rt, held }
 let viewportPaneCursor = 0;
 let viewportPaneOrder = [];
-function* buildViewportPaneView(vp) { // EE 3051 (168-LAG): a generator — two steps per chunk; syncViewports drains it across frames (arrivalDrain)
+function buildViewportPaneView(vp) {
   const look = viewportLookView(identity, vp);
   // EE 1984 (BUILD return): the far scene is built around the
   // camera's own fixed point. portalDestInfo's realm branch centres
@@ -51065,8 +51079,7 @@ function* buildViewportPaneView(vp) { // EE 3051 (168-LAG): a generator — two 
   psun.position.set(plight.sunPosition[0], plight.sunPosition[1], plight.sunPosition[2]);
   pscene.add(psun);
   const tex = atlasForRealm(dest.realmId);
-  const c
-// nova-fox component <arrow@1340828>
+  const c// nova-fox component <arrow@1340828>
 // module 10.3 Sync · slot 22 · placed by arrow-enclosing:syncViewports
 // source game3.js@1354239 kind=arrow bytes=2533 stamp=0a70b8f02a92d298 exact=8a1b7b4bff75fd28
 look defines held: fixed camera, critters NOT
@@ -51080,7 +51093,7 @@ look defines held: fixed camera, critters NOT
 const viewportPanes = []; // { vp, x, z, view, rt, held }
 let viewportPaneCursor = 0;
 let viewportPaneOrder = [];
-function* buildViewportPaneView(vp) { // EE 3051 (168-LAG): a generator — two steps per chunk; syncViewports drains it across frames (arrivalDrain)
+function buildViewportPaneView(vp) {
   const look = viewportLookView(identity, vp);
   // EE 1984 (BUILD return): the far scene is built around the
   // camera's own fixed point. portalDestInfo's realm branch centres
@@ -51111,8 +51124,7 @@ function* buildViewportPaneView(vp) { // EE 3051 (168-LAG): a generator — two 
   psun.position.set(plight.sunPosition[0], plight.sunPosition[1], plight.sunPosition[2]);
   pscene.add(psun);
   const tex = atlasForRealm(dest.realmId);
-  con
-// nova-fox component mkBar
+  con// nova-fox component mkBar
 // module 10.3 Sync · slot 23 · placed by residue-enclosing:syncViewports
 // source game3.js@1354458 kind=arrow bytes=136 stamp=7c601476301c8ee2 exact=4d81f10037af55ab
 -held pane re-renders
